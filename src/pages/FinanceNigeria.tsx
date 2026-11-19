@@ -192,6 +192,15 @@ export default function FinanceNigeria() {
   }, [businessId, showToast])
 
   useEffect(() => {
+    setShowNewInvoice(false)
+    setShowRecordPayment(false)
+    setSelectedInvoice(null)
+    setNewInvoice({
+      contact_id: '', client_name: '', client_email: '', client_address: '', job_reference: '',
+      is_proforma: false, items: [{ description: '', quantity: 1, unit_price: 0, total: 0 }],
+      vat_rate: VAT_RATE, apply_wht: false, notes: '',
+    })
+    setNewPayment({ amount: 0, method: 'bank_transfer', bank: 'access', reference: '', notes: '' })
     loadFinance()
   }, [loadFinance])
 
@@ -204,7 +213,10 @@ export default function FinanceNigeria() {
   }
 
   const createInvoice = async () => {
-    if (!staff?.business_id || !staff?.id) return
+    const requestedBusinessId = staff?.business_id
+    const requestedStaffId = staff?.id
+    const generation = loadGenerationRef.current
+    if (!requestedBusinessId || !requestedStaffId || businessIdRef.current !== requestedBusinessId) return
     if (!newInvoice.client_name || newInvoice.items.length === 0) {
       showToast('Client and items required', 'error')
       return
@@ -232,12 +244,15 @@ export default function FinanceNigeria() {
         p_is_proforma: newInvoice.is_proforma,
         p_notes: newInvoice.notes || null,
         p_currency: null,
-        p_staff_id: staff.id,
-        p_business_id: staff.business_id,
+        p_staff_id: requestedStaffId,
+        p_business_id: requestedBusinessId,
         p_contact_id: newInvoice.contact_id || null,
       })
 
       if (rpcError) throw rpcError
+      // The server may complete the write for the original tenant. Never
+      // display its result after the user has switched to another business.
+      if (businessIdRef.current !== requestedBusinessId || loadGenerationRef.current !== generation) return
       const result = rpcResult as { ok: boolean; error?: string; invoice_id?: string; invoice_number?: string; subtotal?: number; vat_amount?: number; wht_amount?: number; total?: number; balance?: number } | null
       if (!result?.ok) throw new Error(result?.error || 'Failed to create invoice')
 
@@ -246,8 +261,10 @@ export default function FinanceNigeria() {
         .from('invoices')
         .select('*')
         .eq('id', result.invoice_id!)
+        .eq('business_id', requestedBusinessId)
         .single()
       if (fetchErr) throw fetchErr
+      if (businessIdRef.current !== requestedBusinessId || loadGenerationRef.current !== generation) return
 
       setInvoices(prev => [created as Invoice, ...prev])
       setShowNewInvoice(false)
@@ -258,13 +275,18 @@ export default function FinanceNigeria() {
       })
       showToast('Invoice created!', 'success')
     } catch (err) {
-      console.error('Failed to create invoice:', err)
-      showToast('Failed to create invoice', 'error')
+      if (businessIdRef.current === requestedBusinessId && loadGenerationRef.current === generation) {
+        console.error('Failed to create invoice:', err)
+        showToast('Failed to create invoice', 'error')
+      }
     }
   }
 
   const recordPayment = async () => {
-    if (!staff?.business_id || !staff?.id || !selectedInvoice) return
+    const requestedBusinessId = staff?.business_id
+    const requestedInvoice = selectedInvoice
+    const generation = loadGenerationRef.current
+    if (!requestedBusinessId || !staff?.id || !requestedInvoice || requestedInvoice.business_id !== requestedBusinessId || businessIdRef.current !== requestedBusinessId) return
     if (newPayment.amount <= 0) {
       showToast('Enter valid amount', 'error')
       return
@@ -276,20 +298,21 @@ export default function FinanceNigeria() {
       // and inserts the payment row atomically. The prior code computed
       // newBalance in the browser and trusted it.
       const { data: payResult, error: payError } = await supabase.rpc('record_invoice_payment', {
-        p_invoice_id: selectedInvoice.id,
+        p_invoice_id: requestedInvoice.id,
         p_amount: newPayment.amount,
         p_payment_method: newPayment.method,
         p_reference: newPayment.reference,
-        p_business_id: staff.business_id,
+        p_business_id: requestedBusinessId,
       })
 
       if (payError) throw payError
+      if (businessIdRef.current !== requestedBusinessId || loadGenerationRef.current !== generation) return
       const result = payResult as { ok: boolean; error?: string; payment_id?: string; amount_paid?: number; balance?: number; status?: string } | null
       if (!result?.ok) throw new Error(result?.error || 'Failed to record payment')
 
       // Optimistic UI update gated on the server-derived result.
       setInvoices(prev => prev.map(inv =>
-        inv.id === selectedInvoice.id
+        inv.id === requestedInvoice.id
           ? { ...inv, amount_paid: result.amount_paid!, balance: result.balance!, status: result.status as InvoiceStatus }
           : inv
       ))
@@ -301,8 +324,10 @@ export default function FinanceNigeria() {
 
       showToast('Payment recorded!', 'success')
     } catch (err) {
-      console.error('Failed to record payment:', err)
-      showToast('Failed to record payment', 'error')
+      if (businessIdRef.current === requestedBusinessId && loadGenerationRef.current === generation) {
+        console.error('Failed to record payment:', err)
+        showToast('Failed to record payment', 'error')
+      }
     }
   }
 
