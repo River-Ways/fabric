@@ -7,7 +7,7 @@
  * It never writes to GitHub.
  */
 import { writeFile } from 'node:fs/promises'
-import { buildTopBlockers, classifyRunnerAllocation, domainFromLabels, priorityFromLabels, summarizeChecks, verifyCommitIdentity } from './godmode-portfolio-lib.mjs'
+import { buildTopBlockers, classifyRunnerAllocation, domainFromLabels, extractCheckRunsResponse, extractWorkflowJobsResponse, extractWorkflowRunsResponse, isValidPullRequestRecord, priorityFromLabels, summarizeChecks, verifyCommitIdentity } from './godmode-portfolio-lib.mjs'
 
 const API = 'https://api.github.com'
 const repo = process.env.GITHUB_REPOSITORY || process.argv[2]
@@ -72,11 +72,9 @@ async function listCheckRuns(path) {
   let totalCount = null
   for (let page = 1; page <= maxPages; page += 1) {
     const response = await github(`${path}&per_page=${perPage}&page=${page}`)
-    if (!response || !Array.isArray(response.check_runs) || !Number.isInteger(response.total_count)) {
-      throw new Error('Unexpected GitHub check-runs response')
-    }
-    totalCount = response.total_count
-    rows.push(...response.check_runs)
+    const page = extractCheckRunsResponse(response)
+    totalCount = page.totalCount
+    rows.push(...page.rows)
     if (rows.length >= totalCount) break
   }
   return { rows, truncated: totalCount !== null && rows.length < totalCount, totalCount }
@@ -86,17 +84,13 @@ async function hasRunnerAllocationFailure(headSha) {
   if (runnerInvestigations >= maxRunnerInvestigations) return { blocked: false, inspected: false }
   runnerInvestigations += 1
   const runsResponse = await github(`/repos/${repo}/actions/runs?head_sha=${headSha}&per_page=10&page=1`)
-  if (!runsResponse || !Array.isArray(runsResponse.workflow_runs)) {
-    throw new Error('Unexpected GitHub workflow-runs response')
-  }
-  for (const run of runsResponse.workflow_runs) {
+  const workflowRuns = extractWorkflowRunsResponse(runsResponse)
+  for (const run of workflowRuns) {
     if (run.conclusion !== 'failure' || !Number.isInteger(run.id)) continue
     if (run.head_sha !== headSha) continue
     const jobsResponse = await github(`/repos/${repo}/actions/runs/${run.id}/jobs?per_page=100&page=1`)
-    if (!jobsResponse || !Array.isArray(jobsResponse.jobs)) {
-      throw new Error('Unexpected GitHub workflow-jobs response')
-    }
-    if (classifyRunnerAllocation(jobsResponse.jobs) === 'BLOCKED') {
+    const workflowJobs = extractWorkflowJobsResponse(jobsResponse)
+    if (classifyRunnerAllocation(workflowJobs) === 'BLOCKED') {
       return { blocked: true, inspected: true, run_id: run.id, run_url: run.html_url }
     }
   }
@@ -111,7 +105,7 @@ const [issueCollection, prCollection] = await Promise.all([
 ])
 const issues = issueCollection.rows.filter((item) => item && typeof item === 'object' && !Array.isArray(item))
 const rawPullRequests = prCollection.rows
-const pullRequests = rawPullRequests.filter((item) => item && typeof item === 'object' && validSha(item.head?.sha) && validSha(item.base?.sha))
+const pullRequests = rawPullRequests.filter(isValidPullRequestRecord)
 const invalidPullRequests = rawPullRequests.length - pullRequests.length
 
 const issueRows = issues
