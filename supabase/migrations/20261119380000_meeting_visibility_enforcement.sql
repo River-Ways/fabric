@@ -201,10 +201,12 @@ WITH CHECK (
 DO $verify$
 DECLARE
   v_helper TEXT;
+  v_material_helper TEXT;
   v_meetings_policy TEXT;
   v_guest_policy TEXT;
 BEGIN
   SELECT pg_get_functiondef('public.can_access_meeting(uuid)'::regprocedure) INTO v_helper;
+  SELECT pg_get_functiondef('public.can_access_meeting_material(uuid)'::regprocedure) INTO v_material_helper;
   SELECT qual INTO v_meetings_policy FROM pg_policies
   WHERE schemaname='public' AND tablename='meetings'
     AND policyname='Business members can view meetings';
@@ -214,8 +216,13 @@ BEGIN
 
   IF position('V_MEETING.VISIBILITY' IN upper(v_helper)) = 0
      OR position('MEETING_PARTICIPANTS' IN upper(v_helper)) = 0
+     OR v_meetings_policy IS NULL
      OR v_meetings_policy NOT ILIKE '%can_access_meeting%' THEN
     RAISE EXCEPTION 'Meeting metadata policy does not enforce visibility';
+  END IF;
+  IF position('V_MEETING.VISIBILITY' IN upper(v_material_helper)) = 0
+     OR position('MEETING_PARTICIPANTS' IN upper(v_material_helper)) = 0 THEN
+    RAISE EXCEPTION 'Sensitive meeting material is not host/participant scoped';
   END IF;
   IF v_guest_policy IS NULL OR v_guest_policy NOT ILIKE '%visibility%' THEN
     RAISE EXCEPTION 'Guest token policy does not exclude private meetings';
