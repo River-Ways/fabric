@@ -37,6 +37,7 @@ class SignatureFreshnessTests(unittest.TestCase):
         self.assertIn('"error": "signatures_stale"', source)
         self.assertIn('reload_reply.startswith("RELOADING")', source)
         self.assertIn("last_signature_refresh = time.time()", source)
+        self.assertIn("freshclam --no-dns --stdout", source)
 
 
 if __name__ == "__main__":
