@@ -25,6 +25,7 @@ describe('AutomationReliabilityPanel', () => {
     render(<AutomationReliabilityPanel health={health} />)
 
     expect(screen.getByText('Automation reliability')).toBeTruthy()
+    expect(screen.getByText(/All recorded runs · operational reliability, not a productivity measure/)).toBeTruthy()
     expect(screen.getByText('4')).toBeTruthy()
     expect(screen.getByText('2')).toBeTruthy()
     expect(screen.getByText('1')).toBeTruthy()
