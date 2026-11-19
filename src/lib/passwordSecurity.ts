@@ -21,7 +21,7 @@ export function parsePwnedPasswordResponse(body: string, suffix: string): number
   for (const line of body.split(/\r?\n/)) {
     const [returnedSuffix, rawCount, ...extra] = line.trim().split(':')
     if (returnedSuffix?.toUpperCase() === target) {
-      if (extra.length > 0 || !/^\\d+$/.test(rawCount || '')) return -1
+      if (extra.length > 0 || !/^\d+$/.test(rawCount || '')) return -1
       const count = Number(rawCount)
       return Number.isSafeInteger(count) ? count : -1
     }
