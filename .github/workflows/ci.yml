@@ -38,6 +38,8 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version-file: '.nvmrc'
+      - name: Enforce local/hosted database test parity
+        run: node scripts/check_database_test_parity.mjs
       - name: Run evidence-first harness contract
         env:
           HARNESS_EVIDENCE_FILE: .artifacts/agent-harness-evidence.json
