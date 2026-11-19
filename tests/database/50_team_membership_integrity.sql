@@ -94,6 +94,7 @@ DO $assert_a$
 DECLARE
   v_count INTEGER;
   v_denied BOOLEAN := FALSE;
+  v_archive jsonb;
 BEGIN
   SELECT count(*) INTO v_count
   FROM public.staff_assignments
@@ -125,6 +126,39 @@ BEGIN
   GET DIAGNOSTICS v_count = ROW_COUNT;
   IF v_count <> 1 THEN
     RAISE EXCEPTION 'TEST FAIL: team membership could not be removed';
+  END IF;
+
+  -- The archive RPC must reject another tenant and preserve atomicity.
+  v_denied := FALSE;
+  BEGIN
+    PERFORM public.archive_org_structure('team', '56000000-0000-0000-0000-000000000002');
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := TRUE;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: admin archived a team in another business';
+  END IF;
+
+  INSERT INTO public.staff_assignments (staff_id, department_id, team_id, role_in_dept, is_active)
+  VALUES ('54000000-0000-0000-0000-000000000001', '55000000-0000-0000-0000-000000000001', '56000000-0000-0000-0000-000000000001', 'member', true);
+
+  v_archive := public.archive_org_structure('team', '56000000-0000-0000-0000-000000000001');
+  IF COALESCE((v_archive->>'ok')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: authorized team archive did not return success';
+  END IF;
+  SELECT count(*) INTO v_count FROM public.staff_assignments
+  WHERE team_id = '56000000-0000-0000-0000-000000000001' AND is_active = true;
+  IF v_count <> 0 THEN RAISE EXCEPTION 'TEST FAIL: team archive left active assignments'; END IF;
+  IF (SELECT is_active FROM public.teams WHERE id = '56000000-0000-0000-0000-000000000001') IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'TEST FAIL: team was not archived';
+  END IF;
+
+  v_archive := public.archive_org_structure('department', '55000000-0000-0000-0000-000000000001');
+  IF COALESCE((v_archive->>'ok')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: authorized department archive did not return success';
+  END IF;
+  IF (SELECT is_active FROM public.departments WHERE id = '55000000-0000-0000-0000-000000000001') IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'TEST FAIL: department was not archived';
   END IF;
 END;
 $assert_a$;
