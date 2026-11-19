@@ -1,6 +1,6 @@
 # AVENIZE
 ## Brand Guidelines v5.0
-### The Avenue for Business
+### Business, in sync.
 
 > Business should have a clear way forward.
 
@@ -97,15 +97,16 @@ The first-arrival sequence may express emergence → formation → resonance →
 
 ## 06. Colour
 
-### Core identity
+### Final identity palette
 
-| Token | Value |
-|---|---|
-| Avenize Black | `#08070C` |
-| Avenize White | `#FFFFFF` |
-| Avenize Mist | `#F5F5F0` |
-| Avenize Stone | `#E7EBE2` |
-| Avenize Slate | `#68716C` |
+| Token | Value | Role |
+|---|---|---|
+| Obsidian | `#08070C` | Primary structural colour |
+| Electric Lime | `#C9FA00` | Signature mark and purposeful interaction accent |
+| Soft White | `#F5F5F0` | Supporting identity and light-surface neutral |
+| White | `#FFFFFF` | Extended light surface |
+| Stone | `#E7EBE2` | Quiet neutral surface |
+| Slate | `#68716C` | Secondary and muted text |
 
 ### Semantic colours
 
