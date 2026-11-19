@@ -73,6 +73,7 @@ test('runner allocation failure is BLOCKED when no job starts', () => {
   assert.equal(classifyRunnerAllocation([
     { conclusion: 'failure', runner_id: 0, steps: [] },
     { conclusion: 'failure', runner_id: 0, steps: [] },
+    { conclusion: 'skipped', runner_id: null, steps: [] },
   ]), 'BLOCKED')
 })
 
