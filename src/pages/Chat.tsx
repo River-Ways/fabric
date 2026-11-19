@@ -560,29 +560,22 @@ export default function Chat() {
 
     const messageText = newMessage.toLowerCase()
     const mentionedUserIds: string[] = []
-    const mentionCandidates = getMentionableMembers()
-    for (const member of mentionCandidates) {
-      const label = (member.full_name || member.name).trim().toLowerCase()
-      const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, '\\    const remainingText = { value: newMessage.toLowerCase() }
-    const mentionedUserIds: string[] = []
-    const mentionCandidates = getMentionableMembers().sort((a, b) =>
-      (b.full_name || b.name).length - (a.full_name || a.name).length
-    )
-    for (const member of mentionCandidates) {
-      const token = `@${(member.full_name || member.name).trim().toLowerCase()}`
-      if (remainingText.value.includes(token) && member.user_id) {
-        mentionedUserIds.push(member.user_id)
-        remainingText.value = remainingText.value.split(token).join(' ')
-      }
-    }')
-      // Match a complete @mention token. Do not match an email address or
-      // a longer display name that only starts with this member's name.
-      const mentionPattern = new RegExp(`(^|\\s)@${escapedLabel}(?=$|\\s|[.,!?;:])`)
-      if (member.user_id && mentionPattern.test(messageText)) {
-        mentionedUserIds.push(member.user_id)
+    for (const member of getMentionableMembers()) {
+      const mentionToken = `@${(member.full_name || member.name).trim().toLowerCase()}`
+      let mentionIndex = messageText.indexOf(mentionToken)
+      while (member.user_id && mentionIndex >= 0) {
+        const before = mentionIndex === 0 ? '' : messageText[mentionIndex - 1]
+        const afterIndex = mentionIndex + mentionToken.length
+        const after = afterIndex >= messageText.length ? '' : messageText[afterIndex]
+        const startsAtBoundary = mentionIndex === 0 || /\\s/.test(before)
+        const endsAtBoundary = afterIndex === messageText.length || /[\\s.,!?;:]/.test(after)
+        if (startsAtBoundary && endsAtBoundary) {
+          mentionedUserIds.push(member.user_id)
+          break
+        }
+        mentionIndex = messageText.indexOf(mentionToken, mentionIndex + 1)
       }
     }
-
     const { error } = await supabase.from('messages').insert({
       channel_id: selectedChannel.id,
       sender_id: staff.id,
