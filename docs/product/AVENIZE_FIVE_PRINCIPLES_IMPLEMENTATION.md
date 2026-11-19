@@ -92,6 +92,8 @@ A route, table, migration, RPC, or document is not proof of a working lifecycle.
 
 **Acceptance:**
 - Financial totals reconcile to canonical records for the same business, currency, and period.
+- The current collection-period SQL uses payment-record creation time rather than `payments.date`; until the governed refresh logic is corrected, label it as a payment-recording-lag proxy.
+- The current inventory movement metric counts distinct products with sale/return transactions. It does not calculate units sold divided by average stock. Do not call it inventory turnover.
 - Invoices are never represented as collected cash.
 - No fabricated project margin, cash conversion cycle, inventory turnover, or forecast is shown where required source data is missing.
 - Currency, timezone, period boundaries, freshness, and insufficient-data conditions are visible.
