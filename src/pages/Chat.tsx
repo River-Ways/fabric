@@ -300,8 +300,7 @@ export default function Chat() {
 
     setSearchingMessages(true)
     try {
-      const escapedQuery = query.replace(/[\\%_]/g, '\\  const startDirectMessage = async (memberId: string) => {
-')
+      const escapedQuery = query
       const { data, error } = await supabase
         .from('messages')
         .select('*')
