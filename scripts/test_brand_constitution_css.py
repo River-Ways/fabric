@@ -79,6 +79,14 @@ class CanonicalBrandIdentityTests(unittest.TestCase):
         self.assertNotIn("#171D20", doc)
         self.assertNotIn("#C6F36A", doc)
 
+        guide = (ROOT / "Avenize-Brand-Guidelines.md").read_text(encoding="utf-8")
+        self.assertIn("Business, in sync.", guide)
+        self.assertIn("#08070C", guide)
+        self.assertIn("#C9FA00", guide)
+        self.assertIn("#F5F5F0", guide)
+        self.assertNotIn("The Avenue for Business", guide)
+        self.assertNotIn("#111111", guide)
+
     def test_runtime_uses_semantic_obsidian_and_lime_tokens_with_legacy_aliases(self):
         foundation = (ROOT / "src/styles/avenize-design-constitution.css").read_text(encoding="utf-8")
         brand = (ROOT / "src/styles/avenize-brand.css").read_text(encoding="utf-8")
