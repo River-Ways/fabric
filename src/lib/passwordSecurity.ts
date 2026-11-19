@@ -18,7 +18,7 @@ async function sha1Hex(value: string): Promise<string> {
 
 export function parsePwnedPasswordResponse(body: string, suffix: string): number {
   const target = suffix.toUpperCase()
-  for (const line of body.split(/\r?\n/)) {
+  for (const line of body.split(/\\r?\\n/)) {
     const [returnedSuffix, rawCount] = line.trim().split(':')
     if (returnedSuffix?.toUpperCase() === target) {
       const count = Number.parseInt(rawCount || '0', 10)
