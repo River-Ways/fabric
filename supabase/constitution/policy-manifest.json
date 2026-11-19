@@ -1136,7 +1136,7 @@
     {
       "table": "message_attachments",
       "policy": "message_attachments_insert",
-      "defined_in": "20261119230000_message_attachment_path_validation.sql"
+      "defined_in": "20261119240000_message_attachment_object_identity.sql"
     },
     {
       "table": "message_attachments",
