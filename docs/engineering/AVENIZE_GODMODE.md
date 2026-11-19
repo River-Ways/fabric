@@ -147,10 +147,10 @@ Use baselines and trends; do not invent targets before measuring current perform
 3. Add a read-only portfolio/status collector for GitHub issues, PRs, checks, workflow runs and runner-allocation evidence. Bind every PR report to the exact base/head commit and tree. Reject check evidence with a missing or different head SHA.
 4. Define and test privacy-safe contracts for customer feedback and aggregate journey metrics. Do not connect live sources or persist customer data until source permissions, consent, retention and access controls are approved.
 5. Rank open work from explicit P0/P1 labels and security/privacy domains. Link each blocker to its source issue or pull request. Do not infer a priority from the title.
-5. Add policy-controlled task planning and branch-only implementation workflow.
-6. Integrate test, security, accessibility, performance and customer-journey evidence.
-7. Add independent-review and release certification gates.
-8. Pilot on a small, low-risk workflow; measure usefulness and false positives before expanding autonomy.
+6. Add policy-controlled task planning and branch-only implementation workflow.
+7. Integrate test, security, accessibility, performance and customer-journey evidence.
+8. Add independent-review and release certification gates.
+9. Pilot on a small, low-risk workflow; measure usefulness and false positives before expanding autonomy.
 
 ## 11. Initial pilot exit criteria
 
