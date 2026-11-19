@@ -8,7 +8,7 @@ The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document
 
 ## D1 — Human-first brand expression
 
-1. Avenize is **Business, in sync.**.
+1. Avenize is **Business, in sync.**
 2. The product should feel human, clear, calm, capable, thoughtful, confident, warm and precise.
 3. AI is capability, not visual identity. Avoid AI-themed visual language, terminology and effects.
 4. The desired user feeling is: **I understand my business.**
