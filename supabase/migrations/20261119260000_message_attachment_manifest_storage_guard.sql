@@ -6,6 +6,7 @@
 CREATE OR REPLACE FUNCTION public.prevent_message_attachment_manifest_orphan()
 RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path TO 'pg_catalog'
 AS $function$
 BEGIN
