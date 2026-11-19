@@ -20,6 +20,7 @@ import RequireModule from './components/RequireModule'
 import type { ModuleKey } from './lib/useModuleAccess'
 import { getUserMfa, mfaRequired, isMfaVerified } from './lib/mfa'
 import { KeyboardShortcutsModal } from './components/KeyboardShortcuts'
+import { AvenizeMark } from './components/AvenizeMark'
 import OnboardingGate from './components/OnboardingGate'
 
 // Initialize QC system on app load
