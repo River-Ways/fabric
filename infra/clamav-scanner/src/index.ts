@@ -1,4 +1,4 @@
-import { DurableObject } from "cloudflare:workers";
+import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 
 interface Env {
   CLAMAV: DurableObjectNamespace<ScannerContainer>;
@@ -15,6 +15,25 @@ function constantTimeEqual(a: string, b: string): boolean {
   return mismatch === 0;
 }
 
+const FRESHCLAM_HOST = "database.clamav.net";
+
+export class FreshclamEgress extends WorkerEntrypoint<Env> {
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    if (
+      url.hostname !== FRESHCLAM_HOST ||
+      (url.protocol !== "http:" && url.protocol !== "https:") ||
+      url.username ||
+      url.password ||
+      url.port ||
+      !["GET", "HEAD"].includes(request.method)
+    ) {
+      return new Response("Outbound destination denied", { status: 403 });
+    }
+    return fetch(request);
+  }
+}
+
 export class ScannerContainer extends DurableObject<Env> {
   private readiness: Promise<void> | null = null;
 
@@ -24,10 +43,15 @@ export class ScannerContainer extends DurableObject<Env> {
         const container = this.ctx.container;
         if (!container) throw new Error("ClamAV container binding is unavailable");
         if (!container.running) {
+          // FreshClam is the only runtime egress dependency. Register both
+          // protocols before startup, then deny every other internet route.
+          const freshclam = this.ctx.exports.FreshclamEgress;
+          await container.interceptOutboundHttp(FRESHCLAM_HOST, freshclam);
+          await container.interceptOutboundHttps(FRESHCLAM_HOST, freshclam);
           container.start({
             image: container.images.base,
             instance: "standard-1",
-            enableInternet: true,
+            enableInternet: false,
           });
         }
         const port = container.getTcpPort(8080);
