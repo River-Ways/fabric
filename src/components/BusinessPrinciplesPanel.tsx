@@ -20,9 +20,9 @@ const PRINCIPLES: {
     title: 'Leverage',
     description: 'Get more useful work from the people and systems already in place.',
     icon: Gauge,
-    href: '/app/projects',
+    href: '/app/automations',
     metricKeys: ['task_completion_rate', 'task_overdue_count'],
-    metricNote: 'Execution proxy only. Output per employee or per unit of cost is not yet governed.',
+    metricNote: 'Task measures are execution proxies. Automation reliability and recovery are available in Automations; output per employee or per unit of cost is not yet governed.',
     empty: 'No governed execution signal is available yet.',
   },
   {
