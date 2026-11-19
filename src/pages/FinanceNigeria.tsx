@@ -109,11 +109,6 @@ export default function FinanceNigeria() {
   useLayoutEffect(() => {
     businessIdRef.current = businessId
     loadGenerationRef.current += 1
-    setInvoices([])
-    setPayments([])
-    setInvoiceContacts([])
-    setLoadedBusinessId(null)
-    setLoading(true)
   }, [businessId])
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'all'>('all')
