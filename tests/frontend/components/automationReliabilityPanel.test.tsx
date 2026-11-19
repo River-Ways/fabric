@@ -49,6 +49,6 @@ describe('AutomationReliabilityPanel', () => {
     expect(screen.getByText('Reliability details are unavailable. Check the automation health service.')).toBeTruthy()
 
     rerender(<AutomationReliabilityPanel health={{ authorized: false }} />)
-    expect(screen.getByText('Loading automation reliability…')).toBeTruthy()
+    expect(screen.getByText('Your current role cannot access automation reliability for this business.')).toBeTruthy()
   })
 })
