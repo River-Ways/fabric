@@ -206,6 +206,19 @@ BEGIN
            (v_channel.scope_type = 'team' AND a.team_id = v_channel.scope_id)
            OR (v_channel.scope_type = 'department' AND a.department_id = v_channel.scope_id)
          )
+    ) OR (
+      v_staff.is_active = true AND (
+        (v_channel.scope_type = 'team' AND EXISTS (
+          SELECT 1 FROM public.teams t
+           WHERE t.id = v_channel.scope_id AND t.lead_id = p_staff_id
+             AND t.business_id = v_staff.business_id AND t.is_active = true
+        ))
+        OR (v_channel.scope_type = 'department' AND EXISTS (
+          SELECT 1 FROM public.departments d
+           WHERE d.id = v_channel.scope_id AND d.head_staff_id = p_staff_id
+             AND d.business_id = v_staff.business_id AND d.is_active = true
+        ))
+      )
     ) AND v_staff.user_id IS NOT NULL THEN
       INSERT INTO public.channel_members(channel_id, staff_id, user_id, role)
       VALUES (v_channel.id, v_staff.id, v_staff.user_id, 'member')
@@ -254,6 +267,48 @@ CREATE TRIGGER staff_assignments_sync_org_channels
   AFTER INSERT OR UPDATE OF staff_id, team_id, department_id, is_active, start_date, end_date
   OR DELETE ON public.staff_assignments
   FOR EACH ROW EXECUTE FUNCTION public.sync_staff_assignment_org_channels();
+
+-- Leadership fields are authoritative org links too. Keep their channel
+-- membership rows synchronized when the lead or department head changes.
+CREATE OR REPLACE FUNCTION public.sync_org_channel_leadership()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  IF TG_TABLE_NAME = 'teams' THEN
+    IF TG_OP IN ('UPDATE', 'DELETE') AND OLD.lead_id IS NOT NULL THEN
+      PERFORM public.sync_org_channel_membership(OLD.lead_id, OLD.id, NULL);
+    END IF;
+    IF TG_OP IN ('INSERT', 'UPDATE') AND NEW.lead_id IS NOT NULL THEN
+      PERFORM public.sync_org_channel_membership(NEW.lead_id, NEW.id, NULL);
+    END IF;
+  ELSE
+    IF TG_OP IN ('UPDATE', 'DELETE') AND OLD.head_staff_id IS NOT NULL THEN
+      PERFORM public.sync_org_channel_membership(OLD.head_staff_id, NULL, OLD.id);
+    END IF;
+    IF TG_OP IN ('INSERT', 'UPDATE') AND NEW.head_staff_id IS NOT NULL THEN
+      PERFORM public.sync_org_channel_membership(NEW.head_staff_id, NULL, NEW.id);
+    END IF;
+  END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.sync_org_channel_leadership()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS teams_sync_org_channel_leadership ON public.teams;
+CREATE TRIGGER teams_sync_org_channel_leadership
+  AFTER INSERT OR UPDATE OF lead_id, is_active OR DELETE ON public.teams
+  FOR EACH ROW EXECUTE FUNCTION public.sync_org_channel_leadership();
+
+DROP TRIGGER IF EXISTS departments_sync_org_channel_leadership ON public.departments;
+CREATE TRIGGER departments_sync_org_channel_leadership
+  AFTER INSERT OR UPDATE OF head_staff_id, is_active OR DELETE ON public.departments
+  FOR EACH ROW EXECUTE FUNCTION public.sync_org_channel_leadership();
 
 CREATE OR REPLACE FUNCTION public.create_team_channel(p_team_id uuid)
 RETURNS uuid
@@ -312,6 +367,10 @@ BEGIN
      AND s.user_id IS NOT NULL
   ON CONFLICT (channel_id, staff_id) DO NOTHING;
 
+  IF v_team.lead_id IS NOT NULL THEN
+    PERFORM public.sync_org_channel_membership(v_team.lead_id, v_team.id, NULL);
+  END IF;
+
   RETURN v_channel_id;
 END;
 $function$;
@@ -367,6 +426,10 @@ BEGIN
      AND s.business_id = v_me.business_id AND s.is_active = true
      AND s.user_id IS NOT NULL
   ON CONFLICT (channel_id, staff_id) DO NOTHING;
+
+  IF v_department.head_staff_id IS NOT NULL THEN
+    PERFORM public.sync_org_channel_membership(v_department.head_staff_id, NULL, v_department.id);
+  END IF;
 
   RETURN v_channel_id;
 END;
