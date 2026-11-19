@@ -7,7 +7,7 @@
  * It never writes to GitHub.
  */
 import { writeFile } from 'node:fs/promises'
-import { domainFromLabels, summarizeChecks } from './godmode-portfolio-lib.mjs'
+import { classifyRunnerAllocation, domainFromLabels, summarizeChecks } from './godmode-portfolio-lib.mjs'
 
 const API = 'https://api.github.com'
 const repo = process.env.GITHUB_REPOSITORY || process.argv[2]
@@ -15,6 +15,8 @@ const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN
 const perPage = 100
 const maxPages = 5
 const maxCheckRequests = 50
+const maxRunnerInvestigations = 10
+let runnerInvestigations = 0
 
 if (!repo || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
   console.error('Usage: GITHUB_REPOSITORY=owner/repo GITHUB_TOKEN=... node scripts/godmode-portfolio.mjs')
@@ -69,6 +71,26 @@ async function listCheckRuns(path) {
   return { rows, truncated: totalCount !== null && rows.length < totalCount, totalCount }
 }
 
+async function hasRunnerAllocationFailure(headSha) {
+  if (runnerInvestigations >= maxRunnerInvestigations) return { blocked: false, inspected: false }
+  runnerInvestigations += 1
+  const runsResponse = await github(`/repos/${repo}/actions/runs?head_sha=${headSha}&per_page=10&page=1`)
+  if (!runsResponse || !Array.isArray(runsResponse.workflow_runs)) {
+    throw new Error('Unexpected GitHub workflow-runs response')
+  }
+  for (const run of runsResponse.workflow_runs) {
+    if (run.conclusion !== 'failure' || !Number.isInteger(run.id)) continue
+    const jobsResponse = await github(`/repos/${repo}/actions/runs/${run.id}/jobs?per_page=100&page=1`)
+    if (!jobsResponse || !Array.isArray(jobsResponse.jobs)) {
+      throw new Error('Unexpected GitHub workflow-jobs response')
+    }
+    if (classifyRunnerAllocation(jobsResponse.jobs) === 'BLOCKED') {
+      return { blocked: true, inspected: true, run_id: run.id, run_url: run.html_url }
+    }
+  }
+  return { blocked: false, inspected: true }
+}
+
 
 
 const [issueCollection, prCollection] = await Promise.all([
@@ -96,10 +118,19 @@ const prRows = []
 for (const pr of pullRequests.slice(0, maxCheckRequests)) {
   let verification = { status: 'NOT VERIFIED', total: 0, pending: 0, failed: 0, checks: [] }
   let checkError = null
+  let runnerEvidence = { blocked: false, inspected: false }
   try {
     const checkCollection = await listCheckRuns(`/repos/${repo}/commits/${pr.head.sha}/check-runs?`)
     verification = summarizeChecks(checkCollection.rows, { truncated: checkCollection.truncated })
     verification.total_available = checkCollection.totalCount
+    if (verification.status === 'FAIL' && runnerInvestigations < maxRunnerInvestigations) {
+      try {
+        runnerEvidence = await hasRunnerAllocationFailure(pr.head.sha)
+        if (runnerEvidence.blocked) verification.status = 'BLOCKED'
+      } catch (runnerError) {
+        checkError = runnerError instanceof Error ? runnerError.message.slice(0, 300) : 'Unknown runner evidence error'
+      }
+    }
   } catch (error) {
     checkError = error instanceof Error ? error.message.slice(0, 300) : 'Unknown check retrieval error'
   }
@@ -119,6 +150,7 @@ for (const pr of pullRequests.slice(0, maxCheckRequests)) {
     head_sha: pr.head.sha,
     verification,
     check_error: checkError,
+    runner_evidence: runnerEvidence,
     completion: 'NOT VERIFIED',
   })
 }
@@ -128,7 +160,7 @@ const report = {
   generated_at: new Date().toISOString(),
   repository: repo,
   mode: 'read-only',
-  limits: { pages_per_collection: maxPages, pull_requests_with_checks: maxCheckRequests },
+  limits: { pages_per_collection: maxPages, pull_requests_with_checks: maxCheckRequests, runner_investigations: maxRunnerInvestigations },
   coverage: {
     issues_truncated: issueCollection.truncated,
     pull_requests_truncated: prCollection.truncated,
