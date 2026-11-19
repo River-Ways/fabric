@@ -20,6 +20,7 @@ type Event = {
   location: string | null
   status: string
   organizer_name: string | null
+  attendees?: Array<{ staff_id: string; name?: string; email?: string; status?: string }>
 }
 
 type StaffMember = {
@@ -43,7 +44,7 @@ export default function Calendar() {
   const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
   const { showToast } = useToast()
   const [events, setEvents] = useState<Event[]>([])
-  const [,setStaffMembers] = useState<StaffMember[]>([])
+  const [staffMembers, setStaffMembers] = useState<StaffMember[]>([])
   const [,setLoading] = useState(true)
   const [currentDate, setCurrentDate] = useState(new Date())
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
@@ -59,7 +60,7 @@ export default function Calendar() {
   const [endTime, setEndTime] = useState('10:00')
   const [allDay, setAllDay] = useState(false)
   const [location, setLocation] = useState('')
-  const [,setAttendees] = useState<string[]>([])
+  const [attendees, setAttendees] = useState<string[]>([])
 
   const loadEvents = async () => {
     const requestedBusinessId = businessId
@@ -77,16 +78,19 @@ export default function Calendar() {
       const startOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1)
       const endOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0, 23, 59, 59)
 
-      const { data } = await supabase.rpc('get_events_in_range', {
+      const { data, error: eventsError } = await supabase.rpc('get_events_in_range', {
         p_business_id: requestedBusinessId,
         p_start_date: startOfMonth.toISOString(),
         p_end_date: endOfMonth.toISOString(),
       })
 
-      const { data: staffData } = await supabase.from('staff').select('id, full_name, name').eq('business_id', requestedBusinessId).eq('active', true).eq('is_active', true)
+      if (eventsError) throw eventsError
 
+      const { data: staffData, error: staffError } = await supabase.from('staff').select('id, full_name, name').eq('business_id', requestedBusinessId).or('active.is.null,active.eq.true').or('is_active.is.null,is_active.eq.true')
+
+      if (staffError) throw staffError
       if (businessIdRef.current !== requestedBusinessId) return
-      if (data && Array.isArray(data) && data.length > 0) {
+      if (data && Array.isArray(data)) {
         setEvents(data as Event[])
       }
       if (staffData) {
@@ -155,7 +159,7 @@ export default function Calendar() {
     setShowEventModal(true)
   }
 
-  const openEditEvent = (event: Event) => {
+  const openEditEvent = async (event: Event) => {
     setEditingEvent(event)
     setEventTitle(event.title)
     setEventDescription(event.description || '')
@@ -165,6 +169,11 @@ export default function Calendar() {
     setStartTime(start.toTimeString().slice(0, 5))
     setAllDay(event.all_day)
     setLocation(event.location || '')
+    setAttendees([])
+    const { data: eventDetails, error } = await supabase.from('events').select('attendees').eq('id', event.id).eq('business_id', businessId).maybeSingle()
+    if (error) { showToast('Could not load meeting participants.', 'error'); return }
+    const savedAttendees = Array.isArray(eventDetails?.attendees) ? eventDetails.attendees : []
+    setAttendees(savedAttendees.map((item: any) => item?.staff_id).filter((id: unknown): id is string => typeof id === 'string'))
     setShowEventModal(true)
   }
 
@@ -183,6 +192,12 @@ export default function Calendar() {
       ? `${startDate}T23:59:59`
       : `${startDate}T${endTime}:00`
 
+    if (!startDate || (!allDay && endTime <= startTime)) {
+      showToast('Choose a valid date and an end time after the start time.', 'error')
+      return
+    }
+    const attendeeRecords = staffMembers.filter(person => attendees.includes(person.id)).map(person => ({ staff_id: person.id, name: person.full_name || person.name, email: null, status: 'pending' }))
+
     if (editingEvent) {
       // Update
       const { error } = await supabase
@@ -195,6 +210,7 @@ export default function Calendar() {
           end_time: endDateTime,
           all_day: allDay,
           location,
+          attendees: attendeeRecords,
         })
         .eq('id', editingEvent.id).eq('business_id', businessId)
 
@@ -217,6 +233,7 @@ export default function Calendar() {
         all_day: allDay,
         location,
         organizer_id: activeStaff.id,
+        attendees: attendeeRecords,
       })
 
       if (error) {
