@@ -810,6 +810,44 @@ SELECT tests.assert_denied(
   'An ordinary staff member cannot create a department channel without authority');
 RESET ROLE;
 
+
+-- TEST GROUP 28: team leads, department heads and managers receive scoped access.
+RESET ROLE;
+UPDATE public.teams
+   SET lead_id = 'aa000000-0000-0000-0000-000000000004'
+ WHERE id = 'd0000000-0000-0000-0000-000000000002';
+UPDATE public.departments
+   SET head_staff_id = 'aa000000-0000-0000-0000-000000000004'
+ WHERE id = 'd0000000-0000-0000-0000-000000000001';
+
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SET LOCAL ROLE authenticated;
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channels WHERE scope_type = ''team'' AND scope_id = ''d0000000-0000-0000-0000-000000000002''',
+  ARRAY['1'], 'The active team lead can access the team channel');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channels WHERE scope_type = ''department'' AND scope_id = ''d0000000-0000-0000-0000-000000000001''',
+  ARRAY['1'], 'The canonical department head can access the department channel');
+RESET ROLE;
+
+UPDATE public.staff SET role = 'manager'
+ WHERE id = 'aa000000-0000-0000-0000-000000000004';
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SET LOCAL ROLE authenticated;
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channels WHERE scope_type IN (''team'', ''department'')',
+  ARRAY['2'], 'An active business manager can access scoped organization channels');
+RESET ROLE;
+
+UPDATE public.staff SET role = 'staff'
+ WHERE id = 'aa000000-0000-0000-0000-000000000004';
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SET LOCAL ROLE authenticated;
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channels WHERE scope_type IN (''team'', ''department'')',
+  ARRAY['0'], 'Demotion revokes scoped governance access without an assignment');
+RESET ROLE;
+
 SELECT set_config('request.jwt.claims', '', false);
 
 ROLLBACK;
