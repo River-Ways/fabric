@@ -643,7 +643,7 @@ SELECT tests.assert_results_eq(
 
 RESET ROLE;
 
--- TEST GROUP 23: private Realtime presence topics reject malformed UUIDs.
+-- TEST GROUP 23: private Realtime presence policies define canonical UUID guards.
 -- The bare PostgreSQL CI shim does not install Supabase Realtime. When the
 -- schema exists, assert that both policies use the canonical UUID guard.
 DO $test$
