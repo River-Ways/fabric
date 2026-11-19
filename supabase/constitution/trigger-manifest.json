@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 254
+    "triggers": 255
   },
   "triggers": [
     {
@@ -687,6 +687,11 @@
       "table": "message_attachments",
       "trigger": "trg_enforce_message_attachment_link",
       "defined_in": "20261119200000_secure_message_attachments.sql"
+    },
+    {
+      "table": "message_attachments",
+      "trigger": "trg_prevent_message_attachment_manifest_orphan",
+      "defined_in": "20261119260000_message_attachment_manifest_storage_guard.sql"
     },
     {
       "defined_in": "20261119150000_message_thread_integrity.sql",
