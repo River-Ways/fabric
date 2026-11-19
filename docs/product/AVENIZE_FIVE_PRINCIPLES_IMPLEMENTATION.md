@@ -177,7 +177,7 @@ The canonical invoice schema uses `client_name` / `client_email`; it does not pr
 
 ### Exact-candidate verification
 
-- Latest code-bearing candidate at this update: `9a1e40c338868940045c2a7bca098a60f36d3fbf`.
+- Latest code-bearing candidate at this update: `ba1ff04f469975627f7122fb271515861e1f1b7f`.
 - Source readback confirms the helper, unit tests, Customer Success route, renewal queue, overdue-follow-up count, and recurring-principle navigation.
 - The candidate's three GitHub Actions workflows completed with failure conclusions. The returned jobs contain `steps: null` and no logs URL, so the failure cause is not established.
 - No successful TypeScript, Vitest, lint, build, browser, tenant-isolation, or independent-review result is claimed.
