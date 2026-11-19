@@ -51,6 +51,7 @@ for (const rule of ['Legacy-zero rule','Mandatory normalization','Browser verifi
 }
 
 const brandMark = read('src/components/AvenizeMark.tsx')
+const mobileAssets = read('scripts/generate-mobile-assets.mjs')
 const brandConstitution = read('src/styles/avenize-design-constitution.css')
 const brandAsset = read('public/logo.svg')
 const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
@@ -59,6 +60,7 @@ const brandChecks = [
   ['web mark supports brand/mono variants', brandMark.includes("variant?: 'brand' | 'mono'")],
   ['canonical SVG consumes supplied four-part master artwork', brandAsset.includes('href="/brand/avenize-master-mark.png"') && fs.existsSync(path.join(root,'public/brand/avenize-master-mark.png'))],
   ['monochrome SVG uses the same master artwork', brandAssetMono.includes('href="/brand/avenize-master-mark.png"') && brandAssetMono.includes('brightness(0) saturate(100%)')],
+  ['native icon generator uses the master mark and final palette', mobileAssets.includes("public/brand/avenize-master-mark.png") && mobileAssets.includes("#08070C") && mobileAssets.includes("#C9FA00")],
 ]
 for (const [name, ok] of brandChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' brand: ' + name)
