@@ -132,6 +132,25 @@ export default function Handoffs() {
     await load()
   }
 
+  // Keep the declined handoff as audit history. A follow-up is a new
+  // handoff, so the original sender can correct the assignment without
+  // rewriting the recipient's decline or its reason.
+  const startFollowUp = (item: Handoff) => {
+    setForm({
+      to_staff_id: '',
+      context: item.context,
+      objective: item.objective || '',
+      next_action: item.next_action || '',
+      deadline: '',
+      entity_type: item.entity_type || '',
+      entity_id: item.entity_id || '',
+    })
+    setDeclineTarget(null)
+    setDeclineReason('')
+    setShowCreate(true)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   const transition = async (item: Handoff, status: HandoffStatus, reason?: string) => {
     if (saving) return
     if (status === 'declined' && (!reason || reason.trim().length < 10)) {
@@ -247,6 +266,7 @@ export default function Handoffs() {
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">
                 {canRespond && <><button type="button" disabled={saving} onClick={() => void transition(item, 'accepted')} className="inline-flex items-center gap-1 rounded-xl bg-[var(--av-primary)] px-3 py-2 text-xs font-semibold text-[var(--av-on-primary)]"><Check size={14}/> Accept</button><button type="button" disabled={saving} onClick={() => { setDeclineTarget(item.id); setDeclineReason('') }} className="inline-flex items-center gap-1 rounded-xl border border-[var(--av-border)] px-3 py-2 text-xs"><X size={14}/> Decline</button></>}
+                {item.status === 'declined' && item.from_staff_id === staff?.id && <button type="button" disabled={saving} onClick={() => startFollowUp(item)} className="inline-flex items-center gap-1 rounded-xl border border-[var(--av-border)] px-3 py-2 text-xs">Create follow-up</button>}
                 {canComplete && <button type="button" disabled={saving} onClick={() => void transition(item, 'completed')} className="inline-flex items-center gap-1 rounded-xl bg-[var(--av-success)] px-3 py-2 text-xs font-semibold text-white"><Check size={14}/> Complete</button>}
               </div>
             </div>
