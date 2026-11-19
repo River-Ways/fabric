@@ -62,8 +62,9 @@ export default function Chat() {
   const [channels, setChannels] = useState<Channel[]>([])
   const [selectedChannel, setSelectedChannel] = useState<Channel | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
-  const [pinnedMessages, setPinnedMessages] = useState<Array<{ message_id: string; pinned_by_staff_id: string }>>([])
+  const [pinnedMessages, setPinnedMessages] = useState<Array<{ message_id: string; pinned_by_staff_id: string; content: string; created_at: string }>>([])
   const [pinningMessageIds, setPinningMessageIds] = useState<string[]>([])
+  const [showPinnedMessages, setShowPinnedMessages] = useState(false)
   const [newMessage, setNewMessage] = useState('')
   const [onlineStaffIds, setOnlineStaffIds] = useState<string[]>([])
   const [typingStaffIds, setTypingStaffIds] = useState<string[]>([])
@@ -247,7 +248,17 @@ export default function Chat() {
       setMessages(enrichedMessages.map((message: any) => ({ ...message, attachments: attachmentsByMessage.get(message.id) ?? [] })) as Message[])
       const pinResult = await supabase.from('channel_message_pins').select('message_id,pinned_by_staff_id').eq('channel_id', channelId)
       if (pinResult.error) throw pinResult.error
-      setPinnedMessages((pinResult.data ?? []) as Array<{ message_id: string; pinned_by_staff_id: string }>)
+      const pinRows = pinResult.data ?? []
+      const pinnedMessageIds = pinRows.map((pin) => pin.message_id)
+      const pinnedContentResult = pinnedMessageIds.length
+        ? await supabase.from('messages').select('id,content,created_at').in('id', pinnedMessageIds)
+        : { data: [], error: null }
+      if (pinnedContentResult.error) throw pinnedContentResult.error
+      const pinnedContent = new Map((pinnedContentResult.data ?? []).map((message) => [message.id, message]))
+      setPinnedMessages(pinRows.flatMap((pin) => {
+        const message = pinnedContent.get(pin.message_id)
+        return message ? [{ ...pin, content: message.content, created_at: message.created_at }] : []
+      }))
       await markChannelRead(channelId)
     } catch (err) {
       console.error('Failed to load messages:', err)
@@ -651,7 +662,7 @@ export default function Chat() {
       if (result.error) throw result.error
       setPinnedMessages((previous) => existingPin
         ? previous.filter((pin) => pin.message_id !== messageId)
-        : [...previous, { message_id: messageId, pinned_by_staff_id: staff.id }])
+        : [...previous, { message_id: messageId, pinned_by_staff_id: staff.id, content: messages.find((message) => message.id === messageId)?.content ?? 'Pinned message', created_at: messages.find((message) => message.id === messageId)?.created_at ?? new Date().toISOString() }])
       showToast(existingPin ? 'Message unpinned.' : 'Message pinned for this channel.', 'success')
     } catch (error) {
       console.error('Message pin update failed:', error)
@@ -887,7 +898,7 @@ export default function Chat() {
                 title="Search messages across accessible channels"
                 aria-label="Search messages across accessible channels"
               ><Search size={17} /></button>
-              <span className="px-2 text-xs text-[var(--av-text-secondary)]" aria-live="polite">{pinnedMessages.length} pinned</span>
+              <button type="button" onClick={() => setShowPinnedMessages((open) => !open)} className="rounded-lg px-2 py-2 text-xs text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-3)]" aria-expanded={showPinnedMessages} aria-label="Show pinned messages"><Pin size={15} className="inline mr-1" />{pinnedMessages.length} pinned</button>
               <button onClick={() => setShowDocumentPicker(true)} className="p-2 rounded-lg hover:bg-[var(--av-surface-3)]" title="Share document"><Paperclip size={17} /></button>
             </div>
             {showMessageSearch && (
@@ -936,6 +947,12 @@ export default function Chat() {
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+            {showPinnedMessages && (
+              <div className="absolute right-3 top-full z-40 mt-2 w-[min(92vw,28rem)] rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 shadow-xl">
+                <div className="mb-2 flex items-center justify-between"><span className="text-sm font-semibold text-[var(--av-text)]">Pinned messages</span><button type="button" onClick={() => setShowPinnedMessages(false)} aria-label="Close pinned messages" className="p-1 text-[var(--av-text-secondary)]"><X size={15}/></button></div>
+                {pinnedMessages.length === 0 ? <p className="p-3 text-xs text-[var(--av-text-secondary)]">No pinned messages in this channel.</p> : <div className="max-h-72 overflow-y-auto">{pinnedMessages.map((pin) => <button key={pin.message_id} type="button" onClick={() => { setFocusedMessageId(pin.message_id); setShowPinnedMessages(false) }} className="block w-full rounded-lg px-3 py-2 text-left hover:bg-[var(--av-surface-3)]"><span className="block text-xs text-[var(--av-text-secondary)]">{formatTime(pin.created_at)}</span><span className="mt-1 block text-sm text-[var(--av-text)] line-clamp-2">{pin.content}</span></button>)}</div>}
               </div>
             )}
             {selectedChannel.description && (
