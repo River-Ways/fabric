@@ -1,0 +1,55 @@
+/** Pure status and domain helpers for the Avenize Godmode collector. */
+
+const DOMAINS = new Set([
+  'customer-experience',
+  'security',
+  'privacy',
+  'reliability',
+  'performance',
+  'product',
+  'ai-automation',
+  'delivery',
+])
+
+export function domainFromLabels(labels = []) {
+  if (!Array.isArray(labels)) throw new TypeError('labels must be an array')
+  const values = labels.map((label) => typeof label === 'string' ? label : label?.name || '')
+  return [...DOMAINS].filter((domain) => values.includes(domain))
+}
+
+export function summarizeChecks(checkRuns) {
+  if (!Array.isArray(checkRuns)) throw new TypeError('checkRuns must be an array')
+  const checks = checkRuns.map((check) => ({
+    name: String(check?.name || 'unnamed-check'),
+    status: check?.status || 'unknown',
+    conclusion: check?.conclusion || null,
+    started_at: check?.started_at || null,
+    completed_at: check?.completed_at || null,
+    details_url: check?.details_url || null,
+  }))
+  const pending = checks.filter((check) => check.status !== 'completed')
+  const failed = checks.filter((check) =>
+    check.status === 'completed' &&
+    !['success', 'neutral', 'skipped'].includes(check.conclusion),
+  )
+  const unverified = checks.filter((check) =>
+    check.status === 'completed' &&
+    !['success', 'neutral'].includes(check.conclusion),
+  )
+  const successful = checks.filter((check) =>
+    check.status === 'completed' &&
+    ['success', 'neutral'].includes(check.conclusion),
+  )
+  let status = 'NOT VERIFIED'
+  if (failed.length) status = 'FAIL'
+  else if (pending.length) status = 'BLOCKED'
+  else if (checks.length && unverified.length === 0 && successful.length === checks.length) status = 'PASS'
+  return {
+    status,
+    total: checks.length,
+    pending: pending.length,
+    failed: failed.length,
+    unverified: unverified.length,
+    checks,
+  }
+}
