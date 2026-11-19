@@ -160,7 +160,8 @@ BEGIN
     ('message-attachments', 'c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000023', '33333333-3333-3333-3333-333333333333', '{"mimetype":"application/pdf","size":1024}'::jsonb),
     ('message-attachments', 'c0000000-0000-0000-0000-00000000000d/bb000000-0000-0000-0000-000000000001/eeeeeeee-0000-0000-0000-000000000024', '22222222-2222-2222-2222-222222222222', '{"mimetype":"application/pdf","size":1024}'::jsonb),
     ('message-attachments', 'c0000000-0000-0000-0000-00000000000b/aa000000-0000-0000-0000-000000000001/eeeeeeee-0000-0000-0000-000000000025', '11111111-1111-1111-1111-111111111111', '{"mimetype":"application/pdf","size":1024}'::jsonb),
-    ('message-attachments', 'c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000029', '33333333-3333-3333-3333-333333333333', '{"mimetype":"application/pdf","size":1024}'::jsonb)
+    ('message-attachments', 'c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000029', '33333333-3333-3333-3333-333333333333', '{"mimetype":"application/pdf","size":1024}'::jsonb),
+     ('message-attachments', 'c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000001/eeeeeeee-0000-0000-0000-000000000031', '11111111-1111-1111-1111-111111111111', '{"mimetype":"application/pdf","size":1024}'::jsonb)
   ON CONFLICT (bucket_id, name) DO NOTHING;
 END $fixture$;
 
@@ -672,6 +673,30 @@ BEGIN
   END IF;
 END
 $test$;
+
+-- TEST GROUP 24: attachment metadata cannot be deleted while its Storage object remains.
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_allowed(
+  'INSERT INTO public.message_attachments (id, business_id, channel_id, message_id, uploader_staff_id, object_path, file_name, mime_type, size_bytes)
+   VALUES (''eeeeeeee-0000-0000-0000-000000000031'', ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''c0000000-0000-0000-0000-00000000000a'', NULL, ''aa000000-0000-0000-0000-000000000001'', ''c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000001/eeeeeeee-0000-0000-0000-000000000031'', ''manifest-guard.pdf'', ''application/pdf'', 1024)',
+  'The uploader can register a channel-scoped attachment manifest');
+
+SELECT tests.assert_denied(
+  'DELETE FROM public.message_attachments WHERE id = ''eeeeeeee-0000-0000-0000-000000000031''',
+  'Attachment metadata cannot be deleted while its private Storage object exists');
+
+SELECT tests.assert_allowed(
+  'DELETE FROM storage.objects WHERE bucket_id = ''message-attachments'' AND name = ''c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000001/eeeeeeee-0000-0000-0000-000000000031''',
+  'The uploader can remove the private Storage object first');
+
+SELECT tests.assert_allowed(
+  'DELETE FROM public.message_attachments WHERE id = ''eeeeeeee-0000-0000-0000-000000000031''',
+  'The uploader can delete the manifest after Storage confirms object removal');
+
+RESET ROLE;
+
 
 SELECT set_config('request.jwt.claims', '', false);
 
