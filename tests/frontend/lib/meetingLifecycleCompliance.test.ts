@@ -172,6 +172,7 @@ describe('meeting lifecycle contract', () => {
     expect(page).toContain('value="business"')
     expect(page).toContain('value="participants"')
     expect(page).toContain('value="private"')
+    expect(page).toContain("if(visibility==='private')setInvitees([])")
     expect(page).toContain('visibility:form.visibility')
     expect(client).toContain("supabase.rpc('set_meeting_visibility'")
     expect(migration).toContain('Only the meeting host can change visibility')
