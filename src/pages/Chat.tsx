@@ -331,10 +331,14 @@ export default function Chat() {
     const presenceChannel = supabase.channel('chat-presence:' + selectedChannel.id, {
       config: { private: true, presence: { enabled: true, key: staff.id } },
     })
+    presenceChannelRef.current = presenceChannel
     presenceChannel.on('presence', { event: 'sync' }, () => {
       const presence = presenceChannel.presenceState()
-      const ids = Object.values(presence).flat().map((entry: any) => entry.staff_id).filter((id: unknown): id is string => typeof id === 'string')
+      const entries = Object.values(presence).flat() as any[]
+      const ids = entries.map((entry) => entry.staff_id).filter((id: unknown): id is string => typeof id === 'string')
+      const typingIds = entries.filter((entry) => entry.staff_id !== staff.id && entry.is_typing === true && Date.now() - new Date(entry.typing_at).getTime() < 5000).map((entry) => entry.staff_id)
       setOnlineStaffIds([...new Set(ids)])
+      setTypingStaffIds([...new Set(typingIds)])
     })
     presenceChannel.subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
@@ -342,7 +346,14 @@ export default function Chat() {
         if (result !== 'ok') console.warn('Chat presence could not be published:', result)
       }
     })
-    return () => { setOnlineStaffIds([]); void supabase.removeChannel(presenceChannel) }
+    return () => {
+      presenceChannelRef.current = null
+      if (typingStartTimerRef.current) clearTimeout(typingStartTimerRef.current)
+      if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
+      setOnlineStaffIds([])
+      setTypingStaffIds([])
+      void supabase.removeChannel(presenceChannel)
+    }
   }, [selectedChannel?.id, staff?.id])
 
   const searchMessages = async () => {
@@ -473,6 +484,18 @@ export default function Chat() {
 
   const handleMessageChange = (value: string, cursor: number) => {
     setNewMessage(value)
+    if (typingStartTimerRef.current) clearTimeout(typingStartTimerRef.current)
+    if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
+    if (!value.trim()) {
+      if (presenceChannelRef.current && staff?.id) void presenceChannelRef.current.track({ staff_id: staff.id, is_typing: false, typing_at: new Date().toISOString() })
+    } else {
+      typingStartTimerRef.current = setTimeout(() => {
+        if (presenceChannelRef.current && staff?.id) void presenceChannelRef.current.track({ staff_id: staff.id, is_typing: true, typing_at: new Date().toISOString() })
+      }, 250)
+      typingStopTimerRef.current = setTimeout(() => {
+        if (presenceChannelRef.current && staff?.id) void presenceChannelRef.current.track({ staff_id: staff.id, is_typing: false, typing_at: new Date().toISOString() })
+      }, 1800)
+    }
     const textBeforeCursor = value.slice(0, cursor)
     const match = textBeforeCursor.match(/(^|\s)@([^\s@]*)$/)
     if (!match) {
