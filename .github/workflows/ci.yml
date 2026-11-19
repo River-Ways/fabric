@@ -402,6 +402,7 @@ jobs:
           node --check scripts/godmode-portfolio.mjs
           node --test tests/godmode-portfolio.test.mjs
           node --test tests/godmode-feedback-contract.test.mjs
+          node --test tests/godmode-journey-metrics.test.mjs
       - name: Collect read-only GitHub portfolio
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
