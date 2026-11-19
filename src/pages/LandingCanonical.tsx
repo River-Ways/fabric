@@ -87,7 +87,7 @@ export default function LandingCanonical() {
       <header className="av-home-nav" aria-label="Main navigation">
         <div className="av-home-nav__inner">
           <Link to="/" className="av-home-nav__brand" aria-label="Avenize home">
-            <span className="av-home-nav__brand-mark"><AvenizeMark size={30} aria-label="Avenize" /></span>
+            <span className="av-home-nav__brand-mark"><AvenizeMark size={30} variant="brand" aria-label="Avenize" /></span>
             <span className="av-home-nav__brand-name">avenize</span>
             <span className="av-home-nav__brand-type">Business, in sync.</span>
           </Link>
