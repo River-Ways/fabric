@@ -219,7 +219,8 @@ BEGIN
 
   SELECT count(*) INTO v_count FROM public.staff_assignments
   WHERE business_id = 'e6000000-0000-6000-8000-000000000002'
-    AND team_id = 'e6000000-0000-6000-8000-000000000014';
+    AND team_id = 'e6000000-0000-6000-8000-000000000014'
+    AND COALESCE(is_active, true);
   IF v_count <> 1 THEN
     RAISE EXCEPTION 'TEST FAIL: group admin cannot read subsidiary team assignments';
   END IF;
