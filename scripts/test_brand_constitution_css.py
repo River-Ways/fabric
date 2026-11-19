@@ -11,17 +11,17 @@ ROOT = Path(__file__).resolve().parent.parent
 class LastCssDeclarationTests(unittest.TestCase):
     def test_actual_homepage_primary_uses_lime_and_obsidian(self):
         css = (ROOT / "src/styles/avenize-homepage-excellence.css").read_text(encoding="utf-8")
-        self.assertEqual(last_css_declaration(css, ".av-home-primary", "background"), "#C6F36A")
-        self.assertEqual(last_css_declaration(css, ".av-home-primary", "color"), "#171D20")
+        self.assertEqual(last_css_declaration(css, ".av-home-primary", "background"), "#C9FA00")
+        self.assertEqual(last_css_declaration(css, ".av-home-primary", "color"), "#08070C")
 
     def test_actual_homepage_hover_uses_lime_hover(self):
         css = (ROOT / "src/styles/avenize-homepage-excellence.css").read_text(encoding="utf-8")
-        self.assertEqual(last_css_declaration(css, ".av-home-primary:hover", "background"), "#D5FA8D")
+        self.assertEqual(last_css_declaration(css, ".av-home-primary:hover", "background"), "#D7FF45")
 
     def test_responsive_hide_rule_does_not_erase_navigation_brand_colors(self):
         css = (ROOT / "src/styles/avenize-homepage-excellence.css").read_text(encoding="utf-8")
-        self.assertEqual(last_css_declaration(css, ".av-home-nav__cta", "background"), "#C6F36A")
-        self.assertEqual(last_css_declaration(css, ".av-home-nav__cta", "color"), "#171D20")
+        self.assertEqual(last_css_declaration(css, ".av-home-nav__cta", "background"), "#C9FA00")
+        self.assertEqual(last_css_declaration(css, ".av-home-nav__cta", "color"), "#08070C")
 
 
     def test_authenticated_app_dark_theme_overrides_scoped_light_defaults(self):
@@ -29,10 +29,10 @@ class LastCssDeclarationTests(unittest.TestCase):
         selector = ':root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"])[data-avenize-surface="app"]'
         self.assertIn(selector, css)
         for token in (
-            "--av-text: #F4F6F1",
-            "--av-surface: #171D20",
-            "--av-surface-2: #20282B",
-            "--av-action-text: #171D20",
+            "--av-text: #F5F5F0",
+            "--av-surface: #08070C",
+            "--av-surface-2: #1B1920",
+            "--av-action-text: #08070C",
         ):
             self.assertIn(token, css)
         self.assertIn("prefers-color-scheme: dark", css)
@@ -40,7 +40,7 @@ class LastCssDeclarationTests(unittest.TestCase):
     def test_public_focus_states_use_electric_lime_not_retired_navy(self):
         css = (ROOT / "src/styles/avenize-design-refinement.css").read_text(encoding="utf-8")
         self.assertNotIn("#0b1f44", css.lower())
-        self.assertIn("var(--av-accent, #C6F36A)", css)
+        self.assertIn("var(--av-accent, #C9FA00)", css)
 
     def test_static_marketing_uses_hanken_without_inter_fallback(self):
         css = (ROOT / "public/discovery.css").read_text(encoding="utf-8")
@@ -48,16 +48,16 @@ class LastCssDeclarationTests(unittest.TestCase):
         self.assertNotRegex(css, r"\bInter\b")
 
     def test_later_matching_property_override_wins(self):
-        css = ".av-home-primary{background:#C6F36A;color:#171D20}\n.av-home-primary{background:#D5FA8D;}"
-        self.assertEqual(last_css_declaration(css, ".av-home-primary", "background"), "#D5FA8D")
+        css = ".av-home-primary{background:#C9FA00;color:#08070C}\n.av-home-primary{background:#D7FF45;}"
+        self.assertEqual(last_css_declaration(css, ".av-home-primary", "background"), "#D7FF45")
 
     def test_grouped_selector_is_supported(self):
-        css = ".av-home-primary,.av-home-secondary{color:#171D20;}"
-        self.assertEqual(last_css_declaration(css, ".av-home-primary", "color"), "#171D20")
+        css = ".av-home-primary,.av-home-secondary{color:#08070C;}"
+        self.assertEqual(last_css_declaration(css, ".av-home-primary", "color"), "#08070C")
 
     def test_important_suffix_is_normalized(self):
-        css = ".av-home-primary{background:#C6F36A !important;}"
-        self.assertEqual(last_css_declaration(css, ".av-home-primary", "background"), "#C6F36A")
+        css = ".av-home-primary{background:#C9FA00 !important;}"
+        self.assertEqual(last_css_declaration(css, ".av-home-primary", "background"), "#C9FA00")
 
     def test_missing_property_returns_none(self):
         css = ".av-home-primary{display:flex;}"
