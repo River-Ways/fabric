@@ -134,7 +134,7 @@ export default function OrganizationPage() {
 
       const deptsWithStaff = depts?.map(d => ({
         ...d,
-        staff: staffByDept[d.id] || [],
+        staff: [...new Map((staffByDept[d.id] || []).filter(Boolean).map(person => [person.id, person])).values()],
         teams: teamsWithStaff.filter(t => t.department_id === d.id)
       })) || []
 
