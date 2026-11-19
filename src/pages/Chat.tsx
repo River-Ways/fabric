@@ -53,7 +53,7 @@ type StaffMember = {
   avatar_url?: string | null
 }
 
-type SharedDocument = { id: string; title: string; file_url: string | null; document_type: string | null }
+type SharedDocument = { id: string; title: string; file_url: string | null; document_type: string | null }\ntype OrgChannelOption = { id: string; name: string }
 
 const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏']
 
@@ -83,7 +83,7 @@ export default function Chat() {
   const [newChannelName, setNewChannelName] = useState('')
   const [newChannelType, setNewChannelType] = useState<'public' | 'announcement'>('public')
   const [showDirectPicker, setShowDirectPicker] = useState(false)
-  const [showGroupPicker, setShowGroupPicker] = useState(false)
+  const [showGroupPicker, setShowGroupPicker] = useState(false)\n  const [showOrgChannelPicker, setShowOrgChannelPicker] = useState(false)\n  const [orgChannelScope, setOrgChannelScope] = useState<'team' | 'department'>('team')\n  const [orgChannelTargetId, setOrgChannelTargetId] = useState('')\n  const [creatingOrgChannel, setCreatingOrgChannel] = useState(false)\n  const [orgTeams, setOrgTeams] = useState<OrgChannelOption[]>([])\n  const [orgDepartments, setOrgDepartments] = useState<OrgChannelOption[]>([])
   const [groupName, setGroupName] = useState('')
   const [selectedGroupMembers, setSelectedGroupMembers] = useState<string[]>([])
   const [creatingGroup, setCreatingGroup] = useState(false)
@@ -159,12 +159,16 @@ export default function Chat() {
       console.error('Failed to load channels:', err)
       setChannels([])
     }
-    const [{ data: team }, { data: docs }] = await Promise.all([
+    const [{ data: team }, { data: docs }, { data: teams }, { data: departments }] = await Promise.all([
       supabase.from('staff').select('id,user_id,full_name,name,email,avatar_url').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
       supabase.from('company_documents').select('id,title,file_url,document_type').eq('business_id', staff.business_id).eq('status', 'active').order('title'),
+      supabase.from('teams').select('id,name').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
+      supabase.from('departments').select('id,name').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
     ])
     setTeamMembers((team ?? []) as StaffMember[])
     setDocuments((docs ?? []) as SharedDocument[])
+    setOrgTeams((teams ?? []) as OrgChannelOption[])
+    setOrgDepartments((departments ?? []) as OrgChannelOption[])
     setLoading(false)
   }
 
@@ -483,6 +487,36 @@ export default function Chat() {
       showToast('Could not create the group conversation. Please try again.', 'error')
     } finally {
       setCreatingGroup(false)
+    }
+  }
+
+  const createOrgChannel = async () => {
+    if (!orgChannelTargetId || creatingOrgChannel) return
+    setCreatingOrgChannel(true)
+    try {
+      const rpc = orgChannelScope === 'team' ? 'create_team_channel' : 'create_department_channel'
+      const args = orgChannelScope === 'team' ? { p_team_id: orgChannelTargetId } : { p_department_id: orgChannelTargetId }
+      const { data, error } = await supabase.rpc(rpc, args)
+      if (error || !data) {
+        showToast(error?.message || 'Could not create the organization channel.', 'error')
+        return
+      }
+      await loadChannels()
+      const { data: channelData, error: channelError } = await supabase
+        .from('channels').select('id,name,description,type').eq('id', data).single()
+      if (channelError || !channelData) {
+        showToast('The channel was created, but could not be opened. Refresh the channel list.', 'error')
+        return
+      }
+      setSelectedChannel({ ...channelData, unread_count: 0, last_message_at: null } as Channel)
+      setShowOrgChannelPicker(false)
+      setOrgChannelTargetId('')
+      showToast('Organization channel opened.', 'success')
+    } catch (error) {
+      console.error('Failed to create organization channel:', error)
+      showToast('Could not create the organization channel.', 'error')
+    } finally {
+      setCreatingOrgChannel(false)
     }
   }
 
@@ -954,6 +988,7 @@ export default function Chat() {
         <div className="p-3 border-t border-[var(--av-border-strong)]/[0.06]">
           <button onClick={() => setShowDirectPicker(true)} className="flex items-center gap-2 text-xs text-[var(--av-text)] mb-3"><Users size={14}/> New direct message</button>
           <button onClick={() => { setGroupName(''); setSelectedGroupMembers([]); setShowGroupPicker(true) }} className="flex items-center gap-2 text-xs text-[var(--av-text)] mb-3"><Users size={14}/> New group conversation</button>
+          <button onClick={() => { setOrgChannelScope('team'); setOrgChannelTargetId(''); setShowOrgChannelPicker(true) }} className="flex items-center gap-2 text-xs text-[var(--av-text)] mb-3"><Users size={14}/> Team / department channel</button>
           {creatingChannel ? (
             <div className="flex gap-2">
               <input
@@ -1325,6 +1360,32 @@ export default function Chat() {
 
       {showDirectPicker && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">New direct message</h3><p className="text-xs text-[var(--av-text-secondary)]">Choose a person in your business.</p></div><button onClick={() => setShowDirectPicker(false)}><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{teamMembers.filter(m => m.id !== staff?.id).map(m => <button key={m.id} onClick={() => void startDirectMessage(m.id)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><Avatar name={m.full_name || m.name || 'User'} src={m.avatar_url || undefined} size={36} /><div><div className="text-sm font-medium">{m.full_name || m.name}</div><div className="text-xs text-[var(--av-text-secondary)]">{m.email || ''}</div></div></button>)}</div></div></div>
+      )}
+
+      {showOrgChannelPicker && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-semibold text-[var(--av-text)]">Organization channel</h3>
+                <p className="text-xs text-[var(--av-text-secondary)]">Membership follows active organization assignments.</p>
+              </div>
+              <button type="button" onClick={() => setShowOrgChannelPicker(false)} aria-label="Close organization channel dialog"><X size={18}/></button>
+            </div>
+            <div className="flex gap-2 mb-4">
+              <button type="button" onClick={() => { setOrgChannelScope('team'); setOrgChannelTargetId('') }} className={`flex-1 rounded-lg px-3 py-2 text-sm ${orgChannelScope === 'team' ? 'bg-[var(--av-primary-subtle)] text-[var(--av-text)]' : 'bg-[var(--av-surface-3)] text-[var(--av-text-secondary)]'}`}>Team</button>
+              <button type="button" onClick={() => { setOrgChannelScope('department'); setOrgChannelTargetId('') }} className={`flex-1 rounded-lg px-3 py-2 text-sm ${orgChannelScope === 'department' ? 'bg-[var(--av-primary-subtle)] text-[var(--av-text)]' : 'bg-[var(--av-surface-3)] text-[var(--av-text-secondary)]'}`}>Department</button>
+            </div>
+            <label className="block text-xs font-medium text-[var(--av-text-secondary)] mb-1" htmlFor="avenize-org-channel-target">Choose {orgChannelScope}</label>
+            <select id="avenize-org-channel-target" value={orgChannelTargetId} onChange={event => setOrgChannelTargetId(event.target.value)} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm text-[var(--av-text)] bg-[var(--av-surface)] mb-4">
+              <option value="">Select {orgChannelScope}</option>
+              {(orgChannelScope === 'team' ? orgTeams : orgDepartments).map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
+            </select>
+            <button type="button" disabled={!orgChannelTargetId || creatingOrgChannel} onClick={() => void createOrgChannel()} className="w-full rounded-lg bg-[var(--av-primary)] text-[var(--av-on-primary)] py-2 text-sm font-medium disabled:opacity-50">
+              {creatingOrgChannel ? 'Opening…' : 'Open channel'}
+            </button>
+          </div>
+        </div>
       )}
 
       {showGroupPicker && (
