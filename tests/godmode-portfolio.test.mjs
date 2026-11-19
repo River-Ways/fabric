@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildTopBlockers, classifyRunnerAllocation, domainFromLabels, extractCheckRunsResponse, extractWorkflowJobsResponse, extractWorkflowRunsResponse, isExactCommitSha, isValidPullRequestRecord, priorityFromLabels, summarizeChecks, verifyCommitIdentity } from '../scripts/godmode-portfolio-lib.mjs'
+import { buildTopBlockers, classifyRunnerAllocation, domainFromLabels, extractCheckRunsResponse, extractWorkflowJobsResponse, extractWorkflowRunsResponse, isExactCommitSha, isValidPullRequestRecord, isWorkflowRunForCommit, priorityFromLabels, summarizeChecks, verifyCommitIdentity } from '../scripts/godmode-portfolio-lib.mjs'
 
 test('empty checks remain NOT VERIFIED', () => {
   assert.equal(summarizeChecks([]).status, 'NOT VERIFIED')
@@ -179,4 +179,11 @@ test('malformed workflow-run and workflow-job responses are rejected', () => {
   assert.throws(() => extractWorkflowJobsResponse({ jobs: {} }), TypeError)
   assert.deepEqual(extractWorkflowRunsResponse({ workflow_runs: [] }), [])
   assert.deepEqual(extractWorkflowJobsResponse({ jobs: [] }), [])
+})
+
+test('workflow-run evidence must be a failed run on the exact commit', () => {
+  assert.equal(isWorkflowRunForCommit(null, SHA_A), false)
+  assert.equal(isWorkflowRunForCommit({ id: 1, conclusion: 'failure', head_sha: SHA_B }, SHA_A), false)
+  assert.equal(isWorkflowRunForCommit({ id: 1, conclusion: 'success', head_sha: SHA_A }, SHA_A), false)
+  assert.equal(isWorkflowRunForCommit({ id: 1, conclusion: 'failure', head_sha: SHA_A }, SHA_A), true)
 })
