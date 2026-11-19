@@ -102,6 +102,7 @@ const PUBLIC_INTERACTION_ASSETS = [
 for (const asset of PUBLIC_INTERACTION_ASSETS) await requireFile(asset)
 
 const BRAND_RUNTIME_ASSETS = [
+  'dist/marketing/hero-team.webp',
   'dist/avenize-bootstrap.css',
   'dist/brand-arrival.js',
   'dist/brand/avenize-master-mark.png',
