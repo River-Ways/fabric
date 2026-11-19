@@ -20,9 +20,11 @@ on:
 permissions:
   contents: read
 
+# Preserve the final-head certification job while the free self-hosted
+# runner is queued. A later documentation or UI push must not cancel it.
 concurrency:
   group: avenize-brand-free-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   brand-constitution-free:
