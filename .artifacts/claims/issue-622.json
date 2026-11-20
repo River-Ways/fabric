@@ -9,7 +9,10 @@
   "base": "main",
   "pr": 770,
   "pr_head_verified": "b357a0d0c33f3143bf9225998778050341c3277a",
-  "prs_also_inspected": [617, 643],
+  "prs_also_inspected": [
+    617,
+    643
+  ],
   "new_pr_created": false,
   "new_branch_created": false,
   "verdict": "PR_770_VERIFIED_SOUND_BUT_DOES_NOT_CLOSE_622__NO_CODE_PUSHED__NO_COMPETING_PR__NO_MERGE",
@@ -18,5 +21,9 @@
   "unverified": "No CI execution (runner_id=0, zero steps = INFRASTRUCTURE BLOCKED, never PASS). No database (DB-backed rehearsal BLOCKED). vitest indirect path INFERRED only. #622 remains OPEN - its fix is unmerged on PR 617.",
   "evidence_path": ".artifacts/repair-runs/automation-b-20261120T0631Z-issue-622-verify-770.json",
   "recommendation": "Human picks ONE canonical wiring PR (#643 is stronger - it has the regression test). Keep PR 617 for #622. #770 and #643 conflict on ci.yml; do not merge both.",
-  "safety": "no production writes, no migration application, no deployment, no credentials read, no merge, no PR or branch created"
+  "safety": "no production writes, no migration application, no deployment, no credentials read, no merge, no PR or branch created",
+  "verification_comments": {
+    "pr_770": "https://github.com/akinsify00511-cpu/fabric/pull/770#issuecomment-7032490565",
+    "issue_622": "https://github.com/akinsify00511-cpu/fabric/issues/622#issuecomment-7032494295"
+  }
 }
