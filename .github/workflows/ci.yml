@@ -46,6 +46,9 @@ jobs:
       - name: Verify replay-sensitive first definitions
         if: always()
         run: python3 scripts/check_replay_security_first_definitions.py
+      - name: Verify migration gate reports missing psql as blocked
+        if: always()
+        run: python3 -m unittest discover -s tests -p 'test_check_migration_apply.py'
       - name: Exercise convergence fail-closed fixtures
         if: always()
         run: bash scripts/test_convergence_guards.sh
