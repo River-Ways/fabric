@@ -1,0 +1,77 @@
+{
+  "run_id": "automation-b-20261120T0631Z",
+  "stage": "Automation B - autonomous repair loop",
+  "issue": 622,
+  "mode": "DEDUP_VERIFY_PR_770",
+  "verdict": "PR_770_VERIFIED_SOUND_BUT_DOES_NOT_CLOSE_622__NO_CODE_PUSHED__NO_COMPETING_PR__NO_MERGE",
+  "timestamps": {
+    "run_started_epoch": 1795156312,
+    "run_started_utc": "2026-11-20T06:31:52Z",
+    "recorded_utc": "2026-11-20T06:41:00Z",
+    "elapsed_seconds_at_record": 470
+  },
+  "candidate_sha": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+  "candidate_sha_source": "git rev-parse HEAD after `git clone --depth 1` of main (SETUP).",
+  "tool_versions": {
+    "git": "2.47.3",
+    "python3": "3.13.15",
+    "node": "v24.22.2",
+    "bash": "5.2.37(1)-release",
+    "psql": "ABSENT",
+    "pg_isready": "ABSENT",
+    "pyyaml": "6.0.3 (installed this run, used only to parse workflow YAML)"
+  },
+  "pr_verified": {
+    "number": 770,
+    "title": "ci(security): make convergence fail-closed guards blocking",
+    "head_sha": "b357a0d0c33f3143bf9225998778050341c3277a",
+    "base": "main",
+    "base_sha": "ac47415d0a2173cb35f27fc6c0da735d28c5ee85",
+    "draft": true,
+    "diff_files": [".github/workflows/ci.yml"],
+    "diff_stat": "+17 / -1"
+  },
+  "claim_under_test": "Issue #622: 'convergence guards do not run on release/pre-ads-* or reconcile/pre-ads-* branches'. Required fix: widen the pull_request/push branch filter of the workflow that contains convergence-plan-guards.",
+  "finding_headline": "PR #770 is a correct and well-built change for a DIFFERENT issue (#643 / #758: the harness is not invoked by ci.yml at all). It does NOT change any branch filter, so it cannot close #622. The two defects are independent and both remain open.",
+  "commands": [
+    {"command": "git diff --stat $(git merge-base origin/pr-770 origin/main) origin/pr-770", "exit": 0, "class": "SOURCE-CONFIRMED", "result": "1 file changed, 17 insertions(+), 1 deletion(-) - only .github/workflows/ci.yml"},
+    {"command": "bash scripts/test_convergence_guards.sh  (at PR 770 head b357a0d0)", "exit": 0, "class": "TEST-CONFIRMED", "result": "guards passed: 21 | failed: 0; elapsed 0s"},
+    {"command": "bash scripts/test_verifier_negatives.sh  (at PR 770 head b357a0d0)", "exit": 0, "class": "TEST-CONFIRMED", "result": "negative checks passed: 8 | failed: 0; elapsed 1s; loopback fixture only"},
+    {"command": "python3 -c 'yaml.safe_load(ci.yml)' at PR 770 head", "exit": 0, "class": "TEST-CONFIRMED", "result": "parsed OK; 17 jobs; convergence-guards present; runs-on ubuntu-22.04; timeout 5; continue-on-error absent; build.needs has 14 entries, 0 dangling"},
+    {"command": "ADVERSARIAL: remove the `[ -z SUPABASE_DB_URL ]` guard from scripts/apply_convergence_plan.sh, rerun harness, restore from /tmp backup", "exit": 1, "class": "TEST-CONFIRMED", "result": "guards passed: 20 | failed: 1, exit 1. Harness is NON-VACUOUS - it detects removal of the guard it protects. File restored; git status --porcelain empty."},
+    {"command": "ADVERSARIAL: remove the ANON_KEY guard from scripts/verify_live_db.sh, rerun negatives harness, restore", "exit": 1, "class": "TEST-CONFIRMED", "result": "negative checks passed: 7 | failed: 1 ('FAIL missing key exit was 1'), exit 1. Second harness also non-vacuous. File restored; tree clean."},
+    {"command": "ADVERSARIAL: delete scripts/apply_convergence_plan.sh entirely, rerun harness, restore", "exit": 1, "class": "TEST-CONFIRMED", "result": "guards passed: 17 | failed: 4 (exit 127 on the apply-path cases). The harness fails closed when its subject is absent - it does not silently pass. File restored; tree clean."},
+    {"command": "git show origin/pr-770:.github/workflows/ci.yml | grep -A3 '^  pull_request:'", "exit": 0, "class": "SOURCE-CONFIRMED", "result": "pull_request: branches: [main]  -- UNCHANGED from main. PR 770 does not touch the branch filter."},
+    {"command": "compare ci.yml pull_request branches across origin/main, origin/pr-617, origin/pr-770", "exit": 0, "class": "SOURCE-CONFIRMED", "result": "all three are {branches: ['main']}. PR 617's #622 fix lives in schema-drift.yml, not ci.yml."},
+    {"command": "git show origin/pr-617:.github/workflows/schema-drift.yml | sed -n '1,50p'", "exit": 0, "class": "SOURCE-CONFIRMED", "result": "pull_request.branches: [main, release/pre-ads-combined, reconcile/pre-ads-final-certification] - this IS the #622 fix, carried on PR 617's branch only."},
+    {"command": "git show origin/main:.github/workflows/ci.yml | grep 'convergence-guards:'", "exit": 1, "class": "SOURCE-CONFIRMED", "result": "No convergence-guards job exists on main (16 jobs). PR 770 adds the 17th."},
+    {"command": "git cat-file -e origin/pr-643:tests/test_convergence_guards_ci_wiring.py / origin/pr-770:...", "exit": 0, "class": "SOURCE-CONFIRMED", "result": "wiring regression test PRESENT on PR 643 head (339f5031), ABSENT on PR 770 head (b357a0d0). PR 770 ships wiring without a regression test."},
+    {"command": "grep -rn '3d3c42e5...\\|a26af69b...' .github/workflows/ | wc -l", "exit": 0, "class": "SOURCE-CONFIRMED", "result": "35 - both action SHAs PR 770 pins are the same pins already used throughout the repository."},
+    {"command": "python3 scripts/approve_convergence_plan.py --check ; probe_convergence_state.py --selftest ; check_shadowed_repair_coverage.py", "exit": 0, "class": "TEST-CONFIRMED", "result": "all three exit 0 ('approval matches the current plan', 'PASS: gate fails closed...', 'PASS: committed repair coverage is intact') - the other assertions the indirect vitest route makes are green on this tree."},
+    {"command": "pg_isready / psql -c 'select 1'", "exit": 127, "class": "BLOCKED", "result": "BLOCKED (no database in sandbox) - not installed per charter; not retried."}
+  ],
+  "deduplication": {
+    "issue_622_covering_prs": {
+      "617": "Carries the real #622 fix in .github/workflows/schema-drift.yml (branch list + six guard scripts added to paths). Verified 2026-11-17 by automation-b-20261117T0631Z; head unchanged at d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6.",
+      "656": "Separate half (harness runs nowhere). Verified 2026-11-08 by automation-b-20261108T0631Z.",
+      "770": "THIS RUN. Third competing wiring; does not touch branch filters at all."
+    },
+    "issue_643_758_covering_prs": {
+      "643": "The fuller implementation: same ci.yml job PLUS tests/test_convergence_guards_ci_wiring.py. Later commits on this branch also carry the root-SQL move.",
+      "770": "Subset of 643 with no wiring test."
+    },
+    "conclusion": "PR 770 and PR 643 are near-identical competing wirings for #643. #770 adds the job; #643 adds the job AND a regression test that the wiring cannot silently disappear. A human must pick ONE; an automation must not open a fourth.",
+    "no_new_pr_created": true,
+    "no_new_branch_created": true,
+    "no_commit_pushed_to_pr_770": "No genuine in-authority gap was found in PR 770's own diff: the job is correct, hermetic, non-vacuous, pinned, bounded, and blocking. The gap is SCOPE (it is the wrong issue for #622), and scope is a human decision. Adding a #622 branch-filter change to PR 770 would silently widen it beyond its stated purpose and duplicate PR 617."
+  },
+  "independent_reproducibility_note": "The vitest suite tests/frontend/lib/convergenceGuards.test.ts already exists on main and shells out to BOTH harnesses, so they are not entirely unwired today - they run inside the blocking unit-tests job via `npm run test:unit`. That makes queue rank 3's premise ('NO workflow runs them') imprecise: no workflow invokes them DIRECTLY, but a blocking job reaches them indirectly. PR 770's value is making them a first-class, separately-attributed job; it is a robustness improvement, not the difference between running and not running. UNRESOLVED: could not execute vitest (node_modules absent; `npm ci` not run this cycle to stay inside the time budget).",
+  "unverified": [
+    "No CI execution of PR 770's job: GitHub Actions is infrastructure-blocked on this account (runner_id=0, zero steps). The job is SOURCE-CONFIRMED and its steps are TEST-CONFIRMED locally; it is NOT claimed as having run in CI.",
+    "vitest indirect-wiring path not executed (no node_modules; install skipped for time budget). INFERRED from source only.",
+    "No database: tests/database/*.sql and any DB-backed convergence rehearsal BLOCKED.",
+    "Issue #622 itself remains OPEN and unclosed by this run: its fix lives on PR 617's branch, which is unmerged, and PR 617's schema-drift branch list is only effective once a PR's HEAD carries it (the workflow file is read from the head branch for pull_request events)."
+  ],
+  "safety": "No production writes. No migration application. No deployment. No payment. No credentials read (SUPABASE_DB_URL never touched). No merge. No PR closed or reopened. No branch or PR created. All three adversarial mutations were made to working-tree files and restored from /tmp backups; `git status --porcelain` was empty after each.",
+  "recommendation_to_human": "Pick ONE canonical PR for the harness wiring (#643 is the stronger of the pair: it carries the regression test). Keep PR 617 for #622. Do not merge #770 and #643 both - they will conflict on ci.yml."
+}
