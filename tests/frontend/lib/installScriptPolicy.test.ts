@@ -2,11 +2,27 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
+type LockEntry = {
+  version?: string
+  hasInstallScript?: boolean
+}
+
+type LockFile = {
+  packages: Record<string, LockEntry>
+}
+
+type PackageManifest = {
+  packageManager: string
+  engines?: { npm?: string }
+  scripts: Record<string, string>
+  allowScripts: Record<string, boolean>
+}
+
 const read = (file: string) => readFileSync(resolve(file), 'utf8')
 
 describe('dependency install-script policy', () => {
-  const manifest = JSON.parse(read('package.json'))
-  const lock = JSON.parse(read('package-lock.json'))
+  const manifest = JSON.parse(read('package.json')) as PackageManifest
+  const lock = JSON.parse(read('package-lock.json')) as LockFile
   const npmrc = read('.npmrc')
 
   it('pins the Workers Builds npm version that supports project install-script policy', () => {
@@ -23,14 +39,13 @@ describe('dependency install-script policy', () => {
     expect(npmrc).not.toMatch(/dangerously-allow-all-scripts\s*=\s*true/i)
   })
 
-  it('covers every install script that can run on the current platform', () => {
-    // Cover every platform-specific lock entry too. In particular, fsevents is
-    // optional and macOS-only, but its published install hook is explicitly denied.
-    const activeScripts = Object.entries(lock.packages).filter(([, entry]: [string, any]) => entry.hasInstallScript)
+  it('covers every install script in the lockfile, including optional platform packages', () => {
+    // fsevents is optional and macOS-only, but its published install hook is explicitly denied.
+    const activeScripts = Object.entries(lock.packages).filter(([, entry]) => entry.hasInstallScript)
 
-    const uncovered = activeScripts.filter(([packagePath, entry]: [string, any]) => {
+    const uncovered = activeScripts.filter(([packagePath, entry]) => {
       const packageName = packagePath.split('node_modules/').pop() || packagePath
-      const policy = Object.entries(manifest.allowScripts || {}).find(([key]) =>
+      const policy = Object.entries(manifest.allowScripts).find(([key]) =>
         key === packageName || key.startsWith(`${packageName}@`),
       )
       if (!policy) return true
