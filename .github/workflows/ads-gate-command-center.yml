@@ -1,0 +1,68 @@
+name: Avenize ADS Gate Command Centre
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/ads-gate-command-center.mjs'
+      - 'docs/operations/ads-gate-work-packages.json'
+      - 'docs/operations/ADS_GATE_COMMAND_CENTRE.md'
+      - 'package.json'
+      - '.github/workflows/ads-gate-command-center.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/ads-gate-command-center.mjs'
+      - 'docs/operations/ads-gate-work-packages.json'
+      - 'docs/operations/ADS_GATE_COMMAND_CENTRE.md'
+      - 'package.json'
+      - '.github/workflows/ads-gate-command-center.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avenize-ads-gate-command-centre-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-register:
+    name: Validate fail-closed ADS Gate register
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - name: Check CLI JavaScript syntax
+        run: node --check scripts/ads-gate-command-center.mjs
+      - name: Validate manifest and evidence schema
+        run: node scripts/ads-gate-command-center.mjs validate
+      - name: Confirm initial decision remains NO-GO without evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          node scripts/ads-gate-command-center.mjs json > ads-gate-command-centre.json
+          result=$?
+          set -e
+          if [ "$result" -ne 2 ]; then
+            echo "Expected exit 2 for an evidence-incomplete NO-GO register; got $result"
+            cat ads-gate-command-centre.json
+            exit 1
+          fi
+          grep -q '"decision": "NO-GO"' ads-gate-command-centre.json
+          cat ads-gate-command-centre.json
+      - name: Preserve command-centre evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ads-gate-command-centre-${{ github.sha }}
+          path: ads-gate-command-centre.json
+          if-no-files-found: warn
+          retention-days: 14
