@@ -1,0 +1,285 @@
+{
+  "automation": "C - Database and migration safety rehearsal",
+  "run_date_utc": "2026-11-20",
+  "candidate_sha": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+  "candidate_branch": "main",
+  "clone": "git clone --depth 1 (token via GITHUB_TOKEN; the documented lowercase github_token was NOT set in this sandbox)",
+  "verdict": "NOT CERTIFIED",
+  "claim_status": "blocked",
+  "production_contact": "none",
+  "supabase_db_url_read": false,
+  "migrations_edited": false,
+  "approved_plan_edited": false,
+
+  "environment": {
+    "host_psql": "absent (probed: psql not found, pg_isready not found)",
+    "database_provisioning": "pre-installed dockerd started (no install, no package added); disposable postgres:15 container 'avenize-rehearsal' on host port 55432; psql forwarded into the container's own client via a thin /tmp/pgshim/psql shim so repo scripts ran unmodified",
+    "database_version": "PostgreSQL 15.20 (Debian 15.20-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "docker_version": "Docker version 29.9.3, build 5457199",
+    "python_version": "3.13.15",
+    "scratch_databases": ["rehearsal (apply 1x then replay 2x)", "reh_fresh (apply 1x control)", "reh_missing (missing-object baseline)"]
+  },
+
+  "inputs": {
+    "chain_length": 469,
+    "shim": "tests/database/ci_shim.sql",
+    "shim_sha256": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
+    "plan_file": "supabase/contract/convergence_plan.json",
+    "plan_sha256": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+    "approved_file": "supabase/contract/convergence_plan.approved.json",
+    "approved_sha256": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43"
+  },
+
+  "steps": [
+    {
+      "step": "provision disposable PostgreSQL 15",
+      "command": "sudo dockerd & ; sudo docker run -d --name avenize-rehearsal -p 55432:5432 postgres:15",
+      "exit_code": 0,
+      "result": "PASS",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "step": "apply Supabase compatibility shim",
+      "command": "psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql",
+      "exit_code": 0,
+      "result": "PASS",
+      "class": "TEST-CONFIRMED",
+      "notes": "roles anon/authenticated/service_role created; pgcrypto+ltree present"
+    },
+    {
+      "step": "apply complete migration chain on a fresh database",
+      "command": "python3 scripts/check_migration_apply.py",
+      "exit_code": 0,
+      "stdout_tail": "Applied 469/469 migrations cleanly. PASS: every migration applies cleanly.",
+      "result": "PASS",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "step": "apply complete migration chain on a second fresh database (independent control)",
+      "command": "for m in $(ls supabase/migrations/*.sql | sort); do psql -v ON_ERROR_STOP=1 -q -f \"$m\"; done",
+      "ok": 469,
+      "fail": 0,
+      "result": "PASS",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "step": "idempotency replay (second apply on the already-migrated database)",
+      "command": "for m in $(ls supabase/migrations/*.sql | sort); do psql -v ON_ERROR_STOP=1 -q -f \"$m\"; done",
+      "ok": 376,
+      "fail": 93,
+      "result": "FAIL",
+      "class": "TEST-CONFIRMED",
+      "failure_classes": {
+        "policy already exists": 74,
+        "relation already exists": 7,
+        "trigger already exists": 4,
+        "type already exists": 3,
+        "cannot change return type of existing function": 3,
+        "function name is not unique": 1,
+        "tenant rpc closure self-assertion": 1
+      },
+      "note": "check_migration_apply.py deliberately refuses a non-fresh database, so the replay loop mirrors the schema-drift.yml migration-test job instead. Every failure is fail-closed (ON_ERROR_STOP); no silently destructive re-apply observed."
+    },
+    {
+      "step": "missing-object baseline (CREATE TABLE IF NOT EXISTS silent no-op)",
+      "command": "create comment_attachments(id,comment_id,file_url); insert row; re-declare same table with extra column new_col",
+      "exit_code": 0,
+      "result": "CONFIRMED LIVE",
+      "class": "TEST-CONFIRMED",
+      "evidence": "second CREATE TABLE emitted only NOTICE 'relation already exists, skipping'; information_schema shows columns id,comment_id,file_url; count(new_col)=0. The row survived, proving the table was not recreated.",
+      "note": "This confirms the failure mode. The committed tree reports 0 shadowed columns (check_shadowed_table_definitions.py), so it is not a present defect in the tree."
+    },
+    {
+      "step": "prerequisites and privileges",
+      "command": "select extname from pg_extension; select rolname,rolcanlogin,rolbypassrls from pg_roles; RLS coverage",
+      "result": "PASS",
+      "class": "TEST-CONFIRMED",
+      "extensions_present": ["ltree", "pgcrypto", "plpgsql"],
+      "extensions_absent_but_guarded": ["pg_net", "pg_cron", "postgis"],
+      "roles": {
+        "anon": {"login": false, "bypassrls": false},
+        "authenticated": {"login": false, "bypassrls": false},
+        "service_role": {"login": false, "bypassrls": true}
+      },
+      "rls_enabled_tables": 544,
+      "rls_disabled_tables": 0,
+      "note": "pg_net/pg_cron/postgis are absent on a bare postgres:15 and their CREATE EXTENSION statements are wrapped in guarded DO blocks, so absence is a no-op rather than a failure. Verified by the 469/469 clean apply."
+    },
+    {
+      "step": "scope match",
+      "command": "python3 scripts/validate_convergence_plan.py",
+      "exit_code": 0,
+      "result": "PASS",
+      "class": "TEST-CONFIRMED",
+      "reviewed_apply_set_size": 13,
+      "note": "proposed set matches the approved snapshot exactly in order and per-migration sha256"
+    },
+    {
+      "step": "negative controls - hash mutated",
+      "command": "zero out one migration_sha256 in a throwaway copy of approved.json, run validator",
+      "exit_code": 8,
+      "result": "PASS (fails closed)",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "step": "negative controls - entry dropped",
+      "command": "remove last entry from reviewed_apply_set in a throwaway plan copy",
+      "exit_code": 5,
+      "result": "PASS (fails closed)",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "step": "negative controls - set reordered",
+      "command": "swap first two entries of reviewed_apply_set in a throwaway plan copy",
+      "exit_code": 5,
+      "result": "PASS (fails closed)",
+      "class": "TEST-CONFIRMED",
+      "note": "reorder is not covered by the repo harness; verified independently"
+    },
+    {
+      "step": "convergence guards harness",
+      "command": "bash scripts/test_convergence_guards.sh",
+      "exit_code": 0,
+      "result": "PASS (21 passed / 0 failed)",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "step": "verifier negatives harness",
+      "command": "bash scripts/test_verifier_negatives.sh",
+      "exit_code": 0,
+      "result": "PASS (8 passed / 0 failed)",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "step": "offline shadowed-table definition check",
+      "command": "python3 scripts/check_shadowed_table_definitions.py",
+      "exit_code": 0,
+      "result": "PASS (74 tables declared more than once, 0 shadowed columns)",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "step": "offline shadowed-repair coverage check",
+      "command": "python3 scripts/check_shadowed_repair_coverage.py",
+      "exit_code": 0,
+      "result": "PASS (330 baseline = 330 committed; generator output 259, behind)",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "step": "tests/database/*.sql suites",
+      "exit_code": null,
+      "result": "BLOCKED",
+      "class": "UNRESOLVED",
+      "reason": "The task contract says not to run these suites in this sandbox; a disposable database was available but the suites are the CI database-tests job's remit and were not executed here. Reported as a verification gap, not a pass."
+    },
+    {
+      "step": "GitHub Actions runner allocation",
+      "exit_code": null,
+      "result": "BLOCKED",
+      "class": "UNRESOLVED",
+      "reason": "Account cannot allocate runners (runner_id=0, zero steps). No workflow was observed executing. No claim of workflow execution is made."
+    }
+  ],
+
+  "surface_divergence_1x_vs_2x": {
+    "method": "identical counting query run against reh_fresh (1x apply) and rehearsal (2x apply)",
+    "columns": {"1x": 7173, "2x": 7176, "delta": 3},
+    "functions": {"1x": 776, "2x": 777, "delta": 1},
+    "policies": {"1x": 1093, "2x": 1091, "delta": -2},
+    "permissive_all_true_policies": {"1x": 2, "2x": 3, "delta": 1},
+    "table_grants_authenticated": {"1x": 1997, "2x": 1943, "delta": -54},
+    "table_grants_service_role": {"1x": 1521, "2x": 2229, "delta": 708},
+    "table_grants_anon": {"1x": 16, "2x": 16, "delta": 0},
+    "rls_enabled_tables": {"1x": 544, "2x": 544, "delta": 0},
+    "result": "FAIL",
+    "class": "TEST-CONFIRMED"
+  },
+
+  "blockers": [
+    {
+      "id": "B1",
+      "priority": "P0",
+      "title": "Migration chain is not idempotent: 93/469 replay failures",
+      "class": "TEST-CONFIRMED",
+      "detail": "Replaying the chain on an already-migrated database fails 93 migrations (74 duplicate policies, 7 duplicate relations, 4 duplicate triggers, 3 duplicate types, 3 'cannot change return type', 1 'function name not unique', 1 tenant-RPC self-assertion). Every failure is fail-closed; none silently re-applied destructively.",
+      "reproduces_prior": "issue #780 B1 (92 failures); 93 this run",
+      "related_issues": ["#636", "#640"]
+    },
+    {
+      "id": "B2",
+      "priority": "P0",
+      "title": "A second apply mutates the authorization surface",
+      "class": "TEST-CONFIRMED",
+      "detail": "Same database, same chain: authenticated table grants 1997 -> 1943, service_role 1521 -> 2229, policies 1093 -> 1091, columns 7173 -> 7176, functions 776 -> 777. The effective privilege set depends on how many times the chain has run, which means a rehearsed database is not evidence of what production holds.",
+      "reproduces_prior": "issue #780 B2",
+      "related_issues": ["#636", "#640", "#645"]
+    },
+    {
+      "id": "B3",
+      "priority": "P0",
+      "title": "SECURITY: after replay, anon can write another user's XP",
+      "class": "SECURITY-CONFIRMED",
+      "detail": "041_business_insert_policy.sql grants ALL on user_xp to anon and creates policy 'Allow all on user_xp' (cmd=ALL, qual=true). 074_critical_rls_fix.sql drops that policy and replaces it with owner-scoped policies, but 074 aborts on replay at 'policy businesses_own_select already exists' BEFORE reaching the user_xp section. The permissive policy therefore reappears and the chain continues, because the later zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql assertion is the only thing that notices - and it fails only on the RPC condition, not on this policy.",
+      "live_probe": {
+        "at_1x_apply": "SET ROLE anon; INSERT INTO public.user_xp -> ERROR: new row violates row-level security policy for table 'user_xp'",
+        "at_2x_apply": "insert auth.users victim row; SET ROLE anon; INSERT INTO public.user_xp (user_id=<victim>, xp=99999, level=99) -> INSERT 0 1; SELECT confirms anon_wrote_victim_xp_rows=1 xp=99999"
+      },
+      "standing_finding": "Even at 1x, anon holds DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE on public.businesses and public.user_xp from 041. RLS blocks user_xp at 1x, but the grant surface is broader than least privilege and is one policy edit away from exposure.",
+      "reproduces_prior": "issue #780 B4 (user_xp); this run additionally proves the write succeeds after replay"
+    },
+    {
+      "id": "B4",
+      "priority": "P0",
+      "title": "SECURITY: intelligence_capacity(p_business_id) loses its tenant guard after replay",
+      "class": "SECURITY-CONFIRMED",
+      "detail": "zz_rpc_role_authorization_closure.sql (position 425) defines public.intelligence_capacity(uuid) WITH a membership guard. On replay it fails with 'cannot change return type of existing function', so the guarded body never lands. zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql (position 456) then correctly detects it and raises 'tenant rpc closure failed: an authenticated-callable SECURITY DEFINER RPC still accepts p_business_id without a membership guard'. At 1x the identical query returns zero rows; at 2x it returns intelligence_capacity(p_business_id uuid).",
+      "live_query": "pg_proc where prosecdef and has_function_privilege('authenticated',oid,'EXECUTE') and proargnames @> ARRAY['p_business_id'] and prosrc !~* 'assert_business_access|is_business_member|auth.uid()|get_current_staff|has_business_role|export_authority_for_user'",
+      "result_at_1x": [],
+      "result_at_2x": ["intelligence_capacity(p_business_id uuid)"],
+      "reproduces_prior": "open issue #768",
+      "positive_note": "The closure assertion is working: it caught the regression. The defect is that the chain can reach a state where the assertion fails while earlier statements have already been applied."
+    },
+    {
+      "id": "B5",
+      "priority": "P1",
+      "title": "The convergence fail-closed gates are not wired into any workflow",
+      "class": "SOURCE-CONFIRMED",
+      "detail": "grep over .github/ shows scripts/test_convergence_guards.sh is invoked by no workflow, scripts/validate_convergence_plan.py appears only inside paths: filters (never executed), and scripts/test_verifier_negatives.sh is invoked by no workflow. A validator that is never executed cannot block a merge. This is exactly the 'a gate that does not run is not a gate' pattern the repository already documented for check_session_lifecycle.py.",
+      "related_issues": ["#770", "#643", "#758"],
+      "not_repaired_here": "Wiring a new blocking job changes CI scope and consumes runner minutes; it is a release-scope change and belongs to human review. Reported instead."
+    },
+    {
+      "id": "B6",
+      "priority": "P2",
+      "title": "check_migration_apply.py crashes instead of reporting a clean BLOCKED when psql is absent",
+      "class": "TEST-CONFIRMED",
+      "detail": "With no psql on PATH the script raises an uncaught FileNotFoundError from subprocess and exits 1. It does exit nonzero, so it is not a false green, but the operator sees a traceback rather than a diagnosis.",
+      "note": "Cosmetic robustness only. Not repaired: the chain is the artifact under test, and this is a helper script outside this automation's repair authority."
+    }
+  ],
+
+  "certification_decision": {
+    "decision": "NOT CERTIFIED",
+    "reason": "Four P0 conditions fail with fresh probe evidence from this run's disposable database: the chain is not idempotent (B1), a second apply mutates the authorization surface (B2), anon can write another user's XP after replay (B3), and a tenant RPC loses its guard after replay (B4). Per charter prohibition 5 and 6, a report is built only from executed checks, and no unexecuted check is reported as a pass.",
+    "what_would_change_it": [
+      "B1: replay becomes a no-op or fails closed with zero non-idempotent statements",
+      "B2: surface counts identical at 1x and 2x",
+      "B3/B4: replay leaves anon without write on user_xp and intelligence_capacity guarded",
+      "B5: convergence guards execute in a blocking CI job",
+      "tests/database suites executed against a disposable database and recorded"
+    ]
+  },
+
+  "limits_and_discipline": {
+    "repair_attempts": 0,
+    "note": "No migration, contract, or approved plan was edited. The chain was treated as the artifact under test, not something to fix. No repair was attempted against any blocker; all are reported for human authority.",
+    "time_budget_seconds": 1800,
+    "soft_deadline_seconds": 1200,
+    "elapsed_at_artifact_write_seconds": 845
+  },
+
+  "cleanup": {
+    "disposable_database_destroyed": true,
+    "container": "avenize-rehearsal removed",
+    "note": "The scratch databases (rehearsal, reh_fresh, reh_missing) lived only inside that container and are destroyed with it."
+  }
+}
