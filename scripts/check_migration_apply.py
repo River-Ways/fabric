@@ -132,10 +132,18 @@ def main() -> int:
         print(f"No migrations directory at {MIGRATIONS}")
         return 1
 
-    assert_fresh_database()
+    try:
+        assert_fresh_database()
+        total = len(sorted(MIGRATIONS.glob("*.sql")))
+        failures = apply_migrations()
+    except FileNotFoundError:
+        print(
+            "BLOCKED: PostgreSQL client 'psql' is unavailable on PATH; "
+            "no migration check was executed.",
+            file=sys.stderr,
+        )
+        return 2
 
-    total = len(sorted(MIGRATIONS.glob("*.sql")))
-    failures = apply_migrations()
     print(f"Applied {total - len(failures)}/{total} migrations cleanly.")
 
     if args.write_baseline:
