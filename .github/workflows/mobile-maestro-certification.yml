@@ -33,7 +33,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           script: |
-            npm ci --no-audit --no-fund
+            npm run ci:install
             npm run build
             npx cap sync android
             cd android

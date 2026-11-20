@@ -44,7 +44,7 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
-      - run: npm ci --ignore-scripts --no-fund
+      - run: npm run ci:install:ignore-scripts
       - run: npx playwright install chromium
       - name: Verify production auth/funnel
         run: npm run test:production:auth

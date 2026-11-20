@@ -118,7 +118,7 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
-      - run: npm ci
+      - run: npm run ci:install
       - name: Verify no control without a consequence
         run: python3 scripts/check_dead_ui.py
       - name: Verify every button has an accessible name (WCAG 4.1.2)

@@ -11,10 +11,15 @@ describe('dependency install-script policy', () => {
 
   it('pins the Workers Builds npm version that supports project install-script policy', () => {
     expect(manifest.packageManager).toBe('npm@11.21.2')
+    expect(manifest.engines?.npm).toBe('>=11.18.0 <12')
+    expect(manifest.scripts['ci:install']).toContain('npm@11.21.2 ci')
+    expect(manifest.scripts['ci:install:ignore-scripts']).toContain('--ignore-scripts')
+    expect(manifest.scripts['ci:lockfile:check']).toContain('npm@11.21.2 install')
   })
 
   it('fails installation when a dependency install script is not reviewed', () => {
     expect(npmrc).toMatch(/^strict-allow-scripts=true$/m)
+    expect(npmrc).toMatch(/^engine-strict=true$/m)
     expect(npmrc).not.toMatch(/dangerously-allow-all-scripts\s*=\s*true/i)
   })
 

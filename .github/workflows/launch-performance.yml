@@ -31,9 +31,9 @@ jobs:
           node-version-file: '.nvmrc'
           cache: npm
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm run ci:install
       - name: Install profiling-only visualizer
-        run: npm install --no-save rollup-plugin-visualizer@7.0.1
+        run: npx --yes --engine-strict=false npm@11.21.2 install --engine-strict=true --no-save rollup-plugin-visualizer@7.0.1 --ignore-scripts
       - name: Typecheck
         run: npm run typecheck
       - name: Lint

@@ -87,7 +87,7 @@ jobs:
           cache: npm
 
       - name: Install
-        run: npm ci --no-audit --no-fund
+        run: npm run ci:install
 
       - name: Typecheck
         run: npm run typecheck
