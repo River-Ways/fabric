@@ -123,7 +123,8 @@
   "allowScripts": {
     "esbuild@0.27.0": true,
     "core-js": false,
-    "tesseract.js": false
+    "tesseract.js": false,
+    "fsevents": false
   },
   "packageManager": "npm@11.21.2"
 }
