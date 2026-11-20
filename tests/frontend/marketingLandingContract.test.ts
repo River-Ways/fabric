@@ -4,10 +4,12 @@ import { resolve } from 'node:path'
 
 const landingPath = resolve(process.cwd(), 'src/pages/LandingCanonical.tsx')
 const motionPath = resolve(process.cwd(), 'src/styles/avenize-homepage-excellence.css')
+const staticLandingPath = resolve(process.cwd(), 'public/marketing/index.html')
 
 describe('marketing landing excellence contract', () => {
   const landing = readFileSync(landingPath, 'utf8')
   const motion = readFileSync(motionPath, 'utf8')
+  const staticLanding = readFileSync(staticLandingPath, 'utf8')
 
   it('keeps the primary acquisition path explicit', () => {
     expect(landing).toContain('to="/signup"')
@@ -17,6 +19,7 @@ describe('marketing landing excellence contract', () => {
 
   it('owns the Business Operating System category above the fold', () => {
     expect(landing).toContain('The Business Operating System')
+    expect(staticLanding).toContain('THE BUSINESS OPERATING SYSTEM')
     expect(landing).toContain('Your business is connected.')
     expect(landing).toContain('One operating picture.')
     expect(landing).toContain('The business in motion')
