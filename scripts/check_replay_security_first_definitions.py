@@ -53,10 +53,10 @@ def main() -> int:
     require("041 creates no permissive core-table policy", not re.search(r'CREATE\s+POLICY\s+"Allow all on (businesses|staff|branding|user_xp)"', xp, re.I))
     require("041 grants no anon access to core tables", not re.search(r"GRANT\s+ALL\s+ON\s+(businesses|staff|business_branding)\s+TO\s+[^;]*\banon\b", xp, re.I))
     require("041 revokes PUBLIC/anon on user_xp", bool(re.search(r"REVOKE\s+ALL\s+ON\s+(?:public\.)?user_xp\s+FROM\s+PUBLIC\s*,\s*anon", xp, re.I)))
-    require("041 grants user_xp only to authenticated/service roles", "GRANT SELECT, INSERT, UPDATE, DELETE ON user_xp TO authenticated;" in xp)
-    require("041 retains user_xp RLS", bool(re.search(r"ALTER\s+TABLE\s+user_xp\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY", xp, re.I)))
+    require("041 grants user_xp only to authenticated/service roles", "GRANT SELECT, INSERT, UPDATE, DELETE ON user_xp TO authenticated;" in xp and "GRANT ALL ON user_xp TO postgres, service_role;" in xp and not re.search(r"GRANT\\s+ALL\\s+ON\\s+user_xp\\s+TO\\s+[^;]*\\banon\\b", xp, re.I))
+    require("041 retains user_xp RLS", bool(re.search(r"ALTER\\s+TABLE\\s+user_xp\\s+ENABLE\\s+ROW\\s+LEVEL\\s+SECURITY", xp, re.I)))
     for policy in ("user_xp_own_select", "user_xp_own_insert", "user_xp_own_update", "user_xp_own_delete"):
-        require(f"041 has own-row policy {policy}", bool(re.search(rf"CREATE\s+POLICY\s+{policy}\s+ON\s+user_xp\s+FOR\s+", xp, re.I)) and "user_id = auth.uid()" in xp)
+        require(f"041 has authenticated own-row policy {policy}", bool(re.search(rf"CREATE\\s+POLICY\\s+{policy}\\s+ON\\s+user_xp\\s+FOR\\s+(?:SELECT|INSERT|UPDATE|DELETE)\\s+TO\\s+authenticated\\b", xp, re.I)) and "user_id = auth.uid()" in xp)
 
     for policy, table in (
         ("businesses_own_select", "businesses"),
