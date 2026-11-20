@@ -19,12 +19,9 @@ describe('dependency install-script policy', () => {
   })
 
   it('covers every install script that can run on the current platform', () => {
-    const activeScripts = Object.entries(lock.packages).filter(([packagePath, entry]: [string, any]) => {
-      if (!entry.hasInstallScript) return false
-      if (entry.os && !entry.os.includes(process.platform)) return false
-      if (entry.cpu && !entry.cpu.includes(process.arch)) return false
-      return true
-    })
+    // Cover every platform-specific lock entry too. In particular, fsevents is
+    // optional and macOS-only, but its published install hook is explicitly denied.
+    const activeScripts = Object.entries(lock.packages).filter(([, entry]: [string, any]) => entry.hasInstallScript)
 
     const uncovered = activeScripts.filter(([packagePath, entry]: [string, any]) => {
       const packageName = packagePath.split('node_modules/').pop() || packagePath
@@ -43,6 +40,7 @@ describe('dependency install-script policy', () => {
       'esbuild@0.27.0': true,
       'core-js': false,
       'tesseract.js': false,
+      'fsevents': false,
     })
   })
 })
