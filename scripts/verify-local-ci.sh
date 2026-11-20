@@ -228,6 +228,8 @@ if [ "$WITH_DB" = "1" ]; then
       # Keep focused regressions in the same zero-cost local database gate.
       run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \
         psql -v ON_ERROR_STOP=1 -q -f "tests/database/24_sso_provider_lookup_return.sql"
+      run_gate "db:50_inventory_categories_fresh_order_repair" "db-50_inventory_categories_fresh_order_repair" \
+        psql -v ON_ERROR_STOP=1 -q -f "tests/database/50_inventory_categories_fresh_order_repair.sql"
     else
       blocked "database suites" "could not start postgres:15 container (see pg-start.log)"
     fi
@@ -254,6 +256,11 @@ fi
 
 # SSO provider lookup source contract is independent of database availability.
 run_gate "security:sso-provider-lookup" "security-sso-provider-lookup" node scripts/security/audit-sso-provider-lookup.mjs
+
+# Migration-plan validation and its negative controls are database-independent.
+run_gate "migration:convergence-plan" "migration-convergence-plan" python3 scripts/validate_convergence_plan.py
+run_gate "migration:convergence-guards" "migration-convergence-guards" bash scripts/test_convergence_guards.sh
+run_gate "migration:verifier-negatives" "migration-verifier-negatives" bash scripts/test_verifier_negatives.sh
 
 # ---- summary ----------------------------------------------------------------
 echo
