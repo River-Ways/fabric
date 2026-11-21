@@ -1,0 +1,496 @@
+{
+  "automation": "C \u2014 database and migration safety rehearsal",
+  "repository": "akinsify00511-cpu/fabric",
+  "candidate_sha": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+  "generated_at": "2026-11-21T07:05:38.035704+00:00",
+  "finished_at": "2026-11-21T07:05:41.272618+00:00",
+  "authority": "disposable-database rehearsal only; no production writes performed",
+  "environment": {
+    "python": "Python 3.13.15",
+    "node": "v24.22.2",
+    "bash": "",
+    "git": "git version 2.47.3",
+    "psql": "host shim -> docker exec avenize-rehearsal psql (used only for the disposable DB)",
+    "pg_isready": "absent",
+    "docker_daemon": "started from the pre-installed dockerd (server 29.10.0)"
+  },
+  "database": {
+    "provisioned": true,
+    "engine": "postgres:15 container 'avenize-rehearsal' (host port 55432, scratch DB 'rehearsal')",
+    "version": "PostgreSQL 15.20 (Debian 15.20-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "status": "TEST-CONFIRMED",
+    "notes": [
+      "The pre-installed dockerd was started; no package was installed and no image was pre-cached, so postgres:15 was pulled from Docker Hub.",
+      "A thin host `psql` shim forwarded to the container's own client so scripts/check_migration_apply.py ran unmodified (path-translating -f only).",
+      "SUPABASE_DB_URL was never read or used. No production contact. No migration and no approved plan was edited."
+    ]
+  },
+  "chain": {
+    "migration_count": 469,
+    "chain_manifest_sha256": "abefba31e34f93ed7720e750ed302a2fdf1afc1ffa1871eb61b041831b06e2c8",
+    "ci_shim_sha256": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
+    "migration_apply_baseline_known_failures": 0
+  },
+  "input_hashes": {
+    "supabase/contract/convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+    "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+    "scripts/validate_convergence_plan.py": "e86411186ed78ef9e30c06c423e709b2a69e4a6cf8dc65cd4512c12234403ff1",
+    "scripts/test_convergence_guards.sh": "4d9ed47f5b7ff808d293a1665b81be08adb138e2a512d42a6713d477250b6b1c",
+    "scripts/check_migration_apply.py": "a7dab1be1a693f1153017b090e67727aac1cefe59f13cc760b0e99c28f11fdb8",
+    ".github/workflows/ci.yml": "d277af7e37bf11fb2ad6a476807151ecf39797f2b239a1cb1d9f4735a97b6de0"
+  },
+  "reviewed_set": [
+    "20260824200000_meeting_lifecycle_compliance.sql",
+    "20260914190000_harden_mass_assignment_column_privileges.sql",
+    "20261008200000_shadowed_schema_column_repair.sql",
+    "20261008200500_shadowed_column_repair.sql",
+    "20261010100000_email_events_processing_claim.sql",
+    "20261016120000_convergence_residual_column_repair.sql",
+    "zzzaaa_demand_capture.sql",
+    "zzzc_my_security_events.sql",
+    "zzzzzz_capture_emitter.sql",
+    "zzzzzzz_live_schema_reconcile_docs_comments.sql",
+    "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql"
+  ],
+  "reviewed_set_sha256": {
+    "20260824200000_meeting_lifecycle_compliance.sql": "54a361fa2847f1696e52e8d97fec8a9aa63e0dc7ee5471abda9b662369cf12bc",
+    "20260914190000_harden_mass_assignment_column_privileges.sql": "e8512d06ca63dfa1c3b2e6a564afcde9d1d7515bb0d2b7aa031927a637ab7010",
+    "20261008200000_shadowed_schema_column_repair.sql": "05014448ea798bf517dd17fa71f1f56f6ce4bab126d0f63af1ada1dfe712a41c",
+    "20261008200500_shadowed_column_repair.sql": "56fc57c88f1275bd534371e192b2745a4e840e6e6bd92afe0a925f04238af9b2",
+    "20261010100000_email_events_processing_claim.sql": "f07a1581a3a2c0d0ac3c2387084da2976f2cb11a9cd0c1954a3397f48f9201db",
+    "20261016120000_convergence_residual_column_repair.sql": "60606e9de6e1f73d0c53faba806ee491d67b0e818f02536c2225d4af282a1d15",
+    "zzzaaa_demand_capture.sql": "ace18063d7076cbbd186c4adaf5300ac6987b937b40235064b800de685f532be",
+    "zzzc_my_security_events.sql": "a6d1378a79dc128ecad114e58d3ac98e6e80dc7fa0739ab9c755c1193c734eaf",
+    "zzzzzz_capture_emitter.sql": "4a4344ee69e45e275fabe1385397bd75352ec3f10a20939818e878e8c4559d5d",
+    "zzzzzzz_live_schema_reconcile_docs_comments.sql": "2ec938a33893eed1986200da74d7acde2042dcb3e25fbd219ae9dee03da3fc48",
+    "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql": "3aa6bcec4911cdf2c856b3ae45fc0d087bd611de161b8f30f7f01005bb61fb79",
+    "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql": "1ecd4510a200447031256eb6e966a792d1d08cb45604822b7f097aa75e145519",
+    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql": "48f6903f1da6fa04c44802975e279d2169d4b51bb46e62ee92157ffcf5565d71"
+  },
+  "steps": [
+    {
+      "id": "db-provision",
+      "name": "Provision disposable PostgreSQL 15",
+      "classification": "TEST-CONFIRMED",
+      "command": "docker run -d --name avenize-rehearsal -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=rehearsal -v /workspace/fabric:/mnt/repo:ro -p 55432:5432 postgres:15",
+      "exit_code": 0,
+      "database_version": "PostgreSQL 15.20 (Debian 15.20-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit"
+    },
+    {
+      "id": "shim-apply",
+      "name": "Apply Supabase compatibility shim (tests/database/ci_shim.sql)",
+      "classification": "TEST-CONFIRMED",
+      "command": "psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql",
+      "exit_code": 0,
+      "notices": "buckets.file_size_limit / buckets.allowed_mime_types already exist, skipping (NOTICE, not an error)"
+    },
+    {
+      "id": "migration-chain-apply",
+      "name": "Apply the complete chain via python3 scripts/check_migration_apply.py (unmodified)",
+      "classification": "TEST-CONFIRMED",
+      "command": "python3 scripts/check_migration_apply.py",
+      "exit_code": 0,
+      "result": [
+        "Applied 469/469 migrations cleanly.",
+        "PASS: every migration applies cleanly."
+      ],
+      "chain_length": 469,
+      "duration": "1m02s"
+    },
+    {
+      "id": "idempotency-replay",
+      "name": "Replay the chain a second time (independent control, same psql flags)",
+      "classification": "FAIL",
+      "command": "for f in $(ls /mnt/repo/supabase/migrations/*.sql | sort); do psql -U postgres -d rehearsal -v ON_ERROR_STOP=1 -q -f \"$f\"; done",
+      "files_replayed": 469,
+      "failures": 93,
+      "passing": 376,
+      "first_errors_verbatim": [
+        "psql:/mnt/repo/supabase/migrations/001_initial_schema.sql:15: ERROR:  relation \"businesses\" already exists",
+        "psql:/mnt/repo/supabase/migrations/002_frontend_compat.sql:92: ERROR:  policy \"Projects same business\" for table \"projects\" already exists",
+        "psql:/mnt/repo/supabase/migrations/003_social_media.sql:75: ERROR:  policy \"Social posts same business\" for table \"social_posts\" already exists",
+        "psql:/mnt/repo/supabase/migrations/004_tasks_merit_cashflow.sql:62: ERROR:  policy \"Tasks same business\" for table \"tasks\" already exists",
+        "psql:/mnt/repo/supabase/migrations/005_chat.sql:90: ERROR:  policy \"Channels create\" for table \"channels\" already exists",
+        "psql:/mnt/repo/supabase/migrations/006_knowledge_base.sql:106: ERROR:  policy \"Spaces visible to business\" for table \"kb_spaces\" already exists",
+        "psql:/mnt/repo/supabase/migrations/007_automations.sql:73: ERROR:  policy \"Automations view\" for table \"automations\" already exists",
+        "psql:/mnt/repo/supabase/migrations/008_support_tickets.sql:90: ERROR:  policy \"Tickets visible\" for table \"tickets\" already exists"
+      ],
+      "root_causes": [
+        "CREATE TABLE without IF NOT EXISTS (001_initial_schema.sql:15 relation \"businesses\" already exists)",
+        "CREATE POLICY without a drop/if-not-exists guard (002,003,004,005,006,007,008,009,011,012 ...)",
+        "CREATE TYPE without a guard (010_accounting.sql:13 type \"account_type\" already exists)"
+      ]
+    },
+    {
+      "id": "authorization-surface-drift",
+      "name": "Compare the authorization surface after one pass vs after the replay",
+      "classification": "FAIL",
+      "method": "information_schema.role_table_grants + pg_policies + has_function_privilege(anon/authenticated) + pg_class.relrowsecurity, captured before and after the replay, diffed",
+      "grants_before": 7384,
+      "grants_after": 8038,
+      "grants_removed": 54,
+      "grants_added": 708,
+      "policies_before": 1124,
+      "policies_after": 1124,
+      "policies_removed": [
+        "POLICY|public|business_entitlements|Admins can manage business entitlements|ALL",
+        "POLICY|public|business_entitlements|Business members can update entitlements|UPDATE",
+        "POLICY|public|business_entitlements|Business members can view entitlements|SELECT",
+        "POLICY|public|business_entitlements|Staff can read own business entitlements|SELECT",
+        "POLICY|public|channel_members|channel_members_select|SELECT",
+        "POLICY|public|requisitions|Business members can insert requisitions|INSERT",
+        "POLICY|public|requisitions|Business members can update requisitions|UPDATE",
+        "POLICY|public|requisitions|Business members can view requisitions|SELECT"
+      ],
+      "policies_added": [
+        "POLICY|public|action_reversals|action_reversals_business|ALL",
+        "POLICY|public|channel_members|Channel members visible|SELECT",
+        "POLICY|public|strategic_objectives|objectives_managing|ALL",
+        "POLICY|public|strategic_objectives|objectives_viewable|SELECT",
+        "POLICY|public|user_xp|Allow all on user_xp|ALL",
+        "POLICY|public|user_xp|XP own|ALL",
+        "POLICY|storage|objects|Authenticated users upload avatar|INSERT",
+        "POLICY|storage|objects|Users update own avatar|UPDATE"
+      ],
+      "anon_executable_functions_before": 454,
+      "anon_executable_functions_after": 453,
+      "rls_enabled_before": 544,
+      "rls_enabled_after": 544,
+      "conclusion": "a replay leaves a materially different authorization surface; the single pass and the replayed database are not the same database"
+    },
+    {
+      "id": "security-probes",
+      "name": "Anon probes on the replayed disposable database",
+      "classification": "SECURITY-CONFIRMED",
+      "probes": [
+        {
+          "probe": "set role anon; select count(*) from public.user_xp",
+          "observed": "rows=1",
+          "meaning": "anon can read every row of user_xp"
+        },
+        {
+          "probe": "set role anon; insert into public.user_xp (user_id, xp_total, xp) values ('11111111-1111-1111-1111-111111111111', 999999, 999999) returning user_id",
+          "observed": "anon_wrote_xp_for_victim=11111111-1111-1111-1111-111111111111 / INSERT 0 1",
+          "meaning": "unauthenticated role wrote an XP row belonging to another user"
+        },
+        {
+          "probe": "policy 'Allow all on user_xp' (roles={public}, cmd=ALL, qual=true, with_check=true)",
+          "observed": "present after the replay, absent after a single pass",
+          "meaning": "the permissive policy that permits the two probes above is introduced by the replay"
+        },
+        {
+          "probe": "set role anon; select count(*) from public.get_my_channels('00000000-0000-0000-0000-000000000000')",
+          "observed": "anon_get_my_channels_rows=0 (no error)",
+          "meaning": "anon gained EXECUTE on get_my_channels(uuid) after the replay; the function is SECURITY DEFINER with a caller-supplied user id and no auth.uid() check. Cross-tenant rows were NOT demonstrated because the channels table could not be seeded within the run budget."
+        }
+      ],
+      "scope": "disposable container only; no production contact"
+    },
+    {
+      "command": "/usr/local/bin/python3 scripts/validate_convergence_plan.py --quiet",
+      "exit_code": 0,
+      "duration_s": 0.04,
+      "stdout_tail": [],
+      "first_stderr_line": "",
+      "id": "scope-match",
+      "name": "Proposed convergence set matches approved snapshot exactly (python3 scripts/validate_convergence_plan.py)",
+      "classification": "TEST-CONFIRMED",
+      "reviewed_entries": 13,
+      "approved_entries": 13,
+      "sets_equal_in_order": true,
+      "per_migration_sha256_matches": true
+    },
+    {
+      "command": "bash scripts/test_convergence_guards.sh",
+      "exit_code": 0,
+      "duration_s": 1.16,
+      "stdout_tail": [
+        "ok    empty-plan refusal left the plan untouched",
+        "",
+        "guards passed: 25 | failed: 0"
+      ],
+      "first_stderr_line": "",
+      "id": "guard-suite",
+      "name": "Convergence guard suite (bash scripts/test_convergence_guards.sh)",
+      "classification": "TEST-CONFIRMED",
+      "assertions": {
+        "passed": 25,
+        "failed": 0
+      }
+    },
+    {
+      "command": "bash scripts/test_verifier_negatives.sh",
+      "exit_code": 0,
+      "duration_s": 1.0,
+      "stdout_tail": [
+        "ok    --allow-unconfirmed still fails real failures (exit 2)",
+        "",
+        "negative checks passed: 8 | failed: 0"
+      ],
+      "first_stderr_line": "",
+      "id": "verifier-negatives",
+      "name": "Production verifiers fail closed (bash scripts/test_verifier_negatives.sh)",
+      "classification": "TEST-CONFIRMED",
+      "assertions": {
+        "passed": 8,
+        "failed": 0
+      }
+    },
+    {
+      "command": "/usr/local/bin/python3 scripts/check_shadowed_table_definitions.py",
+      "exit_code": 0,
+      "duration_s": 0.19,
+      "stdout_tail": [
+        "Shadowed columns total:         0",
+        "",
+        "OK: no new shadowed table definitions."
+      ],
+      "first_stderr_line": "",
+      "id": "shadowed-table-static",
+      "name": "Static shadowed-table check (DB-free analog of the missing-object baseline)",
+      "classification": "TEST-CONFIRMED"
+    },
+    {
+      "command": "/usr/local/bin/python3 scripts/check_shadowed_repair_coverage.py",
+      "exit_code": 0,
+      "duration_s": 0.25,
+      "stdout_tail": [
+        "committed repair columns: 330",
+        "generator output columns: 259  (BEHIND the committed file \u2014 do not regenerate blindly)",
+        "PASS: committed repair coverage is intact (no baseline column removed)"
+      ],
+      "first_stderr_line": "",
+      "id": "shadowed-repair-coverage",
+      "name": "Shadowed-column repair coverage must not shrink",
+      "classification": "TEST-CONFIRMED"
+    },
+    {
+      "command": "node scripts/check-ci-burn-budget.mjs",
+      "exit_code": 0,
+      "duration_s": 0.03,
+      "stdout_tail": [
+        "[ci-burn] scheduled runs/day: 4.1 (~12 billed min/day, ~360 billed min/month)",
+        "[ci-burn] budget: 60 min/day (2000 min/month allowance)",
+        "[ci-burn] OK: scheduled burn is within budget."
+      ],
+      "first_stderr_line": "",
+      "id": "ci-burn-budget",
+      "name": "Scheduled CI burn stays within the free allowance",
+      "classification": "TEST-CONFIRMED"
+    }
+  ],
+  "idempotency": {
+    "status": "FAIL",
+    "files_replayed": 469,
+    "failures": 93,
+    "first_failures": [
+      "001_initial_schema.sql",
+      "002_frontend_compat.sql",
+      "003_social_media.sql",
+      "004_tasks_merit_cashflow.sql",
+      "005_chat.sql",
+      "006_knowledge_base.sql",
+      "007_automations.sql",
+      "008_support_tickets.sql",
+      "009_email_campaigns.sql",
+      "010_accounting.sql"
+    ],
+    "first_errors_verbatim": [
+      "psql:/mnt/repo/supabase/migrations/001_initial_schema.sql:15: ERROR:  relation \"businesses\" already exists",
+      "psql:/mnt/repo/supabase/migrations/002_frontend_compat.sql:92: ERROR:  policy \"Projects same business\" for table \"projects\" already exists",
+      "psql:/mnt/repo/supabase/migrations/003_social_media.sql:75: ERROR:  policy \"Social posts same business\" for table \"social_posts\" already exists",
+      "psql:/mnt/repo/supabase/migrations/004_tasks_merit_cashflow.sql:62: ERROR:  policy \"Tasks same business\" for table \"tasks\" already exists",
+      "psql:/mnt/repo/supabase/migrations/005_chat.sql:90: ERROR:  policy \"Channels create\" for table \"channels\" already exists",
+      "psql:/mnt/repo/supabase/migrations/006_knowledge_base.sql:106: ERROR:  policy \"Spaces visible to business\" for table \"kb_spaces\" already exists",
+      "psql:/mnt/repo/supabase/migrations/007_automations.sql:73: ERROR:  policy \"Automations view\" for table \"automations\" already exists",
+      "psql:/mnt/repo/supabase/migrations/008_support_tickets.sql:90: ERROR:  policy \"Tickets visible\" for table \"tickets\" already exists"
+    ]
+  },
+  "missing_object_baseline": {
+    "status": "CONFIRMED-LIVE",
+    "demonstration": {
+      "database": "scratch DB reh_missing in the same container",
+      "steps": [
+        "create table t (a int);",
+        "create table if not exists t (a int, b text);  -- NOTICE: relation \"t\" already exists, skipping",
+        "select column_name from information_schema.columns where table_name='t';"
+      ],
+      "observed": "only column a exists; column b is never created and no error is raised",
+      "meaning": "a later CREATE TABLE IF NOT EXISTS against an existing table is a silent no-op, exactly the failure mode documented for migration 037 (analytics_events) in AGENTS.md"
+    },
+    "documented_in": [
+      "AGENTS.md:822",
+      "AGENTS.md:2802",
+      "LIVE_DB_APPLY_RUNBOOK.md:27",
+      "docs/architecture/TRIGGER_FIELD_RESOLUTION_AUDIT_2026-10-08.md:74"
+    ],
+    "static_guard": {
+      "script": "scripts/check_shadowed_table_definitions.py",
+      "exit_code": 0,
+      "covers": "tables declared more than once where a later declaration's columns are silently never created"
+    }
+  },
+  "scope_match": {
+    "status": "PASS",
+    "command": "/usr/local/bin/python3 scripts/validate_convergence_plan.py --quiet",
+    "exit_code": 0,
+    "reviewed_entries": 13,
+    "approved_entries": 13,
+    "exact_order_match": true,
+    "all_sha256_match": true,
+    "drift": "none"
+  },
+  "prerequisites_and_privileges": {
+    "classification": "TEST-CONFIRMED",
+    "extensions_created": {
+      "pgcrypto": "tests/database/ci_shim.sql",
+      "ltree": "tests/database/ci_shim.sql",
+      "pg_net": "051_pg_net_pg_cron_scheduled_automations.sql",
+      "pg_cron": "051_pg_net_pg_cron_scheduled_automations.sql",
+      "postgis": "20260817110000_presence_field_schema.sql"
+    },
+    "extension_creation_guard": {
+      "pg_net": "exception-guard",
+      "pg_cron": "exception-guard",
+      "pgcrypto": "unguarded",
+      "postgis": "exception-guard"
+    },
+    "roles_created": {
+      "anon": "tests/database/ci_shim.sql",
+      "authenticated": "tests/database/ci_shim.sql",
+      "service_role": "tests/database/ci_shim.sql"
+    },
+    "runtime_verification": "PASS",
+    "notes": [
+      "pgcrypto and ltree are created by the CI shim before the chain; both ship with the postgres:15 image (contrib).",
+      "pg_net, pg_cron and postgis are NOT in a bare postgres:15 image; every CREATE EXTENSION for them is wrapped in an exception-guarded DO block or gated on pg_available_extensions, so their absence degrades the migration instead of aborting it.",
+      "No GRANT names a role that the shim or a migration does not create (anon/authenticated/service_role come from the shim)."
+    ],
+    "installed_extensions": [
+      "ltree 1.2",
+      "pgcrypto 1.3",
+      "plpgsql 1.0"
+    ],
+    "roles_present": [
+      "anon",
+      "authenticated",
+      "service_role"
+    ],
+    "public_tables": 544,
+    "public_tables_with_rls": 544,
+    "public_tables_without_rls": 0
+  },
+  "negative_controls": {
+    "summary": "all controls fail closed",
+    "controls": [
+      {
+        "control": "baseline: untouched plan and approved snapshot",
+        "expected_exit": 0,
+        "actual_exit": 0,
+        "verdict": "PASS",
+        "message": "",
+        "message_assertion": null
+      },
+      {
+        "control": "mutated approved migration hash",
+        "expected_exit": 8,
+        "actual_exit": 8,
+        "verdict": "PASS",
+        "message": "ERROR: sha256 mismatch for 20260824200000_meeting_lifecycle_compliance.sql: approved 000000000000\u2026 got 54a361fa2847\u2026 \u2014 the file changed after review",
+        "message_assertion": true
+      },
+      {
+        "control": "entry dropped from reviewed set",
+        "expected_exit": 5,
+        "actual_exit": 5,
+        "verdict": "PASS",
+        "message": "ERROR: reviewed set differs from the approved snapshot \u2014 the plan changed after review (added=[] removed=['20260824200000_meeting_lifecycle_compliance.sql']). Re-review and regenerate convergence_plan.approved.json.",
+        "message_assertion": true
+      },
+      {
+        "control": "entries reordered",
+        "expected_exit": 5,
+        "actual_exit": 5,
+        "verdict": "PASS",
+        "message": "ERROR: reviewed set differs from the approved snapshot \u2014 the plan changed after review (same 13 entries in a different order: position 0 is '20260914190000_harden_mass_assignment_column_privileges.sql', approved has '20260824200000_meeting_lifecycle_compliance.sql'). Re-review and regenerate converg",
+        "message_assertion": true
+      },
+      {
+        "control": "migration file content edited after review",
+        "expected_exit": 8,
+        "actual_exit": 8,
+        "verdict": "PASS",
+        "message": "ERROR: sha256 mismatch for 20260824200000_meeting_lifecycle_compliance.sql: approved 54a361fa2847\u2026 got 590cd20892bd\u2026 \u2014 the file changed after review",
+        "message_assertion": true
+      },
+      {
+        "control": "migration named by the set missing from the tree",
+        "expected_exit": 7,
+        "actual_exit": 7,
+        "verdict": "PASS",
+        "message": "ERROR: reviewed set names a migration not in the tree: 20260824200000_meeting_lifecycle_compliance.sql",
+        "message_assertion": true
+      }
+    ],
+    "guard_suite_assertions": {
+      "passed": 25,
+      "failed": 0
+    }
+  },
+  "evidence_classes": {
+    "SOURCE-CONFIRMED": [
+      "prerequisite handling: every non-contrib CREATE EXTENSION is exception-guarded or gated on pg_available_extensions",
+      "missing-object failure mode is documented (AGENTS.md:822/2802, LIVE_DB_APPLY_RUNBOOK.md:27)",
+      "before this run, scripts/validate_convergence_plan.py and scripts/test_convergence_guards.sh were referenced only as workflow path filters and never executed as a CI step"
+    ],
+    "TEST-CONFIRMED": [
+      "chain apply: 469/469 clean on PostgreSQL 15.20, exit 0",
+      "idempotency replay: 376 ok / 93 fail",
+      "authorization drift: grants 7384 -> 8038 (removed 54, added 708); policies 1124 -> 1124; RLS 544 tables on both passes",
+      "prerequisites: extensions ltree 1.2, pgcrypto 1.3, plpgsql 1.0; roles anon, authenticated, service_role; RLS on 544/544 public tables",
+      "scope match: validator exit 0 on 13 pinned migrations",
+      "guard suite: 25 assertions, 0 failed",
+      "verifier negatives: 8 assertions, 0 failed",
+      "explicit negative controls: 6/6 behaved as required"
+    ],
+    "BROWSER-CONFIRMED": [],
+    "SECURITY-CONFIRMED": [
+      "anon read every user_xp row after the replay",
+      "anon wrote an XP row for another user after the replay (INSERT 0 1)",
+      "policy 'Allow all on user_xp' (public, ALL, USING true, WITH CHECK true) exists only after the replay",
+      "anon holds EXECUTE on SECURITY DEFINER get_my_channels(uuid) only after the replay"
+    ],
+    "INFERRED": [
+      "with no database the chain's apply-time behaviour, idempotency and privilege effects remain unknown"
+    ],
+    "UNRESOLVED": [
+      "cross-tenant disclosure through get_my_channels(uuid) was not demonstrated (channels table could not be seeded in the remaining budget)",
+      "the new CI steps cannot be observed running: GitHub Actions cannot allocate runners on this account (runner_id=0, zero steps)"
+    ]
+  },
+  "blockers": [
+    {
+      "id": "no-ci-runners",
+      "class": "infrastructure",
+      "detail": "GitHub Actions cannot allocate runners on this account (runner_id=0, zero steps). New blocking steps are committed but unobserved.",
+      "impact": "the CI wiring is UNVERIFIED in CI; it is only verified locally"
+    },
+    {
+      "id": "replay-not-idempotent",
+      "class": "engineering",
+      "detail": "93 of 469 migrations fail on replay; the replayed database differs in grants, policies and function ACLs",
+      "impact": "the chain cannot be re-applied safely; a repair would need to be additive and replay-safe"
+    }
+  ],
+  "verdict": {
+    "certification": "NOT CERTIFIED",
+    "reason": "the chain applies cleanly from empty, but a replay is not idempotent (93/469 fail) and leaves the authorization surface changed, including a permissive user_xp policy that lets anon write another user's XP",
+    "certifiable_when": [
+      "every migration is replay-safe (guarded CREATE TABLE / CREATE POLICY / CREATE TYPE, or a drop-then-create)",
+      "the authorization surface after one pass equals the surface after a replay (grants, policies, function ACLs, RLS flags)",
+      "a replayed database passes the same RLS attack suite as a freshly applied one"
+    ]
+  }
+}

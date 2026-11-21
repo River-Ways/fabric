@@ -97,6 +97,10 @@ jobs:
           python-version: '3.12'
       - run: python3 scripts/check_schema_drift.py
         name: Check frontend references have backing migrations
+      - run: python3 scripts/validate_convergence_plan.py --quiet
+        name: Reviewed convergence set must match the approved snapshot
+      - run: bash scripts/test_convergence_guards.sh
+        name: Convergence guards must fail closed (no database needed)
 
   session-lifecycle:
     name: Session Lifecycle Contract

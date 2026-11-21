@@ -10,8 +10,11 @@
 #   - empty set with live proof     -> 0 (converged)
 #   - duplicate migration entries   -> nonzero
 #   - unexpected/unapproved entry   -> nonzero (differs from approved snapshot)
+#   - entry dropped from the set    -> nonzero (differs from approved snapshot)
+#   - entries reordered after review-> nonzero (order is part of the approval)
 #   - missing migration file        -> nonzero
 #   - sha256 changed after review   -> nonzero
+#   - migration file edited after review -> nonzero (hash re-read from disk)
 #   - missing SUPABASE_DB_URL       -> nonzero, before any connection
 #   - missing backup acknowledgement-> nonzero, before any connection
 #   - --dry-run                     -> read-only, exit 0
@@ -37,6 +40,10 @@ cp scripts/validate_convergence_plan.py "$TMP/validate.py"
 
 run_validator() { # uses $TMP overrides via env
   REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" python3 "$TMP/validate.py" "$@" >/dev/null 2>&1
+}
+run_validator_root() { # $1 = alternate REPO_ROOT (its own supabase/migrations)
+  local root="$1"; shift
+  REPO_ROOT="$root" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" python3 "$TMP/validate.py" "$@" >/dev/null 2>&1
 }
 
 echo "-- validator: fail-closed modes --"
@@ -113,6 +120,42 @@ p['migration_sha256'][k]='deadbeef'*8
 json.dump(p,open(sys.argv[1],'w'))
 PY
 run_validator; expect_code "migration hash changed after review" 8 $?
+
+# 10b. an entry dropped from the reviewed set (subset of the approved set)
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
+cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+python3 - "$TMP/plan.json" <<'PY'
+import json,sys
+p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=p['reviewed_apply_set'][1:]
+json.dump(p,open(sys.argv[1],'w'))
+PY
+run_validator; expect_code "entry dropped from reviewed set" 5 $?
+
+# 10c. same entries, order swapped (apply order is part of the approval)
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
+python3 - "$TMP/plan.json" <<'PY'
+import json,sys
+p=json.load(open(sys.argv[1])); s=p['reviewed_apply_set']; s[0],s[1]=s[1],s[0]
+json.dump(p,open(sys.argv[1],'w'))
+PY
+run_validator; expect_code "entries reordered after review" 5 $?
+
+# 10d. a migration file's CONTENT changed after review (hash re-read from disk)
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
+cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+mkdir -p "$TMP/repo/supabase"
+cp -r supabase/migrations "$TMP/repo/supabase/migrations"
+TAMPERED=$(python3 -c "import json;print(json.load(open('supabase/contract/convergence_plan.approved.json'))['reviewed_apply_set'][0])")
+printf '\n-- edited after review\n' >> "$TMP/repo/supabase/migrations/$TAMPERED"
+run_validator_root "$TMP/repo"; expect_code "migration file edited after review" 8 $?
+
+# 10e. a migration named by the reviewed set is absent from the tree
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
+cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+rm -rf "$TMP/repo/supabase/migrations"
+cp -r supabase/migrations "$TMP/repo/supabase/migrations"
+rm -f "$TMP/repo/supabase/migrations/$TAMPERED"
+run_validator_root "$TMP/repo"; expect_code "migration missing from tree" 7 $?
 
 # 11. happy path
 cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
