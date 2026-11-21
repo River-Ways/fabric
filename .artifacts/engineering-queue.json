@@ -3,19 +3,29 @@
   "stage": "Automation A - daily engineering queue (read + investigate only)",
   "repository": "akinsify00511-cpu/fabric",
   "default_branch": "main",
-  "generated_at": "2026-11-19T06:13:00Z",
-  "run_started_epoch": 1795068203,
-  "investigation_deadline_epoch": 1795069403,
-  "authority": "read + investigate only. No branch, no code push, no PR. This run modified nothing outside .artifacts/. One temporary local edit to supabase/contract/convergence_plan.approved.json was made to test a fail-closed gate and was restored from a backup; git status --porcelain on that path reports 0 modified files afterwards.",
-  "candidate_sha": "36f0c4a9c70c779da32d0b8562c86971a23501c7",
-  "candidate_sha_source": "git rev-parse HEAD after a shallow clone of main (SETUP step).",
-  "candidate_commit_subject": "test(security): verify AI role seeding tenant admin guard",
-  "candidate_commit_date": "2026-11-18T11:29:27+01:00",
-  "prior_candidate_sha": "54d587b2f3de7d434536de0b396e1e369632d16f",
+  "generated_at": "2026-11-21T06:09:23Z",
+  "run_started_epoch": 1795240935,
+  "investigation_deadline_epoch": 1795242135,
+  "authority": "read + investigate only. No code branch, no code push, no PR, no merge. This run modified nothing outside .artifacts/. The only git write is an additive commit to the pre-existing automation/state branch carrying this artifact, which is the charter's documented handoff mechanism and is not a code branch.",
+  "candidate_sha": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+  "candidate_sha_source": "git rev-parse HEAD after a --depth 1 clone of main (SETUP step).",
+  "candidate_commit_subject": "revert: remove security migration written to main by mistake",
+  "candidate_commit_date": "2026-11-20T00:03:34+01:00",
+  "prior_queue_candidate_sha": "36f0c4a9c70c779da32d0b8562c86971a23501c7",
+  "prior_repair_run_candidate_sha": "4c2f8565e3537491b9212b8e4d92f6a255358579",
   "delta_since_prior_queue": {
-    "main_moved": true,
-    "note": "main advanced 54d587b2 -> 36f0c4a9 (one commit: test(security): verify AI role seeding tenant admin guard). Every finding below was re-verified at the NEW candidate; nothing was carried forward.",
-    "material_change_in_the_world": "THE dompurify SEVERITY CHANGED UPSTREAM. Yesterday's rank-1 P0 rested on npm audit --omit=dev exiting 1 with 1 CRITICAL. At this candidate the same three advisories (GHSA-cg2g-xh64-v4q7, GHSA-mrv2-3pqr-j5jr, GHSA-c6gr-qvv4-5v3f) are rated LOW, so npm audit --omit=dev --audit-level=high exits 0 and the blocking CI gate no longer trips. The vulnerable resolution itself is unchanged. See rank 4."
+    "main_moved_since_prior_queue": true,
+    "main_moved_since_prior_repair_run": false,
+    "note": "main advanced 36f0c4a9 -> 4c2f8565 in 6 commits since the 2026-11-19 queue. It has NOT moved since the 2026-11-20T06:31Z repair run, which used the same candidate SHA; the candidate has therefore been static for ~24h.",
+    "commits_36f0c4a9_to_4c2f8565": [
+      "7acc7465 docs(teams): record implemented membership workflow and evidence",
+      "321abc26 docs(teams): document canonical staff assignment membership",
+      "d55da138 fix(security): enforce tenant scope on beta feedback and analytics",
+      "c9255c12 test(security): cover feedback and analytics tenant isolation",
+      "012e810c fix(security): revoke billing reads from inactive staff",
+      "4c2f8565 revert: remove security migration written to main by mistake"
+    ],
+    "material_change_in_the_world": "Two security migrations were committed DIRECTLY to main (the documented incident in issue #798: a missing branch argument on GitHub file-creation calls). One remains on main (d55da138, beta feedback/analytics tenant scope, also carried in PR #800); the other was reverted at HEAD (4c2f8565 removes 012e810c, the billing-read membership guard) and now exists nowhere in the tree, in no branch, and in no open PR. That reverted control is the new rank-2 finding. Nothing in the prior queue or any prior repair artifact mentions it (git grep over .artifacts on automation/state returns 0 hits)."
   },
   "tool_versions": {
     "git": "2.47.3",
@@ -26,193 +36,251 @@
     "psql/pg_isready": "NOT PRESENT (no database in sandbox - all DB-backed checks BLOCKED)"
   },
   "evidence_legend": {
-    "SOURCE-CONFIRMED": "read directly from the committed tree / GitHub API at the candidate SHA",
+    "SOURCE-CONFIRMED": "read directly from the committed tree or the GitHub API at the candidate SHA",
     "TEST-CONFIRMED": "executed locally in this sandbox; command and exit code recorded",
     "BROWSER-CONFIRMED": "observed in a browser session",
     "SECURITY-CONFIRMED": "confirmed by an independent security control",
     "INFERRED": "reasoned from evidence, not directly executed",
-    "UNRESOLVED": "could not be determined in this run"
+    "UNRESOLVED": "could not be determined in this run",
+    "BLOCKED": "cannot run in this sandbox (no database / no runner); never a pass"
   },
   "infrastructure_truth": {
-    "method": "GET /repos/{repo}/actions/runs?per_page=100, then GET /actions/runs/{id}/jobs for ALL 100 runs. Counted runner_id, runner_name and len(steps) per job.",
+    "method": "GET /repos/{repo}/actions/runs?per_page=100, then GET /actions/runs/{id}/jobs for ALL 100 runs. Counted runner_id, runner_name and len(steps) per job. Also GET /actions/runs?status=success and ?branch=main.",
     "runs_inspected": 100,
-    "runs_infrastructure_blocked": 100,
-    "runs_with_any_allocated_runner": 0,
-    "jobs_inspected": 392,
-    "jobs_with_runner_id_0": 346,
-    "jobs_with_any_step_at_all": 0,
-    "runner_id_values_observed": [
-      "0",
-      "None (job skipped, never queued)"
-    ],
-    "successful_runs_in_last_500_runs": 0,
-    "conclusion_distribution_last_100": {
-      "failure": 77,
-      "cancelled": 23,
-      "success": 0
-    },
+    "jobs_inspected": 269,
+    "jobs_with_runner_id_0": 247,
+    "jobs_skipped_runner_id_null": 22,
+    "jobs_with_an_allocated_runner": 0,
+    "jobs_that_ran_any_step": 0,
+    "runner_id_values_observed": ["0", "null (job skipped, never queued)"],
+    "conclusion_distribution_last_100": {"failure": 95, "cancelled": 4, "null_pending": 1, "success": 0},
+    "most_recent_main_runs": "20/20 are 'failure' (2026-11-19T23:02Z .. 2026-11-20T12:58Z); the newest is Platform Ops Cron 44740245751, health-check job runner_id=0 steps=0.",
+    "distinct_workflows_sampled": 24,
+    "the_only_successful_runs_ever": "GET /actions/runs?status=success returns 2500, but every inspected one is a Dependabot update job on a GitHub-hosted runner (runner_id=1000208910, 6 steps). No repository CI/build/test/security workflow has ever allocated a runner in the observed window.",
     "signature": "runner_id=0, runner_name='', steps=[] on every non-skipped job - the runner-never-allocated signature.",
     "verdict": "INFRASTRUCTURE_BLOCKED",
-    "statement": "Every one of the 100 most recent runs is infrastructure-blocked. Across 392 jobs, ZERO jobs ran a single step. Scanning 500 consecutive runs found ZERO successes. No Avenize CI/build/test/security job has executed in this window. A 'failure' conclusion here means 'did not run', NOT 'failed test'. No check in this queue is reported as PASS and no workflow may be cited as evidence of success.",
+    "statement": "All 100 most recent runs are infrastructure-blocked: 269 jobs, ZERO with an allocated runner, ZERO that executed a step. A 'failure' conclusion here means 'did not run', NOT 'failed test'. No check in this queue is reported as PASS and no workflow may be cited as evidence of success.",
     "root_cause_reference": "docs/operations/CI_RUNNER_OUTAGE.md: account-level GitHub Actions spending limit is $0; GitHub-hosted runners are blocked once included quota is exhausted. Owner action: raise the Actions spending limit. An automation must NOT change billing or buy minutes.",
     "no_pass_claimed": true
   },
   "deduplication": {
-    "open_prs_total": 193,
-    "open_prs_draft": 180,
+    "open_prs_total": 210,
+    "open_prs_draft": 197,
     "open_prs_ready_for_review": 13,
-    "open_prs_stale_over_7d": 128,
-    "open_prs_stale_over_30d": 5,
-    "open_prs_conflicting_dirty": 0,
-    "open_issues_non_pr": 35,
-    "branches_total": 715,
-    "method": "GET /pulls?state=open (paginated to exhaustion, 193) + GET /issues?state=open (35 non-PR) + GET /branches (paginated to exhaustion, 715). Each candidate issue number was searched against PR titles, bodies and head-branch names.",
+    "open_prs_stale_over_7d": 131,
+    "open_prs_stale_over_30d": 45,
+    "open_issues_non_pr": 40,
+    "branches_total": 740,
+    "dependabot_open_prs": [679, 678, 677, 629, 537, 536, 464],
+    "method": "GET /pulls?state=open paginated to exhaustion (210) + GET /issues?state=open filtered to non-PR (40) + GET /branches paginated to exhaustion (740). Each ranked issue number was checked against PR titles, head-branch names and PR file lists. A naive numeric regex over PR bodies produced false positives (dates such as 2026-11-20 match issue numbers); every mapping below was confirmed by title/branch/file inspection instead.",
     "issue_to_covering_pr": {
-      "730": "PR 731 (draft, base main, IN-AUTHORITY fail-closed guard, verified this run) AND PR 743 (draft, base main, MOVES the file into the applied chain = scope change). Not duplicates: they answer different halves. Neither may be duplicated.",
-      "626": "PR 759 (draft, head 6fae359a, ^3.4.18, also fixes deno.lock - completed by Automation B on 2026-11-18) AND PR 627 (draft, ^3.4.17) AND PR 657 (draft, 223 commits). THREE competing fixes; a human must pick ONE canonical PR.",
-      "709": "PR 712 (draft, base reconcile/pre-ads-final-certification). PR 712 is a 258-file branch and is the ONLY place scripts/check_convergence_order_dependencies.py exists.",
-      "622": "PR 770 (draft, 1 file: ci.yml) AND PR 656 (ready, 3 files) AND PR 617 (draft, base release/pre-ads-combined).",
-      "645": "PR 769 (draft, base main).",
-      "640": "PR 767 (draft, base main) AND PR 641 (draft).",
+      "730": "PR 731 (draft, base main, head aa75c8d8, 5 files: guard + baseline + tests + ci.yml + closeout doc) AND PR 743 (draft, base main, RENAMES the root SQL into supabase/migrations/ = approved-set scope change). Different halves; neither may be duplicated.",
+      "798": "PR 800 (draft, base main, head 61d93441, 4 files). NOTE: main already contains d55da138's timestamped migration and c9255c12's test from the documented main-branch incident, so PR 800's branch now carries BOTH that file and its own 51-z file. The 51-z file DROPs the timestamped file's policy names first, so applying both does not leave duplicate permissive policies - but merging PR 800 still lands two overlapping migrations and is a migration-set scope change for a human.",
+      "626": "PR 759 (draft, head 6fae359a, ^3.4.18, also fixes deno.lock) AND PR 627 (draft, head 6f931a00, ^3.4.17) AND PR 657 (draft, 119 files). THREE competing fixes; human must pick ONE.",
+      "622": "PR 617 (draft, base release/pre-ads-combined, carries the branch-filter fix in schema-drift.yml) AND PR 656 (ready, 3 files) AND PR 770 (draft, ci.yml only) AND PR 643 (draft, adds ci.yml job + tests/test_convergence_guards_ci_wiring.py). PR 770 does NOT close #622 (verified 2026-11-20).",
+      "709": "PR 712 (draft, base reconcile/pre-ads-final-certification).",
       "636": "PR 768 (draft, base main) AND PR 641 (draft).",
-      "614": "PR 617 (draft, base release/pre-ads-combined, verified 2026-11-17).",
-      "689": "no standalone PR (#617 GAP-D); verify_convergence_reproducible.py is absent from main and from every PR inspected.",
-      "735": "PR 735 is itself the only PR for the pg_net finding; no tracking issue exists.",
-      "754": "no covering PR (PentAGI-assisted authorized security verification; needs an external service plus authorization).",
-      "546": "no covering PR found this cycle."
+      "640": "PR 767 (draft, base main) AND PR 641 (draft).",
+      "645": "PR 769 (draft, base main).",
+      "614": "PR 617 (draft, base release/pre-ads-combined).",
+      "651": "PR 652 (draft, base main, 2 files).",
+      "596": "PR 599 AND PR 659.",
+      "689": "no standalone PR; verify_convergence_reproducible.py is absent from main and from every PR inspected.",
+      "billing-read-membership-revert": "NO covering issue, NO covering PR, NO branch contains business_subscriptions_select_active_members (GitHub code search total_count=0). This is the only ranked defect with zero existing coverage."
     },
-    "stale_or_superseded_claims_found": {
-      "issue_709_premise_is_stale_on_main": "Issue #709 states check_convergence_order_dependencies.py is invoked at scripts/apply_convergence_plan.sh:83. At candidate 36f0c4a9 that line is `mapfile -t SET < \"$VAL_OUT\"`, and the script does not exist anywhere on main (grep -rn over *.sh/*.py/*.yml exits 1). The issue's reproduction command fails with 'can't open file'. Its premise must be re-derived before any repair loop works it. Reported, not repaired, by this read-only run."
-    },
-    "not_duplicated": "This run created no branch, no commit, no PR and no file outside .artifacts/."
+    "not_duplicated": "This run created no code branch, no code commit, no PR and no file outside .artifacts/."
   },
-  "local_check_results": [
+  "queue": [
     {
-      "command": "npm audit --omit=dev --package-lock-only",
-      "exit": 1,
-      "result": "1 vulnerability, severity LOW (dompurify <=3.4.16). Advisories GHSA-c6gr-qvv4-5v3f, GHSA-cg2g-xh64-v4q7, GHSA-mrv2-3pqr-j5jr.",
-      "class": "TEST-CONFIRMED"
+      "rank": 1,
+      "id": "CI runner outage (no issue; owner action)",
+      "title": "GitHub Actions cannot allocate a single runner - 100/100 runs infra-blocked, 269 jobs, zero steps executed",
+      "severity": "P0",
+      "class": "infrastructure-blocked",
+      "why_it_matters": "This is the dependency that unblocks every other check. Nothing can be certified while it stands: every security scan, migration apply, typecheck, unit test, E2E and release gate in this repository is unexecuted. The 197 draft PRs are not 'failing' - they are unmeasured. Until a runner allocates, any report claiming a green check is fabricated.",
+      "next_permitted_action": "OWNER ACTION ONLY: raise the GitHub Actions spending limit (or attach a valid payment method / provide a self-hosted runner). An automation must not change billing, buy minutes, or claim a workflow executed. Everything below is deliberately scoped to work that needs no runner.",
+      "evidence": "SOURCE-CONFIRMED via GitHub API (269 jobs, 0 allocated runners, 0 steps); root cause in docs/operations/CI_RUNNER_OUTAGE.md",
+      "covering_prs": [],
+      "blocked_by": "owner billing decision"
     },
     {
-      "command": "npm audit --omit=dev --audit-level=high --package-lock-only",
-      "exit": 0,
-      "result": "EXIT 0 - this is the threshold the four security workflows actually use. The gate no longer trips.",
-      "class": "TEST-CONFIRMED"
+      "rank": 2,
+      "id": "reverted-migration:billing-read-membership",
+      "title": "NEW: a security fix was written to main, then reverted at HEAD - deactivated staff still match the permissive billing SELECT policies, and no PR or issue restores the guard",
+      "severity": "P0",
+      "class": "security",
+      "why_it_matters": "012e810c added supabase/migrations/20261119221700_harden_billing_read_membership.sql (108 lines) replacing the SELECT policies on public.business_subscriptions, public.subscription_payments and public.subscription_invoices with an active-membership resolver (public.get_current_staff()). 4c2f8565 (HEAD) removed it, message 'revert: remove security migration written to main by mistake'. The only remaining definition is supabase/migrations/042_push_subscriptions.sql, whose policies are business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()) with NO active-status predicate, so an offboarded staff row still grants reads of subscription, payment and invoice records. No later migration redefines these policies (checked 042, pricing_engine, discovery_intelligence, export_authorization_closure, money_table_write_lockdown_closure). This is a live authorization gap on financial records and it is the only ranked defect with zero coverage anywhere in the repository, so the repair loop is not at risk of duplicating anyone.",
+      "next_permitted_action": "HAND TO THE REPAIR LOOP. Restore the reverted migration on an ISOLATED branch from main as a zzz-sorted file (so it applies after 042 and after every later redefinition), reproduce the 108-line content (sha256 cdfc6f681e2dcc0393b9f37c545a68a7cb43bae05bfacc775b1e1b6f5d7939ed at commit 012e810c), and add a no-DB source-level regression test that fails if any permissive billing SELECT policy survives without an active-membership predicate. Do NOT write it to main, do NOT add it to the approved convergence set (that is an explicit scope change), and do NOT claim the RLS behaviour is proven - that needs a database.",
+      "evidence": "SOURCE-CONFIRMED: commit file lists for 012e810c and 4c2f8565 via API; 042_push_subscriptions.sql lines 206-240; absence of any later CREATE POLICY on the three tables; GitHub code search for the policy name returns 0.",
+      "covering_prs": [],
+      "blocked_by": "DB-backed RLS proof BLOCKED (no database in sandbox); production application requires owner authorization"
     },
     {
-      "command": "npm audit --omit=dev --package-lock-only --json (metadata.vulnerabilities)",
-      "exit": 0,
-      "result": "{info:0, low:1, moderate:0, high:0, critical:0, total:1}",
-      "class": "TEST-CONFIRMED"
+      "rank": 3,
+      "id": 730,
+      "title": "P0 dead control: a SECURITY DEFINER approval-authority repair sits at the repo root where no tool ever applies it",
+      "severity": "P0",
+      "class": "security",
+      "why_it_matters": "A security control that never runs is indistinguishable from no control, and this one is invisible to review because it looks applied. zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql is the only root-level *.sql, has ZERO references in scripts/workflows/contracts, and is not one of the 13 approved migrations. Multi-business approver authority is exactly the class of defect that becomes a cross-tenant authorization hole.",
+      "next_permitted_action": "DEDUP_VERIFY ONLY, and only if this is chosen as the handoff: PR 731 (head aa75c8d8) is the in-authority half - fail-closed guard + baseline + hermetic tests + CI wiring, no migration-set change, no database. It has now been verified across several runs; do not re-verify it in place of new work. PR 743 must NOT be merged by an automation: it moves the file into supabase/migrations/, expanding the approved apply set from 13 to 14 (explicit charter scope change) and needs a database to prove ordering.",
+      "evidence": "SOURCE-CONFIRMED: git ls-files root *.sql = 1 file; grep for references = 0; not in convergence_plan.approved.json (13 entries)",
+      "covering_prs": [731, 743],
+      "blocked_by": "PR 743 half needs DB + human scope decision"
     },
     {
-      "command": "jq -c .overrides package.json",
-      "exit": 0,
-      "result": "{\"dompurify\":\"^3.4.16\"}",
-      "class": "SOURCE-CONFIRMED"
+      "rank": 4,
+      "id": 798,
+      "title": "P1 security/privacy: beta feedback and analytics tenant boundaries - PR 800 is the covering fix, but main is contaminated by the documented incident and PR 800 now carries two overlapping migrations",
+      "severity": "P1",
+      "class": "security",
+      "why_it_matters": "Issue #798 documents that d55da138 (timestamped migration) and c9255c12 (SQL test) reached main because the branch argument was omitted on GitHub file-creation calls. Those files are still on main and are NOT in the 13-entry approved set, so the convergence apply path will not apply them. PR 800's branch carries both main's timestamped file and its own 51-z file; the 51-z file drops the timestamped policy names first, so this is not a duplicate-permissive-policy hole, but merging it lands two overlapping migrations and changes the migration set - a scope change for a human.",
+      "next_permitted_action": "DEDUP_VERIFY PR 800 on its own head (61d93441) and report whether the 51-z migration fully supersedes main's timestamped migration and the test file. A human decides whether to merge (migration-set scope) and whether to revert the contaminated main files. Do not write a competing migration, do not modify main, do not add to the approved set.",
+      "evidence": "SOURCE-CONFIRMED: issue #798 body; API file lists for PR 800; both migration files present on PR 800 head; policy-name DROP/CREATE diff between the two files; main migration absent from approved set",
+      "covering_prs": [800],
+      "blocked_by": "human scope decision on migration set; DB-backed RLS proof BLOCKED"
     },
     {
-      "command": "jq -r '.packages[\"node_modules/dompurify\"].version' package-lock.json",
-      "exit": 0,
-      "result": "3.4.16",
-      "class": "SOURCE-CONFIRMED"
+      "rank": 5,
+      "id": 622,
+      "title": "P0 gate integrity: convergence guards are not a first-class blocking job, and the #622 branch-filter fix lives only on PR 617",
+      "severity": "P0",
+      "class": "code-defect",
+      "why_it_matters": "CORRECTION TO THE PRIOR QUEUE'S PREMISE: the harnesses are not entirely unwired. tests/frontend/lib/convergenceGuards.test.ts shells out to scripts/test_convergence_guards.sh and scripts/test_verifier_negatives.sh, so they execute inside the blocking unit-tests job via `vitest run`. The residual gap is directness and attribution, not total absence. Separately, issue #622's actual request (guards do not run on release/pre-ads-* or reconcile/pre-ads-* branches) is satisfied only on PR 617's schema-drift.yml, which is unmerged. PR 770 does not close #622 (verified 2026-11-20).",
+      "next_permitted_action": "A human must pick ONE wiring PR (#643 is the stronger of the ci.yml pair because it ships the wiring regression test). Keep PR 617 for #622. An automation must not open a fourth wiring and must not merge.",
+      "evidence": "TEST-CONFIRMED: harness 21/0 and negatives 8/0 locally; SOURCE-CONFIRMED: grep over .github/workflows for the harness names = 0; convergenceGuards.test.ts execFileSync lines 19 and 134; no convergence-guards job on main",
+      "covering_prs": [617, 656, 770, 643],
+      "blocked_by": "runner outage prevents CI proof; competing PRs need human selection"
     },
     {
-      "command": "grep -o '\"dompurify@[0-9.]*\"' deno.lock",
-      "exit": 0,
-      "result": "\"dompurify@3.4.14\" - still the vulnerable resolution on the deno path",
-      "class": "SOURCE-CONFIRMED"
+      "rank": 6,
+      "id": 626,
+      "title": "P1 (downgraded): dompurify advisories are LOW upstream; the blocking gate passes, but main still resolves a vulnerable build on the deno path",
+      "severity": "P1",
+      "class": "security",
+      "why_it_matters": "This is an upstream severity re-rating, not a fix. main is unchanged on this dependency: package.json overrides ^3.4.16, package-lock resolves 3.4.16, deno.lock still pins 3.4.14. Because `npm audit --audit-level=high` now exits 0, the risk is that this quietly stops being tracked while the vulnerable resolution remains.",
+      "next_permitted_action": "DEDUP_VERIFY only (no competing fix). A human must select ONE canonical PR - #759 is newest and also fixes deno.lock - and close the others. The repair loop may re-verify the chosen PR's lockfile audits to 0 and that deno.lock sits on a patched floor.",
+      "evidence": "TEST-CONFIRMED: npm audit --omit=dev = 1 LOW (dompurify); --audit-level=high exit 0. SOURCE-CONFIRMED: overrides ^3.4.16, lock 3.4.16, deno.lock 3.4.14",
+      "covering_prs": [759, 627, 657],
+      "blocked_by": "human selection among 3 PRs; deno resolution UNRESOLVED (no deno binary)"
     },
     {
-      "command": "bash scripts/test_convergence_guards.sh",
-      "exit": 0,
-      "result": "guards passed: 21 | failed: 0",
-      "class": "TEST-CONFIRMED"
+      "rank": 7,
+      "id": 651,
+      "title": "P0 CI false positive: MobSFscan StrandHogg findings assume targetSdk 26 because the manifest omits <uses-sdk>, while the build targets 36",
+      "severity": "P0",
+      "class": "code-defect",
+      "why_it_matters": "A security scanner that reports a phantom vulnerability on every run trains reviewers to ignore it, and this one is labelled P0. The premise is confirmed at source: AndroidManifest.xml has no <uses-sdk> and android/variables.gradle sets targetSdkVersion = 36. PR 652 is a focused 2-file fix.",
+      "next_permitted_action": "DEDUP_VERIFY PR 652 and confirm it declares the real targetSdk without changing application behaviour. Do not open a competing fix. Scanner re-run is BLOCKED by the runner outage, so the finding cannot be closed to green here.",
+      "evidence": "SOURCE-CONFIRMED: no uses-sdk in android/app/src/main/AndroidManifest.xml; targetSdkVersion = 36 in android/variables.gradle",
+      "covering_prs": [652],
+      "blocked_by": "runner outage prevents scanner re-run"
     },
     {
-      "command": "bash scripts/test_verifier_negatives.sh",
-      "exit": 0,
-      "result": "negative checks passed: 8 | failed: 0",
-      "class": "TEST-CONFIRMED"
+      "rank": 8,
+      "id": 709,
+      "title": "P1 gate integrity: the order-dependency fail-open defect names a script that does not exist on main - stale premise",
+      "severity": "P1",
+      "class": "code-defect",
+      "why_it_matters": "A repair loop that trusts the issue will either report a false reproduction or 'fix' a file that is not in the tree. Re-confirmed at this candidate: scripts/check_convergence_order_dependencies.py is absent from main, so the call site the issue quotes does not exist. Its only home is PR 712, inside a branch based on reconcile/pre-ads-final-certification.",
+      "next_permitted_action": "Re-derive the premise before any repair, or leave it to the human scope decision on PR 617/712. Do NOT open a new PR.",
+      "evidence": "SOURCE-CONFIRMED: git ls-files finds no check_convergence_order_dependencies.py",
+      "covering_prs": [712],
+      "blocked_by": "scope decision on the pre-ads branches"
     },
     {
-      "command": "grep -rn test_convergence_guards .github/workflows/",
-      "exit": 1,
-      "result": "no workflow references the guard harness on main - still UNWIRED at this candidate",
-      "class": "SOURCE-CONFIRMED"
+      "rank": 9,
+      "id": "695,694,693",
+      "title": "Three owner-gated release decisions remain the last blocks on the security branch: release authorization, independent human review, Cloudflare account assurance",
+      "severity": "P0",
+      "class": "external-evidence-required",
+      "why_it_matters": "These are the true remaining gates for the Ads release and none can be closed by an agent: two need a human decision and one needs a credential the charter forbids an automation from reading. They are listed so the queue does not imply engineering work alone can reach GO.",
+      "next_permitted_action": "OWNER ACTION. An automation may prepare neutral review packages and keep the fail-closed posture, but must not read SUPABASE_DB_URL, must not apply migrations, must not deploy, and must not substitute an LLM review for the human one.",
+      "evidence": "SOURCE-CONFIRMED: issue labels production/security/P0-P1; no covering PR",
+      "covering_prs": [],
+      "blocked_by": "human authorization and credentials (forbidden to automations)"
     },
     {
-      "command": "python3 scripts/validate_convergence_plan.py",
-      "exit": 0,
-      "result": "approved reviewed_apply_set of 13 migrations validates and hashes match",
-      "class": "TEST-CONFIRMED"
+      "rank": 10,
+      "id": "636,640,645",
+      "title": "P0 migration-replay defect class (RPC closure, RLS re-opening, unguarded last definitions) - all verification is database-bound",
+      "severity": "P0",
+      "class": "external-evidence-required",
+      "why_it_matters": "This is the largest cluster of P0 security risk in the repository and it is exactly the cluster this sandbox cannot measure. It must not be reported as verified, and the missing database must be recorded as a verification gap rather than smoothed over.",
+      "next_permitted_action": "BLOCKED (no database in sandbox) - record and move on; do not install a database, do not run tests/database/*.sql. The no-DB static scanner at .artifacts/proposed/check_migration_replay_guards.py can reproduce the defect CLASS without a database and is the only in-authority move. Real closure needs a disposable postgres:15 replay.",
+      "evidence": "SOURCE-CONFIRMED issue bodies; UNRESOLVED/BLOCKED locally (no psql)",
+      "covering_prs": [768, 769, 767, 641],
+      "blocked_by": "no database in sandbox; human scope decision on the systemic replay hazard"
     },
     {
-      "command": "temporarily empty reviewed_apply_set, then: python3 scripts/validate_convergence_plan.py (no --verify-live)",
-      "exit": 5,
-      "result": "REFUSED: 'reviewed set differs from the approved snapshot'. File restored from backup; git status --porcelain = 0 modified.",
-      "class": "TEST-CONFIRMED"
+      "rank": 11,
+      "id": "open-PR population",
+      "title": "The open-PR set is unmanageable and is itself a release risk: 197 of 210 open PRs are drafts, 131 are stale >7d, and several issues have three or four competing fixes",
+      "severity": "P1",
+      "class": "scope-change",
+      "why_it_matters": "Deduplication is now the dominant cost of every run and the main source of merge-conflict risk. Because CI is infra-blocked, none of these PRs is measured, so 'ready for review' carries no evidence weight. Without a cull, each daily run re-derives the same mapping.",
+      "next_permitted_action": "HUMAN ONLY: pick one canonical PR per issue and close the duplicates (start with #626 x3, #622 x4, #730 x2). An automation must not close, merge, or re-open PRs. The 7 dependabot PRs are ready and independent but still cannot be validated while runners are blocked.",
+      "evidence": "SOURCE-CONFIRMED via GitHub API counts",
+      "covering_prs": [],
+      "blocked_by": "human ownership decision"
     },
     {
-      "command": "temporarily empty reviewed_apply_set, then: env -u SUPABASE_DB_URL bash scripts/apply_convergence_plan.sh --dry-run",
-      "exit": 5,
-      "result": "apply path refused BEFORE any database contact: 'convergence plan failed validation (exit 5). Nothing applied.' The empty-set fail-closed property holds on the real apply path.",
-      "class": "TEST-CONFIRMED"
+      "rank": 12,
+      "id": "437,436,546,544,754,580,462,788,794,432",
+      "title": "Ten open umbrella workstreams with no single covering PR (paid-acquisition certification, design closeout, platform roles, vulnerability intake, PentAGI verification, product audit, AI workflow, Connect collaboration, Godmode collector, compliance closeout)",
+      "severity": "P2",
+      "class": "scope-change",
+      "why_it_matters": "They are real remaining release scope, but each is an umbrella that needs a human scope decision before an agent could act, and several depend on the blocked infrastructure or on external evidence.",
+      "next_permitted_action": "Human triage. Do not attempt from the repair loop: none is independently actionable with no credentials, and picking one would be an unauthorised scope choice.",
+      "evidence": "SOURCE-CONFIRMED: issue list with no dedicated covering PR",
+      "covering_prs": [],
+      "blocked_by": "human scope decision"
     },
     {
-      "command": "git ls-files '*.sql' | awk -F/ 'NF==1'",
-      "exit": 0,
-      "result": "exactly one root *.sql: zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql (232 lines)",
-      "class": "SOURCE-CONFIRMED"
-    },
-    {
-      "command": "grep -rn approval_business_scope over *.py/*.sh/*.yml/*.json/*.ts (excluding node_modules)",
-      "exit": 1,
-      "result": "ZERO references in the tree; 0 hits in supabase/contract/production_contract.json; not in the 13-entry approved apply set. The control is dead.",
-      "class": "SOURCE-CONFIRMED"
-    },
-    {
-      "command": "python3 <PR731>/check_migration_locations.py --root <main tree> --baseline <PR731 baseline>",
-      "exit": 0,
-      "result": "OK (with baseline): reports the known stray loudly, fails only on NEW strays.",
-      "class": "TEST-CONFIRMED"
-    },
-    {
-      "command": "adversarial: add a NEW stray *.sql to a fixture tree, run the PR 731 guard",
-      "exit": 1,
-      "result": "FAIL closed as designed ('[NEW] stray_new.sql'). The guard is not a rubber stamp.",
-      "class": "TEST-CONFIRMED"
-    },
-    {
-      "command": "git ls-tree -r --name-only <main> | grep -E 'check_convergence_order_dependencies|verify_convergence_reproducible|check_reviewed_set_table_coverage'",
-      "exit": 1,
-      "result": "all three scripts named by issues #709 / #689 / #618 are ABSENT from main. #709's quoted call site does not exist.",
-      "class": "SOURCE-CONFIRMED"
-    },
-    {
-      "command": "git diff --stat ac47415...b357a0d (PR 770 three-dot)",
-      "exit": 0,
-      "result": "1 file changed: .github/workflows/ci.yml (+17/-1). A two-dot diff misleadingly showed 3 migration files deleted; the three-dot diff against the PR's own merge base proves PR 770 touches only ci.yml.",
-      "class": "SOURCE-CONFIRMED"
-    },
-    {
-      "command": "pg_isready / psql -c 'select 1'",
-      "exit": null,
-      "result": "BLOCKED (no database in sandbox). Not attempted, per the environment contract. All tests/database/*.sql suites, the migration idempotency replay, the RLS attack suite and every DB-backed probe are BLOCKED here.",
-      "class": "UNRESOLVED"
-    },
-    {
-      "command": "which deno",
-      "exit": 1,
-      "result": "deno NOT installed; deno.lock resolution and edge-function tests UNRESOLVED in this sandbox.",
-      "class": "UNRESOLVED"
-    },
-    {
-      "command": "vitest / tsc / eslint / vite build",
-      "exit": null,
-      "result": "NOT RUN. node_modules is absent and installing the full dependency tree was judged not worth the 30-minute hard cap. Recorded as UNRESOLVED, never as a pass.",
-      "class": "UNRESOLVED"
+      "rank": 13,
+      "id": "596,614,618,635,689",
+      "title": "P1 convergence provenance/plan-integrity cluster - the verifier scripts named by #689 and #618 are absent from main and the fixes are carried only inside PR 617",
+      "severity": "P1",
+      "class": "code-defect",
+      "why_it_matters": "A closure criterion whose verifier is not in the tree cannot be checked, so #614/#689 cannot be closed honestly from repository evidence. This is the same 'dead control' shape as #730, in the provenance layer. #618 and #689 name scripts that do not exist on main.",
+      "next_permitted_action": "Report to the human scope decision on #614/#617. Do not create a standalone PR this cycle: the files' home is contested inside PR 617's branch and a new copy would duplicate provenance logic. INFERRED, not TEST-CONFIRMED - the scripts could not be executed because they do not exist.",
+      "evidence": "SOURCE-CONFIRMED: git ls-files finds none of check_reviewed_set_table_coverage.py, verify_convergence_reproducible.py, check_convergence_order_dependencies.py",
+      "covering_prs": [617, 599, 659, 619],
+      "blocked_by": "scope decision on PR 617; runner outage"
     }
+  ],
+  "recommended_handoff": {
+    "task": "Rank 2 - restore the reverted billing-read membership guard on an isolated branch, with a no-DB regression test",
+    "reason": "It is the only P0 in this queue that is simultaneously (a) a real, currently-live authorization gap on financial records, (b) completely uncovered - no issue, no PR, no branch, zero code-search hits, so there is no duplication risk and no merge conflict, (c) in authority with no migration-set change, no database, no credentials and no production contact, and (d) a small, well-defined restore of content that already exists at commit 012e810c. It is also genuinely new: the pipeline has never seen it.",
+    "instruction_to_the_repair_loop": "Create an isolated branch from main. Restore the 108-line migration as a zzz-sorted file so it applies after 042_push_subscriptions.sql and every later redefinition. Add a no-DB source-level regression test that fails if business_subscriptions, subscription_payments or subscription_invoices have a SELECT policy without an active-membership predicate. Run the fast checks. Do NOT modify main, do NOT add the file to supabase/contract/convergence_plan.approved.json, do NOT merge. Report the DB-backed RLS proof as BLOCKED (no database in sandbox), never as a pass.",
+    "explicitly_not_recommended": "Do not re-verify PR 731 again this cycle - it has been verified in several consecutive runs and re-verifying it is spinning. Any task whose verification needs a runner or a database (rank 1, rank 10) cannot be advanced from this environment at all."
+  },
+  "verification_gaps": [
+    "No PostgreSQL/Supabase server in this sandbox: the billing-read RLS proof, the migration replay (#636/#645/#640), the RLS attack suite, tests/database/*.sql and every DB-backed probe are BLOCKED, not passed.",
+    "No deno binary: deno.lock resolution and the edge-function suite are UNRESOLVED. The dompurify deno.lock finding is SOURCE-CONFIRMED only.",
+    "node_modules absent and not installed: vitest, tsc, eslint and vite build were NOT executed. No test or typecheck result is claimed.",
+    "GitHub Actions allocates no runners: every CI gate is unexecuted. Nothing in this queue is a PASS.",
+    "No browser session was used, so nothing here is BROWSER-CONFIRMED. The live production gates (Cloudflare delivery, real Paystack transaction, authenticated production E2E) remain untouched and unauthorised.",
+    "The production state of the billing SELECT policies is UNRESOLVED: the repository's declared schema allows inactive staff to read billing, but whether production matches the repository cannot be checked without credentials the charter forbids."
+  ],
+  "local_check_results": [
+    {"command": "bash scripts/test_convergence_guards.sh", "exit": 0, "result": "guards passed: 21 | failed: 0", "class": "TEST-CONFIRMED"},
+    {"command": "bash scripts/test_verifier_negatives.sh", "exit": 0, "result": "negative checks passed: 8 | failed: 0", "class": "TEST-CONFIRMED"},
+    {"command": "python3 scripts/validate_convergence_plan.py", "exit": 0, "result": "approved reviewed_apply_set of 13 migrations validates and hashes match", "class": "TEST-CONFIRMED"},
+    {"command": "grep -rn 'test_convergence_guards|test_verifier_negatives' .github/workflows/", "exit": 1, "result": "no workflow invokes the harnesses directly (they are reached indirectly by tests/frontend/lib/convergenceGuards.test.ts under vitest)", "class": "SOURCE-CONFIRMED"},
+    {"command": "git ls-files | grep -E 'check_convergence_order_dependencies|verify_convergence_reproducible|check_reviewed_set_table_coverage'", "exit": 1, "result": "all three scripts named by issues #709/#689/#618 are ABSENT from main", "class": "SOURCE-CONFIRMED"},
+    {"command": "git ls-files '*.sql' | awk -F/ 'NF==1'", "exit": 0, "result": "exactly one root *.sql: zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql", "class": "SOURCE-CONFIRMED"},
+    {"command": "jq -r '..|.reviewed_apply_set? // empty | ...' supabase/contract/convergence_plan.approved.json | grep -c approval_business_scope", "exit": 0, "result": "0 - the root control is not in the 13-entry approved apply set", "class": "SOURCE-CONFIRMED"},
+    {"command": "grep -n 'CREATE POLICY' supabase/migrations/042_push_subscriptions.sql (lines 206-240)", "exit": 0, "result": "three permissive SELECT policies keyed on business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()) - no active-status predicate", "class": "SOURCE-CONFIRMED"},
+    {"command": "grep -rln 'business_subscriptions' supabase/migrations/ (24 files) + manual inspection of later definitions", "exit": 0, "result": "no later migration redefines a SELECT policy on business_subscriptions / subscription_payments / subscription_invoices; 042 is the last definition", "class": "SOURCE-CONFIRMED"},
+    {"command": "GitHub code search: business_subscriptions_select_active_members", "exit": 0, "result": "total_count=0 - the reverted policy exists in no branch and no PR", "class": "SOURCE-CONFIRMED"},
+    {"command": "grep -n 'uses-sdk' android/app/src/main/AndroidManifest.xml ; grep targetSdkVersion android/variables.gradle", "exit": 1, "result": "no uses-sdk in the manifest; targetSdkVersion = 36 in variables.gradle - #651 premise confirmed", "class": "SOURCE-CONFIRMED"},
+    {"command": "npm audit --omit=dev --package-lock-only --json", "exit": 1, "result": "{info:0, low:1, moderate:0, high:0, critical:0, total:1} - dompurify", "class": "TEST-CONFIRMED"},
+    {"command": "npm audit --omit=dev --audit-level=high --package-lock-only", "exit": 0, "result": "EXIT 0 - the threshold the security workflows use no longer trips", "class": "TEST-CONFIRMED"},
+    {"command": "jq -c .overrides package.json ; jq -r '.packages[\"node_modules/dompurify\"].version' package-lock.json ; grep -o '\"dompurify@[0-9.]*\"' deno.lock", "exit": 0, "result": "overrides ^3.4.16; lock 3.4.16; deno.lock 3.4.14 (vulnerable on the deno path)", "class": "SOURCE-CONFIRMED"},
+    {"command": "GET /actions/runs/44740245751/jobs and 99 sibling runs", "exit": 0, "result": "269 jobs: 247 runner_id=0, 22 skipped, 0 allocated runners, 0 steps executed", "class": "SOURCE-CONFIRMED"},
+    {"command": "pg_isready / psql -c 'select 1'", "exit": null, "result": "BLOCKED (no database in sandbox). Not installed per the environment contract.", "class": "BLOCKED"},
+    {"command": "which deno", "exit": 1, "result": "deno NOT installed; deno.lock resolution and edge-function tests UNRESOLVED", "class": "UNRESOLVED"},
+    {"command": "vitest / tsc / eslint / vite build", "exit": null, "result": "NOT RUN. node_modules is absent; installing the full dependency tree was judged not worth the hard cap. Recorded as UNRESOLVED, never as a pass.", "class": "UNRESOLVED"}
   ],
   "input_hashes": {
     "package.json": "39e26cfa6e10929d217640ebcebede7f8accf755428201511fad819da9f74b62",
@@ -220,133 +288,22 @@
     "deno.lock": "7a92974d004850fb40cbed74a9d0c3af3ad83cdb85010d9ec18cb01c3718f348",
     "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql": "9d589c53943c83f3a98e5d20ca1d2d250c299f984ff442f585086d4d8b53a742",
-    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee"
+    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+    "supabase/migrations/20261119220000_harden_beta_feedback_analytics_tenant_scope.sql": "4b19f4cf11e6332568aa2bb048880910d1615725146fd03964150e07f748f10e",
+    "tests/database/19_beta_feedback_analytics_tenant_scope.sql": "f9f123420df53935ac6541facad2955bacf1d4208c4af262321f79d7aee3812e",
+    "reverted:supabase/migrations/20261119221700_harden_billing_read_membership.sql@012e810c": "cdfc6f681e2dcc0393b9f37c545a68a7cb43bae05bfacc775b1e1b6f5d7939ed"
   },
-  "queue": [
-    {
-      "rank": 1,
-      "id": "CI runner outage (no issue; owner action)",
-      "title": "GitHub Actions cannot allocate a single runner - 100/100 runs infra-blocked, 392 jobs, zero steps executed",
-      "severity": "P0",
-      "class": "infrastructure-blocked",
-      "evidence": "TEST-CONFIRMED via the GitHub API: 100/100 recent runs blocked, 0 runs with any allocated runner, 392 jobs inspected, 0 jobs with any step, runner_id only ever {0, None}; 0 successes in 500 consecutive runs. SOURCE-CONFIRMED root cause in docs/operations/CI_RUNNER_OUTAGE.md (account Actions spending limit = $0).",
-      "why_it_matters": "This is the dependency that unblocks every other check. Nothing can be certified while it stands: every security scan, migration apply, typecheck, unit test, E2E and release gate in this repository is currently unexecuted. It also means the 128 stale draft PRs are not 'failing' - they are simply unmeasured. Until a runner allocates, no gate result of any kind can be produced, and any report claiming a green check is fabricated.",
-      "next_permitted_action": "OWNER ACTION ONLY: raise the GitHub Actions spending limit (or attach a valid payment method / provide a self-hosted runner). An automation must not change billing, buy minutes, or claim a workflow executed. Everything below is deliberately scoped to work that needs no runner."
-    },
-    {
-      "rank": 2,
-      "id": "730 / PR 731 (and PR 743)",
-      "title": "P0 dead control: a SECURITY DEFINER approval-authority repair sits at the repo root where no tool ever applies it - and the guard that would prevent recurrence is still unmerged",
-      "severity": "P0",
-      "class": "security",
-      "evidence": "SOURCE-CONFIRMED at 36f0c4a9: git ls-files '*.sql' shows exactly one root file, zzzzz..._approval_business_scope.sql (232 lines, sha256 9d589c53...). ZERO references anywhere in *.py/*.sh/*.yml/*.json/*.ts; 0 hits in supabase/contract/production_contract.json; absent from the 13-entry reviewed_apply_set. Every migration tool globs supabase/migrations/ only. TEST-CONFIRMED: PR 731's guard passes on the main tree (exit 0, reports the known stray) and FAILS CLOSED (exit 1) when a new stray is introduced in a fixture tree.",
-      "why_it_matters": "A security control that never runs is indistinguishable from no control, and this one is invisible to review because it looks applied. Multi-business approver authority is exactly the class of defect that becomes a cross-tenant authorization hole. Two open PRs answer two DIFFERENT halves and both are unmerged, so the repository has sat in this state since commit ac47415d.",
-      "next_permitted_action": "HAND PR 731 TO THE REPAIR LOOP. It is the in-authority half: a fail-closed guard + baseline + hermetic regression tests + CI wiring, with no migration-set change, no database and no credentials. Verify it on its own head, keep its adversarial control (it must still exit 1 on a new stray), and do NOT write a competing guard. PR 743 must NOT be merged by an automation: it moves the file into supabase/migrations/, which expands the approved apply set from 13 to 14 - an explicit charter scope change - and it needs a database to prove the fix is still required and correctly ordered."
-    },
-    {
-      "rank": 3,
-      "id": "622 / PR 770 (and PR 656, PR 617)",
-      "title": "P0 gate integrity: the fail-closed convergence guard harnesses pass locally (21/0 and 8/8) but NO workflow runs them",
-      "severity": "P0",
-      "class": "code-defect",
-      "evidence": "TEST-CONFIRMED: bash scripts/test_convergence_guards.sh exit 0 (21 passed / 0 failed) and bash scripts/test_verifier_negatives.sh exit 0 (8 passed / 0 failed) at candidate 36f0c4a9. SOURCE-CONFIRMED: grep -rn test_convergence_guards .github/workflows/ exits 1 - unwired. SOURCE-CONFIRMED: PR 770's three-dot diff against its own merge base is exactly one file (.github/workflows/ci.yml, +17/-1), adding a blocking convergence-guards job and putting it in build's needs list. A two-dot diff misleadingly showed migration deletions; that was an artifact of a stale base and is NOT a real hazard.",
-      "why_it_matters": "The owner-mandated no-DB guard harness is the only release control that can run without a runner budget or a database, and it is currently decorative. Wiring it makes the convergence apply path's fail-closed behaviour - which I re-proved this run on the empty-set case - actually enforced. It is the cheapest real gate improvement available and needs nothing from production.",
-      "next_permitted_action": "DEDUP_VERIFY, then reconcile the three competing wirings. PR 770 is the smallest (ci.yml only) and pins both actions to SHAs; PR 656 (ready) wires into schema-drift instead; PR 617 is a 258-file branch. A human should pick ONE. A repair loop may verify PR 770 on its head and confirm the harness still exits 0 - it must NOT add a fourth wiring."
-    },
-    {
-      "rank": 4,
-      "id": "626 / PRs 759, 627, 657",
-      "title": "dompurify advisories were re-rated to LOW upstream - the blocking gate now passes, but main still resolves a vulnerable build on three paths",
-      "severity": "P1 (downgraded from P0 - see evidence)",
-      "class": "security",
-      "evidence": "TEST-CONFIRMED at 36f0c4a9: npm audit --omit=dev --package-lock-only exits 1 with 1 LOW; --audit-level=high exits 0; json metadata is {low:1, high:0, critical:0}. Yesterday the same three advisories reported 1 CRITICAL and the gate exited 1. SOURCE-CONFIRMED: package.json override is still ^3.4.16, package-lock resolves 3.4.16, deno.lock resolves 3.4.14.",
-      "why_it_matters": "The severity downgrade is an upstream rating change, not a fix - main is byte-identical on this dependency. dompurify is production-reachable via jspdf (src/lib/PDFGenerator.ts). Because the gate now passes at --audit-level=high, the risk is that this quietly stops being tracked while the vulnerable resolution remains. It must not be recorded as 'resolved because the check went green'.",
-      "next_permitted_action": "DEDUP_VERIFY (do not write a competing fix). A human must select ONE canonical PR - #759 is newest and also fixes deno.lock (completed by Automation B on 2026-11-18), #627 fixes deno.lock at 3.4.17, #657 is a 223-commit branch - and close the others. The repair loop may re-verify the chosen PR's lockfile audits to 0 and that deno.lock sits on a patched floor."
-    },
-    {
-      "rank": 5,
-      "id": "709 / PR 712",
-      "title": "P1 gate integrity: the order-dependency fail-open defect cannot be reproduced because the script it names does not exist on main",
-      "severity": "P1",
-      "class": "code-defect",
-      "evidence": "SOURCE-CONFIRMED at 36f0c4a9: scripts/check_convergence_order_dependencies.py is ABSENT (grep over *.sh/*.py/*.yml exits 1). Issue #709 quotes it at scripts/apply_convergence_plan.sh:83; that line is actually `mapfile -t SET < \"$VAL_OUT\"`. The issue's own reproduction command fails with 'can't open file'. The script exists ONLY on PR 712's 258-file branch. Also absent from main: verify_convergence_reproducible.py (#689) and check_reviewed_set_table_coverage.py (#618).",
-      "why_it_matters": "This is a stale-premise issue. A repair loop that trusts it will either report a false reproduction or 'fix' a file that is not in the tree. It also means the convergence ordering preflight that #709 describes as guarding the apply path is not present on main at all - the apply path's only fail-closed preflight today is validate_convergence_plan.py, which I re-proved refuses an empty set.",
-      "next_permitted_action": "Re-derive the premise before any repair: confirm on the current candidate whether the order-dependency preflight is expected on main and by which PR it should arrive. Do NOT open a new PR. If the control is genuinely missing from main, that is a scope question for a human, since PR 712 carries it inside a 258-file branch."
-    },
-    {
-      "rank": 6,
-      "id": "695, 694, 693",
-      "title": "Three owner-gated release decisions are the last blocks on the security branch (release authorization, independent human review, Cloudflare account assurance)",
-      "severity": "P0",
-      "class": "external-evidence-required",
-      "evidence": "SOURCE-CONFIRMED from the issue bodies: #695 needs SUPABASE_DB_URL plus an owner-approved apply window; #694 states explicitly that an LLM review, including a blind one, does not satisfy the independent-human-review gate; #693 needs read-only Cloudflare account access. #614 restates that no production changes are authorized.",
-      "why_it_matters": "These are the true remaining gates for the Ads release and none can be closed by an agent: two need a human decision and one needs a credential the charter forbids an automation from reading. They are listed so the queue does not imply that engineering work alone can reach GO.",
-      "next_permitted_action": "OWNER ACTION. An automation may prepare neutral review packages and keep the fail-closed posture, but must not read SUPABASE_DB_URL, must not apply migrations, must not deploy, and must not substitute an LLM review for the human one."
-    },
-    {
-      "rank": 7,
-      "id": "636, 645, 640 / PRs 768, 769, 767",
-      "title": "P0 migration-replay defect class (RPC closure, RLS re-opening, unguarded last definitions) - all verification is database-bound",
-      "severity": "P0",
-      "class": "external-evidence-required",
-      "evidence": "SOURCE-CONFIRMED: issues #636 (intelligence_capacity re-opened on replay), #645 (first replay destroys 8 policies and creates a user_xp exposure), #640 (6 tenant SECURITY DEFINER RPCs whose LAST definition is unguarded) each carry a disposable-postgres rehearsal as their proof. Covering PRs 768/769/767 are all open drafts. UNRESOLVED here: no PostgreSQL or Supabase server exists in this sandbox and the environment contract forbids installing one.",
-      "why_it_matters": "This is the largest cluster of P0 security risk in the repository and it is exactly the cluster this sandbox cannot measure. It must not be reported as verified, and the missing database must be recorded as a verification gap rather than smoothed over.",
-      "next_permitted_action": "BLOCKED (no database in sandbox) - record and move on; do not install a database, do not run tests/database/*.sql. The no-DB static scanner at .artifacts/proposed/check_migration_replay_guards.py can reproduce the defect CLASS without a database and is the only in-authority move. Real closure needs a disposable postgres:15 replay, which is a different environment."
-    },
-    {
-      "rank": 8,
-      "id": "PR population (193 open / 180 draft / 128 stale >7d)",
-      "title": "The open-PR set is now unmanageable and is itself a release risk: 180 of 193 open PRs are drafts, 128 are stale, and several issues have three competing fixes",
-      "severity": "P1",
-      "class": "scope-change",
-      "evidence": "SOURCE-CONFIRMED via the API: 193 open PRs (180 draft, 13 ready), 128 stale >7d, 5 stale >30d, 0 currently conflicting, across 715 branches. #626 alone has three competing fixes (#627/#759/#657); #730 has two (#731/#743); #622 has three (#617/#656/#770).",
-      "why_it_matters": "Deduplication is now the dominant cost of every run and the main source of merge-conflict risk. Because CI is infra-blocked, none of these 193 PRs is actually measured, so 'ready for review' carries no evidence weight. Without a cull, each daily run spends its budget re-deriving the same mapping.",
-      "next_permitted_action": "HUMAN ONLY: pick one canonical PR per issue and close the duplicates (start with the three competing sets above). An automation must not close, merge, or re-open PRs. The 7 dependabot PRs are ready and independent but still cannot be validated while runners are blocked."
-    },
-    {
-      "rank": 9,
-      "id": "689",
-      "title": "P1: verify_convergence_reproducible.py - the machine check behind #614 closure criterion 6 - is absent from main",
-      "severity": "P1",
-      "class": "code-defect",
-      "evidence": "SOURCE-CONFIRMED: the script is absent from main (ls-tree grep exits 1) and absent from every PR head inspected this run. #689 describes it misreporting a shallow-checkout history gap as a provenance failure.",
-      "why_it_matters": "A closure criterion whose verifier is not in the tree cannot be checked, so #614 cannot be closed honestly from repository evidence. This is the same 'dead control' shape as #730, in the provenance layer.",
-      "next_permitted_action": "Report to the human scope decision on #614/#617. Do not create a standalone PR this cycle: the file's home is contested inside PR 617's branch and a new copy would duplicate provenance logic. INFERRED, not TEST-CONFIRMED - the script could not be executed because it does not exist."
-    },
-    {
-      "rank": 10,
-      "id": "437, 436, 546, 544, 754, 580, 462",
-      "title": "Seven open umbrella workstreams with no covering PR (paid-acquisition certification, design closeout, platform roles, vulnerability intake, PentAGI verification, product audit, AI workflow)",
-      "severity": "P2",
-      "class": "scope-change",
-      "evidence": "SOURCE-CONFIRMED from the issue list: all seven are open, non-PR issues with no covering PR found by title, body or branch search this cycle.",
-      "why_it_matters": "They are real remaining release scope, but each is an umbrella that would need a human scope decision before an agent could act, and several depend on the blocked infrastructure or on external evidence.",
-      "next_permitted_action": "Human triage. Do not attempt from the repair loop: none is independently actionable with no credentials, and picking one would be an unauthorised scope choice."
-    }
-  ],
-  "verification_gaps": [
-    "No PostgreSQL/Supabase server in this sandbox: the migration replay (#636/#645/#640), the RLS attack suite, tests/database/*.sql and every DB-backed probe are BLOCKED, not passed.",
-    "No deno binary: deno.lock resolution and the edge-function suite are UNRESOLVED. The dompurify deno.lock finding is SOURCE-CONFIRMED only.",
-    "node_modules absent and not installed: vitest, tsc, eslint and vite build were NOT executed. No test or typecheck result is claimed.",
-    "GitHub Actions allocates no runners: every CI gate is unexecuted. Nothing in this queue is a PASS.",
-    "No browser session was used, so nothing here is BROWSER-CONFIRMED. The live production gates (Cloudflare delivery, real Paystack transaction, authenticated production E2E) remain untouched and unauthorised."
-  ],
-  "recommended_handoff": {
-    "task": "Issue #730 via PR 731 - verify and advance the in-authority half: the fail-closed migration-location guard",
-    "reason": "It is the only P0 in this queue that is simultaneously (a) a real, currently-live security defect with zero references in the tree, (b) already implemented on an open PR, (c) in authority with no migration-set change, no database, no credentials and no production contact, and (d) verified by this run to fail closed on a NEW stray (exit 1) while passing on main (exit 0).",
-    "instruction_to_the_repair_loop": "DEDUP_VERIFY ONLY. Check out PR 731's head 70070bc1, run its own 10 regression tests and re-run the guard on the real tree and on an adversarial fixture, then report. Do NOT create a second guard, do NOT open a new PR, do NOT merge, and do NOT touch PR 743 (moving the root SQL into supabase/migrations/ expands the approved apply set from 13 to 14 and is a human scope decision). If PR 731 is complete and verified, the correct output is 'already fixed, verified, no new code needed'.",
-    "explicitly_not_recommended": "Any task whose verification needs a runner or a database. Rank 1 and rank 7 cannot be advanced from this environment at all."
-  },
+  "verdict": "QUEUE_BUILT__RANK1_IS_THE_RUNNER_OUTAGE_WHICH_BLOCKS_ALL_CERTIFICATION__NEW_RANK2_IS_THE_REVERTED_BILLING_READ_MEMBERSHIP_GUARD_WITH_ZERO_COVERAGE__RECOMMENDED_HANDOFF_IS_RANK2__NO_PASS_CLAIMED_ANYWHERE",
   "safety": {
-    "production_credentials_read": "none",
+    "production_credentials_read": "none (SUPABASE_DB_URL and service-role keys not read or used)",
     "database_used": "none",
     "migration_changed": "none",
     "assertion_weakened": "none",
     "check_deleted": "none",
-    "branch_created": "none (only the existing automation/state branch is written, as the charter requires)",
+    "code_branch_created": "none",
     "pr_created": "none",
     "merge_performed": "none",
-    "files_outside_artifacts_modified": "none (one temporary edit to convergence_plan.approved.json for a fail-closed gate test, restored from backup and verified clean with git status)"
-  },
-  "verdict": "QUEUE_BUILT__RANK1_IS_THE_RUNNER_OUTAGE_WHICH_BLOCKS_ALL_CERTIFICATION__RECOMMENDED_HANDOFF_IS_ISSUE_730_VIA_PR_731_DEDUP_VERIFY_ONLY__NO_PASS_CLAIMED_ANYWHERE"
+    "production_change": "none",
+    "files_outside_artifacts_modified": "none"
+  }
 }
