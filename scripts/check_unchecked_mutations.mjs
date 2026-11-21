@@ -62,8 +62,6 @@ const EXCEPTIONS = {
     'Usage telemetry. The event is informational; the caller is a route/view observer with no user-visible outcome.',
   'src/lib/auditLogger.ts':
     'Audit-trail and search-counter writes. The audited action has already committed; failing the user here would misreport a success as an error.',
-  'src/lib/authSecurity.ts':
-    'Rate-limit reset after a successful sign-in. Best-effort by design: a failure must never block or fail a valid login.',
   'src/lib/eventTracker.ts':
     'Engagement/learning telemetry. Feeds analytics only; no user-facing consequence and no business record.',
   'src/lib/businessOS.ts':

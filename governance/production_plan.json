@@ -422,7 +422,7 @@
       "defined_in": "20260822000000_public_booking_rpc.sql",
       "frontend_referenced": true,
       "security_sensitive": true,
-      "repairable": false,
+      "repairable": true,
       "signatures": [
         "p_business_slug text, p_service_id uuid, p_name text, p_email text, p_start_time timestamptz, p_phone text, p_notes text, p_staff_id uuid"
       ]
@@ -1550,7 +1550,7 @@
       "name": "log_security_event",
       "kind": "function",
       "defined_in": "zzz_auth_protocol_repair.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "security_sensitive": true,
       "repairable": false,
       "signatures": [
@@ -1905,7 +1905,7 @@
       "defined_in": "020_events.sql",
       "frontend_referenced": true,
       "security_sensitive": true,
-      "repairable": false,
+      "repairable": true,
       "signatures": [
         "p_event_id uuid, p_email text, p_full_name text, p_phone text, p_company text, p_custom_answers jsonb"
       ]

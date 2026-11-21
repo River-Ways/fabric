@@ -247,10 +247,11 @@ This document reviews all features in the Avenize codebase against their actual 
 ---
 
 ### 28. Security Settings
-**Status**: ✅ REAL (2FA implementation exists)
+**Status**: Native Supabase Auth MFA flow implemented in the security workstream; production rollout pending.
 - **File**: `src/pages/SecuritySettings.tsx`
-- **Status**: Feature flag enabled, 2FA implementation complete
-- **Requirement**: `user_mfa` table must be created
+- **Implementation**: Supabase Auth native TOTP factors with AAL2 login, callback and app-route checks.
+- **Release requirements**: owner/admin enrollment, database/RPC AAL2 enforcement, independent verification and deployment.
+- **Legacy**: `user_mfa` client-side secret storage is retired; a migration removes authenticated client access.
 
 ---
 

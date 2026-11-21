@@ -2,7 +2,6 @@ import { useContext, createContext, useEffect, useState, useCallback, useRef, ty
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { STAFF_DIRECTORY_COLUMNS } from './staffColumns'
-import { clearMfaVerified } from './mfa'
 import { clearModuleAccessCache } from './useModuleAccess'
 import { clearExperienceContextCache } from './useExperienceContext'
 import { logPlatformActivity } from './riverwaysActivity'
@@ -402,7 +401,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     clearModuleAccessCache()
     clearExperienceContextCache()
-    if (userId) clearMfaVerified(userId)
   }, [])
 
   // Local-scoped by design: signing out of this browser must not end a session

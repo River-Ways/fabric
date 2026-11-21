@@ -1,0 +1,2 @@
+[functions.signature-public]
+verify_jwt = false

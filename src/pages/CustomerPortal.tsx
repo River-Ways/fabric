@@ -11,7 +11,6 @@ type Invitation = {
   id: string
   email: string
   name: string | null
-  token: string
   can_view_invoices: boolean
   can_view_quotes: boolean
   can_view_projects: boolean
@@ -31,6 +30,7 @@ type Contact = {
 
 export default function CustomerPortal() {
   const { staff } = useAuth()
+  const portalInvitationsEnabled = import.meta.env.VITE_PORTAL_INVITATIONS_ENABLED === 'true'
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -54,7 +54,7 @@ export default function CustomerPortal() {
 
     const { data: invitesData, error: invitesError } = await supabase
       .from('portal_invitations')
-      .select('*')
+      .select('id,email,name,can_view_invoices,can_view_quotes,can_view_projects,can_submit_tickets,status,expires_at,accepted_at,created_at')
       .eq('business_id', staff?.business_id)
       .order('created_at', { ascending: false })
 
@@ -80,6 +80,10 @@ export default function CustomerPortal() {
   }, [staff?.business_id])
 
   const createInvitation = async () => {
+    if (!portalInvitationsEnabled) {
+      showToast('Client portal invitations are disabled until the recipient acceptance page is deployed.', 'error')
+      return
+    }
     if (!email.trim()) {
       showToast('Enter an email address', 'error')
       return
@@ -99,10 +103,14 @@ export default function CustomerPortal() {
       showToast('Failed to create invitation', 'error')
     } else {
       const invitation = data[0]
-      const { error: emailError } = await supabase.functions.invoke('portal-invitation-send', { body: { invitation_id: invitation.id, base_url: window.location.origin } })
-      setNewInvitation({ token: invitation.token, url: `${window.location.origin}/portal/invite/${invitation.token}` })
-      if (emailError) showToast('Invitation created, but email delivery failed. Copy the link and send it manually.', 'error')
-      else showToast('Invitation created and email sent.', 'success')
+      const { error: emailError } = await supabase.functions.invoke('portal-invitation-send', { body: { invitation_id: invitation.id } })
+      if (emailError) {
+        await supabase.from('portal_invitations').delete().eq('id', invitation.id).eq('business_id', staff?.business_id)
+        showToast('Invitation was not sent. The client portal acceptance page is not enabled.', 'error')
+      } else {
+        setNewInvitation({ token: invitation.token, url: `${window.location.origin}/portal/invite/${invitation.token}` })
+        showToast('Invitation email sent.', 'success')
+      }
       await loadData()
     }
     setSaving(false)
@@ -114,7 +122,8 @@ export default function CustomerPortal() {
   }
 
   const resendInvitation = async (invitation: Invitation) => {
-    const { error } = await supabase.functions.invoke('portal-invitation-send', { body: { invitation_id: invitation.id, base_url: window.location.origin } })
+    if (!portalInvitationsEnabled) { showToast('Client portal invitations are not enabled yet.', 'error'); return }
+    const { error } = await supabase.functions.invoke('portal-invitation-send', { body: { invitation_id: invitation.id } })
     if (error) { showToast('Email delivery failed. Copy the invitation link and send it manually.', 'error'); return }
     showToast('Invitation email sent.', 'success')
   }
@@ -167,6 +176,11 @@ export default function CustomerPortal() {
 
   return (
     <div className="pb-20">
+      {!portalInvitationsEnabled && (
+        <div role="status" className="rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] p-4 mb-5 text-sm text-[var(--av-text)]">
+          Client portal invitation links are disabled until the recipient acceptance page and portal session exchange are deployed and security-tested.
+        </div>
+      )}
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-medium text-black">Customer Portal</h1>
@@ -174,10 +188,13 @@ export default function CustomerPortal() {
         </div>
         <button
           onClick={() => {
+            if (!portalInvitationsEnabled) return
             resetForm()
             setShowInviteModal(true)
           }}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
+          disabled={!portalInvitationsEnabled}
+          title={!portalInvitationsEnabled ? 'Client portal acceptance route is not deployed' : 'Invite Client'}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={16} />
           Invite Client
@@ -279,11 +296,11 @@ export default function CustomerPortal() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    {invitation.status === 'pending' && (
+                    {portalInvitationsEnabled && invitation.status === 'pending' && (
                       <button
                         onClick={() => resendInvitation(invitation)}
                         className="p-2 hover:bg-black/[0.05] rounded-lg"
-                        title="Copy invite link"
+                        title="Resend invitation email"
                       >
                         <Copy size={16} />
                       </button>
@@ -351,8 +368,7 @@ export default function CustomerPortal() {
 
                   <div className="p-4 rounded-xl bg-black/[0.02]">
                     <p className="text-sm text-black/60">
-                      <strong>Note:</strong> This link will be sent manually. In production, 
-                      we'd integrate with an email provider to send it automatically.
+                      <strong>Note:</strong> The client portal acceptance route must be enabled before this invitation link can be shared.
                     </p>
                   </div>
                 </div>

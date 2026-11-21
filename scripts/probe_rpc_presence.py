@@ -21,6 +21,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from safe_http import safe_urlopen
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
@@ -60,7 +61,7 @@ def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
+        with safe_urlopen(req, timeout=20) as res:
             return res.status, res.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read().decode("utf-8", errors="replace")

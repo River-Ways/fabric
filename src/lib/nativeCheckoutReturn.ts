@@ -26,6 +26,11 @@ export const NATIVE_RETURN_FLAG = 'nativeReturn'
 
 const PENDING_KEY = 'avenize-pending-checkout'
 const PENDING_TTL_MS = 30 * 60 * 1000
+const SAFE_CHECKOUT_REFERENCE = /^[A-Za-z0-9_-]{8,128}$/
+
+export function isSafeCheckoutReference(reference: unknown): reference is string {
+  return typeof reference === 'string' && SAFE_CHECKOUT_REFERENCE.test(reference)
+}
 
 export interface PendingCheckout {
   reference: string
@@ -34,6 +39,7 @@ export interface PendingCheckout {
 
 /** The deep link the browser is bounced to after the provider redirect. */
 export function nativeCheckoutReturnUrl(reference: string): string {
+  if (!isSafeCheckoutReference(reference)) throw new Error('Invalid checkout reference')
   return `${NATIVE_CHECKOUT_SCHEME}://${NATIVE_CHECKOUT_HOST}${NATIVE_CHECKOUT_PATH}?reference=${encodeURIComponent(reference)}`
 }
 
@@ -51,7 +57,7 @@ export function parseCheckoutReturn(url: string): string | null {
       parsed.pathname === NATIVE_CHECKOUT_PATH
     if (!isCustomScheme) return null
     const reference = parsed.searchParams.get('reference')
-    return reference ? reference.trim() || null : null
+    return isSafeCheckoutReference(reference) ? reference : null
   } catch {
     return null
   }
@@ -60,10 +66,11 @@ export function parseCheckoutReturn(url: string): string | null {
 /** True when a page load is a payment return that should be handed to the app. */
 export function isNativeHandoffReturn(search: string): boolean {
   const params = new URLSearchParams(search)
-  return params.get(NATIVE_RETURN_FLAG) === '1' && Boolean(params.get('reference'))
+  return params.get(NATIVE_RETURN_FLAG) === '1' && isSafeCheckoutReference(params.get('reference'))
 }
 
 export function rememberPendingCheckout(reference: string): void {
+  if (!isSafeCheckoutReference(reference)) return
   try {
     const payload: PendingCheckout = { reference, startedAt: Date.now() }
     localStorage.setItem(PENDING_KEY, JSON.stringify(payload))
@@ -77,7 +84,7 @@ export function pendingCheckout(): PendingCheckout | null {
     const raw = localStorage.getItem(PENDING_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as PendingCheckout
-    if (!parsed?.reference || typeof parsed.startedAt !== 'number') return null
+    if (!isSafeCheckoutReference(parsed?.reference) || typeof parsed.startedAt !== 'number') return null
     if (Date.now() - parsed.startedAt > PENDING_TTL_MS) return null
     return parsed
   } catch {

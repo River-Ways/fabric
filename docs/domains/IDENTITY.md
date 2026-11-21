@@ -4,12 +4,12 @@
 destroying a valid session.
 
 **Responsibilities:** signup, login (password/OAuth/passkey), logout, password
-recovery, email verification, MFA (TOTP + backup codes), session persistence and
-recovery, membership resolution.
+recovery, email verification, native Supabase Auth MFA (TOTP/AAL2), session persistence,
+and membership resolution.
 
-**Entities:** auth.users (Supabase), staff (membership), user_mfa,
+**Entities:** auth.users (Supabase), auth.mfa_factors (native factors), staff (membership),
 webauthn_credentials / webauthn_challenges / webauthn_audit_log, auth_rate_limits,
-security_audit_log.
+security_audit_log. The legacy user_mfa table is retired and client-locked.
 
 **States:** MembershipState = loading | anonymous | member | onboarding_required |
 deactivated | error (AuthContext is the ONLY membership authority — Login/Onboarding
@@ -21,8 +21,8 @@ passkey login (discoverable credentials, counter-monotonic clone detection).
 
 **Permissions:** only explicitly token-gated workflows are public. The browser must
 never create, reset or lock another account's rate-limit record using a caller-supplied
-email and lockout threshold. log_security_event remains best-effort telemetry;
-client-callable lockout RPCs are revoked by the final auth-hardening migration.
+email and lockout threshold. Browser clients cannot write security-audit events;
+log_security_event is service-role-only, and client-callable lockout RPCs are revoked.
 
 **Database:** zzz_auth_protocol_repair.sql contains historical auth helpers;
 zzzzzzzzzzzzzz_auth_rate_limit_rpc_lockdown.sql revokes client execution and makes

@@ -13,15 +13,47 @@
 `wrangler.jsonc` deploys the static Vite build from `dist` through the authoritative `cloudflare/worker.ts` entrypoint.
 The Worker provides SPA fallback, host-aware canonical redirects, app noindex/cache policy, and baseline security headers.
 
-The deployed Worker name is `avenize`. Keep this name aligned with `wrangler.jsonc`, the promotion workflow and production verification scripts.
+The deployed Worker name is `fabric`. Keep this name aligned with `wrangler.jsonc`, the promotion workflow and production verification scripts.
 
 ## Required Cloudflare configuration
 
 1. The `avenize.com` zone must be active in Cloudflare.
-2. Deploy the `avenize` Worker using the controlled production promotion workflow and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in the production environment.
+2. Deploy the `fabric` Worker using the controlled production promotion workflow and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in the production environment.
 3. Route the apex and `app` host to the Worker through Cloudflare Custom Domains. Keep the marketing and application hostnames distinct at the application layer.
 4. Keep `assets.avenize.com` mapped to the R2 bucket that contains the Tesseract assets under `/tesseract/`.
 5. Verify HTTPS, DNS, CORS and the browser GET/worker fetch contract before the first production promotion.
+
+## Edge security baseline — verified 2026-11-07
+
+The following zone settings and rules were read back from the Cloudflare API for
+`avenize.com` after the security hardening change:
+
+- SSL mode: `Full`.
+- Minimum TLS version: `1.2`.
+- TLS 1.3: `on`.
+- Always Use HTTPS: `on`.
+- Bot Fight Mode: `on`.
+- Browser Check: `on`.
+- Worker response headers include HSTS, CSP, frame protection, content-type
+  protection and referrer policy.
+- Custom firewall ruleset:
+  `c488d377c46c48f4b4a60e56ee7c7524`, phase
+  `http_request_firewall_custom`.
+- Rule `85468281160f421e8aa4e058c70d8cb1` blocks requests for common exposed
+  environment files, version-control metadata, backup/database artifacts and
+  default CMS/admin paths.
+
+The custom rule is a reconnaissance and accidental-exposure safeguard. It does
+not replace authentication, RLS, tenant isolation or endpoint authorization.
+The existing zone rate-limit ruleset currently contains a leaked-credential
+check; it is not a general Supabase Auth rate limiter because browser auth/data
+requests use the Supabase project endpoint directly.
+
+The Cloudflare API accepted the rule in validation-only mode, then created it;
+the settings and ruleset were read back successfully. External HTTP response
+verification remains separate and must pass through the production security
+probe or an operator-controlled browser because the current external probe
+network could not resolve the Avenize hosts.
 
 ## Release process
 

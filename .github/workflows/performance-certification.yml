@@ -32,9 +32,9 @@ jobs:
       K6_VUS: ${{ inputs.vus }}
       K6_DURATION: ${{ inputs.duration }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: grafana/setup-k6-action@v1
+      - uses: grafana/setup-k6-action@43b9fc21641a76002687994433dd586f56e791b1 # v1
       - name: Run authorized performance smoke
         run: k6 run tests/performance/production-smoke.js

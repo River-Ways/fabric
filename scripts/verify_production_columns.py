@@ -25,6 +25,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from safe_http import safe_urlopen
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -90,7 +91,7 @@ def extract_frontend_columns() -> dict[str, set[str]]:
 def request(url: str, key: str, timeout: int = 20):
     req = urllib.request.Request(url, headers={"apikey": key, "Authorization": f"Bearer {key}"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with safe_urlopen(req, timeout=timeout) as r:
             return r.status, r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", "replace")

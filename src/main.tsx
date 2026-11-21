@@ -54,7 +54,7 @@ if (Capacitor.isNativePlatform()) {
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
-  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference)) // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- reference is validated by isNativeHandoffReturn and the helper emits only the fixed app custom scheme.
 }
 
 createRoot(document.getElementById('root')!).render(
