@@ -47,6 +47,18 @@ CT_INE = re.compile(r"create\s+table\s+if\s+not\s+exists\s+(?:public\.)?(\w+)", 
 
 RANK = {"SAFE": 0, "NEEDS_REVIEW": 1, "TARGETED_REPAIR_REQUIRED": 2}
 
+# Migrations that MUST be in the reviewed apply set regardless of what the
+# drift reports say. These are security closures whose target objects already
+# EXIST in production under an insecure definition, so the object probe sees
+# them as present (not missing) and the signature probe sees no drift — the
+# planner would silently omit them and the production security fix would never
+# ship. The list lives in convergence_requirements.py (single source of truth,
+# shared with the validator) so it cannot drift between the two.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from convergence_requirements import (  # noqa: E402
+    REQUIRED_SECURITY_MIGRATION_NAMES as REQUIRED_SECURITY_MIGRATIONS,
+)
+
 
 def load(path: Path) -> dict:
     return json.loads(path.read_text())
@@ -202,9 +214,21 @@ def build_plan() -> dict:
                 if "closure" in f.name and it["name"] in f.read_text(errors="ignore"):
                     closure_migrations.add(f.name)
 
+    # Hard-required security migrations. These objects already exist in
+    # production under an insecure definition, so the drift reports cannot see
+    # them; they must be added explicitly or the security fix is silently
+    # omitted. Each is verified to exist in the tree.
+    required: set[str] = set()
+    for name in REQUIRED_SECURITY_MIGRATIONS:
+        if not (MIGRATIONS / name).exists():
+            raise FileNotFoundError(
+                f"required security migration is missing from the tree: {name}"
+            )
+        required.add(name)
+
     # The reviewed, ordered command: every migration that must be applied and
     # nothing else. Filename order IS dependency order for this chain.
-    reviewed = sorted(replayable | repair_migrations | closure_migrations)
+    reviewed = sorted(replayable | repair_migrations | closure_migrations | required)
 
     plan = {
         "generated_from": {
@@ -219,9 +243,11 @@ def build_plan() -> dict:
             "bounded_replay_migrations": len(replayable),
             "repair_migrations": len(repair_migrations),
             "closure_migrations": len(closure_migrations),
+            "required_security_migrations": len(required),
             "reviewed_apply_migrations": len(reviewed),
         },
         "reviewed_apply_set": reviewed,
+        "required_security_migration_set": sorted(required),
         "bounded_replay_set": sorted(replayable),
         "repair_migration_set": sorted(repair_migrations),
         "closure_migration_set": sorted(closure_migrations),
