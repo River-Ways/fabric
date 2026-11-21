@@ -114,25 +114,33 @@ describe('deployment contract', () => {
       expect(native).toContain("from './lib/bundle-env.mjs'")
     })
 
-    it('both Cloudflare deploy workflows run the artifact verifier', () => {
+    it('both Cloudflare workflows verify their build artifact', () => {
       expect(read('.github/workflows/cloudflare-production.yml')).toContain('deploy:cloudflare')
       expect(read('.github/workflows/cloudflare-preview.yml')).toContain('verify:cloudflare-build')
     })
   })
 
   describe('build-time environment contract', () => {
-    it('a deploy supplies the Supabase configuration to the build', () => {
-      for (const wf of [
-        '.github/workflows/cloudflare-production.yml',
-        '.github/workflows/cloudflare-preview.yml',
-      ]) {
-        const yml = read(wf)
-        expect(yml, wf).toContain('VITE_SUPABASE_URL:')
-        expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY:')
-        // Preflight fails before the build is paid for.
-        expect(yml, wf).toContain('verify:deploy-env')
-        expect(yml, wf).toContain("REQUIRE_DEPLOY_ENV: '1'")
-      }
+    it('production promotion supplies and validates the required Supabase configuration', () => {
+      const yml = read('.github/workflows/cloudflare-production.yml')
+      expect(yml).toContain('VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}')
+      expect(yml).toContain('VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}')
+      expect(yml).toContain('verify:deploy-env')
+      expect(yml).toContain("REQUIRE_DEPLOY_ENV: '1'")
+    })
+
+    it('untrusted PR builds use placeholders and cannot deploy or receive deployment credentials', () => {
+      const yml = read('.github/workflows/cloudflare-preview.yml')
+      expect(yml).toContain('pull_request:')
+      expect(yml).toContain('VITE_SUPABASE_URL: https://preview.invalid')
+      expect(yml).toContain('VITE_SUPABASE_ANON_KEY: build-only-placeholder')
+      expect(yml).not.toContain('verify:deploy-env')
+      expect(yml).not.toContain('REQUIRE_DEPLOY_ENV')
+      expect(yml).not.toContain('CLOUDFLARE_API_TOKEN')
+      expect(yml).not.toContain('CLOUDFLARE_ACCOUNT_ID')
+      expect(yml).not.toMatch(/wrangler[^\n]*deploy/)
+      expect(yml).toContain('actions/upload-artifact@')
+      expect(yml).toContain('No Cloudflare Worker was deployed')
     })
 
     it('the env preflight fails on missing and on placeholder values', () => {
