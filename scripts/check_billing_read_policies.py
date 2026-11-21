@@ -196,6 +196,21 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
         resolver_problems.append(f"public.{RESOLVER}() is never defined in the migration tree")
     else:
         rel, body = resolver_definition
+        staff_source = re.search(
+            r"\\bFROM\\s+(?:public\\s*\\.\\s*)?staff\\s+(?:AS\\s+)?([a-z_][a-z0-9_]*)\\b",
+            body,
+            re.IGNORECASE,
+        )
+        if staff_source is None:
+            resolver_problems.append(f"{rel}: public.{RESOLVER}() must read from public.staff")
+        else:
+            alias = re.escape(staff_source.group(1))
+            if re.search(
+                rf"\\b{alias}\\s*\\.\\s*user_id\\s*=\\s*auth\\s*\\.\\s*uid\\s*\\(\\s*\\)",
+                body,
+                re.IGNORECASE,
+            ) is None:
+                resolver_problems.append(f"{rel}: public.{RESOLVER}() must scope rows to auth.uid()")
         if re.search(r"\bCOALESCE\s*\(\s*s\s*\.\s*is_active\s*,\s*true\s*\)", body, re.IGNORECASE) is None:
             resolver_problems.append(f"{rel}: public.{RESOLVER}() no longer fails closed on staff.is_active")
         if re.search(r"\bCOALESCE\s*\(\s*s\s*\.\s*active\s*,\s*true\s*\)", body, re.IGNORECASE) is None:
@@ -301,6 +316,15 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
             "001_billing.sql": guarded_ddl().replace(
                 "AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)",
                 "",
+            ),
+        },
+        1,
+    ),
+    "resolver stops scoping rows to auth.uid()": (
+        {
+            "001_billing.sql": guarded_ddl().replace(
+                "WHERE s.user_id = auth.uid()",
+                "WHERE true",
             ),
         },
         1,
