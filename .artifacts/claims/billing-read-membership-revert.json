@@ -1,0 +1,11 @@
+{
+  "issue": "billing-read-membership-revert",
+  "run_id": "automation-b-20261121T0631Z",
+  "claimed_at": "2026-11-21T06:33:00Z",
+  "status": "in_progress",
+  "branch": "openhands/billing-read-membership-guard",
+  "base": "main",
+  "candidate_sha": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+  "source": ".artifacts/engineering-queue.json rank 2 recommended_handoff",
+  "note": "Restore the billing-read active-membership SELECT policies that were committed to main in 012e810c and reverted at 4c2f8565. Dedup at 06:33Z: no open PR, no issue, no branch covers it (git ls-remote --heads | grep -ci billing = 2, neither touches 042 policies; search/issues billing in:title = 0)."
+}
