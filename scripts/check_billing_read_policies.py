@@ -52,10 +52,19 @@ DROP_POLICY_RE = re.compile(
 )
 ALTER_POLICY_RE = re.compile(r'ALTER\s+POLICY\s', re.IGNORECASE)
 CREATE_FUNCTION_RE = re.compile(
-    r'CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(?:(?:public)\.)?'
-    r'(?:"?get_current_staff"?)\s*\(\s*\)',
+    r'\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:(?:public)\.)?'
+    r'"?get_current_staff"?\s*\(\s*\)',
     re.IGNORECASE,
 )
+
+
+def strip_sql_comments(text: str) -> str:
+    """Remove SQL comments while preserving line positions for diagnostics."""
+    def preserve_lines(match: re.Match[str]) -> str:
+        return "".join("\n" if char == "\n" else " " for char in match.group(0))
+
+    text = re.sub(r"/\*.*?\*/", preserve_lines, text, flags=re.DOTALL)
+    return re.sub(r"--[^\n]*", "", text)
 
 
 class Policy:
@@ -67,22 +76,78 @@ class Policy:
         self.line = line
 
     @property
-    def is_select_capable(self) -> bool:
-        match = re.search(r'\bFOR\s+(SELECT|INSERT|UPDATE|DELETE|ALL)\b', self.body, re.IGNORECASE)
-        return match is None or match.group(1).upper() in ("SELECT", "ALL")
+    def roles(self) -> set[str]:
+        match = re.search(
+            r"\bTO\s+(.+?)\s+(?=USING\b|WITH\s+CHECK\b)",
+            self.body,
+            re.IGNORECASE | re.DOTALL,
+        )
+        if match is None:
+            return {"public"}
+        roles = {
+            role.strip().strip('"').lower()
+            for role in match.group(1).split(",")
+            if role.strip()
+        }
+        return roles or {"public"}
+
+    @property
+    def applies_to_authenticated(self) -> bool:
+        return "public" in self.roles or "authenticated" in self.roles
 
     @property
     def is_service_role_only(self) -> bool:
-        return re.search(r"jwt\s*\(\s*\)\s*->>\s*'role'", self.body) is not None
+        if self.roles == {"service_role"}:
+            return True
+        return self.roles == {"public"} and re.search(
+            r"\bUSING\s*\(\s*auth\s*\.\s*jwt\s*\(\s*\)\s*->>\s*'role'\s*=\s*'service_role'\s*\)",
+            self.body,
+            re.IGNORECASE,
+        ) is not None
+
+    @property
+    def command(self) -> str:
+        match = re.search(r"\bFOR\s+(SELECT|INSERT|UPDATE|DELETE|ALL)\b", self.body, re.IGNORECASE)
+        return "ALL" if match is None else match.group(1).upper()
+
+    @property
+    def is_select_capable(self) -> bool:
+        return self.command in ("SELECT", "ALL")
+
+    @property
+    def is_all_command(self) -> bool:
+        return self.command == "ALL"
 
     @property
     def uses_active_resolver(self) -> bool:
-        return re.search(rf'\b{RESOLVER}\s*\(', self.body) is not None
+        if re.search(rf"\bpublic\s*\.\s*{RESOLVER}\s*\(\s*\)", self.body, re.IGNORECASE) is None:
+            return False
+        row_business = rf"(?:public\s*\.\s*)?{re.escape(self.table)}\s*\.\s*business_id"
+        staff_business = r"[a-z_][a-z0-9_]*\s*\.\s*business_id"
+        return (
+            re.search(rf"\b{staff_business}\s*=\s*{row_business}\b", self.body, re.IGNORECASE) is not None
+            or re.search(rf"\b{row_business}\s*=\s*{staff_business}\b", self.body, re.IGNORECASE) is not None
+        )
+
 
 
 def statement_end(text: str, start: int) -> int:
     """Index just past the first ';' that ends the statement opened at start."""
     end = text.find(";", start)
+    return len(text) if end == -1 else end + 1
+
+
+def function_definition_end(text: str, start: int) -> int:
+    """Find the semicolon after a dollar-quoted function body."""
+    header = re.search(r"\bAS\s+(\$[A-Za-z_0-9]*\$)", text[start:], re.IGNORECASE)
+    if header is None:
+        return statement_end(text, start)
+    tag = header.group(1)
+    body_start = start + header.end()
+    closing = text.find(tag, body_start)
+    if closing == -1:
+        return len(text)
+    end = text.find(";", closing + len(tag))
     return len(text) if end == -1 else end + 1
 
 
@@ -98,7 +163,7 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
     resolver_definition: tuple[str, str] | None = None
 
     for path in sorted(migrations.glob("*.sql")):
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text = strip_sql_comments(path.read_text(encoding="utf-8", errors="replace"))
         rel = str(path.relative_to(migrations.parent.parent))
 
         if ALTER_POLICY_RE.search(text):
@@ -122,26 +187,28 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
             state[(table, name.lower())] = Policy(name, table, body, rel, line_of(text, match.start()))
 
         for match in CREATE_FUNCTION_RE.finditer(text):
-            resolver_definition = (rel, text[match.start():statement_end(text, match.start())])
+            resolver_definition = (
+                rel,
+                text[match.start():function_definition_end(text, match.start())],
+            )
 
     if resolver_definition is None:
         resolver_problems.append(f"public.{RESOLVER}() is never defined in the migration tree")
     else:
         rel, body = resolver_definition
-        if not re.search(r'\bis_active\b', body, re.IGNORECASE):
-            resolver_problems.append(f"{rel}: public.{RESOLVER}() no longer checks staff.is_active")
-        if not re.search(r'\bactive\b(?!_)', body, re.IGNORECASE):
-            resolver_problems.append(f"{rel}: public.{RESOLVER}() no longer checks staff.active")
+        if re.search(r"\bCOALESCE\s*\(\s*s\s*\.\s*is_active\s*,\s*true\s*\)", body, re.IGNORECASE) is None:
+            resolver_problems.append(f"{rel}: public.{RESOLVER}() no longer fails closed on staff.is_active")
+        if re.search(r"\bCOALESCE\s*\(\s*s\s*\.\s*active\s*,\s*true\s*\)", body, re.IGNORECASE) is None:
+            resolver_problems.append(f"{rel}: public.{RESOLVER}() no longer fails closed on staff.active")
 
     return state, findings, resolver_problems
+
 
 
 def check(migrations: Path) -> list[str]:
     state, findings, resolver_problems = collect_policies(migrations)
     problems = list(findings)
-    resolver_used = any(policy.uses_active_resolver for policy in state.values())
-    if resolver_used:
-        problems.extend(resolver_problems)
+    problems.extend(resolver_problems)
 
     for table in BILLING_TABLES:
         policies = [
@@ -149,38 +216,46 @@ def check(migrations: Path) -> list[str]:
             for (policy_table, _), policy in state.items()
             if policy_table == table and policy.is_select_capable and not policy.is_service_role_only
         ]
-        if not policies:
+        authenticated_policies = [policy for policy in policies if policy.applies_to_authenticated]
+        if not authenticated_policies:
             problems.append(
                 f"public.{table}: no SELECT policy remains for authenticated callers; "
                 "reads would fail closed, which is safe but not the intended state"
             )
             continue
+
         for policy in policies:
+            if policy.is_all_command and policy.applies_to_authenticated:
+                problems.append(
+                    f"{policy.source}:{policy.line}: public.{table} policy "
+                    f'"{policy.name}" applies FOR ALL to authenticated callers; '
+                    "billing browser access must be read-only"
+                )
             if not policy.uses_active_resolver:
                 problems.append(
                     f"{policy.source}:{policy.line}: public.{table} policy "
-                    f'"{policy.name}" is SELECT-capable and does not resolve membership '
-                    f"through public.{RESOLVER}()"
+                    f'"{policy.name}" is SELECT-capable and does not bind the row business_id '
+                    f"to public.{RESOLVER}()"
                 )
     return problems
 
 
-def guarded_ddl(tables: tuple[str, ...] = BILLING_TABLES, resolver: bool = True) -> str:
+
+def guarded_ddl(tables: tuple[str, ...] = BILLING_TABLES, roles: str = "authenticated") -> str:
     parts = [f"CREATE TABLE {table} (id uuid, business_id uuid);\n" for table in tables]
     parts += [
-        f"CREATE POLICY {table}_select ON public.{table} FOR SELECT TO authenticated\n"
+        f"CREATE POLICY {table}_select ON public.{table} FOR SELECT TO {roles}\n"
         f"  USING (EXISTS (SELECT 1 FROM public.get_current_staff() cs\n"
         f"                 WHERE cs.business_id = {table}.business_id));\n"
         for table in tables
     ]
-    if resolver:
-        parts.append(
-            "CREATE OR REPLACE FUNCTION public.get_current_staff()\n"
-            "RETURNS TABLE(id uuid, business_id uuid, role text)\n"
-            "LANGUAGE sql AS $$ SELECT s.id, s.business_id, s.role FROM staff s\n"
-            "  WHERE s.user_id = auth.uid()\n"
-            "    AND COALESCE(s.is_active, true) AND COALESCE(s.active, true) $$;\n"
-        )
+    parts.append(
+        "CREATE OR REPLACE FUNCTION public.get_current_staff()\n"
+        "RETURNS TABLE(id uuid, business_id uuid, role text)\n"
+        "LANGUAGE sql AS $$ SELECT s.id, s.business_id, s.role FROM staff s\n"
+        "  WHERE s.user_id = auth.uid()\n"
+        "    AND COALESCE(s.is_active, true) AND COALESCE(s.active, true) $$;\n"
+    )
     return "".join(parts)
 
 
@@ -204,8 +279,8 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
         {
             "001_billing.sql": guarded_ddl(tables=("business_subscriptions", "subscription_payments"))
             + "CREATE TABLE subscription_invoices (id uuid, business_id uuid);\n"
-            'CREATE POLICY "Staff can read own invoices" ON public.subscription_invoices FOR SELECT\n'
-            "  USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));\n"
+            + 'CREATE POLICY "Staff can read own invoices" ON public.subscription_invoices FOR SELECT\n'
+            + "  USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));\n"
         },
         1,
     ),
@@ -214,7 +289,7 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
             "001_billing.sql": guarded_ddl(),
             "999_revert.sql": "".join(
                 f"DROP POLICY {table}_select ON public.{table};\n"
-                f"CREATE POLICY {table}_select ON public.{table} FOR SELECT\n"
+                f"CREATE POLICY {table}_select ON public.{table} FOR SELECT TO authenticated\n"
                 "  USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));\n"
                 for table in BILLING_TABLES
             ),
@@ -223,11 +298,10 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
     ),
     "resolver stops filtering inactive staff": (
         {
-            "001_billing.sql": guarded_ddl(resolver=False)
-            + "CREATE OR REPLACE FUNCTION public.get_current_staff()\n"
-            "RETURNS TABLE(id uuid, business_id uuid, role text)\n"
-            "LANGUAGE sql AS $$ SELECT s.id, s.business_id, s.role FROM staff s\n"
-            "  WHERE s.user_id = auth.uid() $$;\n"
+            "001_billing.sql": guarded_ddl().replace(
+                "AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)",
+                "",
+            ),
         },
         1,
     ),
@@ -235,11 +309,51 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
         {
             "001_billing.sql": guarded_ddl()
             + "ALTER POLICY business_subscriptions_select ON public.business_subscriptions\n"
-            "  USING (true);\n"
+            + "  USING (true);\n"
         },
         1,
     ),
+    "authenticated JWT role predicate is not service-role-only": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "CREATE POLICY authenticated_role_only ON public.business_subscriptions FOR SELECT TO authenticated\n"
+            + "  USING (auth.jwt() ->> 'role' = 'authenticated');\n"
+        },
+        1,
+    ),
+    "resolver call must bind the billing row": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "CREATE POLICY unrelated_resolver ON public.business_subscriptions FOR SELECT TO authenticated\n"
+            + "  USING (EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = cs.business_id));\n"
+        },
+        1,
+    ),
+    "authenticated FOR ALL policy cannot grant billing writes": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "CREATE POLICY authenticated_all ON public.business_subscriptions FOR ALL TO authenticated\n"
+            + "  USING (EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = business_subscriptions.business_id));\n"
+        },
+        1,
+    ),
+    "service-role-only management policy is exempt": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "CREATE POLICY service_role_manage ON public.business_subscriptions FOR ALL\n"
+            + "  USING (auth.jwt() ->> 'role' = 'service_role');\n"
+        },
+        0,
+    ),
+    "commented-out policy is ignored": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "-- CREATE POLICY fake_open_policy ON public.business_subscriptions FOR SELECT USING (true);\n"
+        },
+        0,
+    ),
 }
+
 
 
 def run_self_test() -> int:
@@ -282,7 +396,7 @@ def main(argv: list[str]) -> int:
             print(f"  - {problem}")
         return 1
 
-    print("Billing read policies resolve membership through public.get_current_staff()")
+    print("Billing read policies bind every billing SELECT policy to active staff membership")
     return 0
 
 
