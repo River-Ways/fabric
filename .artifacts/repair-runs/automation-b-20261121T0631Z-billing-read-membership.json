@@ -20,7 +20,8 @@
   "node": "v24.22.2",
   "git": "2.47.3",
   "psql_pg_isready": "NOT PRESENT - no database in sandbox",
-  "node_modules": "NOT INSTALLED - vitest not runnable in this sandbox"
+  "node_modules": "INSTALLED in this run via npm ci --ignore-scripts",
+  "vitest": "5.0.3"
  },
  "primary_candidate_614": {
   "decision": "DEDUP - no competing fix written",
@@ -105,16 +106,40 @@
    "class": "TEST-CONFIRMED"
   },
   {
-   "cmd": "npm run test:unit",
-   "exit": null,
-   "when": "not run",
-   "class": "UNRESOLVED - node_modules absent in sandbox"
-  },
-  {
    "cmd": "psql -c 'select 1' / pg_isready",
    "exit": null,
    "when": "not run",
    "class": "BLOCKED - no database in sandbox"
+  },
+  {
+   "cmd": "npx vitest run tests/security/billing-read-policies.test.ts",
+   "exit": 0,
+   "when": "head tree (node_modules from npm ci --ignore-scripts)",
+   "class": "TEST-CONFIRMED 3/3"
+  },
+  {
+   "cmd": "npx vitest run tests/security/billing-read-policies.test.ts (migration withheld)",
+   "exit": 1,
+   "when": "negative control",
+   "class": "RED - 1 failed, 2 passed"
+  },
+  {
+   "cmd": "npx vitest run tests/security",
+   "exit": 0,
+   "when": "head tree",
+   "class": "TEST-CONFIRMED 32/32"
+  },
+  {
+   "cmd": "npx oxlint tests/security/billing-read-policies.test.ts",
+   "exit": 0,
+   "when": "head tree",
+   "class": "TEST-CONFIRMED"
+  },
+  {
+   "cmd": "python3 scripts/generate_supabase_manifests.py && git diff --exit-code -- governance/ supabase/constitution/",
+   "exit": 1,
+   "when": "head tree AND untouched candidate tree",
+   "class": "PRE-EXISTING FAILURE - not introduced by this branch"
   }
  ],
  "red_output": [
@@ -124,9 +149,8 @@
  ],
  "unverified": [
   "DB-backed RLS proof: that a deactivated staff member's SELECT is denied under the new policies. No PostgreSQL in the sandbox and installing one is outside the charter. INFERRED from the resolver definition, never TEST-CONFIRMED.",
-  "tests/security/billing-read-policies.test.ts written but not executed (no node_modules). The checker it wraps was executed directly.",
   "CI: runner_id=0 outage, zero steps across the last 100 runs. The new billing-read-policies job is wired but cannot be observed running. INFRASTRUCTURE-BLOCKED, never PASS.",
-  "Apply path: the new migration is not in convergence_plan.approved.json and was NOT added (migration-set change = human decision). It is applied by the full-chain sort in scripts/check_migration_apply.py, not by the gated convergence apply path."
+  "Apply path: the new migration is not in convergence_plan.approved.json and was NOT added (migration-set change = human decision). Applied by the full-chain sort in scripts/check_migration_apply.py, not by the gated convergence apply path."
  ],
  "safety": {
   "production_writes": "none",
@@ -138,5 +162,13 @@
   "approved_set_modified": "no",
   "merged": "no"
  },
- "verdict": "REPAIRED_ON_DRAFT_PR_806__CHECKER_RED_THEN_GREEN__DB_PROOF_AND_CI_BLOCKED__APPROVED_SET_DECISION_LEFT_TO_HUMAN"
+ "verdict": "REPAIRED_ON_DRAFT_PR_806__CHECKER_RED_THEN_GREEN__DB_PROOF_AND_CI_BLOCKED__APPROVED_SET_DECISION_LEFT_TO_HUMAN",
+ "manifest_gate": {
+  "finding": "The governance job's generate_supabase_manifests.py + git diff --exit-code gate is already red on main, independent of this branch.",
+  "committed_policy_count": 341,
+  "regenerated_on_untouched_candidate": 372,
+  "regenerated_on_this_branch": 375,
+  "other_manifests": "identical between candidate and branch (functions 644, tables 543, views 6, triggers 255, indexes 683)",
+  "decision": "did NOT regenerate: 640 lines of unrelated drift would land in a security fix and collide with open PRs; a separate regeneration PR is the right home"
+ }
 }
