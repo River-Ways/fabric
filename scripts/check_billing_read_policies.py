@@ -93,14 +93,34 @@ class Policy:
 
     @property
     def applies_to_authenticated(self) -> bool:
-        return "public" in self.roles or "authenticated" in self.roles
+        return (
+            "public" in self.roles
+            or "authenticated" in self.roles
+            or "current_user" in self.roles
+            or "current_role" in self.roles
+        )
 
     @property
     def is_service_role_only(self) -> bool:
         if self.roles == {"service_role"}:
             return True
-        return self.roles == {"public"} and re.search(
-            r"\bUSING\s*\(\s*auth\s*\.\s*jwt\s*\(\s*\)\s*->>\s*'role'\s*=\s*'service_role'\s*\)",
+        if self.roles != {"public"}:
+            return False
+        service_role_predicate = (
+            r"auth\s*\.\s*jwt\s*\(\s*\)\s*->>\s*'role'\s*=\s*'service_role'"
+        )
+        using_is_service_role = re.search(
+            rf"\bUSING\s*\(\s*{service_role_predicate}\s*\)",
+            self.body,
+            re.IGNORECASE,
+        ) is not None
+        if not using_is_service_role:
+            return False
+        # For ALL policies, PostgreSQL also evaluates WITH CHECK on writes.
+        # An explicit permissive check must not inherit the service-role exemption.
+        has_explicit_check = re.search(r"\bWITH\s+CHECK\b", self.body, re.IGNORECASE) is not None
+        return not has_explicit_check or re.search(
+            rf"\bWITH\s+CHECK\s*\(\s*{service_role_predicate}\s*\)",
             self.body,
             re.IGNORECASE,
         ) is not None
@@ -334,6 +354,24 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
             "001_billing.sql": guarded_ddl()
             + "CREATE POLICY authenticated_all ON public.business_subscriptions FOR ALL TO authenticated\n"
             + "  USING (EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = business_subscriptions.business_id));\n"
+        },
+        1,
+    ),
+    "CURRENT_USER and CURRENT_ROLE cannot bypass the FOR ALL write guard": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "CREATE POLICY current_user_all ON public.business_subscriptions FOR ALL TO CURRENT_USER\\n"
+            + "  USING (EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = business_subscriptions.business_id));\\n"
+            + "CREATE POLICY current_role_all ON public.subscription_payments FOR ALL TO CURRENT_ROLE\\n"
+            + "  USING (EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = subscription_payments.business_id));\\n"
+        },
+        1,
+    ),
+    "service-role USING cannot excuse a permissive PUBLIC write check": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "CREATE POLICY service_role_public_check ON public.business_subscriptions FOR ALL TO PUBLIC\\n"
+            + "  USING (auth.jwt() ->> 'role' = 'service_role') WITH CHECK (true);\\n"
         },
         1,
     ),
