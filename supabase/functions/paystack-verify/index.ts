@@ -153,7 +153,11 @@ Deno.serve(async (req) => {
       .eq('status', 'pending')
       .select('id')
 
+    if (pendingClaim.error) {
+      return json({ error: 'Could not claim payment settlement' }, 500, origin)
+    }
     let claimed = Boolean(pendingClaim.data?.length)
+    let latestLedgerStatus = ledger.status
 
     if (!claimed && ledger.status === 'processing') {
       const processingClaim = await admin
@@ -162,18 +166,77 @@ Deno.serve(async (req) => {
         .eq('id', ledger.id)
         .eq('status', 'processing')
         .select('id')
+      if (processingClaim.error) {
+        return json({ error: 'Could not claim processing payment' }, 500, origin)
+      }
       claimed = Boolean(processingClaim.data?.length)
     }
 
-    if (claimed) {
+    if (!claimed) {
+      const { data: latestLedger, error: latestLedgerError } = await admin
+        .from('payment_transactions')
+        .select('status')
+        .eq('id', ledger.id)
+        .maybeSingle()
+      if (latestLedgerError) {
+        return json({ error: 'Could not re-read payment ledger' }, 500, origin)
+      }
+      latestLedgerStatus = String(latestLedger?.status || ledger.status)
+
+      if (latestLedgerStatus === 'success') {
+        claimed = true
+      } else if (latestLedgerStatus === 'processing') {
+        const retryClaim = await admin
+          .from('payment_transactions')
+          .update(settlement)
+          .eq('id', ledger.id)
+          .eq('status', 'processing')
+          .select('id')
+        if (retryClaim.error) {
+          return json({ error: 'Could not recover processing payment' }, 500, origin)
+        }
+        claimed = Boolean(retryClaim.data?.length)
+        if (!claimed) {
+          const { data: reread, error: rereadError } = await admin
+            .from('payment_transactions')
+            .select('status')
+            .eq('id', ledger.id)
+            .maybeSingle()
+          if (rereadError) {
+            return json({ error: 'Could not confirm payment settlement state' }, 500, origin)
+          }
+          latestLedgerStatus = String(reread?.status || latestLedgerStatus)
+          claimed = latestLedgerStatus === 'success'
+        }
+      }
+    }
+
+    // A success ledger row may have been committed before a prior caller
+    // failed during accounting/subscription side effects. Re-run the shared
+    // idempotent settlement path so the browser return can recover it safely.
+    const shouldSettle = claimed || latestLedgerStatus === 'success'
+
+    if (!shouldSettle) {
+      if (latestLedgerStatus === 'failed') {
+        return json({ error: 'Payment is marked failed and requires reconciliation', reference }, 409, origin)
+      }
+      return json({ error: 'Payment settlement is still being processed', reference, status: latestLedgerStatus }, 202, origin)
+    }
+
+    if (shouldSettle) {
       if (ledger.kind === 'subscription' || ledger.kind === 'subscription_checkout') {
         const planName = String(
           (ledger.metadata as Record<string, unknown> | null)?.plan_name ||
             ledger.plan_code ||
             'Subscription',
         )
-        const days = ledger.billing_cycle === 'yearly' ? 365 : 30
-        const next = new Date(Date.now() + days * 86400000).toISOString()
+        const nextDate = new Date(paidAt)
+        if (ledger.billing_cycle === 'yearly') {
+          nextDate.setFullYear(nextDate.getFullYear() + 1)
+        } else {
+          nextDate.setMonth(nextDate.getMonth() + 1)
+        }
+        const next = nextDate.toISOString()
         const baseAmountCents = Number(
           (ledger.metadata as Record<string, unknown> | null)?.base_amount_cents ||
             ledger.amount_cents,
@@ -228,26 +291,22 @@ Deno.serve(async (req) => {
           (ledger.metadata as Record<string, unknown> | null)?.invoice_id || '',
         )
         if (invoiceId) {
-          const { data: invoice } = await admin
-            .from('invoices')
-            .select('id,total,amount_paid')
-            .eq('id', invoiceId)
-            .eq('business_id', ledger.business_id)
-            .maybeSingle()
-          if (invoice) {
-            const paid = Number(invoice.amount_paid || 0) + Number(ledger.amount_cents) / 100
-            const balance = Math.max(0, Number(invoice.total) - paid)
-            const { error } = await admin
-              .from('invoices')
-              .update({
-                amount_paid: paid,
-                balance,
-                status: balance <= 0.01 ? 'paid' : 'partially_paid',
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', invoiceId)
-              .eq('business_id', ledger.business_id)
-            if (error) return json({ error: 'Could not update invoice' }, 500, origin)
+          const { data: settlement, error: settlementError } = await admin.rpc(
+            'record_invoice_payment',
+            {
+              p_invoice_id: invoiceId,
+              p_amount: Number(ledger.amount_cents) / 100,
+              p_payment_method: 'paystack',
+              p_reference: reference,
+              p_business_id: ledger.business_id,
+            },
+          )
+          if (settlementError || !settlement?.ok) {
+            return json(
+              { error: settlementError?.message || settlement?.error || 'Could not settle invoice' },
+              500,
+              origin,
+            )
           }
         }
 

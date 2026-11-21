@@ -225,6 +225,9 @@ if [ "$WITH_DB" = "1" ]; then
           psql -v ON_ERROR_STOP=1 -q -f "tests/database/$spec.sql"
       done
 
+      run_gate "db:49_invoice_write_capability_guards" "db-49_invoice_write_capability_guards" \
+        psql -v ON_ERROR_STOP=1 -q -f "tests/database/49_invoice_write_capability_guards.sql"
+
       # Keep focused regressions in the same zero-cost local database gate.
       run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \
         psql -v ON_ERROR_STOP=1 -q -f "tests/database/24_sso_provider_lookup_return.sql"
