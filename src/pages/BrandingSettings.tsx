@@ -16,7 +16,7 @@ const PRESET_THEMES = [
 
 function colorPickerValue(value: string): string {
   if (/^#[0-9a-f]{6}$/i.test(value)) return value
-  const rgb = value.match(/^rgba?\\(\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)/i)
+  const rgb = value.match(/^rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/i)
   if (!rgb) return '#08070C'
   return `#${rgb.slice(1, 4).map((part) => Math.max(0, Math.min(255, Math.round(Number(part)))).toString(16).padStart(2, '0')).join('')}`
 }
