@@ -5,17 +5,16 @@ DECLARE
   v_definition text;
   v_security_definer boolean;
 BEGIN
-  SELECT p.oid, p.prosecdef, pg_get_functiondef(p.oid)
-    INTO v_oid, v_security_definer, v_definition
-  FROM pg_proc AS p
-  JOIN pg_namespace AS n ON n.oid = p.pronamespace
-  WHERE n.nspname = 'public'
-    AND p.proname = 'get_my_channels'
-    AND pg_get_function_identity_arguments(p.oid) = 'p_user_id uuid';
+  v_oid := to_regprocedure('public.get_my_channels(uuid)');
 
   IF v_oid IS NULL THEN
     RAISE EXCEPTION 'FAIL: public.get_my_channels(uuid) is missing';
   END IF;
+
+  SELECT p.prosecdef, pg_get_functiondef(p.oid)
+    INTO v_security_definer, v_definition
+  FROM pg_proc AS p
+  WHERE p.oid = v_oid;
 
   IF NOT v_security_definer THEN
     RAISE EXCEPTION 'FAIL: expected the compatibility RPC to remain SECURITY DEFINER';
