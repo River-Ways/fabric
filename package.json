@@ -61,7 +61,7 @@
     "security:asal5": "node scripts/security/asal5-gate.mjs",
     "security:secrets": "node scripts/security/secret-scan.mjs",
     "security:production": "node scripts/security/production-security-probe.mjs",
-    "security:all": "npm run security:secrets && npm run security:asal5 && node scripts/security/audit-payment-entrypoints.mjs && node scripts/security/audit-invitation-entrypoint.mjs && node scripts/security/audit-meeting-transcription.mjs && node scripts/security/audit-campaign-send.mjs && node scripts/security/audit-email-service.mjs && node scripts/security/audit-currency-conversion.mjs",
+    "security:all": "npm run security:secrets && npm run security:dependencies && npm run security:asal5 && node scripts/security/audit-payment-entrypoints.mjs && node scripts/security/audit-invitation-entrypoint.mjs && node scripts/security/audit-meeting-transcription.mjs && node scripts/security/audit-campaign-send.mjs && node scripts/security/audit-email-service.mjs && node scripts/security/audit-currency-conversion.mjs && npm run security:dependencies:all",
     "avenize:design:sweep": "node scripts/design-constitution-sweep.mjs",
     "avenize:design:intelligence": "node scripts/check_design_intelligence.mjs",
     "avenize:design:skill-stack": "node scripts/check_design_skill_stack.mjs",
@@ -69,11 +69,14 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
-    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
+    "security:dependencies": "npm audit --omit=dev --audit-level=high",
+    "security:dependencies:all": "npm audit --audit-level=high"
   },
   "homepage": "https://avenize.com",
   "overrides": {
-    "dompurify": "^3.4.16"
+    "dompurify": "3.4.17",
+    "source-map-js": "1.2.2"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.1",
@@ -115,7 +118,6 @@
     "oxlint": "^1.86.0",
     "tailwindcss": "^4.3.3",
     "typescript": "~7.0.2",
-    "vercel": "^62.1.0",
     "vite": "^8.3.2",
     "vitest": "^5.0.3"
   }

@@ -72,12 +72,16 @@ const FILE_MIME_ALLOWLIST = new Set([
   'application/zip',
 ])
 
+const IMAGE_MIME_ALLOWLIST = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp'])
+const AUDIO_MIME_ALLOWLIST = new Set([
+  'audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/webm', 'audio/ogg',
+  'audio/aac', 'audio/flac', 'audio/x-m4a', 'audio/3gpp', 'video/webm',
+])
+
 export function isMimeAllowed(kind: CaptureAttachmentKind, mime: string): boolean {
-  if (kind === 'image') return mime.startsWith('image/')
-  // MediaRecorder on most browsers produces audio/webm; Chrome Android can
-  // produce video/webm for audio-only recordings — accept both.
-  if (kind === 'audio') return mime.startsWith('audio/') || mime === 'video/webm'
-  return FILE_MIME_ALLOWLIST.has(mime) || mime.startsWith('image/')
+  if (kind === 'image') return IMAGE_MIME_ALLOWLIST.has(mime)
+  if (kind === 'audio') return AUDIO_MIME_ALLOWLIST.has(mime)
+  return FILE_MIME_ALLOWLIST.has(mime) || IMAGE_MIME_ALLOWLIST.has(mime)
 }
 
 export function validateCaptureFile(
@@ -104,9 +108,9 @@ export function formatBytes(bytes: number): string {
 }
 
 export function acceptAttrForKind(kind: CaptureAttachmentKind): string {
-  if (kind === 'image') return 'image/*'
-  if (kind === 'audio') return 'audio/*'
-  return '.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,image/*'
+  if (kind === 'image') return '.jpg,.jpeg,.png,.webp,.gif,.bmp'
+  if (kind === 'audio') return '.mp3,.m4a,.wav,.webm,.ogg,.aac,.flac,.3gp'
+  return '.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.jpg,.jpeg,.png,.webp,.gif,.bmp'
 }
 
 // ---------------------------------------------------------------------------
@@ -326,7 +330,7 @@ export function uploadCaptureFile(
       xhr.setRequestHeader('Authorization', `Bearer ${session.access_token}`)
       xhr.setRequestHeader('apikey', anonKey)
       xhr.setRequestHeader('Content-Type', mimeType)
-      xhr.setRequestHeader('x-upsert', 'true')
+      xhr.setRequestHeader('x-upsert', 'false')
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100))
       }

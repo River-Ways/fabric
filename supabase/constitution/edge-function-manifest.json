@@ -32,6 +32,8 @@
     "sarah-execute",
     "sarah-plan",
     "sarah-specialist-run",
+    "scan-uploads",
+    "signature-document",
     "subscription-checkout",
     "subscription-management",
     "transcribe-meeting",
