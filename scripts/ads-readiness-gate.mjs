@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
+import { hasRequiredRunnerLabels } from './lib/runner-labels.mjs'
 
 const checks = []
 
@@ -43,8 +44,12 @@ async function run(command, args, label) {
 async function runCode(command, args, env) {
   return await new Promise((resolve) => {
     const child = spawn(command, args, { stdio: 'pipe', shell: false, env: { ...process.env, ...env } })
-    child.on('close', (code) => resolve(code ?? 1))
-    child.on('error', () => resolve(127))
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', (chunk) => { stdout += chunk })
+    child.stderr.on('data', (chunk) => { stderr += chunk })
+    child.on('close', (code) => resolve({ code: code ?? 1, stdout, stderr }))
+    child.on('error', (error) => resolve({ code: 127, stdout, stderr: error.message }))
   })
 }
 
@@ -90,13 +95,21 @@ if (process.env.CI) {
 if (process.env.ADS_SKIP_LIVE === '1') {
   block('Live Cloudflare HTTP/authentication verification was skipped (ADS_SKIP_LIVE=1)')
 } else {
-  const liveCode = await runCode('node', ['scripts/verify-cloudflare-production.mjs'], { VERIFY_CLOUDFLARE_LIVE: '1' })
-  if (liveCode === 0) {
+  const liveResult = await runCode('node', ['scripts/verify-cloudflare-production.mjs'], { VERIFY_CLOUDFLARE_LIVE: '1' })
+  const liveDetail = [liveResult.stdout, liveResult.stderr]
+    .filter(Boolean)
+    .join('\n')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('FAIL:') || line.startsWith('LIVE BLOCKER'))
+    .slice(-8)
+    .join(' | ')
+  if (liveResult.code === 0) {
     pass('Live Cloudflare HTTP verification passes against production')
-  } else if (liveCode === 2) {
-    block('Live Cloudflare HTTP verification is externally blocked by Cloudflare account settings')
+  } else if (liveResult.code === 2) {
+    block('Live Cloudflare HTTP verification is externally blocked by Cloudflare account settings' + (liveDetail ? ': ' + liveDetail : ''))
   } else {
-    fail('Live Cloudflare HTTP verification failed against production')
+    fail('Live Cloudflare HTTP verification failed against production' + (liveDetail ? ': ' + liveDetail : ''))
   }
 }
 block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
@@ -115,8 +128,12 @@ const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-
 const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
-else fail('Full free self-hosted certification workflow wiring')
+const requiredFreeRunnerLabels = ['self-hosted', 'Windows', 'X64', 'avenize-free']
+if (hasRequiredRunnerLabels(freeSelfHostedCertification ?? '', requiredFreeRunnerLabels)) {
+  pass('Full free self-hosted certification workflow targets the owner-controlled Windows x64 avenize-free runner')
+} else {
+  fail('Full free self-hosted certification workflow wiring: runs-on must include ' + requiredFreeRunnerLabels.join(', '))
+}
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
 block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
 
