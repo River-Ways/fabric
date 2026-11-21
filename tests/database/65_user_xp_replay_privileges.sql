@@ -15,31 +15,34 @@ BEGIN
   IF has_table_privilege('anon', 'public.user_xp', 'SELECT')
      OR has_table_privilege('anon', 'public.user_xp', 'INSERT')
      OR has_table_privilege('anon', 'public.user_xp', 'UPDATE')
-     OR has_table_privilege('anon', 'public.user_xp', 'DELETE') THEN
+     OR has_table_privilege('anon', 'public.user_xp', 'DELETE')
+     OR has_table_privilege('anon', 'public.user_xp', 'TRUNCATE')
+     OR has_table_privilege('anon', 'public.user_xp', 'REFERENCES')
+     OR has_table_privilege('anon', 'public.user_xp', 'TRIGGER') THEN
     RAISE EXCEPTION 'FAIL: anon has direct user_xp privileges';
   END IF;
 
+  IF has_table_privilege('authenticated', 'public.user_xp', 'TRUNCATE')
+     OR has_table_privilege('authenticated', 'public.user_xp', 'REFERENCES')
+     OR has_table_privilege('authenticated', 'public.user_xp', 'TRIGGER') THEN
+    RAISE EXCEPTION 'FAIL: authenticated has privileges beyond row-scoped CRUD';
+  END IF;
+
   IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'user_xp'
-      AND policyname IN ('Allow all on user_xp', 'XP own')
+    SELECT 1 FROM pg_policies AS p
+    CROSS JOIN LATERAL unnest(p.roles) AS r(role_name)
+    WHERE p.schemaname = 'public'
+      AND p.tablename = 'user_xp'
+      AND r.role_name::text IN ('public', 'anon')
   ) THEN
-    RAISE EXCEPTION 'FAIL: replay restored a legacy permissive user_xp policy';
+    RAISE EXCEPTION 'FAIL: replay restored a PUBLIC or anon user_xp policy';
   END IF;
 
   IF (
     SELECT count(*) FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'user_xp'
-      AND policyname IN (
-        'user_xp_own_select',
-        'user_xp_own_insert',
-        'user_xp_own_update',
-        'user_xp_own_delete'
-      )
+    WHERE schemaname = 'public' AND tablename = 'user_xp'
   ) <> 4 THEN
-    RAISE EXCEPTION 'FAIL: owner-scoped user_xp policy set is incomplete';
+    RAISE EXCEPTION 'FAIL: user_xp must have exactly four owner-scoped policies';
   END IF;
 END
 $test$;
