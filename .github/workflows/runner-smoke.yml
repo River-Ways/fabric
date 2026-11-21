@@ -31,7 +31,7 @@ jobs:
           Write-Host "OS: $env:RUNNER_OS"
           node --version
           npm --version
-          npm ci --ignore-scripts --no-audit --no-fund
+          npm run ci:install:ignore-scripts
           node --check scripts/ads-readiness-gate.mjs
           node --check scripts/payment-production-proof.mjs
           node --check scripts/run-production-auth-funnel.mjs

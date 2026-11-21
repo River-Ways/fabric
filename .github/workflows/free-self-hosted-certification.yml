@@ -43,7 +43,7 @@ jobs:
           if ($env:RUNNER_OS -ne "Windows") { throw "Expected the documented Windows self-hosted runner." }
 
       - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm run ci:install
 
       - name: TypeScript typecheck
         run: npm run typecheck
@@ -70,4 +70,4 @@ jobs:
           Write-Host "AVENIZE FREE SELF-HOSTED CERTIFICATION: PASS"
           Write-Host "Commit: $env:GITHUB_SHA"
           Write-Host "Runner: $env:RUNNER_NAME"
-          Write-Host "Executed: npm ci, typecheck, lint, unit tests, localization gates, production build"
+          Write-Host "Executed: npm run ci:install, typecheck, lint, unit tests, localization gates, production build"

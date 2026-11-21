@@ -1,60 +1,47 @@
 import { chromium } from 'playwright-core'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 
-// Generate the Android launcher + splash art from the canonical Avenize mark so
-// the installed app uses the same temporary layered structural identity as the web app.
-const BRAND_DARK = '#0B1F44'
-const BRAND_MAIN = '#086CFF'
-const BRAND_ACCENT = '#0ED7FF'
-const GROUND = '#FFFFFF'
-
-const source = readFileSync('public/logo.svg', 'utf8')
-const inner = source.replace(/<svg[^>]*>/, '').replace(/<title>[\s\S]*?<\/title>/, '').replace(/<\/svg>\s*$/, '').trim()
+// Native app artwork consumes the supplied four-part master mark directly.
+// The logo geometry is never reconstructed or altered by this generator.
+const BRAND_DARK = '#08070C'
+const BRAND_LIME = '#C9FA00'
+const SOFT_WHITE = '#F5F5F0'
+const mark = readFileSync('public/brand/avenize-master-mark.png').toString('base64')
+const markData = `data:image/png;base64,${mark}`
 
 const SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
 const FG_SIZES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
 
-function svgPage(innerContent, size, markScale, ground, rounded) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1254 1254">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1254" y2="1254" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${BRAND_MAIN}"/><stop offset="100%" stop-color="${BRAND_ACCENT}"/>
-    </linearGradient>
-  </defs>
-  ${ground ? `<rect width="1254" height="1254" ${rounded ? 'rx="230"' : ''} fill="${ground}"/>` : ''}
-  <g transform="translate(627,627) scale(${markScale}) translate(-627,-608.9)">${inner}</g>
-</svg>`
-}
+const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })
 
-const b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })
-
-async function render(html, out, w, h, transparent) {
-  const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })
-  const p = await ctx.newPage()
-  await p.setContent(html)
-  await p.waitForTimeout(300)
-  await p.screenshot({ path: out, omitBackground: !!transparent })
-  await ctx.close()
+async function render(html, out, width, height, transparent = false) {
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 })
+  const page = await context.newPage()
+  await page.setContent(html, { waitUntil: 'load' })
+  await page.locator('img').evaluate((image) => image.decode())
+  await page.screenshot({ path: out, omitBackground: transparent })
+  await context.close()
   console.log('  wrote', out)
 }
 
-console.log('Legacy square launcher icons')
-for (const [dpi, size] of Object.entries(SIZES)) {
-  const dir = `android/app/src/main/res/mipmap-${dpi}`
-  const svg = svgPage(inner, size, 1.045, GROUND, false)
-  // rounded variant for ic_launcher_round
-  const svgRound = svgPage(inner, size, 1.045, GROUND, true)
-  await render(svg, `${dir}/ic_launcher.png`, size, size, false)
-  await render(svgRound, `${dir}/ic_launcher_round.png`, size, size, false)
-  // adaptive foreground: transparent, mark inside the 66% safe zone
-  const fg = svgPage(inner, FG_SIZES[dpi], 0.70, null, false)
-  await render(fg, `${dir}/ic_launcher_foreground.png`, FG_SIZES[dpi], FG_SIZES[dpi], true)
+function iconPage(size, background, rounded = false, markScale = 0.68) {
+  const radius = rounded ? '22%' : '0'
+  return `<!doctype html><html><body style="margin:0;width:${size}px;height:${size}px;display:grid;place-items:center;background:${background};border-radius:${radius};overflow:hidden">
+    <img src="${markData}" alt="" style="display:block;width:${Math.round(size * markScale)}px;height:${Math.round(size * markScale)}px;object-fit:contain">
+  </body></html>`
 }
 
-console.log('Splash screens')
+console.log('Android launcher icons from the supplied master mark')
+for (const [density, size] of Object.entries(SIZES)) {
+  const dir = `android/app/src/main/res/mipmap-${density}`
+  await render(iconPage(size, BRAND_DARK, false, 0.70), `${dir}/ic_launcher.png`, size, size)
+  await render(iconPage(size, BRAND_DARK, true, 0.70), `${dir}/ic_launcher_round.png`, size, size)
+  await render(iconPage(FG_SIZES[density], 'transparent', false, 0.66), `${dir}/ic_launcher_foreground.png`, FG_SIZES[density], FG_SIZES[density], true)
+}
+
+console.log('Native splash screens')
 const SPLASH = {
-  'drawable': [480, 320],
+  drawable: [480, 320],
   'drawable-land-mdpi': [480, 320],
   'drawable-land-hdpi': [800, 480],
   'drawable-land-xhdpi': [1280, 720],
@@ -66,16 +53,20 @@ const SPLASH = {
   'drawable-port-xxhdpi': [960, 1600],
   'drawable-port-xxxhdpi': [1280, 1920],
 }
-for (const [dir, [w, h]] of Object.entries(SPLASH)) {
-  const markPx = Math.round(Math.min(w, h) * 0.30)
-  const scale = (0.62 * 1254) / 744
-  const html = `<body style="margin:0;width:${w}px;height:${h}px;background:${GROUND};display:flex;align-items:center;justify-content:center">
-    <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="105 90 1044 1044">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="1254" y2="1254" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="${BRAND_DARK}"/><stop offset="100%" stop-color="${BRAND_MAIN}"/></linearGradient></defs>
-      <g transform="translate(627,608.9) scale(0.62) translate(-627,-608.9)">${inner}</g>
-    </svg></body>`
-  await render(html, `android/app/src/main/res/${dir}/splash.png`, w, h, false)
+for (const [directory, [width, height]] of Object.entries(SPLASH)) {
+  const markSize = Math.round(Math.min(width, height) * 0.25)
+  const wordSize = Math.max(20, Math.round(Math.min(width, height) * 0.075))
+  const subSize = Math.max(10, Math.round(wordSize * 0.34))
+  const html = `<!doctype html><html><body style="margin:0;width:${width}px;height:${height}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${Math.round(markSize * .08)}px;background:${BRAND_DARK};color:${SOFT_WHITE};font-family:'Hanken Grotesk',system-ui,sans-serif">
+    <img src="${markData}" alt="" style="display:block;width:${markSize}px;height:${markSize}px;object-fit:contain">
+    <strong style="font-size:${wordSize}px;line-height:1;font-weight:650;letter-spacing:-.05em">avenize</strong>
+    <small style="font-size:${subSize}px;line-height:1.4;letter-spacing:.06em;color:rgba(245,245,240,.78)">Business, in sync.</small>
+  </body></html>`
+  await render(html, `android/app/src/main/res/${directory}/splash.png`, width, height)
 }
-await b.close()
-console.log('done')
+
+console.log('iOS universal app icon')
+await render(iconPage(1024, BRAND_DARK, false, 0.70), 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 1024)
+
+await browser.close()
+console.log('Mobile brand asset generation complete')

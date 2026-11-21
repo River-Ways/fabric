@@ -1,6 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <title>Avenize</title>
-  <path d="M7 18 32 4l25 14v7L32 11 7 25v-7Z" fill="currentColor"/>
-  <path d="M7 29 32 15l25 14v7L32 22 7 36v-7Z" fill="currentColor"/>
-  <path d="M7 40 32 26l25 14v7L32 61 7 47v-7Z" fill="currentColor"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 209 211" fill="none" role="img" aria-label="Avenize monochrome mark">
+  <title>Avenize monochrome master mark</title>
+  <image href="/brand/avenize-master-mark.png" x="0" y="0" width="209" height="211" preserveAspectRatio="xMidYMid meet" style="filter:brightness(0) saturate(100%)"/>
 </svg>

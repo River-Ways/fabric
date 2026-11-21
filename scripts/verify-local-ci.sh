@@ -101,7 +101,7 @@ fi
 
 if [ "${SKIP_INSTALL:-0}" != "1" ]; then
   echo "── dependency install (npm ci)"
-  if npm ci --no-audit --no-fund > "$EVIDENCE_DIR/install.log" 2>&1; then
+  if npm run ci:install > "$EVIDENCE_DIR/install.log" 2>&1; then
     record PASS "dependency install" "install.log"
   else
     record FAIL "dependency install" "install.log"

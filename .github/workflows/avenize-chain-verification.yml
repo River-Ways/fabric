@@ -32,7 +32,7 @@ jobs:
           node-version-file: '.nvmrc'
           cache: npm
       - name: Install locked dependencies
-        run: npm ci --ignore-scripts
+        run: npm run ci:install:ignore-scripts
       - name: Browser storage audit
         run: node scripts/security/audit-browser-storage.mjs
       - name: Public surface audit

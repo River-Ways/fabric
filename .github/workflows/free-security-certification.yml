@@ -155,5 +155,5 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
-      - run: npm ci --ignore-scripts --no-fund
+      - run: npm run ci:install:ignore-scripts
       - run: npm audit --audit-level=high --omit=dev

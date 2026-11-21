@@ -28,7 +28,7 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
-      - run: npm ci
+      - run: npm run ci:install
       - name: Restore generated assets before source-only hardening
         run: |
           git fetch origin main --depth=1

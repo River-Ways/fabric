@@ -87,7 +87,7 @@ jobs:
           cache: npm
 
       - name: Install
-        run: npm ci --no-audit --no-fund
+        run: npm run ci:install
 
       - name: Typecheck
         run: npm run typecheck
@@ -150,6 +150,6 @@ jobs:
             echo ""
             echo "- Source SHA: \`${{ steps.source.outputs.sha }}\`"
             echo "- Ref: \`${{ inputs.ref }}\`"
-            echo "- Worker: \`avenize\` (\`wrangler.jsonc\`)"
+            echo "- Worker: \`fabric\` (\`wrangler.jsonc\`)"
             echo "- Hosts: avenize.com, app.avenize.com"
           } >> "$GITHUB_STEP_SUMMARY"

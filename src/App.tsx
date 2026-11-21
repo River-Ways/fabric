@@ -1,4 +1,3 @@
-import { AvenizeMark } from './components/AvenizeMark'
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/AuthContext'
@@ -21,6 +20,7 @@ import RequireModule from './components/RequireModule'
 import type { ModuleKey } from './lib/useModuleAccess'
 import { getUserMfa, mfaRequired, isMfaVerified } from './lib/mfa'
 import { KeyboardShortcutsModal } from './components/KeyboardShortcuts'
+import { AvenizeMark } from './components/AvenizeMark'
 import OnboardingGate from './components/OnboardingGate'
 
 // Initialize QC system on app load
@@ -189,7 +189,7 @@ const Budgets = lazy(() => import('./pages/Budgets'))
 // Loading fallback component
 function PageLoader() {
   return (
-    <div className="min-h-screen p-6 bg-[#F8F9FA]">
+    <div className="p-6 bg-[var(--av-bg)]" aria-busy="true" aria-label="Loading page content">
       <PageSkeleton />
     </div>
   )

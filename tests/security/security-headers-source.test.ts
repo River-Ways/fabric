@@ -24,6 +24,22 @@ describe('production security headers are owned by the Cloudflare Worker', () =>
     for (const header of REQUIRED) expect(worker).toContain(header)
   })
 
+  it('allows Cloudflare Insights without relaxing executable script policy', () => {
+    const scriptSrc = worker.match(/script-src ([^;]+)/)?.[1] ?? ''
+    expect(scriptSrc).toContain('https://static.cloudflareinsights.com')
+    expect(scriptSrc).not.toContain("'unsafe-inline'")
+    expect(scriptSrc).not.toContain("'unsafe-eval'")
+  })
+
+  it('keeps untrusted PR verification free of deployment credentials', () => {
+    const previewWorkflow = read('.github/workflows/cloudflare-preview.yml')
+    expect(previewWorkflow).not.toContain('CLOUDFLARE_API_TOKEN')
+    expect(previewWorkflow).not.toContain('CLOUDFLARE_ACCOUNT_ID')
+    expect(previewWorkflow).not.toMatch(/wrangler[^\\n]*deploy/)
+    expect(previewWorkflow).toContain('actions/upload-artifact@')
+    expect(previewWorkflow).toContain('No Cloudflare Worker was deployed')
+  })
+
   it('keeps vercel.json fail-closed with no competing header policy', () => {
     const vercel = read('vercel.json')
     expect(vercel).toContain('"deploymentEnabled": false')

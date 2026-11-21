@@ -69,7 +69,10 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
-    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
+    "ci:install": "npx --yes --engine-strict=false npm@11.21.2 ci --engine-strict=true --no-audit --no-fund",
+    "ci:install:ignore-scripts": "npx --yes --engine-strict=false npm@11.21.2 ci --engine-strict=true --ignore-scripts --no-audit --no-fund",
+    "ci:lockfile:check": "npx --yes --engine-strict=false npm@11.21.2 install --engine-strict=true --package-lock-only --ignore-scripts"
   },
   "homepage": "https://avenize.com",
   "overrides": {
@@ -117,6 +120,17 @@
     "typescript": "~7.0.2",
     "vercel": "^62.1.0",
     "vite": "^8.3.2",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "playwright-core": "^1.63.0"
+  },
+  "allowScripts": {
+    "esbuild@0.27.0": true,
+    "core-js": false,
+    "tesseract.js": false,
+    "fsevents": false
+  },
+  "packageManager": "npm@11.21.2",
+  "engines": {
+    "npm": ">=11.18.0 <12"
   }
 }

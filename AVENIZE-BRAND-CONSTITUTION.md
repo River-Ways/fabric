@@ -1,8 +1,8 @@
 # AVENIZE BRAND CONSTITUTION
 
 **Status:** Governing brand law
-**Version:** 3.0
-**Effective:** 2026-09-17
+**Version:** 5.0
+**Effective:** 2026-11-18
 
 This document is the single source of truth for the Avenize brand identity. It governs the public website, product application, onboarding, Sarah, native surfaces, documents, campaigns, social creative, and brand assets.
 
@@ -15,7 +15,7 @@ This document is the single source of truth for the Avenize brand identity. It g
 Avenize is derived from **avenue**: a clear route, a place where things connect, and a way forward.
 
 ### Brand line
-**The Avenue for Business.**
+**Business, in sync.**
 
 ### Brand essence
 **Clarity in motion.**
@@ -95,7 +95,7 @@ The symbol does not need to literally depict an avenue or the letter A. Its reco
 
 ### Logo behaviour
 
-Static usage is simple and confident: primarily Avenize Black on light surfaces or white on dark surfaces.
+The supplied four-part geometric master symbol is the canonical mark. Its four original pieces must remain unchanged: never redraw, stretch, rearrange, simplify or substitute the geometry. The wordmark is lowercase **avenize**, with the supporting line **Business, in sync.** Use the approved horizontal, vertical and symbol-only lockups. On Obsidian, the symbol is Electric Lime and the wordmark/supporting identity are Soft White. The approved artwork is consumed directly from `public/brand/avenize-master-mark.png`; reverb and cut-through effects are separate layers and never alter the master symbol.
 
 In motion, the mark may express separation → connection → direction, but logo animation must remain restrained and purposeful.
 
@@ -103,13 +103,11 @@ In motion, the mark may express separation → connection → direction, but log
 
 ### Primary identity
 
-**Avenize Black** — `#111111`
-**Avenize White** — `#FFFFFF`
-**Avenize Mist** — `#F5F5F5`
-**Avenize Stone** — `#E7E7E7`
-**Avenize Slate** — `#71717A`
+**Obsidian** — `#08070C` (primary structural colour)
+**Electric Lime** — `#C9FA00` (signature symbol and accent)
+**Soft White** — `#F5F5F0` (wordmark, supporting identity and light surface)
 
-The visual identity is neutral-first.
+The visual identity is neutral-first: Obsidian and quiet neutral surfaces carry the experience; Electric Lime is reserved for purposeful emphasis, selected states, and meaningful interaction. Never use lime as a blanket background or decoration.
 
 ### Semantic colour
 
@@ -254,9 +252,9 @@ Real people, real business situations, and real product interfaces are preferred
 
 ## 14. Non-negotiable rules
 
-1. **Avenize means The Avenue for Business.**
+1. **Avenize is Business, in sync.**
 2. **Hanken Grotesk Variable is the single brand typeface.**
-3. **Neutral-first colour is the identity.**
+3. **Obsidian + Electric Lime, applied with neutral-first restraint, is the identity.**
 4. **AI is not the visual identity.**
 5. **Real people are preferred over synthetic people.**
 6. **Motion communicates direction or state.**
@@ -274,7 +272,10 @@ The repository must verify:
 - Hanken Grotesk Variable is the canonical typeface in runtime styles.
 - Google Sans is not used as an Avenize runtime typeface.
 - The canonical brand line is present in the public metadata.
-- The primary identity remains neutral-first.
+- Obsidian `#08070C`, Electric Lime `#C9FA00` and Soft White `#F5F5F0` are present in the canonical runtime tokens, with neutral-first restraint.
 - New AI-slop identity patterns do not enter the application.
+- Canonical light/dark text and action pairings meet WCAG AA contrast of at least 4.5:1.
+- Tenant-selected colours remain isolated from Avenize's master product identity.
+- Keyboard focus, reduced-motion behaviour and the public skip link remain present across app and marketing surfaces.
 
 The brand constitution is normative. The implementation may evolve; the identity principles do not drift accidentally.

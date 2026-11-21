@@ -95,6 +95,23 @@ const OCR_ASSETS = [
 ]
 for (const asset of OCR_ASSETS) await requireFile(asset)
 
+const PUBLIC_INTERACTION_ASSETS = [
+  'dist/marketing/homepage.js',
+  'dist/pricing/pricing.js',
+]
+for (const asset of PUBLIC_INTERACTION_ASSETS) await requireFile(asset)
+
+const BRAND_RUNTIME_ASSETS = [
+  'dist/avenize-bootstrap.css',
+  'dist/brand-arrival.js',
+  'dist/brand/avenize-master-mark.png',
+  'dist/brand/avenize-mark.svg',
+  'dist/brand/avenize-mark-mono.svg',
+  'dist/favicon.svg',
+  'dist/manifest.json',
+]
+for (const asset of BRAND_RUNTIME_ASSETS) await requireFile(asset)
+
 // --- 4. Social preview metadata -------------------------------------------
 // These pages are hand-authored, so a page can ship with a correct title and
 // canonical URL yet no social preview at all — which is what had happened to
@@ -125,6 +142,9 @@ for (const page of STATIC_MARKETING_PAGES) {
   if (!/<link[^>]+href=["']\/discovery\.css["']/i.test(html)) fail(`${page} does not load the shared design stylesheet`)
   if (!/<header class="nav site-header">/.test(html)) fail(`${page} has no canonical site navigation`)
   if (!/<footer class="site-footer">/.test(html)) fail(`${page} has no canonical site footer`)
+  if (!/class="site-nav-toggle"/.test(html)) fail(`${page} has no accessible mobile navigation toggle`)
+  if (!/id="site-primary-navigation"/.test(html)) fail(`${page} has no mobile navigation target`)
+  if (!html.includes('src="/marketing/homepage.js"')) fail(`${page} has no same-origin navigation controller`)
 }
 passes.push('all static marketing routes use canonical navigation/footer, responsive viewport, document language and shared stylesheet')
 
@@ -187,5 +207,7 @@ if (failures.length > 0) {
 console.log(
   `\nCloudflare deployment artifact check passed (${passes.length} checks: entry document, ` +
     `${STATIC_MARKETING_PAGES.length} marketing routes, ${OCR_ASSETS.length} OCR runtime assets, ` +
+    `${PUBLIC_INTERACTION_ASSETS.length} public interaction assets, ` +
+    `${BRAND_RUNTIME_ASSETS.length} brand runtime assets, ` +
     `crawl surface, social preview, bundle configuration).`
 )
