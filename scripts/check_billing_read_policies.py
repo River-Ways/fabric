@@ -197,7 +197,7 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
     else:
         rel, body = resolver_definition
         staff_source = re.search(
-            r"\\bFROM\\s+(?:public\\s*\\.\\s*)?staff\\s+(?:AS\\s+)?([a-z_][a-z0-9_]*)\\b",
+            r"\bFROM\s+(?:public\s*\.\s*)?staff\s+(?:AS\s+)?([a-z_][a-z0-9_]*)\b",
             body,
             re.IGNORECASE,
         )
@@ -206,7 +206,7 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
         else:
             alias = re.escape(staff_source.group(1))
             if re.search(
-                rf"\\b{alias}\\s*\\.\\s*user_id\\s*=\\s*auth\\s*\\.\\s*uid\\s*\\(\\s*\\)",
+                rf"\b{alias}\s*\.\s*user_id\s*=\s*auth\s*\.\s*uid\s*\(\s*\)",
                 body,
                 re.IGNORECASE,
             ) is None:
