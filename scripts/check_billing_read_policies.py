@@ -360,18 +360,18 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
     "CURRENT_USER and CURRENT_ROLE cannot bypass the FOR ALL write guard": (
         {
             "001_billing.sql": guarded_ddl()
-            + "CREATE POLICY current_user_all ON public.business_subscriptions FOR ALL TO CURRENT_USER\\n"
-            + "  USING (EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = business_subscriptions.business_id));\\n"
-            + "CREATE POLICY current_role_all ON public.subscription_payments FOR ALL TO CURRENT_ROLE\\n"
-            + "  USING (EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = subscription_payments.business_id));\\n"
+            + "CREATE POLICY current_user_all ON public.business_subscriptions FOR ALL TO CURRENT_USER\n"
+            + "  USING (EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = business_subscriptions.business_id));\n"
+            + "CREATE POLICY current_role_all ON public.subscription_payments FOR ALL TO CURRENT_ROLE\n"
+            + "  USING (EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = subscription_payments.business_id));\n"
         },
         1,
     ),
     "service-role USING cannot excuse a permissive PUBLIC write check": (
         {
             "001_billing.sql": guarded_ddl()
-            + "CREATE POLICY service_role_public_check ON public.business_subscriptions FOR ALL TO PUBLIC\\n"
-            + "  USING (auth.jwt() ->> 'role' = 'service_role') WITH CHECK (true);\\n"
+            + "CREATE POLICY service_role_public_check ON public.business_subscriptions FOR ALL TO PUBLIC\n"
+            + "  USING (auth.jwt() ->> 'role' = 'service_role') WITH CHECK (true);\n"
         },
         1,
     ),
