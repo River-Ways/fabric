@@ -105,14 +105,18 @@ DECLARE
   v_leave text;
   v_expense text;
 BEGIN
-  SELECT pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure) INTO v_leave;
+  SELECT pg_get_functiondef('public.transition_leave_request(uuid,text,text)'::regprocedure) INTO v_leave;
   SELECT pg_get_functiondef('public.approve_expense_claim(uuid,uuid,text)'::regprocedure) INTO v_expense;
 
-  IF position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_leave)) = 0
+  IF position('V_OWNER.BUSINESS_ID' IN upper(v_leave)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_leave)) = 0
      OR position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_expense)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: approval actor resolution is not target-business scoped';
+  END IF;
+
+  IF has_function_privilege('authenticated', 'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: legacy non-atomic leave approval remains executable';
   END IF;
 END
 $contract$;
@@ -134,10 +138,10 @@ BEGIN
     false
   );
 
-  PERFORM public.approve_leave_request(
+  PERFORM public.transition_leave_request(
     'e7000000-0000-7000-8000-000000000013',
-    'e7000000-0000-7000-8000-000000000008',
-    'approved in target business'
+    'approve',
+    NULL
   );
 
   SELECT status, approved_by INTO v_leave_status, v_leave_approver
@@ -155,19 +159,25 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: target-business leave approval or balance update did not persist';
   END IF;
 
-  PERFORM public.approve_expense_claim(
-    'e7000000-0000-7000-8000-000000000014',
-    'e7000000-0000-7000-8000-000000000008',
-    'approved in target business'
-  );
+  -- The role matrix grants managers leave.approve, not expenses.approve.
+  BEGIN
+    PERFORM public.approve_expense_claim(
+      'e7000000-0000-7000-8000-000000000014',
+      'e7000000-0000-7000-8000-000000000008',
+      'manager must not approve expense'
+    );
+    RAISE EXCEPTION 'TEST FAIL: manager unexpectedly approved an expense claim';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    RAISE NOTICE 'PASS: manager cannot approve expense claims';
+  END;
 
   SELECT status, approved_by INTO v_expense_status, v_expense_approver
   FROM public.expense_claims
   WHERE id = 'e7000000-0000-7000-8000-000000000014';
 
-  IF v_expense_status IS DISTINCT FROM 'approved'
-     OR v_expense_approver IS DISTINCT FROM 'e7000000-0000-7000-8000-000000000008' THEN
-    RAISE EXCEPTION 'TEST FAIL: target-business expense approval did not persist';
+  IF v_expense_status IS DISTINCT FROM 'pending'
+     OR v_expense_approver IS NOT NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: denied manager expense approval changed the claim';
   END IF;
 END
 $positive$;
@@ -182,10 +192,10 @@ BEGIN
   );
 
   BEGIN
-    PERFORM public.approve_leave_request(
+    PERFORM public.transition_leave_request(
       'e7000000-0000-7000-8000-000000000013',
-      'e7000000-0000-7000-8000-000000000010',
-      'foreign approval'
+      'approve',
+      NULL
     );
     RAISE EXCEPTION 'TEST FAIL: foreign user unexpectedly approved leave in business B';
   EXCEPTION

@@ -3,7 +3,7 @@ import { formatCurrency, formatDate as formatDateLocale } from '../lib/format'
 // Payroll runs, salary calculations, and payment management
 
 import { useState, useEffect, useMemo } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessStaff } from '../lib/useActiveBusinessStaff'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
@@ -54,6 +54,26 @@ interface Staff {
   email: string
 }
 
+interface MyPayslip {
+  payroll_run_id: string
+  period_start: string
+  period_end: string
+  paid_at: string
+  payment_reference: string | null
+  basic_salary: number
+  allowances: number
+  overtime: number
+  bonuses: number
+  gross_salary: number
+  pension: number
+  paye: number
+  nhf: number
+  nsitf: number
+  other_deductions: number
+  total_deductions: number
+  net_salary: number
+}
+
 const STATUS_COLORS = {
   draft: 'bg-[var(--av-surface-2)] text-[var(--av-text-muted)]',
   calculated: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
@@ -69,17 +89,21 @@ const STATUS_LABELS = {
 }
 
 export default function PayrollPage() {
-  const { staff } = useAuth()
+  const { businessId, activeStaff, loading: membershipLoading } = useActiveBusinessStaff()
   const { showToast } = useToast()
 
   const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([])
-  const [,setAllStaff] = useState<Staff[]>([])
+  const [myPayslips, setMyPayslips] = useState<MyPayslip[]>([])
+  const [payslipLoading, setPayslipLoading] = useState(true)
+  const [allStaff,setAllStaff] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [showDetailModal, setShowDetailModal] = useState(false)
   const [selectedRun, setSelectedRun] = useState<PayrollRun | null>(null)
   const [selectedItems, setSelectedItems] = useState<PayrollItem[]>([])
+  const [itemForm, setItemForm] = useState({ staff_id: '', basic_salary: '', allowances: '0', overtime: '0', bonuses: '0', pension: '0', paye: '0', nhf: '0', nsitf: '0', other_deductions: '0' })
+  const [savingItem, setSavingItem] = useState(false)
 
   // Form state
   const [formData, setFormData] = useState({
@@ -87,18 +111,31 @@ export default function PayrollPage() {
     period_end: '',
   })
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'payroll', 'manage') : false
-  const canApprove = staff ? hasPermission(staff.role || 'staff', 'payroll', 'approve') : false
+  const canManage = activeStaff ? hasPermission(activeStaff.role || 'staff', 'payroll', 'manage') : false
+  const canApprove = activeStaff ? hasPermission(activeStaff.role || 'staff', 'payroll', 'approve') : false
+  const canViewPayrollSummary = activeStaff ? hasPermission(activeStaff.role || 'staff', 'payroll', 'view') : false
 
   useEffect(() => {
-    if (staff?.business_id) {
-      fetchPayrollRuns()
-      fetchStaff()
+    if (membershipLoading) return
+    if (!businessId || !activeStaff) {
+      setPayrollRuns([])
+      setMyPayslips([])
+      setAllStaff([])
+      setLoading(false)
+      setPayslipLoading(false)
+      return
     }
-  }, [staff?.business_id])
+    if (canViewPayrollSummary) void fetchPayrollRuns()
+    else {
+      setPayrollRuns([])
+      setLoading(false)
+    }
+    void fetchMyPayslips()
+    if (canManage) void fetchStaff()
+  }, [businessId, activeStaff?.id, canManage, canViewPayrollSummary, membershipLoading])
 
   async function fetchPayrollRuns() {
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     try {
       setLoading(true)
@@ -108,7 +145,7 @@ export default function PayrollPage() {
           *,
           payroll_items(count)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -121,14 +158,28 @@ export default function PayrollPage() {
     }
   }
 
+  async function fetchMyPayslips() {
+    try {
+      setPayslipLoading(true)
+      const { data, error } = await supabase.rpc('get_my_paid_payslips', { p_business_id: businessId })
+      if (error) throw error
+      setMyPayslips((data || []) as MyPayslip[])
+    } catch (error) {
+      console.error('Error fetching employee payslips:', error)
+      showToast('Failed to load your paid payslips', 'error')
+    } finally {
+      setPayslipLoading(false)
+    }
+  }
+
   async function fetchStaff() {
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     try {
       const { data } = await supabase
         .from('staff')
         .select('id, full_name, email')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
         .order('full_name')
 
@@ -201,13 +252,17 @@ export default function PayrollPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaff?.id || !formData.period_start || !formData.period_end || formData.period_end < formData.period_start) {
+      showToast('Enter a valid payroll period', 'error')
+      return
+    }
 
     try {
       const { error } = await supabase
         .from('payroll_runs')
         .insert({
-          business_id: staff.business_id,
+          business_id: businessId,
+          created_by: activeStaff.id,
           period_start: formData.period_start,
           period_end: formData.period_end,
           status: 'draft',
@@ -216,36 +271,70 @@ export default function PayrollPage() {
       if (error) throw error
       showToast('Payroll run created', 'success')
       setShowModal(false)
-      fetchPayrollRuns()
+      await fetchPayrollRuns()
     } catch (error) {
       console.error('Error creating payroll run:', error)
       showToast('Failed to create payroll run', 'error')
     }
   }
 
-  async function updateRunStatus(run: PayrollRun, newStatus: string) {
+  async function addPayrollItem(e: React.FormEvent) {
+    e.preventDefault()
+    if (!selectedRun || selectedRun.status !== 'draft' || !itemForm.staff_id || !itemForm.basic_salary) return
+    setSavingItem(true)
     try {
-      const updateData: any = { status: newStatus }
-
-      if (newStatus === 'approved') {
-        updateData.approved_by = staff?.id
-      }
-
-      if (newStatus === 'paid') {
-        updateData.paid_at = new Date().toISOString()
-      }
-
-      const { error } = await supabase
-        .from('payroll_runs')
-        .update(updateData)
-        .eq('id', run.id)
-
+      const amount = (value: string) => Number(value || 0)
+      const { error } = await supabase.rpc('add_payroll_item', {
+        p_payroll_run_id: selectedRun.id,
+        p_staff_id: itemForm.staff_id,
+        p_basic_salary: amount(itemForm.basic_salary),
+        p_allowances: amount(itemForm.allowances),
+        p_overtime: amount(itemForm.overtime),
+        p_bonuses: amount(itemForm.bonuses),
+        p_pension: amount(itemForm.pension),
+        p_paye: amount(itemForm.paye),
+        p_nhf: amount(itemForm.nhf),
+        p_nsitf: amount(itemForm.nsitf),
+        p_other_deductions: amount(itemForm.other_deductions),
+      })
       if (error) throw error
-      showToast(`Payroll ${newStatus}`, 'success')
-      fetchPayrollRuns()
+      setItemForm({ staff_id: '', basic_salary: '', allowances: '0', overtime: '0', bonuses: '0', pension: '0', paye: '0', nhf: '0', nsitf: '0', other_deductions: '0' })
+      await fetchPayrollItems(selectedRun.id)
+      showToast('Employee added to payroll', 'success')
+    } catch (error) {
+      console.error('Error adding payroll item:', error)
+      showToast(error instanceof Error ? error.message : 'Failed to add employee to payroll', 'error')
+    } finally {
+      setSavingItem(false)
+    }
+  }
+
+  async function updateRunStatus(run: PayrollRun, newStatus: string) {
+    const paymentReference = newStatus === 'paid' ? prompt('Enter the bank/payment reference for the completed payroll transfer:') : null
+    if (newStatus === 'paid' && !paymentReference?.trim()) return
+    const transition = newStatus === 'calculated' ? 'calculate' : newStatus
+    try {
+      const { error } = await supabase.rpc('transition_payroll_run', {
+        p_payroll_run_id: run.id,
+        p_transition: transition,
+        p_payment_reference: paymentReference?.trim() || null,
+      })
+      if (error) throw error
+      showToast(newStatus === 'paid' ? 'Payroll marked paid with payment reference' : `Payroll ${newStatus}`, 'success')
+      await fetchPayrollRuns()
+      if (selectedRun?.id === run.id) {
+        const { data: refreshed, error: refreshError } = await supabase
+          .from('payroll_runs')
+          .select('*')
+          .eq('id', run.id)
+          .eq('business_id', businessId)
+          .single()
+        if (!refreshError && refreshed) setSelectedRun(refreshed as PayrollRun)
+        await fetchPayrollItems(run.id)
+      }
     } catch (error) {
       console.error('Error updating payroll run:', error)
-      showToast('Failed to update payroll run', 'error')
+      showToast(error instanceof Error ? error.message : 'Payroll transition failed', 'error')
     }
   }
 
@@ -257,6 +346,8 @@ export default function PayrollPage() {
         .from('payroll_runs')
         .delete()
         .eq('id', id)
+        .eq('business_id', businessId)
+        .eq('status', 'draft')
 
       if (error) throw error
       showToast('Payroll run deleted', 'success')
@@ -293,6 +384,54 @@ export default function PayrollPage() {
       </div>
 
       <div className="p-6">
+        <section className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] mb-6">
+          <div className="p-4 border-b border-[var(--av-border)]">
+            <h2 className="font-semibold text-[var(--av-text)]">My paid payslips</h2>
+            <p className="text-xs text-[var(--av-text-muted)] mt-1">Only settled payroll periods belonging to your staff account are shown here.</p>
+          </div>
+          {payslipLoading ? (
+            <div className="p-6 text-sm text-[var(--av-text-muted)]">Loading your payslips…</div>
+          ) : myPayslips.length === 0 ? (
+            <div className="p-6 text-sm text-[var(--av-text-muted)]">No paid payslips are available yet.</div>
+          ) : (
+            <div className="divide-y divide-[var(--av-border)]">
+              {myPayslips.map(payslip => (
+                <div key={payslip.payroll_run_id} className="p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <p className="text-sm font-medium text-[var(--av-text)]">
+                      {formatDateValue(payslip.period_start)} – {formatDateValue(payslip.period_end)}
+                    </p>
+                    <span className="text-xs text-[var(--av-text-muted)]">
+                      Paid {formatDateValue(payslip.paid_at)}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div><p className="text-xs text-[var(--av-text-muted)]">Gross pay</p><p className="text-sm font-medium">{formatCurrency(payslip.gross_salary)}</p></div>
+                    <div><p className="text-xs text-[var(--av-text-muted)]">Deductions</p><p className="text-sm font-medium text-[var(--av-danger)]">-{formatCurrency(payslip.total_deductions)}</p></div>
+                    <div><p className="text-xs text-[var(--av-text-muted)]">Net pay</p><p className="text-sm font-semibold text-[var(--av-success)]">{formatCurrency(payslip.net_salary)}</p></div>
+                    <div><p className="text-xs text-[var(--av-text-muted)]">Payment reference</p><p className="text-sm font-medium break-all">{payslip.payment_reference || 'Not provided'}</p></div>
+                  </div>
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-xs font-medium text-[var(--av-primary)]">View pay breakdown</summary>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-3 text-xs">
+                      <p>Basic: {formatCurrency(payslip.basic_salary)}</p>
+                      <p>Allowances: {formatCurrency(payslip.allowances)}</p>
+                      <p>Overtime: {formatCurrency(payslip.overtime)}</p>
+                      <p>Bonuses: {formatCurrency(payslip.bonuses)}</p>
+                      <p>Pension: {formatCurrency(payslip.pension)}</p>
+                      <p>PAYE: {formatCurrency(payslip.paye)}</p>
+                      <p>NHF: {formatCurrency(payslip.nhf)}</p>
+                      <p>NSITF: {formatCurrency(payslip.nsitf)}</p>
+                      <p>Other deductions: {formatCurrency(payslip.other_deductions)}</p>
+                    </div>
+                  </details>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+        {canViewPayrollSummary && (
+        <>
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
@@ -394,7 +533,7 @@ export default function PayrollPage() {
                               {formatDateValue(run.period_start)} - {formatDateValue(run.period_end)}
                             </p>
                             <p className="text-xs text-[var(--av-text-muted)]">
-                              {(run as any).payroll_items?.[0]?.count || 0} employees
+                              {canManage ? `${(run as any).payroll_items?.[0]?.count || 0} employees` : 'Individual pay details restricted'}
                             </p>
                           </div>
                         </div>
@@ -415,13 +554,15 @@ export default function PayrollPage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => viewRunDetails(run)}
-                            className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded"
-                            title="View details"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
+                          {canManage && (
+                            <button
+                              onClick={() => viewRunDetails(run)}
+                              className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded"
+                              title="View employee pay details"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </button>
+                          )}
                           {run.status === 'draft' && canManage && (
                             <button
                               onClick={() => updateRunStatus(run, 'calculated')}
@@ -467,6 +608,8 @@ export default function PayrollPage() {
             </table>
           </div>
         </div>
+        </>
+        )}
       </div>
 
       {/* New Payroll Modal */}
@@ -552,6 +695,30 @@ export default function PayrollPage() {
                   <p className="text-xl font-bold text-[var(--av-success)]">{formatCurrency(selectedRun.total_net || 0)}</p>
                 </div>
               </div>
+
+              {selectedRun.status === 'draft' && canManage && (
+                <form onSubmit={addPayrollItem} className="mb-6 rounded-xl border border-[var(--av-border)] p-4 space-y-3">
+                  <h3 className="text-sm font-semibold text-[var(--av-text)]">Add employee payroll line</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <label className="text-xs text-[var(--av-text-muted)] sm:col-span-1">Employee
+                      <select required value={itemForm.staff_id} onChange={e => setItemForm(v => ({ ...v, staff_id: e.target.value }))} className="mt-1 w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] p-2 text-sm">
+                        <option value="">Select employee</option>
+                        {allStaff.map(person => <option key={person.id} value={person.id}>{person.full_name || person.email}</option>)}
+                      </select>
+                    </label>
+                    {([
+                      ['basic_salary','Basic salary'],['allowances','Allowances'],['overtime','Overtime'],['bonuses','Bonuses'],
+                      ['pension','Pension'],['paye','PAYE'],['nhf','NHF'],['nsitf','NSITF'],['other_deductions','Other deductions']
+                    ] as Array<[keyof typeof itemForm,string]>).map(([key,label]) => (
+                      <label key={key} className="text-xs text-[var(--av-text-muted)]">{label}
+                        <input required={key === 'basic_salary'} type="number" min="0" step="0.01" value={itemForm[key]} onChange={e => setItemForm(v => ({ ...v, [key]: e.target.value }))} className="mt-1 w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] p-2 text-sm" />
+                      </label>
+                    ))}
+                  </div>
+                  <p className="text-xs text-[var(--av-text-muted)]">Enter verified statutory deductions for the employee and period. Avenize records these amounts; it does not currently certify PAYE or pension calculations.</p>
+                  <button type="submit" disabled={savingItem} className="px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50">{savingItem ? 'Adding…' : 'Add employee to payroll'}</button>
+                </form>
+              )}
 
               {/* Items Table */}
               <h3 className="text-sm font-medium text-[var(--av-text-secondary)] mb-3">Employee Breakdown</h3>

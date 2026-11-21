@@ -1,9 +1,11 @@
 import { formatDate } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Calendar, Plus, Clock, CheckCircle, XCircle, RefreshCw, CalendarDays, X
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
+import { hasPermission, type Role } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
@@ -51,7 +53,13 @@ interface PendingApproval {
 
 export default function LeaveManagementPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const businessId = activeBusinessId
+  const [activeStaff, setActiveStaff] = useState<any | null>(null)
+  const [membershipResolved, setMembershipResolved] = useState(false)
+  const [resolvedBusinessId, setResolvedBusinessId] = useState<string | null>(null)
+  const workspaceGeneration = useRef(0)
+  const isAdmin = activeStaff ? hasPermission(activeStaff.role as Role, 'leave', 'approve') : false
   const { showToast } = useToast()
   const [balances, setBalances] = useState<LeaveBalance[]>([])
   const [requests, setRequests] = useState<LeaveRequest[]>([])
@@ -61,32 +69,71 @@ export default function LeaveManagementPage() {
   const [tab, setTab] = useState<'my' | 'team' | 'approvals'>('my')
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id, staff?.id])
+    const generation = ++workspaceGeneration.current
+    let cancelled = false
+    setLoading(true)
+    setActiveStaff(null)
+    setMembershipResolved(false)
+    setResolvedBusinessId(null)
+    setBalances([])
+    setRequests([])
+    setPendingApprovals([])
 
-  async function loadData() {
-    if (!staff?.business_id) return
+    if (!businessId || !staff?.user_id) {
+      setResolvedBusinessId(businessId ?? null)
+      setMembershipResolved(true)
+      setLoading(false)
+      return () => { cancelled = true }
+    }
+
+    const resolveWorkspace = async () => {
+      const { data, error } = await supabase.from('staff').select('*')
+        .eq('user_id', staff.user_id).eq('business_id', businessId)
+        .eq('active', true).eq('is_active', true).limit(2)
+      if (cancelled) return
+      if (error || data?.length !== 1) {
+        setResolvedBusinessId(businessId)
+        setMembershipResolved(true)
+        setLoading(false)
+        return
+      }
+      setActiveStaff(data[0])
+      setResolvedBusinessId(businessId)
+      setMembershipResolved(true)
+      await loadData(data[0], businessId, generation)
+    }
+    void resolveWorkspace()
+    return () => {
+      cancelled = true
+      if (workspaceGeneration.current === generation) workspaceGeneration.current++
+    }
+  }, [businessId, staff?.user_id])
+
+  async function loadData(actor = activeStaff, targetBusinessId = businessId, generation = workspaceGeneration.current) {
+    if (!actor?.id || !targetBusinessId) return
     setLoading(true)
 
     try {
       const currentYear = new Date().getFullYear()
+      const actorCanApprove = hasPermission(actor.role as Role, 'leave', 'approve')
 
-      // Load leave types
-      const { data: types } = await supabase
+      const { data: types, error: typesError } = await supabase
         .from('leave_types')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', targetBusinessId)
         .eq('is_active', true)
         .order('sort_order')
+      if (generation !== workspaceGeneration.current) return
+      if (typesError) throw typesError
 
-      // Load user's balances
-      const { data: userBalances } = await supabase
+      const { data: userBalances, error: balanceError } = await supabase
         .from('leave_balances')
         .select('*')
-        .eq('staff_id', staff.id)
+        .eq('staff_id', actor.id)
         .eq('year', currentYear)
+      if (generation !== workspaceGeneration.current) return
+      if (balanceError) throw balanceError
 
-      // Combine balances with leave types
       const balancesWithTypes: LeaveBalance[] = (types || []).map(type => {
         const bal = userBalances?.find(b => b.leave_type_id === type.id)
         return {
@@ -100,13 +147,14 @@ export default function LeaveManagementPage() {
       })
       setBalances(balancesWithTypes)
 
-      // Load user's requests
-      const { data: userRequests } = await supabase
+      const { data: userRequests, error: requestError } = await supabase
         .from('leave_requests')
         .select('*')
-        .eq('staff_id', staff.id)
+        .eq('staff_id', actor.id)
         .order('created_at', { ascending: false })
         .limit(20)
+      if (generation !== workspaceGeneration.current) return
+      if (requestError) throw requestError
 
       const requestsWithTypes: LeaveRequest[] = (userRequests || []).map(req => ({
         ...req,
@@ -114,13 +162,15 @@ export default function LeaveManagementPage() {
       }))
       setRequests(requestsWithTypes)
 
-      // Load pending approvals (for managers/admins)
-      if (isAdmin) {
-        const { data: allRequests } = await supabase
+      if (actorCanApprove) {
+        const { data: allRequests, error: approvalError } = await supabase
           .from('leave_requests')
           .select('*, staff:staff(full_name, email, avatar_url)')
+          .eq('business_id', targetBusinessId)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
+        if (generation !== workspaceGeneration.current) return
+        if (approvalError) throw approvalError
 
         const pending: PendingApproval[] = (allRequests || []).map(req => ({
           id: req.id,
@@ -131,51 +181,27 @@ export default function LeaveManagementPage() {
           requester: req.staff,
         }))
         setPendingApprovals(pending)
+      } else {
+        setPendingApprovals([])
       }
     } catch (e) {
       console.error('Failed to load leave data:', e)
+      showToast('Could not load leave records for the selected business', 'error')
     } finally {
-      setLoading(false)
+      if (generation === workspaceGeneration.current) setLoading(false)
     }
   }
 
   async function handleApprove(requestId: string) {
     try {
-      const req = requests.find(r => r.id === requestId)
-      // Guard the transition: only a pending request can be approved. This
-      // prevents re-approving an already-approved/rejected request, which
-      // would double-decrement the leave balance.
-      if (!req || req.status !== 'pending') {
-        showToast('This request can no longer be approved.', 'error')
-        return
-      }
-
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'approved',
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
-
-      if (updateError) {
-        showToast('Failed to approve request. Please try again.', 'error')
-        return
-      }
-
-      // Only decrement the balance once the approval has actually committed.
-      const { error: balError } = await supabase.rpc('update_leave_balance', {
-        p_staff_id: staff?.id,
-        p_leave_type_id: req.leave_type_id,
-        p_days: req.total_days,
-        p_type: 'approve',
+      const { error } = await supabase.rpc('transition_leave_request', {
+        p_request_id: requestId,
+        p_transition: 'approve',
+        p_reason: null,
       })
-      if (balError) {
-        console.error('update_leave_balance RPC failed:', balError)
-        showToast('Approved, but the leave balance could not be updated. Please contact an admin.', 'error')
-      } else {
-        showToast('Leave request approved', 'success')
-      }
-
-      loadData()
+      if (error) throw error
+      showToast('Leave request approved and balance updated', 'success')
+      await loadData()
     } catch (e) {
       console.error('Failed to approve:', e)
       showToast('Failed to approve request. Please try again.', 'error')
@@ -184,24 +210,14 @@ export default function LeaveManagementPage() {
 
   async function handleReject(requestId: string, reason: string) {
     try {
-      const req = requests.find(r => r.id === requestId)
-      if (!req || req.status !== 'pending') {
-        showToast('This request can no longer be rejected.', 'error')
-        return
-      }
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'rejected',
-        rejection_reason: reason,
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
-
-      if (updateError) {
-        showToast('Failed to reject request. Please try again.', 'error')
-        return
-      }
-      showToast('Leave request rejected', 'success')
-      loadData()
+      const { error } = await supabase.rpc('transition_leave_request', {
+        p_request_id: requestId,
+        p_transition: 'reject',
+        p_reason: reason,
+      })
+      if (error) throw error
+      showToast('Leave request rejected and reserved balance released', 'success')
+      await loadData()
     } catch (e) {
       console.error('Failed to reject:', e)
       showToast('Failed to reject request. Please try again.', 'error')
@@ -213,6 +229,13 @@ export default function LeaveManagementPage() {
     approved: { bg: 'bg-[var(--av-success-soft)]', text: 'text-[var(--av-success)]', icon: CheckCircle },
     rejected: { bg: 'bg-[var(--av-danger-soft)]', text: 'text-[var(--av-danger)]', icon: XCircle },
     cancelled: { bg: 'bg-white', text: 'text-black', icon: XCircle },
+  }
+
+  if (businessLoading || !membershipResolved || resolvedBusinessId !== (businessId ?? null)) {
+    return <div className="flex justify-center py-12"><RefreshCw size={24} className="animate-spin" /></div>
+  }
+  if (!businessId || !activeStaff) {
+    return <div className="max-w-6xl mx-auto rounded-2xl border border-black/10 p-6 text-sm text-black/60" role="alert">Your active business membership could not be verified.</div>
   }
 
   return (
@@ -457,8 +480,10 @@ function LeaveRequestModal({
   const [submitting, setSubmitting] = useState(false)
 
   const selectedBalance = balances.find(b => b.leave_type_id === form.leave_type_id)
-  const totalDays = form.start_date && form.end_date 
-    ? Math.ceil((new Date(form.end_date).getTime() - new Date(form.start_date).getTime()) / (1000 * 60 * 60 * 24)) + 1
+  const [startYear, startMonth, startDay] = form.start_date.split('-').map(Number)
+  const [endYear, endMonth, endDay] = form.end_date.split('-').map(Number)
+  const totalDays = form.start_date && form.end_date
+    ? Math.floor((Date.UTC(endYear, endMonth - 1, endDay) - Date.UTC(startYear, startMonth - 1, startDay)) / 86400000) + 1
     : 0
 
   async function handleSubmit(e: React.FormEvent) {
@@ -467,31 +492,18 @@ function LeaveRequestModal({
 
     setSubmitting(true)
     try {
-      const { error } = await supabase.from('leave_requests').insert({
-        staff_id: staff.id,
-        leave_type_id: form.leave_type_id,
-        start_date: form.start_date,
-        end_date: form.end_date,
-        total_days: form.half_day ? 0.5 : totalDays,
-        half_day: form.half_day,
-        half_day_period: form.half_day ? form.half_day_period : null,
-        reason: form.reason,
-        status: 'pending',
+      const { error } = await supabase.rpc('submit_leave_request', {
+        p_leave_type_id: form.leave_type_id,
+        p_start_date: form.start_date,
+        p_end_date: form.end_date,
+        p_total_days: form.half_day ? 0.5 : totalDays,
+        p_half_day: form.half_day,
+        p_half_day_period: form.half_day ? form.half_day_period : null,
+        p_reason: form.reason || null,
+        p_handover_notes: null,
+        p_handover_to: null,
       })
-      if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
-
-      // Update pending balance
-      if (selectedBalance) {
-        const { error } = await supabase.from('leave_balances').upsert({
-          staff_id: staff.id,
-          leave_type_id: form.leave_type_id,
-          year: new Date().getFullYear(),
-          pending_days: (selectedBalance.pending_days || 0) + (form.half_day ? 0.5 : totalDays),
-        }, {
-          onConflict: 'staff_id,leave_type_id,year',
-        })
-        if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
-      }
+      if (error) { showToast('Failed to submit leave: ' + error.message, 'error'); return }
 
       onSuccess()
     } catch (e) {

@@ -4,7 +4,7 @@ import {
   Receipt, Plus, DollarSign, Clock, CheckCircle, XCircle,
   FileText, RefreshCw, CreditCard, X
 } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessStaff } from '../lib/useActiveBusinessStaff'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import AvenizeState from '../components/AvenizeState'
@@ -33,8 +33,8 @@ interface ExpenseClaim {
 }
 
 export default function ExpenseClaimsPage() {
-  const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const { businessId, activeStaff, loading: membershipLoading } = useActiveBusinessStaff()
+  const isAdmin = ['owner', 'admin'].includes(activeStaff?.role || '')
   const [claims, setClaims] = useState<ExpenseClaim[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<ExpenseClaim[]>([])
@@ -45,11 +45,13 @@ export default function ExpenseClaimsPage() {
   const [filter, setFilter] = useState<string>('all')
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id, staff?.id])
+    if (membershipLoading) return
+    if (businessId && activeStaff) void loadData()
+    else setLoading(false)
+  }, [businessId, activeStaff?.id, membershipLoading, isAdmin])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!businessId) return
     setLoading(true)
     setError(null)
 
@@ -58,7 +60,7 @@ export default function ExpenseClaimsPage() {
       const { data: cats } = await supabase
         .from('expense_categories')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
         .order('name')
 
@@ -66,7 +68,7 @@ export default function ExpenseClaimsPage() {
       const { data: userClaims } = await supabase
         .from('expense_claims')
         .select('*, category:expense_categories(*)')
-        .eq('staff_id', staff.id)
+        .eq('staff_id', activeStaff.id)
         .order('created_at', { ascending: false })
         .limit(50)
 
@@ -81,6 +83,7 @@ export default function ExpenseClaimsPage() {
         const { data: pending } = await supabase
           .from('expense_claims')
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
+          .eq('business_id', businessId)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
 
@@ -97,12 +100,15 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleApprove(claimId: string) {
+    if (!activeStaff?.id) return
     try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'approved',
-      }).eq('id', claimId)
+      const { error } = await supabase.rpc('approve_expense_claim', {
+        p_claim_id: claimId,
+        p_approved_by: activeStaff.id,
+        p_comments: null,
+      })
       if (error) throw error
-      loadData()
+      await loadData()
     } catch (e) {
       alert('Failed to approve: ' + (e instanceof Error ? e.message : String(e)))
     }
@@ -110,28 +116,33 @@ export default function ExpenseClaimsPage() {
 
   async function handleReject(claimId: string) {
     const reason = prompt('Rejection reason:')
-    if (!reason) return
+    if (!reason?.trim() || !activeStaff?.id) return
 
     try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'rejected',
-      }).eq('id', claimId)
+      const { error } = await supabase.rpc('reject_expense_claim', {
+        p_claim_id: claimId,
+        p_rejected_by: activeStaff.id,
+        p_comments: reason.trim(),
+      })
       if (error) throw error
-      loadData()
+      await loadData()
     } catch (e) {
       alert('Failed to reject: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 
   async function handleMarkReimbursed(claimId: string) {
+    if (!activeStaff?.id) return
+    const paymentReference = prompt('Enter the bank/payment reference for this reimbursement:')
+    if (!paymentReference?.trim()) return
     try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'reimbursed',
-        reimbursed_at: new Date().toISOString(),
-        reimbursed_by: staff?.id,
-      }).eq('id', claimId)
+      const { error } = await supabase.rpc('reimburse_expense_claim', {
+        p_claim_id: claimId,
+        p_reimbursed_by: activeStaff.id,
+        p_payment_reference: paymentReference.trim(),
+      })
       if (error) throw error
-      loadData()
+      await loadData()
     } catch (e) {
       alert('Failed to mark reimbursed: ' + (e instanceof Error ? e.message : String(e)))
     }
@@ -375,6 +386,8 @@ export default function ExpenseClaimsPage() {
       {showModal && (
         <ExpenseModal
           categories={categories}
+          businessId={businessId}
+          activeStaff={activeStaff}
           onClose={() => setShowModal(false)}
           onSuccess={() => { setShowModal(false); loadData() }}
         />
@@ -396,13 +409,14 @@ function StatCard({ title, value, icon, color }: any) {
 }
 
 function ExpenseModal({
-  categories, onClose, onSuccess
+  categories, businessId, activeStaff, onClose, onSuccess
 }: {
   categories: ExpenseCategory[]
+  businessId: string | null
+  activeStaff: { id: string } | null
   onClose: () => void
   onSuccess: () => void
 }) {
-  const { staff } = useAuth()
   const [form, setForm] = useState({
     category_id: categories[0]?.id || '',
     amount: '',
@@ -414,13 +428,13 @@ function ExpenseModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.id) return
+    if (!businessId || !activeStaff?.id) return
 
     setSubmitting(true)
     try {
       const { error } = await supabase.from('expense_claims').insert({
-        staff_id: staff.id,
-        business_id: staff.business_id,
+        staff_id: activeStaff.id,
+        business_id: businessId,
         category_id: form.category_id,
         amount: parseFloat(form.amount),
         currency: form.currency,

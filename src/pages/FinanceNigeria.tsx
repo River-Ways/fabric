@@ -4,15 +4,16 @@ import { formatCurrency as formatCurrencyLocale, formatDate } from '../lib/forma
 // Naira (₦), VAT, WHT, Multi-bank, Nigerian payment methods
 // ============================================
 
-import { useState, useEffect, useCallback } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useActiveBusinessStaff } from '../lib/useActiveBusinessStaff'
+import { isRecognizedPaymentStatus } from '../lib/finance/paymentLedger'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { generateInvoicePDF } from '../lib/PDFGenerator'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import {
-  Plus, Search, Receipt, FileText, CheckCircle2, Download,
+  Plus, Search, Receipt, FileText, CheckCircle2, Clock3, AlertCircle, Download,
   CreditCard, Building2, Smartphone, Banknote, X
 } from 'lucide-react'
 
@@ -58,7 +59,8 @@ interface Payment {
   invoice_id?: string
   invoice_number?: string
   amount: number
-  method: PaymentMethod
+  method?: string | null
+  status?: string | null
   bank?: PaymentBank
   reference?: string
   date: string
@@ -92,7 +94,7 @@ const WHT_RATE_RESIDENT = 0.05 // 5% for resident companies
 const formatCurrency = (amount: number) => formatCurrencyLocale(amount,'NGN')
 
 export default function FinanceNigeria() {
-  const { staff } = useAuth()
+  const { businessId, activeStaff, loading: membershipLoading } = useActiveBusinessStaff()
   const { showToast } = useToast()
   
   const [invoices, setInvoices] = useState<Invoice[]>([])
@@ -127,40 +129,63 @@ export default function FinanceNigeria() {
     notes: '',
   })
 
+  const financeRequestGeneration = useRef(0)
+
   const loadFinance = useCallback(async () => {
-    if (!staff?.business_id) return
-    
+    const generation = ++financeRequestGeneration.current
+    if (membershipLoading) {
+      setLoading(true)
+      return
+    }
+    if (!businessId || !activeStaff?.id) {
+      setInvoices([])
+      setPayments([])
+      setLoading(false)
+      return
+    }
+
     setLoading(true)
     try {
       const { data: invData, error: invError } = await supabase
         .from('invoices')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
       const { data: payData, error: payError } = await supabase
         .from('payments')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
         .limit(50)
 
       if (invError) throw invError
       if (payError) throw payError
+      if (generation !== financeRequestGeneration.current) return
 
       setInvoices((invData as Invoice[]) ?? [])
       setPayments((payData as Payment[]) ?? [])
     } catch (err) {
+      if (generation !== financeRequestGeneration.current) return
       console.error('Failed to load finance:', err)
       showToast('Failed to load finance data', 'error')
     } finally {
-      setLoading(false)
+      if (generation === financeRequestGeneration.current) setLoading(false)
     }
-  }, [staff?.business_id, showToast])
+  }, [businessId, activeStaff?.id, membershipLoading, showToast])
 
   useEffect(() => {
-    loadFinance()
+    void loadFinance()
+    return () => { financeRequestGeneration.current += 1 }
   }, [loadFinance])
+
+  useEffect(() => {
+    setInvoices([])
+    setPayments([])
+    setSelectedInvoice(null)
+    setShowRecordPayment(false)
+    setShowNewInvoice(false)
+  }, [businessId])
 
   const calculateTotals = (items: InvoiceItem[], vatRate: number, applyWht: boolean) => {
     const subtotal = items.reduce((sum, item) => sum + item.total, 0)
@@ -171,7 +196,7 @@ export default function FinanceNigeria() {
   }
 
   const createInvoice = async () => {
-    if (!staff?.business_id || !staff?.id) return
+    if (!businessId || !activeStaff?.id) return
     if (!newInvoice.client_name || newInvoice.items.length === 0) {
       showToast('Client and items required', 'error')
       return
@@ -199,8 +224,8 @@ export default function FinanceNigeria() {
         p_is_proforma: newInvoice.is_proforma,
         p_notes: newInvoice.notes || null,
         p_currency: null,
-        p_staff_id: staff.id,
-        p_business_id: staff.business_id,
+        p_staff_id: activeStaff.id,
+        p_business_id: businessId,
       })
 
       if (rpcError) throw rpcError
@@ -230,7 +255,7 @@ export default function FinanceNigeria() {
   }
 
   const recordPayment = async () => {
-    if (!staff?.business_id || !staff?.id || !selectedInvoice) return
+    if (!businessId || !activeStaff?.id || !selectedInvoice) return
     if (newPayment.amount <= 0) {
       showToast('Enter valid amount', 'error')
       return
@@ -246,7 +271,7 @@ export default function FinanceNigeria() {
         p_amount: newPayment.amount,
         p_payment_method: newPayment.method,
         p_reference: newPayment.reference,
-        p_business_id: staff.business_id,
+        p_business_id: businessId,
       })
 
       if (payError) throw payError
@@ -320,7 +345,7 @@ export default function FinanceNigeria() {
     overdueAmount: invoices.filter(i => i.status === 'overdue').reduce((sum, i) => sum + i.balance, 0),
     totalPaid: invoices.reduce((sum, i) => sum + i.amount_paid, 0),
     thisMonth: payments
-      .filter(p => new Date(p.date).getMonth() === new Date().getMonth())
+      .filter(p => Boolean(p.invoice_id) && isRecognizedPaymentStatus(p.status) && p.date.startsWith(`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`))
       .reduce((sum, p) => sum + p.amount, 0),
   }
 
@@ -358,7 +383,7 @@ export default function FinanceNigeria() {
           <p className="text-xl font-bold text-[var(--av-success)]">{formatCurrency(stats.totalPaid)}</p>
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
-          <p className="text-xs text-black mb-1">This Month</p>
+          <p className="text-xs text-black mb-1">Invoice Payments This Month</p>
           <p className="text-xl font-bold">{formatCurrency(stats.thisMonth)}</p>
         </div>
       </div>
@@ -484,7 +509,7 @@ export default function FinanceNigeria() {
                       <button
                         onClick={async (e) => {
                           e.stopPropagation()
-                          await generateInvoicePDF({ ...inv, business_id: staff?.business_id })
+                          await generateInvoicePDF({ ...inv, business_id: businessId })
                         }}
                         className="flex items-center gap-1 px-2 py-1 text-xs bg-white hover:bg-white rounded transition"
                       >
@@ -516,18 +541,23 @@ export default function FinanceNigeria() {
               <p className="text-black">No payments recorded yet</p>
             </div>
           ) : (
-            payments.map((pay) => (
+            payments.map((pay) => {
+              const confirmed = pay.status != null && isRecognizedPaymentStatus(pay.status)
+              const pending = pay.status === 'pending' || pay.status === 'processing'
+              const method = pay.method ? METHOD_LABELS[pay.method as PaymentMethod] : null
+              return (
               <div key={pay.id} className="p-4 flex items-center gap-3">
-                <span className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center">
-                  <CheckCircle2 size={14} className="text-[var(--av-success)]" />
+                <span className={`w-8 h-8 rounded-full flex items-center justify-center ${confirmed ? 'bg-green-100' : pending ? 'bg-amber-100' : 'bg-black/5'}`}>
+                  {confirmed ? <CheckCircle2 size={14} className="text-[var(--av-success)]" /> : pending ? <Clock3 size={14} className="text-[var(--av-warning)]" /> : <AlertCircle size={14} className="text-black/50" />}
                 </span>
                 <div className="flex-1">
                   <p className="font-medium">{formatCurrency(pay.amount)}</p>
                   <p className="text-xs text-black flex items-center gap-1">
-                    {METHOD_LABELS[pay.method].icon}
-                    {METHOD_LABELS[pay.method].label}
+                    {method?.icon ?? <CreditCard size={14} />}
+                    {method?.label ?? pay.method?.replaceAll('_', ' ') ?? 'Method unavailable'}
                     {pay.reference && ` • ${pay.reference}`}
                   </p>
+                  <p className="text-xs text-black/60">{pay.status ?? 'Legacy · status unavailable'}</p>
                 </div>
                 <div className="text-right">
                   {pay.invoice_number && (
@@ -538,7 +568,8 @@ export default function FinanceNigeria() {
                   </p>
                 </div>
               </div>
-            ))
+              )
+            })
           )}
         </div>
       )}
