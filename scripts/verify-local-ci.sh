@@ -31,6 +31,8 @@
 #   SKIP_INSTALL=1     assume node_modules is present
 #   SKIP_PW_INSTALL=1  assume Playwright browsers are present
 #   DENO_BIN       explicit path to a deno binary for the edge-function gate
+#   PG_IMAGE       postgres image for the DB gates (default postgres:15; set to
+#                  postgres:17 to run the supported-version matrix)
 #
 # Deno is free/open-source. To unblock the edge-function gate at no cost:
 #   npm i deno            # then DENO_BIN=./node_modules/.bin/deno, or it is auto-detected
@@ -133,6 +135,17 @@ run_gate "ui contract"          "ui-contract"          npm run test:ui-contract
 run_gate "localization catalog" "localization-catalog" npm run avenize:localization:gate
 run_gate "localization format"  "localization-format"  npm run avenize:localization:format-gate
 run_gate "governance contracts" "governance-contracts" npm run avenize:governance:contracts
+# Security closure body guards: the drift-driven planner cannot see a missing
+# authorization guard inside an existing function body, so this verifies the
+# closure file directly (source mode; no database needed).
+run_gate "closure function guards" "closure-guards" python3 scripts/security/check_closure_function_guards.py
+# Convergence deployment-safety guards: the planner/validator must fail closed,
+# and the mandatory security closure must never be omitted from the apply set.
+run_gate "convergence guards" "convergence-guards" bash scripts/test_convergence_guards.sh
+# Security gate wiring: a security script that is never invoked enforces
+# nothing. This fails when a script in scripts/security/ is neither wired into
+# an enforced path nor imported as a helper.
+run_gate "security gate wiring" "security-gate-wiring" node scripts/check_security_gate_wiring.mjs
 
 # ---- edge functions (needs deno; CI installs it) ----------------------------
 # Deno may be installed without being on PATH (the npm-distributed binary lives
@@ -167,13 +180,14 @@ if [ "$WITH_DB" = "1" ]; then
   else
     DOCKER="docker"
     docker info >/dev/null 2>&1 || DOCKER="sudo docker"
-    PGNAME="avenize-local-ci-pg"
+    PGNAME="${PGNAME:-avenize-local-ci-pg}"
     PGPORT="${PGPORT:-55432}"
+    PG_IMAGE="${PG_IMAGE:-postgres:15}"
     $DOCKER rm -f "$PGNAME" >/dev/null 2>&1
-    echo "── postgres:15 test container"
+    echo "── ${PG_IMAGE} test container"
     if $DOCKER run -d --name "$PGNAME" \
          -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
-         -e POSTGRES_DB=test_avenize -p "${PGPORT}:5432" postgres:15 \
+         -e POSTGRES_DB=test_avenize -p "${PGPORT}:5432" "$PG_IMAGE" \
          > "$EVIDENCE_DIR/pg-start.log" 2>&1; then
       for _ in $(seq 1 30); do
         $DOCKER exec "$PGNAME" pg_isready -U postgres >/dev/null 2>&1 && break
@@ -214,6 +228,11 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        45_public_booking_surface_lockdown
+        46_resource_ownership_authorization
+        47_runtime_tenant_authorization
+        48_function_privilege_closure
+        49_runtime_authorization_review_regressions
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
@@ -224,6 +243,11 @@ if [ "$WITH_DB" = "1" ]; then
         run_gate "db:$spec" "db-$spec" \
           psql -v ON_ERROR_STOP=1 -q -f "tests/database/$spec.sql"
       done
+
+      # Runtime authorization posture: no NEW unguarded client-executable
+      # SECURITY DEFINER function may appear (catalog-derived, needs the DB).
+      run_gate "db:runtime-authorization-posture" "db-runtime-authz-posture" \
+        python3 scripts/security/check_runtime_authorization_posture.py
 
       # Keep focused regressions in the same zero-cost local database gate.
       run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \

@@ -47,6 +47,40 @@ CT_INE = re.compile(r"create\s+table\s+if\s+not\s+exists\s+(?:public\.)?(\w+)", 
 
 RANK = {"SAFE": 0, "NEEDS_REVIEW": 1, "TARGETED_REPAIR_REQUIRED": 2}
 
+# Security closures that harden the BODIES of functions which already exist in
+# production. Object-level drift detection CANNOT see them: the function is
+# present, the signature matches, only the authorization guard inside the body is
+# missing. A drift-driven plan therefore omits them, and applying that plan would
+# deploy an incomplete security closure while every gate reported green.
+#
+# These are applied UNCONDITIONALLY, on every convergence run, in addition to the
+# drift-driven set. Each must be idempotent (CREATE OR REPLACE + guarded REVOKE).
+# The list is the single source of truth; `check_closure_function_guards.py`
+# verifies each file exists and still carries its guards, and the approved
+# snapshot pins it so it cannot be dropped after review.
+MANDATORY_SECURITY_CLOSURES = [
+    # Red-team resource-ownership closure (BOLA/IDOR): 20 SECURITY DEFINER RPCs
+    # plus the anon-session hole in is_business_member().
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
+    # Public booking surface lockdown: anon exposure of the booking RPCs.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_surface_lockdown.sql",
+]
+
+
+def mandatory_closures() -> list[str]:
+    """Declared security closures, validated to exist in the tree.
+
+    Fail closed: a declared closure that is not present is a hard error, never a
+    silently smaller apply set.
+    """
+    missing = [n for n in MANDATORY_SECURITY_CLOSURES if not (MIGRATIONS / n).exists()]
+    if missing:
+        raise SystemExit(
+            "REFUSED: mandatory security closure(s) declared but not in the tree: "
+            + ", ".join(missing)
+        )
+    return list(MANDATORY_SECURITY_CLOSURES)
+
 
 def load(path: Path) -> dict:
     return json.loads(path.read_text())
@@ -202,14 +236,22 @@ def build_plan() -> dict:
                 if "closure" in f.name and it["name"] in f.read_text(errors="ignore"):
                     closure_migrations.add(f.name)
 
+    # Mandatory security closures (body hardening invisible to drift detection).
+    # Added to BOTH the ordered apply set and a separate, pinned key so a reviewer
+    # can see at a glance that the security closure is present.
+    mandatory = mandatory_closures()
+    drift_derived = replayable | repair_migrations | closure_migrations
+
     # The reviewed, ordered command: every migration that must be applied and
-    # nothing else. Filename order IS dependency order for this chain.
-    reviewed = sorted(replayable | repair_migrations | closure_migrations)
+    # nothing else. Filename order IS dependency order for this chain. The
+    # mandatory security closures are UNIONED in unconditionally — a drift-driven
+    # plan can never omit them.
+    reviewed = sorted(drift_derived | set(mandatory))
 
     plan = {
         "generated_from": {
-            "verification_report": str(VERIFY.relative_to(ROOT)),
-            "column_drift_report": str(COLDRIFT.relative_to(ROOT)),
+            "verification_report": _display(VERIFY),
+            "column_drift_report": _display(COLDRIFT),
         },
         "summary": {
             "items": len(items),
@@ -219,9 +261,12 @@ def build_plan() -> dict:
             "bounded_replay_migrations": len(replayable),
             "repair_migrations": len(repair_migrations),
             "closure_migrations": len(closure_migrations),
+            "mandatory_security_closures": len(mandatory),
+            "drift_derived_migrations": len(drift_derived),
             "reviewed_apply_migrations": len(reviewed),
         },
         "reviewed_apply_set": reviewed,
+        "mandatory_security_closure_set": sorted(mandatory),
         "bounded_replay_set": sorted(replayable),
         "repair_migration_set": sorted(repair_migrations),
         "closure_migration_set": sorted(closure_migrations),
@@ -229,6 +274,35 @@ def build_plan() -> dict:
         "items": items,
     }
     return plan
+
+
+def _display(path: Path) -> str:
+    """Repo-relative label for a path, or the absolute path when it is outside
+    the repository.
+
+    `Path.relative_to` raises ValueError for a path outside ROOT, which would
+    surface as an unhandled traceback in the plan's provenance fields. Falling
+    back to the absolute path keeps the plan readable; the paths are validated
+    separately by `_require_in_repo`.
+    """
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+def _require_in_repo(label: str, path: Path) -> str | None:
+    """Return an error string when a report path is not inside the repository.
+
+    The plan records report paths relative to ROOT, so an out-of-tree path is a
+    configuration error the operator must fix — reported plainly, never as a
+    Python traceback.
+    """
+    try:
+        path.resolve().relative_to(ROOT)
+    except ValueError:
+        return f"{label} is outside the repository: {path} (must live under {ROOT})"
+    return None
 
 
 def placeholder_reports() -> list[str]:
@@ -240,6 +314,10 @@ def placeholder_reports() -> list[str]:
     """
     bad = []
     for label, path in (("verification_report", VERIFY), ("column_drift_report", COLDRIFT)):
+        oob = _require_in_repo(label, path)
+        if oob:
+            bad.append(oob)
+            continue
         if not path.exists():
             bad.append(f"{label} missing")
             continue
@@ -252,19 +330,22 @@ def placeholder_reports() -> list[str]:
 def main() -> int:
     bad = placeholder_reports()
     if bad:
-        print("REFUSED: drift reports are placeholders, not a live probe:", file=sys.stderr)
+        print("REFUSED: drift reports are unusable (placeholder, missing, or outside the repository):", file=sys.stderr)
         for b in bad:
             print(f"  - {b}", file=sys.stderr)
-        print("Run the production verifiers first; do not plan from placeholders.", file=sys.stderr)
+        print("Run the production verifiers first; do not plan from placeholder or out-of-tree reports.", file=sys.stderr)
         return 2
 
     plan = build_plan()
 
-    # Fail closed: an empty plan means "nothing to do", which cannot be
-    # distinguished from "the reports were empty/stale". Overwriting a reviewed
-    # plan with a degenerate one would delete the approved apply set and the
-    # operator would then apply nothing while believing convergence was done.
-    if not plan.get("reviewed_apply_set"):
+    # Fail closed: an empty DRIFT-DERIVED plan means "nothing to converge", which
+    # cannot be distinguished from "the reports were empty/stale". Overwriting a
+    # reviewed plan with a degenerate one would delete the approved apply set and
+    # the operator would then apply nothing while believing convergence was done.
+    # The mandatory security closures are excluded from this guard: they are
+    # applied on every run by design, and refusing to emit them would be the very
+    # omission this tooling exists to prevent.
+    if not plan.get("reviewed_apply_set") or plan["summary"]["drift_derived_migrations"] == 0:
         print("REFUSED: derived plan is empty — nothing to converge this run.", file=sys.stderr)
         print(f"Refusing to overwrite {OUT.name}; inspect the reports and plan manually.", file=sys.stderr)
         return 1
@@ -301,6 +382,8 @@ def main() -> int:
     print(f"  bounded replays : {plan['summary']['bounded_replay_migrations']}")
     print(f"  column repairs  : {plan['summary']['repair_migrations']}")
     print(f"  closures        : {plan['summary']['closure_migrations']}")
+    print(f"  mandatory security closures: {plan['summary']['mandatory_security_closures']} "
+          "(applied unconditionally — cannot be omitted by drift detection)")
     if plan["targeted_repair_tables"]:
         print()
         print("TARGETED REPAIR TABLES (the defining migration cannot add these;")
@@ -308,7 +391,7 @@ def main() -> int:
         for t in plan["targeted_repair_tables"]:
             print(f"  {t}")
     print()
-    print(f"written: {OUT.relative_to(ROOT)}")
+    print(f"written: {_display(OUT)}")
     return 0
 
 

@@ -3,6 +3,35 @@
 **Classification: BLOCKED EXTERNALLY.** Not a repository defect. Not fixable
 from repository configuration. No application code was changed to hide it.
 
+## What is established, and what is not (2026-11-09 re-measurement)
+
+**Established by measurement:** jobs are never allocated a runner. Every job of
+every workflow reports `runner_id: 0`, `runner_name: ""`, `steps: 0` and fails
+in ~3s. Measured across 60 consecutive runs on 2026-11-09: **0 allocated, 60
+zeroed**. A job that ran and failed writes a log blob and increments `steps`;
+neither happens here. The self-hosted lane `[self-hosted, Windows, X64,
+avenize-free]` queued for 24h and was then cancelled — also `runner_id: 0`,
+proving no runner with those labels is registered.
+
+**NOT established:** the *cause*. `runner_id: 0` proves no runner was assigned;
+it does **not** by itself prove the cause is an Actions spending limit or quota
+exhaustion. That was a hypothesis (a reasonable one, since the token cannot read
+billing state), not a demonstrated fact. The endpoints that would confirm or
+refute it return `403 Resource not accessible by integration` to the available
+token, so the account-level cause is **unconfirmed from this environment**.
+Owner confirmation is required. Treat "spending limit" as the leading
+hypothesis, not a conclusion.
+
+**Consistency check (2026-11-09):** the repository is **private**
+(`gh api repos/akinsify00511-cpu/fabric --jq .visibility` → `private`). On
+GitHub Free, standard runners are free/unlimited for *public* repositories,
+while *private* repositories draw on the included monthly Actions minutes and
+stop allocating once those are exhausted with no payment method. So the
+"quota exhausted on a private repo" mechanism is **consistent** with every
+symptom observed (accepted-into-queue then zero steps, account-wide, no
+repository-side fix). It remains a leading hypothesis, not proof — billing
+state is not readable with the available token.
+
 ## Update — re-confirmed on the merge commit `14bb243` (PR #414)
 
 The condition is unchanged after the scheduler/relation repair merged. All six

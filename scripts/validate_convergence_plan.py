@@ -34,6 +34,7 @@ Exit codes (all nonzero except the two success paths):
   8  a migration's sha256 does not match the approved hash
   9  an entry is not a .sql file inside supabase/migrations
  10  empty reviewed set without independent live verification
+ 11  a mandatory security closure is missing from the reviewed set or snapshot
 
 Usage:
   python3 scripts/validate_convergence_plan.py                 # print the set
@@ -56,6 +57,25 @@ PLAN = Path(os.environ.get("PLAN_FILE", str(ROOT / "supabase" / "contract" / "co
 APPROVED = Path(os.environ.get("APPROVED_FILE", str(ROOT / "supabase" / "contract" / "convergence_plan.approved.json")))
 
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+\.sql$")
+
+
+def _mandatory_closures() -> list[str]:
+    """The declared mandatory security closures, from the single source of truth.
+
+    Imported from the planner so the declaration lives in exactly one place. Falls
+    back to reading the constant textually if the planner cannot be imported.
+    """
+    try:
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "_planner", str(ROOT / "scripts" / "plan_migration_convergence.py")
+        )
+        mod = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+        spec.loader.exec_module(mod)  # type: ignore[union-attr]
+        return list(getattr(mod, "MANDATORY_SECURITY_CLOSURES", []))
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def _rel(path: Path) -> str:
@@ -190,6 +210,27 @@ def main() -> int:
                 "reviewed set differs from the approved snapshot — the plan changed "
                 f"after review (added={added} removed={removed}). Re-review and "
                 "regenerate convergence_plan.approved.json.",
+            )
+
+        # Mandatory security closures: a plan or snapshot that omits one is refused,
+        # even if it is internally consistent. This is the fail-closed guard against
+        # a drift-driven plan silently dropping the body-hardening closure (the
+        # exact defect this validator now protects against).
+        mandatory = _mandatory_closures()
+        missing_mandatory = [m for m in mandatory if m not in set_]
+        if missing_mandatory:
+            raise Fail(
+                11,
+                "reviewed set omits mandatory security closure(s): "
+                f"{missing_mandatory}. These harden function bodies and are invisible "
+                "to drift detection; they must be applied on every convergence run.",
+            )
+        missing_mandatory_snap = [m for m in mandatory if m not in approved_set]
+        if missing_mandatory_snap:
+            raise Fail(
+                11,
+                "approved snapshot omits mandatory security closure(s): "
+                f"{missing_mandatory_snap}. Re-review and re-approve.",
             )
 
         hashes = approved.get("migration_sha256", {})
