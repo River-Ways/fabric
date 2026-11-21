@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 644,
+    "functions": 645,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -10365,6 +10365,17 @@
     },
     {
       "kind": "function",
+      "name": "seed_business_defaults",
+      "defined_in": "20261016130000_seed_business_defaults.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "seed_default_functional_roles",
       "defined_in": "027_functional_roles.sql",
       "repairable": false,
@@ -13235,6 +13246,9 @@
     ],
     "seed_ai_roles": [
       "p_business_id uuid"
+    ],
+    "seed_business_defaults": [
+      ""
     ],
     "seed_default_functional_roles": [
       "p_business_id uuid"

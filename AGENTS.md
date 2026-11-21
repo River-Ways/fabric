@@ -6455,3 +6455,86 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+## Session (2026-11-10): Increment 3 — real onboarding, and the dead-trigger defect
+
+Directive: prove a person who signs up becomes the owner of a genuinely usable,
+EMPTY workspace. Deliverable = an Onboarding Completion Certificate backed by
+reproducible tests, not another audit document. Branch
+`feat/onboarding-completion` (PR #703), base `main` @ f058729.
+
+### The defect: `job_types` was never provisioned for a new business
+`026_job_types.sql` defined `on_business_created()` to seed pipeline stages AND
+job types, but **no migration ever attached it to `businesses`**. Verified on a
+fully-migrated postgres:15:
+
+    select count(*) from pg_trigger
+    where tgfoid = 'public.on_business_created()'::regprocedure;   -- 0
+
+The only AFTER INSERT triggers on `businesses` are `create_default_channel`
+(005), `create_default_kb_space` (006), `ensure_business_organization` and
+`ensure_business_approval_config`. So the function was DEAD CODE and every
+business created through `create_business_and_owner` started with an empty
+`job_types` table. `ProjectsNigeria.tsx` + `ProjectSettings.tsx` read it and
+silently fall back to hardcoded labels.
+
+**A dead trigger function is invisible to every existing gate.** `tsc`,
+`vitest`, the migration-apply check (it compiles fine) and the contract
+manifest (it registers the function as DEFINED) all pass while the feature does
+nothing. Only driving the real provisioning path and asserting the RESULT
+found it. This is the "asserted a capability the system did not have" class.
+
+### What I deliberately did NOT wire up (the trap in the same function)
+The same dead function also seeded `pipeline_stages`. I did not wire it:
+`crm_pipeline_stages` is canonical (read by `subsidiaryCRM.ts`, self-healed by
+`ensureSubsidiaryPipeline`); `public.pipeline_stages` is referenced by NOTHING
+(no `src/` hit, no DB function/view). Seeding it would have populated a second
+unused table. The test now GUARDS this — it fails if provisioning ever fills
+`pipeline_stages`. When a dead function touches two tables, check each
+separately before reviving the whole body.
+
+### The fix (`20261016130000_seed_business_defaults.sql`)
+`SECURITY DEFINER` trigger `on_business_created_job_types` → existing idempotent
+`seed_default_job_types`. Two details that matter:
+- It fires during the business INSERT, BEFORE the owner staff row exists, and
+  `job_types`' write policy requires an owner/admin row → it must run as its
+  definer to bypass RLS (same reason `create_default_channel` was hardened).
+  A plain trigger would have silently seeded nothing.
+- Named `on_business_created_*` so the existing fixtures that disable
+  `on_business_created%` triggers keep working. Verify `tgenabled='O'` after
+  the RLS suite runs, or later tests inherit a disabled trigger.
+
+### Test-harness lessons (cost the most time)
+- `CREATE TEMP TABLE tests.x` → "cannot create temporary relation in
+  non-temporary schema". Use a real table in the `tests` schema + TRUNCATE.
+- Cleanup order: `channel_members` references BOTH channel and staff, so delete
+  it before either. And the `audit_*` triggers write `audit_logs(business_id)`
+  during a business DELETE → FK violation. Disable ALL public `audit_%`
+  triggers for the cleanup window (the 04 suite's technique), re-enable after.
+- **The negative control is what makes the test trustworthy.** First control
+  attempt failed on a cleanup FK, not the defect — a control that fails for the
+  wrong reason proves nothing. Only after hardening cleanup did dropping the
+  trigger produce the RIGHT failure: "default job types were not seeded".
+
+### Verified
+467/467 migrations apply clean on fresh postgres:15; battery 15/15 on that
+pristine chain and re-runnable; fix idempotent; battery ordering
+04 → 41 → 45 PASS with triggers re-enabled; contract manifest deterministic;
+tsc 0; unit 1372/1372 (147 files); UX 26/26 (auth funnel, signup entry, auth
+matrix, empty states); design/anti-slop/dead-ui/accessible-names/
+session-lifecycle/pricing-constitution/Cloudflare-config PASS; build +
+verify:cloudflare-build PASS (48 checks); governance RELEASE APPROVED
+(`security.dependency` fails on clean main too — pre-existing).
+
+### Environment (reset again this session)
+Docker daemon down → `sudo -n dockerd > /tmp/dockerd.log 2>&1 &`. The
+`~/.local/bin/psql` shim was gone → recreated as `sudo -n docker run --rm -i
+--network host ... postgres:15 psql`, and containers must bind
+`-p 127.0.0.1:PORT:5432` (binding `0.0.0.0` made the shim fail with "Cannot
+assign requested address" on ::1). Playwright: `npx playwright install chromium
+webkit` + `sudo -n npx playwright install-deps webkit` (WebKit needs
+libgstreamer/libgtk-4/libgraphene).
+
+### Runner outage — re-confirmed from ALLOCATION evidence, not conclusions
+Jobs on 2bf98bd7: `runner_id=0`, `runner_name=''`, `steps=0` → failure BEFORE
+runner allocation. Do not read red checks as a code signal.
