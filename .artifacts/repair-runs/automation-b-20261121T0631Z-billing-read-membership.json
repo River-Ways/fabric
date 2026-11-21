@@ -1,0 +1,142 @@
+{
+ "run_id": "automation-b-20261121T0631Z",
+ "stage": "Automation B - autonomous repair loop",
+ "timestamp": "2026-11-21T06:36:49Z",
+ "candidate_sha": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+ "candidate_sha_source": "git rev-parse HEAD after `git clone --depth 1` of main (SETUP step)",
+ "candidate_commit_subject": "revert: remove security migration written to main by mistake",
+ "task": {
+  "id": "billing-read-membership-revert",
+  "source": ".artifacts/engineering-queue.json rank 2 recommended_handoff",
+  "branch": "openhands/billing-read-membership-guard",
+  "head_sha": "0b7a1fd2a0b8340078060a28eaf631102f088e87",
+  "base": "main",
+  "pr": 806,
+  "issue_created": 807,
+  "pr_state": "DRAFT (never ready, never merged)"
+ },
+ "tool_versions": {
+  "python": "3.13.15",
+  "node": "v24.22.2",
+  "git": "2.47.3",
+  "psql_pg_isready": "NOT PRESENT - no database in sandbox",
+  "node_modules": "NOT INSTALLED - vitest not runnable in this sandbox"
+ },
+ "primary_candidate_614": {
+  "decision": "DEDUP - no competing fix written",
+  "covering_pr": 617,
+  "covering_pr_head": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+  "covering_pr_base": "release/pre-ads-combined",
+  "claim_state_before_run": "completed 2026-11-17T06:45:00Z (automation-b-20261117T0631Z)",
+  "prior_verdicts": [
+   ".artifacts/repair-runs/automation-b-20261117T0631Z-issue-614-verify-617.json",
+   ".artifacts/repair-runs/automation-b-20261115T0631Z-issue-614-verify-617.json",
+   ".artifacts/repair-runs/automation-b-20261110T0631Z-rank6-verify-617.json"
+  ],
+  "this_run_action": "Read PR 617's body and the queue's issue->PR map. PR 617 already implements #614 and was TEST-CONFIRMED at that head on a full-history checkout in three consecutive runs. Re-verifying it a fourth time would be spinning, which the queue forbids explicitly. Gaps C (#635 candidate reachability) and D (#689 shallow-checkout exit 13) remain open; both change the provenance contract and are human scope decisions. No new code, no second PR."
+ },
+ "dedup_checks": [
+  "GET /pulls?state=open pages 1-2 (200 of 210 open PRs read): no billing-read PR; only #617 covers #614",
+  "GET /search/issues q='billing in:title is:pr' -> total 0",
+  "GET /search/issues q='billing in:title is:issue' -> total 0",
+  "GET /search/issues q='subscription in:title is:pr' -> 4, all closed (#435 #303 #451 #214), none about read policies",
+  "git ls-remote --heads origin | grep -ci -E 'billing|subscription' -> 2 (fix/retire-subscription-checkout-runtime, security/platform-billing-authorization-rebase-20261009); neither touches the 042 policies",
+  "GET /search/code q='20261119221700' -> total 0 (default branch)",
+  ".artifacts/claims grep -ril billing -> 0 hits before this run"
+ ],
+ "root_cause": {
+  "class": "SOURCE-CONFIRMED",
+  "statement": "012e810c added supabase/migrations/20261119221700_harden_billing_read_membership.sql (108 lines) replacing the three billing SELECT policies with get_current_staff()-based ones; 4c2f8565 removed the file and nothing re-applied it. 042_push_subscriptions.sql:205-238 remains the only definition and has no active-status predicate.",
+  "callers_traced": [
+   "supabase/migrations/042_push_subscriptions.sql:206,219,232 - the permissive policies (only definition)",
+   "supabase/migrations/20261008202000_staff_active_identity_repair.sql:69-85 - get_current_staff() fails closed on COALESCE(is_active,true) AND COALESCE(active,true)",
+   "supabase/migrations/zz_rpc_tenant_guards_closure.sql:837 - get_business_subscription already guarded; the RPC half of 012e810c deliberately not restored",
+   "grep for later redefinitions of the three policies across all 470 migrations -> 0 hits"
+  ],
+  "repair_chosen": "restore the policy contract its callers expect; no table, column or function invented, no migration-set widening"
+ },
+ "commands": [
+  {
+   "cmd": "python3 scripts/check_billing_read_policies.py --migrations-dir /tmp/before/supabase/migrations",
+   "exit": 1,
+   "when": "candidate tree, guard withheld (469/470 files)",
+   "class": "RED"
+  },
+  {
+   "cmd": "python3 scripts/check_billing_read_policies.py",
+   "exit": 0,
+   "when": "head tree",
+   "class": "GREEN"
+  },
+  {
+   "cmd": "python3 scripts/check_billing_read_policies.py --self-test",
+   "exit": 0,
+   "when": "head tree",
+   "class": "TEST-CONFIRMED 6/6 fixtures"
+  },
+  {
+   "cmd": "bash scripts/test_convergence_guards.sh",
+   "exit": 0,
+   "when": "head tree",
+   "class": "guards passed: 21 | failed: 0"
+  },
+  {
+   "cmd": "python3 scripts/validate_convergence_plan.py",
+   "exit": 0,
+   "when": "head tree",
+   "class": "TEST-CONFIRMED"
+  },
+  {
+   "cmd": "python3 scripts/check_shadowed_table_definitions.py",
+   "exit": 0,
+   "when": "head tree",
+   "class": "TEST-CONFIRMED"
+  },
+  {
+   "cmd": "python3 scripts/check_shadowed_repair_coverage.py",
+   "exit": 0,
+   "when": "head tree",
+   "class": "TEST-CONFIRMED"
+  },
+  {
+   "cmd": "python3 scripts/check_test_discovery.py",
+   "exit": 0,
+   "when": "head tree",
+   "class": "TEST-CONFIRMED"
+  },
+  {
+   "cmd": "npm run test:unit",
+   "exit": null,
+   "when": "not run",
+   "class": "UNRESOLVED - node_modules absent in sandbox"
+  },
+  {
+   "cmd": "psql -c 'select 1' / pg_isready",
+   "exit": null,
+   "when": "not run",
+   "class": "BLOCKED - no database in sandbox"
+  }
+ ],
+ "red_output": [
+  "supabase/migrations/042_push_subscriptions.sql:206: public.business_subscriptions policy \"Staff can read own business subscriptions\" is SELECT-capable and does not resolve membership through public.get_current_staff()",
+  "supabase/migrations/042_push_subscriptions.sql:219: public.subscription_payments policy \"Staff can read own subscription payments\" is SELECT-capable and does not resolve membership through public.get_current_staff()",
+  "supabase/migrations/042_push_subscriptions.sql:232: public.subscription_invoices policy \"Staff can read own invoices\" is SELECT-capable and does not resolve membership through public.get_current_staff()"
+ ],
+ "unverified": [
+  "DB-backed RLS proof: that a deactivated staff member's SELECT is denied under the new policies. No PostgreSQL in the sandbox and installing one is outside the charter. INFERRED from the resolver definition, never TEST-CONFIRMED.",
+  "tests/security/billing-read-policies.test.ts written but not executed (no node_modules). The checker it wraps was executed directly.",
+  "CI: runner_id=0 outage, zero steps across the last 100 runs. The new billing-read-policies job is wired but cannot be observed running. INFRASTRUCTURE-BLOCKED, never PASS.",
+  "Apply path: the new migration is not in convergence_plan.approved.json and was NOT added (migration-set change = human decision). It is applied by the full-chain sort in scripts/check_migration_apply.py, not by the gated convergence apply path."
+ ],
+ "safety": {
+  "production_writes": "none",
+  "migrations_applied": "none",
+  "deployments": "none",
+  "payments": "none",
+  "credentials_read": "none (SUPABASE_DB_URL never read)",
+  "checks_weakened_or_deleted": "none",
+  "approved_set_modified": "no",
+  "merged": "no"
+ },
+ "verdict": "REPAIRED_ON_DRAFT_PR_806__CHECKER_RED_THEN_GREEN__DB_PROOF_AND_CI_BLOCKED__APPROVED_SET_DECISION_LEFT_TO_HUMAN"
+}
