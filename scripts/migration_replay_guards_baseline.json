@@ -1,0 +1,30 @@
+{
+  "_comment": "Ratchet baseline for check_migration_replay_guards.py. Known unguarded forms of multiply-defined tenant RPCs (issue #640). New findings fail CI; removing an entry requires the form to be guarded.",
+  "known_unguarded": [
+    "public.business_value_ledger::20260818220000_business_brain.sql",
+    "public.business_value_ledger::20260902101000_restore_business_value_ledger.sql",
+    "public.classify_business_state::20260818220000_business_brain.sql",
+    "public.current_metrics::zz_live_console_drift_reconciliation.sql",
+    "public.diagnose_business::20260818220000_business_brain.sql",
+    "public.diagnose_business::20260818230000_business_memory_recall.sql",
+    "public.feature_activation::20260101000009_self_instrumentation.sql",
+    "public.get_alert_actions::20260818150000_proactive_digest_alerts.sql",
+    "public.ignored_automations::20260101000009_self_instrumentation.sql",
+    "public.intelligence_capacity::20260101000006_applied_intelligence.sql",
+    "public.intelligence_cashflow_forecast::20260101000006_applied_intelligence.sql",
+    "public.intelligence_early_warnings::20260101000006_applied_intelligence.sql",
+    "public.intelligence_process_bottlenecks::20260101000006_applied_intelligence.sql",
+    "public.intelligence_risk_anomalies::20260101000006_applied_intelligence.sql",
+    "public.intelligence_sales_performance::20260101000006_applied_intelligence.sql",
+    "public.log_platform_error::20260818120000_platform_ops_dashboard.sql",
+    "public.monthly_review::20260910220000_fix_monthly_review_kpi_metric_name.sql",
+    "public.next_best_action::20260818220000_business_brain.sql",
+    "public.onboarding_funnel::20260101000009_self_instrumentation.sql",
+    "public.open_recommendations::zz_live_console_drift_reconciliation.sql",
+    "public.quick_turnoff::20260101000009_self_instrumentation.sql",
+    "public.recommendation_effectiveness::zz_live_console_drift_reconciliation.sql",
+    "public.said_vs_used::20260101000008_said_vs_used_reality_gap.sql",
+    "public.usage_module_adoption::20260101000007_usage_telemetry.sql",
+    "public.workflow_funnel::20260101000009_self_instrumentation.sql"
+  ]
+}

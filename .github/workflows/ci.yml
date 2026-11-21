@@ -98,6 +98,25 @@ jobs:
       - run: python3 scripts/check_schema_drift.py
         name: Check frontend references have backing migrations
 
+  migration-replay-guards:
+    # Issue #640. A SECURITY DEFINER tenant RPC that CREATE OR REPLACE appears
+    # more than once can be reinstalled in ANY of its written forms when an
+    # earlier migration aborts during a replay (see #636). Nothing checked that
+    # shape, so the guard could silently disappear. This job blocks a NEW
+    # unguarded form from landing; known ones are baselined (human scope
+    # decision to repair) and reported. No database, no network.
+    name: Migration Replay Guards
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: bash scripts/test_migration_replay_guards.sh
+        name: Regression test (fixtures, no database)
+      - run: python3 scripts/check_migration_replay_guards.py
+        name: No new unguarded form of a multiply-defined tenant RPC
+
   session-lifecycle:
     name: Session Lifecycle Contract
     runs-on: ubuntu-22.04
