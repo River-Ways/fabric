@@ -11,10 +11,10 @@
 //  * customer journey health (honest blocked-by markers)
 //  * release gate (latest compliance verdict)
 //
-// All reads/writes go through is_riverways_admin()-gated SECURITY DEFINER
-// RPCs. Non-admins get a restricted screen — the RPC gate is the real
-// boundary (the client check is UX-only). Step-up authorization for sensitive
-// operations is enforced server-side via p_step_up=TRUE on decision RPCs.
+// The client-side is_riverways_admin() check controls console entry only.
+// Governance SECURITY DEFINER RPCs independently require the platform_owner
+// permission through _governance_guard(); the client check is UX-only. Step-up
+// authorization for sensitive operations remains enforced by decision RPCs.
 
 import { useEffect, useState } from 'react'
 import {
@@ -130,7 +130,7 @@ export default function SystemGovernanceSection() {
         <Lock className="w-8 h-8 text-[var(--av-warning)] mb-3" />
         <h1 className="text-xl font-semibold text-[var(--av-text)] mb-2">Governance Control Center</h1>
         <p className="text-sm text-[var(--av-text-muted)]">
-          Restricted to Riverways operators (<code>is_riverways_admin()</code>). The page fails closed — no partial payload.
+          Restricted to Riverways console operators. Governance data and actions additionally require an active platform-owner grant; the page fails closed — no partial payload.
         </p>
       </div>
     )

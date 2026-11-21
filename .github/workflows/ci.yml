@@ -336,6 +336,14 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
+      # Explicit River Ways platform roles: negative authorization, revocation,
+      # last-owner protection and audit integrity against the applied schema.
+      - name: River Ways platform permissions
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/43_riverways_platform_permissions.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04

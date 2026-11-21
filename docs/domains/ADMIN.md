@@ -21,8 +21,7 @@ platform analytics (DAU/WAU/MAU, signups, module adoption).
 global search + health strip + privacy-boundary copy); non-admins get the restricted
 screen (fails closed).
 
-**Permissions:** every reader RPC gated by is_riverways_admin() returning
-{authorized:false} with NO payload otherwise; allowlist service-role managed.
+**Permissions:** the legacy is_riverways_admin() check controls console entry only. Sensitive reader RPCs use explicit River Ways platform permissions (for example platform.activity.read, platform.errors.read, security.audit.read, finance.operations); unknown permissions and callers without an active role grant are denied. The allowlist remains service-role managed.
 
 **Database:** 20260821000000 (riverways admin), 20260821150000 (activity ops),
 20260821160000 (account management), platform-ops migrations (20260818120000+).
@@ -52,9 +51,7 @@ apply the canonical migration; security-sensitive → SECURITY_REPAIR_REQUIRED.
 
 **Performance:** one overview aggregate; realtime subscriptions for live tabs.
 
-**Tests:** riverways gate matrix (admin true / tenant authorized:false-no-payload
-on every reader); sanitizer strips credential keys; bogus account type rejected;
-tenant self-escalation denied.
+**Tests:** platform-role permission matrix and negative SQL cases; sanitizer strips credential keys; bogus account type rejected; tenant self-escalation denied.
 
 **Definition of Done:** an operator can diagnose routine platform issues from the
 console alone, and every sensitive action is attributed.
