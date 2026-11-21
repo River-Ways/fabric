@@ -3105,7 +3105,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "defined_in": "20261113213000_sarah_rejection_authority.sql",
       "frontend_referenced": false,
       "name": "reject_sarah_action",
       "security_sensitive": true,
