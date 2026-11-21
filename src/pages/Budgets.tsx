@@ -7,6 +7,8 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
+import { AvenizeState } from '../components/AvenizeState'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { formatCurrency, formatNumber } from '../lib/format'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import {
@@ -49,6 +51,7 @@ export default function Budgets() {
   const [departments, setDepartments] = useState<Department[]>([])
   const [costCenters, setCostCenters] = useState<CostCenter[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [expandedYears, setExpandedYears] = useState<Set<number>>(new Set())
   const [showModal, setShowModal] = useState(false)
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null)
@@ -72,12 +75,17 @@ export default function Budgets() {
   }, [staff?.business_id])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      setLoadError('Choose a business workspace to view budgets.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadError(null)
 
     try {
       // Load budgets
-      const { data: budgetData } = await supabase
+      const { data: budgetData, error: budgetError } = await supabase
         .from('budgets')
         .select(`
           *,
@@ -86,6 +94,7 @@ export default function Budgets() {
         `)
         .eq('business_id', staff.business_id)
         .order('fiscal_year', { ascending: false })
+      if (budgetError) throw budgetError
 
       if (budgetData) {
         const formattedBudgets = budgetData.map(b => ({
@@ -101,23 +110,26 @@ export default function Budgets() {
       }
 
       // Load departments
-      const { data: deptData } = await supabase
+      const { data: deptData, error: deptError } = await supabase
         .from('departments')
         .select('id, name')
         .eq('business_id', staff.business_id)
         .eq('is_active', true)
+      if (deptError) throw deptError
       if (deptData) setDepartments(deptData)
 
       // Load cost centers
-      const { data: ccData } = await supabase
+      const { data: ccData, error: ccError } = await supabase
         .from('cost_centers')
         .select('id, name, code')
         .eq('business_id', staff.business_id)
         .eq('is_active', true)
+      if (ccError) throw ccError
       if (ccData) setCostCenters(ccData)
 
     } catch (error) {
       console.error('Error loading budget data:', error)
+      setLoadError('Budgets, departments or cost centres could not be loaded. The page will not present missing financial data as zero.')
       showToast('Failed to load budget data', 'error')
     } finally {
       setLoading(false)
@@ -282,33 +294,23 @@ export default function Budgets() {
     return 'bg-[var(--av-success)]'
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--av-primary)]"></div>
-      </div>
-    )
-  }
+  if (loading) return <div className="p-6"><AvenizeState kind="loading" title="Loading budgets" description="Checking budgets, departments and cost centres." /></div>
+  if (loadError) return <div className="p-6"><AvenizeState kind="error" title="Budget data is unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadData() }} /></div>
 
   const years = Object.keys(budgetsByYear).map(Number).sort((a, b) => b - a)
   const allYears = years.length > 0 ? years : [selectedYear]
 
   return (
     <div className="p-6">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--av-text)]">Budget Management</h1>
-          <p className="text-[var(--av-text-muted)] mt-1">Track and manage departmental budgets</p>
-        </div>
+      <AvenizePageHeader title="Budget Management" description="Track and manage departmental budgets">
         <button
           onClick={openCreateModal}
-          className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg hover:bg-[var(--av-primary-hover)] transition"
+          className="min-h-11 flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-[var(--av-on-primary)] rounded-lg hover:bg-[var(--av-primary-hover)] transition"
         >
           <Plus size={20} />
           Create Budget
         </button>
-      </div>
+      </AvenizePageHeader>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">

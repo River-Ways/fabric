@@ -16,3 +16,16 @@
 @import "./avenize-homepage-excellence.css";
 @import "./avenize-design-refinement.css";
 @import "./avenize-marketing-site-refinement.css";
+@import "./dark-theme-overrides.css";
+
+
+/* Cookie-consent entrance animation lives in the external stylesheet so the
+   production CSP does not need to permit inline <style> blocks. */
+@keyframes av-cookie-slide-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.av-cookie-slide-up { animation: av-cookie-slide-up 0.3s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .av-cookie-slide-up { animation: none; }
+}

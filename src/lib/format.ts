@@ -4,17 +4,18 @@
  * funnel through these helpers so language and business currency remain
  * independent concerns.
  */
-import { getActiveCurrency, getActiveLocale, toIntlLocale } from './localizationRuntime'
+import { getActiveCurrency, getActiveLocale, getActiveTimeZone, toIntlLocale } from './localizationRuntime'
 
 function currentIntlLocale(countryCode?: string) {
   return toIntlLocale(getActiveLocale(), countryCode)
 }
 
 export function formatDate(dateStr: string | Date, opts: Intl.DateTimeFormatOptions = {}): string {
-  const d = typeof dateStr === 'string' ? new Date(dateStr) : dateStr
+  const dateOnly = typeof dateStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)
+  const d = typeof dateStr === 'string' ? new Date(dateOnly ? `${dateStr}T12:00:00.000Z` : dateStr) : dateStr
   if (Number.isNaN(d.getTime())) return '—'
   return new Intl.DateTimeFormat(currentIntlLocale(), {
-    year: 'numeric', month: 'short', day: 'numeric', ...opts,
+    year: 'numeric', month: 'short', day: 'numeric', timeZone: dateOnly ? 'UTC' : getActiveTimeZone(), ...opts,
   }).format(d)
 }
 
@@ -23,9 +24,10 @@ export function formatDateTime(dateStr: string | Date): string {
 }
 
 export function formatMonth(date: string | Date): string {
-  const d = typeof date === 'string' ? new Date(date) : date
+  const dateOnly = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
+  const d = typeof date === 'string' ? new Date(dateOnly ? `${date}T12:00:00.000Z` : date) : date
   if (Number.isNaN(d.getTime())) return '—'
-  return new Intl.DateTimeFormat(currentIntlLocale(), { month: 'long' }).format(d)
+  return new Intl.DateTimeFormat(currentIntlLocale(), { month: 'long', timeZone: dateOnly ? 'UTC' : getActiveTimeZone() }).format(d)
 }
 
 export function formatNumber(value: number, opts: Intl.NumberFormatOptions = {}): string {
@@ -74,5 +76,5 @@ export function timeAgo(iso: string): string {
 export function formatTime(value: string | Date, opts: Intl.DateTimeFormatOptions = {}): string {
   const date = typeof value === 'string' ? new Date(value) : value
   if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat(currentIntlLocale(), { hour: '2-digit', minute: '2-digit', ...opts }).format(date)
+  return new Intl.DateTimeFormat(currentIntlLocale(), { hour: '2-digit', minute: '2-digit', timeZone: getActiveTimeZone(), ...opts }).format(date)
 }

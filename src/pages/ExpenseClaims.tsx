@@ -8,6 +8,7 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import AvenizeState from '../components/AvenizeState'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { Avatar } from '../components/ImageComponents'
 
 interface ExpenseCategory {
@@ -49,26 +50,33 @@ export default function ExpenseClaimsPage() {
   }, [staff?.business_id, staff?.id])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id || !staff?.id) {
+      setError('Choose a business workspace and sign in again to view expense claims.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError(null)
 
     try {
       // Load categories
-      const { data: cats } = await supabase
+      const { data: cats, error: categoriesError } = await supabase
         .from('expense_categories')
         .select('*')
         .eq('business_id', staff.business_id)
         .eq('is_active', true)
         .order('name')
+      if (categoriesError) throw categoriesError
 
       // Load user's claims
-      const { data: userClaims } = await supabase
+      const { data: userClaims, error: claimsError } = await supabase
         .from('expense_claims')
         .select('*, category:expense_categories(*)')
+        .eq('business_id', staff.business_id)
         .eq('staff_id', staff.id)
         .order('created_at', { ascending: false })
         .limit(50)
+      if (claimsError) throw claimsError
 
       const claimsWithCats: ExpenseClaim[] = (userClaims || []).map(c => ({
         ...c,
@@ -78,11 +86,13 @@ export default function ExpenseClaimsPage() {
 
       // Load pending approvals (for admins)
       if (isAdmin) {
-        const { data: pending } = await supabase
+        const { data: pending, error: approvalsError } = await supabase
           .from('expense_claims')
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
+          .eq('business_id', staff.business_id)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
+        if (approvalsError) throw approvalsError
 
         setPendingApprovals(pending || [])
       }
@@ -151,25 +161,18 @@ export default function ExpenseClaimsPage() {
 
   return (
     <div className="max-w-6xl mx-auto pb-20">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[var(--av-success)] flex items-center justify-center">
-            <Receipt size={24} className="text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-black">Expense Claims</h1>
-            <p className="text-sm text-black">Track and manage expenses</p>
-          </div>
-        </div>
+      <AvenizePageHeader
+        title={<span className="inline-flex items-center gap-3"><Receipt size={24} aria-hidden="true" />Expense Claims</span>}
+        description="Track and manage expenses"
+      >
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          className="min-h-11 flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-[var(--av-on-primary)] text-sm"
         >
           <Plus size={16} />
           New Expense
         </button>
-      </div>
+      </AvenizePageHeader>
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">

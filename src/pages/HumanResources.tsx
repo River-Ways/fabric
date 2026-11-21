@@ -1,4 +1,7 @@
 import { formatCurrency, formatDate, formatNumber, formatTime } from '../lib/format'
+import AvenizeState from '../components/AvenizeState'
+import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -34,30 +37,9 @@ export default function HumanResources() {
 
   return (
     <div className="pb-20" data-avenize-surface="people" data-avenize-perspective="see-understand-decide-act-learn-improve">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-semibold text-[var(--av-text)]">Human Resources</h1>
-          <p className="text-sm text-[var(--av-text)]">Staff management & HR operations</p>
-        </div>
-      </div>
+      <AvenizePageHeader title="Human Resources" description="Staff management & HR operations" />
 
-      {/* Tabs */}
-      <div className="flex gap-1 overflow-x-auto pb-2 mb-6 scrollbar-hide">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as HRTab)}
-            className={`av-direct-manipulation flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${
-              activeTab === tab.id
-                ? 'bg-[var(--av-primary)] text-white'
-                : 'bg-[var(--av-surface-elevated)] text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]'
-            }`}
-          >
-            <tab.icon size={16} />
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <AvenizeSegmentedControl label="People and HR sections" items={tabs} value={activeTab} onChange={(value) => setActiveTab(value as HRTab)} className="mb-6" />
 
       {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
       {activeTab === 'employees' && <EmployeesTab businessId={businessId} staff={staff} />}
@@ -111,7 +93,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
     setLoading(false)
   }
 
-  if (loading) return <div className="flex justify-center py-12"><Loader2 className="animate-spin" style={{ color: 'var(--av-text)' }} /></div>
+  if (loading) return <AvenizeState kind="loading" title="Preparing people" description="Loading your team and HR workspace." />
 
   const cards = [
     { label: 'Total Staff', value: stats.totalStaff, icon: Users, color: '#111111', bg: 'rgba(17, 17, 17, 0.08)' },

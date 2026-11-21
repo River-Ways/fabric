@@ -1,4 +1,5 @@
 import { formatDate, formatNumber, formatCurrency, formatCompactCurrency } from '../lib/format'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useEffect, useRef, useState } from 'react'
 import { Plus, Search, Users, X, Sparkles } from 'lucide-react'
 import { AvenizeIcon } from '../components/ui/avenize-icon'
@@ -246,13 +247,12 @@ export default function CRM() {
 
   return (
     <div className="max-w-7xl mx-auto" data-avenize-surface="crm" data-avenize-perspective="see-understand-decide-act-learn-improve">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div><h1 className="text-2xl font-bold text-[var(--av-text)]">CRM</h1><p className="text-sm text-[var(--av-text)]">{deals.length} deals - {contacts.length} contacts</p></div>
-        <div className="flex gap-2">
+      <AvenizePageHeader title="CRM" description={`${deals.length} deals · ${contacts.length} contacts`}>
+        <div className="flex flex-wrap gap-2">
           {canCreateDeal && <button onClick={() => setShowAddDeal(true)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--av-text)] text-[var(--av-on-primary)] text-sm font-medium"><Plus size={18} /> Add Deal</button>}
           {canCreateContact && <button onClick={() => setShowAddContact(true)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-black/10 text-sm font-medium hover:bg-[var(--av-surface-2)]"><Users size={18} /> Add Contact</button>}
         </div>
-      </div>
+      </AvenizePageHeader>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
         {[

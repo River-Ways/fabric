@@ -6,12 +6,12 @@
 
 /* ===== src/styles/avenize-surfaces.css ===== */
 :root {
-  --av-brand-navy: #0B1F44;
-  --av-brand-gold: #D4AF37;
+  --av-brand-navy: #171D20;
+  --av-brand-gold: #C6F36A;
   /* Temporary canonical Avenize mark palette; intentionally isolated from module accents. */
-  --av-mark-navy: #0B1F44;
-  --av-mark-blue: #086CFF;
-  --av-mark-cyan: #0ED7FF;
+  --av-mark-navy: #171D20;
+  --av-mark-blue: #C6F36A;
+  --av-mark-cyan: #C6F36A;
   --av-space-1: 4px; --av-space-2: 8px; --av-space-3: 12px; --av-space-4: 16px; --av-space-5: 20px; --av-space-6: 24px; --av-space-8: 32px; --av-space-12: 48px;
   --av-surface-radius-control: var(--av-radius-sm); --av-surface-radius-card: var(--av-radius-md); --av-surface-radius-panel: var(--av-radius-lg); --av-surface-radius-sheet: var(--av-radius-xl);
   --av-layer-base: 0; --av-layer-sticky: 10; --av-layer-taskbar: 20; --av-layer-popover: 30; --av-layer-menu: 35; --av-layer-panel: 40; --av-layer-sheet: 50; --av-layer-modal: 60; --av-layer-critical: 70;
@@ -985,7 +985,7 @@ button:focus-visible,a[role="button"]:focus-visible,[role="button"]:focus-visibl
 #product .feature-visual .space-y-3>div,#product .feature-visual .space-y-4>div{border-radius:14px!important;background:#191919!important;border-color:#292929!important;box-shadow:none!important}
 #product .feature-visual .space-y-3>div:hover,#product .feature-visual .space-y-2>div:hover,#product .feature-visual .space-y-4>div:hover{transform:translateX(4px);border-color:#555!important}
 #product .feature-visual p{color:#d4d4d8!important}
-#product .feature-visual span{font-family:system-ui!important}
+#product .feature-visual span{font-family:var(--av-font-product)!important}
 #product .feature-visual button,#product .feature-visual [class*="bg-[var(--av-primary)]"]{border-radius:9px!important;font-weight:800!important;letter-spacing:.01em}
 
 /* Chat/communication visual becomes an operational event feed. */
@@ -3308,3 +3308,16 @@ button, a, input, select, textarea {
    ---------------------------------------------------------------------------- */
 .av-route-enter { transform: none !important; }
 
+
+
+/* Canonical compatibility aliases consumed by the explicit dark-surface layer.
+   Keep these mapped to the active Avenize tokens so workspace branding and theme
+   changes flow through without a second palette or an undefined custom property. */
+:root {
+  --avenize-accent: var(--av-accent);
+  --avenize-background: var(--av-surface);
+  --avenize-on-primary: var(--av-on-primary);
+  --avenize-primary: var(--av-primary);
+  --avenize-surface: var(--av-surface);
+  --avenize-text: var(--av-text);
+}

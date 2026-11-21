@@ -7,6 +7,8 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
+import { AvenizeState } from '../components/AvenizeState'
 import {
   Briefcase, Users, Plus, Search, ChevronDown, ChevronUp,
   Mail, Phone, MapPin, FileText, ExternalLink, CheckCircle2, XCircle,
@@ -83,6 +85,9 @@ export default function RecruitmentPage() {
   const [applications, setApplications] = useState<JobApplication[]>([])
   const [,setStages] = useState<RecruitmentStage[]>([])
   const [loading, setLoading] = useState(true)
+  const [applicationsLoading, setApplicationsLoading] = useState(true)
+  const [postingsError, setPostingsError] = useState<string | null>(null)
+  const [applicationsError, setApplicationsError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [showModal, setShowModal] = useState(false)
@@ -113,8 +118,13 @@ export default function RecruitmentPage() {
   }, [staff?.business_id])
 
   async function fetchPostings() {
-    if (!staff?.business_id) return
-
+    if (!staff?.business_id) {
+      setPostingsError('Choose a business workspace to view recruitment records.')
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setPostingsError(null)
     try {
       const { data, error } = await supabase
         .from('job_postings')
@@ -135,6 +145,7 @@ export default function RecruitmentPage() {
       setPostings(postingsWithCount)
     } catch (error) {
       console.error('Error fetching postings:', error)
+      setPostingsError('Job postings could not be loaded. The page will not treat this as an empty recruitment pipeline.')
       showToast('Failed to load job postings', 'error')
     } finally {
       setLoading(false)
@@ -142,8 +153,13 @@ export default function RecruitmentPage() {
   }
 
   async function fetchApplications() {
-    if (!staff?.business_id) return
-
+    if (!staff?.business_id) {
+      setApplicationsError('Choose a business workspace to view applications.')
+      setApplicationsLoading(false)
+      return
+    }
+    setApplicationsLoading(true)
+    setApplicationsError(null)
     try {
       const { data, error } = await supabase
         .from('job_applications')
@@ -164,6 +180,9 @@ export default function RecruitmentPage() {
       setApplications(appsWithJobTitle)
     } catch (error) {
       console.error('Error fetching applications:', error)
+      setApplicationsError('Applications could not be loaded. Existing application records have not been changed.')
+    } finally {
+      setApplicationsLoading(false)
     }
   }
 
@@ -325,23 +344,17 @@ export default function RecruitmentPage() {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-semibold text-[var(--av-text)]">Recruitment</h1>
-            <p className="text-sm text-[var(--av-text-muted)] mt-0.5">
-              Manage job postings and track applicants
-            </p>
-          </div>
+        <AvenizePageHeader title="Recruitment" description="Manage job postings and track applicants">
           {canManage && (
             <button
               onClick={() => openModal()}
-              className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] flex items-center gap-2"
+              className="min-h-11 px-4 py-2 bg-[var(--av-primary)] text-[var(--av-on-primary)] rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] flex items-center gap-2"
             >
               <Plus className="w-4 h-4" />
               New Job Posting
             </button>
           )}
-        </div>
+        </AvenizePageHeader>
       </div>
 
       <div className="p-6">
@@ -436,22 +449,16 @@ export default function RecruitmentPage() {
         {activeTab === 'postings' ? (
           <div className="space-y-4">
             {loading ? (
-              <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-8 text-center">
-                <div className="animate-spin w-8 h-8 border-2 border-[var(--av-primary)] border-t-transparent rounded-full mx-auto"></div>
-              </div>
+              <AvenizeState kind="loading" title="Loading job postings" description="Preparing your recruitment pipeline." />
+            ) : postingsError ? (
+              <AvenizeState kind="error" title="Job postings are unavailable" description={postingsError} action={{ label: 'Try again', onClick: () => void fetchPostings() }} />
             ) : filteredPostings.length === 0 ? (
-              <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-8 text-center">
-                <Briefcase className="w-12 h-12 text-[var(--av-text-disabled)] mx-auto" />
-                <p className="text-[var(--av-text-muted)] mt-2">No job postings found</p>
-                {canManage && (
-                  <button
-                    onClick={() => openModal()}
-                    className="mt-4 px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm hover:bg-[var(--av-primary-hover)]"
-                  >
-                    Create First Posting
-                  </button>
-                )}
-              </div>
+              <AvenizeState
+                kind={postings.length === 0 ? 'first-use' : 'no-results'}
+                title={postings.length === 0 ? 'No job postings yet' : 'No matching job postings'}
+                description={postings.length === 0 ? 'Create a posting to start receiving applications.' : 'Change the search or status filter to see more postings.'}
+                action={canManage && postings.length === 0 ? { label: 'Create first posting', onClick: () => openModal() } : undefined}
+              />
             ) : (
               filteredPostings.map((posting) => (
                 <div key={posting.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
@@ -580,11 +587,16 @@ export default function RecruitmentPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {filteredApplications.length === 0 ? (
-              <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-8 text-center">
-                <Users className="w-12 h-12 text-[var(--av-text-disabled)] mx-auto" />
-                <p className="text-[var(--av-text-muted)] mt-2">No applications found</p>
-              </div>
+            {applicationsLoading ? (
+              <AvenizeState kind="loading" title="Loading applications" description="Retrieving applicant records." />
+            ) : applicationsError ? (
+              <AvenizeState kind="error" title="Applications are unavailable" description={applicationsError} action={{ label: 'Try again', onClick: () => void fetchApplications() }} />
+            ) : filteredApplications.length === 0 ? (
+              <AvenizeState
+                kind={applications.length === 0 ? 'first-use' : 'no-results'}
+                title={applications.length === 0 ? 'No applications yet' : 'No matching applications'}
+                description={applications.length === 0 ? 'Applications will appear here when candidates apply to your open roles.' : 'Change the search or status filter to see more applications.'}
+              />
             ) : (
               filteredApplications.map((app) => (
                 <div key={app.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">

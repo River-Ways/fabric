@@ -1,4 +1,7 @@
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
+import AvenizeState from '../components/AvenizeState'
+import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -29,30 +32,9 @@ export default function Operations() {
 
   return (
     <div className="pb-20">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-semibold text-black">Operations</h1>
-          <p className="text-sm text-black">Processes, compliance & organization</p>
-        </div>
-      </div>
+      <AvenizePageHeader title="Operations" description="Processes, compliance & organization" />
 
-      {/* Tabs */}
-      <div className="flex gap-1 overflow-x-auto pb-2 mb-6 scrollbar-hide">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as OpsTab)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${
-              activeTab === tab.id
-                ? 'avenize-gradient text-white'
-                : 'bg-white text-black/60 hover:bg-black/10'
-            }`}
-          >
-            <tab.icon size={16} />
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <AvenizeSegmentedControl label="Operations sections" items={tabs} value={activeTab} onChange={(value) => setActiveTab(value as OpsTab)} className="mb-6" />
 
       {activeTab === 'overview' && <OverviewTab businessId={businessId} staff={staff} onNavigate={(t) => setActiveTab(t)} />}
       {activeTab === 'announcements' && <AnnouncementsTab businessId={businessId} staffId={staff?.id} />}
@@ -104,7 +86,7 @@ function OverviewTab({ businessId, onNavigate }: { businessId?: string; staff: a
     setLoading(false)
   }
 
-  if (loading) return <div className="flex justify-center py-12"><Loader2 className="animate-spin text-black" /></div>
+  if (loading) return <AvenizeState kind="loading" title="Preparing operations" description="Loading your operating workspace and current work." />
 
   return (
     <div>

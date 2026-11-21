@@ -8,6 +8,8 @@ import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { Avatar } from '../components/ImageComponents'
+import { AvenizeState } from '../components/AvenizeState'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 
 interface LeaveType {
   id: string
@@ -57,6 +59,7 @@ export default function LeaveManagementPage() {
   const [requests, setRequests] = useState<LeaveRequest[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
   const [tab, setTab] = useState<'my' | 'team' | 'approvals'>('my')
 
@@ -65,26 +68,33 @@ export default function LeaveManagementPage() {
   }, [staff?.business_id, staff?.id])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id || !staff?.id) {
+      setLoadError('Choose a business workspace and sign in again to view leave records.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadError(null)
 
     try {
       const currentYear = new Date().getFullYear()
 
       // Load leave types
-      const { data: types } = await supabase
+      const { data: types, error: typesError } = await supabase
         .from('leave_types')
         .select('*')
         .eq('business_id', staff.business_id)
         .eq('is_active', true)
         .order('sort_order')
+      if (typesError) throw typesError
 
       // Load user's balances
-      const { data: userBalances } = await supabase
+      const { data: userBalances, error: balancesError } = await supabase
         .from('leave_balances')
         .select('*')
         .eq('staff_id', staff.id)
         .eq('year', currentYear)
+      if (balancesError) throw balancesError
 
       // Combine balances with leave types
       const balancesWithTypes: LeaveBalance[] = (types || []).map(type => {
@@ -101,12 +111,13 @@ export default function LeaveManagementPage() {
       setBalances(balancesWithTypes)
 
       // Load user's requests
-      const { data: userRequests } = await supabase
+      const { data: userRequests, error: requestsError } = await supabase
         .from('leave_requests')
         .select('*')
         .eq('staff_id', staff.id)
         .order('created_at', { ascending: false })
         .limit(20)
+      if (requestsError) throw requestsError
 
       const requestsWithTypes: LeaveRequest[] = (userRequests || []).map(req => ({
         ...req,
@@ -116,11 +127,12 @@ export default function LeaveManagementPage() {
 
       // Load pending approvals (for managers/admins)
       if (isAdmin) {
-        const { data: allRequests } = await supabase
+        const { data: allRequests, error: approvalsError } = await supabase
           .from('leave_requests')
           .select('*, staff:staff(full_name, email, avatar_url)')
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
+        if (approvalsError) throw approvalsError
 
         const pending: PendingApproval[] = (allRequests || []).map(req => ({
           id: req.id,
@@ -134,6 +146,7 @@ export default function LeaveManagementPage() {
       }
     } catch (e) {
       console.error('Failed to load leave data:', e)
+      setLoadError('Leave balances, requests, or approvals could not be loaded. The page will not treat missing data as an empty leave record.')
     } finally {
       setLoading(false)
     }
@@ -215,27 +228,23 @@ export default function LeaveManagementPage() {
     cancelled: { bg: 'bg-white', text: 'text-black', icon: XCircle },
   }
 
+  if (loading) return <div className="max-w-6xl mx-auto pb-20"><AvenizeState kind="loading" title="Loading leave records" description="Checking balances, requests and approvals." /></div>
+  if (loadError) return <div className="max-w-6xl mx-auto pb-20"><AvenizeState kind="error" title="Leave records are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadData() }} /></div>
+
   return (
     <div className="max-w-6xl mx-auto pb-20">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[var(--av-warning)] flex items-center justify-center">
-            <CalendarDays size={24} className="text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-black">Leave Management</h1>
-            <p className="text-sm text-black">Request and manage time off</p>
-          </div>
-        </div>
+      <AvenizePageHeader
+        title={<span className="inline-flex items-center gap-3"><CalendarDays size={24} aria-hidden="true" />Leave Management</span>}
+        description="Request and manage time off"
+      >
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white text-sm"
+          className="min-h-11 flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-[var(--av-on-primary)] text-sm"
         >
           <Plus size={16} />
           Request Leave
         </button>
-      </div>
+      </AvenizePageHeader>
 
       {/* Balance Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
