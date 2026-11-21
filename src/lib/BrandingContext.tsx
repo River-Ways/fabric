@@ -35,9 +35,9 @@ export type Branding = {
 const DEFAULT_BRANDING: Branding = {
   brand_name: null, tagline: null, custom_name: null, custom_tagline: null,
   logo_url: null, logo_dark_url: null, favicon_url: null, og_image_url: null,
-  primary_color: 'rgb(6, 74, 143)', accent_color: 'rgb(22, 138, 85)',
-  background_color: 'rgb(247, 249, 252)', surface_color: 'rgb(255, 255, 255)', text_color: 'rgb(17, 24, 39)',
-  dark_primary_color: 'rgb(96, 165, 250)', dark_accent_color: 'rgb(74, 222, 128)', dark_background_color: 'rgb(11, 18, 32)', dark_surface_color: 'rgb(17, 24, 39)', dark_text_color: 'rgb(248, 250, 252)',
+  primary_color: '#08070C', accent_color: '#C9FA00',
+  background_color: '#F5F5F0', surface_color: '#FFFFFF', text_color: '#08070C',
+  dark_primary_color: '#C9FA00', dark_accent_color: '#C9FA00', dark_background_color: '#0D0B12', dark_surface_color: '#1B1920', dark_text_color: '#F5F5F0',
   theme_mode: 'system', border_radius: 'lg', font_family: 'default', button_style: 'rounded',
   website: null, phone: null, email: null, address: null, social_links: {},
 }
@@ -46,16 +46,101 @@ type BrandingContextType = { branding: Branding; loading: boolean; saving: boole
 type Timeout = ReturnType<typeof setTimeout>
 const BrandingContext = createContext<BrandingContextType | undefined>(undefined)
 
+function safeColor(value: string | null | undefined, fallback: string): string {
+  const candidate = typeof value === 'string' ? value.trim() : ''
+  if (!candidate || candidate.length > 64) return fallback
+  try {
+    return typeof CSS !== 'undefined' && CSS.supports('color', candidate) ? candidate : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function colorToRgb(value: string): [number, number, number] | null {
+  const hex = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1]
+  if (hex) {
+    const normalized = hex.length === 3 ? hex.split('').map((part) => part + part).join('') : hex
+    return [0, 2, 4].map((index) => parseInt(normalized.slice(index, index + 2), 16)) as [number, number, number]
+  }
+  const rgb = value.match(/^rgba?\\(\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)/i)
+  return rgb ? [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])] : null
+}
+
+function readableTextColor(background: string): string {
+  const rgb = colorToRgb(background)
+  if (!rgb) return '#08070C'
+  const channels = rgb.map((channel) => {
+    const value = channel / 255
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  })
+  const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+  return luminance > 0.42 ? '#08070C' : '#FFFFFF'
+}
+
 function setThemeVariables(branding: Branding) {
   const root = document.documentElement
   const dark = branding.theme_mode === 'dark' || (branding.theme_mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-  const primary = dark ? branding.dark_primary_color : branding.primary_color; const accent = dark ? branding.dark_accent_color : branding.accent_color
-  const bg = dark ? branding.dark_background_color : branding.background_color; const surface = dark ? branding.dark_surface_color : branding.surface_color; const text = dark ? branding.dark_text_color : branding.text_color
-  root.style.setProperty('--av-primary', primary); root.style.setProperty('--av-primary-hover', primary); root.style.setProperty('--av-primary-soft', `${primary}18`); root.style.setProperty('--av-accent', accent); root.style.setProperty('--av-bg', bg); root.style.setProperty('--av-background', bg); root.style.setProperty('--av-surface', surface); root.style.setProperty('--av-surface-2', surface); root.style.setProperty('--av-surface-3', bg); root.style.setProperty('--av-text', text); root.style.setProperty('--av-text-primary', text); root.style.setProperty('--av-text-secondary', `color-mix(in srgb, ${text} 72%, transparent)`); root.style.setProperty('--av-text-muted', `color-mix(in srgb, ${text} 52%, transparent)`); root.style.setProperty('--av-border', `color-mix(in srgb, ${text} 20%, transparent)`)
-  root.style.setProperty('--avenize-primary', primary); root.style.setProperty('--avenize-accent', accent); root.style.setProperty('--avenize-bg', bg); root.style.setProperty('--avenize-background', bg); root.style.setProperty('--avenize-offwhite', bg); root.style.setProperty('--avenize-accent-start', primary); root.style.setProperty('--avenize-accent-end', accent); root.style.setProperty('--avenize-text', text)
+  const primary = safeColor(dark ? branding.dark_primary_color : branding.primary_color, dark ? '#C9FA00' : '#08070C')
+  const accent = safeColor(dark ? branding.dark_accent_color : branding.accent_color, '#C9FA00')
+  const bg = safeColor(dark ? branding.dark_background_color : branding.background_color, dark ? '#0D0B12' : '#F5F5F0')
+  const surface = safeColor(dark ? branding.dark_surface_color : branding.surface_color, dark ? '#1B1920' : '#FFFFFF')
+  const text = safeColor(dark ? branding.dark_text_color : branding.text_color, dark ? '#F5F5F0' : '#08070C')
+  const actionText = readableTextColor(primary)
+
+  // Avenize's own identity remains invariant; workspace brand colours are a
+  // separate semantic layer used by controls, highlights, charts and exports.
+  root.style.setProperty('--av-product-obsidian', '#08070C')
+  root.style.setProperty('--av-product-lime', '#C9FA00')
+  root.style.setProperty('--av-tenant-primary', primary)
+  root.style.setProperty('--av-tenant-accent', accent)
+  root.style.setProperty('--av-brand-primary', primary)
+  root.style.setProperty('--av-brand-accent', accent)
+
+  // Workspace colours flow through semantic tokens, never component-specific
+  // literals. color-mix avoids invalid alpha suffixes on rgb()/hsl() values.
+  root.style.setProperty('--av-primary', primary)
+  root.style.setProperty('--av-primary-hover', `color-mix(in srgb, ${primary} 86%, ${text})`)
+  root.style.setProperty('--av-primary-active', `color-mix(in srgb, ${primary} 76%, ${text})`)
+  root.style.setProperty('--av-primary-soft', `color-mix(in srgb, ${primary} 12%, transparent)`)
+  root.style.setProperty('--av-primary-soft-hover', `color-mix(in srgb, ${primary} 18%, transparent)`)
+  root.style.setProperty('--av-primary-subtle', `color-mix(in srgb, ${primary} 7%, transparent)`)
+  root.style.setProperty('--av-primary-contrast', actionText)
+  root.style.setProperty('--av-on-primary', actionText)
+  root.style.setProperty('--av-action-text', actionText)
+  root.style.setProperty('--av-accent', accent)
+  root.style.setProperty('--av-accent-soft', `color-mix(in srgb, ${accent} 18%, transparent)`)
+  root.style.setProperty('--av-bg', bg)
+  root.style.setProperty('--av-background', bg)
+  root.style.setProperty('--av-home-bg', bg)
+  root.style.setProperty('--av-surface', surface)
+  root.style.setProperty('--av-surface-1', surface)
+  root.style.setProperty('--av-surface-2', `color-mix(in srgb, ${surface} 88%, ${text})`)
+  root.style.setProperty('--av-surface-3', `color-mix(in srgb, ${surface} 76%, ${text})`)
+  root.style.setProperty('--av-surface-muted', bg)
+  root.style.setProperty('--av-surface-elevated', surface)
+  root.style.setProperty('--av-text', text)
+  root.style.setProperty('--av-text-primary', text)
+  root.style.setProperty('--av-text-secondary', `color-mix(in srgb, ${text} 72%, transparent)`)
+  root.style.setProperty('--av-text-muted', `color-mix(in srgb, ${text} 52%, transparent)`)
+  root.style.setProperty('--av-border', `color-mix(in srgb, ${text} 16%, transparent)`)
+  root.style.setProperty('--av-border-strong', `color-mix(in srgb, ${text} 26%, transparent)`)
+
+  // Backward-compatible aliases for older components and generated assets.
+  root.style.setProperty('--avenize-primary', primary)
+  root.style.setProperty('--avenize-accent', accent)
+  root.style.setProperty('--avenize-bg', bg)
+  root.style.setProperty('--avenize-background', bg)
+  root.style.setProperty('--avenize-offwhite', bg)
+  root.style.setProperty('--avenize-accent-start', primary)
+  root.style.setProperty('--avenize-accent-end', accent)
+  root.style.setProperty('--avenize-text', text)
+
   if (branding.border_radius) root.style.setProperty('--av-radius-md', { none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem' }[branding.border_radius])
-  if (branding.font_family && branding.font_family !== 'default') root.style.setProperty('--av-font-family', branding.font_family); else root.style.removeProperty('--av-font-family')
-  root.dataset.brandTheme = branding.theme_mode; root.classList.toggle('dark', dark)
+  if (branding.font_family && branding.font_family !== 'default') root.style.setProperty('--av-font-family', branding.font_family)
+  else root.style.removeProperty('--av-font-family')
+  root.dataset.brandTheme = branding.theme_mode
+  root.dataset.avenizeTheme = dark ? 'dark' : 'light'
+  root.classList.toggle('dark', dark)
 }
 
 export function BrandingProvider({ children }: { children: ReactNode }) {
