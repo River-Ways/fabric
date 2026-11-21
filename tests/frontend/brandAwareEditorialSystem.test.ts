@@ -1,0 +1,49 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
+const brandingContext = read('../../src/lib/BrandingContext.tsx')
+const brandingSettings = read('../../src/pages/BrandingSettings.tsx')
+const editorialStyles = read('../../src/styles/avenize-editorial-system.css')
+const dashboard = read('../../src/pages/Dashboard.tsx')
+
+describe('Avenize brand-aware editorial system', () => {
+  it('keeps the approved Avenize Obsidian and Electric Lime defaults', () => {
+    expect(brandingContext).toContain("primary_color: '#08070C'")
+    expect(brandingContext).toContain("accent_color: '#C9FA00'")
+    expect(brandingContext).toContain("'--av-product-obsidian', '#08070C'")
+    expect(brandingContext).toContain("'--av-product-lime', '#C9FA00'")
+  })
+
+  it('maps workspace colors through semantic tokens and validates CSS colors', () => {
+    expect(brandingContext).toContain('function safeColor')
+    expect(brandingContext).toContain('CSS.supports(\'color\', candidate)')
+    expect(brandingContext).toContain("'--av-tenant-primary'")
+    expect(brandingContext).toContain("'--av-tenant-accent'")
+    expect(brandingContext).toContain("'--av-primary-soft'")
+    expect(brandingContext).toContain('color-mix(in srgb')
+  })
+
+  it('derives readable foreground text for custom primary colors', () => {
+    expect(brandingContext).toContain('function readableTextColor')
+    expect(brandingContext).toContain("'--av-on-primary', actionText")
+  })
+
+  it('provides a live preview and handles legacy RGB values in color inputs', () => {
+    expect(brandingSettings).toContain('Live brand preview')
+    expect(brandingSettings).toContain('function colorPickerValue')
+    expect(brandingSettings).toContain("primary: '#08070C', accent: '#C9FA00'")
+  })
+
+  it('loads the warm editorial tokens and responsive bento primitives', () => {
+    expect(editorialStyles).toContain('--av-editorial-canvas: #F5F5F0')
+    expect(editorialStyles).toContain('.av-editorial-bento')
+    expect(editorialStyles).toContain('.av-editorial-schedule-block')
+    expect(editorialStyles).toContain('@media (prefers-reduced-motion: reduce)')
+  })
+
+  it('applies the editorial treatment to the existing data-driven dashboard', () => {
+    expect(dashboard).toContain('data-avenize-editorial="command-centre"')
+    expect(editorialStyles).toContain('[data-avenize-editorial="command-centre"]')
+  })
+})
