@@ -206,3 +206,38 @@
   [data-avenize-branding-settings] button { transition: none; }
   [data-avenize-surface="app"] .av-visual-card--interactive:hover { transform: none; }
 }
+
+/* Executive Command Centre: preserve the existing data-driven dashboard while
+   applying the reference's warm-stone canvas, crisp bento surfaces and one
+   high-contrast anchor KPI. */
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] {
+  max-width: 1440px;
+  padding-inline: clamp(16px, 2.2vw, 32px);
+  color: var(--av-text, var(--av-editorial-ink));
+}
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] > header {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--av-border, var(--av-editorial-line));
+}
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] > header h1 {
+  letter-spacing: -.035em;
+  font-weight: 600;
+}
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] .av-visual-card {
+  border-radius: var(--av-editorial-card-radius);
+}
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] > .grid.grid-cols-2 > .av-visual-card:first-child {
+  background: var(--av-product-obsidian, #08070C);
+  color: #F5F5F0;
+  border-color: transparent;
+  box-shadow: 0 12px 30px rgba(8,7,12,.14);
+}
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] > .grid.grid-cols-2 > .av-visual-card:first-child :is(p,h2,h3,span,svg) {
+  color: inherit;
+}
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] > .grid.grid-cols-2 > .av-visual-card:first-child .text-emerald-600 {
+  color: var(--av-product-lime, #C9FA00) !important;
+}
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] :is(input,button,a):focus-visible {
+  outline-color: var(--av-primary);
+}
