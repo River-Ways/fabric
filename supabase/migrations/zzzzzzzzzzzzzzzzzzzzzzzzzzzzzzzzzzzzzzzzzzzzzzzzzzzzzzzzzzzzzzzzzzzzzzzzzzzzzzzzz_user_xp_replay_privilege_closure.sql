@@ -6,7 +6,7 @@
 
 ALTER TABLE public.user_xp ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON TABLE public.user_xp FROM PUBLIC, anon;
+REVOKE ALL ON TABLE public.user_xp FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_xp TO authenticated;
 
 DROP POLICY IF EXISTS "Allow all on user_xp" ON public.user_xp;
@@ -74,18 +74,22 @@ BEGIN
     RAISE EXCEPTION 'legacy permissive user_xp policies must be absent';
   END IF;
 
+  IF EXISTS (
+    SELECT 1
+    FROM pg_policies AS p
+    CROSS JOIN LATERAL unnest(p.roles) AS r(role_name)
+    WHERE p.schemaname = 'public'
+      AND p.tablename = 'user_xp'
+      AND r.role_name::text IN ('public', 'anon')
+  ) THEN
+    RAISE EXCEPTION 'user_xp must not have PUBLIC or anon policies';
+  END IF;
+
   IF (
     SELECT count(*) FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'user_xp'
-      AND policyname IN (
-        'user_xp_own_select',
-        'user_xp_own_insert',
-        'user_xp_own_update',
-        'user_xp_own_delete'
-      )
+    WHERE schemaname = 'public' AND tablename = 'user_xp'
   ) <> 4 THEN
-    RAISE EXCEPTION 'all four owner-scoped user_xp policies must exist';
+    RAISE EXCEPTION 'user_xp must have exactly four owner-scoped policies';
   END IF;
 END
 $verify$;
