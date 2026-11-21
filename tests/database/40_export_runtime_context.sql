@@ -132,4 +132,34 @@ BEGIN
 END
 $g3$;
 
+
+-- ---------- GROUP 4: the resolver preserves every active membership -------
+DO $g4$
+DECLARE
+  v_n int;
+  v_owner_a boolean;
+  v_owner_b boolean;
+BEGIN
+  SELECT count(*) INTO v_n
+  FROM public.export_authority_for_user('a0000000-0000-4000-8000-000000000006');
+  IF v_n <> 2 THEN
+    RAISE EXCEPTION 'TEST FAIL: multi-business authority resolver returned % rows, expected 2', v_n;
+  END IF;
+
+  SELECT COALESCE(bool_or(can_export_business), false)
+    INTO v_owner_a
+  FROM public.export_authority_for_user('a0000000-0000-4000-8000-000000000006')
+  WHERE business_id = 'a0000000-0000-4000-8000-000000000002';
+  SELECT COALESCE(bool_or(can_export_business), false)
+    INTO v_owner_b
+  FROM public.export_authority_for_user('a0000000-0000-4000-8000-000000000006')
+  WHERE business_id = 'a0000000-0000-4000-8000-000000000003';
+
+  IF v_owner_a IS NOT TRUE OR v_owner_b IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: resolver did not preserve per-business roles (A %, B %)', v_owner_a, v_owner_b;
+  END IF;
+  RAISE NOTICE 'ok: authority resolver returns both memberships with each business role intact';
+END
+$g4$;
+
 ROLLBACK;

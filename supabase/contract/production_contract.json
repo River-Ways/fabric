@@ -6898,7 +6898,7 @@
     {
       "kind": "function",
       "name": "export_authority_for_user",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_export_multi_membership_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
