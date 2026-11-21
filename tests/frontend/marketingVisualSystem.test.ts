@@ -15,9 +15,14 @@ describe('Avenize marketing visual system', () => {
     expect(css).toContain('backdrop-filter: blur(24px) saturate(130%)')
   })
 
-  it('uses the approved four-part mark at the center of the relationship map', () => {
+  it('uses the supplied four-part master artwork at the center of the relationship map', () => {
     const html = read('public/marketing/index.html')
-    expect(html).toContain('<span class="center-mark"><img src="/brand/avenize-master-mark.png"')
+    const monochromeMark = read('public/brand/avenize-mark-mono.svg')
+
+    expect(html).toContain('<span class="center-mark"><img src="/brand/avenize-mark-mono.svg"')
+    expect(monochromeMark).toContain('<image href="/brand/avenize-master-mark.png"')
+    expect(monochromeMark).toContain('preserveAspectRatio="xMidYMid meet"')
+    expect(monochromeMark).not.toContain('<path')
     expect(html).toContain('Business, in sync.')
   })
 
@@ -34,6 +39,7 @@ describe('Avenize marketing visual system', () => {
     expect(css).toContain('prefers-reduced-motion: reduce')
     expect(css).toContain('home-hero-visual')
   })
+
   it('preserves public pricing currency and billing choices through the app handoff', () => {
     const html = read('public/pricing/index.html')
     const script = read('public/pricing/pricing.js')
@@ -45,5 +51,4 @@ describe('Avenize marketing visual system', () => {
     expect(script).toContain('window.history.replaceState')
     expect(script).toContain('https://app.avenize.com/pricing?currency=')
   })
-
 })
