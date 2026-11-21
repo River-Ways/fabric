@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { TOOLS } from '../lib/useToolAccess'
@@ -29,6 +30,8 @@ const TOOL_CATEGORIES = [
 
 export default function RoleSettings() {
   const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
+  const businessId = activeBusinessId ?? staff?.business_id ?? null
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -42,16 +45,20 @@ export default function RoleSettings() {
   const [savingApproval, setSavingApproval] = useState(false)
 
   useEffect(() => {
-    loadRoles()
-    if (staff?.business_id) {
-      fetchBusinessApprovalConfig(staff.business_id).then(c => {
-        if (c) setApprovalCfg({ bypass_all_approvals: c.bypass_all_approvals, auto_approve_below: c.auto_approve_below })
-      })
+    setRoles([])
+    setApprovalCfg({ bypass_all_approvals: false, auto_approve_below: null })
+    if (!businessId) {
+      setLoading(false)
+      return
     }
-  }, [staff?.business_id])
+    void loadRoles()
+    fetchBusinessApprovalConfig(businessId).then(c => {
+      if (c) setApprovalCfg({ bypass_all_approvals: c.bypass_all_approvals, auto_approve_below: c.auto_approve_below })
+    })
+  }, [businessId])
 
   const loadRoles = async () => {
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     setLoading(true)
     try {
@@ -61,7 +68,7 @@ export default function RoleSettings() {
           *,
           functional_role_tools (tool_key)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('name')
 
       if (error) throw error
@@ -84,14 +91,14 @@ export default function RoleSettings() {
   }
 
   const createRole = async () => {
-    if (!staff?.business_id || !newRoleName.trim()) return
+    if (!businessId || !newRoleName.trim()) return
 
     setSaving(true)
     try {
       const { error } = await supabase
         .from('functional_roles')
         .insert({
-          business_id: staff.business_id,
+          business_id: businessId,
           name: newRoleName.trim(),
           is_default: false,
         })
@@ -111,7 +118,7 @@ export default function RoleSettings() {
   }
 
   const deleteRole = async (roleId: string) => {
-    if (!staff?.business_id) return
+    if (!businessId) return
     if (!confirm('Delete this role? Staff with this role will lose access to associated tools.')) return
 
     setSaving(true)
@@ -120,7 +127,7 @@ export default function RoleSettings() {
         .from('functional_roles')
         .delete()
         .eq('id', roleId)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
 
       if (error) throw error
 
@@ -356,10 +363,10 @@ export default function RoleSettings() {
           </div>
           <button
             onClick={async () => {
-              if (!staff?.business_id) return
+              if (!businessId) return
               setSavingApproval(true)
               try {
-                await saveBusinessApprovalConfig(staff.business_id, approvalCfg)
+                await saveBusinessApprovalConfig(businessId, approvalCfg)
                 showToast('Approval settings saved', 'success')
               } catch {
                 showToast('Could not save approval settings', 'error')

@@ -3,7 +3,7 @@ import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 // Real estate property listings and management
 
 import { useState, useEffect, useMemo } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaffMembership } from '../lib/useActiveStaffMembership'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
@@ -60,7 +60,7 @@ const LISTING_TYPES = [
 ]
 
 export default function PropertiesPage() {
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, role: activeRole, loading: membershipLoading } = useActiveStaffMembership()
   const { showToast } = useToast()
 
   const [properties, setProperties] = useState<Property[]>([])
@@ -74,23 +74,25 @@ export default function PropertiesPage() {
   const [editingProperty, setEditingProperty] = useState<Property | null>(null)
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null)
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'projects', 'manage') : false
+  const canManage = activeRole ? hasPermission(activeRole || 'staff', 'projects', 'manage') : false
 
   useEffect(() => {
-    if (staff?.business_id) {
-      fetchProperties()
-    }
-  }, [staff?.business_id])
+    setProperties([])
+    setSelectedProperty(null)
+    if (membershipLoading) return
+    if (!businessId || !activeStaffId) { setLoading(false); return }
+    void fetchProperties()
+  }, [businessId, activeStaffId, membershipLoading])
 
   async function fetchProperties() {
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId) return
 
     try {
       setLoading(true)
       const { data, error } = await supabase
         .from('properties')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -210,11 +212,11 @@ export default function PropertiesPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId) return
 
     try {
       const propertyData = {
-        business_id: staff.business_id,
+        business_id: businessId,
         title: formData.title,
         description: formData.description || null,
         property_type: formData.property_type,
@@ -237,7 +239,7 @@ export default function PropertiesPage() {
         const { error } = await supabase
           .from('properties')
           .update(propertyData)
-          .eq('id', editingProperty.id)
+          .eq('id', editingProperty.id).eq('business_id', businessId)
 
         if (error) throw error
         showToast('Property updated', 'success')

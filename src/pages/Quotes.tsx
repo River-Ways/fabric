@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { FileText, Send, Check, X, Plus, Trash2, Download } from 'lucide-react'
 import { useToast } from '../components/Toast'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { logUsageEvent } from '../lib/useUsageTracking'
 import { generateQuotePDF } from '../lib/PDFGenerator'
@@ -30,6 +31,7 @@ type Quote = {
 export default function Quotes() {
   const { success, error } = useToast()
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
   const [quotes, setQuotes] = useState<Quote[]>([])
   const [deals, setDeals] = useState<any[]>([])
   const [showNewQuote, setShowNewQuote] = useState(false)
@@ -45,23 +47,30 @@ export default function Quotes() {
   })
 
   useEffect(() => {
+    if (!businessId) {
+      setQuotes([])
+      setDeals([])
+      return
+    }
+    setQuotes([])
+    setDeals([])
     loadData()
-  }, [])
+  }, [businessId])
 
   const loadData = async () => {
-    if (!staff?.business_id) return
+    if (!businessId) return
     try {
       const { data: dealsData } = await supabase
         .from('deals')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
       if (dealsData) setDeals(dealsData)
 
       const { data: quotesData, error: qErr } = await supabase
         .from('quotes')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
       if (qErr) throw qErr
       if (quotesData) setQuotes(quotesData as Quote[])
@@ -77,12 +86,12 @@ export default function Quotes() {
   }
 
   const convertToInvoice = async (quote: Quote) => {
-    if (!staff?.business_id) return
+    if (!businessId) return
     const invoiceNumber = `INV-${Date.now().toString().slice(-6)}`
     const { data: invoice, error: invErr } = await supabase
       .from('invoices')
       .insert({
-        business_id: staff.business_id,
+        business_id: businessId,
         invoice_number: invoiceNumber,
         client_name: quote.client_name,
         client_email: quote.client_email,
@@ -113,8 +122,8 @@ export default function Quotes() {
     await persistQuote(quote.id, { status: 'converted' })
     success(`Converted to invoice ${invoiceNumber}`)
     // #14: conversion is the terminal milestone of the quote workflow.
-    if (staff?.business_id) {
-      logUsageEvent({ businessId: staff.business_id, staffId: staff.id, moduleKey: 'quotes', action: 'workflow_complete', context: { workflow: 'quote', milestone: 'converted' } })
+    if (businessId) {
+      logUsageEvent({ businessId: businessId, staffId: staff.id, moduleKey: 'quotes', action: 'workflow_complete', context: { workflow: 'quote', milestone: 'converted' } })
     }
     loadData()
   }
@@ -137,7 +146,7 @@ export default function Quotes() {
       error('Please enter a quote title')
       return
     }
-    if (!staff?.business_id) {
+    if (!businessId) {
       error('No business context')
       return
     }
@@ -169,7 +178,7 @@ export default function Quotes() {
 
     const { error: insertErr } = await supabase.from('quotes').insert({
       id: quoteId,
-      business_id: staff.business_id,
+      business_id: businessId,
       quote_number: quote.quote_number,
       deal_id: quote.deal_id || null,
       client_name: quote.client_name,
@@ -191,8 +200,8 @@ export default function Quotes() {
     setQuotes([quote, ...quotes])
     success('Quote created successfully')
     // #14: a new quote marks the start of the quote workflow (draft→sent→accepted/converted).
-    if (staff?.business_id) {
-      logUsageEvent({ businessId: staff.business_id, staffId: staff.id, moduleKey: 'quotes', action: 'workflow_start', context: { workflow: 'quote' } })
+    if (businessId) {
+      logUsageEvent({ businessId: businessId, staffId: staff.id, moduleKey: 'quotes', action: 'workflow_start', context: { workflow: 'quote' } })
     }
     setShowNewQuote(false)
     setConvertingDeal(null)
@@ -207,8 +216,8 @@ export default function Quotes() {
     await persistQuote(quoteId, { status: 'sent' })
     setQuotes(quotes.map(q => q.id === quoteId ? { ...q, status: 'sent' as const } : q))
     success('Quote sent to client')
-    if (staff?.business_id) {
-      logUsageEvent({ businessId: staff.business_id, staffId: staff.id, moduleKey: 'quotes', action: 'workflow_complete', context: { workflow: 'quote', milestone: 'sent' } })
+    if (businessId) {
+      logUsageEvent({ businessId: businessId, staffId: staff.id, moduleKey: 'quotes', action: 'workflow_complete', context: { workflow: 'quote', milestone: 'sent' } })
     }
   }
 
@@ -366,7 +375,7 @@ export default function Quotes() {
                     </button>
                   )}
                   <button
-                    onClick={async () => await generateQuotePDF({ ...quote, business_id: staff?.business_id })}
+                    onClick={async () => await generateQuotePDF({ ...quote, business_id: businessId })}
                     className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-surface)] text-[var(--av-text)] rounded-lg text-xs font-medium hover:bg-[var(--av-surface)] transition"
                   >
                     <Download size={14} /> PDF

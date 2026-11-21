@@ -1,7 +1,7 @@
 import { formatDate as formatDateLocale, formatCurrency as formatCurrencyLocale } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaffMembership } from '../lib/useActiveStaffMembership'
 import { useToast } from '../components/Toast'
 import EmptyState from '../components/EmptyState'
 import { 
@@ -12,7 +12,7 @@ import type { ApprovalRequest } from '../lib/approvalWorkflow'
 import { APPROVAL_TYPE_LABELS } from '../lib/approvalWorkflow'
 
 export default function Approvals() {
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, role: activeRole, loading: membershipLoading } = useActiveStaffMembership()
   const { showToast } = useToast()
   const [pending, setPending] = useState<ApprovalRequest[]>([])
   const [history, setHistory] = useState<ApprovalRequest[]>([])
@@ -24,11 +24,15 @@ export default function Approvals() {
   const [filterType, setFilterType] = useState<string>('all')
 
   useEffect(() => {
-    loadApprovals()
-  }, [staff?.business_id, staff?.role])
+    setPending([])
+    setHistory([])
+    if (membershipLoading) return
+    if (!businessId || !activeStaffId || !activeRole) { setLoading(false); return }
+    void loadApprovals()
+  }, [businessId, activeStaffId, activeRole, membershipLoading])
 
   const loadApprovals = async () => {
-    if (!staff?.business_id || !staff?.role) return
+    if (!businessId || !activeStaffId || !activeRole) { setPending([]); setHistory([]); setLoading(false); return }
     
     setLoading(true)
     
@@ -37,7 +41,7 @@ export default function Approvals() {
       const { data: pendingData } = await supabase
         .from('approval_requests')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('status', 'pending')
         .order('created_at', { ascending: true })
       
@@ -45,7 +49,7 @@ export default function Approvals() {
       const { data: historyData } = await supabase
         .from('approval_requests')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .in('status', ['approved', 'rejected'])
         .order('updated_at', { ascending: false })
         .limit(20)
@@ -69,7 +73,7 @@ export default function Approvals() {
         'enforce_approval',
         {
           p_business_id: request.business_id,
-          p_approver_id: staff?.id,
+          p_approver_id: activeStaffId,
           p_entity_type: request.entity_type || request.type,
           p_entity_id: request.entity_id,
           p_amount: request.amount ?? null,
@@ -91,7 +95,7 @@ export default function Approvals() {
       const { error: actionError } = await supabase.from('approval_actions').insert({
         approval_id: request.id,
         step: request.current_level,
-        approver_id: staff?.id,
+        approver_id: activeStaffId,
         action: 'approve',
         comment: actionComment,
       })
@@ -103,7 +107,7 @@ export default function Approvals() {
           status: request.current_level >= 2 ? 'approved' : 'pending',
           current_level: request.current_level + 1
         })
-        .eq('id', request.id)
+        .eq('id', request.id).eq('business_id', request.business_id)
 
       if (error) throw error
 
@@ -111,7 +115,7 @@ export default function Approvals() {
       await supabase.rpc('start_approval_protocol', {
         p_business_id: request.business_id,
         p_approval_id: request.id,
-        p_initiator_id: staff?.id,
+        p_initiator_id: activeStaffId,
       }).then(({ error }) => { if (error) console.warn('[protocol]', error.message) })
 
       await loadApprovals()
@@ -147,7 +151,7 @@ export default function Approvals() {
       const { error: auditError } = await supabase.from('approval_actions').insert({
         approval_id: request.id,
         step: request.current_level,
-        approver_id: staff?.id,
+        approver_id: activeStaffId,
         action: 'reject',
         comment: actionComment,
       })

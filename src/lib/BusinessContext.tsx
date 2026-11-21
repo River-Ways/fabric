@@ -28,7 +28,7 @@
 import { createContext, useContext, useEffect, useState, useMemo, type ReactNode } from 'react'
 import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
-import { clearExperienceContextCache } from './useExperienceContext'
+import { clearExperienceContextCache } from './experienceContextCache'
 
 export interface AccessibleBusiness {
   business_id: string
@@ -94,6 +94,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     // If the active id is no longer accessible (e.g. removed), reset to default.
     if (activeBusinessId && !list.some(b => b.business_id === activeBusinessId)) {
       setActiveBusinessId(defaultBid)
+      if (defaultBid) localStorage.setItem(STORAGE_KEY(userId), defaultBid)
     }
   }
 
@@ -111,6 +112,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
         setActiveBusinessId(saved)
       } else {
         setActiveBusinessId(defaultBid)
+        localStorage.setItem(STORAGE_KEY(userId), defaultBid)
       }
       setLoading(false)
     })()

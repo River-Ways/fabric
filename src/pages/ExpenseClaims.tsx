@@ -4,7 +4,7 @@ import {
   Receipt, Plus, DollarSign, Clock, CheckCircle, XCircle,
   FileText, RefreshCw, CreditCard, X
 } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaffMembership } from '../lib/useActiveStaffMembership'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import AvenizeState from '../components/AvenizeState'
@@ -33,8 +33,8 @@ interface ExpenseClaim {
 }
 
 export default function ExpenseClaimsPage() {
-  const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const { businessId, staffId: activeStaffId, role: activeRole, loading: membershipLoading } = useActiveStaffMembership()
+  const isAdmin = activeRole === 'owner' || activeRole === 'admin'
   const [claims, setClaims] = useState<ExpenseClaim[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<ExpenseClaim[]>([])
@@ -45,11 +45,16 @@ export default function ExpenseClaimsPage() {
   const [filter, setFilter] = useState<string>('all')
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id, staff?.id])
+    setClaims([])
+    setCategories([])
+    setPendingApprovals([])
+    if (membershipLoading) return
+    if (!businessId || !activeStaffId) { setLoading(false); return }
+    void loadData()
+  }, [businessId, activeStaffId, activeRole, membershipLoading])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId) { setClaims([]); setCategories([]); setPendingApprovals([]); setLoading(false); return }
     setLoading(true)
     setError(null)
 
@@ -58,7 +63,7 @@ export default function ExpenseClaimsPage() {
       const { data: cats } = await supabase
         .from('expense_categories')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
         .order('name')
 
@@ -66,7 +71,7 @@ export default function ExpenseClaimsPage() {
       const { data: userClaims } = await supabase
         .from('expense_claims')
         .select('*, category:expense_categories(*)')
-        .eq('staff_id', staff.id)
+        .eq('staff_id', activeStaffId)
         .order('created_at', { ascending: false })
         .limit(50)
 
@@ -81,6 +86,7 @@ export default function ExpenseClaimsPage() {
         const { data: pending } = await supabase
           .from('expense_claims')
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
+          .eq('business_id', businessId)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
 
@@ -100,7 +106,7 @@ export default function ExpenseClaimsPage() {
     try {
       const { error } = await supabase.from('expense_claims').update({
         status: 'approved',
-      }).eq('id', claimId)
+      }).eq('id', claimId).eq('business_id', businessId)
       if (error) throw error
       loadData()
     } catch (e) {
@@ -128,7 +134,7 @@ export default function ExpenseClaimsPage() {
       const { error } = await supabase.from('expense_claims').update({
         status: 'reimbursed',
         reimbursed_at: new Date().toISOString(),
-        reimbursed_by: staff?.id,
+        reimbursed_by: activeStaffId,
       }).eq('id', claimId)
       if (error) throw error
       loadData()
@@ -402,7 +408,7 @@ function ExpenseModal({
   onClose: () => void
   onSuccess: () => void
 }) {
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, loading: membershipLoading } = useActiveStaffMembership()
   const [form, setForm] = useState({
     category_id: categories[0]?.id || '',
     amount: '',
@@ -414,13 +420,13 @@ function ExpenseModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.id) return
+    if (!activeStaffId || !businessId || membershipLoading) return
 
     setSubmitting(true)
     try {
       const { error } = await supabase.from('expense_claims').insert({
-        staff_id: staff.id,
-        business_id: staff.business_id,
+        staff_id: activeStaffId,
+        business_id: businessId,
         category_id: form.category_id,
         amount: parseFloat(form.amount),
         currency: form.currency,

@@ -12,6 +12,7 @@ import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { useActiveBusinessId } from './BusinessContext'
 import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from './schemaAvailability'
 import { trackWorkspaceActivated, trackRetainedUsage } from './ga4'
 
@@ -108,47 +109,59 @@ export function logUsageEvent(params: {
 
 export function useUsageTracking() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
   const location = useLocation()
 
   useEffect(() => {
-    if (!staff?.business_id) return
-    // Match the longest prefix that maps to a module (e.g. /app/crm/123 → crm)
-    const path = location.pathname
-    const match = Object.keys(ROUTE_MODULE)
-      .filter(prefix => path.startsWith(prefix))
-      .sort((a, b) => b.length - a.length)[0]
-    const moduleKey = match ? ROUTE_MODULE[match] : null
-    if (!moduleKey) return
+    if (!businessId || !staff?.user_id) return
+    let cancelled = false
 
-    if (!activationTracked.has(staff.business_id)) {
-      activationTracked.add(staff.business_id)
-      trackWorkspaceActivated(moduleKey)
-      if (!readActivationDay()) writeActivationDay(new Date().toISOString())
-    } else if (!retainedTracked.has(staff.business_id)) {
-      // A later visit on a different day than activation is the retention
-      // signal. Fire once per business per page session, never on the
-      // activation visit itself.
-      const activationDay = readActivationDay()
-      const dayIndex = activationDay ? dayIndexBetween(activationDay, new Date().toISOString()) : null
-      if (dayIndex != null && dayIndex >= 1) {
-        retainedTracked.add(staff.business_id)
-        trackRetainedUsage({ module: moduleKey, dayIndex })
+    ;(async () => {
+      const { data: membership, error } = await supabase.from('staff').select('id')
+        .eq('user_id', staff.user_id)
+        .eq('business_id', businessId)
+        .eq('is_active', true)
+        .maybeSingle()
+      if (cancelled || error || !membership) return
+
+      // Match the longest prefix that maps to a module (e.g. /app/crm/123 → crm)
+      const path = location.pathname
+      const match = Object.keys(ROUTE_MODULE)
+        .filter(prefix => path.startsWith(prefix))
+        .sort((a, b) => b.length - a.length)[0]
+      const moduleKey = match ? ROUTE_MODULE[match] : null
+      if (!moduleKey) return
+
+      if (!activationTracked.has(businessId)) {
+        activationTracked.add(businessId)
+        trackWorkspaceActivated(moduleKey)
+        if (!readActivationDay()) writeActivationDay(new Date().toISOString())
+      } else if (!retainedTracked.has(businessId)) {
+        const activationDay = readActivationDay()
+        const dayIndex = activationDay ? dayIndexBetween(activationDay, new Date().toISOString()) : null
+        if (dayIndex != null && dayIndex >= 1) {
+          retainedTracked.add(businessId)
+          trackRetainedUsage({ module: moduleKey, dayIndex })
+        }
       }
-    }
 
-    if (!sessionId) sessionId = crypto.randomUUID()
-    if (!isSchemaAvailable(Table)) return
+      if (!sessionId) sessionId = crypto.randomUUID()
+      if (!isSchemaAvailable(Table)) return
 
-    // Fire-and-forget; never await, never throw on failure.
-    supabase.from('usage_events').insert({
-      business_id: staff.business_id,
-      staff_id: staff.id,
-      module_key: moduleKey,
-      route: path,
-      action: 'view',
-      session_id: sessionId,
-    }).then((res: any) => {
-      if (res?.error && isPermanentSchemaError(res.error)) markSchemaUnavailable(Table)
-    }, () => { /* swallow — telemetry must never break UX */ })
-  }, [staff?.business_id, staff?.id, location.pathname])
+      // Fire-and-forget; never await, never throw on failure.
+      supabase.from('usage_events').insert({
+        business_id: businessId,
+        staff_id: membership.id,
+        module_key: moduleKey,
+        route: path,
+        action: 'view',
+        session_id: sessionId,
+      }).then((res: any) => {
+        if (res?.error && isPermanentSchemaError(res.error)) markSchemaUnavailable(Table)
+      }, () => { /* swallow — telemetry must never break UX */ })
+    })()
+
+    return () => { cancelled = true }
+
+  }, [businessId, staff?.user_id, location.pathname])
 }

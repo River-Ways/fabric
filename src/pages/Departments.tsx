@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import {
@@ -21,6 +22,7 @@ type Team = {
 
 export default function Departments() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
   const { showToast } = useToast()
 
   const [loading, setLoading] = useState(true)
@@ -37,11 +39,13 @@ export default function Departments() {
   })
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id])
+    setTeams([])
+    if (!businessId) { setLoading(false); return }
+    void loadData()
+  }, [businessId])
 
   async function loadData() {
-    if (!staff?.business_id) {
+    if (!businessId) {
       setLoading(false)
       return
     }
@@ -51,7 +55,7 @@ export default function Departments() {
       const { data, error } = await supabase
         .from('teams')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('name')
 
       if (error) throw error
@@ -87,7 +91,7 @@ export default function Departments() {
   }
 
   async function handleSave() {
-    if (!formData.name || !staff?.business_id) {
+    if (!formData.name || !businessId) {
       showToast('Team name is required', 'error')
       return
     }
@@ -103,13 +107,14 @@ export default function Departments() {
             description: formData.description || null,
           })
           .eq('id', editingTeam.id)
+          .eq('business_id', businessId)
         if (error) throw error
         showToast('Team updated', 'success')
       } else {
         const { error } = await supabase
           .from('teams')
           .insert({
-            business_id: staff.business_id,
+            business_id: businessId,
             name: formData.name,
             code: formData.code || null,
             description: formData.description || null,
@@ -132,7 +137,7 @@ export default function Departments() {
     if (!confirm('Are you sure you want to delete this team?')) return
 
     try {
-      const { error } = await supabase.from('teams').delete().eq('id', id)
+      const { error } = await supabase.from('teams').delete().eq('id', id).eq('business_id', businessId)
       if (error) throw error
       showToast('Team deleted', 'success')
       loadData()

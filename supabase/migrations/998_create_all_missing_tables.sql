@@ -492,41 +492,82 @@ CREATE INDEX IF NOT EXISTS idx_events_date ON events(start_date);
 -- ============================================
 
 -- get_my_channels function
-CREATE OR REPLACE FUNCTION get_my_channels(p_user_id UUID)
-RETURNS TABLE(
-  id UUID,
-  business_id UUID,
-  name TEXT,
-  type TEXT,
-  description TEXT,
-  icon TEXT,
-  color TEXT,
-  is_private BOOLEAN,
-  unread_count INTEGER
-) AS $$
+DROP FUNCTION IF EXISTS public.get_my_channels(uuid);
+
+CREATE OR REPLACE FUNCTION public.get_my_channels(p_business_id uuid)
+RETURNS TABLE (
+  id uuid,
+  business_id uuid,
+  name text,
+  description text,
+  type text,
+  unread_count bigint,
+  last_message_at timestamptz
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_membership_count bigint;
+  v_staff_id uuid;
 BEGIN
+  IF auth.uid() IS NULL OR p_business_id IS NULL THEN
+    RAISE EXCEPTION 'Active authenticated business context is required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT count(*) INTO v_membership_count
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND s.is_active IS TRUE;
+
+  IF v_membership_count <> 1 THEN
+    RAISE EXCEPTION 'Exactly one active membership is required for this business'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.id INTO v_staff_id
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND s.is_active IS TRUE;
+
   RETURN QUERY
-  SELECT 
+  SELECT
     c.id,
     c.business_id,
     c.name,
-    c.type,
     c.description,
-    c.icon,
-    c.color,
-    c.is_private,
-    COALESCE(m.unread_count, 0)::INTEGER as unread_count
-  FROM channels c
-  LEFT JOIN channel_members cm ON cm.channel_id = c.id AND cm.user_id = p_user_id
+    c.type,
+    CASE WHEN cm.staff_id IS NULL THEN 0 ELSE COALESCE(unread.unread_count, 0)::bigint END,
+    latest.last_message_at
+  FROM public.channels c
+  LEFT JOIN public.channel_members cm
+    ON cm.channel_id = c.id
+   AND cm.staff_id = v_staff_id
+  LEFT JOIN public.channel_reads cr
+    ON cr.channel_id = c.id
+   AND cr.staff_id = v_staff_id
   LEFT JOIN LATERAL (
-    SELECT COUNT(*) as unread_count 
-    FROM chat_messages 
-    WHERE channel_id = c.id 
-    AND created_at > COALESCE(cm.joined_at, '1970-01-01')
-  ) m ON true
-  WHERE cm.user_id = p_user_id OR NOT c.is_private;
+    SELECT count(*)::bigint AS unread_count
+    FROM public.messages m
+    WHERE m.channel_id = c.id
+      AND m.created_at > COALESCE(cr.last_read_at, '1970-01-01'::timestamptz)
+      AND m.sender_id IS DISTINCT FROM v_staff_id
+  ) unread ON true
+  LEFT JOIN LATERAL (
+    SELECT max(m.created_at) AS last_message_at
+    FROM public.messages m
+    WHERE m.channel_id = c.id
+  ) latest ON true
+  WHERE c.business_id = p_business_id
+    AND (c.type = 'public' OR cm.staff_id IS NOT NULL)
+  ORDER BY latest.last_message_at DESC NULLS LAST;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$function$;
 
 -- record_analytics_event function
 CREATE OR REPLACE FUNCTION record_analytics_event(
@@ -588,29 +629,49 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- get_active_time_entry function
-CREATE OR REPLACE FUNCTION get_active_time_entry(p_staff_id UUID)
+CREATE OR REPLACE FUNCTION public.get_active_time_entry(p_staff_id UUID)
 RETURNS TABLE(
   id UUID,
   description TEXT,
   start_time TIMESTAMPTZ,
   task_id UUID,
   project_id UUID
-) AS $$
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_business_id uuid;
 BEGIN
+  IF auth.uid() IS NULL OR p_staff_id IS NULL THEN
+    RAISE EXCEPTION 'Authenticated staff identity is required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.business_id INTO v_business_id
+  FROM public.staff s
+  WHERE s.id = p_staff_id
+    AND s.user_id = auth.uid()
+    AND s.is_active IS TRUE;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Staff identity does not belong to the authenticated user'
+      USING ERRCODE = '42501';
+  END IF;
+
   RETURN QUERY
-  SELECT 
-    te.id,
-    te.description,
-    te.start_time,
-    te.task_id,
-    te.project_id
-  FROM time_entries te
+  SELECT te.id, te.description, te.start_time, te.task_id, te.project_id
+  FROM public.time_entries te
   WHERE te.staff_id = p_staff_id
+    AND te.business_id = v_business_id
+    AND te.status = 'active'
     AND te.end_time IS NULL
   ORDER BY te.start_time DESC
   LIMIT 1;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$function$;
 
 -- get_org_chart function
 CREATE OR REPLACE FUNCTION get_org_chart(p_business_id UUID)
@@ -1031,26 +1092,40 @@ CREATE TABLE IF NOT EXISTS tasks (
 -- Function to get user's channels
 DROP FUNCTION IF EXISTS get_my_channels(p_user_id UUID) CASCADE;
 DROP FUNCTION IF EXISTS get_my_channels() CASCADE;
-CREATE OR REPLACE FUNCTION get_my_channels()
+CREATE OR REPLACE FUNCTION public.get_my_channels()
 RETURNS TABLE (
-  id UUID,
-  business_id UUID,
-  name TEXT,
-  description TEXT,
-  type TEXT,
-  created_by UUID,
-  created_at TIMESTAMPTZ
-) AS $$
-BEGIN
-  RETURN QUERY
-  SELECT c.id, c.business_id, c.name, c.description, c.type, c.created_by, c.created_at
-  FROM channels c
-  INNER JOIN channel_members cm ON c.id = cm.channel_id
-  INNER JOIN staff s ON cm.staff_id = s.id
-  WHERE s.user_id = auth.uid()
+  id uuid,
+  business_id uuid,
+  name text,
+  description text,
+  type text,
+  created_by uuid,
+  created_at timestamptz
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT DISTINCT
+    c.id, c.business_id, c.name, c.description, c.type, c.created_by, c.created_at
+  FROM public.channels c
+  JOIN public.staff s
+    ON s.business_id = c.business_id
+   AND s.user_id = auth.uid()
+   AND s.is_active IS TRUE
+  LEFT JOIN public.channel_members cm
+    ON cm.channel_id = c.id
+   AND cm.staff_id = s.id
+  WHERE auth.uid() IS NOT NULL
+    AND (c.type = 'public' OR cm.staff_id IS NOT NULL)
   ORDER BY c.created_at ASC;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_my_channels(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_my_channels() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_my_channels(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_my_channels() TO authenticated;
 
 -- Function to record analytics event
 CREATE OR REPLACE FUNCTION record_analytics_event(

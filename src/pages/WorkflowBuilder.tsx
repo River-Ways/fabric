@@ -5,6 +5,7 @@ import {
   RefreshCw
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 
 interface Workflow {
@@ -114,6 +115,8 @@ const ENTITY_TYPES = [
 
 export default function WorkflowBuilderPage() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
   
   const [workflows, setWorkflows] = useState<Workflow[]>([])
   const [loading, setLoading] = useState(true)
@@ -137,23 +140,34 @@ export default function WorkflowBuilderPage() {
   })
 
   useEffect(() => {
-    loadWorkflows()
-  }, [staff?.business_id])
+    setWorkflows([])
+    setMembers([])
+    setDocuments([])
+    setChannels([])
+    setActiveStaffId(null)
+    if (!businessId || !staff?.user_id) { setLoading(false); return }
+    setLoading(true)
+    void loadWorkflows()
+  }, [businessId, staff?.user_id])
 
   async function loadWorkflows() {
-    if (!staff?.business_id) return
+    if (!businessId || !staff?.user_id) { setLoading(false); return }
     setLoading(true)
 
     try {
+      const { data: membership } = await supabase.from('staff').select('id')
+        .eq('user_id', staff.user_id).eq('business_id', businessId).eq('is_active', true).maybeSingle()
+      if (!membership) { setWorkflows([]); setLoading(false); return }
+      setActiveStaffId(membership.id)
       const [{ data }, { data: memberData }, { data: docData }, { data: channelData }] = await Promise.all([
         supabase
           .from('workflows')
           .select('*')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', businessId)
           .order('created_at', { ascending: false }),
-        supabase.from('staff').select('id,name,full_name').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
-        supabase.from('company_documents').select('id,title,file_url').eq('business_id', staff.business_id).eq('status', 'active').order('title'),
-        supabase.rpc('get_my_channels'),
+        supabase.from('staff').select('id,name,full_name').eq('business_id', businessId).eq('is_active', true).order('name'),
+        supabase.from('company_documents').select('id,title,file_url').eq('business_id', businessId).eq('status', 'active').order('title'),
+        supabase.rpc('get_my_channels', { p_business_id: businessId }),
       ])
       setMembers(memberData || [])
       setDocuments(docData || [])
@@ -167,11 +181,11 @@ export default function WorkflowBuilderPage() {
   }
 
   async function handleSaveWorkflow() {
-    if (!staff?.business_id || !form.name) return
+    if (!businessId || !activeStaffId || !form.name) return
 
     try {
       const workflowData = {
-        business_id: staff.business_id,
+        business_id: businessId,
         name: form.name,
         description: form.description,
         trigger_type: form.triggerType,
@@ -185,8 +199,8 @@ export default function WorkflowBuilderPage() {
         next_run_at: form.triggerType === 'scheduled' ? new Date().toISOString() : null,
         steps: form.steps,
         is_active: false,
-        created_by: staff.id,
-        owner_id: staff.id,
+        created_by: activeStaffId,
+        owner_id: activeStaffId,
         scope: 'personal',
         category: 'custom',
       }
@@ -195,7 +209,7 @@ export default function WorkflowBuilderPage() {
         const { error } = await supabase
           .from('workflows')
           .update(workflowData)
-          .eq('id', editingWorkflow.id)
+          .eq('id', editingWorkflow.id).eq('business_id', businessId)
         if (error) throw error
       } else {
         const { error } = await supabase.from('workflows').insert(workflowData)
@@ -213,13 +227,13 @@ export default function WorkflowBuilderPage() {
   }
 
   async function handleRunWorkflow(workflow: Workflow) {
-    if (!staff?.business_id || runningWorkflowId) return
+    if (!businessId || !activeStaffId || runningWorkflowId) return
     setRunningWorkflowId(workflow.id)
     setRunMessage(null)
     try {
       const { data: runId, error } = await supabase.rpc('execute_business_workflow', {
         p_workflow_id: workflow.id,
-        p_actor_staff_id: staff.id,
+        p_actor_staff_id: activeStaffId,
         p_input: { idempotency_key: `manual-${workflow.id}-${Date.now()}` },
       })
       if (error) throw error

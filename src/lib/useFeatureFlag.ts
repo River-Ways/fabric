@@ -10,6 +10,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { useActiveBusinessId } from './BusinessContext'
 
 export interface FeatureFlag {
   key: string
@@ -30,6 +31,7 @@ const CACHE_DURATION = 60 * 1000 // 1 minute
  */
 export function useFeatureFlag(key: string): boolean {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
   const [enabled, setEnabled] = useState(false)
   const [,setLoading] = useState(true)
 
@@ -38,18 +40,31 @@ export function useFeatureFlag(key: string): boolean {
 
     const checkFlag = async () => {
       // If no auth yet, assume disabled
-      if (!staff) {
+      if (!staff || !businessId) {
         setEnabled(false)
         setLoading(false)
         return
       }
 
+      setLoading(true)
       try {
-        // Call the resolve_feature_flag RPC
+        const { data: membership, error: membershipError } = await supabase
+          .from('staff')
+          .select('is_beta_tester')
+          .eq('user_id', staff.user_id)
+          .eq('business_id', businessId)
+          .eq('is_active', true)
+          .maybeSingle()
+        if (membershipError || !membership) {
+          if (!cancelled) setEnabled(false)
+          return
+        }
+
+        // Resolve the flag against the active subsidiary's membership.
         const { data, error } = await supabase.rpc('resolve_feature_flag', {
           p_key: key,
-          p_business_id: staff.business_id,
-          p_is_beta: staff.is_beta_tester ?? false,
+          p_business_id: businessId,
+          p_is_beta: membership.is_beta_tester ?? false,
         })
 
         if (error) {
@@ -71,7 +86,7 @@ export function useFeatureFlag(key: string): boolean {
     return () => {
       cancelled = true
     }
-  }, [key, staff?.business_id, staff?.is_beta_tester])
+  }, [key, businessId, staff?.user_id])
 
   return enabled
 }
@@ -81,6 +96,7 @@ export function useFeatureFlag(key: string): boolean {
  */
 export function useFeatureFlags(keys: string[]): Record<string, boolean> {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
   const [flags, setFlags] = useState<Record<string, boolean>>(
     Object.fromEntries(keys.map((k) => [k, false]))
   )
@@ -90,20 +106,33 @@ export function useFeatureFlags(keys: string[]): Record<string, boolean> {
     let cancelled = false
 
     const checkFlags = async () => {
-      if (!staff) {
+      if (!staff || !businessId) {
         setFlags(Object.fromEntries(keys.map((k) => [k, false])))
         setLoading(false)
         return
       }
 
+      setLoading(true)
       try {
-        // Batch check all flags in parallel
+        const { data: membership, error: membershipError } = await supabase
+          .from('staff')
+          .select('is_beta_tester')
+          .eq('user_id', staff.user_id)
+          .eq('business_id', businessId)
+          .eq('is_active', true)
+          .maybeSingle()
+        if (membershipError || !membership) {
+          if (!cancelled) setFlags(Object.fromEntries(keys.map((k) => [k, false])))
+          return
+        }
+
+        // Batch check all flags against the active subsidiary.
         const results = await Promise.all(
           keys.map((key) =>
             supabase.rpc('resolve_feature_flag', {
               p_key: key,
-              p_business_id: staff.business_id,
-              p_is_beta: staff.is_beta_tester ?? false,
+              p_business_id: businessId,
+              p_is_beta: membership.is_beta_tester ?? false,
             }).then(({ data, error }) => ({ key, enabled: error ? false : !!data }))
           )
         )
@@ -130,7 +159,7 @@ export function useFeatureFlags(keys: string[]): Record<string, boolean> {
     return () => {
       cancelled = true
     }
-  }, [staff?.business_id, staff?.is_beta_tester])
+  }, [businessId, staff?.user_id, keys.join('|')])
 
   return flags
 }

@@ -3,7 +3,7 @@
 
 import { formatDate } from '../lib/format'
 import { useState, useEffect, useMemo } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaffMembership } from '../lib/useActiveStaffMembership'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
@@ -75,7 +75,7 @@ const APPLICATION_STATUS_COLORS = {
 }
 
 export default function RecruitmentPage() {
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, role: activeRole, loading: membershipLoading } = useActiveStaffMembership()
   const { showToast } = useToast()
 
   const [activeTab, setActiveTab] = useState<'postings' | 'applications'>('postings')
@@ -102,18 +102,21 @@ export default function RecruitmentPage() {
     status: 'draft' as JobPosting['status'],
   })
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'staff', 'manage') : false
+  const canManage = activeRole ? hasPermission(activeRole || 'staff', 'staff', 'manage') : false
 
   useEffect(() => {
-    if (staff?.business_id) {
-      fetchPostings()
-      fetchApplications()
-      fetchStages()
-    }
-  }, [staff?.business_id])
+    setPostings([])
+    setApplications([])
+    setStages([])
+    if (membershipLoading) return
+    if (!businessId || !activeStaffId) { setLoading(false); return }
+    void fetchPostings()
+    void fetchApplications()
+    void fetchStages()
+  }, [businessId, activeStaffId, membershipLoading])
 
   async function fetchPostings() {
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId) return
 
     try {
       const { data, error } = await supabase
@@ -122,7 +125,7 @@ export default function RecruitmentPage() {
           *,
           job_applications(count)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -142,7 +145,7 @@ export default function RecruitmentPage() {
   }
 
   async function fetchApplications() {
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId) return
 
     try {
       const { data, error } = await supabase
@@ -151,7 +154,7 @@ export default function RecruitmentPage() {
           *,
           job_postings(title)
         `)
-        .eq('job_postings.business_id', staff.business_id)
+        .eq('job_postings.business_id', businessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -168,13 +171,13 @@ export default function RecruitmentPage() {
   }
 
   async function fetchStages() {
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId) return
 
     try {
       const { data } = await supabase
         .from('recruitment_stages')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('stage_order')
 
       if (data) setStages(data)
@@ -255,14 +258,14 @@ export default function RecruitmentPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId) return
 
     try {
       if (editingPosting) {
         const { error } = await supabase
           .from('job_postings')
           .update(formData)
-          .eq('id', editingPosting.id)
+          .eq('id', editingPosting.id).eq('business_id', businessId)
 
         if (error) throw error
         showToast('Job posting updated', 'success')
@@ -271,8 +274,8 @@ export default function RecruitmentPage() {
           .from('job_postings')
           .insert({
             ...formData,
-            business_id: staff.business_id,
-            created_by: staff.id,
+            business_id: businessId,
+            created_by: activeStaffId,
           })
 
         if (error) throw error
@@ -294,7 +297,7 @@ export default function RecruitmentPage() {
       const { error } = await supabase
         .from('job_postings')
         .delete()
-        .eq('id', id)
+        .eq('id', id).eq('business_id', businessId)
 
       if (error) throw error
       showToast('Job posting deleted', 'success')
@@ -532,7 +535,7 @@ export default function RecruitmentPage() {
                                 <button
                                   onClick={async (e) => {
                                     e.stopPropagation()
-                                    const { error } = await supabase.from('job_postings').update({ status: 'open' }).eq('id', posting.id)
+                                    const { error } = await supabase.from('job_postings').update({ status: 'open' }).eq('id', posting.id).eq('business_id', businessId)
                                     if (error) { showToast('Failed to publish posting', 'error'); return }
                                     showToast('Posting published', 'success')
                                     fetchPostings()
@@ -546,7 +549,7 @@ export default function RecruitmentPage() {
                                 <button
                                   onClick={async (e) => {
                                     e.stopPropagation()
-                                    const { error } = await supabase.from('job_postings').update({ status: 'closed' }).eq('id', posting.id)
+                                    const { error } = await supabase.from('job_postings').update({ status: 'closed' }).eq('id', posting.id).eq('business_id', businessId)
                                     if (error) { showToast('Failed to close posting', 'error'); return }
                                     showToast('Posting closed', 'success')
                                     fetchPostings()

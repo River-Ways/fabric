@@ -31,7 +31,9 @@ const corsHeaders = {
 interface AutomationPayload {
   trigger: string
   payload: Record<string, unknown>
-  automation_id?: string // Optional: execute specific automation only
+  automation_id?: string
+  business_id?: string
+  actor_staff_id?: string
 }
 
 interface Automation {
@@ -63,11 +65,15 @@ serve(async (req) => {
     const providedSecret = req.headers.get('X-Automation-Secret')
     const authorization = req.headers.get('Authorization') || ''
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
+    const body: AutomationPayload = await req.json()
+    const { trigger, payload = {}, automation_id, business_id, actor_staff_id } = body
 
-    // Trusted backend callers use the automation secret. Authenticated users may
-    // manually run only an automation belonging to their own business.
-    let callerBusinessId: string | null = null
-    if (!automationSecret || providedSecret !== automationSecret) {
+    // Trusted backend callers use the automation secret. Authenticated users
+    // must name the active business and their exact staff membership; never
+    // resolve a multi-business user with an arbitrary LIMIT 1 membership.
+    const trustedBackend = Boolean(automationSecret && providedSecret === automationSecret)
+    let callerBusinessId: string | null = trustedBackend ? (business_id || null) : null
+    if (!trustedBackend) {
       if (!authorization.startsWith('Bearer ')) {
         return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
@@ -76,15 +82,22 @@ serve(async (req) => {
       if (userError || !user) {
         return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
-      const { data: membership } = await supabase.from('staff').select('business_id').eq('user_id', user.id).eq('is_active', true).limit(1)
-      callerBusinessId = membership?.[0]?.business_id || null
-      if (!callerBusinessId) {
-        return new Response(JSON.stringify({ error: 'No active business membership' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      if (!business_id || !automation_id || !actor_staff_id) {
+        return new Response(JSON.stringify({ error: 'Manual execution requires business_id, automation_id and actor_staff_id' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
+      const { data: membership, error: membershipError } = await supabase
+        .from('staff')
+        .select('id,business_id')
+        .eq('user_id', user.id)
+        .eq('business_id', business_id)
+        .eq('is_active', true)
+        .maybeSingle()
+      if (membershipError || !membership || membership.id !== actor_staff_id) {
+        return new Response(JSON.stringify({ error: 'Active membership in the requested business is required' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      }
+      callerBusinessId = membership.business_id
     }
-    
-    const { trigger, payload, automation_id }: AutomationPayload = await req.json()
-    
+
     if (!trigger) {
       return new Response(
         JSON.stringify({ error: 'Missing trigger parameter' }),
@@ -245,11 +258,35 @@ async function executeSendNotification(
   const notificationTitle = interpolate(title || getDefaultNotificationTitle(automation.trigger_type, payload), payload)
   const notificationMessage = interpolate(message || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
 
-  // Get user from payload or use specified user
-  const targetUserId = user_id || (payload.user_id as string) || (payload.staff_id as string)
+  // Resolve recipients only inside the automation's business. A staff_id
+  // is not a user_id and must never be written directly into notifications.
+  let targetUserId = user_id || (payload.user_id as string) || null
+  const targetStaffId = payload.staff_id as string | undefined
+
+  if (!targetUserId && targetStaffId) {
+    const { data: targetStaff, error: targetStaffError } = await supabase
+      .from('staff').select('user_id')
+      .eq('id', targetStaffId)
+      .eq('business_id', automation.business_id)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (targetStaffError) throw targetStaffError
+    targetUserId = targetStaff?.user_id ?? null
+  }
 
   if (!targetUserId) {
     throw new Error('No target user specified for notification')
+  }
+
+  const { data: recipientRows, error: recipientError } = await supabase
+    .from('staff').select('id')
+    .eq('user_id', targetUserId)
+    .eq('business_id', automation.business_id)
+    .eq('is_active', true)
+    .limit(2)
+  if (recipientError) throw recipientError
+  if (recipientRows?.length !== 1) {
+    throw new Error('Notification recipient must have exactly one active membership in the automation business')
   }
 
   const { error } = await supabase.from('notifications').insert({
@@ -281,11 +318,19 @@ async function executeCreateTask(
   const taskTitle = interpolate(config.title || `Follow up from ${getDefaultNotificationTitle(automation.trigger_type, payload)}`, payload)
   const taskDescription = interpolate(config.description || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
 
+  const assigneeId = config.assignee_id || (payload.assignee_id as string) || (payload.assigned_to as string) || null
+  if (assigneeId) {
+    const { data: assignee, error: assigneeError } = await supabase.from('staff').select('id')
+      .eq('id', assigneeId).eq('business_id', automation.business_id).eq('is_active', true).maybeSingle()
+    if (assigneeError) throw assigneeError
+    if (!assignee) throw new Error('Task assignee is not an active member of the automation business')
+  }
+
   const { error } = await supabase.from('tasks').insert({
     business_id: automation.business_id,
     title: taskTitle,
     description: taskDescription,
-    assignee_id: config.assignee_id || (payload.assignee_id as string) || (payload.assigned_to as string) || null,
+    assignee_id: assigneeId,
     due_date: config.due_date || getDefaultDueDate(automation.trigger_type),
     priority: config.priority || 'medium',
     status: 'todo',
@@ -307,7 +352,13 @@ async function executePostToChat(
   const message = interpolate(config.message || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
   const channelId = config.channel_id || (payload.channel_id as string)
   if (!channelId) throw new Error('No target channel for chat action')
-  const { data: membership } = await supabase.from('channel_members').select('staff_id').eq('channel_id', channelId).eq('staff_id', automation.created_by).maybeSingle()
+  const { data: channel, error: channelError } = await supabase
+    .from('channels').select('id').eq('id', channelId).eq('business_id', automation.business_id).maybeSingle()
+  if (channelError) throw channelError
+  if (!channel) throw new Error('Target channel is outside the automation business')
+  const { data: membership, error: membershipError } = await supabase.from('channel_members')
+    .select('staff_id').eq('channel_id', channelId).eq('staff_id', automation.created_by).maybeSingle()
+  if (membershipError) throw membershipError
   if (!membership) throw new Error('Automation owner is not a member of the selected channel')
   const { error } = await supabase.from('messages').insert({
     channel_id: channelId,
@@ -328,9 +379,33 @@ async function executeAwardMerit(
     reason?: string
   }
 
-  const targetUserId = (payload.user_id || payload.staff_id) as string
+  let targetUserId = payload.user_id as string | undefined
+  const targetStaffId = payload.staff_id as string | undefined
+
+  if (!targetUserId && targetStaffId) {
+    const { data: targetStaff, error: targetStaffError } = await supabase
+      .from('staff').select('user_id')
+      .eq('id', targetStaffId)
+      .eq('business_id', automation.business_id)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (targetStaffError) throw targetStaffError
+    targetUserId = targetStaff?.user_id ?? undefined
+  }
+
   if (!targetUserId) {
     throw new Error('No target user for merit award')
+  }
+
+  const { data: recipientRows, error: recipientError } = await supabase
+    .from('staff').select('id')
+    .eq('user_id', targetUserId)
+    .eq('business_id', automation.business_id)
+    .eq('is_active', true)
+    .limit(2)
+  if (recipientError) throw recipientError
+  if (recipientRows?.length !== 1) {
+    throw new Error('Merit recipient must have exactly one active membership in the automation business')
   }
 
   const { error } = await supabase.from('recognition').insert({

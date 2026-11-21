@@ -2,6 +2,7 @@ import { formatTime as formatTimeLib, formatDate as formatDateLib } from '../lib
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import { Avatar } from '../components/ImageComponents'
@@ -51,6 +52,8 @@ const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏']
 
 export default function Chat() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
   const { showToast } = useToast()
   const [channels, setChannels] = useState<Channel[]>([])
   const [selectedChannel, setSelectedChannel] = useState<Channel | null>(null)
@@ -72,75 +75,112 @@ export default function Chat() {
   }, [])
 
   const loadChannels = async () => {
-    // Requires a business; otherwise there's nothing to load.
-    if (!staff?.business_id) {
+    if (!staff?.user_id || !businessId) {
+      setChannels([])
+      setTeamMembers([])
+      setDocuments([])
+      setActiveStaffId(null)
       setLoading(false)
       return
     }
 
+    setLoading(true)
     try {
-      const { data } = await supabase.rpc('get_my_channels')
-      if (data && Array.isArray(data) && data.length > 0) {
-        setChannels(data as Channel[])
-      } else {
-        // Fallback to querying channels table directly
-        const { data: channelData } = await supabase
-          .from('channels')
-          .select('*')
-          .eq('business_id', staff.business_id)
-          .order('created_at', { ascending: true })
-        
-        setChannels((channelData as Channel[]) ?? [])
+      const { data: membership, error: membershipError } = await supabase
+        .from('staff')
+        .select('id')
+        .eq('user_id', staff.user_id)
+        .eq('business_id', businessId)
+        .eq('is_active', true)
+        .maybeSingle()
+
+      if (membershipError || !membership) {
+        setChannels([])
+        setTeamMembers([])
+        setDocuments([])
+        setActiveStaffId(null)
+        setLoading(false)
+        return
       }
+
+      setActiveStaffId(membership.id)
+
+      const { data: channelData, error: channelError } = await supabase.rpc('get_my_channels', {
+        p_business_id: businessId,
+      })
+      if (channelError) throw channelError
+      setChannels((channelData as Channel[]) ?? [])
+
+      const [{ data: team, error: teamError }, { data: docs, error: docsError }] = await Promise.all([
+        supabase.from('staff').select('id,full_name,name,email,avatar_url')
+          .eq('business_id', businessId).eq('is_active', true).order('name'),
+        supabase.from('company_documents').select('id,title,file_url,document_type')
+          .eq('business_id', businessId).eq('status', 'active').order('title'),
+      ])
+      if (teamError) throw teamError
+      if (docsError) throw docsError
+      setTeamMembers((team ?? []) as StaffMember[])
+      setDocuments((docs ?? []) as SharedDocument[])
     } catch (err) {
-      console.error('Failed to load channels:', err)
+      console.error('Failed to load business chat:', err)
       setChannels([])
+      setTeamMembers([])
+      setDocuments([])
+      showToast('Chat could not be loaded for this business.', 'error')
+    } finally {
+      setLoading(false)
     }
-    const [{ data: team }, { data: docs }] = await Promise.all([
-      supabase.from('staff').select('id,full_name,name,email,avatar_url').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
-      supabase.from('company_documents').select('id,title,file_url,document_type').eq('business_id', staff.business_id).eq('status', 'active').order('title'),
-    ])
-    setTeamMembers((team ?? []) as StaffMember[])
-    setDocuments((docs ?? []) as SharedDocument[])
-    setLoading(false)
   }
 
   const loadMessages = async (channelId: string) => {
+    if (!businessId || !activeStaffId) {
+      setMessages([])
+      return
+    }
     setLoading(true)
-
     try {
-      const { data: messagesData } = await supabase
+      const { data: messagesData, error } = await supabase
         .from('messages')
         .select('*')
         .eq('channel_id', channelId)
         .order('created_at', { ascending: true })
         .limit(100)
+      if (error) throw error
 
-      // Enrich with sender names
-      const { data: staffData } = await supabase.from('staff').select('id, full_name, name')
+      const { data: staffData } = await supabase
+        .from('staff')
+        .select('id, full_name, name')
+        .eq('business_id', businessId)
       const staffMap = new Map((staffData ?? []).map((s: StaffMember) => [s.id, s.full_name ?? s.name]))
 
       const enrichedMessages = (messagesData ?? []).map((m: any) => ({
         ...m,
         sender_name: m.sender_id ? staffMap.get(m.sender_id) : 'Avenize',
       }))
-
       setMessages(enrichedMessages as Message[])
     } catch (err) {
       console.error('Failed to load messages:', err)
       setMessages([])
+      showToast('Messages could not be loaded for this channel.', 'error')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
     setTimeout(scrollToBottom, 100)
   }
 
   useEffect(() => {
-    loadChannels()
-  }, [staff?.business_id])
+    setChannels([])
+    setSelectedChannel(null)
+    setMessages([])
+    setTeamMembers([])
+    setDocuments([])
+    setActiveStaffId(null)
+    void loadChannels()
+  }, [businessId, staff?.user_id])
 
   useEffect(() => {
-    if (!selectedChannel) return
-    loadMessages(selectedChannel.id)
+    if (!selectedChannel || !businessId || !activeStaffId) return
+    void loadMessages(selectedChannel.id)
 
     // Subscribe to new messages
     const channel = supabase
@@ -157,6 +197,7 @@ export default function Chat() {
           .from('staff')
           .select('full_name, name')
           .eq('id', newMsg.sender_id)
+          .eq('business_id', businessId)
           .maybeSingle()
         const enriched = {
           ...newMsg,
@@ -170,10 +211,10 @@ export default function Chat() {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [selectedChannel?.id])
+  }, [selectedChannel?.id, businessId, activeStaffId])
 
   const startDirectMessage = async (memberId: string) => {
-    if (!staff?.business_id || memberId === staff.id) return
+    if (!businessId || !activeStaffId || memberId === activeStaffId) return
     const { data, error } = await supabase.rpc('create_direct_channel', { p_other_staff_id: memberId })
     if (error || !data) { showToast(error?.message || 'Could not start conversation', 'error'); return }
     await loadChannels()
@@ -183,9 +224,9 @@ export default function Chat() {
   }
 
   const shareDocument = async (doc: SharedDocument) => {
-    if (!selectedChannel || !staff) return
+    if (!selectedChannel || !activeStaffId) return
     const { error } = await supabase.from('messages').insert({
-      channel_id: selectedChannel.id, sender_id: staff.id,
+      channel_id: selectedChannel.id, sender_id: activeStaffId,
       content: `Shared document: ${doc.title}`, message_type: 'file',
       shared_document_id: doc.id, shared_document_access: 'view',
     })
@@ -202,11 +243,11 @@ export default function Chat() {
   }
 
   const sendMessage = async () => {
-    if (!newMessage.trim() || !selectedChannel || !staff) return
+    if (!newMessage.trim() || !selectedChannel || !activeStaffId) return
 
     const { error } = await supabase.from('messages').insert({
       channel_id: selectedChannel.id,
-      sender_id: staff.id,
+      sender_id: activeStaffId,
       content: newMessage.trim(),
       message_type: 'text',
     })
@@ -219,14 +260,14 @@ export default function Chat() {
   }
 
   const createChannel = async () => {
-    if (!newChannelName.trim() || !staff?.business_id) return
+    if (!newChannelName.trim() || !businessId || !activeStaffId) return
     const { data, error } = await supabase
       .from('channels')
       .insert({ 
         name: newChannelName.toLowerCase().replace(/\s+/g, '-'), 
         type: 'public',
-        business_id: staff.business_id,
-        created_by: staff.id,
+        business_id: businessId,
+        created_by: activeStaffId,
       })
       .select()
       .single()
@@ -239,7 +280,7 @@ export default function Chat() {
       // would have a channel they cannot see.
       const { error: joinError } = await supabase
         .from('channel_members')
-        .insert({ channel_id: data.id, staff_id: staff?.id })
+        .insert({ channel_id: data.id, staff_id: activeStaffId })
       await loadChannels()
       setSelectedChannel({ ...data, unread_count: 0, last_message_at: null })
       setNewChannelName('')
@@ -258,13 +299,14 @@ export default function Chat() {
       showToast('Could not join that channel. Please try again.', 'error')
       return
     }
-    await loadChannels()
-    const channel = channels.find((c) => c.id === channelId)
+    const channel = channels.find((item) => item.id === channelId)
     if (channel) setSelectedChannel(channel)
+    await loadMessages(channelId)
   }
 
   const addReaction = async (messageId: string, emoji: string) => {
-    const { error } = await supabase.from('message_reactions').insert({ message_id: messageId, staff_id: staff?.id, emoji })
+    if (!activeStaffId) return
+    const { error } = await supabase.from('message_reactions').insert({ message_id: messageId, staff_id: activeStaffId, emoji })
     if (error) {
       showToast('Could not add that reaction. Please try again.', 'error')
       return
@@ -325,8 +367,7 @@ export default function Chat() {
             <button
               key={channel.id}
               onClick={() => {
-                setSelectedChannel(channel)
-                joinChannel(channel.id)
+                void joinChannel(channel.id)
               }}
               className={`w-full px-4 py-2 flex items-center gap-2 text-sm transition ${
                 selectedChannel?.id === channel.id
@@ -433,7 +474,7 @@ export default function Chat() {
                                 {msg.sender_name}
                               </span>
                               <span className="text-xs text-[var(--av-text)]">{formatTime(msg.created_at)}</span>
-                              {msg.sender_id === staff?.id && (
+                              {msg.sender_id === activeStaffId && (
                                 <button
                                   onClick={() => deleteMessage(msg.id)}
                                   className="opacity-0 group-hover:opacity-100 text-xs text-[var(--av-danger)] hover:text-[var(--av-danger)] transition"
@@ -534,7 +575,7 @@ export default function Chat() {
       )}
 
       {showDirectPicker && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">New direct message</h3><p className="text-xs text-[var(--av-text-secondary)]">Choose a person in your business.</p></div><button onClick={() => setShowDirectPicker(false)}><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{teamMembers.filter(m => m.id !== staff?.id).map(m => <button key={m.id} onClick={() => void startDirectMessage(m.id)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><Avatar name={m.full_name || m.name || 'User'} src={m.avatar_url || undefined} size={36} /><div><div className="text-sm font-medium">{m.full_name || m.name}</div><div className="text-xs text-[var(--av-text-secondary)]">{m.email || ''}</div></div></button>)}</div></div></div>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">New direct message</h3><p className="text-xs text-[var(--av-text-secondary)]">Choose a person in your business.</p></div><button onClick={() => setShowDirectPicker(false)}><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{teamMembers.filter(m => m.id !== activeStaffId).map(m => <button key={m.id} onClick={() => void startDirectMessage(m.id)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><Avatar name={m.full_name || m.name || 'User'} src={m.avatar_url || undefined} size={36} /><div><div className="text-sm font-medium">{m.full_name || m.name}</div><div className="text-xs text-[var(--av-text-secondary)]">{m.email || ''}</div></div></button>)}</div></div></div>
       )}
 
       {showDocumentPicker && selectedChannel && (

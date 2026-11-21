@@ -2,6 +2,7 @@ import { formatCurrency as formatCurrencyI18n, formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { TrendingUp, TrendingDown, DollarSign } from 'lucide-react'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import AvenizeState from '../components/AvenizeState'
@@ -18,24 +19,28 @@ type CashFlowEntry = {
 
 export default function CashFlow() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
   const [entries, setEntries] = useState<CashFlowEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     const loadData = async () => {
-      if (!staff?.business_id) {
+      if (!businessId) {
+        setEntries([])
+        setLoadError(null)
         setLoading(false)
         return
       }
 
+      setEntries([])
       setLoading(true)
       setLoadError(null)
       try {
         const { data, error } = await supabase
           .from('cashflow')
           .select('*')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', businessId)
           .order('date', { ascending: false })
 
         if (error) throw error
@@ -48,7 +53,7 @@ export default function CashFlow() {
       }
     }
     loadData()
-  }, [staff?.business_id])
+  }, [businessId])
 
   const totalIncome = entries.filter(e => e.type === 'income').reduce((sum, e) => sum + (e.amount || 0), 0)
   const totalExpenses = entries.filter(e => e.type === 'expense').reduce((sum, e) => sum + (e.amount || 0), 0)

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { useFeatureFlag, FEATURE_FLAG_KEYS } from '../lib/useFeatureFlag'
 import { useAnalytics, ANALYTICS_EVENTS } from '../lib/analytics'
 import { BetaBadge } from '../components/BetaTesterGate'
@@ -43,6 +44,7 @@ const emptyConnection = (provider: Provider): Connection => ({
 
 export default function SSOSettings() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
   const { track } = useAnalytics()
   const { showToast } = useToast()
   const ssoEnabled = useFeatureFlag(FEATURE_FLAG_KEYS.SSO)
@@ -52,17 +54,23 @@ export default function SSOSettings() {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    if (!ssoEnabled) return
+    setProviders([])
+    setConnections([])
+    if (!ssoEnabled || !businessId) {
+      setLoading(false)
+      return
+    }
+    setLoading(true)
     track(ANALYTICS_EVENTS.SETTINGS_SSO_VIEWED)
     void load()
-  }, [ssoEnabled, track])
+  }, [ssoEnabled, businessId, track])
 
   const load = async () => {
-    if (!staff?.business_id) return
+    if (!businessId) return
     setLoading(true)
     const [{ data: providerRows, error: providerError }, { data: connectionRows, error: connectionError }] = await Promise.all([
       supabase.from('sso_providers').select('id,name,provider_type,description').eq('is_enabled', true).order('name'),
-      supabase.from('sso_connections').select('id,provider_id,domain,subdomain,client_id,sp_entity_id,sp_acs_url,sp_metadata_url,status,provider:sso_providers(id,name,provider_type,description)').eq('business_id', staff.business_id),
+      supabase.from('sso_connections').select('id,provider_id,domain,subdomain,client_id,sp_entity_id,sp_acs_url,sp_metadata_url,status,provider:sso_providers(id,name,provider_type,description)').eq('business_id', businessId),
     ])
     if (providerError || connectionError) {
       console.error('Load SSO configuration failed:', providerError || connectionError)
@@ -96,7 +104,7 @@ export default function SSOSettings() {
       setConnections(prev => prev.filter(c => c !== connection))
       return
     }
-    const { error } = await supabase.from('sso_connections').delete().eq('id', connection.id).eq('business_id', staff?.business_id)
+    const { error } = await supabase.from('sso_connections').delete().eq('id', connection.id).eq('business_id', businessId)
     if (error) {
       showToast('Could not remove SSO connection', 'error')
       return
@@ -106,13 +114,13 @@ export default function SSOSettings() {
   }
 
   const save = async () => {
-    if (!staff?.business_id) return
+    if (!businessId) return
     setSaving(true)
     try {
       for (const c of connections) {
         if (!c.domain.trim()) throw new Error('Each SSO connection needs an email domain')
         const payload = {
-          business_id: staff.business_id,
+          business_id: businessId,
           provider_id: c.provider_id,
           domain: c.domain.trim().toLowerCase(),
           subdomain: c.subdomain.trim() || null,
