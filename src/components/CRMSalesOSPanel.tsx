@@ -3,7 +3,6 @@ import { formatCurrency } from '../lib/format'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
-import { useAuth } from '../lib/AuthContext'
 
 type Signal = {
   deal_id: string
@@ -30,8 +29,7 @@ const askSarah = (question: string) => {
 
 export default function CRMSalesOSPanel() {
   const { activeBusinessId } = useBusiness()
-  const { staff } = useAuth()
-  const businessId = activeBusinessId ?? staff?.business_id ?? null
+  const businessId = activeBusinessId
   const [signals, setSignals] = useState<Signal[]>([])
   const [issues, setIssues] = useState<ForecastIssue[]>([])
   const [loading, setLoading] = useState(true)
@@ -63,7 +61,7 @@ export default function CRMSalesOSPanel() {
         supabase
           .from('forecast_integrity')
           .select('deal_id,deal_title,discrepancy_type,discrepancy_reason')
-          .eq('business_id', activeBusinessId)
+          .eq('business_id', businessId)
           .limit(5),
       ])
       const failed = [signalsResult.error, issuesResult.error].filter(Boolean)

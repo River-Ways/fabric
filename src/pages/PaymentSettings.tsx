@@ -2,7 +2,7 @@ import { formatCurrency, formatDate, formatDateTime, formatTime, formatNumber } 
 import { AvenizeState } from '../components/AvenizeState'
 import { useState, useEffect } from 'react'
 import { CreditCard, DollarSign, CheckCircle, XCircle, RefreshCw } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { supabase } from '../lib/supabase'
 
 interface Payment {
@@ -21,23 +21,25 @@ interface Payment {
 // manually (Finance records them against invoices). This page is the
 // read-only ledger of what has come in.
 export default function PaymentSettingsPage() {
-  const { staff } = useAuth()
+  const { businessId, isPrivileged, loading: contextLoading } = useExperienceContext()
   const [payments, setPayments] = useState<Payment[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id])
+    if (contextLoading) { setLoading(true); return }
+    if (!businessId || !isPrivileged) { setPayments([]); setLoading(false); return }
+    void loadData()
+  }, [businessId, isPrivileged, contextLoading])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!businessId || !isPrivileged) { setPayments([]); setLoading(false); return }
     setLoading(true)
 
     try {
       const { data: pmt } = await supabase
         .from('payments')
         .select('*, customer:contacts(*), invoice:invoices(*)')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
         .limit(50)
 
@@ -162,6 +164,13 @@ export default function PaymentSettingsPage() {
 }
 
 function StatCard({ title, value, icon, color }: any) {
+  if (contextLoading) {
+    return <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">Verifying workspace access…</div>
+  }
+  if (!isPrivileged) {
+    return <div className="mx-auto max-w-2xl p-8 text-sm text-muted-foreground">Payment records are available to direct business owners and admins only.</div>
+  }
+
   return (
     <div className="bg-white rounded-xl border border-black/[0.06] p-4">
       <div className={`w-10 h-10 rounded-lg ${color} flex items-center justify-center text-white mb-3`}>

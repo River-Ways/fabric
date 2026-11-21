@@ -1,12 +1,12 @@
 import { formatDate, formatTime } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff, useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import EntitlementGate from '../components/EntitlementGate'
 import {
   Clock, Play, Square, Plus, Calendar, ChevronLeft, ChevronRight,
-  CheckCircle2, Plane, Heart, User, TrendingUp, Target, Send
+  Plane, Heart, User, TrendingUp, Target, Send
 } from 'lucide-react'
 
 type TimeEntry = {
@@ -39,7 +39,11 @@ const LEAVE_TYPES = [
 ]
 
 export default function TimeTracking() {
-  const { staff } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
+  const { accessibleBusinesses, loading: businessContextLoading } = useBusiness()
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
+  const legacyRpcScopeAmbiguous = businessContextLoading || accessibleBusinesses.length !== 1
   const { showToast } = useToast()
   const [,setLoading] = useState(true)
   const [activeEntry, setActiveEntry] = useState<TimeEntry | null>(null)
@@ -51,7 +55,7 @@ export default function TimeTracking() {
   const [elapsed, setElapsed] = useState(0)
   const [saving, setSaving] = useState(false)
   const [timesheet, setTimesheet] = useState<{
-    id: string; status: string; total_minutes: number; billable_minutes: number;
+    id: string; business_id: string; status: string; total_minutes: number; billable_minutes: number;
   } | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -88,73 +92,45 @@ export default function TimeTracking() {
   }
 
   async function loadData() {
+    const generation = ++loadGenerationRef.current
+    const requestedBusinessId = businessId
+    const requestedStaffId = activeStaff?.id
     setLoading(true)
-
-    if (!staff?.id) {
-      setEntries([])
-      setSummaries([])
-      setLoading(false)
-      return
-    }
+    setEntries([]); setSummaries([]); setActiveEntry(null); setTimesheet(null); setElapsed(0)
+    if (!requestedBusinessId || !requestedStaffId) { setLoading(false); return }
 
     try {
-      // Check for active entry
-      const { data: active } = await supabase.rpc('get_active_time_entry')
-      if (active && active.length > 0) {
-        setActiveEntry(active[0] as TimeEntry)
-        const start = new Date(active[0].start_time).getTime()
-        setElapsed(Math.floor((Date.now() - start) / 1000))
-      }
-
-      // Load entries for the week
       const startDate = weekStart.toISOString().split('T')[0]
       const endDate = new Date(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      const ws = startDate
 
-      const { data: entriesData } = await supabase
-        .from('time_entries')
-        .select('*, task:tasks(title), project:projects(name)')
-        .eq('staff_id', staff?.id)
-        .gte('start_time', startDate)
-        .lte('start_time', endDate)
-        .order('start_time', { ascending: false })
-
-      if (entriesData && entriesData.length > 0) {
-        setEntries(entriesData as any[])
+      const [{ data: active }, { data: entriesData }, { data: summaryData }, { data: ts }] = await Promise.all([
+        supabase.from('time_entries').select('*').eq('business_id', requestedBusinessId).eq('staff_id', requestedStaffId).eq('status', 'active').maybeSingle(),
+        supabase.from('time_entries').select('*, task:tasks(title), project:projects(name)').eq('business_id', requestedBusinessId).eq('staff_id', requestedStaffId).gte('start_time', startDate).lte('start_time', endDate + 'T23:59:59').order('start_time', { ascending: false }),
+        supabase.from('daily_time_summaries').select('*').eq('business_id', requestedBusinessId).eq('staff_id', requestedStaffId).gte('date', startDate).lte('date', endDate).order('date'),
+        supabase.from('timesheets').select('id,business_id,status,total_minutes,billable_minutes').eq('business_id', requestedBusinessId).eq('staff_id', requestedStaffId).eq('week_start', ws).maybeSingle(),
+      ])
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
+      if (active) {
+        setActiveEntry(active as TimeEntry)
+        setElapsed(Math.floor((Date.now() - new Date(active.start_time).getTime()) / 1000))
       }
-
-      // Load daily summaries
-      const { data: summaryData } = await supabase
-        .from('daily_time_summaries')
-        .select('*')
-        .eq('staff_id', staff?.id)
-        .gte('date', startDate)
-        .lte('date', endDate)
-        .order('date')
-
-      if (summaryData) {
-        setSummaries(summaryData as DailySummary[])
+      setEntries((entriesData || []) as any[])
+      setSummaries((summaryData || []) as DailySummary[])
+      setTimesheet((ts as any) ?? null)
+    } catch (error) {
+      if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) {
+        console.error('Failed to load time tracking:', error)
+        setEntries([]); setSummaries([]); setActiveEntry(null); setTimesheet(null)
       }
-
-      // Load the week's timesheet (if any) so we can show its approval
-      // status and gate editing once submitted/approved.
-      const ws = weekStart.toISOString().split('T')[0]
-      const { data: ts } = await supabase
-        .from('timesheets')
-        .select('id, status, total_minutes, billable_minutes')
-        .eq('staff_id', staff?.id)
-        .eq('week_start', ws)
-        .maybeSingle()
-      setTimesheet(ts as any)
-    } catch {
-      setEntries([])
-      setSummaries([])
+    } finally {
+      if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) setLoading(false)
     }
-    setLoading(false)
   }
 
   useEffect(() => {
-    loadData()
-  }, [staff?.id, weekStart])
+    void loadData()
+  }, [businessId, activeStaff?.id, weekStart])
 
   // Timer effect
   useEffect(() => {
@@ -167,6 +143,8 @@ export default function TimeTracking() {
   }, [activeEntry])
 
   async function handleStart() {
+    if (!businessId || !activeStaff?.id) { showToast('An active staff membership is required', 'error'); return }
+    if (legacyRpcScopeAmbiguous) { showToast('Time tracking controls are temporarily unavailable until the server RPCs support explicit subsidiary scope.', 'error'); return }
     setSaving(true)
     const { error } = await supabase.rpc('start_time_tracking', {
       p_description: 'Working...',
@@ -181,6 +159,8 @@ export default function TimeTracking() {
   }
 
   async function handleStop() {
+    if (!businessId || !activeStaff?.id) { showToast('An active staff membership is required', 'error'); return }
+    if (legacyRpcScopeAmbiguous) { showToast('Time tracking controls are temporarily unavailable until the server RPCs support explicit subsidiary scope.', 'error'); return }
     setSaving(true)
     const { error } = await supabase.rpc('stop_time_tracking')
     if (error) {
@@ -195,6 +175,8 @@ export default function TimeTracking() {
   }
 
   async function handleAddManual() {
+    if (!businessId || !activeStaff?.id) { showToast('An active staff membership is required', 'error'); return }
+    if (legacyRpcScopeAmbiguous) { showToast('Manual time entry is temporarily unavailable until the server RPCs support explicit subsidiary scope.', 'error'); return }
     setSaving(true)
     const startTime = `${manualForm.date}T${manualForm.startTime}:00`
     const endTime = `${manualForm.date}T${manualForm.endTime}:00`
@@ -217,6 +199,8 @@ export default function TimeTracking() {
   }
 
   async function handleRequestTimeOff() {
+    if (!businessId || !activeStaff?.id) { showToast('An active staff membership is required', 'error'); return }
+    if (legacyRpcScopeAmbiguous) { showToast('Time-off requests are temporarily unavailable until the server RPCs support explicit subsidiary scope.', 'error'); return }
     if (!timeOffForm.startDate || !timeOffForm.endDate) {
       showToast('Select dates', 'error')
       return
@@ -244,7 +228,8 @@ export default function TimeTracking() {
   // Uses the submit_timesheet RPC which flips status, recomputes totals,
   // links entries, and creates an approvals-engine request.
   async function submitWeek() {
-    if (!staff?.id) return
+    if (!businessId || !activeStaff?.id) return
+    if (legacyRpcScopeAmbiguous) { showToast('Timesheet submission is temporarily unavailable until the database RPC validates explicit business and staff identity.', 'error'); return }
     if (entries.length === 0) { showToast('No time to submit this week', 'error'); return }
     if (timesheet?.status === 'submitted') { showToast('Already submitted', 'error'); return }
     setSubmitting(true)
@@ -255,7 +240,7 @@ export default function TimeTracking() {
       const { data: ts, error: tsErr } = await supabase
         .from('timesheets')
         .upsert({
-          business_id: staff.business_id, staff_id: staff.id,
+          business_id: businessId, staff_id: activeStaff.id,
           week_start: ws, week_end: we, status: 'draft',
         }, { onConflict: 'staff_id,week_start' })
         .select('id')
@@ -264,14 +249,15 @@ export default function TimeTracking() {
       // Attach this week's entries to the timesheet so totals lock.
       const { error: attachErr } = await supabase.from('time_entries')
         .update({ timesheet_id: ts.id })
-        .eq('staff_id', staff.id)
+        .eq('business_id', businessId)
+        .eq('staff_id', activeStaff.id)
         .gte('start_time', ws)
         .lte('start_time', we + 'T23:59:59')
       // Submitting with unattached entries would lock a timesheet whose totals
       // are wrong, so stop rather than proceed.
       if (attachErr) throw attachErr
       const { error: rpcErr } = await supabase.rpc('submit_timesheet', {
-        p_timesheet_id: ts.id, p_submitter_id: staff.id,
+        p_timesheet_id: ts.id, p_submitter_id: activeStaff.id,
       })
       if (rpcErr) throw rpcErr
       showToast('Week submitted for approval', 'success')
@@ -279,30 +265,6 @@ export default function TimeTracking() {
     } catch (e) {
       console.error('submitWeek failed', e)
       showToast('Could not submit timesheet', 'error')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Manager-side approve/reject (the action handler in Approvals calls the
-  // decide_timesheet RPC; this UI button is a convenience for managers).
-  async function decideTimesheet(decision: 'approved' | 'rejected') {
-    if (!staff?.id || !timesheet) return
-    const reason = decision === 'rejected'
-      ? prompt('Reason for rejection?') || ''
-      : ''
-    setSubmitting(true)
-    try {
-      const { error } = await supabase.rpc('decide_timesheet', {
-        p_timesheet_id: timesheet.id, p_decision: decision,
-        p_approver_id: staff.id, p_reason: reason,
-      })
-      if (error) throw error
-      showToast(decision === 'approved' ? 'Timesheet approved' : 'Timesheet rejected', 'info')
-      loadData()
-    } catch (e) {
-      console.error('decideTimesheet failed', e)
-      showToast('Could not update timesheet', 'error')
     } finally {
       setSubmitting(false)
     }
@@ -414,29 +376,14 @@ export default function TimeTracking() {
         {!timesheet || timesheet.status === 'draft' || timesheet.status === 'reopened' ? (
           <button
             onClick={submitWeek}
-            disabled={submitting || entries.length === 0}
+            disabled={submitting || entries.length === 0 || legacyRpcScopeAmbiguous}
             className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 transition"
           >
             <Send size={16} />
             Submit Week for Approval
           </button>
         ) : timesheet.status === 'submitted' ? (
-          <>
-            <button
-              onClick={() => decideTimesheet('approved')}
-              disabled={submitting}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--av-success)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
-            >
-              <CheckCircle2 size={16} /> Approve
-            </button>
-            <button
-              onClick={() => decideTimesheet('rejected')}
-              disabled={submitting}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--av-error)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
-            >
-              Reject
-            </button>
-          </>
+          <p className="text-sm text-[var(--av-text-secondary)]">Submitted. Your manager must review this timesheet; self-approval is not available here.</p>
         ) : null}
       </div>
 

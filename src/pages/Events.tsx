@@ -1,7 +1,8 @@
 import { formatDate, formatTime } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { useToast } from '../components/Toast'
 import {
   Calendar, Plus, Clock, MapPin, Users, Video, ChevronRight,
@@ -30,7 +31,9 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 export default function Events() {
   const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, loading: experienceLoading } = useExperienceContext()
   const { showToast } = useToast()
+  const requestId = useRef(0)
   const [,setLoading] = useState(true)
   const [events, setEvents] = useState<Event[]>([])
   const [currentMonth, setCurrentMonth] = useState(new Date())
@@ -57,28 +60,45 @@ export default function Events() {
   })
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id])
+    const request = ++requestId.current
+    setEvents([])
+    setSelectedEvent(null)
+    setShowCreateModal(false)
+    setShowEventModal(false)
+    if (experienceLoading) {
+      setLoading(true)
+      return () => { requestId.current++ }
+    }
+    if (!businessId) {
+      setLoading(false)
+      return () => { requestId.current++ }
+    }
+    void loadData()
+    return () => { requestId.current++ }
+  }, [businessId, activeStaffId, experienceLoading])
 
   async function loadData() {
+    if (!businessId) return
+    const request = requestId.current
     setLoading(true)
-
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('events')
       .select('*')
-      .eq('business_id', staff?.business_id)
+      .eq('business_id', businessId)
       .order('start_date', { ascending: true })
 
-    if (data) {
-      setEvents(data as Event[])
-    } else {
+    if (request !== requestId.current) return
+    if (error) {
+      showToast('Could not load events.', 'error')
       setEvents([])
+    } else {
+      setEvents(data as Event[] || [])
     }
-
     setLoading(false)
   }
 
   async function handleCreateEvent() {
+    if (!businessId || !activeStaffId) return
     if (!formData.title || !formData.startDate) {
       showToast('Fill required fields', 'error')
       return
@@ -88,8 +108,8 @@ export default function Events() {
     const endDateTime = `${formData.endDate || formData.startDate}T${formData.endTime}:00`
 
     const { error } = await supabase.from('events').insert({
-      business_id: staff?.business_id,
-      organizer_id: staff?.id,
+      business_id: businessId,
+      organizer_id: activeStaffId,
       title: formData.title,
       description: formData.description,
       start_date: startDateTime,

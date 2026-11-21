@@ -1,9 +1,11 @@
 # SECURITY DEFINER Inventory (generated — scripts/security_inventory.py)
 
-- Functions scanned (latest definition): **417**
+> **STALE GENERATED SNAPSHOT — DO NOT USE FOR ACCESS DECISIONS.** The generator now reports heuristic identity signals only and does not calculate effective PostgreSQL privileges. Regenerate this report from the current migration ledger and independently inspect the catalog before using it to make authorization decisions.
+
+- Functions scanned (latest definition): **421**
 - SECURITY DEFINER: **271**
 - Public/token-gated by design: **12**
-- Flagged: **271** (BIZID_UNGUARDED: **77**)
+- Flagged: **265** (BIZID_UNGUARDED: **77**)
 
 | Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Flags |
 |---|---|---|---|---|---|---|---|
@@ -38,6 +40,7 @@
 | `audit_property_commission` |  | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `audit_row_change` |  | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `audit_signature_event` |  | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
+| `apply_automation_deal_update` | p_automation_id UUID, p_business_id UUID, p_deal_id UUID, p_event_key TEXT, p_stage TEXT DEFAULT NULL, p_notes TEXT DEFAULT NULL, p_value_change NUMERIC DEFAULT NULL |  | no | yes | YES | service_role |  |
 | `automation_health` | p_business_id UUID |  | yes | yes | NO | authenticated |  |
 | `automation_health_with_dlq` | p_business_id UUID | YES | yes | yes | NO | authenticated | NO_SEARCH_PATH |
 | `award_xp` | p_user_id UUID,
@@ -90,8 +93,10 @@
 | `cleanup_expired_rate_limits` |  | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `cleanup_golden_datasets` |  | YES | no |  | NO | authenticated, service_role | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `clear_active_role` | p_staff_id UUID | YES | yes |  | NO | authenticated | NO_SEARCH_PATH |
-| `clock_in_staff` | p_lat numeric default null,p_lng numeric default null,p_accu |  | yes |  | NO | authenticated |  |
-| `clock_out_staff` | p_lat numeric default null,p_lng numeric default null,p_accu |  | yes |  | NO | authenticated |  |
+| `clock_in_staff` | p_lat,p_lng,p_accuracy_meters,p_device,p_network_state,p_client_event_id,p_business_id |  | yes |  | NO | authenticated |  |
+| `clock_out_staff` | p_lat,p_lng,p_accuracy_meters,p_device,p_network_state,p_client_event_id,p_business_id |  | yes |  | NO | authenticated |  |
+| `resolve_stale_attendance_session` | p_client_event_id uuid,p_business_id uuid |  | yes |  | NO | authenticated |  |
+| `supersede_abandoned_attendance_sessions` | p_staff_id uuid,p_business_id uuid,p_except_record_id uuid |  | yes |  | NO | none |  |
 | `col_text` | r RECORD, c TEXT |  | no |  | NO | default |  |
 | `company_tree` | p_business_id UUID, p_root_id UUID DEFAULT NULL | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
 | `compensation_review_recommendation` | p_business_id UUID, p_staff_id UUID | YES | yes | yes | NO | default | NO_SEARCH_PATH |
@@ -200,8 +205,8 @@
 | `ensure_business_approval_config` |  |  | no |  | NO | default |  |
 | `evaluate_platform_alerts` |  |  | no |  | NO | default |  |
 | `execute_automation_action` | p_automation_id UUID,
-  p_trigger_event JSONB | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
-| `execute_due_automations` |  | YES | no |  | NO | service_role | NO_CALLER_GUARD, NO_SEARCH_PATH |
+  p_trigger_event JSONB | YES | yes |  | YES | service_role |  |
+| `execute_due_automations` |  | YES | yes |  | YES | service_role |  |
 | `expire_recordings` |  |  | no |  | NO | authenticated |  |
 | `feature_activation` | p_business_id UUID |  | yes | yes | NO | authenticated |  |
 | `feature_discovery` | p_business_id UUID |  | yes | yes | NO | authenticated |  |
@@ -296,7 +301,7 @@
 | `ignored_automations` | p_business_id UUID |  | yes | yes | NO | authenticated |  |
 | `impact_analysis_for` | p_business_id UUID, p_object_type TEXT, p_object_id UUID | YES | yes | yes | NO | default | NO_SEARCH_PATH |
 | `increment` | p_x INTEGER |  | no |  | NO | default |  |
-| `increment_automation_stats` | auto_id UUID, run_duration INTEGER | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
+| `increment_automation_stats` | auto_id UUID, run_duration INTEGER | YES | yes |  | YES | service_role |  |
 | `increment_capture_view` | p_capture_id UUID |  | yes |  | NO | authenticated |  |
 | `increment_email_clicks` | p_email_id UUID |  | no |  | NO | default |  |
 | `increment_email_opens` | p_email_id UUID |  | no |  | NO | default |  |
@@ -353,8 +358,8 @@
   p_action TEXT,
   p_details JSONB DEFAULT | YES | yes |  | NO | default | NO_SEARCH_PATH |
 | `maintain_task_actual_hours` |  | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
-| `mark_automation_run_failed` | p_run_id UUID, p_error TEXT | YES | no |  | NO | authenticated | NO_CALLER_GUARD, NO_SEARCH_PATH |
-| `mark_automation_run_success` | p_run_id UUID | YES | no |  | NO | authenticated | NO_CALLER_GUARD, NO_SEARCH_PATH |
+| `mark_automation_run_failed` | p_run_id UUID, p_error TEXT | YES | yes |  | YES | service_role |  |
+| `mark_automation_run_success` | p_run_id UUID | YES | yes |  | YES | service_role |  |
 | `mark_notification_read` | p_notification_id UUID,
   p_user_id UUID | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `mark_notifications_read` | p_notification_ids UUID[] | YES | yes |  | NO | default | NO_SEARCH_PATH |
@@ -454,7 +459,7 @@
   p_full_name TEXT,
   p_pho | YES | yes |  | NO | default | NO_SEARCH_PATH |
 | `reject_receipt` | p_receipt_id UUID |  | yes |  | NO | authenticated |  |
-| `reprocess_failed_automations` |  | YES | no |  | NO | authenticated | NO_CALLER_GUARD, NO_SEARCH_PATH |
+| `reprocess_failed_automations` |  | YES | yes |  | YES | service_role |  |
 | `request_time_off` | p_leave_type TEXT,
   p_start_date DATE,
   p_end_date DATE,
@@ -499,9 +504,10 @@
 | `save_meeting_decisions` | p_meeting_id UUID,
   p_decisions JSONB DEFAULT NULL,
   p_act |  | no |  | NO | authenticated, service_role |  |
-| `save_transcript` | p_meeting_id UUID,
+| `save_transcript` | p_actor_user_id UUID,
+  p_meeting_id UUID,
   p_full_text TEXT,
-  p_language TEXT DEF |  | yes |  | NO | authenticated, service_role |  |
+  p_language TEXT DEFAULT 'en' | YES | yes |  | yes | service_role |  |
 | `scan_all_business_data_quality` |  | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `scan_data_quality` | p_business_id UUID | YES | no | yes | NO | authenticated | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
 | `scan_exceptions` | p_business_id UUID | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
@@ -558,10 +564,12 @@
   p_event_category TEXT DEFAULT NULL,
   p | YES | yes |  | NO | default | NO_SEARCH_PATH |
 | `trial_assistance` | p_business_id UUID |  | yes | yes | NO | authenticated |  |
-| `trigger_deal_automation` |  |  | no |  | NO | default |  |
+| `trigger_deal_automation` |  |  | no |  | YES | none (revoked) |  |
+| `trigger_invoice_automation` |  |  | no |  | YES | none (revoked) |  |
+| `trigger_staff_automation` |  |  | no |  | YES | none (revoked) |  |
 | `trigger_escalation` | p_trigger_type TEXT,
   p_entity_type TEXT, -- 'task', 'ticke | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
-| `trigger_task_automation` |  |  | no |  | NO | default |  |
+| `trigger_task_automation` |  |  | no |  | YES | none (revoked) |  |
 | `trigger_webhook` | p_event_type TEXT,
   p_payload JSONB | YES | yes |  | NO | default | NO_SEARCH_PATH |
 | `trip_circuit_breaker` | p_business_id UUID, p_agent_id UUID, p_anomaly TEXT, p_thres | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
@@ -611,6 +619,7 @@
 | `usage_module_adoption` | p_business_id UUID, p_since TIMESTAMPTZ DEFAULT NOW( |  | no | yes | NO | authenticated |  |
 | `user_in_business` | p_business_id UUID | YES | yes | yes | NO | default | NO_SEARCH_PATH |
 | `user_is_admin` | p_business_id UUID | YES | yes | yes | NO | default | NO_SEARCH_PATH |
+| `validate_cashflow_automation_source` |  |  | no |  | YES | none (revoked) |  |
 | `validate_invite_token` | p_token TEXT | YES | yes |  | NO | default | NO_SEARCH_PATH |
 | `verify_api_key` | p_key TEXT | YES | no |  | NO | anon, authenticated | NO_SEARCH_PATH |
 | `verify_api_key` | p_raw_key TEXT, p_ip INET DEFAULT NULL |  | no |  | NO | anon, authenticated |  |

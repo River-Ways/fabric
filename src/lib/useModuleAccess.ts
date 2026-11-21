@@ -5,6 +5,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { useActiveBusinessId, useActiveStaff, useBusiness } from './BusinessContext'
+import { hasDirectStaffIdentityForBusiness } from './toolAccessPolicy'
 
 export type ModuleKey =
   | 'finance' | 'chat' | 'crm' | 'tasks' | 'reports' | 'hr' | 'projects'
@@ -31,13 +33,20 @@ function isRpcMissing(error: any): boolean {
 
 export function useModuleAccess(module: ModuleKey) {
   const { staff } = useAuth()
-  const bid = staff?.business_id
+  const bid = useActiveBusinessId(staff)
+  const { loading: businessLoading } = useBusiness()
+  const { activeStaff, loading: activeStaffLoading } = useActiveStaff()
   const key = bid ? `${bid}:${module}` : ''
   const [access, setAccess] = useState<ModuleAccess>(key ? (cache.get(key) ?? CLOSED) : CLOSED)
-  const [loading, setLoading] = useState(Boolean(bid && !cache.has(key)))
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    if (businessLoading) { setLoading(true); setAccess(CLOSED); return }
     if (!bid) { setLoading(false); setAccess(CLOSED); return }
+    setAccess(CLOSED)
+    setLoading(true)
+    if (activeStaffLoading) return
+    if (!hasDirectStaffIdentityForBusiness(activeStaff, bid)) { setLoading(false); return }
     const cacheKey = `${bid}:${module}`
     const cached = cache.get(cacheKey)
     if (cached) { setAccess(cached); setLoading(false); return }
@@ -68,21 +77,31 @@ export function useModuleAccess(module: ModuleKey) {
         setLoading(false)
       })
     return () => { active = false }
-  }, [bid, module])
+  }, [bid, module, businessLoading, activeStaff?.id, activeStaff?.business_id, activeStaffLoading])
 
   return { ...access, loading }
 }
 
 export function useAccessibleModules() {
   const { staff } = useAuth()
-  const bid = staff?.business_id
+  const bid = useActiveBusinessId(staff)
+  const { loading: businessLoading } = useBusiness()
+  const { activeStaff, loading: activeStaffLoading } = useActiveStaff()
   const [modules, setModules] = useState<Set<string>>(new Set())
-  const [loading, setLoading] = useState(Boolean(bid))
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    if (businessLoading) { setModules(new Set()); setLoading(true); return }
     if (!bid) { setModules(new Set()); setLoading(false); return }
     let active = true
+    setModules(new Set())
     setLoading(true)
+    if (activeStaffLoading) return () => { active = false }
+    if (!hasDirectStaffIdentityForBusiness(activeStaff, bid)) {
+      setModules(new Set())
+      setLoading(false)
+      return () => { active = false }
+    }
     supabase.rpc('list_accessible_modules', { p_business_id: bid })
       .then(({ data, error }) => {
         if (!active) return
@@ -93,7 +112,7 @@ export function useAccessibleModules() {
         }
         const next = new Set<string>()
         ;(data as any[] | null)?.forEach?.((r: any) => {
-          if (r?.can_access === true && r?.entitled === true && r?.ready === true) next.add(r.module_key)
+          if (r?.entitled === true && r?.ready === true) next.add(r.module_key)
         })
         setModules(next)
         setLoading(false)
@@ -103,7 +122,7 @@ export function useAccessibleModules() {
         setLoading(false)
       })
     return () => { active = false }
-  }, [bid])
+  }, [bid, businessLoading, activeStaff?.id, activeStaff?.business_id, activeStaffLoading])
 
   return { modules, loading }
 }

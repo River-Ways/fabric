@@ -2,6 +2,7 @@
 // This is an optional, isolated document-Q&A service. It does not replace
 // Ask Avenize, query live business records, or perform business mutations.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { resolveActiveStaffMembership } from '../_shared/active-business.ts'
 
 const ALLOWED_ORIGINS = new Set([
   'https://avenize.com',
@@ -133,13 +134,12 @@ Deno.serve(async (req: Request) => {
     // Match the existing Ask Avenize membership boundary. Use the caller JWT
     // for membership and all tenant-scoped reads; service role is only used for
     // the existing recipient-scoped conversation log and metadata event.
-    const { data: staff, error: staffError } = await userClient
-      .from('staff')
-      .select('id,business_id')
-      .eq('user_id', user.id)
-      .limit(1)
-      .maybeSingle()
-    if (staffError || !staff?.business_id) return reply({ error: 'No business membership.' }, 403, origin)
+    const requestedBusinessId = body && typeof body === 'object' && 'business_id' in body
+      ? (body as { business_id?: unknown }).business_id
+      : undefined
+    const resolution = await resolveActiveStaffMembership(userClient, user.id, requestedBusinessId)
+    if (!resolution.membership) return reply({ error: resolution.error }, resolution.status, origin)
+    const staff = resolution.membership
 
     const startOfDay = new Date()
     startOfDay.setHours(0, 0, 0, 0)

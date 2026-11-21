@@ -1,7 +1,8 @@
 import { formatCurrency } from '../lib/format'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowDown, ArrowUp, Package, Plus, Search, X } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 
@@ -29,7 +30,8 @@ const money = (n: number) => formatCurrency(n,'NGN')
 export default function InventoryNigeria() {
   const { staff } = useAuth()
   const { showToast } = useToast()
-  const businessId = staff?.business_id
+  const businessId = useActiveBusinessId(staff)
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
   const [products, setProducts] = useState<Product[]>([])
   const [movements, setMovements] = useState<Movement[]>([])
   const [loading, setLoading] = useState(true)
@@ -44,7 +46,8 @@ export default function InventoryNigeria() {
   const [adjust, setAdjust] = useState({ change: '', reason: '' })
 
   const load = useCallback(async () => {
-    if (!businessId) {
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) {
       setProducts([])
       setMovements([])
       setLoading(false)
@@ -53,9 +56,10 @@ export default function InventoryNigeria() {
     setLoading(true)
     setError(null)
     const [productResult, movementResult] = await Promise.all([
-      supabase.from('products').select('id,name,sku,price,cost,stock,low_stock_threshold,business_id').eq('business_id', businessId).order('name'),
+      supabase.from('products').select('id,name,sku,price,cost,stock,low_stock_threshold,business_id').eq('business_id', requestedBusinessId).order('name'),
       supabase.from('stock_movements').select('id,product_id,change,reason,created_at').eq('business_id', businessId).order('created_at', { ascending: false }).limit(200),
     ])
+    if (businessIdRef.current !== requestedBusinessId) return
     if (productResult.error || movementResult.error) {
       setProducts([])
       setMovements([])
@@ -107,7 +111,7 @@ export default function InventoryNigeria() {
 
   async function adjustStock() {
     const change = Number(adjust.change)
-    if (!businessId || !selected || !Number.isInteger(change) || change === 0) {
+    if (!businessId || !selected || selected.business_id !== businessId || !Number.isInteger(change) || change === 0) {
       showToast('Enter a non-zero whole-unit adjustment.', 'error')
       return
     }

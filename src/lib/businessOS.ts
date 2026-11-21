@@ -2345,6 +2345,7 @@ export async function searchTranscripts(
     const { data, error } = await supabase.rpc('search_transcripts', {
       p_query: query,
       p_limit: limit,
+      p_business_id: businessId ?? null,
     })
     if (error) {
       console.warn('[meetings] search transcripts failed:', error.message)
@@ -3279,7 +3280,8 @@ export interface BusinessSearchResult {
 export async function businessSearch(
   query: string,
   types?: SearchEntityType[],
-  limit = 20
+  limit = 20,
+  businessId?: string | null
 ): Promise<BusinessSearchResult | null> {
   if (!query || query.trim().length < 2) return null
   try {
@@ -3287,6 +3289,7 @@ export async function businessSearch(
       p_query: query,
       p_types: types ?? null,
       p_limit: limit,
+      p_business_id: businessId ?? null,
     })
     if (error) return null
     return (data as BusinessSearchResult) ?? null

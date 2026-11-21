@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from '../lib/schemaAvailability'
 import FreshnessBadge from '../components/FreshnessBadge'
 import { useRecentEvents } from '../components/FreshnessBadge'
@@ -25,8 +25,7 @@ interface Exception {
 interface Index { signals: Record<string, number>; score: number; components: string[] }
 
 export default function ObserverView() {
-  const { staff } = useAuth()
-  const bid = staff?.business_id
+  const { activeBusinessId: bid, loading: businessLoading } = useBusiness()
   const dbState = useDbState()
   const [snap, setSnap] = useState<Snapshot | null>(null)
   const [exc, setExc] = useState<Exception[]>([])
@@ -35,7 +34,8 @@ export default function ObserverView() {
   const events = useRecentEvents(bid, 12)
 
   useEffect(() => {
-    if (!bid) return
+    if (businessLoading) { setLoading(true); return }
+    if (!bid) { setSnap(null); setExc([]); setIndexes(null); setLoading(false); return }
     let active = true
     ;(async () => {
       // Circuit breaker: a permanently-missing object (migration not yet
@@ -75,7 +75,7 @@ export default function ObserverView() {
       } catch (e) { console.error(e) } finally { if (active) setLoading(false) }
     })()
     return () => { active = false }
-  }, [bid])
+  }, [bid, businessLoading])
 
   if (loading) return <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
   if (!snap) return (

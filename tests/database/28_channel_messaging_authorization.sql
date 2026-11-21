@@ -117,7 +117,8 @@ BEGIN
     ('c0000000-0000-0000-0000-00000000000a', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'A public',  'public',  v_owner_a, false),
     ('c0000000-0000-0000-0000-00000000000b', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'A private', 'private', v_owner_a, true),
     ('c0000000-0000-0000-0000-00000000000c', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'A direct',  'direct',  v_owner_a, true),
-    ('c0000000-0000-0000-0000-00000000000d', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'B public',  'public',  'bb000000-0000-0000-0000-000000000001', false)
+    ('c0000000-0000-0000-0000-00000000000d', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'B public',  'public',  'bb000000-0000-0000-0000-000000000001', false),
+    ('c0000000-0000-0000-0000-00000000000e', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'A public unjoined', 'public', v_owner_a, false)
   ON CONFLICT (id) DO NOTHING;
 
   -- Only Owner A is a member of the private/direct channels; Staff A joins only
@@ -180,7 +181,7 @@ SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.channels WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
   ARRAY['0'], 'Owner B cannot see Business A channels');
 
--- TEST GROUP 5: posting rules.
+-- TEST GROUP 6: posting rules.
 SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 SELECT tests.assert_allowed(
   'INSERT INTO public.messages (channel_id, sender_id, content)
@@ -213,6 +214,129 @@ SELECT tests.assert_denied(
   'INSERT INTO public.message_reactions (message_id, staff_id, emoji)
    VALUES (''e0000000-0000-0000-0000-00000000000b'', ''aa000000-0000-0000-0000-000000000003'', ''x'')',
   'Staff A cannot react to a message in an inaccessible channel');
+
+-- TEST GROUP 8: membership writes cannot cross business boundaries or
+-- self-join private/direct channels. The creator may invite active staff from
+-- the same business, but cannot invite a foreign-business staff row.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.assert_denied(
+  'INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
+   VALUES (''c0000000-0000-0000-0000-00000000000d'',
+           ''aa000000-0000-0000-0000-000000000003'',
+           ''33333333-3333-3333-3333-333333333333'', ''member'')',
+  'Staff A cannot self-join Business B public channel');
+
+SELECT tests.assert_denied(
+  'INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
+   VALUES (''c0000000-0000-0000-0000-00000000000b'',
+           ''aa000000-0000-0000-0000-000000000003'',
+           ''33333333-3333-3333-3333-333333333333'', ''member'')',
+  'Staff A cannot self-join a private channel');
+
+SELECT tests.assert_allowed(
+  'INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
+   VALUES (''c0000000-0000-0000-0000-00000000000e'',
+           ''aa000000-0000-0000-0000-000000000003'',
+           ''33333333-3333-3333-3333-333333333333'', ''member'')',
+  'Staff A can self-join a same-business public channel with legacy nullable activity flags');
+
+-- Selected-business RPC contracts: explicit tenant arguments must match both
+-- the caller's membership and the target channel/recipient.
+SELECT tests.assert_ok(
+  'SELECT public.join_channel(''c0000000-0000-0000-0000-00000000000e'', ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'')',
+  'join_channel accepts the selected business and a same-business public channel');
+SELECT tests.assert_denied(
+  'SELECT public.join_channel(''c0000000-0000-0000-0000-00000000000d'', ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'')',
+  'join_channel refuses a channel outside the supplied business');
+SELECT tests.assert_denied(
+  'SELECT public.join_channel(''c0000000-0000-0000-0000-00000000000b'', ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'')',
+  'join_channel refuses self-joining a private channel');
+SELECT tests.assert_ok(
+  'SELECT public.create_direct_channel(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''aa000000-0000-0000-0000-000000000001'')',
+  'create_direct_channel creates a direct channel for a same-business recipient');
+SELECT tests.assert_denied(
+  'SELECT public.create_direct_channel(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''bb000000-0000-0000-0000-000000000001'')',
+  'create_direct_channel refuses a recipient from another business');
+
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT tests.assert_allowed(
+  'INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
+   VALUES (''c0000000-0000-0000-0000-00000000000b'',
+           ''aa000000-0000-0000-0000-000000000003'',
+           ''33333333-3333-3333-3333-333333333333'', ''member'')',
+  'Channel creator can invite active staff from the same business');
+
+SELECT tests.assert_denied(
+  'INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
+   VALUES (''c0000000-0000-0000-0000-00000000000b'',
+           ''bb000000-0000-0000-0000-000000000001'',
+           ''22222222-2222-2222-2222-222222222222'', ''member'')',
+  'Channel creator cannot invite staff from another business');
+
+-- TEST GROUP 9: converting a message creates one ordinary open task, and the
+-- source message must remain visible in the selected business.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.assert_results_eq(
+  'SELECT (
+     public.create_task_from_message(
+       ''e0000000-0000-0000-0000-00000000000a'',
+       ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+       ''Follow up from message'',
+       ''public note''
+     ) =
+     public.create_task_from_message(
+       ''e0000000-0000-0000-0000-00000000000a'',
+       ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+       ''Follow up from message'',
+       ''public note''
+     )
+   )::text',
+  ARRAY['true'], 'Retrying message-to-task conversion returns the same task id');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.tasks
+    WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''
+      AND title = ''Follow up from message''
+      AND status = ''todo''',
+  ARRAY['1'], 'Message conversion creates exactly one task in todo state');
+
+SELECT tests.assert_denied(
+  'SELECT public.create_task_from_message(
+     ''e0000000-0000-0000-0000-00000000000a'',
+     ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'',
+     ''Cross-business task'',
+     NULL
+   )',
+  'Message conversion refuses a mismatched business id');
+SELECT tests.assert_denied(
+  'SELECT public.create_task_from_message(
+     ''e0000000-0000-0000-0000-00000000000c'',
+     ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+     ''Private message task'',
+     NULL
+   )',
+  'Message conversion refuses a private message the caller cannot access');
+SELECT tests.assert_denied(
+  'SELECT count(*) FROM public.message_task_links',
+  'Clients cannot read the private message-task idempotency table');
+
+DO $realtime$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_publication_tables
+      WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'messages'
+    ) OR NOT EXISTS (
+      SELECT 1 FROM pg_publication_tables
+      WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'message_reactions'
+    ) THEN
+      RAISE EXCEPTION 'Chat message and reaction tables are not registered for Realtime';
+    END IF;
+    RAISE NOTICE 'ok: Chat messages and reactions are published for Realtime';
+  ELSE
+    RAISE NOTICE 'skip: supabase_realtime publication is absent in this database';
+  END IF;
+END
+$realtime$;
 
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);

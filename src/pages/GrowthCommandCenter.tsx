@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Activity, ArrowRight, BarChart3, Globe2, MousePointerClick, Users, WalletCards } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { supabase } from '../lib/supabase'
 import { fetchAttributionRevenue, fetchDiscoveryOverview, type AttributionRevenue, type DiscoveryOverview } from '../lib/businessOS'
 import { formatCurrency, formatNumber } from '../lib/format'
@@ -16,9 +16,7 @@ const FUNNEL = [
 ] as const
 
 export default function GrowthCommandCenter() {
-  const { staff } = useAuth()
-  const businessId = staff?.business_id ?? null
-  const allowed = staff?.role === 'owner' || staff?.role === 'admin'
+  const { businessId, isPrivileged: allowed, loading: contextLoading } = useExperienceContext()
   const [loading, setLoading] = useState(true)
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [activeUsers, setActiveUsers] = useState(0)
@@ -28,7 +26,8 @@ export default function GrowthCommandCenter() {
   const [unitEconomics, setUnitEconomics] = useState<any>(null)
 
   useEffect(() => {
-    if (!businessId || !allowed) { setLoading(false); return }
+    if (contextLoading) { setLoading(true); return }
+    if (!businessId || !allowed) { setCounts({}); setActiveUsers(0); setPageViews(0); setOverview(null); setRevenue(null); setUnitEconomics(null); setLoading(false); return }
     let alive = true
     ;(async () => {
       const since = new Date(Date.now() - 30 * 86400000).toISOString()
@@ -51,8 +50,9 @@ export default function GrowthCommandCenter() {
       setLoading(false)
     })()
     return () => { alive = false }
-  }, [businessId, allowed])
+  }, [businessId, allowed, contextLoading])
 
+  if (contextLoading) return <div className="flex items-center justify-center py-24 text-sm text-[var(--av-text-muted)]">Verifying selected business…</div>
   if (!allowed) return <div className="max-w-xl mx-auto mt-16 av-card p-8 text-center text-sm text-[var(--av-text-muted)]">Growth Command Center is available to business owners and admins.</div>
   if (loading) return <div className="flex items-center justify-center py-24 text-sm text-[var(--av-text-muted)]">Loading growth picture…</div>
 

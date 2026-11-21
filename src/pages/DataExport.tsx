@@ -1,15 +1,17 @@
 import { formatDate, formatNumber } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Download, FileText, FileSpreadsheet, FileJson, File,
   Clock, CheckCircle, XCircle, RefreshCw, Plus, DownloadCloud
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { getUserExports, type ExportOptions } from '../lib/auditLogger'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 
 interface ExportRecord {
   id: string
+  business_id: string
   export_type: string
   entity_type: string
   format: string
@@ -80,6 +82,9 @@ function downloadFile(content: string, filename: string, mimeType: string) {
 
 export default function DataExportPage() {
   const { staff } = useAuth()
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const businessId = activeBusinessId
+  const requestId = useRef(0)
   const [exports, setExports] = useState<ExportRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
@@ -90,26 +95,38 @@ export default function DataExportPage() {
   })
 
   useEffect(() => {
-    loadExports()
-  }, [staff?.business_id])
+    const request = ++requestId.current
+    setExports([])
+    if (businessLoading) {
+      setLoading(true)
+      return () => { requestId.current++ }
+    }
+    if (!businessId) {
+      setLoading(false)
+      return () => { requestId.current++ }
+    }
+    void loadExports()
+    return () => { requestId.current++ }
+  }, [businessId, businessLoading])
 
   async function loadExports() {
-    if (!staff?.business_id) return
+    if (!businessId) return
+    const request = requestId.current
     setLoading(true)
 
     try {
-      const data = await getUserExports(50)
-      setExports(data as ExportRecord[])
+      const data = await getUserExports(businessId, 50)
+      if (request === requestId.current) setExports(data as ExportRecord[])
     } catch (e) {
       console.error('Failed to load exports:', e)
     } finally {
-      setLoading(false)
+      if (request === requestId.current) setLoading(false)
     }
   }
 
   // Fetch data for export
   async function fetchExportData(entityType: string): Promise<Record<string, any>[]> {
-    if (!staff?.business_id) return []
+    if (!businessId) return []
     
     const entityOption = ENTITY_OPTIONS.find(e => e.value === entityType)
 
@@ -123,7 +140,7 @@ export default function DataExportPage() {
           const { data } = await supabase
             .from(opt.table)
             .select('*')
-            .eq('business_id', staff.business_id)
+            .eq('business_id', businessId)
             .limit(10000)
           for (const row of data || []) out.push({ __entity: opt.value, ...row })
         } catch (e) {
@@ -139,7 +156,7 @@ export default function DataExportPage() {
       const { data, error } = await supabase
         .from(entityOption.table)
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .limit(10000)
 
       if (error) throw error
@@ -152,7 +169,7 @@ export default function DataExportPage() {
 
   // Handle download of completed export
   async function handleDownload(exportRecord: ExportRecord) {
-    if (!staff?.business_id) return
+    if (!businessId || exportRecord.business_id !== businessId) return
 
     if (exportRecord.storage_path) {
       const { data, error } = await supabase.storage
@@ -183,7 +200,7 @@ export default function DataExportPage() {
   }
 
   async function handleExport() {
-    if (!staff?.business_id) return
+    if (!businessId || !staff?.user_id) return
     setExporting(true)
 
     try {
@@ -191,7 +208,7 @@ export default function DataExportPage() {
         const { data, error } = await supabase.functions.invoke('export-business-data', {
           // Name the business explicitly: the caller may belong to several, and
           // the function must not infer one from an arbitrary membership row.
-          body: { entityType: 'all', format: 'jsonl.gz', businessId: staff.business_id },
+          body: { entityType: 'all', format: 'jsonl.gz', businessId },
         })
 
         if (error) throw error
@@ -212,7 +229,7 @@ export default function DataExportPage() {
       const { data, error } = await supabase
         .from('data_exports')
         .insert({
-          business_id: staff.business_id,
+          business_id: businessId,
           user_id: staff.user_id,
           export_type: exportForm.format,
           entity_type: exportForm.entityType,

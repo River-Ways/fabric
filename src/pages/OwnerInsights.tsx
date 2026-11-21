@@ -1,9 +1,10 @@
 import { formatTime, formatDateTime } from '../lib/format'
 import { formatCurrency } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { BarChart3, Users, DollarSign, Target, Bot, Clock, ArrowUp, ArrowDown, ChevronRight } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId, useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 
 interface ActivityItem {
@@ -24,6 +25,8 @@ interface Metrics {
 
 export default function OwnerInsights() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const { loading: businessLoading } = useBusiness()
   const [activeTab, setActiveTab] = useState<'overview' | 'sarah' | 'modules'>('overview')
   const [activity, setActivity] = useState<ActivityItem[]>([])
   const [metrics, setMetrics] = useState<Metrics>({
@@ -35,63 +38,100 @@ export default function OwnerInsights() {
   })
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    if (staff?.business_id) fetchRealData()
-  }, [staff])
+  // Pull metrics for the selected subsidiary, never the user's original
+  // staff.business_id. Every delayed result is discarded after a workspace switch.
+  const fetchRealData = useCallback(async (biz: string, isCurrent: () => boolean) => {
+    try {
+      const now = new Date()
+      const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
+      const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString()
+      const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59).toISOString()
 
-  // Pull real business metrics + recent audit-log activity so the owner sees
-  // their actual numbers, not placeholders.
-  async function fetchRealData() {
-    if (!staff?.business_id) return
-    const biz = staff.business_id
+      const [dealsRes, staffRes, propsRes, invThisMonth, invLastMonth, auditRes] = await Promise.all([
+        supabase.from('deals').select('id', { count: 'exact', head: true })
+          .eq('business_id', biz).in('stage', ['prospect', 'qualified', 'proposal', 'negotiation']),
+        supabase.from('staff').select('id', { count: 'exact', head: true })
+          .eq('business_id', biz)
+          .not('active', 'is', false)
+          .not('is_active', 'is', false),
+        supabase.from('properties').select('id', { count: 'exact', head: true }).eq('business_id', biz),
+        supabase.from('invoices').select('total').eq('business_id', biz).gte('created_at', thisMonthStart),
+        supabase.from('invoices').select('total').eq('business_id', biz).gte('created_at', lastMonthStart).lte('created_at', lastMonthEnd),
+        supabase.from('audit_logs')
+          .select('id, action, entity_type, created_at, user_id')
+          .eq('business_id', biz)
+          .order('created_at', { ascending: false })
+          .limit(8),
+      ])
+      if (!isCurrent()) return
 
-    const now = new Date()
-    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
-    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString()
-    const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59).toISOString()
+      const thisMonthRevenue = (invThisMonth.data || []).reduce((sum: number, invoice: any) => sum + Number(invoice.total || 0), 0)
+      const lastMonthRevenue = (invLastMonth.data || []).reduce((sum: number, invoice: any) => sum + Number(invoice.total || 0), 0)
+      const change = lastMonthRevenue > 0 ? ((thisMonthRevenue - lastMonthRevenue) / lastMonthRevenue) * 100 : null
 
-    const [dealsRes, staffRes, propsRes, invThisMonth, invLastMonth, auditRes] = await Promise.all([
-      supabase.from('deals').select('id', { count: 'exact', head: true })
-        .eq('business_id', biz).in('stage', ['prospect', 'qualified', 'proposal', 'negotiation']),
-      supabase.from('staff').select('id', { count: 'exact', head: true }).eq('business_id', biz),
-      supabase.from('properties').select('id', { count: 'exact', head: true }).eq('business_id', biz),
-      supabase.from('invoices').select('total').eq('business_id', biz).gte('created_at', thisMonthStart),
-      supabase.from('invoices').select('total').eq('business_id', biz).gte('created_at', lastMonthStart).lte('created_at', lastMonthEnd),
-      supabase.from('audit_logs')
-        .select('id, action, entity_type, created_at, user_id')
-        .eq('business_id', biz)
-        .order('created_at', { ascending: false })
-        .limit(8),
-    ])
+      setMetrics({
+        revenueThisMonth: thisMonthRevenue,
+        activeDeals: dealsRes.count || 0,
+        teamMembers: staffRes.count || 0,
+        propertyCount: propsRes.count || 0,
+        revenueChange: change,
+      })
 
-    const thisMonthRevenue = (invThisMonth.data || []).reduce((s: number, i: any) => s + Number(i.total || 0), 0)
-    const lastMonthRevenue = (invLastMonth.data || []).reduce((s: number, i: any) => s + Number(i.total || 0), 0)
-    const change = lastMonthRevenue > 0 ? ((thisMonthRevenue - lastMonthRevenue) / lastMonthRevenue) * 100 : null
+      // Resolve actor labels only within the same subsidiary as the audit event.
+      const userIds = [...new Set((auditRes.data || []).map((item: any) => item.user_id).filter(Boolean))]
+      let userEmailMap: Record<string, string> = {}
+      if (userIds.length > 0) {
+        const { data: users } = await supabase.from('staff')
+          .select('user_id, full_name')
+          .eq('business_id', biz)
+          .in('user_id', userIds)
+        if (!isCurrent()) return
+        userEmailMap = Object.fromEntries((users || []).map((user: any) => [user.user_id, user.full_name]))
+      }
 
-    setMetrics({
-      revenueThisMonth: thisMonthRevenue,
-      activeDeals: dealsRes.count || 0,
-      teamMembers: staffRes.count || 0,
-      propertyCount: propsRes.count || 0,
-      revenueChange: change,
-    })
-
-    // Enrich activity with the actor's email when we can.
-    const userIds = [...new Set((auditRes.data || []).map((a: any) => a.user_id).filter(Boolean))]
-    let userEmailMap: Record<string, string> = {}
-    if (userIds.length > 0) {
-      const { data: users } = await supabase.from('staff').select('user_id, full_name').in('user_id', userIds)
-      userEmailMap = Object.fromEntries((users || []).map((u: any) => [u.user_id, u.full_name]))
+      if (!isCurrent()) return
+      setActivity((auditRes.data || []).map((item: any) => ({
+        id: item.id,
+        action: `${item.action} ${item.entity_type}`,
+        entity_type: item.entity_type,
+        created_at: item.created_at,
+        user_email: item.user_id ? (userEmailMap[item.user_id] || 'Staff') : 'System',
+      })))
+    } catch (error) {
+      console.error('Owner insights failed to load:', error)
+      if (isCurrent()) {
+        setMetrics({ revenueThisMonth: 0, activeDeals: 0, teamMembers: 0, propertyCount: 0, revenueChange: null })
+        setActivity([])
+      }
+    } finally {
+      if (isCurrent()) setLoading(false)
     }
-    setActivity((auditRes.data || []).map((a: any) => ({
-      id: a.id,
-      action: `${a.action} ${a.entity_type}`,
-      entity_type: a.entity_type,
-      created_at: a.created_at,
-      user_email: a.user_id ? (userEmailMap[a.user_id] || 'Staff') : 'System',
-    })))
-    setLoading(false)
-  }
+  }, [])
+
+  useEffect(() => {
+    let current = true
+    if (businessLoading) {
+      setMetrics({ revenueThisMonth: 0, activeDeals: 0, teamMembers: 0, propertyCount: 0, revenueChange: null })
+      setActivity([])
+      setLoading(true)
+      return () => { current = false }
+    }
+    if (!businessId) {
+      setMetrics({ revenueThisMonth: 0, activeDeals: 0, teamMembers: 0, propertyCount: 0, revenueChange: null })
+      setActivity([])
+      setLoading(false)
+      return () => { current = false }
+    }
+
+    // Clear the previous tenant's snapshot immediately; late responses from
+    // the previous business must never repaint this page after a switch.
+    setMetrics({ revenueThisMonth: 0, activeDeals: 0, teamMembers: 0, propertyCount: 0, revenueChange: null })
+    setActivity([])
+    setLoading(true)
+    void fetchRealData(businessId, () => current)
+    return () => { current = false }
+  }, [businessId, businessLoading, fetchRealData])
+
 
   const fmtMoney = (n: number) => formatCurrency(n,'NGN')
 

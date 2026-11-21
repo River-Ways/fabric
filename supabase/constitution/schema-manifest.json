@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 541,
+    "tables": 542,
     "views": 6
   },
   "tables": [
@@ -1863,6 +1863,12 @@
       "frontend_referenced": true,
       "kind": "table",
       "name": "message_reactions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_chat_message_task_conversion.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "message_task_links"
     },
     {
       "defined_in": "005_chat.sql",
