@@ -5,7 +5,7 @@ DECLARE
   v_definition text;
   v_security_definer boolean;
 BEGIN
-  v_oid := to_regprocedure('public.get_my_channels(uuid)');
+  v_oid := to_regprocedure('public.get_my_channels(uuid)')::oid;
 
   IF v_oid IS NULL THEN
     RAISE EXCEPTION 'FAIL: public.get_my_channels(uuid) is missing';
