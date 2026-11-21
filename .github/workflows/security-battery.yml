@@ -11,9 +11,9 @@ on:
         default: https://app.avenize.com
         type: string
       active_scan:
-        description: "Run active ZAP/Nuclei against the authorized target"
+        description: "Run bounded active ZAP/Nuclei checks against the authorized target"
         required: true
-        default: true
+        default: false
         type: boolean
 
 permissions:
@@ -28,9 +28,58 @@ jobs:
     name: Semgrep source security scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Install pinned Trivy
+        uses: aquasecurity/setup-trivy@e07451d2e059ed86c2870430ea286b3a9e0bf241 # immutable upstream commit
+        with:
+          version: v0.76.2
+          cache: false
+      - name: Scan dependencies, IaC, and repository secrets with Trivy
+        shell: bash
+        run: |
+          set -euo pipefail
+          result_file="$RUNNER_TEMP/trivy-results.json"
+          trivy fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --exit-code 0 --format json --output "$result_file" .
+          findings="$(jq '[.Results[]? | (.Vulnerabilities[]?, .Misconfigurations[]?, .Secrets[]?)] | length' "$result_file")"
+          rm -f "$result_file"
+          echo "Trivy high/critical findings: $findings"
+          if [ "$findings" -gt 0 ]; then
+            echo "::error::Trivy found high/critical repository findings."
+            exit 1
+          fi
+      - name: Scan pull-request Git history with TruffleHog (verification disabled)
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          result_file="$RUNNER_TEMP/trufflehog-results.jsonl"
+          error_file="$RUNNER_TEMP/trufflehog-stderr.log"
+          set +e
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo \
+            ghcr.io/trufflesecurity/trufflehog:3.99.1@sha256:620509c20ac52c58a41ee1b3faecfd220646356cc1ca390832c804b95fa00cd9 \
+            git file:///repo --since-commit "$BASE_SHA" --branch HEAD \
+            --no-verification --results=unverified --json --fail --fail-on-scan-errors \
+            >"$result_file" 2>"$error_file"
+          scan_status=$?
+          set -e
+          if [ "$scan_status" -eq 183 ]; then
+            findings="$(jq -s 'length' "$result_file")"
+            rm -f "$result_file" "$error_file"
+            echo "TruffleHog detected $findings potential secret(s) in PR commits; raw values were not logged or uploaded."
+            exit 1
+          elif [ "$scan_status" -ne 0 ]; then
+            rm -f "$result_file" "$error_file"
+            echo "::error::TruffleHog scan failed (exit $scan_status); no secret output was emitted."
+            exit "$scan_status"
+          fi
+          rm -f "$result_file" "$error_file"
+          echo "TruffleHog found no unverified secrets in the PR commit range."
       - name: Install Semgrep Community Edition
         run: python3 -m pip install --upgrade semgrep
       - name: Run Semgrep
@@ -41,51 +90,89 @@ jobs:
         run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: semgrep-results-${{ github.run_id }}
           path: security-artifacts/semgrep.json
           if-no-files-found: warn
           retention-days: 7
+
   nuclei:
     name: Nuclei authorized live scan
     if: github.event_name == 'workflow_dispatch' && inputs.active_scan
     runs-on: ubuntu-latest
     steps:
-      - name: Install Nuclei
+      - name: Validate live target scope
+        env:
+          TARGET: ${{ inputs.live_target }}
         run: |
-          curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          parsed = urlparse(os.environ["TARGET"])
+          allowed = {"avenize.com", "app.avenize.com"}
+          if (parsed.scheme != "https" or parsed.hostname not in allowed
+              or parsed.username or parsed.password or parsed.port not in (None, 443)
+              or parsed.fragment):
+              raise SystemExit("Rejected: target must be HTTPS on avenize.com or app.avenize.com")
+          print("Authorized Avenize hostname accepted:", parsed.hostname)
+          PY
+      - name: Install pinned Nuclei release
+        run: |
+          set -euo pipefail
+          archive="nuclei_3.11.1_linux_amd64.zip"
+          curl -fsSLo "$archive" "https://github.com/projectdiscovery/nuclei/releases/download/v3.11.1/$archive"
+          echo "ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6  $archive" | sha256sum --check -
+          unzip -q "$archive"
+          sudo install -m 0755 nuclei /usr/local/bin/nuclei
           nuclei -version
-      - name: Run Nuclei against authorized Avenize target
+      - name: Run bounded Nuclei scan against authorized Avenize target
         env:
           TARGET: ${{ inputs.live_target }}
         run: |
           mkdir -p security-artifacts
-          nuclei -u "$TARGET" -severity info,low,medium,high,critical -stats -jsonl -o security-artifacts/nuclei.jsonl
+          nuclei -u "$TARGET" -severity low,medium,high,critical -rl 5 -c 2 -stats -jsonl -o security-artifacts/nuclei.jsonl
       - name: Upload Nuclei evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: nuclei-results-${{ github.run_id }}
           path: security-artifacts/nuclei.jsonl
           if-no-files-found: warn
           retention-days: 7
+
   zap:
     name: OWASP ZAP authorized dynamic scan
     if: github.event_name == 'workflow_dispatch' && inputs.active_scan
     runs-on: ubuntu-latest
     steps:
+      - name: Validate live target scope
+        env:
+          TARGET: ${{ inputs.live_target }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          parsed = urlparse(os.environ["TARGET"])
+          allowed = {"avenize.com", "app.avenize.com"}
+          if (parsed.scheme != "https" or parsed.hostname not in allowed
+              or parsed.username or parsed.password or parsed.port not in (None, 443)
+              or parsed.fragment):
+              raise SystemExit("Rejected: target must be HTTPS on avenize.com or app.avenize.com")
+          print("Authorized Avenize hostname accepted:", parsed.hostname)
+          PY
       - name: OWASP ZAP baseline scan
-        uses: zaproxy/action-baseline@v0.15.0
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
         with:
           target: ${{ inputs.live_target }}
           allow_issue_writing: false
           fail_action: false
+
   package-audit:
     name: Dependency and repository hygiene
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Node dependency audit
