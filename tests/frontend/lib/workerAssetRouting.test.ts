@@ -43,6 +43,12 @@ async function run(path: string, host: string) {
 // not exist (404). Disabling html_handling is what removes the redirect; these
 // assertions lock that config and the Worker behaviour that depends on it.
 describe('cloudflare asset handling (regression guard)', () => {
+  it('targets the existing fabric Worker and declares Preview settings without enabling production workers.dev', () => {
+    expect(wrangler.name).toBe('fabric')
+    expect(wrangler.previews).toEqual({})
+    expect(wrangler.workers_dev).toBe(false)
+  })
+
   it('disables implicit html_handling so explicit /index.html fetches are never 307-canonicalised', () => {
     expect(wrangler.assets.html_handling).toBe('none')
   })
