@@ -38,6 +38,24 @@ BEGIN
     RAISE EXCEPTION 'FAIL: replay restored a PUBLIC or anon user_xp policy';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'user_xp'
+      AND policyname IN (
+        'Allow all on user_xp',
+        'XP own',
+        'Users can view their own XP',
+        'Users can update their own XP',
+        'Users can insert their own XP',
+        'Users can view own XP',
+        'Users can update own XP',
+        'Users can insert own XP'
+      )
+  ) THEN
+    RAISE EXCEPTION 'FAIL: replay left a legacy user_xp policy in place';
+  END IF;
+
   IF (
     SELECT count(*) FROM pg_policies
     WHERE schemaname = 'public' AND tablename = 'user_xp'
