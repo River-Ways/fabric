@@ -62,6 +62,6 @@ describe('billing read policies require active staff membership', () => {
       timeout: 60_000,
     })
     expect(out).not.toContain('[WRONG]')
-    expect(out).toMatch(/self-test: 13\/13 fixtures behaved/)
+    expect(out).toMatch(/self-test: 14\/14 fixtures behaved/)
   })
 })
