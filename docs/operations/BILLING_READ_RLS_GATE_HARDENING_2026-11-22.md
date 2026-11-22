@@ -28,11 +28,11 @@ Files changed:
 ## Verification boundary
 
 - Source read-back confirms the new state tracking, fail-closed checks, negative fixture, updated test expectation, and existing blocking Schema Drift workflow step.
-- A focused Python regex harness parsed four representative forms: unqualified ENABLE, schema-qualified lowercase ENABLE, IF EXISTS + quoted table ENABLE, and ONLY + schema-qualified DISABLE (4/4).
+- A focused Python harness executed the exact committed schema/policy/RLS/function regex patterns against seven representative forms, including quoted-schema DROP/CREATE POLICY, RLS disable, and resolver replacement (7/7). This is parser-level evidence, not a full checker or database test.
 - Full checker execution, the 17-fixture Python self-test, and Vitest have **not** been run on this updated head.
 - The previous exact-head GitHub Actions attempt for PR #806 failed before job steps (`steps: null`, `logs_url: null`). That prior result does not certify this new head.
 - No database was contacted and no migration was applied.
 
 ## Next required verification
 
-Run the checker and all 14 adversarial fixtures on the exact updated PR head, then run the disposable PostgreSQL 15/17 migration replay and compare grants and effective RLS policies. No production changes are authorized.
+Run the checker and all 17 adversarial fixtures on the exact updated PR head, then run the disposable PostgreSQL 15/17 migration replay and compare grants and effective RLS policies. No production changes are authorized.

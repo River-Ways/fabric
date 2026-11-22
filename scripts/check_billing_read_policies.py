@@ -420,7 +420,7 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
             "001_billing.sql": guarded_ddl()
             + 'CREATE OR REPLACE FUNCTION "public"."get_current_staff"()\n'
             + "RETURNS TABLE(id uuid, business_id uuid, role text)\n"
-            + "LANGUAGE sql AS $ SELECT s.id, s.business_id, s.role FROM staff s WHERE s.user_id = auth.uid() $;\n"
+            + "LANGUAGE sql AS 'SELECT s.id, s.business_id, s.role FROM staff s WHERE s.user_id = auth.uid()';\n"
         },
         1,
     ),
