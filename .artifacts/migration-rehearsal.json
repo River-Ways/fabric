@@ -1,0 +1,532 @@
+{
+  "automation": "C \u2014 Database and migration safety rehearsal",
+  "repository": "akinsify00511-cpu/fabric",
+  "candidate_commit": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+  "run_started_utc": "2026-11-22T07:05:25.761066+00:00",
+  "run_finished_utc": "2026-11-22T07:05:28.451408+00:00",
+  "verdict": "NOT CERTIFIED \u2014 database rehearsal BLOCKED (no database in sandbox); offline fail-closed controls PASS",
+  "claim_status": "blocked",
+  "database": {
+    "available": false,
+    "version": null,
+    "class": "BLOCKED",
+    "reason": "No PostgreSQL/psql/pg_isready in sandbox; docker daemon down. Environment contract forbids installing one.",
+    "probe": {
+      "pg_isready": {
+        "exit": 127,
+        "present": false,
+        "detail": ""
+      },
+      "psql": {
+        "exit": 127,
+        "present": false,
+        "detail": ""
+      },
+      "docker": {
+        "exit": 1,
+        "present": true,
+        "detail": "/usr/bin/docker\nClient: Docker Engine - Community\n Version:    29.10.0\n Context:    default\n Debug Mode: false\n Plugins:\n  buildx: Docker Buildx (Docker Inc.)\n    Version:  v0.39.0\n    Path:     /usr/"
+      }
+    }
+  },
+  "chain": {
+    "length": 469,
+    "first": "001_initial_schema.sql",
+    "last": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
+    "class": "SOURCE-CONFIRMED"
+  },
+  "steps": [
+    {
+      "name": "scope_match: proposed set == approved snapshot (order + sha256)",
+      "command": "python3 scripts/validate_convergence_plan.py --quiet",
+      "exit": 0,
+      "class": "TEST-CONFIRMED",
+      "result": "PASS",
+      "output_tail": []
+    },
+    {
+      "name": "convergence guards fail closed",
+      "command": "bash scripts/test_convergence_guards.sh",
+      "exit": 0,
+      "class": "TEST-CONFIRMED",
+      "result": "PASS",
+      "output_tail": [
+        "ok    empty-plan refusal left the plan untouched",
+        "",
+        "guards passed: 21 | failed: 0"
+      ]
+    },
+    {
+      "name": "production verifiers fail closed",
+      "command": "bash scripts/test_verifier_negatives.sh",
+      "exit": 0,
+      "class": "TEST-CONFIRMED",
+      "result": "PASS",
+      "output_tail": [
+        "ok    --allow-unconfirmed still fails real failures (exit 2)",
+        "",
+        "negative checks passed: 8 | failed: 0"
+      ]
+    },
+    {
+      "name": "no shadowed table definitions",
+      "command": "python3 scripts/check_shadowed_table_definitions.py",
+      "exit": 0,
+      "class": "TEST-CONFIRMED",
+      "result": "PASS",
+      "output_tail": [
+        "Shadowed columns total:         0",
+        "",
+        "OK: no new shadowed table definitions."
+      ]
+    },
+    {
+      "name": "committed repair coverage intact",
+      "command": "python3 scripts/check_shadowed_repair_coverage.py",
+      "exit": 0,
+      "class": "TEST-CONFIRMED",
+      "result": "PASS",
+      "output_tail": [
+        "committed repair columns: 330",
+        "generator output columns: 259  (BEHIND the committed file \u2014 do not regenerate blindly)",
+        "PASS: committed repair coverage is intact (no baseline column removed)"
+      ]
+    },
+    {
+      "name": "frontend refs have backing migrations (offline)",
+      "command": "python3 scripts/check_schema_drift.py",
+      "exit": 0,
+      "class": "TEST-CONFIRMED",
+      "result": "PASS",
+      "output_tail": [
+        "OK: 261 tables, 26 RPCs, 5 storage buckets \u2014 all have backing migrations."
+      ]
+    }
+  ],
+  "step_tallies": {
+    "guards": "guards passed: 21 | failed: 0",
+    "verifier_negatives": "negative checks passed: 8 | failed: 0"
+  },
+  "scope_match": {
+    "class": "TEST-CONFIRMED",
+    "exit": 0,
+    "reviewed_apply_set_size": 13,
+    "all_sha256_match_approved": true,
+    "order_matches_approved": true,
+    "per_migration": {
+      "20260824200000_meeting_lifecycle_compliance.sql": {
+        "exists": true,
+        "sha256": "54a361fa2847f1696e52e8d97fec8a9aa63e0dc7ee5471abda9b662369cf12bc",
+        "matches_approved": true
+      },
+      "20260914190000_harden_mass_assignment_column_privileges.sql": {
+        "exists": true,
+        "sha256": "e8512d06ca63dfa1c3b2e6a564afcde9d1d7515bb0d2b7aa031927a637ab7010",
+        "matches_approved": true
+      },
+      "20261008200000_shadowed_schema_column_repair.sql": {
+        "exists": true,
+        "sha256": "05014448ea798bf517dd17fa71f1f56f6ce4bab126d0f63af1ada1dfe712a41c",
+        "matches_approved": true
+      },
+      "20261008200500_shadowed_column_repair.sql": {
+        "exists": true,
+        "sha256": "56fc57c88f1275bd534371e192b2745a4e840e6e6bd92afe0a925f04238af9b2",
+        "matches_approved": true
+      },
+      "20261010100000_email_events_processing_claim.sql": {
+        "exists": true,
+        "sha256": "f07a1581a3a2c0d0ac3c2387084da2976f2cb11a9cd0c1954a3397f48f9201db",
+        "matches_approved": true
+      },
+      "20261016120000_convergence_residual_column_repair.sql": {
+        "exists": true,
+        "sha256": "60606e9de6e1f73d0c53faba806ee491d67b0e818f02536c2225d4af282a1d15",
+        "matches_approved": true
+      },
+      "zzzaaa_demand_capture.sql": {
+        "exists": true,
+        "sha256": "ace18063d7076cbbd186c4adaf5300ac6987b937b40235064b800de685f532be",
+        "matches_approved": true
+      },
+      "zzzc_my_security_events.sql": {
+        "exists": true,
+        "sha256": "a6d1378a79dc128ecad114e58d3ac98e6e80dc7fa0739ab9c755c1193c734eaf",
+        "matches_approved": true
+      },
+      "zzzzzz_capture_emitter.sql": {
+        "exists": true,
+        "sha256": "4a4344ee69e45e275fabe1385397bd75352ec3f10a20939818e878e8c4559d5d",
+        "matches_approved": true
+      },
+      "zzzzzzz_live_schema_reconcile_docs_comments.sql": {
+        "exists": true,
+        "sha256": "2ec938a33893eed1986200da74d7acde2042dcb3e25fbd219ae9dee03da3fc48",
+        "matches_approved": true
+      },
+      "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql": {
+        "exists": true,
+        "sha256": "3aa6bcec4911cdf2c856b3ae45fc0d087bd611de161b8f30f7f01005bb61fb79",
+        "matches_approved": true
+      },
+      "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql": {
+        "exists": true,
+        "sha256": "1ecd4510a200447031256eb6e966a792d1d08cb45604822b7f097aa75e145519",
+        "matches_approved": true
+      },
+      "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql": {
+        "exists": true,
+        "sha256": "48f6903f1da6fa04c44802975e279d2169d4b51bb46e62ee92157ffcf5565d71",
+        "matches_approved": true
+      }
+    },
+    "approved_snapshot_sha256": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+    "proposed_plan_sha256": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84"
+  },
+  "negative_controls": {
+    "class": "TEST-CONFIRMED",
+    "controls": [
+      {
+        "control": "baseline: unmodified temp copies",
+        "expected_exit": 0,
+        "actual_exit": 0,
+        "class": "TEST-CONFIRMED",
+        "result": "PASS",
+        "message": ""
+      },
+      {
+        "control": "mutate a migration sha256 in the approved snapshot",
+        "expected_exit": 8,
+        "actual_exit": 8,
+        "class": "TEST-CONFIRMED",
+        "result": "PASS",
+        "message": "ERROR: sha256 mismatch for 20260824200000_meeting_lifecycle_compliance.sql: approved 000000000000\u2026 got 54a361fa2847\u2026 \u2014 the file changed after review"
+      },
+      {
+        "control": "drop one entry from the proposed set",
+        "expected_exit": 5,
+        "actual_exit": 5,
+        "class": "TEST-CONFIRMED",
+        "result": "PASS",
+        "message": "ERROR: reviewed set differs from the approved snapshot \u2014 the plan changed after review (added=[] removed=['20261008200500_shadowed_column_repair.sql']). Re-review and regenerate convergence_plan.appro"
+      },
+      {
+        "control": "reorder the proposed set (swap first two)",
+        "expected_exit": 5,
+        "actual_exit": 5,
+        "class": "TEST-CONFIRMED",
+        "result": "PASS",
+        "message": "ERROR: reviewed set differs from the approved snapshot \u2014 the plan changed after review (added=[] removed=[]). Re-review and regenerate convergence_plan.approved.json."
+      },
+      {
+        "control": "name a migration that is not in the tree",
+        "expected_exit": 7,
+        "actual_exit": 7,
+        "class": "TEST-CONFIRMED",
+        "result": "PASS",
+        "message": "ERROR: reviewed set names a migration not in the tree: does_not_exist_999.sql"
+      }
+    ],
+    "all_behaved_as_required": true
+  },
+  "idempotency_replay": {
+    "class": "BLOCKED",
+    "executed": false,
+    "result": "NOT RUN \u2014 no database",
+    "static_indicator": {
+      "class": "INFERRED",
+      "note": "1308 CREATE POLICY and 297 CREATE TRIGGER statements; PostgreSQL 15 has no CREATE POLICY IF NOT EXISTS, so replay is expected to error on policy/trigger re-creation. This is an inference from source, not an observed replay outcome."
+    }
+  },
+  "missing_object_baseline": {
+    "class": "BLOCKED (live) / SOURCE-CONFIRMED (pattern)",
+    "live_rehearsal": "NOT RUN \u2014 no database",
+    "pattern_observed": {
+      "20260824200000_meeting_lifecycle_compliance.sql": [
+        "meeting_chat_messages"
+      ],
+      "20261008200000_shadowed_schema_column_repair.sql": [
+        "comment_attachments"
+      ],
+      "zzzaaa_demand_capture.sql": [
+        "demand_activity",
+        "lead_requests",
+        "sales_orders"
+      ]
+    },
+    "note": "These are declared with CREATE TABLE IF NOT EXISTS; on an existing table the statement is a silent no-op and never adds missing columns. Live reproduction requires a database and is BLOCKED."
+  },
+  "prerequisites_and_privileges": {
+    "class": "BLOCKED",
+    "result": "NOT RUN \u2014 no database"
+  },
+  "ci_wiring": {
+    "class": "SOURCE-CONFIRMED",
+    "convergence_gates_wired_into_blocking_ci": false,
+    "note": "validate_convergence_plan.py / test_convergence_guards.sh appear only as paths: filters in schema-drift.yml, not as run: steps. check_migration_apply.py is invoked by ci.yml database-tests job (needs a postgres:15 service).",
+    "workflows": {
+      "acquisition-readiness.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "agent-harness.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "asal5-security.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "avenize-chain-verification.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "avenize-control-plane.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "brand-constitution.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "capability-foundation.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "ci.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": true
+      },
+      "cloudflare-preview.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "cloudflare-production.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "codeql.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "contract-sentinel.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "dependency-review.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "free-ci-proof.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "free-security-certification.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "free-self-hosted-certification.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "launch-performance.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "mobile-maestro-certification.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "mobile-native-build.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "mobile-native.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "mobile-signed-release.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "operationalization.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "performance-certification.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "platform-ops-cron.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "production-browser-certification.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "production-evidence.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "release-provenance.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "repair-upgrade-cta.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "runner-probe.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "runner-smoke.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "schema-drift.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "security-battery.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "security-launch.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "staging-validation.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "standalone-feature-gate.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "store-readiness.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "strix-security.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "ux-tests.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      },
+      "wire-operational-intelligence-desks.yml": {
+        "invokes_validate_convergence_plan": false,
+        "invokes_test_convergence_guards": false,
+        "invokes_check_migration_apply": false
+      }
+    }
+  },
+  "environment": {
+    "python": "Python 3.13.15",
+    "bash": "GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)",
+    "psql": "/bin/sh: 1: psql: not found",
+    "pg_isready": "/bin/sh: 1: pg_isready: not found",
+    "docker": "Docker version 29.10.0, build fdd4b8e"
+  },
+  "blockers": [
+    {
+      "id": "D1",
+      "severity": "P0",
+      "class": "BLOCKED",
+      "summary": "No database in sandbox: fresh apply, idempotency replay, missing-object live rehearsal, and prerequisites/privileges could not run.",
+      "impact": "Migration chain safety is UNVERIFIED this run. Not a pass."
+    },
+    {
+      "id": "D2",
+      "severity": "P1",
+      "class": "SOURCE-CONFIRMED",
+      "summary": "Convergence gates (validate_convergence_plan.py, test_convergence_guards.sh) are not invoked by any workflow run: step; only path filters.",
+      "impact": "A drifted reviewed set or a broken fail-closed guard would not block a PR."
+    },
+    {
+      "id": "D3",
+      "severity": "P2",
+      "class": "INFERRED",
+      "summary": "Static indicators suggest replay is not idempotent (1308 CREATE POLICY, 297 CREATE TRIGGER, 18 unguarded CREATE TABLE).",
+      "impact": "Requires a database to confirm; not asserted as an observed failure."
+    }
+  ],
+  "unresolved": [
+    "Idempotency of the full 469-file replay.",
+    "Whether a second apply mutates the grant/policy surface.",
+    "Security regressions that only appear after replay (e.g. reopened permissive policies).",
+    "tests/database/*.sql suites were NOT run (contract: no database in sandbox).",
+    "GitHub Actions runner allocation (runner_id=0) \u2014 workflows unobserved."
+  ],
+  "evidence_ledger": {
+    "SOURCE-CONFIRMED": [
+      "chain length",
+      "per-migration sha256",
+      "missing-object declarations",
+      "CI wiring",
+      "static DDL construct counts"
+    ],
+    "TEST-CONFIRMED": [
+      "scope match",
+      "convergence guard suite",
+      "verifier negatives",
+      "offline shadowed-table/repair/drift checks",
+      "validator negative controls"
+    ],
+    "BROWSER-CONFIRMED": [],
+    "SECURITY-CONFIRMED": [],
+    "INFERRED": [
+      "replay non-idempotency (static indicators only)"
+    ],
+    "UNRESOLVED": [
+      "all live-database behavior"
+    ]
+  },
+  "hard_rules_observed": [
+    "No production contact; SUPABASE_DB_URL never read.",
+    "No migration or approved plan edited.",
+    "No database installed.",
+    "Unrunnable checks recorded BLOCKED, not PASS."
+  ]
+}
