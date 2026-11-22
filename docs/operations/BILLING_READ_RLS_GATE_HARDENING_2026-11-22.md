@@ -33,6 +33,25 @@ Files changed:
 - The previous exact-head GitHub Actions attempt for PR #806 failed before job steps (`steps: null`, `logs_url: null`). That prior result does not certify this new head.
 - No database was contacted and no migration was applied.
 
+## Quoted-schema follow-up — 2026-11-22
+
+The earlier candidate identity above records the pre-hardening checker/test snapshot. The exact follow-up code history is separate:
+
+| Commit | Parent | Tree | Scope |
+| --- | --- | --- | --- |
+| `3588f8b23aea3c53a3a8f1534d119a91b888dc06` | `becd9d51a36a1571c0dda6d0057077ee647633e0` | `7659b9bdb21891ada5dbb687755d4547baa82f04` | Quoted `public` schema support in policy, RLS and resolver recognizers; three adversarial fixtures |
+| `15b6f988034624b94e900b9bd6c252dffd3bcf3a` | `3588f8b23aea3c53a3a8f1534d119a91b888dc06` | `b42cbe2b31eb02ddc9f4e824254e48082f144946` | Correct SQL-language fixture body and updated evidence |
+
+The code candidate verified at source level is `15b6f988034624b94e900b9bd6c252dffd3bcf3a`, tree `b42cbe2b31eb02ddc9f4e824254e48082f144946`. It changes only:
+
+- `scripts/check_billing_read_policies.py`
+- `tests/security/billing-read-policies.test.ts`
+- this evidence document
+
+Verification actually executed against the committed regex patterns: **7/7** representative parser cases passed; Python AST parsing of the three new adversarial fixture definitions passed. These checks do not replace the full checker, 17-fixture self-test, Vitest, or database replay; none of those was executed in this run.
+
+Exact-head Actions evidence for code candidate `15b6f988034624b94e900b9bd6c252dffd3bcf3a`: Schema Drift run [`45030411017`](https://github.com/akinsify00511-cpu/fabric/actions/runs/45030411017) and CI run [`45030411051`](https://github.com/akinsify00511-cpu/fabric/actions/runs/45030411051) concluded failure. The `billing-read-policies` job `137232556642` returned an empty step list; its log endpoint returned `BlobNotFound`. No test execution or pass is inferred from those runs.
+
 ## Next required verification
 
 Run the checker and all 17 adversarial fixtures on the exact updated PR head, then run the disposable PostgreSQL 15/17 migration replay and compare grants and effective RLS policies. No production changes are authorized.
