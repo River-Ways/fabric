@@ -14,6 +14,7 @@ DROP POLICY IF EXISTS "XP own" ON public.user_xp;
 DROP POLICY IF EXISTS "Users can view their own XP" ON public.user_xp;
 DROP POLICY IF EXISTS "Users can view own XP" ON public.user_xp;
 DROP POLICY IF EXISTS "Users can update own XP" ON public.user_xp;
+DROP POLICY IF EXISTS "Users can update their own XP" ON public.user_xp;
 DROP POLICY IF EXISTS "Users can insert own XP" ON public.user_xp;
 DROP POLICY IF EXISTS "Users can insert their own XP" ON public.user_xp;
 DROP POLICY IF EXISTS user_xp_own_select ON public.user_xp;
