@@ -1,0 +1,66 @@
+{
+  "stage": "dedup-verify",
+  "run_id": "automation-b-20261122T0631Z",
+  "timestamp": "2026-11-22T06:34:30Z",
+  "candidate_sha": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+  "candidate_branch": "main",
+  "issue": 614,
+  "issue_title": "P0 ads gate: make convergence-plan provenance independently reproducible",
+  "mode": "DEDUP_VERIFY",
+  "covering_pr": 617,
+  "pr617_head": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+  "pr617_base": "release/pre-ads-combined",
+  "pr617_base_sha": "84c6783086f253545c71db93bc047f7fafb16b84",
+  "pr617_draft": true,
+  "pr617_mergeable": true,
+  "pr617_head_unchanged_since": "2026-11-17T06:42:37Z",
+  "action": "Verified only. No competing fix written. No merge. No production contact.",
+  "tool_versions": {
+    "git": "2.47.3",
+    "node": "v24.22.2",
+    "python3": "3.13.15"
+  },
+  "setup_note": "Charter SETUP specifies lowercase github_token; it was EMPTY in this sandbox (git auth failed). The clone was performed with the injected GITHUB_TOKEN instead (HTTP 200). Recorded so another agent can reproduce.",
+  "input_hashes": {
+    "probe_artifact.json_sha256": "85190be179319305026ff816cc5c13fcf2233eb52f7afadb73fd69a22a3a6dc9",
+    "probe_artifact_declared_artifact_sha256": "917c104b738791844b511798b5058ae03205ffee916fcd308c7efb61fd36f75d",
+    "convergence_plan.json_sha256": "5ae4f8630a49bfad317f2f9556239d581e712bd29a368da81c3cc65856e7908d",
+    "convergence_plan.approved.json_sha256": "3e8d47e91f417f5a667b689121955502de1c4b5bcff8fbb7d7f2e703e5be9d97",
+    "probe_artifact_project_ref": "kgsgqvatyleetyquffya",
+    "probe_artifact_candidate_sha": "085570a8d912e8736571eb35b0db75b8cf51d274",
+    "probe_artifact_candidate_tree_sha": "922a9ce454fe0a3fd0100b25a9f2ade0be675a7f",
+    "probe_artifact_captured_at": "2026-10-24T15:32:14Z"
+  },
+  "hashes_match_prior_run_20261117": true,
+  "verification": [
+    {"cmd": "bash scripts/test_convergence_guards.sh", "exit": 0, "result": "guards passed: 52 | failed: 0", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "python3 scripts/test_convergence_provenance_controls.py", "exit": 0, "result": "PASS=8 FAIL=0 (positive + 7 adversarial mutations)", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "python3 scripts/validate_convergence_plan.py", "exit": 0, "result": "32 reviewed migrations accepted", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "python3 scripts/reconstruct_convergence_reports.py", "exit": 20, "result": "REFUSED: retired; no plan->report->plan path remains", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "python3 scripts/verify_convergence_reproducible.py (depth-80 checkout, candidate in history)", "exit": 0, "result": "RESULT: REPRODUCIBLE - plan reproduces byte-identically (32 migrations); approval bound to artifact 917c104b... and tree 922a9ce4", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "python3 -m unittest discover -s tests -p 'test_*.py'", "exit": 0, "result": "Ran 83 tests OK", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "git clone --depth 1 --no-local /workspace/pr617 /tmp/sh_test && python3 scripts/verify_convergence_reproducible.py", "exit": 13, "result": "FAIL: planner refused - 'probe artifact names commit 085570a8..., which is not in this repository's history' (GAP-D reproduced; artifact self-hash still OK)", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "git merge-base --is-ancestor 085570a8 d0a7bc04", "exit": 0, "result": "candidate IS an ancestor of the PR head (not of the base after a squash merge -> GAP-C)", "evidence": "TEST-CONFIRMED"}
+  ],
+  "criteria": {
+    "1_typed_live_probe_artifact_committed_self_hashed": {"status": "SOURCE-CONFIRMED", "note": "probe_artifact.json tracked (git ls-files), not gitignored; self-hash 917c104b verified; carries project_ref/candidate_sha/tree/captured_at/typed results."},
+    "2_no_circular_fallback": {"status": "TEST-CONFIRMED", "note": "reconstruct_convergence_reports.py retired (exit 20); no plan->report->plan path."},
+    "3_approval_bound_to_exact_inputs": {"status": "TEST-CONFIRMED", "note": "controls 5/6/7 refuse dropped security repair, changed migration hash, changed contract manifest. Six security-critical repairs present by name (provenance_artifacts.py:74)."},
+    "4_fail_closed_on_absent_provenance": {"status": "TEST-CONFIRMED", "note": "control 2 (absent artifact -> exit 11) and control 3 (placeholder project -> rejected)."},
+    "5_adversarial_regression_controls": {"status": "TEST-CONFIRMED", "note": "test_convergence_provenance_controls.py PASS=8 FAIL=0."},
+    "6_independent_reproducibility": {"status": "TEST-CONFIRMED_ON_FULL_HISTORY__BLOCKED_ON_SHALLOW_CLONE", "note": "REPRODUCIBLE exit 0 with history; exit 13 on depth-1 clone (GAP-D)."},
+    "7_rerun_review_and_rehearsal": {"status": "UNRESOLVED", "note": "isolated rehearsal requires production-adjacent evidence; no production authorization per issue #614. Not claimed."}
+  },
+  "gap_c": {"id": "GAP-C", "tracked_by_issue": 635, "status": "OPEN__CONFIRMED_STILL_PRESENT__NOT_COVERED_BY_PR_617", "note": "candidate binding breaks under squash-merge convention; repair touches the approved-plan/provenance contract = human scope decision. Not applied this run."},
+  "gap_d": {"id": "GAP-D", "tracked_by_issue": 689, "status": "OPEN__REPRODUCED_THIS_RUN__NOT_COVERED_BY_PR_617", "note": "verify_convergence_reproducible.py exits 13 on a depth-1 clone (the charter's own SETUP) and misreports a missing-history problem as a provenance failure. Repair touches a fail-closed security control = human scope decision. Not applied this run."},
+  "ci_wiring": {"status": "WIRED__INFRASTRUCTURE_BLOCKED__NEVER_PASS", "evidence": "SOURCE-CONFIRMED: .github/workflows/schema-drift.yml convergence-plan-guards runs test_convergence_guards.sh + verify_convergence_reproducible.py + test_convergence_provenance_controls.py with fetch-depth: 0 (lines 343-354); pull_request triggers main, release/pre-ads-combined, reconcile/pre-ads-final-certification (lines 36-40). Execution BLOCKED: runner_id=0, zero steps (per queue infrastructure_truth)."},
+  "not_verified": [
+    "CI execution of convergence-plan-guards: runner_id=0, zero steps => infrastructure BLOCKED, never PASS.",
+    "Criterion 7 (exact-candidate review + isolated rehearsal): requires production-adjacent evidence; no production authorization. Not claimed.",
+    "No production probe re-run (no production authorization). Criterion 1 relies on the committed artifact + source confirmation.",
+    "DB-dependent suites not run: no database in sandbox (BLOCKED).",
+    "GAP-C squash-merge simulation not re-run this run (deferred to prior TEST-CONFIRMED run 2026-11-17); ancestry of candidate to PR head re-confirmed."
+  ],
+  "conclusion": "Issue #614's provenance work in PR #617 (head d0a7bc04, unchanged since 2026-11-17) is TEST-CONFIRMED on an independent full-enough-history checkout: guards 52/0, provenance controls 8/8, validator exit 0 (32 migrations), reproducibility exit 0 byte-identical, reconstruct retired (exit 20), 83 unit tests OK. Every input hash reproduces the prior run exactly. The circular plan->report->plan path is gone. GAP-C (#635) and GAP-D (#689) remain open human scope decisions; GAP-D reproduced again. No competing fix; no merge; no production contact.",
+  "verdict": "PR_617_VERIFIED_FOR_ISSUE_614__INDEPENDENT_REPRODUCTION_OF_PRIOR_RUN__GAPS_C_AND_D_OPEN__NO_COMPETING_FIX__NO_MERGE"
+}
