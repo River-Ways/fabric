@@ -51,6 +51,10 @@ DROP_POLICY_RE = re.compile(
     re.IGNORECASE,
 )
 ALTER_POLICY_RE = re.compile(r'ALTER\s+POLICY\s', re.IGNORECASE)
+RLS_RE = re.compile(
+    r'\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(?:(?:public)\s*\.\s*)?"?([a-z_][a-z0-9_]*)"?\s+(ENABLE|DISABLE)\s+ROW\s+LEVEL\s+SECURITY\b',
+    re.IGNORECASE,
+)
 CREATE_FUNCTION_RE = re.compile(
     r'\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:(?:public)\.)?'
     r'"?get_current_staff"?\s*\(\s*\)',
@@ -175,16 +179,22 @@ def line_of(text: str, index: int) -> int:
     return text.count("\n", 0, index) + 1
 
 
-def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], list[str], list[str]]:
+def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], list[str], list[str], dict[str, tuple[bool, str, int]]>:
     """Return final (table, policy) state, ALTER POLICY findings, and resolver problems."""
     state: dict[tuple[str, str], Policy] = {}
     findings: list[str] = []
     resolver_problems: list[str] = []
     resolver_definition: tuple[str, str] | None = None
+    rls_state: dict[str, tuple[bool, str, int]] = {}
 
     for path in sorted(migrations.glob("*.sql")):
         text = strip_sql_comments(path.read_text(encoding="utf-8", errors="replace"))
         rel = str(path.relative_to(migrations.parent.parent))
+
+        for match in RLS_RE.finditer(text):
+            table = match.group(1).lower()
+            enabled = match.group(2).upper() == "ENABLE"
+            rls_state[table] = (enabled, rel, line_of(text, match.start()))
 
         if ALTER_POLICY_RE.search(text):
             findings.append(
@@ -221,16 +231,22 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
         if re.search(r"\bCOALESCE\s*\(\s*s\s*\.\s*active\s*,\s*true\s*\)", body, re.IGNORECASE) is None:
             resolver_problems.append(f"{rel}: public.{RESOLVER}() no longer fails closed on staff.active")
 
-    return state, findings, resolver_problems
+    return state, findings, resolver_problems, rls_state
 
 
 
 def check(migrations: Path) -> list[str]:
-    state, findings, resolver_problems = collect_policies(migrations)
+    state, findings, resolver_problems, rls_state = collect_policies(migrations)
     problems = list(findings)
     problems.extend(resolver_problems)
 
     for table in BILLING_TABLES:
+        rls = rls_state.get(table)
+        if rls is None:
+            problems.append(f"public.{table}: RLS state is not established by the migration tree")
+        elif not rls[0]:
+            problems.append(f"{rls[1]}:{rls[2]}: public.{table} has ROW LEVEL SECURITY disabled")
+
         policies = [
             policy
             for (policy_table, _), policy in state.items()
@@ -263,6 +279,7 @@ def check(migrations: Path) -> list[str]:
 
 def guarded_ddl(tables: tuple[str, ...] = BILLING_TABLES, roles: str = "authenticated") -> str:
     parts = [f"CREATE TABLE {table} (id uuid, business_id uuid);\n" for table in tables]
+    parts += [f"ALTER TABLE public.{table} ENABLE ROW LEVEL SECURITY;\n" for table in tables]
     parts += [
         f"CREATE POLICY {table}_select ON public.{table} FOR SELECT TO {roles}\n"
         f"  USING (EXISTS (SELECT 1 FROM public.get_current_staff() cs\n"
@@ -372,6 +389,13 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
             "001_billing.sql": guarded_ddl()
             + "CREATE POLICY service_role_public_check ON public.business_subscriptions FOR ALL TO PUBLIC\n"
             + "  USING (auth.jwt() ->> 'role' = 'service_role') WITH CHECK (true);\n"
+        },
+        1,
+    ),
+    "billing table RLS disabled after guarded policies": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "ALTER TABLE public.business_subscriptions DISABLE ROW LEVEL SECURITY;\n"
         },
         1,
     ),
