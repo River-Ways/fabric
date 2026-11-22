@@ -42,21 +42,21 @@ RESOLVER = "get_current_staff"
 
 CREATE_POLICY_RE = re.compile(
     r'CREATE\s+POLICY\s+(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))\s+ON\s+'
-    r'(?:(?:public)\.)?("?)([a-z_][a-z0-9_]*)\3',
+    r'(?:(?:"public"|public)\s*\.\s*)?("?)([a-z_][a-z0-9_]*)\3',
     re.IGNORECASE,
 )
 DROP_POLICY_RE = re.compile(
     r'DROP\s+POLICY\s+(?:IF\s+EXISTS\s+)?(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))\s+ON\s+'
-    r'(?:(?:public)\.)?("?)([a-z_][A-Za-z0-9_]*)\3',
+    r'(?:(?:"public"|public)\s*\.\s*)?("?)([a-z_][A-Za-z0-9_]*)\3',
     re.IGNORECASE,
 )
 ALTER_POLICY_RE = re.compile(r'ALTER\s+POLICY\s', re.IGNORECASE)
 RLS_RE = re.compile(
-    r'\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(?:(?:public)\s*\.\s*)?"?([a-z_][a-z0-9_]*)"?\s+(ENABLE|DISABLE)\s+ROW\s+LEVEL\s+SECURITY\b',
+    r'\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(?:(?:"public"|public)\s*\.\s*)?"?([a-z_][a-z0-9_]*)"?\s+(ENABLE|DISABLE)\s+ROW\s+LEVEL\s+SECURITY\b',
     re.IGNORECASE,
 )
 CREATE_FUNCTION_RE = re.compile(
-    r'\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:(?:public)\.)?'
+    r'\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:(?:"public"|public)\s*\.\s*)?'
     r'"?get_current_staff"?\s*\(\s*\)',
     re.IGNORECASE,
 )
@@ -396,6 +396,31 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
         {
             "001_billing.sql": guarded_ddl()
             + "ALTER TABLE public.business_subscriptions DISABLE ROW LEVEL SECURITY;\n"
+        },
+        1,
+    ),
+    "quoted public schema cannot hide a permissive policy replacement": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + 'DROP POLICY business_subscriptions_select ON "public"."business_subscriptions";\n'
+            + 'CREATE POLICY business_subscriptions_select ON "public"."business_subscriptions" FOR SELECT TO authenticated\n'
+            + "  USING (true);\n"
+        },
+        1,
+    ),
+    "quoted public schema cannot hide disabled billing RLS": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + 'ALTER TABLE "public"."business_subscriptions" DISABLE ROW LEVEL SECURITY;\n'
+        },
+        1,
+    ),
+    "quoted public schema cannot hide resolver replacement": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + 'CREATE OR REPLACE FUNCTION "public"."get_current_staff"()\n'
+            + "RETURNS TABLE(id uuid, business_id uuid, role text)\n"
+            + "LANGUAGE sql AS $ SELECT s.id, s.business_id, s.role FROM staff s WHERE s.user_id = auth.uid() $;\n"
         },
         1,
     ),
