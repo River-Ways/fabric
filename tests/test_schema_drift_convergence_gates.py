@@ -60,7 +60,7 @@ def _branch_names(text, event):
     if branches is None:
         return []
     return [
-        match.group(1).strip().strip("'\\\"")
+        match.group(1).strip()
         for line in branches[1:]
         if (match := re.match(r"^\\s*-\\s*(.+?)\\s*$", line))
     ]
