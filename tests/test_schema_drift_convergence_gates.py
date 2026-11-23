@@ -50,27 +50,27 @@ def _block(lines, header_regex, base_indent):
 
 def _branch_names(text, event):
     lines = text.splitlines()
-    on_block = _block(lines, r"^on:\\s*$", 0)
+    on_block = _block(lines, r"^on:\s*$", 0)
     if on_block is None:
         return []
-    event_block = _block(on_block, rf"^  {re.escape(event)}:\\s*$", 2)
+    event_block = _block(on_block, rf"^  {re.escape(event)}:\s*$", 2)
     if event_block is None:
         return []
-    branches = _block(event_block, r"^    branches:\\s*$", 4)
+    branches = _block(event_block, r"^    branches:\s*$", 4)
     if branches is None:
         return []
     return [
         match.group(1).strip()
         for line in branches[1:]
-        if (match := re.match(r"^\\s*-\\s*(.+?)\\s*$", line))
+        if (match := re.match(r"^\s*-\s*(.+?)\s*$", line))
     ]
 
 
 def _path_block(text, event):
     lines = text.splitlines()
-    on_block = _block(lines, r"^on:\\s*$", 0)
-    event_block = _block(on_block or [], rf"^  {re.escape(event)}:\\s*$", 2)
-    return _block(event_block or [], r"^    paths:\\s*$", 4) or []
+    on_block = _block(lines, r"^on:\s*$", 0)
+    event_block = _block(on_block or [], rf"^  {re.escape(event)}:\s*$", 2)
+    return _block(event_block or [], r"^    paths:\s*$", 4) or []
 
 
 class SchemaDriftConvergenceGates(unittest.TestCase):
@@ -93,11 +93,11 @@ class SchemaDriftConvergenceGates(unittest.TestCase):
     def test_job_executes_every_fail_closed_gate(self):
         job = _block(
             WORKFLOW.read_text().splitlines(),
-            r"^  convergence-plan-guards:\\s*$",
+            r"^  convergence-plan-guards:\s*$",
             2,
         )
         self.assertIsNotNone(job, "convergence-plan-guards job is missing")
-        joined = "\\n".join(job or [])
+        joined = "\n".join(job or [])
         for command in REQUIRED_COMMANDS:
             self.assertIn(command, joined)
         self.assertIn("permissions:", joined)
@@ -106,10 +106,10 @@ class SchemaDriftConvergenceGates(unittest.TestCase):
     def test_guard_job_does_not_receive_database_secrets(self):
         job = _block(
             WORKFLOW.read_text().splitlines(),
-            r"^  convergence-plan-guards:\\s*$",
+            r"^  convergence-plan-guards:\s*$",
             2,
         )
-        joined = "\\n".join(job or [])
+        joined = "\n".join(job or [])
         self.assertNotIn("secrets.", joined)
         self.assertNotIn("SUPABASE_DB_URL", joined)
         self.assertNotIn("AVENIZE_AUDIT_DB_URL", joined)
