@@ -152,12 +152,8 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- Register the handler AFTER propagation (run_order 5) and BEFORE freshness
 -- (run_order 10). Covers the canonical capture events; future events
 -- (InvoiceCreated etc., U6) will register it too.
-INSERT INTO business_event_handlers (event_type, handler_fn, run_order, is_active, description)
-VALUES
-  ('DealWon',         'handler_derive_relationships', 6, TRUE, 'Derive deal/customer/invoice context-graph edges'),
-  ('PaymentReceived', 'handler_derive_relationships', 6, TRUE, 'Derive invoice/payment/customer context-graph edges'),
-  ('EmployeeJoined',  'handler_derive_relationships', 6, TRUE, 'Derive staff/business context-graph edge')
-ON CONFLICT (event_type, handler_fn) DO NOTHING;
+-- Final graph-handler registration is deferred to the later hardened
+-- migration so the registry is not activated before the safe handler is installed.
 
 -- ============================================================
 -- Read helper: business_relationships(business_id, start_type, start_id, depth)

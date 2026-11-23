@@ -62,7 +62,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:15
+        image: pgvector/pgvector:pg15
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -99,6 +99,14 @@ jobs:
             applied=$((applied + 1))
           done < <(find supabase/migrations -maxdepth 1 -name '*.sql' -type f | sort)
           echo "Applied $applied migrations successfully."
+      - name: Business memory RLS and privilege invariants
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f supabase/tests/business_memory_security.sql
+      - name: Business graph event wiring invariants
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f supabase/tests/business_graph_event_wiring.sql
       - name: Run RLS attack suite
         env:
           PGPASSWORD: postgres

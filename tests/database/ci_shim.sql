@@ -20,6 +20,10 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 -- ltree: used by 023_organogram (reporting_structure hierarchy type).
 CREATE EXTENSION IF NOT EXISTS ltree;
 
+-- Supabase installs optional extensions into this schema. pgvector is supplied
+-- by the pgvector/pgvector service image used by the migration-chain workflow.
+CREATE SCHEMA IF NOT EXISTS extensions;
+
 -- supabase_realtime publication: migrations ALTER this to add tables for
 -- realtime subscriptions. Create it here so ALTER PUBLICATION succeeds.
 -- (CREATE PUBLICATION IF NOT EXISTS is not supported; use a DO block.)

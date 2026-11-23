@@ -180,6 +180,17 @@ export async function fetchRelationships(
   return (data || []) as GraphNeighbor[]
 }
 
+/** Bidirectional tenant-scoped traversal for the Governance Hub graph explorer. */
+export async function fetchConnectedRelationships(
+  businessId: string, startType: string, startId: string, maxDepth = 3
+): Promise<GraphNeighbor[]> {
+  const { data, error } = await supabase.rpc('business_relationships_bidirectional', {
+    p_business_id: businessId, p_start_type: startType, p_start_id: startId, p_max_depth: maxDepth,
+  })
+  if (error) throw error
+  return (data || []) as GraphNeighbor[]
+}
+
 // ---------- Recommendations + Outcome Loop (088) ----------
 // A recommendation is a `claims` row (claim_type='RECOMMENDATION'). These
 // wrap the lifecycle RPCs. Best-effort callers never block business ops.
