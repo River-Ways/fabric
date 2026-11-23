@@ -1,0 +1,10 @@
+{
+ "issue": 816,
+ "run_id": "automation-b-20261123T0631Z",
+ "claimed_at": "2026-11-23T06:36:00Z",
+ "status": "in_progress",
+ "branch": "openhands/ci-pull-request-trigger-release-branches",
+ "base": "main",
+ "mode": "REPAIR",
+ "note": "Rank-2 P0 code defect from .artifacts/engineering-queue.json (no covering PR). Widen ci.yml pull_request trigger to pre-ads release branches + hermetic guard test. No DB/runner/credentials."
+}
