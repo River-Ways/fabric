@@ -2,9 +2,16 @@
  "issue": 816,
  "run_id": "automation-b-20261123T0631Z",
  "claimed_at": "2026-11-23T06:36:00Z",
- "status": "in_progress",
+ "completed_at": "2026-11-23T06:36:11Z",
+ "status": "completed",
+ "mode": "REPAIR",
  "branch": "openhands/ci-pull-request-trigger-release-branches",
  "base": "main",
- "mode": "REPAIR",
- "note": "Rank-2 P0 code defect from .artifacts/engineering-queue.json (no covering PR). Widen ci.yml pull_request trigger to pre-ads release branches + hermetic guard test. No DB/runner/credentials."
+ "pr": 817,
+ "pr_head_verified": "0d63ebfcbe32c39eb7e8ef919245237e80ba54cc",
+ "pr_draft": true,
+ "verdict": "FIX_IMPLEMENTED_AND_UNIT_VERIFIED__DRAFT_PR_817__WIRING_GAP_REPORTED__NO_MERGE",
+ "evidence_path": ".artifacts/repair-runs/automation-b-20261123T0631Z-issue-816.json",
+ "open_follow_ups_note": "Wire tests.test_ci_pull_request_trigger_covers_release_branches into a blocking job (e.g. #617 convergence-plan-guards unittest list or scripts/test_convergence_guards.sh). Live CI run BLOCKED (runner_id=0).",
+ "prior_issue_614_note": "Issue #614 covered by draft PR #617; verified at unchanged head on 2026-11-22. Not re-verified or competed this run."
 }

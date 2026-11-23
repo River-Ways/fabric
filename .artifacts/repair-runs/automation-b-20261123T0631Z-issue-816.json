@@ -1,0 +1,70 @@
+{
+ "run_id": "automation-b-20261123T0631Z",
+ "timestamp_utc": "2026-11-23T06:36:11Z",
+ "stage": "Automation B autonomous repair loop",
+ "candidate_sha": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+ "issue": 816,
+ "pr": 817,
+ "pr_head": "0d63ebfcbe32c39eb7e8ef919245237e80ba54cc",
+ "pr_draft": true,
+ "pr_base": "main",
+ "branch": "openhands/ci-pull-request-trigger-release-branches",
+ "mode": "REPAIR - rank-2 P0 code defect from .artifacts/engineering-queue.json (no covering PR). Issue #614 / PR #617 was already verified at its unchanged head by the 2026-11-22 run, so per the Avenize do-not-stop rule this run moved to the next independently actionable blocker.",
+ "dedup": {
+  "issue_614": "Covered by draft PR #617 (head d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6, unchanged since 2026-11-22T06:34Z). Prior run verdict: PR_617_VERIFIED_FOR_ISSUE_614. Not competed; no new code needed for #614.",
+  "issue_816": "No prior issue and no covering PR. Created issue 816 this run.",
+  "ci_yml_trigger_widening_in_open_prs": "None found. Spot-checked PR #772 head fix/cloudflare-worker-preview-config-20261117: ci.yml pull_request.branches is still [main]."
+ },
+ "changes": [
+  ".github/workflows/ci.yml: on.pull_request.branches [main] -> [main, release/pre-ads-combined, reconcile/pre-ads-final-certification] (+ explanatory comment)",
+  "tests/test_ci_pull_request_trigger_covers_release_branches.py: new hermetic text-parser guard with positive control, adversarial control, and inline-form regression control"
+ ],
+ "input_hashes": {
+  "ci_yml_before_sha256": "c2452a1c25033380f59d303f42b7f0a4dce998b43afe1b9fecd8ab844878d0e2",
+  "ci_yml_after_sha256": "d3b057f03ec051c976f80b60569e990b14e0ed6bcf0538b5b0099ca17e401684",
+  "test_sha256": "87a8bd301f46d7264484b8774ff2126ddadc0c2d8397e52e3e4579b987c96ab6"
+ },
+ "commands": [
+  {
+   "cmd": "python3 -m unittest tests.test_ci_pull_request_trigger_covers_release_branches -v",
+   "exit": 0,
+   "result": "Ran 4 tests - OK (GREEN on edited tree)"
+  },
+  {
+   "cmd": "python3 parser over `git show 4c2f8565:.github/workflows/ci.yml`",
+   "exit": 0,
+   "result": "original branches ['main']; missing ['release/pre-ads-combined','reconcile/pre-ads-final-certification'] (RED before fix)"
+  },
+  {
+   "cmd": "python3 parser over edited working tree",
+   "exit": 0,
+   "result": "missing [] (GREEN after fix)"
+  }
+ ],
+ "tool_versions": {
+  "python": "3.13.15",
+  "git": "2.47.3"
+ },
+ "claims": {
+  "SOURCE-CONFIRMED": [
+   "ci.yml at 4c2f8565 has pull_request.branches [main] (sha256 c2452a1c... matches engineering-queue.json)",
+   "PR #617 schema-drift.yml uses exact names main, release/pre-ads-combined, reconcile/pre-ads-final-certification",
+   "No open PR widens ci.yml pull_request trigger (spot-check #772 head = [main])"
+  ],
+  "TEST-CONFIRMED": [
+   "New guard suite: 4/4 unittest cases pass on this branch",
+   "Parser reports the two release branches missing on the original main file (adversarial/RED control)"
+  ],
+  "UNRESOLVED": [
+   "No live CI run: GitHub Actions allocates no runners (runner_id=0, zero steps = infrastructure BLOCKED). Never reported as PASS.",
+   "Guard not wired into a blocking job on main (queue forbids job-body edits; #617's convergence-plan-guards job uses a fixed unittest list). Follow-up: add tests.test_ci_pull_request_trigger_covers_release_branches to that list or to scripts/test_convergence_guards.sh."
+  ]
+ },
+ "not_verified": [
+  "Did not execute any workflow (no runner).",
+  "Did not observe the widened trigger fire on a real pre-ads PR (no runner; head-branch-copy caveat documented).",
+  "Did not run database suites (no DB in sandbox; none needed for this change)."
+ ],
+ "verdict": "FIX_IMPLEMENTED_AND_UNIT_VERIFIED__DRAFT_PR_817__WIRING_GAP_REPORTED__NO_MERGE__NO_PRODUCTION_CONTACT",
+ "safety": "No production writes, no migration change, no gate weakened, no merge. ci.yml jobs remain read-only (permissions: contents: read)."
+}
