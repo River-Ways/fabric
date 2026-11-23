@@ -1,0 +1,200 @@
+{
+  "automation": "C — database and migration safety rehearsal",
+  "run_date_utc": "2026-11-23",
+  "candidate_sha": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+  "candidate_subject": "revert: remove security migration written to main by mistake",
+  "clone": "git clone --depth 1 https://x-access-token:<redacted>@github.com/akinsify00511-cpu/fabric.git",
+  "verdict": "NOT CERTIFIED (BLOCKED)",
+  "claim_status": "blocked",
+  "database": {
+    "version": null,
+    "provisioned": false,
+    "result": "BLOCKED",
+    "class": "UNRESOLVED",
+    "evidence": [
+      "command -v psql -> NOT FOUND",
+      "command -v pg_isready -> NOT FOUND",
+      "timeout 10 docker info -> exit 1 (client /usr/bin/docker present, daemon unreachable)",
+      "python3 scripts/check_migration_apply.py -> exit 1, FileNotFoundError: [Errno 2] No such file or directory: 'psql'"
+    ],
+    "note": "The run environment contract forbids installing a database or a psql-dependent suite in this sandbox, so no container was provisioned and no retry was attempted."
+  },
+  "chain": {
+    "migration_count": 469,
+    "chain_length_measured": "ls supabase/migrations/*.sql | wc -l = 469",
+    "shim_present": "tests/database/ci_shim.sql",
+    "shim_applied": "BLOCKED (no database)",
+    "fresh_apply": "BLOCKED (no database)",
+    "idempotency_replay": "BLOCKED (no database)"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "name": "provision disposable PostgreSQL 15",
+      "result": "BLOCKED",
+      "exit_code": null,
+      "class": "UNRESOLVED"
+    },
+    {
+      "step": 2,
+      "name": "shim + full chain via scripts/check_migration_apply.py",
+      "result": "BLOCKED",
+      "exit_code": 1,
+      "exit_code_meaning": "FileNotFoundError: psql absent — blocked before any database contact",
+      "class": "UNRESOLVED"
+    },
+    {
+      "step": 3,
+      "name": "idempotency replay",
+      "result": "BLOCKED",
+      "exit_code": null,
+      "class": "UNRESOLVED"
+    },
+    {
+      "step": 4,
+      "name": "missing-object baseline (CREATE TABLE IF NOT EXISTS silent no-op)",
+      "result": "BLOCKED (live) / PASS (static proxy)",
+      "exit_code": 0,
+      "command": "python3 scripts/check_shadowed_table_definitions.py",
+      "observed": "Tables declared more than once: 74; tables with shadowed columns: 0; shadowed columns total: 0; 'OK: no new shadowed table definitions.'",
+      "class": "TEST-CONFIRMED (static only; not a live rehearsal)"
+    },
+    {
+      "step": 5,
+      "name": "prerequisites and privileges",
+      "result": "BLOCKED (live) / SOURCE-CONFIRMED (static)",
+      "exit_code": 0,
+      "command": "python3 scripts/check_shadowed_repair_coverage.py",
+      "observed": "baseline repair columns 330 == committed 330; generator output 259 (behind committed file, do not regenerate blindly); 'PASS: committed repair coverage is intact'",
+      "source_findings": {
+        "extensions_created_in_migrations": [
+          "pgcrypto (20260101000014_api_key_gateway.sql:29, IF NOT EXISTS)",
+          "pg_net (051, wrapped in DO/EXCEPTION)",
+          "pg_cron (051, 20260821143000)",
+          "postgis (20260817110000, wrapped, WITH SCHEMA extensions)"
+        ],
+        "roles": "anon / authenticated / service_role are created only by tests/database/ci_shim.sql (lines 39-45), never by a migration. 181 migration files reference 'authenticated', 35 'service_role', 27 'anon'. The chain therefore requires the shim's roles to exist before 001.",
+        "gen_random_uuid": "used from 001_initial_schema.sql onward; it is a PostgreSQL 13+ core function, so this is NOT a missing-extension defect on PG15. Stated to avoid an over-claim."
+      },
+      "class": "SOURCE-CONFIRMED"
+    },
+    {
+      "step": 6,
+      "name": "scope match (proposed vs approved snapshot, order + per-migration sha256)",
+      "result": "PASS",
+      "exit_code": 0,
+      "command": "python3 scripts/validate_convergence_plan.py",
+      "observed": "13 entries printed in order; exit 0. convergence_plan.json reviewed_apply_set == convergence_plan.approved.json reviewed_apply_set (list equality True); all 13 sha256 re-verified.",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "step": 7,
+      "name": "negative controls on the validator",
+      "result": "PASS",
+      "exit_code": 0,
+      "suite_exit_code": 0,
+      "command": "bash scripts/test_convergence_guards.sh",
+      "observed": "guards passed: 21 | failed: 0",
+      "independent_controls": {
+        "fixture": "throwaway copy of the 13 reviewed migrations + plan + approved snapshot under a temp REPO_ROOT; the real tree was never mutated",
+        "positive_control_untouched_fixture": 0,
+        "reorder_reviewed_set": 5,
+        "drop_one_entry": 5,
+        "mutate_on_disk_migration_content": 8,
+        "delete_named_migration_file": 7,
+        "append_unapproved_entry": 5,
+        "positive_control_after_restore": 0,
+        "real_tree_unmodified": 0,
+        "expected": [0, 5, 5, 8, 7, 5, 0, 0],
+        "all_expected_met": true,
+        "note": "Positive controls were run before and after the negative cases, so the failing exits are attributable to the mutation and not to a broken fixture."
+      },
+      "class": "TEST-CONFIRMED"
+    }
+  ],
+  "offline_checks": [
+    {
+      "name": "shadowed table definitions",
+      "command": "python3 scripts/check_shadowed_table_definitions.py",
+      "exit_code": 0,
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "name": "repair coverage",
+      "command": "python3 scripts/check_shadowed_repair_coverage.py",
+      "exit_code": 0,
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "name": "schema drift",
+      "command": "python3 scripts/check_schema_drift.py",
+      "exit_code": 0,
+      "observed": "261 tables, 26 RPCs, 5 storage buckets — all have backing migrations",
+      "class": "TEST-CONFIRMED"
+    }
+  ],
+  "ci_wiring": {
+    "result": "FAIL (gates not invoked by any workflow step)",
+    "class": "SOURCE-CONFIRMED",
+    "command": "grep -rn 'validate_convergence_plan|test_convergence_guards' .github/workflows/",
+    "observed": [
+      ".github/workflows/schema-drift.yml:35 and :66 reference scripts/validate_convergence_plan.py only under paths: filters",
+      "no workflow runs scripts/validate_convergence_plan.py or scripts/test_convergence_guards.sh as a run: step",
+      ".github/workflows/ci.yml:244 runs python3 scripts/check_migration_apply.py inside the database-tests job, which requires a postgres:15 service and an allocatable runner"
+    ],
+    "consequence": "A drifted reviewed set or a broken guard suite would not block a pull request."
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "blocker": "No PostgreSQL or Supabase server in the sandbox and no psql client; Docker daemon unreachable. Chain apply, idempotency replay, live missing-object rehearsal, live privilege verification and tests/database/*.sql are unverified.",
+      "class": "UNRESOLVED",
+      "authority_needed": "A run environment with a disposable PostgreSQL 15 service (e.g. the ci.yml postgres:15 service) or an authorized runner."
+    },
+    {
+      "id": "B2",
+      "blocker": "Convergence gates (validate_convergence_plan.py, test_convergence_guards.sh) are not wired into blocking CI.",
+      "class": "SOURCE-CONFIRMED",
+      "authority_needed": "Maintainer review of a workflow change (PR #808 / #817 propose wiring; unmerged)."
+    },
+    {
+      "id": "B3",
+      "blocker": "Candidate SHA 4c2f8565 is identical to the one rehearsed on 2026-11-22 (PR #811, still open, same DB-blocked verdict). This run adds no new candidate coverage; it refreshes the offline evidence and CI-wiring state.",
+      "class": "SOURCE-CONFIRMED",
+      "authority_needed": "Human decision on consolidating #811 with this run rather than merging both."
+    },
+    {
+      "id": "B4",
+      "blocker": "The approved snapshot's generated_from names supabase/contract/verification_report.json, which is not present in the tree (gitignored). The approved scope cannot be re-derived from committed inputs alone — this is the provenance defect tracked by issue #614.",
+      "class": "SOURCE-CONFIRMED",
+      "authority_needed": "Owner: commit the live probe artifact for the exact candidate (issue #614 closure criterion 1)."
+    }
+  ],
+  "provenance": {
+    "tool_versions": {
+      "python3": "3.13.15",
+      "bash": "5.2.37(1)-release",
+      "git": "2.47.3",
+      "postgresql": null
+    },
+    "input_sha256": {
+      "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+      "supabase/contract/convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+      "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+      "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be"
+    },
+    "safety": {
+      "production_contact": false,
+      "production_credential_read": false,
+      "migration_edited": false,
+      "approved_plan_edited": false,
+      "disposable_db_destroyed": "n/a (none provisioned)"
+    }
+  },
+  "not_claimed": [
+    "The migration chain is safe to apply — unverified.",
+    "The replay is idempotent — unverified.",
+    "Any GitHub Actions workflow executed — runner_id = 0 on this account means infrastructure BLOCKED, never PASS.",
+    "Any live missing-object or privilege result — static proxies only."
+  ]
+}
