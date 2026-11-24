@@ -1,0 +1,11 @@
+{
+  "name": "architecture-hunter",
+  "mission": "Module coupling and architecture drift signals",
+  "rule_ids": [
+    "ARCH-CYCLE-001"
+  ],
+  "implementation_status": "static-rules-dependency-graph-pending",
+  "contract": "../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}
