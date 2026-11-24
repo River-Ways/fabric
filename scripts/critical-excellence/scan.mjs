@@ -2,12 +2,16 @@
 import {execFileSync} from "node:child_process";
 import {readFileSync,mkdirSync,writeFileSync} from "node:fs";
 import {extname,join} from "node:path";
+import {createHash} from "node:crypto";
 import {RULES,SEVERITIES} from "./rules.mjs";
 const root=process.cwd(),strict=process.argv.includes("--strict"),out=join(root,"reports","critical-excellence");
 const ignored=/(^|\/)(node_modules|dist|build|coverage|\.git|\.next|\.wrangler|android|ios|vendor|reports|critical-excellence)(\/|$)/;
 const extensions=new Set([".js",".jsx",".mjs",".cjs",".ts",".tsx",".sql",".py",".sh",".ps1",".yml",".yaml",".json",".html"]);
 function files(){try{return execFileSync("git",["ls-files","-co","--exclude-standard"],{encoding:"utf8",maxBuffer:20*1024*1024}).split(/\r?\n/).filter(Boolean).filter(p=>!ignored.test(p)&&extensions.has(extname(p).toLowerCase()))}catch{console.error("Run from a Git working tree.");process.exit(2)}}
-function scan(path){let src;try{src=readFileSync(join(root,path),"utf8")}catch{return []}const lines=src.split(/\r?\n/),found=[];for(const [id,hunter,severity,category,confidence,re,title,rationale] of RULES){re.lastIndex=0;let m;while((m=re.exec(src))!==null){const line=src.slice(0,m.index).split("\n").length;found.push({id,hunter,severity,category,confidence,title,path,line,evidence:(lines[line-1]??"").trim().slice(0,220),rationale,status:"needs-triage"});if(!m[0].length)re.lastIndex++}}return found}
+function scan(path){let src;try{src=readFileSync(join(root,path),"utf8")}catch{return []}const lines=src.split(/\r?\n/),found=[];for(const [id,hunter,severity,category,confidence,re,title,rationale] of RULES){re.lastIndex=0;let m;while((m=re.exec(src))!==null){const line=src.slice(0,m.index).split("\n").length;const raw=(lines[line-1]??"").trim().slice(0,220);
+const evidence=raw.replace(/(?:sk_live_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,})/g,"[REDACTED_CREDENTIAL]");
+const fingerprint=createHash("sha256").update([id,path,evidence.replace(/\\s+/g," ").trim()].join("|")).digest("hex");
+found.push({id,hunter,severity,category,confidence,title,path,line,evidence,rationale,status:"needs-triage",fingerprint});if(!m[0].length)re.lastIndex++}}return found}
 const paths=files(),findings=paths.flatMap(scan).sort((a,b)=>SEVERITIES.indexOf(a.severity)-SEVERITIES.indexOf(b.severity)||a.path.localeCompare(b.path)||a.line-b.line);
 const counts=Object.fromEntries(SEVERITIES.map(s=>[s,findings.filter(f=>f.severity===s).length]));
 const hunters=Object.fromEntries([...new Set(RULES.map(r=>r[1]))].map(h=>[h,findings.filter(f=>f.hunter===h).length]));
