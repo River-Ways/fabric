@@ -1,0 +1,102 @@
+{
+  "run_id": "automation-b-20261124T0631Z",
+  "timestamp": "2026-11-24T06:34:14Z",
+  "automation": "B",
+  "candidate_sha": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+  "candidate_note": "main unchanged since 2026-11-21 (3 days static); PR 817 base is this SHA",
+  "issue": 816,
+  "mode": "DEDUP_VERIFY_WITH_MINIMAL_IN_BRANCH_FIX",
+  "pr": 817,
+  "pr_head_before": "f5790caa153c8bfdb1ae5630d373fd23cdf54fcc",
+  "pr_head_after": "88946a5721b37181887acdda8684cec773512e07",
+  "new_pr_created": false,
+  "new_branch_created": false,
+  "dedup": {
+    "open_prs_scanned": 217,
+    "issue_614_covered_by": [
+      617
+    ],
+    "note": "Issue #614 is covered by draft PR #617 at head d0a7bc04, verified on 2026-11-22 by run automation-b-20261122T0631Z (claim .artifacts/claims/issue-614.json, status completed). Head unchanged since; NOT re-verified and NOT competed (queue's explicit instruction: 'Do not re-verify PR #617 or PR #731 again').",
+    "rank2_queue_stale": "engineering-queue.json (generated 2026-11-23T06:20Z) rank 2 says the ci.yml trigger gap has NO covering change. That is stale: PR #817 (created ~06:36Z, 16 min later) covers it. Verified instead of duplicated."
+  },
+  "defect_found": {
+    "class": "green-by-absence, applied to PR 817's own regression controls",
+    "detail": "PR 817 added tests/test_ci_pull_request_trigger_covers_release_branches.py and tests/test_schema_drift_convergence_gates.py. Neither was executed by any workflow job, and the CI-trigger test was absent from schema-drift.yml's pull_request and push paths filters. A guard no job runs cannot fail.",
+    "evidence_before": "schema-drift.yml convergence-plan-guards job had exactly 3 run steps: validate_convergence_plan.py, test_convergence_guards.sh, test_verifier_negatives.sh. grep for either test module across ci.yml and schema-drift.yml job bodies: no match."
+  },
+  "fix": [
+    "schema-drift.yml: added step 'Exercise the CI-trigger and gate-wiring guards' running `python3 -m unittest tests.test_ci_pull_request_trigger_covers_release_branches tests.test_schema_drift_convergence_gates`",
+    "schema-drift.yml: added 'tests/test_ci_pull_request_trigger_covers_release_branches.py' to both pull_request.paths and push.paths",
+    "tests/test_schema_drift_convergence_gates.py: extended REQUIRED_GUARD_PATHS and REQUIRED_COMMANDS so the wiring is itself pinned"
+  ],
+  "red_green": {
+    "RED": {
+      "cmd": "python3 -m unittest tests.test_schema_drift_convergence_gates -v",
+      "exit": 1,
+      "output": "FAILED (failures=2) - AssertionError: 'python3 -m unittest tests.test_ci_pull_request_trigger_covers_release_branches tests.test_schema_drift_convergence_gates' not found in job block; and the trigger test path not in paths list"
+    },
+    "GREEN": {
+      "cmd": "python3 -m unittest tests.test_ci_pull_request_trigger_covers_release_branches tests.test_schema_drift_convergence_gates",
+      "exit": 0,
+      "output": "Ran 8 tests - OK"
+    }
+  },
+  "commands_run": [
+    {
+      "cmd": "python3 -m unittest tests.test_ci_pull_request_trigger_covers_release_branches tests.test_schema_drift_convergence_gates",
+      "exit": 0,
+      "result": "8 tests OK"
+    },
+    {
+      "cmd": "bash scripts/test_convergence_guards.sh",
+      "exit": 0,
+      "result": "guards passed: 21 | failed: 0"
+    },
+    {
+      "cmd": "python3 -c 'yaml.safe_load(...)'",
+      "exit": 0,
+      "result": "schema-drift.yml parses (9 jobs), ci.yml parses (16 jobs); guard job has 5 steps, permissions contents:read, no secrets.* in job"
+    },
+    {
+      "cmd": "python3 scripts/validate_convergence_plan.py --quiet",
+      "exit": null,
+      "result": "NOT RUN on this branch - validator input belongs to PR 617's branch; out of this PR's scope"
+    }
+  ],
+  "pr_817_own_claims_reverified": {
+    "ci_yml_trigger_widened": "SOURCE-CONFIRMED - pull_request.branches = [main, release/pre-ads-combined, reconcile/pre-ads-final-certification]",
+    "trigger_parser_adversarial_control": "TEST-CONFIRMED - test_adversarial_control_detects_a_removed_branch and test_parser_still_detects_the_old_inline_form pass",
+    "no_secrets_in_guard_job": "TEST-CONFIRMED - test_guard_job_does_not_receive_database_secrets passes"
+  },
+  "evidence_legend": {
+    "SOURCE-CONFIRMED": [
+      "ci.yml trigger widened",
+      "paths filters now include the trigger test",
+      "job step list"
+    ],
+    "TEST-CONFIRMED": [
+      "8/8 guard tests on head 88946a57",
+      "RED 2 failures before the fix",
+      "guards harness 21/0"
+    ],
+    "BROWSER-CONFIRMED": [],
+    "SECURITY-CONFIRMED": [
+      "guard job retains permissions: contents: read",
+      "no secrets.* / SUPABASE_DB_URL / AVENIZE_AUDIT_DB_URL in the job (asserted by test)"
+    ],
+    "INFERRED": [
+      "that the step will execute on a runner - not observed"
+    ],
+    "UNRESOLVED": [
+      "no live CI execution: runner_id=0, zero steps = INFRASTRUCTURE BLOCKED, never PASS",
+      "database-backed suites not run (no database in sandbox)"
+    ]
+  },
+  "safety": "no production writes, no migration application, no deployment, no credentials read, no merge, no second PR, no billing change",
+  "tool_versions": {
+    "python3": "3.13.15",
+    "node": "v24.22.2",
+    "git": "2.47.3",
+    "pyyaml": "installed from PyPI for the structural check only"
+  }
+}
