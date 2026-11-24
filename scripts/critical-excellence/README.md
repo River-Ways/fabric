@@ -1,38 +1,31 @@
 # Critical Excellence Engine
 
-Avenize's read-only, evidence-first engineering quality scanner.
+Read-only, evidence-first engineering screening for Avenize.
 
-## Run
+## Commands
 
 ```bash
+npm run excellence:test
 npm run excellence:scan
+npm run excellence:scan:strict
+npm run excellence:guardian
+npm run excellence:verify
 ```
 
-Outputs:
-- `reports/critical-excellence/latest.md` — human-readable report
-- `reports/critical-excellence/latest.json` — machine-readable findings
+Reports are generated at `reports/critical-excellence/latest.md` and `latest.json`. The scanner includes stable rule IDs, specialist ownership, severity, confidence, exact file/line evidence, redaction for credential-shaped evidence, fingerprints and correlation IDs.
 
-Use `npm run excellence:scan:strict` to return a failing exit code when Critical or High heuristic findings exist.
+## Specialist registry
 
-## Initial specialist hunters
+See `hunters/registry.json` for the specialist inventory and implementation maturity. Initial static rules cover bug, error, security, secret, database, dependency, performance, regression, accessibility, API, infrastructure, reliability, architecture, data-integrity, threat, test-coverage and code-quality leads. Root-cause analysis groups correlated observations but does not infer causality. Load and UX specialists are registered with integration work pending. Release Guardian screens unresolved Critical/High leads; it does not authorize deployment or certify a release.
 
-The first engine exposes a shared finding contract and focused rule ownership:
-- `bughunter` — correctness and logic-risk patterns
-- `error-hunter` — exception and observability patterns
-- `security-hunter` — dangerous execution and injection sinks
-- `secret-hunter` — credential-shaped values
-- `code-quality-hunter` — unfinished work and suppressed diagnostics
+## Output contract
 
-Next integrations should add dedicated dependency, database, performance, accessibility, API, regression and infrastructure analyzers. They must emit the same finding schema.
+`finding.schema.json` defines the machine-readable finding contract. `OPERATING-MODEL.md` defines severity, triage, reproduction, remediation, duplicate correlation and independent verification.
 
-## Finding contract
+## Safety and limits
 
-Each finding includes a stable rule ID, hunter, severity, category, confidence, title, path, line, short evidence, rationale and triage status.
-
-## Safety and evidence
-
-- Scans tracked and untracked non-ignored source files; does not change source code.
-- No production access, network probes, migrations, deployments or secret transmission.
-- Pattern matches are leads, not proof. Validate each finding before remediation.
-- Reports contain source-line evidence. Review them before sharing externally.
-- Do not mark a release certified from this scanner alone.
+- Local source scanning is read-only; generated reports are the only files written.
+- No production access, live endpoint probing, migrations, deployment, external advisory lookup, browser automation or load test is performed.
+- Credential-shaped evidence is redacted before report output.
+- Heuristic matches are leads, not confirmed defects. Validate context and reproduce before remediation.
+- A clean scan is not proof of defect absence. Screening clear is not release certification.
