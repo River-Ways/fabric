@@ -41,6 +41,7 @@ on:
       - 'scripts/test_convergence_guards.sh'
       - 'scripts/test_verifier_negatives.sh'
       - 'tests/test_schema_drift_convergence_gates.py'
+      - 'tests/test_ci_pull_request_trigger_covers_release_branches.py'
       - 'scripts/approve_convergence_plan.py'
       - 'scripts/probe_convergence_state.py'
       - 'scripts/apply_convergence_plan.sh'
@@ -75,6 +76,7 @@ on:
       - 'scripts/test_convergence_guards.sh'
       - 'scripts/test_verifier_negatives.sh'
       - 'tests/test_schema_drift_convergence_gates.py'
+      - 'tests/test_ci_pull_request_trigger_covers_release_branches.py'
       - 'scripts/approve_convergence_plan.py'
       - 'scripts/probe_convergence_state.py'
       - 'scripts/apply_convergence_plan.sh'
@@ -108,6 +110,11 @@ jobs:
         run: bash scripts/test_convergence_guards.sh
       - name: Exercise production-verifier negative controls
         run: bash scripts/test_verifier_negatives.sh
+      # The guards above protect the plan. These two protect the workflow that
+      # runs the guards: a job whose trigger or step list silently narrows is
+      # green by absence, which is the defect class issue #816 exists to close.
+      - name: Exercise the CI-trigger and gate-wiring guards
+        run: python3 -m unittest tests.test_ci_pull_request_trigger_covers_release_branches tests.test_schema_drift_convergence_gates
 
   contract-manifest:
     runs-on: ubuntu-latest
