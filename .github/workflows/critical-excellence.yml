@@ -1,6 +1,8 @@
 name: Critical Excellence Scan
 
 on:
+  push:
+    branches: [feat/critical-excellence-engine]
   pull_request:
     branches: [main]
   workflow_dispatch:
