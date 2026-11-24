@@ -1,0 +1,11 @@
+{
+  "name": "accessibility-hunter",
+  "mission": "Static accessibility signals",
+  "rule_ids": [
+    "A11Y-IMG-ALT-001"
+  ],
+  "implementation_status": "static-rules-browser-audit-pending",
+  "contract": "../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}
