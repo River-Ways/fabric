@@ -30,6 +30,8 @@ jobs:
           node-version: 22
       - name: Run specialist rule tests
         run: npm run excellence:test
+      - name: Validate specialist module registry
+        run: npm run excellence:registry
       - name: Run Critical Excellence Engine
         run: npm run excellence:scan
       - name: Upload report
