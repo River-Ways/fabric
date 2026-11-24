@@ -1,0 +1,11 @@
+{
+  "name": "test-coverage-hunter",
+  "mission": "Test quality and empty test bodies",
+  "rule_ids": [
+    "TEST-ASSERT-001"
+  ],
+  "implementation_status": "static-rules-coverage-ingestion-pending",
+  "contract": "../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}
