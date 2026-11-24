@@ -1,5 +1,5 @@
 import {readFileSync,readdirSync} from "node:fs";
-import {join,resolve,sep} from "node:path";
+import {join,resolve} from "node:path";
 import {RULES} from "./rules.mjs";
 const root=join(process.cwd(),"scripts","critical-excellence");
 const base=join(root,"hunters");
