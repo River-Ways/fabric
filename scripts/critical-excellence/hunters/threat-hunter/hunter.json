@@ -1,0 +1,11 @@
+{
+  "name": "threat-hunter",
+  "mission": "Threat-pattern and unsafe debug configuration leads",
+  "rule_ids": [
+    "THREAT-DEBUG-001"
+  ],
+  "implementation_status": "static-rules-threat-intelligence-pending",
+  "contract": "../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}
