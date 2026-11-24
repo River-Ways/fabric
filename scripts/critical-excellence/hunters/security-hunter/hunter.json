@@ -1,0 +1,12 @@
+{
+  "name": "security-hunter",
+  "mission": "Unsafe execution and injection sinks",
+  "rule_ids": [
+    "SEC-EVAL-001",
+    "SEC-HTML-002"
+  ],
+  "implementation_status": "static-rules",
+  "contract": "../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}
