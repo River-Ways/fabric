@@ -3,7 +3,7 @@
   "mission": "User journey and interaction failures",
   "rule_ids": [],
   "implementation_status": "browser-journey-integration-pending",
-  "contract": "../finding.schema.json",
+  "contract": "../../finding.schema.json",
   "read_only": true,
   "requires_independent_verification": true
 }
