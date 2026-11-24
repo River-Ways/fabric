@@ -26,6 +26,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Run specialist rule tests
+        run: npm run excellence:test
       - name: Run Critical Excellence Engine
         run: npm run excellence:scan
       - name: Upload report
