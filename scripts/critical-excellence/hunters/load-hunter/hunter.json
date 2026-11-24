@@ -1,0 +1,9 @@
+{
+  "name": "load-hunter",
+  "mission": "Load, stress, spike and endurance test plans",
+  "rule_ids": [],
+  "implementation_status": "isolated-runner-pending",
+  "contract": "../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}
