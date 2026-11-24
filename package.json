@@ -71,7 +71,9 @@
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
     "excellence:scan": "node scripts/critical-excellence/scan.mjs",
-    "excellence:scan:strict": "node scripts/critical-excellence/scan.mjs --strict"
+    "excellence:scan:strict": "node scripts/critical-excellence/scan.mjs --strict",
+    "excellence:test": "node --test scripts/critical-excellence/*.test.mjs",
+    "excellence:verify": "npm run excellence:test && npm run excellence:scan"
   },
   "homepage": "https://avenize.com",
   "overrides": {
