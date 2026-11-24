@@ -97,6 +97,10 @@
     },
     "reviewer": {
       "type": "string"
+    },
+    "correlation_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     }
   }
 }
