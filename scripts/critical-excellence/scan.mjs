@@ -10,7 +10,7 @@ const extensions=new Set([".js",".jsx",".mjs",".cjs",".ts",".tsx",".sql",".py","
 function files(){try{return execFileSync("git",["ls-files","-co","--exclude-standard"],{encoding:"utf8",maxBuffer:20*1024*1024}).split(/\r?\n/).filter(Boolean).filter(p=>!ignored.test(p)&&extensions.has(extname(p).toLowerCase()))}catch{console.error("Run from a Git working tree.");process.exit(2)}}
 function scan(path){let src;try{src=readFileSync(join(root,path),"utf8")}catch{return []}const lines=src.split(/\r?\n/),found=[];for(const [id,hunter,severity,category,confidence,re,title,rationale] of RULES){re.lastIndex=0;let m;while((m=re.exec(src))!==null){const line=src.slice(0,m.index).split("\n").length;const raw=(lines[line-1]??"").trim().slice(0,220);
 const evidence=raw.replace(/(?:sk_live_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,})/g,"[REDACTED_CREDENTIAL]");
-const normalized=evidence.replace(/\\s+/g," ").trim();
+const normalized=evidence.replace(/\s+/g," ").trim();
 const fingerprint=createHash("sha256").update([id,path,normalized].join("|")).digest("hex");
 const correlation_id=createHash("sha256").update([path,line,normalized].join("|")).digest("hex");
 found.push({id,hunter,severity,category,confidence,title,path,line,evidence,rationale,status:"needs-triage",fingerprint,correlation_id});if(!m[0].length)re.lastIndex++}}return found}
