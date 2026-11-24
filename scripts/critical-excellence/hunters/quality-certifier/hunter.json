@@ -1,0 +1,9 @@
+{
+  "name": "quality-certifier",
+  "mission": "Independent certification and evidence review; cannot self-certify authored fixes",
+  "rule_ids": [],
+  "implementation_status": "independent-review-process-required",
+  "contract": "../../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}
