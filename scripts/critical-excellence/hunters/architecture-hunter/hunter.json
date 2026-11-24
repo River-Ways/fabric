@@ -5,7 +5,7 @@
     "ARCH-CYCLE-001"
   ],
   "implementation_status": "static-rules-dependency-graph-pending",
-  "contract": "../finding.schema.json",
+  "contract": "../../finding.schema.json",
   "read_only": true,
   "requires_independent_verification": true
 }
