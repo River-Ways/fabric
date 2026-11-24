@@ -1,0 +1,11 @@
+{
+  "name": "dependency-hunter",
+  "mission": "Dependency manifest risk and advisory matching",
+  "rule_ids": [
+    "DEP-UNPINNED-001"
+  ],
+  "implementation_status": "static-rules-advisory-feed-pending",
+  "contract": "../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}
