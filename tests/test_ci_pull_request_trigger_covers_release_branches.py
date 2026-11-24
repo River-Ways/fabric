@@ -126,6 +126,15 @@ class CiTriggerCoversReleaseBranches(unittest.TestCase):
             ["reconcile/pre-ads-final-certification"],
         )
 
+    def test_workflow_does_not_inject_unused_supabase_secrets(self) -> None:
+        workflow = WORKFLOW.read_text()
+        for name in ("SUPABASE_TEST_URL", "SUPABASE_TEST_KEY"):
+            self.assertNotIn(
+                name,
+                workflow,
+                f"{name} must not be exposed to pull-request jobs; no CI step consumes it",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

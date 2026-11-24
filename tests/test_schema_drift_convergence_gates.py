@@ -28,8 +28,8 @@ REQUIRED_COMMANDS = (
     "python3 scripts/validate_convergence_plan.py --quiet",
     "bash scripts/test_convergence_guards.sh",
     "bash scripts/test_verifier_negatives.sh",
-    "python3 -m unittest tests.test_ci_pull_request_trigger_covers_release_branches "
-    "tests.test_schema_drift_convergence_gates",
+    "python3 tests/test_ci_pull_request_trigger_covers_release_branches.py",
+    "python3 tests/test_schema_drift_convergence_gates.py",
 )
 
 
