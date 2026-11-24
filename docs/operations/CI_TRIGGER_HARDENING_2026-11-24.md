@@ -38,3 +38,12 @@ The current PR #817 candidate had two avoidable weaknesses:
 - `tests/test_ci_pull_request_trigger_covers_release_branches.py`
 - `tests/test_schema_drift_convergence_gates.py`
 - `docs/operations/CI_TRIGGER_HARDENING_2026-11-24.md`
+
+## Isolated regression execution
+
+After the implementation commit, both committed test files were executed directly with Python in an isolated temporary fixture containing the exact test sources and the relevant workflow sections read back from the candidate:
+
+- `python3 tests/test_ci_pull_request_trigger_covers_release_branches.py` — 5 tests passed.
+- `python3 tests/test_schema_drift_convergence_gates.py` — 4 tests passed.
+
+The fixture reproduces the workflow trigger, path filters, guard-job commands, read-only permission, and removal of the two unused secret declarations. This is a focused isolated harness, not a full repository checkout and not a substitute for GitHub Actions execution. The new PR-head workflow run has not yet returned an executable runner result.
