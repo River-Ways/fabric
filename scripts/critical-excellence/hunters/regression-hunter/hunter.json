@@ -1,0 +1,11 @@
+{
+  "name": "regression-hunter",
+  "mission": "Regression risk and skipped test detection",
+  "rule_ids": [
+    "REG-SKIP-001"
+  ],
+  "implementation_status": "static-rules",
+  "contract": "../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}
