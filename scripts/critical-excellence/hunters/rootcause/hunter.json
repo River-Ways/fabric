@@ -1,0 +1,9 @@
+{
+  "name": "rootcause",
+  "mission": "Correlate overlapping observations into causal hypotheses",
+  "rule_ids": [],
+  "implementation_status": "correlation-engine",
+  "contract": "../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}
