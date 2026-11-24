@@ -73,8 +73,9 @@
     "excellence:scan": "node scripts/critical-excellence/scan.mjs",
     "excellence:scan:strict": "node scripts/critical-excellence/scan.mjs --strict",
     "excellence:test": "node --test scripts/critical-excellence/*.test.mjs",
-    "excellence:verify": "npm run excellence:test && npm run excellence:scan && npm run excellence:guardian",
-    "excellence:guardian": "node scripts/critical-excellence/release-guardian.mjs"
+    "excellence:verify": "npm run excellence:test && npm run excellence:registry && npm run excellence:scan && npm run excellence:guardian",
+    "excellence:guardian": "node scripts/critical-excellence/release-guardian.mjs",
+    "excellence:registry": "node scripts/critical-excellence/validate-registry.mjs"
   },
   "homepage": "https://avenize.com",
   "overrides": {
