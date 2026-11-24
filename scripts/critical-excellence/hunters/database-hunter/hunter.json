@@ -1,0 +1,12 @@
+{
+  "name": "database-hunter",
+  "mission": "SQL construction and destructive database statements",
+  "rule_ids": [
+    "DB-RAW-SQL-001",
+    "DB-DESTRUCTIVE-002"
+  ],
+  "implementation_status": "static-rules",
+  "contract": "../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}
