@@ -1,0 +1,11 @@
+{
+  "name": "performance-hunter",
+  "mission": "Code-level performance risk signals",
+  "rule_ids": [
+    "PERF-LOOP-001"
+  ],
+  "implementation_status": "static-rules-runtime-profiler-pending",
+  "contract": "../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}
