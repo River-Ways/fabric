@@ -1,0 +1,40 @@
+name: Critical Excellence Scan
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: critical-excellence-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-hunt:
+    name: Read-only specialist scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Critical Excellence Engine
+        run: npm run excellence:scan
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: critical-excellence-report-${{ github.sha }}
+          path: |
+            reports/critical-excellence/latest.md
+            reports/critical-excellence/latest.json
+          if-no-files-found: warn
+          retention-days: 30
