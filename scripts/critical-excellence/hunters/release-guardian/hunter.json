@@ -1,0 +1,9 @@
+{
+  "name": "release-guardian",
+  "mission": "Evidence-based release screening and explicit release safety boundaries",
+  "rule_ids": [],
+  "implementation_status": "implemented-screening",
+  "contract": "../../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}
