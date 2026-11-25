@@ -23,6 +23,15 @@ if(!errors.length){
   if(!allowedSeverity.includes(f.severity))errors.push("finding "+i+": invalid severity");
   if(!allowedStatus.includes(f.status))errors.push("finding "+i+": invalid status");
   if(!["low","medium","high"].includes(f.confidence))errors.push("finding "+i+": invalid confidence");
+  if(["accepted-risk","false-positive"].includes(f.status)){
+   if(typeof f.reviewer!=="string"||!f.reviewer.trim())errors.push("finding "+i+": "+f.status+" requires reviewer evidence");
+   if(typeof f.verification!=="string"||!f.verification.trim())errors.push("finding "+i+": "+f.status+" requires verification evidence");
+  }
+  if(f.status==="verified-fixed"){
+   if(typeof f.fixed_by_commit!=="string"||!f.fixed_by_commit.trim())errors.push("finding "+i+": verified-fixed requires fixed_by_commit");
+   if(typeof f.reviewer!=="string"||!f.reviewer.trim())errors.push("finding "+i+": verified-fixed requires reviewer evidence");
+   if(typeof f.verification!=="string"||!f.verification.trim())errors.push("finding "+i+": verified-fixed requires verification evidence");
+  }
   if(!Number.isInteger(f.line)||f.line<1)errors.push("finding "+i+": line must be a positive integer");
   if(typeof f.evidence==="string"&&f.evidence.length>220)errors.push("finding "+i+": evidence exceeds 220 characters");
  }
