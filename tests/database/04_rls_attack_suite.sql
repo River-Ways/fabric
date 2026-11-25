@@ -121,7 +121,8 @@ BEGIN
 
   INSERT INTO auth.users (id, email) VALUES
     ('11111111-1111-1111-1111-111111111111', 'owner-a@biz-a.test'),
-    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test')
+    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test'),
+    ('33333333-3333-3333-3333-333333333333', 'inactive-a@biz-a.test')
   ON CONFLICT (id) DO NOTHING;
 
   -- Organizations first (businesses.organization_id is NOT NULL after the
@@ -146,10 +147,6 @@ BEGIN
   -- Billing regression fixtures: one row per tenant in each financial table.
   -- The third identity belongs to Business A but is deliberately deactivated
   -- below; it must not retain access merely because its staff row still exists.
-  INSERT INTO auth.users (id, email) VALUES
-    ('33333333-3333-3333-3333-333333333333', 'inactive-a@biz-a.test')
-  ON CONFLICT (id) DO NOTHING;
-
   UPDATE public.staff
      SET active = false, is_active = false
    WHERE user_id = '33333333-3333-3333-3333-333333333333'
@@ -355,8 +352,6 @@ SELECT tests.assert_results_eq(
   ARRAY[]::text[],
   'deactivated staff cannot read subscription invoices'
 );
-RAISE NOTICE 'TEST GROUP 1B PASS: billing reads are active-membership and tenant scoped';
-
 -- TEST GROUP 2: cross-tenant WRITE must be blocked.
 SELECT tests.attempt_write(
   'INSERT INTO public.deals (business_id, title, stage, owner_id)
