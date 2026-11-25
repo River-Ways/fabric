@@ -1,0 +1,269 @@
+{
+  "schema": "avenize.migration-rehearsal.v1",
+  "automation": "C - Database and migration safety rehearsal",
+  "run": {
+    "started_epoch": 1795590141,
+    "finished_epoch": 1795590330,
+    "elapsed_seconds": 189,
+    "budget_seconds_hard": 1800,
+    "budget_seconds_deadline": 1200,
+    "candidate_sha": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+    "candidate_sha_subject": "revert: remove security migration written to main by mistake",
+    "branch": "main (depth 1 clone)",
+    "overall_result": "PARTIAL - scope and guard evidence confirmed; all database-executed steps BLOCKED (no database in sandbox)"
+  },
+  "environment": {
+    "postgres_server": "ABSENT",
+    "psql_client": "ABSENT",
+    "pg_isready": "ABSENT",
+    "docker_cli": "present at /usr/bin/docker",
+    "docker_daemon": "ABSENT (unix:///var/run/docker.sock missing)",
+    "docker_postgres_image_cached": false,
+    "note": "Environment contract forbids installing a database in this sandbox. No install was attempted; the probe result was recorded and the run continued with database-free checks.",
+    "python": "3.13.15",
+    "bash": "5.2.37(1)-release"
+  },
+  "chain": {
+    "migration_file_count": 469,
+    "migration_dir": "supabase/migrations",
+    "approved_apply_set_length": 13,
+    "database_version": "UNRESOLVED - no database available to report a version"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "name": "Provision clean disposable PostgreSQL 15 database",
+      "status": "BLOCKED",
+      "classification": "BLOCKED (no database in sandbox)",
+      "commands": [
+        "command -v psql",
+        "command -v pg_isready",
+        "pg_isready",
+        "timeout 15 docker info --format '{{.ServerVersion}}'",
+        "timeout 10 docker images --format '{{.Repository}}:{{.Tag}}' | grep -i postgres"
+      ],
+      "exit_codes": {
+        "command -v psql": 1,
+        "command -v pg_isready": 1,
+        "pg_isready": 127,
+        "docker info": "failed to connect to the docker API at unix:///var/run/docker.sock: no such file or directory"
+      },
+      "detail": "No server, no client, no docker daemon, no cached postgres image. Installing one is forbidden by the environment contract.",
+      "evidence_class": "TEST-CONFIRMED (absence of database)"
+    },
+    {
+      "step": 2,
+      "name": "Apply shim then full migration chain via scripts/check_migration_apply.py",
+      "status": "BLOCKED",
+      "classification": "BLOCKED (no database in sandbox)",
+      "command": "timeout 60 python3 scripts/check_migration_apply.py",
+      "exit_code": 1,
+      "verbatim_error": "File \"/workspace/fabric/scripts/check_migration_apply.py\", line 135, in main -> assert_fresh_database(); line 98 in assert_fresh_database -> subprocess.run([...]); FileNotFoundError raised by subprocess.Popen because the `psql` executable is not installed.",
+      "log": ".artifacts/check_migration_apply.log",
+      "detail": "The script shells out to `psql -v ON_ERROR_STOP=1 -f <migration>` per file. It cannot run without a psql client. No migration was applied and no per-migration exit code exists for this run.",
+      "evidence_class": "TEST-CONFIRMED (script cannot execute) / no chain evidence produced"
+    },
+    {
+      "step": 3,
+      "name": "Idempotency: replay the chain a second time",
+      "status": "BLOCKED",
+      "classification": "BLOCKED (no database in sandbox)",
+      "detail": "Depends on step 2. No replay was performed. NOT reported as pass.",
+      "evidence_class": "UNRESOLVED"
+    },
+    {
+      "step": 4,
+      "name": "Missing-object baseline (CREATE TABLE IF NOT EXISTS silent no-op)",
+      "status": "PARTIAL - static source analysis only",
+      "commands": [
+        "python3 /tmp/nc/static_audit.py (reads supabase/contract/convergence_plan.json + approved set)",
+        "grep -n -i -B2 -A2 'IF NOT EXISTS was' supabase/migrations/zzzzzzz_live_schema_reconcile_docs_comments.sql"
+      ],
+      "findings": {
+        "plan_items": 15,
+        "plan_items_by_kind": {
+          "MISSING_OBJECT:table": 1,
+          "MISSING_OBJECT:function": 7,
+          "SIGNATURE_DRIFT:function": 1,
+          "COLUMN_DRIFT:table": 6
+        },
+        "plan_items_by_replay_safety": {
+          "SAFE": 6,
+          "NEEDS_REVIEW": 3,
+          "TARGETED_REPAIR_REQUIRED": 6
+        },
+        "silent_no_op_declarations_in_approved_set": [
+          "20261008200000_shadowed_schema_column_repair.sql declares public.comment_attachments with CREATE TABLE IF NOT EXISTS (plus 52 ADD COLUMN IF NOT EXISTS)",
+          "20260824200000_meeting_lifecycle_compliance.sql declares public.meeting_chat_messages with CREATE TABLE IF NOT EXISTS (plus 7 ADD COLUMN IF NOT EXISTS)",
+          "zzzaaa_demand_capture.sql declares lead_requests, sales_orders, demand_activity with CREATE TABLE IF NOT EXISTS (plus 6 ADD COLUMN IF NOT EXISTS)"
+        ],
+        "documented_scenario_present_in_docs": [
+          "docs/operations/PRODUCTION_DB_CONVERGENCE_RUNBOOK.md:21",
+          "docs/operations/PRODUCTION_DB_CONVERGENCE_RUNBOOK.md:33"
+        ],
+        "false_positive_ruled_out": "The regex hit `CREATE TABLE IF NOT EXISTS was` in zzzzzzz_live_schema_reconcile_docs_comments.sql is inside a SQL comment describing the historical no-op; there is no table named `was`."
+      },
+      "detail": "The scenario the charter names is present in the tree and is acknowledged by the plan with replay_safety NEEDS_REVIEW / TARGETED_REPAIR_REQUIRED. Whether the repairs actually add the missing columns cannot be proven without executing the chain, so the behavioural claim remains UNRESOLVED.",
+      "evidence_class": "SOURCE-CONFIRMED (structure) / UNRESOLVED (behaviour)"
+    },
+    {
+      "step": 5,
+      "name": "Prerequisites and privileges (extensions, roles, grants before dependent objects)",
+      "status": "PARTIAL - static source analysis only",
+      "findings": {
+        "shim_provides": [
+          "CREATE EXTENSION IF NOT EXISTS pgcrypto (gen_random_uuid)",
+          "CREATE EXTENSION IF NOT EXISTS ltree",
+          "CREATE ROLE anon NOLOGIN / authenticated NOLOGIN / service_role NOLOGIN BYPASSRLS",
+          "CREATE SCHEMA auth + auth.uid() stub",
+          "CREATE SCHEMA storage + storage stub objects",
+          "CREATE SCHEMA supabase_migrations"
+        ],
+        "approved_set_creates_no_extensions": true,
+        "approved_set_privilege_surface": {
+          "20260824200000_meeting_lifecycle_compliance.sql": {"policies": 3, "grants": 11},
+          "20260914190000_harden_mass_assignment_column_privileges.sql": {"policies": 0, "grants": 10},
+          "20261008200000_shadowed_schema_column_repair.sql": {"policies": 16, "grants": 4},
+          "20261010100000_email_events_processing_claim.sql": {"policies": 0, "grants": 1},
+          "zzzaaa_demand_capture.sql": {"policies": 4, "grants": 14},
+          "zzzc_my_security_events.sql": {"policies": 0, "grants": 1},
+          "zzzzzz_capture_emitter.sql": {"policies": 0, "grants": 1},
+          "zzzzzzz_live_schema_reconcile_docs_comments.sql": {"policies": 2, "grants": 3},
+          "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql": {"policies": 2, "grants": 2},
+          "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql": {"policies": 0, "grants": 5}
+        },
+        "ordering_risk": "The approved set grants and creates policies but creates no extension and no role. It therefore depends on the shim (or an earlier chain member) having created pgcrypto and the Supabase roles first. That ordering is honoured by ci.yml (shim step precedes the migration step) but was NOT executed in this run."
+      },
+      "evidence_class": "SOURCE-CONFIRMED (declarations) / UNRESOLVED (execution ordering)"
+    },
+    {
+      "step": 6,
+      "name": "Scope match against the approved snapshot",
+      "status": "PASS",
+      "command": "python3 scripts/validate_convergence_plan.py",
+      "exit_code": 0,
+      "result": {
+        "entries": 13,
+        "order_matches_approved": true,
+        "sha256_matches_approved": true,
+        "independent_recompute": "13/13 migrations re-hashed with hashlib in a separate process: hashes_ok=13 hashes_bad=0"
+      },
+      "printed_set": [
+        "20260824200000_meeting_lifecycle_compliance.sql",
+        "20260914190000_harden_mass_assignment_column_privileges.sql",
+        "20261008200000_shadowed_schema_column_repair.sql",
+        "20261008200500_shadowed_column_repair.sql",
+        "20261010100000_email_events_processing_claim.sql",
+        "20261016120000_convergence_residual_column_repair.sql",
+        "zzzaaa_demand_capture.sql",
+        "zzzc_my_security_events.sql",
+        "zzzzzz_capture_emitter.sql",
+        "zzzzzzz_live_schema_reconcile_docs_comments.sql",
+        "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+        "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+        "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql"
+      ],
+      "drift": "none",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
+      "step": 7,
+      "name": "Negative controls: the validator must fail when mutated",
+      "status": "PASS",
+      "controls": [
+        {"control": "mutate one approved migration sha256", "expected_exit": 8, "actual_exit": 8, "message": "sha256 mismatch for zzzaaa_demand_capture.sql: approved 000000000000… got ace18063d707…"},
+        {"control": "drop one entry from reviewed_apply_set", "expected_exit": 5, "actual_exit": 5, "message": "reviewed set differs from the approved snapshot (removed=['zzzc_my_security_events.sql'])"},
+        {"control": "reorder two entries, same members", "expected_exit": 5, "actual_exit": 5, "message": "reviewed set differs from the approved snapshot (added=[] removed=[])"},
+        {"control": "unmutated plan (must pass)", "expected_exit": 0, "actual_exit": 0}
+      ],
+      "note": "Reorder was not covered by the shipped guard suite; it was added here and the validator does reject it, so the order pinning is a real control.",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
+      "step": 8,
+      "name": "Repository convergence guard suite",
+      "status": "PASS",
+      "command": "bash scripts/test_convergence_guards.sh",
+      "exit_code": 0,
+      "result": "guards passed: 21 | failed: 0",
+      "log": ".artifacts/guards.log",
+      "note": "Disposable fixtures only, no database, no network. Covers unparseable plan, missing/wrong-typed set, empty set without live proof, duplicates, path traversal, unapproved entry, missing approved snapshot, hash changed after review, plus apply-script guard rails (no SUPABASE_DB_URL, no backup acknowledgement, dry-run writes no ledger) and planner refusal of placeholder/empty reports.",
+      "evidence_class": "TEST-CONFIRMED"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "BLK-1",
+      "severity": "blocking-for-claim",
+      "title": "No database in sandbox: migration chain, idempotency and privilege rehearsal cannot execute",
+      "detail": "No PostgreSQL server, no psql client, no docker daemon. Steps 1-3 and the executable half of steps 4-5 are BLOCKED. This is a verification gap, not a pass.",
+      "authority_needed": "A runner that provides PostgreSQL 15 (the existing ci.yml database job is correctly wired for this but GitHub Actions cannot allocate runners on this account: runner_id=0, zero steps = infrastructure BLOCKED)."
+    },
+    {
+      "id": "BLK-2",
+      "severity": "high",
+      "title": "Approved snapshot cites a source report that does not exist, and its other source is a placeholder probe",
+      "detail": "supabase/contract/convergence_plan.approved.json declares generated_from.verification_report = 'supabase/contract/verification_report.json', which is absent from the tree. The other declared source, supabase/contract/column_drift_report.json, targets 'https://example.supabase.co' with summary {probed: 600, ok: 0, drift: 0, unknown: 600} - i.e. 600 unknown, 0 ok, no real probe evidence. The reviewed set is therefore pinned to hashes (good) but its provenance chain is not backed by fresh probe evidence, which is the plan -> report -> plan pattern the charter prohibits.",
+      "authority_needed": "Regenerate column_drift_report.json and verification_report.json from a real probe under explicit authorization, then re-approve the snapshot."
+    },
+    {
+      "id": "BLK-3",
+      "severity": "medium",
+      "title": "Scope validator and guard suite are not executed by any workflow",
+      "detail": "scripts/validate_convergence_plan.py appears in .github/workflows/schema-drift.yml only as a pull_request/push path filter, never as a `run:` step; grep across all workflows for an executing reference returns nothing. scripts/test_convergence_guards.sh is referenced by no workflow at all (only by docs and AGENTS.md). apply_convergence_plan.sh does call the validator, but that script is the human-run production path. So neither control is wired into blocking CI.",
+      "authority_needed": "Review before change: adding these to CI is a scope change to the approved pipeline. Not applied in this run."
+    }
+  ],
+  "evidence_classes_summary": {
+    "SOURCE-CONFIRMED": [
+      "migration chain length (469 files)",
+      "approved set membership, order and sha256 (13/13)",
+      "missing-object declarations present in the approved set",
+      "shim prerequisite surface (pgcrypto, ltree, roles, auth.uid, storage)",
+      "approved plan generated_from references a missing verification_report.json",
+      "column_drift_report.json is a placeholder probe",
+      "CI wiring: check_migration_apply.py IS a blocking ci.yml step; validate_convergence_plan.py and test_convergence_guards.sh are NOT"
+    ],
+    "TEST-CONFIRMED": [
+      "validate_convergence_plan.py exit 0 on the real plan",
+      "test_convergence_guards.sh 21 passed / 0 failed",
+      "negative controls: hash mutate -> 8, drop -> 5, reorder -> 5, unmutated -> 0",
+      "check_migration_apply.py cannot run: FileNotFoundError for psql"
+    ],
+    "BROWSER-CONFIRMED": [],
+    "SECURITY-CONFIRMED": [],
+    "INFERRED": [
+      "Because the approved set creates no extension or role, a real apply depends on the shim running first; ci.yml does order it that way, but this run could not execute it."
+    ],
+    "UNRESOLVED": [
+      "migration chain applies cleanly on PostgreSQL 15 (step 2)",
+      "idempotent replay (step 3)",
+      "missing-object repairs actually add the missing columns at runtime (step 4 behaviour)",
+      "privileges/roles exist before dependent objects at runtime (step 5 behaviour)",
+      "database version"
+    ]
+  },
+  "input_hashes": {
+    "supabase/contract/convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+    "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+    "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be",
+    "scripts/check_migration_apply.py": "a7dab1be1a693f1153017b090e67727aac1cefe59f13cc760b0e99c28f11fdb8",
+    "tests/database/ci_shim.sql": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec"
+  },
+  "safety_attestation": {
+    "production_database_contacted": false,
+    "production_supabase_contacted": false,
+    "SUPABASE_DB_URL_read_or_used": false,
+    "migrations_edited": false,
+    "approved_plan_edited": false,
+    "production_write_attempted": false,
+    "disposable_database_created": false,
+    "disposable_database_destroyed": "n/a - none was created"
+  },
+  "claims_not_made": [
+    "No step is reported as PASS on the basis of local tests alone; every database-executed step is BLOCKED or UNRESOLVED.",
+    "No GO is carried over from a previous run.",
+    "No verification report was reconstructed from the plan."
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "schema": "avenize.automation-claim.v1",
+  "automation": "C - Database and migration safety rehearsal",
+  "claim_status": "blocked",
+  "status": "blocked",
+  "claimed_at": "2026-11-25T07:01:00Z",
+  "released_at": "2026-11-25T07:05:00Z",
+  "candidate_sha": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+  "owner": "openhands-automation-C",
+  "result": "PARTIAL",
+  "evidence_path": ".artifacts/migration-rehearsal.json",
+  "blockers": ["BLK-1", "BLK-2", "BLK-3"],
+  "completed": [
+    "scope match against approved snapshot (13 entries, order + sha256) - PASS",
+    "independent sha256 recompute of all 13 approved migrations - 13/13 OK",
+    "repository convergence guard suite - 21 passed / 0 failed",
+    "negative controls: hash mutate, drop entry, reorder, unmutated control",
+    "static missing-object and privilege-ordering analysis",
+    "CI wiring review of the convergence controls"
+  ],
+  "not_completed": [
+    "disposable PostgreSQL 15 provision (no database in sandbox)",
+    "shim + full migration chain apply (check_migration_apply.py cannot run without psql)",
+    "idempotent replay",
+    "runtime proof that missing-object repairs add columns",
+    "runtime proof of prerequisite/privilege ordering"
+  ],
+  "why_blocked": "The sandbox has no PostgreSQL server, no psql client and no docker daemon. The environment contract forbids installing one, so every database-executed step is recorded BLOCKED rather than passed.",
+  "next_run_guidance": "Re-run on a host that provides PostgreSQL 15 (ci.yml's database job is already correctly wired: postgres:15 service -> tests/database/ci_shim.sql -> scripts/check_migration_apply.py -> RLS suites). GitHub Actions cannot currently allocate runners on this account (runner_id=0, zero steps = infrastructure BLOCKED).",
+  "production_contact": false
+}
