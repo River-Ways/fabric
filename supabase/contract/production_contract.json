@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 644,
+    "functions": 653,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -4503,7 +4503,7 @@
     {
       "kind": "function",
       "name": "add_manual_time_entry",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_time_entry_writer_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -4547,7 +4547,7 @@
     {
       "kind": "function",
       "name": "advance_migration",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_residual_writer_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -4910,7 +4910,7 @@
     {
       "kind": "function",
       "name": "award_xp_with_streak",
-      "defined_in": "20260902100050_harden_remaining_cross_tenant_rpcs.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_cross_user_writer_and_xp_integrity_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5120,7 +5120,7 @@
     {
       "kind": "function",
       "name": "can_approve",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_authority_graph_seed_and_escalation_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5724,6 +5724,17 @@
     },
     {
       "kind": "function",
+      "name": "correct_timesheet_billing",
+      "defined_in": "20261023120000_timesheet_lock_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_timesheet_id uuid, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "cost_governor",
       "defined_in": "20260910230000_harden_legacy_governance_rpc_contracts.sql",
       "repairable": false,
@@ -6226,7 +6237,7 @@
     {
       "kind": "function",
       "name": "decide_timesheet",
-      "defined_in": "20261008212000_timesheet_decision_guard_and_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_authority_graph_seed_and_escalation_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6744,6 +6755,17 @@
       "kind": "function",
       "name": "enforce_tenant_insert_ownership",
       "defined_in": "20260914190000_harden_mass_assignment_column_privileges.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "enforce_timesheet_status_authorization",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7340,7 +7362,7 @@
     {
       "kind": "function",
       "name": "get_full_team",
-      "defined_in": "023_company_home_blocks.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7651,7 +7673,7 @@
     {
       "kind": "function",
       "name": "get_time_entries_range",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7972,7 +7994,7 @@
     {
       "kind": "function",
       "name": "intelligence_capacity",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8016,7 +8038,7 @@
     {
       "kind": "function",
       "name": "intelligence_process_bottlenecks",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8027,7 +8049,7 @@
     {
       "kind": "function",
       "name": "intelligence_risk_anomalies",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8334,6 +8356,17 @@
     },
     {
       "kind": "function",
+      "name": "lock_timesheet_on_approval",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "log_audit_event",
       "defined_in": "012_custom_branding.sql",
       "repairable": false,
@@ -8484,6 +8517,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_token text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "mark_timesheet_billed",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_timesheet_id uuid, p_by uuid"
       ]
     },
     {
@@ -9107,7 +9151,7 @@
     {
       "kind": "function",
       "name": "recompute_timesheet_totals",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9363,7 +9407,7 @@
     {
       "kind": "function",
       "name": "record_outcome",
-      "defined_in": "060_context_graph_ontology_trust.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9374,7 +9418,7 @@
     {
       "kind": "function",
       "name": "record_recommendation_outcome",
-      "defined_in": "088_recommendation_outcome_loop.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9904,7 +9948,7 @@
     {
       "kind": "function",
       "name": "route_work",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_authority_graph_seed_and_escalation_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10113,7 +10157,7 @@
     {
       "kind": "function",
       "name": "said_vs_used",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10365,6 +10409,28 @@
     },
     {
       "kind": "function",
+      "name": "seed_authority_on_staff_change",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_authority_graph_seed_and_escalation_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "seed_business_authority",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_authority_graph_seed_and_escalation_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "seed_default_functional_roles",
       "defined_in": "027_functional_roles.sql",
       "repairable": false,
@@ -10476,7 +10542,7 @@
     {
       "kind": "function",
       "name": "send_notification",
-      "defined_in": "013_notifications_calendar.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_notification_recipient_business_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10696,7 +10762,7 @@
     {
       "kind": "function",
       "name": "start_time_tracking",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_time_entry_writer_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10751,7 +10817,7 @@
     {
       "kind": "function",
       "name": "submit_timesheet",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "20261023090000_timesheet_submit_guard_and_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10893,8 +10959,41 @@
     },
     {
       "kind": "function",
+      "name": "timesheet_block_entry_delete_on_locked",
+      "defined_in": "20261023120000_timesheet_lock_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "timesheet_is_locked",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_timesheet_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "timesheet_lock_flags_are_privileged",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "timesheet_recompute_on_entry_change",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11104,7 +11203,7 @@
     {
       "kind": "function",
       "name": "unlock_achievement",
-      "defined_in": "011_gamification.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_cross_user_writer_and_xp_integrity_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11236,7 +11335,7 @@
     {
       "kind": "function",
       "name": "update_streak",
-      "defined_in": "011_gamification.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_cross_user_writer_and_xp_integrity_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11291,7 +11390,7 @@
     {
       "kind": "function",
       "name": "update_user_engagement",
-      "defined_in": "20260902084834_fix_update_user_engagement_rpc_call.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_cross_user_writer_and_xp_integrity_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11303,7 +11402,7 @@
     {
       "kind": "function",
       "name": "update_user_streak",
-      "defined_in": "037_analytics_events_system.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_cross_user_writer_and_xp_integrity_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11955,6 +12054,9 @@
     "copilot_daily_usage": [
       "p_business_id uuid"
     ],
+    "correct_timesheet_billing": [
+      "p_timesheet_id uuid, p_reason text"
+    ],
     "cost_governor": [
       "p_business_id uuid"
     ],
@@ -12238,6 +12340,9 @@
       ""
     ],
     "enforce_tenant_insert_ownership": [
+      ""
+    ],
+    "enforce_timesheet_status_authorization": [
       ""
     ],
     "enqueue_avenize_workflow": [
@@ -12677,6 +12782,9 @@
     "list_recordings": [
       "p_meeting_id uuid"
     ],
+    "lock_timesheet_on_approval": [
+      ""
+    ],
     "log_audit_event": [
       "p_action text, p_resource_type text, p_resource_id uuid, p_resource_name text, p_details jsonb"
     ],
@@ -12718,6 +12826,9 @@
     ],
     "mark_signature_viewed": [
       "p_token text"
+    ],
+    "mark_timesheet_billed": [
+      "p_timesheet_id uuid, p_by uuid"
     ],
     "market_intelligence": [
       "p_metric text, p_geography text"
@@ -13236,6 +13347,12 @@
     "seed_ai_roles": [
       "p_business_id uuid"
     ],
+    "seed_authority_on_staff_change": [
+      ""
+    ],
+    "seed_business_authority": [
+      "p_business_id uuid"
+    ],
     "seed_default_functional_roles": [
       "p_business_id uuid"
     ],
@@ -13379,6 +13496,15 @@
     ],
     "sync_staff_active_flag": [
       ""
+    ],
+    "timesheet_block_entry_delete_on_locked": [
+      ""
+    ],
+    "timesheet_is_locked": [
+      "p_timesheet_id uuid"
+    ],
+    "timesheet_lock_flags_are_privileged": [
+      "p_business_id uuid"
     ],
     "timesheet_recompute_on_entry_change": [
       ""

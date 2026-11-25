@@ -6455,3 +6455,361 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+## Session (2026-10-23): Ever Gauzy benchmark — timesheet lock bypasses, anon writer exposure, gate repair
+
+Studied Ever Gauzy (AGPL-3.0, **concepts only, no code copied**) against Avenize
+and closed real defects. Branch `fix/rpc-authorization-gate-and-writer-closure`
+(PR #601, 12 commits). Full report:
+`docs/engineering/EVER_GAUZY_AVENIZE_CLOSEOUT_2026-10-23.md`.
+
+### The class that produced every finding: capability that was wired up and did not run
+Not missing features — features that existed, were called, and failed silently.
+`submit_timesheet` raised `42702` on **every** call (a `RETURNS TABLE` output
+column shadowed the table column), so the totals recompute, the approvals row
+and the status change all rolled back together. The frontend called it and
+showed nothing wrong. **8 functions were dead this way, 6 anon-reachable.**
+
+### Two gate defects, both worse than the defects they hid
+1. `check_rpc_authorization.py` read only the function HEADER for
+   `SECURITY DEFINER`, so the trailing form was classified `SECURITY INVOKER`
+   and skipped. It saw **312 of 547** functions and reported `0 blocking`.
+2. It keyed definitions by BARE NAME, so only the last overload of a name was
+   audited, and `UNVERIFIED` did not block. With a DB URL supplied but
+   unreachable (missing `psycopg2`) every finding went advisory and it still
+   printed "no blocking".
+
+**A gate that cannot see the class it exists for is not a gate.** Both are now
+fixed: full-signature keying, and `UNVERIFIED` fails closed. Fixing them
+surfaced **5 more anon-reachable writers**, including `bootstrap_business`
+(creates a business + owner + staff row from a caller-supplied `password_hash`).
+
+### LESSONS (each cost real time this session)
+- **A blanket `GRANT ... TO service_role` in a late-sorting file silently
+  overrides a fail-closed invariant another branch just established.** #601's
+  closure file ended with `GRANT EXECUTE ON ALL FUNCTIONS ... TO service_role`,
+  which re-granted `platform_ops()` — whose `is_platform_admin()` guard needs a
+  JWT and can therefore never authorize `service_role`. It was **green on both
+  branches individually**; only the merged tree failed. Check whether a blanket
+  grant is even necessary: every revoke in that file named `FROM PUBLIC, anon`.
+- **A guard belongs in the file that OWNS the thing it guards.** The first fix
+  for the above *asserted* the absence of the grant — but the branch does not
+  contain #594's migration, never revoked it, and the assertion failed its own
+  apply (`Applied 471/472`). Not granting was the whole fix.
+- **`set search_path = ''` is inherited by nested calls.** Same trap as the
+  earlier session note; it is the reason a helper called from a hardened
+  SECURITY DEFINER function must schema-qualify every table.
+- **Do not infer "no runner" from a run conclusion.** Read `runner_id`/`steps`.
+  A job that fails before allocation reports `failure` identically.
+- **Verify third-party claims at source before writing them down.** Four claims
+  in the first draft of the closeout did not survive checking: Gauzy's
+  `ApprovalPolicy` is a catalog of approval *types* (no amount/scope field, so
+  Avenize's `business_approval_config` is the more capable of the two), the
+  org-chart relation is an `isManager` **flag** not a manager relation, the
+  timesheet entity path was wrong, and `edge functions` was recorded BLOCKED
+  when it PASSES — the binary was simply absent. All four are corrected in place
+  so the earlier versions cannot resurface.
+- **A missing prerequisite is not a finding.** The local route printed
+  `rpc authorization — 87 blocking` when `psycopg2` was absent. The gate was
+  right to fail closed; the *route* could not distinguish "one dependency
+  missing" from "87 security failures". It now reports BLOCKED with the install
+  command, as it already did for deno.
+- **Negative-control every new suite, and never reuse leftover rows.** `45`'s
+  first draft PASSED against the buggy function because a previous run had left
+  the timesheet submitted. A journey test that reuses residue cannot detect the
+  defect it exists for.
+- **Arguments in a dynamic probe must be cast to their DECLARED type.**
+  `nullif(repeat('x',1),null)` passes the text `'x'`, not NULL, so every
+  candidate failed resolution with `42883` and the probe reported a vacuous
+  "0 findings".
+
+### Verified (DB-backed, both trees)
+| Gate | Branch | Merged #594+#601 |
+|---|---|---|
+| Migrations, fresh `postgres:15` | **472/472** | **500/500** |
+| `verify-local-ci.sh --all` | **64 PASS / 0 FAIL / 0 BLOCKED** | **31 PASS / 0 FAIL / 0 BLOCKED** |
+| DB/RLS/security suites | all pass | **66 passed / 0 failed / 4 skipped** |
+| `tsc -b --noEmit` | 0 | 0 |
+| `vitest run` | pass | **1659/1659** (189 files) |
+| RPC authorization gate | 0 blocking | 0 blocking |
+
+Suites 48 (lock closure) and 49 (anon closure) are negative-tested — both fail
+when the defect is reintroduced. Environment gotchas this session: `unzip` and
+`postgresql-client` and `psycopg2` all had to be reinstalled after container
+resets; deno was extracted into the gitignored `.artifacts/deno/bin`, which
+`verify-local-ci.sh` already auto-detects; WebKit UX failures were missing OS
+libraries (`playwright install-deps webkit`), not a code signal.
+
+### BLOCKED (external — no code change closes these)
+1. **`GITHUB_TOKEN` returns 401** (verified against `/user` and the repo
+   endpoint). The 12 commits are committed locally and the tree is clean; the
+   push to PR #601 is blocked until the token refreshes.
+2. **`SUPABASE_DB_URL`** — the repairs are verified on fresh `postgres:15` but
+   production convergence needs the live apply.
+3. **GitHub Actions allocates no runner** (account-level) — CI cannot produce
+   evidence, so the local route above is the substitute.
+
+### NOT done (recorded, not silently accepted)
+`award_xp_with_streak` / `update_user_engagement` take `p_user_id` from the
+caller, so a signed-in user can write another user's XP/engagement record. Not
+reachable from the UI (both callers pass their own id) and the **anon** path is
+closed, but it is a real cross-user write. Fixing it means redeclaring the
+atomic XP/streak/level logic, which should not happen inside a pre-ads freeze
+without the owner of that function reviewing it.
+
+## Session 65 (2026-10-23): Residual writers closed, and a P0 in time tracking
+
+Continuing the Gauzy-benchmark closeout on `fix/rpc-authorization-gate-and-writer-closure`
+(PR #601). The reviewer's challenge was specific and correct in spirit: the XP
+cross-user write had been recorded as fixed without reading the resolved
+function bodies. Re-verified here by reading `pg_proc.prosrc` and by executing.
+
+### The reviewer's challenge, closed with evidence (not a log line)
+
+All five overloads — `update_streak`, `update_user_streak`,
+`award_xp_with_streak`, and both `update_user_engagement` arities — carry a
+real guard, not a mention of `auth.uid()`:
+
+    if auth.uid() is null or p_user_id is distinct from auth.uid() then
+      raise exception 'Not authorized';
+
+Executed as `authenticated` with an attacker JWT: awarding 9999 XP to another
+user raises `Not authorized` at `award_xp_with_streak ... line 20 at RAISE`;
+the victim's `user_xp` row count stays **0**; `update_user_streak` on the
+victim raises at line 7; `anon` gets `permission denied for function`. Reading
+the body is what distinguishes a guard from a substring.
+
+### Residual writers — five, each read at source before choosing a remedy
+
+`advance_migration` was **guarded** (SECURITY DEFINER, browser-called from
+`MigrationPipeline.tsx`, resolved its row by primary key with no ownership test;
+`migration_jobs`' RLS policy is not in the path because SECURITY DEFINER
+bypasses it). Four were **revoked**:
+
+- `send_notification(...)` — inserted a notification for an arbitrary
+  `p_user_id`, so any authenticated user could push a phishing-shaped row into
+  anyone's bell. No browser caller; internal callers are themselves SECURITY
+  DEFINER. Verified `broadcast_notification` still reaches it.
+- `update_account_balances`, `update_sso_session` — no caller of any kind.
+- `bootstrap_business(4-arg)` — legacy `p_password_hash` overload; the live
+  3-arg form the app uses stays callable.
+
+Probe now reports GUARDED / REVOKED / NO-GUARD and fails only on NO-GUARD:
+**12 overloads, 0 NO-GUARD.**
+
+### P0 — both time-tracking write paths were dead
+
+    start_time_tracking('live timer', null, null)
+      ERROR: null value in column "start_time" ... violates not-null constraint
+    add_manual_time_entry('manual', now() - interval '1 hour', now(), true, '{}')
+      ERROR: null value in column "date" ... violates not-null constraint
+
+Not one row could be written. The live timer could never start, manual time
+could never be recorded, no timesheet could accumulate an entry, and
+`stop_time_tracking()` returned 0 because there was nothing to stop. **The four
+existing timesheet suites all passed**, because they insert into `time_entries`
+directly rather than through the RPCs the UI calls. A green suite proved the
+table, not the feature.
+
+Three NOT NULL columns were unpopulated: `start_time` (NOT NULL since 018), and
+`date` + `hours` (added NOT NULL by `20261008200500`, which applied NOT NULL
+only because it found zero NULL rows — true only because the table was empty).
+
+Populated rather than relaxed: `start_time` is the entry's start, `date` is that
+start's UTC day, `hours` is the worked duration. Nullable columns would permit
+time entries with no start time — the thing the constraint exists to prevent.
+
+### Two mistakes made here, both caught by executing rather than reading
+
+1. **The first index was over-broad.** Keyed on `status = 'active'` alone it
+   rejected a legitimate *finished* entry that `48_timesheet_lock_closure.sql`
+   builds deliberately. A running timer is precisely `status='active' AND
+   end_time IS NULL`; narrowed to that. The narrow predicate still closes the
+   race, because both racing inserts write `end_time = NULL`. Suite 51 now
+   asserts both directions.
+2. **`ilike '%date%'` also matches "update".** The idempotency guard therefore
+   matched any body containing `updated_at`, so the repair reported "left alone"
+   and did nothing while appearing idempotent. Switched to word-boundary regex
+   (`~ '\mdate\M'`). Same failure class as the earlier
+   `pg_get_function_identity_arguments` bug: a matcher that cannot distinguish
+   its target from a substring.
+
+Also restored `award_xp_with_streak`'s pre-existing bare `raise` — adding
+`errcode = 42501` had made an authorization failure indistinguishable from a
+domain error at the call site.
+
+### A pre-existing suite was over-broad, and it was right to fail
+
+`49_anon_writer_closure.sql` matched by **name only**. `bootstrap_business` has
+a live 3-arg form and a dead 4-arg form; requiring the dead one to stay
+executable would keep a dead writer reachable — the opposite of the suite's
+purpose. Now signature-precise, and its declared-but-unused `v_app_fns` is
+actually consulted. Both negative controls still fire.
+
+### Verified
+
+- Fresh PostgreSQL 17: **475/475 migrations apply cleanly** (472 before; +3).
+- Writer repair applied 3× consecutively — same notices, `left alone` on
+  re-apply (idempotent).
+- End-to-end as `authenticated`: timer starts → 1 active; second start → still
+  1; stop returns real minutes → 0 open; manual 90-minute entry writes
+  `hours = 1.50`; 0 rows missing a NOT NULL column; `anon` denied.
+- `tests/database/51_time_entry_writer_repair.sql` — PASS.
+  **NEGATIVE CONTROL: with the original bodies restored it fails with the exact
+  production error.**
+- Suites 48 / 49 / 50 / 51 — all PASS.
+- `scripts/verify-local-ci.sh --all` → **66 PASS / 0 FAIL / 0 BLOCKED**, exit 0.
+- Governance **100% (10/10), RELEASE APPROVED, P0–P4 = 0**.
+- tsc 0; vitest 1372/1372 (147 files); contract manifest deterministic (1210
+  objects).
+
+### Blocker (owner action)
+
+`GITHUB_TOKEN` returns **401** on `api.github.com/user` (retried twice; a
+`git ls-remote` also fell through to a password prompt). The work is committed
+locally — 14 commits ahead of `origin/main`, working tree clean — but **PR #601
+could not be updated**. Needs a refreshed token.
+
+
+### Second P0 found by running a control (not by hunting bugs)
+
+Proving the `send_notification` revoke did not close a working path surfaced an
+unrelated P0 in the same function. Mentioning a teammate failed the WHOLE comment
+insert:
+
+    insert into public.comments(... mentions ...) values (...);
+    ERROR:  Notification recipient is not a member of this business
+
+`comments` → `trg_notify_comment_mentions` → `notify_comment_mentions` →
+`send_notification`, which inserted no `business_id`; the guard
+`enforce_notification_recipient_tenant` tests
+`exists (staff where user_id = new.user_id and business_id = new.business_id)`.
+`new.business_id` NULL makes that predicate never true → 42501 → transaction
+unwinds. `broadcast_notification` was broken identically, as was every other
+in-database caller.
+
+Fixed by resolving `business_id` from the RECIPIENT'S OWN staff membership. The
+guard was NOT weakened: a caller-supplied `data->>'business_id'` is honoured only
+when the recipient is a member of it, and a recipient with no staff row is
+refused rather than written with a NULL business.
+
+PROOF it is not from the revoke: re-granting `EXECUTE` to `authenticated` and
+repeating the insert reproduced the identical error — the failure is inside the
+body, not the permission check.
+
+`tests/database/52_notification_recipient_business.sql` — 5 assertions on both
+halves (flow works; boundary holds). Negative control: restoring the original
+body fails with the exact production error.
+
+### Final verified baseline
+
+- Fresh PostgreSQL 17: **476/476 migrations apply cleanly**; all 4 new
+  migrations idempotent on re-apply.
+- `scripts/verify-local-ci.sh --all` → **67 PASS / 0 FAIL / 0 BLOCKED**, exit 0.
+- Governance **100% (10/10), RELEASE APPROVED, P0–P4 = 0**.
+- Suites 48 / 49 / 50 / 51 / 52 — all PASS, each with a negative control.
+- tsc 0; vitest 1372/1372 (147 files); contract manifest deterministic.
+- 16 commits local, working tree clean. **PR #601 not updated — `GITHUB_TOKEN`
+  returns 401.**
+
+### The reusable lesson
+
+Both P0s in this session were invisible to a green suite: the timesheet suites
+inserted into `time_entries` directly instead of calling the RPCs the UI uses,
+and nothing exercised `send_notification` through its trigger. **Test the path
+the product takes, not the table underneath it.** The second P0 was found by
+running a control — "did my change break a caller?" — which is worth doing even
+when the answer is no.
+
+### Not claimed
+
+No production deployment. All four migrations are unapplied to the live
+database, and the live database may differ from the rehearsal chain, so every
+claim above is against the chain, not production. No Gauzy source was copied
+(AGPL-3.0 — concepts only); this session added no dependency.
+
+## Session (2026-10-23): Approval chain was dead — authority_graph never seeded
+
+Found while verifying the timesheet lifecycle end to end against Ever Gauzy's
+timesheet/profitability model (concepts only; no AGPL code copied). Three
+PRE-EXISTING defects, all reachable on production, none covered by any suite.
+
+### The class: a gate with no data behind it
+`064` creates `authority_graph`; `can_approve` and `route_work` read it.
+NOTHING writes it. `route_work` only reads; the sole `INSERT` in the entire
+migration chain is inside the staff-offboarding transfer (which clones existing
+rows); no frontend code writes it (`GovernanceHub.tsx` reads for display); no
+trigger seeds it. Measured after the canonical onboarding RPC
+`create_business_and_owner`: **0 authority rows**. Production: **0 rows across
+38 businesses**.
+
+`enforce_approval_on_status_change` (BEFORE UPDATE ON approvals) calls
+`enforce_approval(..., p_blocking := TRUE)` on every transition into
+`approved`. With no authority row `can_approve` returns
+`'no matching authority'`, so the trigger RAISES. `submit_timesheet` succeeds
+(it writes the approvals row), then nobody — not even the owner — can approve:
+
+    ERROR:  Approval blocked: no matching authority
+    CONTEXT: ... enforce_approval_on_status_change() ... decide_timesheet()
+
+**Why it survived:** `46_timesheet_approval_lock.sql` drives the lifecycle with
+a direct `UPDATE timesheets SET status='approved'`, which never touches the
+`approvals` row the trigger hangs off. The approval path a real manager uses
+had zero coverage. LESSON: when a lifecycle RPC exists, test THROUGH it — a
+direct table UPDATE tests a different code path and can hide a dead gate.
+
+### Two more defects in the same chain
+2. **Self-grant escalation.** `authority_managing` (064) is `FOR ALL` with only
+   a membership predicate, no role check; 998 blanket-grants the table verbs to
+   `authenticated`. An ordinary `staff` member inserted
+   `approval_limit NULL` (= unlimited) for themselves and `can_approve` then
+   returned `can = true` for NGN 999,999,999. Reachable straight through
+   PostgREST.
+3. **The gate evaluated the wrong person.** The trigger resolves the actor from
+   `approval_actions.approver_id` and falls back to `NEW.requester_id`.
+   `decide_timesheet` never wrote an action row, so it evaluated the SUBMITTER's
+   authority, not the approver's — a permanent block even once authority
+   existed, plus no audit record of who decided.
+
+### Fix (zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_authority_graph_seed_and_escalation_closure.sql)
+Sorts last (31 `z`s) — required, so its REVOKEs land after 998's blanket grant.
+`seed_business_authority()` + a `staff` trigger + a backfill seed one
+business-wide row (`entity_type = '*'`) per active owner/admin/manager;
+`can_approve`/`route_work` match the wildcard with an exact entity_type row
+taking precedence (per-type limits keep working); authority writes become
+owner/admin-only; `decide_timesheet` records the decision BEFORE the status
+flip; anon EXECUTE is revoked from the session-required time RPCs.
+
+### Gotchas worth remembering
+- **`REVOKE ... FROM anon` alone does not remove anon's EXECUTE.** Functions are
+  granted EXECUTE to PUBLIC by default and `anon` inherits it, so
+  `has_function_privilege('anon', ...)` stayed TRUE until the REVOKE also named
+  `PUBLIC`.
+- `approval_actions.action` allows `approve`/`reject`, while
+  `decide_timesheet` receives `approved`/`rejected` — the insert needs an
+  explicit map or the CHECK constraint rejects it.
+- A regression suite with fixed fixture emails is not usable as a negative
+  control: the second run dies on `users_email_key` and you cannot tell whether
+  the real assertion still fires. Generate unique addresses per run.
+
+### Verified
+Fresh `postgres:17`: **477/477** migrations apply clean; the new file re-applies
+idempotently. End to end: founder gets 1 authority row, ordinary staff 0; worker
+timer start/stop → submit → **owner approves** → timesheet `approved`+locked,
+approvals row `approved`, 1 `approval_actions` row attributed to the owner.
+Escalation retry → `permission denied for table authority_graph`, 0 rows,
+`can = false`. Outsider reads 0 rows. anon `false` / auth `true` on all five
+time RPCs. `tests/database/53_authority_graph_seed_and_escalation.sql` 13/13,
+**negative-tested** (revert the seeding → exactly the 6 expected failures;
+restore → 13/13). Neighbouring suites 45/46/48/51 all exit 0.
+`verify-local-ci.sh --all` → **68 PASS / 0 FAIL / 0 BLOCKED**. Unit
+**1372/1372** (147 files). Governance **RELEASE APPROVED, P0-P4 = 0**.
+
+### Standing blocker
+Push blocked: `GITHUB_TOKEN` → **401** on `api.github.com/user`. Commits are
+local on `fix/rpc-authorization-gate-and-writer-closure` (`2d1324c` fix,
+`5f842b4` docs), 20 ahead of `origin/main`. Production apply also pending
+(`SUPABASE_DB_URL` is read-only here) — until then production still has 0
+authority rows and approvals stay blocked.
+
+Report: `docs/engineering/APPROVAL_CHAIN_AUTHORIZATION_CLOSURE_2026-10-23.md`.
