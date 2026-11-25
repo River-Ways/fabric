@@ -190,6 +190,14 @@ Use progressive complexity. Expose more capability as team size, role, active mo
 
 Read AVENIZE-DESIGN-CONSTITUTION.md and AVENIZE-BRAND-CONSTITUTION.md.
 
+Before UI/UX implementation, redesign, motion work or visual review, also read:
+- `docs/design/AVENIZE_DESIGN_SKILL_STACK.md`
+- `docs/design/AVENIZE_DESIGN_SKILL_CAPABILITY_MATRIX.md`
+- `docs/design/AVENIZE_DESIGN_SKILL_SETUP.md`
+- `.agents/skills/avenize-design-intelligence/SKILL.md`
+
+Use the activation routing to select the relevant design skill/reference. Taste Skill has an Avenize-local entry; UI/UX Pro Max and Design Motion Principles are not considered installed until their project-local skill files and supporting assets are verified. Awesome Claude Design is a reference collection, and Design MD Chrome is an optional manual browser extension. Do not claim a skill was loaded if it was not. Do not bypass the SkillSpector pre-install review or add paid dependencies.
+
 ## 11. Development workflow
 
 Before changing architecture:

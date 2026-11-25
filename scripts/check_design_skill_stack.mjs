@@ -10,7 +10,9 @@ const requiredFiles = [
   'components.json',
   'docs/design/AVENIZE_DESIGN_SKILL_STACK.md',
   'docs/design/AVENIZE_DESIGN_SKILL_CAPABILITY_MATRIX.md',
+  'docs/design/AVENIZE_DESIGN_SKILL_SETUP.md',
   '.agents/skills/avenize-design-intelligence/SKILL.md',
+  '.agents/skills/taste-skill/SKILL.md',
   'scripts/check_design_intelligence.mjs',
   'src/components/PremiumMotion.tsx',
   'src/components/ui/avenize-primitives.tsx',
@@ -30,13 +32,14 @@ for (const file of requiredFiles) {
 const stack = read('docs/design/AVENIZE_DESIGN_SKILL_STACK.md')
 const matrix = read('docs/design/AVENIZE_DESIGN_SKILL_CAPABILITY_MATRIX.md')
 const intelligence = read('.agents/skills/avenize-design-intelligence/SKILL.md')
+const setup = read('docs/design/AVENIZE_DESIGN_SKILL_SETUP.md')
 const motion = read('src/components/PremiumMotion.tsx')
 const loginSurface = read('src/pages/Login.tsx')
 const components = read('components.json')
 const states = read('src/components/AvenizeState.tsx')
 const constitution = read('AVENIZE-DESIGN-CONSTITUTION.md')
 
-for (const lens of ['Impeccable','UI/UX Pro Max','Emil Kowalski','shadcn/ui','interaction-design','interface-design','web-design-guidelines']) {
+for (const lens of ['Impeccable','Taste Skill','UI/UX Pro Max','Awesome Claude Design','Design Motion Principles','Design MD Chrome','Emil Kowalski','shadcn/ui','interaction-design','interface-design','web-design-guidelines']) {
   const ok = stack.includes(lens) && matrix.includes(lens) && intelligence.includes(lens)
   console.log((ok ? 'PASS' : 'FAIL') + ' lens: ' + lens)
   if (!ok) failures.push('lens:' + lens)
@@ -62,6 +65,58 @@ const brandChecks = [
 for (const [name, ok] of brandChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' brand: ' + name)
   if (!ok) failures.push('brand:' + name)
+}
+
+
+const externalSkillChecks = [
+  ['UI/UX Pro Max source recorded', setup.includes('nextlevelbuilder/ui-ux-pro-max-skill')],
+  ['Awesome Claude Design source recorded', setup.includes('VoltAgent/awesome-claude-design')],
+  ['Design Motion Principles source recorded', setup.includes('kylezantos/design-motion-principles')],
+  ['Design MD Chrome source recorded', setup.includes('bergside/design-md-chrome')],
+  ['third-party SkillSpector gate documented', setup.includes('SkillSpector') && setup.includes('Do not install if SkillSpector is unavailable')],
+  ['manual-only Chrome extension handling documented', setup.includes('Install it manually only if needed') && setup.includes('not an Avenize runtime dependency')],
+  ['activation routing exists', stack.includes('## Activation routing') && intelligence.includes('## Activation routing')],
+]
+for (const [name, ok] of externalSkillChecks) {
+  console.log((ok ? 'PASS' : 'FAIL') + ' external skill: ' + name)
+  if (!ok) failures.push('external-skill:' + name)
+}
+
+// A blank line inside a markdown table silently orphans every row after it:
+// the rows render as literal pipe text and lose their header. The five new
+// resource rows were split off this way, so guard the structure, not just the
+// presence of the names.
+const markdownTables = [
+  ['docs/design/AVENIZE_DESIGN_SKILL_STACK.md', stack],
+  ['docs/design/AVENIZE_DESIGN_SKILL_CAPABILITY_MATRIX.md', matrix],
+  ['docs/design/AVENIZE_DESIGN_SKILL_SETUP.md', setup],
+]
+for (const [file, text] of markdownTables) {
+  const lines = text.split('\n')
+  const orphans = []
+  for (let i = 1; i < lines.length; i++) {
+    if (!lines[i].startsWith('|')) continue
+    if (lines[i - 1].trim() !== '') continue
+    let j = i - 2
+    while (j >= 0 && lines[j].trim() === '') j--
+    if (j >= 0 && lines[j].startsWith('|')) orphans.push(i + 1)
+  }
+  const ok = orphans.length === 0
+  console.log((ok ? 'PASS' : 'FAIL') + ' tables not split by blank lines: ' + file)
+  if (!ok) failures.push('table-split:' + file + ':L' + orphans.join(','))
+}
+
+// Install instructions must match what upstream actually documents. A command
+// that does not exist upstream installs nothing (or the wrong thing), which is
+// worse than no instructions because it looks authoritative.
+const installChecks = [
+  ['UI/UX Pro Max uses the upstream CLI installer', setup.includes('ui-ux-pro-max-cli') && setup.includes('uipro init')],
+  ['UI/UX Pro Max does not claim a generic npx skills install', !setup.includes('npx skills add nextlevelbuilder/ui-ux-pro-max-skill')],
+  ['Design Motion Principles uses its documented npx skills command', setup.includes('npx skills add kylezantos/design-motion-principles')],
+]
+for (const [name, ok] of installChecks) {
+  console.log((ok ? 'PASS' : 'FAIL') + ' install: ' + name)
+  if (!ok) failures.push('install:' + name)
 }
 
 const shadcnChecks = [

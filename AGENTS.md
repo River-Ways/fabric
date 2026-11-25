@@ -6455,3 +6455,180 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+## Session (2026-10-24): Design-skill workflow PR #623 — the docs did not render, and the install command was invented
+
+Reviewed the draft PR that wires Taste Skill, UI/UX Pro Max, Awesome Claude
+Design, Design Motion Principles and Design MD Chrome into the design workflow.
+The routing/intent was sound; three real defects sat between the document and
+what it claimed. All fixed on the PR branch (`a7673fc`).
+
+### The class: documentation that asserts a state the artifact does not have
+Same family as the Session-64 "capability the running system did not have",
+but for prose. Nothing in `check_design_skill_stack.mjs` caught any of these,
+because every check was `includes('<name>')` — presence, not structure.
+
+1. **Both tables were split by a blank line.** The five new rows were appended
+   after an empty line, so they rendered as literal pipe text with NO header
+   (GitHub needs the header row contiguous). The gate passed because all five
+   names were present somewhere in the file. Found by walking each `|` line and
+   checking whether the nearest preceding non-blank line is also a table row.
+2. **`UI/UX Pro Max` was added as a second row in each table** although a row
+   already existed — two contradictory entries for one skill (one said
+   "Added reference-family contract", the other "not verified installed").
+   Merge into the existing row; do not append a parallel one.
+3. **The install command was invented.** The setup doc documented
+   `npx skills add nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max`.
+   Upstream documents NO `npx skills add` form (verified: `grep 'npx skills'`
+   on the upstream README returns nothing). Upstream's supported path is
+   `npm install -g ui-ux-pro-max-cli` + `uipro init`, or the Claude Code
+   plugin marketplace. A generic skills-add would also have skipped the
+   required `data/` catalogs and `scripts/` helpers, so it would "succeed" and
+   still not install the skill. Design Motion Principles genuinely DOES use
+   `npx skills add kylezantos/design-motion-principles` (no `--skill` flag).
+   LESSON: **fetch the upstream README and check the command exists** before
+   writing installation instructions. A wrong command is worse than none
+   because it looks authoritative.
+   Also stale: "Seven named review lenses" after four were added; and an
+   unbalanced backtick in the security-gate list.
+
+### Guards added (both negative-tested)
+`scripts/check_design_skill_stack.mjs` now fails if (a) any markdown table in
+the three docs is split by a blank line, or (b) the install instructions drift
+from the upstream-documented commands. Reintroducing either defect exits 1.
+
+### Security review — completed as far as this environment allows
+Licences are MIT across all five. `ui-ux-pro-max-skill` has **no root
+`package.json`, so no install lifecycle hooks**; its 108 Python scripts are
+standard-library only with no network calls (some `child_process.execFileSync`
+in brand/design-system helpers). `design-motion-principles` is 22 Markdown/HTML
+files, no scripts at all. **SkillSpector is unavailable here** (no binary, no
+`skillspector` on npm), so per the stack's own rule 3 the two third-party agent
+skills remain **uninstalled** — the review record in
+`docs/design/AVENIZE_DESIGN_SKILL_SETUP.md` captures the evidence and what is
+outstanding; it is explicitly not a substitute for the scan.
+
+### Verified
+`check_design_skill_stack` PASS, `check_design_intelligence` PASS,
+`check_design_constitution` PASS (63 files vs baseline 125), anti-slop PASS,
+`tsc -b --noEmit` clean, lint 0 errors, **unit 1372/1372**,
+`verify-local-ci.sh` **21 PASS / 0 FAIL / 1 BLOCKED** (edge functions: deno
+absent locally). PR body updated with the defect table, the review evidence and
+the verification list. Draft left as draft (the user did not ask for review).
+
+NOTE: a `FAIL: accessible-name debt GREW` line appears in the unit output but
+the suite reports 1372 passed — it is a deliberate negative control inside
+`tests/frontend/lib/accessibleButtonNames.test.ts` (it injects an unnamed
+button, asserts the gate fails, then deletes the probe). Do not read it as a
+regression.
+
+### Blocker (unchanged)
+GitHub Actions still cannot allocate runners: every job on this push is
+`runner_name: ''`, `steps: 0`, failing in ~3s — pre-allocation, the documented
+account-level condition. So "all checks red" is not a code signal; the local
+route above is the evidence. CI itself has not run for this change.
+
+## Session (2026-10-25): PR #623 review + pre-ads closure evidence
+
+Reviewed PR #623 (design-skill wiring) and then continued into the pre-ads
+closure work rather than stopping at the PR. Nothing here is production-applied.
+
+### The gate-defect class: presence is not structure
+The PR's own gate asserted each resource by `includes('<name>')`. Three real
+defects passed it:
+1. five rows appended after a blank line, so the markdown tables rendered as
+   literal pipe text;
+2. an **invented install command** for UI/UX Pro Max — a generic
+   `npx skills add` form upstream does not document (its CLI is
+   `npm install -g ui-ux-pro-max-cli` then `uipro init`), and the generic form
+   would not place the required `data/` and `scripts/` directories;
+3. duplicate rows across the registry and stack docs.
+Fixed, and the gate now checks STRUCTURE: no table interrupted by a blank line,
+and the documented installer present while the invented one is absent. Both
+guards were negative-controlled (re-split a table -> FAIL; restore the invented
+command -> FAIL; restore -> PASS). A presence check is a name, not a control.
+
+### Measurement lessons that changed the conclusion
+- **`runner_id` is the only proof of allocation.** A job that fails before
+  allocation reports `conclusion: failure` identically to a real test failure.
+  Measured: **0 of 315 jobs** allocated across the 100 most recent runs; **300
+  non-Dependabot runs scanned, 0 allocations**; 40,000 runs total in the repo.
+- **Dependabot allocating is not a counter-example.** It allocated on
+  2026-10-19 (`runner_id: 1000093298`, 5 steps, success) because GitHub exempts
+  Dependabot from the policy and disablement mechanisms that block account jobs.
+  An exemption is not evidence the account can run jobs.
+- **The zero-`uses:` probe remains decisive.** `runner-probe.yml` on `main` has
+  `permissions: {}` and no `uses:` references, and still fails `runner_id: 0`.
+  Nothing in workflow content can cause that, which eliminates action
+  allowlisting, resolution and checkout.
+- `/actions/permissions`, `/actions/runners`, `/actions/runners/registration-token`
+  and the billing endpoint all return **403 to this token**, so the account-level
+  cause is not confirmable from a session — only the behaviour is.
+
+### Environment prerequisites masqueraded as code defects
+`verify-local-ci.sh --all` first reported `ux gate FAIL`. It was environmental,
+proven by the split: **0 Chromium failures vs 125 Mobile Safari failures**. The
+three prerequisites, all now satisfied and all needed for a full local matrix:
+- `psql` absent after an environment reset -> `apt-get install postgresql-client`
+  (17.11; production is 17.6). Without it every `db:*` gate silently does nothing.
+- webkit system libraries -> `npx playwright install-deps webkit` **and**
+  `npx playwright install chromium webkit` (the second restores the chromium
+  headless shell the first disturbs).
+- `deno` absent -> the install script needs `unzip`/`7z`, which are missing here;
+  `npm i -D deno` works, then `DENO_BIN=node_modules/.bin/deno`.
+Result: **58 PASS / 0 FAIL / 0 BLOCKED**.
+
+### Migration chain is now fully clean
+`check_migration_apply.py` on a fresh `postgres:15`: **466/466 applied cleanly**,
+and `scripts/migration_apply_baseline.json` records **0 known failures** — the
+historical "23 failing migrations" figure no longer applies. Verified the
+rehearsal DB was real, not empty: 549 tables, `invoices`/`staff`/`businesses`/
+`business_brain` all present. A baseline written from an already-migrated DB
+would have been meaningless, so confirm emptiness before trusting a pass.
+
+### The convergence set closes the live gap exactly
+Rehearsed the reviewed 13-migration set on the converged DB: **13/13 clean and
+idempotent on a second pass**, and it creates every object the live probe reports
+missing (8 objects + `export_authority_for_user` + `platform_error_ingest_limits`),
+repairs all 16 drifted columns, and leaves a single 4-arg
+`save_meeting_decision`. The plan's counts and the live probe agree exactly.
+
+**The signature drift is a genuine availability defect, proven both directions.**
+Recreated the live shape (stale 3-arg overload beside the canonical 4-arg one) and
+the frontend's exact 3-named-argument call failed with
+`is not unique`. After applying the closure migration the identical call no longer
+raises `is not unique`; it reaches the function body and raises `Not authenticated`.
+That transition is the proof the RPC became *callable*. The canonical signature
+keeps `p_rationale DEFAULT NULL` and `p_status DEFAULT 'decided'`, so the
+frontend's existing three-argument call stays valid — verify defaults, not just
+the argument count, before dropping an overload.
+
+### A tracked report that is a live-probe output
+`supabase/contract/column_drift_report.json` is committed but holds a
+placeholder (`target: https://example.supabase.co`). Running the production
+verifier overwrites it with live data. The planner then **refuses** to plan from
+the placeholder (exit 2, "drift reports are placeholders, not a live probe"), and
+`approve_convergence_plan.py --check` still reports `approval matches the current
+plan`. So the file is a legitimate stale-by-design input, not a defect — restore
+it rather than committing probe output. Guards: 21/0 (`test_convergence_guards.sh`),
+8/0 (`test_verifier_negatives.sh`).
+
+### Live status: much healthier, still not ads-cleared
+`verify-production.sh` -> **43 passed / 2 failed**. Payments, email and every
+platform edge function now answer. The 2 failures are the convergence items.
+Public surface 200 on `avenize.com`, `/pricing/`, `/robots.txt`; **no Cloudflare
+challenge on any host** (the historical blocker is gone).
+
+One live edge defect confirmed: `export-business-data` returns **OPTIONS 405**
+live while the repository source returns **204**. The response carries
+`x-deno-execution-id` and `x-served-by: supabase-edge-runtime`, so a function ran
+and the **deployed copy is stale**, not missing — peers (`ask-avenize`,
+`email-service`, `capture-process`) all return 200. Tracked as CL-15/CL-16; needs
+a redeploy, not a code change.
+
+### Verdict
+**Not cleared for ads**, and the PR does not claim otherwise. External blockers:
+apply the rehearsed convergence set (needs `SUPABASE_DB_URL` + verified backup),
+redeploy the edge functions, produce one real email/payment/authenticated-role
+journey, and establish Cloudflare release provenance. Code-side the local matrix
+is green and the production gap is a bounded, reviewed change.

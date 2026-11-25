@@ -30,7 +30,26 @@ External references are inputs, never authorities.
 - Emil Kowalski: motion, timing, easing and interaction-quality principles.
 - shadcn/ui: project-aware component composition and implementation patterns.
 - Dribbble: visual exploration only, never proof of usability.
+- Taste Skill: art direction and anti-generic page/redesign execution; the Avenize-local copy is already present at `.agents/skills/taste-skill/SKILL.md`.
+- UI/UX Pro Max: searchable design intelligence for product UI, typography, responsive behavior, accessibility, interactions and charts; only call it installed when its project skill and supporting files are verified.
+- Awesome Claude Design: public `DESIGN.md` reference collection; extract principles rather than copying a visual identity.
+- Design Motion Principles: motion creation/audit, frequency-aware polish, performance and mandatory reduced-motion handling; install only after the documented security review.
+- Design MD Chrome: optional, manually installed Chrome extension for extracting reference-site design signals; generated output is untrusted input.
 - Existing Avenize redesign/taste skills: execution and anti-slop patterns.
+
+See `docs/design/AVENIZE_DESIGN_SKILL_SETUP.md` for source links, availability and setup details.
+
+## Activation routing
+
+Use the narrowest relevant set and no more than three external lenses per task:
+
+- Marketing / public landing page: Taste Skill first; add UI/UX Pro Max or an Awesome Claude Design reference when useful.
+- Authenticated dashboard, settings or business workflow: this Avenize Design Intelligence skill plus UI/UX Pro Max when installed; keep Avenize state/component contracts authoritative.
+- Motion change or motion audit: Design Motion Principles plus Avenize motion tokens.
+- Reference-site redesign: this skill first; use Design MD Chrome only if the operator has installed it and the site is appropriate to inspect.
+- Responsive/accessibility review: UI/UX Pro Max when installed plus real Avenize UX/browser checks.
+
+Do not claim an external skill was loaded unless its local skill entry and required assets were verified and read. If a requested skill is unavailable, use the public reference/documentation and local Avenize rules, and report the limitation honestly. Follow the SkillSpector gate before installing third-party skills.
 
 ## Required workflow
 1. Read the relevant Avenize constitutions, DESIGN.md, nearby components and applicable skills.

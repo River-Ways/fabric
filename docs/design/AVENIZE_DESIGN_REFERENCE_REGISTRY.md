@@ -6,12 +6,18 @@ Active implementation reference. Subordinate to the Avenize constitutions and DE
 |---|---|---|
 | UI Skills / UI Skills Library | UI heuristics and component checks | Avenize brand authority |
 | UI/UX Pro Max | Design-pattern, style, typography, UX and visual exploration | Avenize tokens or identity |
+| Taste Skill | Distinctive art direction and anti-generic page/redesign work | Dashboard rules blindly applied to product UI |
+| Awesome Claude Design | `DESIGN.md` examples for visual-system exploration | Another product's identity copied wholesale |
+| Design Motion Principles | Motion creation/audit and reduced-motion review | Gratuitous or inaccessible animation |
+| Design MD Chrome | Optional extraction of reference-site style signals | Avenize runtime dependency or source-of-truth design system |
 | Web Design Guidelines | Accessibility, responsive and interaction quality | Business rules |
 | Product Design Guidelines | Flows, IA and usability reasoning | Avenize visual identity |
 | Interface Design Guidelines | Controls, hierarchy and interaction conventions | Brand authority |
 | Dribbble | Visual inspiration and competitive exploration | Usability/accessibility proof |
 | GetLayers | Selective composition, depth, restrained motion and layered visual concepts | Avenize's layout or identity copied wholesale |
 | Textura Agency | Art direction, spatial storytelling and interaction craftsmanship | Decorative complexity that weakens usability |
+
+See `docs/design/AVENIZE_DESIGN_SKILL_SETUP.md` for activation routing, upstream sources, installation status and the security gate. A listed reference is not proof that a third-party skill or browser extension is installed.
 
 ## Normalization
 **Reference → principle → Avenize pattern → shared component/token → browser verification**
