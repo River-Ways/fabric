@@ -448,5 +448,10 @@
     "082_schema_drift_repair.sql": [
       "signatures"
     ]
-  }
+  },
+  "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_platform_activity_emitter_hardening.sql": [
+    "sanitize_platform_payload",
+    "emit_platform_activity",
+    "riverways_assign_account_type"
+  ]
 }
