@@ -122,7 +122,8 @@ BEGIN
   INSERT INTO auth.users (id, email) VALUES
     ('11111111-1111-1111-1111-111111111111', 'owner-a@biz-a.test'),
     ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test'),
-    ('33333333-3333-3333-3333-333333333333', 'inactive-a@biz-a.test')
+    ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test'),
+    ('44444444-4444-4444-4444-444444444444', 'inactive-a@biz-a.test')
   ON CONFLICT (id) DO NOTHING;
 
   -- Organizations first (businesses.organization_id is NOT NULL after the
@@ -141,7 +142,8 @@ BEGIN
   VALUES
     ('aa000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Owner A', 'owner-a@biz-a.test', 'owner', 'owner'),
     ('bb000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Owner B', 'owner-b@biz-b.test', 'owner', 'owner'),
-    ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff')
+    ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff'),
+    ('aa000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '44444444-4444-4444-4444-444444444444', 'Inactive Staff A', 'inactive-a@biz-a.test', 'staff', 'staff')
   ON CONFLICT (id) DO NOTHING;
 
   -- Billing regression fixtures: one row per tenant in each financial table.
@@ -149,7 +151,7 @@ BEGIN
   -- below; it must not retain access merely because its staff row still exists.
   UPDATE public.staff
      SET active = false, is_active = false
-   WHERE user_id = '33333333-3333-3333-3333-333333333333'
+   WHERE user_id = '44444444-4444-4444-4444-444444444444'
      AND business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 
   INSERT INTO public.business_subscriptions
@@ -336,7 +338,7 @@ SELECT tests.assert_results_eq(
   'active owner cannot read another business subscription invoice'
 );
 
-SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.business_subscriptions WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
   ARRAY['0'],
