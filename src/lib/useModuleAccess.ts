@@ -22,6 +22,30 @@ interface ModuleAccess {
 const CLOSED: ModuleAccess = { can_access: false, entitled: false, ready: false }
 const cache = new Map<string, ModuleAccess>()
 
+type ModuleAccessState = { key: string; access: ModuleAccess; loading: boolean }
+type AccessibleModulesState = { businessId: string; modules: Set<string>; loading: boolean }
+
+export function selectModuleAccessState(
+  state: ModuleAccessState,
+  currentKey: string,
+  hasBusiness: boolean,
+): Pick<ModuleAccessState, 'access' | 'loading'> {
+  if (!hasBusiness) return { access: CLOSED, loading: false }
+  // A previous business/module's answer must never authorize the first render
+  // after the active context changes and before the new RPC has resolved.
+  if (state.key !== currentKey) return { access: CLOSED, loading: true }
+  return { access: state.access, loading: state.loading }
+}
+
+export function selectAccessibleModulesState(
+  state: AccessibleModulesState,
+  currentBusinessId: string,
+): Pick<AccessibleModulesState, 'modules' | 'loading'> {
+  if (!currentBusinessId) return { modules: new Set<string>(), loading: false }
+  if (state.businessId !== currentBusinessId) return { modules: new Set<string>(), loading: true }
+  return { modules: state.modules, loading: state.loading }
+}
+
 function isRpcMissing(error: any): boolean {
   if (!error) return false
   const code = error.code || ''
@@ -33,23 +57,31 @@ export function useModuleAccess(module: ModuleKey) {
   const { staff } = useAuth()
   const bid = staff?.business_id
   const key = bid ? `${bid}:${module}` : ''
-  const [access, setAccess] = useState<ModuleAccess>(key ? (cache.get(key) ?? CLOSED) : CLOSED)
-  const [loading, setLoading] = useState(Boolean(bid && !cache.has(key)))
+  const [state, setState] = useState<ModuleAccessState>(() => ({
+    key,
+    access: key ? (cache.get(key) ?? CLOSED) : CLOSED,
+    loading: Boolean(bid && !cache.has(key)),
+  }))
 
   useEffect(() => {
-    if (!bid) { setLoading(false); setAccess(CLOSED); return }
+    if (!bid) {
+      setState({ key: '', access: CLOSED, loading: false })
+      return
+    }
     const cacheKey = `${bid}:${module}`
     const cached = cache.get(cacheKey)
-    if (cached) { setAccess(cached); setLoading(false); return }
+    if (cached) {
+      setState({ key: cacheKey, access: cached, loading: false })
+      return
+    }
     let active = true
-    setLoading(true)
+    setState({ key: cacheKey, access: CLOSED, loading: true })
     supabase.rpc('can_access_module', { p_business_id: bid, p_module_key: module })
       .then(({ data, error }) => {
         if (!active) return
         if (error || isRpcMissing(error)) {
           cache.set(cacheKey, CLOSED)
-          setAccess(CLOSED)
-          setLoading(false)
+          setState({ key: cacheKey, access: CLOSED, loading: false })
           return
         }
         const row = (Array.isArray(data) ? data[0] : data) as Partial<ModuleAccess> | null
@@ -59,53 +91,54 @@ export function useModuleAccess(module: ModuleKey) {
           ready: row?.ready === true,
         }
         cache.set(cacheKey, next)
-        setAccess(next)
-        setLoading(false)
+        setState({ key: cacheKey, access: next, loading: false })
       }, () => {
         if (!active) return
         cache.set(cacheKey, CLOSED)
-        setAccess(CLOSED)
-        setLoading(false)
+        setState({ key: cacheKey, access: CLOSED, loading: false })
       })
     return () => { active = false }
   }, [bid, module])
 
-  return { ...access, loading }
+  return selectModuleAccessState(state, key, Boolean(bid))
 }
 
 export function useAccessibleModules() {
   const { staff } = useAuth()
   const bid = staff?.business_id
-  const [modules, setModules] = useState<Set<string>>(new Set())
-  const [loading, setLoading] = useState(Boolean(bid))
+  const [state, setState] = useState<AccessibleModulesState>(() => ({
+    businessId: bid ?? '',
+    modules: new Set<string>(),
+    loading: Boolean(bid),
+  }))
 
   useEffect(() => {
-    if (!bid) { setModules(new Set()); setLoading(false); return }
+    if (!bid) {
+      setState({ businessId: '', modules: new Set<string>(), loading: false })
+      return
+    }
     let active = true
-    setLoading(true)
+    setState({ businessId: bid, modules: new Set<string>(), loading: true })
     supabase.rpc('list_accessible_modules', { p_business_id: bid })
       .then(({ data, error }) => {
         if (!active) return
         if (error || isRpcMissing(error)) {
-          setModules(new Set())
-          setLoading(false)
+          setState({ businessId: bid, modules: new Set<string>(), loading: false })
           return
         }
         const next = new Set<string>()
         ;(data as any[] | null)?.forEach?.((r: any) => {
           if (r?.can_access === true && r?.entitled === true && r?.ready === true) next.add(r.module_key)
         })
-        setModules(next)
-        setLoading(false)
+        setState({ businessId: bid, modules: next, loading: false })
       }, () => {
         if (!active) return
-        setModules(new Set())
-        setLoading(false)
+        setState({ businessId: bid, modules: new Set<string>(), loading: false })
       })
     return () => { active = false }
   }, [bid])
 
-  return { modules, loading }
+  return selectAccessibleModulesState(state, bid ?? '')
 }
 
 export function clearModuleAccessCache() { cache.clear() }
