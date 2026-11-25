@@ -1,3 +1,4 @@
+// The `addchange` and `removed` modes keep each transfer below the log cap.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
