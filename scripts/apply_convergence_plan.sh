@@ -72,6 +72,21 @@ if [ "${#SET[@]}" -eq 0 ]; then
   exit 0
 fi
 
+# ---- ordering preflight (fail-closed) ---------------------------------------
+# Validating the *membership* of the set is not enough. A closure may ALTER a
+# column that an earlier-in-the-set file creates; if the creator is ordered
+# after the consumer, the ALTER raises 42703 and aborts the apply partway
+# through. `business_entitlements.feature` is exactly that shape. Run the
+# static order check before anything touches the database.
+ORDER_OUT=$(mktemp)
+trap 'rm -f "$VAL_OUT" "$VAL_ERR" "$ORDER_OUT"' EXIT
+if ! python3 scripts/check_convergence_order_dependencies.py >"$ORDER_OUT" 2>&1; then
+  echo "ERROR: convergence set has an unsafe ALTER-before-CREATE ordering. Nothing applied." >&2
+  cat "$ORDER_OUT" >&2
+  exit 4
+fi
+cat "$ORDER_OUT"
+
 echo "Reviewed convergence set (${#SET[@]} migrations):"
 for m in "${SET[@]}"; do echo "  $m"; done
 

@@ -202,6 +202,14 @@ def main():
     # from production while every gate reported green.
     parser.add_argument("--include-backend", action="store_true",
                         help="also check RPCs referenced only by edge functions")
+    parser.add_argument(
+        "--allow-unreachable",
+        action="store_true",
+        help="Treat an UNREACHABLE object (endpoint never answered, so existence "
+        "is unknown) as acceptable. Off by default: a probe that cannot classify "
+        "an object has not shown it is healthy, and reporting CONTRACT HOLDS from "
+        "an incomplete probe is how a green gate coexists with absent objects.",
+    )
     args = parser.parse_args()
 
     base = (os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or "").rstrip("/")
@@ -278,9 +286,33 @@ def main():
         edge_results.append(entry)
 
     failed = len(results["missing"]) + len(results["drift"])
-    report = {"target": base, "frontend_only": args.frontend_only, "summary": {"ok": len(results["ok"]), "missing": len(results["missing"]), "drift": len(results["drift"]), "unknown": len(results["unknown"]), "edge_functions_missing": [e["name"] for e in edge_results if not e["deployed"]], "edge_functions_preflight_failed": preflight_failed}, "missing": results["missing"], "drift": results["drift"], "unknown": results["unknown"], "edge_functions": edge_results}
-    Path(args.json_out).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.json_out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    unclassified = len(results["unknown"])
+    report = {"target": base, "frontend_only": args.frontend_only, "summary": {"ok": len(results["ok"]), "missing": len(results["missing"]), "drift": len(results["drift"]), "unknown": unclassified, "edge_functions_missing": [e["name"] for e in edge_results if not e["deployed"]], "edge_functions_preflight_failed": preflight_failed}, "missing": results["missing"], "drift": results["drift"], "unknown": results["unknown"], "edge_functions": edge_results}
+    out_path = Path(args.json_out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    # `verification_report.json` is a committed input to
+    # scripts/plan_migration_convergence.py (see convergence_plan.generated_from).
+    # A run in which the probe mostly reached nothing reads as "0 missing,
+    # 0 drift" and would make the planner emit a smaller, wrong plan. Refuse to
+    # overwrite a real report in that state unless the caller accepts an
+    # incomplete probe. Mirrors the guard in scripts/verify_production_columns.py.
+    mostly_unclassified = unclassified > len(objects) / 2 or not results["ok"]
+    if mostly_unclassified and not args.allow_unreachable and out_path.exists():
+        try:
+            prior = json.loads(out_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            prior = {}
+        prior_ok = prior.get("summary", {}).get("ok", 0) if isinstance(prior, dict) else 0
+        if prior_ok:
+            print(f"\nREFUSING TO WRITE: this run classified {len(results['ok'])} of "
+                  f"{len(objects)} objects ({unclassified} unclassified), but "
+                  f"{out_path.name} holds a real report with {prior_ok} objects confirmed.",
+                  file=sys.stderr)
+            print("  Writing it would replace real drift evidence with a false-clean, "
+                  "which would shrink the convergence plan. Re-run once the probe can "
+                  "reach the database, or pass --allow-unreachable.", file=sys.stderr)
+            return 2
+    out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
     print("Avenize Production Contract")
     print("─" * 28)
@@ -304,7 +336,26 @@ def main():
     for e in edge_results:
         if e.get("browser_preflight") is False:
             print(f"  edge {e['name']:<28} BROWSER-UNREACHABLE (OPTIONS {e['http']}, no CORS preflight)")
-    verdict_ok = failed == 0 and all(e["deployed"] for e in edge_results) and not preflight_failed
+    unreachable = len(results["unknown"])
+    # An UNREACHABLE object is not a healthy one: the probe never got an answer,
+    # so it cannot say whether the object exists. Excluding it from the verdict
+    # lets a run that classified only part of the contract report CONTRACT
+    # HOLDS - which is how a green gate coexists with absent objects. Fail
+    # closed unless the caller explicitly accepts an incomplete probe.
+    unreachable_blocking = unreachable > 0 and not args.allow_unreachable
+    verdict_ok = (
+        failed == 0
+        and not unreachable_blocking
+        and all(e["deployed"] for e in edge_results)
+        and not preflight_failed
+    )
+    if unreachable_blocking:
+        print(
+            f"\n{unreachable} object(s) could not be classified (UNREACHABLE). An "
+            "unanswered probe is not evidence of health. Re-run with a key that "
+            "can reach every object, or pass --allow-unreachable to accept an "
+            "incomplete probe."
+        )
     print(f"\nRESULT: {'CONTRACT HOLDS' if verdict_ok else 'CONTRACT BROKEN'}")
     return 0 if verdict_ok else 1
 

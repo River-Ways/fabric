@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 249
+    "triggers": 257
   },
   "triggers": [
     {
@@ -244,7 +244,7 @@
       "trigger": "audit_claims"
     },
     {
-      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
       "table": "comments",
       "trigger": "trg_notify_comment_mentions"
     },
@@ -309,6 +309,11 @@
       "trigger": "dashboards_updated_at"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "table": "data_exports",
+      "trigger": "data_exports_default_owner"
+    },
+    {
       "defined_in": "20240101000001_automation_webhook_tables.sql",
       "table": "deals",
       "trigger": "deal_automation_trigger"
@@ -349,6 +354,11 @@
       "trigger": "departments_updated_at"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_departments_duplicate_column_guard.sql",
+      "table": "departments",
+      "trigger": "sync_department_duplicate_columns_trg"
+    },
+    {
       "defined_in": "039_operations_backbone.sql",
       "table": "departments",
       "trigger": "update_departments_updated_at"
@@ -382,6 +392,11 @@
       "defined_in": "20260822170000_resend_email_subsystem.sql",
       "table": "email_events",
       "trigger": "email_events_updated_at"
+    },
+    {
+      "defined_in": "20261010100000_email_events_processing_claim.sql",
+      "table": "email_events",
+      "trigger": "trg_email_events_touch_updated_at"
     },
     {
       "defined_in": "009_email_campaigns.sql",
@@ -454,9 +469,24 @@
       "trigger": "update_functional_roles_updated_at"
     },
     {
+      "defined_in": "20261020183000_harden_goods_receipt_integrity.sql",
+      "table": "goods_receipt_lines",
+      "trigger": "goods_receipt_lines_immutable"
+    },
+    {
       "defined_in": "045_purchase_vendor_workflow.sql",
       "table": "goods_receipt_lines",
       "trigger": "gr_apply"
+    },
+    {
+      "defined_in": "20261020183000_harden_goods_receipt_integrity.sql",
+      "table": "goods_receipts",
+      "trigger": "goods_receipts_immutable"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "table": "handoffs",
+      "trigger": "trg_handoff_status_transition"
     },
     {
       "defined_in": "021_monitoring.sql",
@@ -714,7 +744,12 @@
       "trigger": "update_notification_templates_updated_at"
     },
     {
-      "defined_in": "052_email_provider_wiring.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_recipient_tenant_guard.sql",
+      "table": "notifications",
+      "trigger": "enforce_notification_recipient_tenant_trg"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_recipient_tenant_guard.sql",
       "table": "notifications",
       "trigger": "notifications_email_fanout"
     },
@@ -1067,6 +1102,11 @@
       "defined_in": "001_initial_schema.sql",
       "table": "staff",
       "trigger": "staff_updated_at"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql",
+      "table": "staff",
+      "trigger": "trg_staff_active_flag_sync"
     },
     {
       "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import {
   fetchActivityFeed, fetchUserActivity, fetchOrgActivity, fetchAiActivity,
@@ -144,15 +144,39 @@ export function OrgsPanel() {
   const [matches, setMatches] = useState<GlobalSearchResult['organizations']>([])
   const [selected, setSelected] = useState<string | null>(null)
   const [data, setData] = useState<{ business?: string; members?: number; feature_counts?: Record<string, number>; recent?: PlatformActivityEvent[] } | null>(null)
+  const [searchError, setSearchError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const searchRequestId = useRef(0)
 
   const search = async () => {
-    if (!q.trim()) return
-    const r = await globalSearch(q.trim())
-    setMatches(r.organizations)
+    const id = ++searchRequestId.current
+    const query = q.trim()
+    setMatches([])
+    setSelected(null)
+    setData(null)
+    setSearchError('')
+    if (!query) { setBusy(false); return }
+    setBusy(true)
+    try {
+      const r = await globalSearch(query)
+      if (id === searchRequestId.current) setMatches(r.organizations)
+    } catch {
+      if (id === searchRequestId.current) setSearchError('Organization search is unavailable. Retry shortly.')
+    } finally {
+      if (id === searchRequestId.current) setBusy(false)
+    }
   }
   const inspect = async (id: string) => {
     setSelected(id)
-    setData(await fetchOrgActivity(id))
+    setData(null)
+    setSearchError('')
+    try {
+      const result = await fetchOrgActivity(id)
+      if (!result.authorized) throw new Error('Organization activity unavailable')
+      setData(result)
+    } catch {
+      setSearchError('Organization activity is unavailable. Please retry.')
+    }
   }
 
   return (
@@ -161,8 +185,9 @@ export function OrgsPanel() {
         <input value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && void search()}
           placeholder="Organization name"
           className="w-72 rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600" />
-        <button onClick={() => void search()} className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-950">Find</button>
+        <button onClick={() => void search()} disabled={busy} className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-950 disabled:opacity-60">{busy ? 'Searching…' : 'Find'}</button>
       </div>
+      {searchError && <p role="alert" className="mb-3 text-sm text-amber-300">{searchError}</p>}
       {matches.length > 0 && (
         <div className="mb-4 flex flex-wrap gap-2">
           {matches.map(o => (

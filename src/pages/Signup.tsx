@@ -13,6 +13,11 @@ import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
+import {
+  clearPendingVerification,
+  readPendingVerification,
+  rememberPendingVerification,
+} from '../lib/signupVerificationRecovery'
 import SignupEntryChoice from '../components/SignupEntryChoice'
 
 const FEATURES = [
@@ -48,11 +53,16 @@ export default function Signup() {
   const { session, membership, refreshStaff } = useAuth()
   const { translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
-  const [step, setStep] = useState<'form' | 'success'>('form')
+  // Read the recovery record exactly once. Four independent reads would each
+  // sample the clock separately, so a record near its TTL boundary could yield a
+  // "success" step with empty fields.
+  const [recovered, setRecovered] = useState(() => readPendingVerification())
+  const [step, setStep] = useState<'form' | 'success'>(() => (recovered ? 'success' : 'form'))
   const [entryChoiceDone, setEntryChoiceDone] = useState(false)
-  const [businessName, setBusinessName] = useState('')
+  const [businessName, setBusinessName] = useState(() => recovered?.businessName ?? '')
   const [fullName, setFullName] = useState('')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => recovered?.email ?? '')
+  const [resendStatus, setResendStatus] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -70,9 +80,18 @@ export default function Signup() {
   useEffect(() => { rememberPostAuthRedirect(postAuthRedirect) }, [postAuthRedirect])
 
   useEffect(() => {
-    if (loading || step !== 'form' || error || !session) return
-    if (membership === 'member' || membership === 'deactivated') navigate(membership === 'member' ? consumePostAuthRedirect('/app') : '/app', { replace: true })
-    else if (membership === 'onboarding_required') navigate('/onboarding', { replace: true })
+    // Deliberately not gated on `step`: a visitor who confirmed the email in
+    // another tab is still on the "check your email" screen here, and must be
+    // routed by the session that AuthContext has now resolved.
+    if (loading || error || !session) return
+    if (membership === 'member' || membership === 'deactivated') {
+      // Verification is confirmed by the session, never by this local record.
+      clearPendingVerification()
+      navigate(membership === 'member' ? consumePostAuthRedirect('/app') : '/app', { replace: true })
+    } else if (membership === 'onboarding_required') {
+      clearPendingVerification()
+      navigate('/onboarding', { replace: true })
+    }
   }, [membership, session, loading, step, error, navigate])
 
   const validatePassword = (candidatePassword = password, candidateConfirm = confirmPassword) => {
@@ -112,7 +131,14 @@ export default function Signup() {
       setError(message); setLoading(false); return
     }
     try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
-    if (!authData.session) { setStep('success'); setLoading(false); return }
+    if (!authData.session) {
+      // No session means Supabase is waiting on the emailed link. Record only the
+      // address and workspace name so the explanation survives a refresh.
+      rememberPendingVerification({ email: email.trim(), businessName })
+      setRecovered(readPendingVerification())
+      setStep('success'); setLoading(false); return
+    }
+    clearPendingVerification()
     await createBusiness()
   }
 
@@ -147,8 +173,32 @@ export default function Signup() {
   }
 
   const handleResendEmail = async () => {
-    try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } }); if (resendError) throw resendError; setError(null) }
-    catch { setError('Failed to resend email') }
+    // Guard against a double-click issuing two confirmation emails. Previously an
+    // unguarded handler fired on every click.
+    if (resendStatus === 'sending') return
+    const target = recovered?.email ?? email.trim()
+    if (!target) return
+    setResendStatus('sending')
+    try {
+      const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: target, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } })
+      if (resendError) throw resendError
+      // Refresh the record so a second attempt after expiry is not silently dead.
+      rememberPendingVerification({ email: target, businessName: recovered?.businessName ?? businessName })
+      setResendStatus('sent')
+    } catch {
+      // Previously this error was written to `error`, which the success screen
+      // never rendered — the click appeared to do nothing at all.
+      setResendStatus('failed')
+    }
+  }
+
+  const handleUseDifferentEmail = () => {
+    clearPendingVerification()
+    setRecovered(null)
+    setEmail('')
+    setBusinessName('')
+    setResendStatus('idle')
+    setStep('form')
   }
 
   if (step !== 'success' && !entryChoiceDone) {
@@ -156,7 +206,7 @@ export default function Signup() {
   }
 
   if (step === 'success') return (
-    <div className="av-auth-success min-h-screen flex items-center justify-center bg-[var(--av-surface-2)] px-4"><div className="w-full max-w-md bg-white rounded-2xl shadow-xl shadow-blue-900/5 p-8 text-center space-y-6"><div className="flex justify-center"><div className="w-16 h-16 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center"><Check className="w-8 h-8 text-[var(--av-success)]" /></div></div><div><h2 className="text-2xl font-bold text-black">{tr('checkEmail', 'Check your email')}</h2><p className="text-sm text-black mt-2">{tr('confirmationSent', 'We sent a confirmation link to')}</p><p className="font-semibold text-[var(--av-primary)] mt-1">{email}</p></div><div className="bg-[var(--av-primary-subtle)] rounded-xl p-5 text-left space-y-3"><p className="text-sm font-medium text-black">{tr('nextSteps', 'Next steps:')}</p><ol className="text-sm text-black space-y-2">{[tr('stepClickLink', 'Click the confirmation link in your email'), tr('stepBusinessSetup', `Your business "${businessName}" will be set up`), tr('stepStartUsing', 'Start using Avenize with your team')].map((stepText, i) => <li key={i} className="flex items-center gap-3"><span className="w-5 h-5 rounded-full bg-[var(--av-primary)] text-white text-xs flex items-center justify-center flex-shrink-0">{i + 1}</span>{stepText}</li>)}</ol></div><div className="space-y-2"><p className="text-xs text-black">{tr('noEmail', "Didn't receive the email? Check your spam folder.")}</p><button onClick={handleResendEmail} className="text-sm text-[var(--av-primary)] hover:underline font-medium">{tr('resendEmail', 'Resend confirmation email')}</button></div><Link to="/login" className="text-sm text-black font-medium flex items-center justify-center gap-1 pt-4 border-t border-white">← {tr('backToSignin', 'Back to sign in')}</Link></div></div>
+    <div className="av-auth-success min-h-screen flex items-center justify-center bg-[var(--av-surface-2)] px-4"><div className="w-full max-w-md bg-white rounded-2xl shadow-xl shadow-blue-900/5 p-8 text-center space-y-6"><div className="flex justify-center"><div className="w-16 h-16 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center"><Check className="w-8 h-8 text-[var(--av-success)]" /></div></div><div><h2 className="text-2xl font-bold text-black">{tr('checkEmail', 'Check your email')}</h2><p className="text-sm text-black mt-2">{tr('confirmationSent', 'We sent a confirmation link to')}</p><p className="font-semibold text-[var(--av-primary)] mt-1">{recovered?.email ?? email}</p>{recovered && <p role="status" className="text-xs text-black mt-2">{tr('verificationPending', 'This step is not finished until you open that link. Opening this page in another tab does not confirm your email.')}</p>}</div><div className="bg-[var(--av-primary-subtle)] rounded-xl p-5 text-left space-y-3"><p className="text-sm font-medium text-black">{tr('nextSteps', 'Next steps:')}</p><ol className="text-sm text-black space-y-2">{[tr('stepClickLink', 'Click the confirmation link in your email'), tr('stepBusinessSetup', `Your business "${recovered?.businessName ?? businessName}" will be set up`), tr('stepStartUsing', 'Start using Avenize with your team')].map((stepText, i) => <li key={i} className="flex items-center gap-3"><span className="w-5 h-5 rounded-full bg-[var(--av-primary)] text-white text-xs flex items-center justify-center flex-shrink-0">{i + 1}</span>{stepText}</li>)}</ol></div><div className="space-y-2"><p className="text-xs text-black">{tr('noEmail', "Didn't receive the email? Check your spam folder.")}</p><button type="button" onClick={handleResendEmail} disabled={resendStatus === 'sending'} aria-busy={resendStatus === 'sending'} className="text-sm text-[var(--av-primary)] hover:underline font-medium disabled:opacity-60">{resendStatus === 'sending' ? tr('resendingEmail', 'Sending…') : tr('resendEmail', 'Resend confirmation email')}</button>{resendStatus === 'sent' && <p role="status" className="text-xs text-[var(--av-success)]">{tr('resendSent', 'Confirmation email sent again.')}</p>}{resendStatus === 'failed' && <p role="alert" className="text-xs text-[var(--av-danger)]">{tr('resendFailed', 'We could not resend the email just now. Please try again in a moment.')}</p>}</div><div className="space-y-3 pt-4 border-t border-black/[0.06]"><button type="button" onClick={handleUseDifferentEmail} className="text-sm text-black font-medium hover:underline">{tr('useDifferentEmail', 'Use a different email')}</button><Link to="/login" className="text-sm text-black font-medium flex items-center justify-center gap-1">← {tr('backToSignin', 'Back to sign in')}</Link></div></div></div>
   )
 
   return (

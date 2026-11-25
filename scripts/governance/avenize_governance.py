@@ -28,12 +28,17 @@ REPORT_PATH = ROOT / "governance" / "reports" / "governance-report.json"
 
 MODE_SUBSETS = {
     "check": None,  # everything
-    "drift": {"supabase.drift", "supabase.contract.deterministic", "supabase.contract.frontend"},
+    "drift": {
+        "supabase.drift", "supabase.contract.deterministic",
+        "supabase.contract.frontend", "supabase.reviewed_set.table_coverage",
+    },
     "contracts": {
         "supabase.contract.deterministic", "supabase.contract.frontend",
+        "supabase.reviewed_set.table_coverage",
         "edge.functions", "edge.source.integrity", "supabase.manifests",
         "platform.observability", "money.pricing.constitution",
         "ux.no_dead_ui", "ux.accessible_button_names", "tests.discoverable",
+        "tests.local_ci_parity",
     },
     "security": {
         "security.secrets", "security.dependency", "supabase.drift",

@@ -109,7 +109,8 @@ export default function Departments() {
         const { error } = await supabase
           .from('teams')
           .insert({
-            business_id: staff.business_id,
+            // business_id is derived server-side by the insert trigger; sending
+            // it is rejected by the column write allowlist.
             name: formData.name,
             code: formData.code || null,
             description: formData.description || null,
@@ -132,7 +133,13 @@ export default function Departments() {
     if (!confirm('Are you sure you want to delete this team?')) return
 
     try {
-      const { error } = await supabase.from('teams').delete().eq('id', id)
+      // Same guarded lifecycle path as the Organization page: retire the team
+      // rather than hard-delete it, so DELETE never has to be granted and the
+      // tenant/role check lives in one place.
+      const { error } = await supabase.rpc('deactivate_org_unit', {
+        p_unit_id: id,
+        p_unit_type: 'team',
+      })
       if (error) throw error
       showToast('Team deleted', 'success')
       loadData()
