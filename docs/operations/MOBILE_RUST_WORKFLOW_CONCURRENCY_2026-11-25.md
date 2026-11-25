@@ -12,13 +12,7 @@
 
 ## Finding and correction
 
-The Rust workflow concurrency group contained a literal backslash before the GitHub expression:
-
-```yaml
-group: avenize-rust-core-\\${{ github.ref }}
-```
-
-The backslash is not part of GitHub's documented dynamic concurrency-group form. It has been removed so the workflow uses the canonical per-ref expression:
+The Rust workflow concurrency group had an extra literal backslash immediately before the GitHub ref expression. The backslash is not part of GitHub's documented dynamic concurrency-group form. It has been removed so the workflow uses the canonical per-ref expression:
 
 ```yaml
 group: avenize-rust-core-${{ github.ref }}
