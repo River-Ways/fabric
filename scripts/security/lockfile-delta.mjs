@@ -20,6 +20,15 @@ console.log("LOCKFILE_SUMMARY " + JSON.stringify({
   removed: removed.length,
   changed: changed.length,
 }));
-for (const [key, value] of added) console.log("LOCK_ADDED " + JSON.stringify([key, value]));
+
+function emit(tag, key, value) {
+  const { dependencies, optionalDependencies, peerDependencies, peerDependenciesMeta, ...metadata } = value;
+  console.log(tag + "_META " + JSON.stringify([key, metadata]));
+  const dependencyData = { dependencies, optionalDependencies, peerDependencies, peerDependenciesMeta };
+  if (Object.values(dependencyData).some((item) => item && Object.keys(item).length > 0)) {
+    console.log(tag + "_DEPS " + JSON.stringify([key, dependencyData]));
+  }
+}
+for (const [key, value] of added) emit("LOCK_ADDED", key, value);
 for (const key of removed) console.log("LOCK_REMOVED " + key);
-for (const [key, value] of changed) console.log("LOCK_CHANGED " + JSON.stringify([key, value]));
+for (const [key, value] of changed) emit("LOCK_CHANGED", key, value);
