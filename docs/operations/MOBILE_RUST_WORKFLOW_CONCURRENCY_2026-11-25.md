@@ -29,6 +29,7 @@ A workflow regression test was added and wired into the `rust-core` job before R
 
 - `python3 tests/test_rust_core_workflow_concurrency.py -v`: **1/1 passed** against the exact workflow and test contents fetched back from the branch.
 - `python3 -m py_compile tests/test_rust_core_workflow_concurrency.py`: **passed**.
+- PyYAML `BaseLoader` parse of the exact workflow plus assertions for `concurrency.group` and both job IDs: **passed**.
 - GitHub read-back confirms the workflow blob and test blob on the branch.
 - The code commit and tree were read from the Git data API.
 
