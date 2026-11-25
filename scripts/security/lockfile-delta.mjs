@@ -1,4 +1,3 @@
-// Compact records carry only npm install-relevant package-lock fields.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
@@ -21,12 +20,13 @@ const changed = Object.keys(newPackages)
   .filter((key) => key in oldPackages && JSON.stringify(oldPackages[key]) !== JSON.stringify(newPackages[key]))
   .map((key) => [key, newPackages[key]]);
 
-const payload = JSON.stringify({
-  fields,
-  added: added.map(compact),
-  removed,
-  changed: changed.map(compact),
-});
+const part = process.argv[2] ?? "all";
+const payload = part === "addchange"
+  ? JSON.stringify({ fields, added: added.map(compact), changed: changed.map(compact) })
+  : part === "removed"
+    ? JSON.stringify({ removed })
+    : JSON.stringify({ fields, added: added.map(compact), removed, changed: changed.map(compact) });
+
 const encoded = Buffer.from(payload, "utf8").toString("base64");
 const chunkSize = 50;
 for (let offset = 0; offset < encoded.length; offset += chunkSize) {
