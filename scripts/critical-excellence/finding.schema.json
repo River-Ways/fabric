@@ -87,20 +87,65 @@
       "type": "string"
     },
     "verification": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "introduced_by_commit": {
       "type": "string"
     },
     "fixed_by_commit": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "reviewer": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "correlation_id": {
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "accepted-risk",
+              "false-positive"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "reviewer",
+          "verification"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "verified-fixed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "fixed_by_commit",
+          "reviewer",
+          "verification"
+        ]
+      }
+    }
+  ]
 }
