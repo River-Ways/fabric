@@ -354,6 +354,10 @@ SELECT tests.assert_results_eq(
   ARRAY['0'],
   'deactivated staff cannot read subscription invoices'
 );
+-- Restore the active owner identity so later attack groups retain their
+-- original cross-tenant and role-authorization preconditions.
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+
 -- TEST GROUP 2: cross-tenant WRITE must be blocked.
 SELECT tests.attempt_write(
   'INSERT INTO public.deals (business_id, title, stage, owner_id)
