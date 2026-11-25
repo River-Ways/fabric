@@ -22,7 +22,7 @@ const payload = JSON.stringify({
   changed,
 });
 const encoded = Buffer.from(payload, "utf8").toString("base64");
-const chunkSize = 140;
+const chunkSize = 50;
 for (let offset = 0; offset < encoded.length; offset += chunkSize) {
   console.log("LOCKFILE_B64 " + (offset / chunkSize) + " " + encoded.slice(offset, offset + chunkSize));
 }
