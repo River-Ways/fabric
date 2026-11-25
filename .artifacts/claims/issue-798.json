@@ -1,0 +1,12 @@
+{
+  "issue": 798,
+  "run_id": "automation-b-20261125T0631Z",
+  "claimed_at": "2026-11-25T06:32:00Z",
+  "status": "in_progress",
+  "mode": "DEDUP_VERIFY",
+  "branch": "fix/beta-feedback-analytics-tenant-isolation-final",
+  "base": "main",
+  "pr": 800,
+  "pr_head_at_claim": "61d934417761ab5e958ea62c9a207ecc490ce0fd",
+  "note": "Verification-only run per engineering-queue-20261125 rank 1. Open draft PR #800 covers #798; no competing fix will be written and no second PR opened. Runtime RLS matrix is expected BLOCKED (no database in sandbox)."
+}
