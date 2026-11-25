@@ -14,9 +14,12 @@ const changed = Object.keys(newPackages)
   .filter((key) => key in oldPackages && JSON.stringify(oldPackages[key]) !== JSON.stringify(newPackages[key]))
   .map((key) => [key, newPackages[key]]);
 
-console.log("LOCKFILE_DELTA " + JSON.stringify({
+console.log("LOCKFILE_SUMMARY " + JSON.stringify({
   lockfileVersion: after.lockfileVersion,
-  added,
-  removed,
-  changed,
+  added: added.length,
+  removed: removed.length,
+  changed: changed.length,
 }));
+for (const [key, value] of added) console.log("LOCK_ADDED " + JSON.stringify([key, value]));
+for (const key of removed) console.log("LOCK_REMOVED " + key);
+for (const [key, value] of changed) console.log("LOCK_CHANGED " + JSON.stringify([key, value]));
