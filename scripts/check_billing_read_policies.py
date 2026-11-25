@@ -144,13 +144,22 @@ class Policy:
 
     @property
     def uses_active_resolver(self) -> bool:
-        if re.search(rf"\bpublic\s*\.\s*{RESOLVER}\s*\(\s*\)", self.body, re.IGNORECASE) is None:
+        # The compared alias must be the row source returned by the resolver;
+        # merely mentioning get_current_staff() beside an unrelated business_id
+        # comparison is not an authorization check.
+        resolver_source = re.search(
+            rf"\bFROM\s+public\s*\.\s*{RESOLVER}\s*\(\s*\)\s+(?:AS\s+)?\"?([a-z_][a-z0-9_]*)\"?",
+            self.body,
+            re.IGNORECASE,
+        )
+        if resolver_source is None:
             return False
+        resolver_alias = re.escape(resolver_source.group(1))
         row_business = rf"(?:public\s*\.\s*)?{re.escape(self.table)}\s*\.\s*business_id"
-        staff_business = r"[a-z_][a-z0-9_]*\s*\.\s*business_id"
+        resolver_business = rf"{resolver_alias}\s*\.\s*business_id"
         return (
-            re.search(rf"\b{staff_business}\s*=\s*{row_business}\b", self.body, re.IGNORECASE) is not None
-            or re.search(rf"\b{row_business}\s*=\s*{staff_business}\b", self.body, re.IGNORECASE) is not None
+            re.search(rf"\b{resolver_business}\s*=\s*{row_business}\b", self.body, re.IGNORECASE) is not None
+            or re.search(rf"\b{row_business}\s*=\s*{resolver_business}\b", self.body, re.IGNORECASE) is not None
         )
 
 
@@ -226,10 +235,24 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
         resolver_problems.append(f"public.{RESOLVER}() is never defined in the migration tree")
     else:
         rel, body = resolver_definition
-        if re.search(r"\bCOALESCE\s*\(\s*s\s*\.\s*is_active\s*,\s*true\s*\)", body, re.IGNORECASE) is None:
-            resolver_problems.append(f"{rel}: public.{RESOLVER}() no longer fails closed on staff.is_active")
-        if re.search(r"\bCOALESCE\s*\(\s*s\s*\.\s*active\s*,\s*true\s*\)", body, re.IGNORECASE) is None:
-            resolver_problems.append(f"{rel}: public.{RESOLVER}() no longer fails closed on staff.active")
+        identity = re.search(
+            r"\b([a-z_][a-z0-9_]*)\s*\.\s*user_id\s*=\s*auth\s*\.\s*uid\s*\(\s*\)",
+            body,
+            re.IGNORECASE,
+        )
+        if identity is None:
+            resolver_problems.append(f"{rel}: public.{RESOLVER}() no longer binds staff.user_id to auth.uid()")
+        else:
+            staff_alias = re.escape(identity.group(1))
+            for column in ("is_active", "active"):
+                if re.search(
+                    rf"\bAND\s+COALESCE\s*\(\s*{staff_alias}\s*\.\s*{column}\s*,\s*true\s*\)",
+                    body,
+                    re.IGNORECASE,
+                ) is None:
+                    resolver_problems.append(
+                        f"{rel}: public.{RESOLVER}() no longer requires staff.{column} to be active"
+                    )
 
     return state, findings, resolver_problems, rls_state
 
