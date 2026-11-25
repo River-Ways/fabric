@@ -135,3 +135,19 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/36_notification_email_canonical_route.sql
+
+      - name: Rate limiter semantics
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_rate_limiter_semantics.sql
+      - name: Auth brute-force guard
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_auth_bruteforce_guard.sql
+      - name: Payment lifecycle transitions
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_payment_lifecycle_transitions.sql
+
+      - name: Rate limiter concurrency (atomicity under parallel callers)
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_rate_limiter_concurrency.sql

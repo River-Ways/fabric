@@ -53,6 +53,25 @@ function warnUnavailable(name: string, error: unknown) {
   console.warn(`[authSecurity] ${name} unavailable (migration may not be applied):`, error)
 }
 
+// ---------------------------------------------------------------------------
+// SUPERSEDED — do not wire these into an auth flow.
+//
+// These three call check_auth_rate_limit / record_auth_failure /
+// reset_auth_rate_limit, which are keyed on the SUBMITTED EMAIL. That design is
+// an account-lockout DoS: anyone who knows a victim's address can lock them out
+// by failing logins on purpose. zzzzzzzzzzzzzz_auth_rate_limit_rpc_lockdown.sql
+// revoked them from anon/authenticated for that reason, and a live probe
+// confirms they are gone — `check_auth_rate_limit` does not exist in the
+// production schema, so every call here returns PGRST202 and the caller's
+// catch swallows it.
+//
+// The replacement is src/lib/authGuard.ts -> the auth-guard edge function ->
+// consume_auth_attempt_limit, which is keyed on a hashed client IP and is
+// unreachable from a browser. These are retained only so `logSecurityEvent`
+// (still used by Login) keeps its module, and are marked here so a future
+// reader does not mistake them for the active control.
+// ---------------------------------------------------------------------------
+
 export async function checkAuthRateLimit(
   identifier: string,
   action: 'login' | 'signup' | 'password_reset',

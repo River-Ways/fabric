@@ -11,6 +11,7 @@ import {
 } from '../lib/mfa'
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
+import { checkAuthGuard, resetAuthGuard, authGuardMessage } from '../lib/authGuard'
 import type { MembershipState } from '../lib/AuthContext'
 import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
@@ -128,6 +129,19 @@ export default function Login() {
     setLoading(true)
     setError(null)
     const identifier = email.trim().toLowerCase()
+
+    // Pre-auth brute-force guard. Keyed on a hashed client IP by the edge
+    // function, never on the submitted email, so this cannot be used to lock a
+    // chosen account out. Fails open if the guard is unreachable — see
+    // src/lib/authGuard.ts.
+    const guard = await checkAuthGuard('auth_login')
+    if (!guard.allowed) {
+      logSecurityEvent('login_rate_limited', identifier, false, { retry_after: guard.retryAfterSeconds })
+      setError(authGuardMessage(guard))
+      setLoading(false)
+      return
+    }
+
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
       logSecurityEvent('login_failed', identifier, false, { reason: error.message })
@@ -135,6 +149,11 @@ export default function Login() {
       setLoading(false)
       return
     }
+
+    // Successful authentication clears the failure counter so a legitimate
+    // user is never penalised for earlier typos.
+    void resetAuthGuard('auth_login')
+
     if (data.session) {
       const mfa = await getUserMfa(data.session)
       if (mfaRequired(mfa)) {

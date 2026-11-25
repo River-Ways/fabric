@@ -4,6 +4,10 @@ import { getCorsHeaders } from '../_shared/security.ts'
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const EMAIL_SERVICE_TIMEOUT_MS = 15000
+// A campaign send fans out to every active contact through the email provider,
+// so each request has real external cost. Twenty sends per hour per business
+// cannot interfere with a legitimate operator and stops a retry/abuse loop.
+const CAMPAIGNS_PER_HOUR = 20
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = getCorsHeaders()) =>
   new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
@@ -41,6 +45,25 @@ serve(async (req) => {
   const staff = staffRows?.[0]
   if (!staff || staff.is_active === false || staff.active === false) return json({ error: 'Active business membership required' }, 403, corsHeaders)
   if (!['owner', 'admin', 'manager'].includes(staff.role)) return json({ error: 'Only an owner, admin, or manager can send campaigns' }, 403, corsHeaders)
+
+  // Rate limit AFTER the role check so only an authorized operator consumes the
+  // allowance, and BEFORE any provider call so a rejected send costs nothing.
+  // Counted in Postgres, so the limit holds across Worker instances and is
+  // isolated per business. Fail CLOSED: an unavailable limiter must not allow
+  // unlimited provider spend.
+  const { data: sendAllowed, error: sendLimitError } = await admin.rpc('check_edge_rate_limit', {
+    p_identifier: staff.business_id,
+    p_action: 'campaign_send',
+    p_max_attempts: CAMPAIGNS_PER_HOUR,
+    p_window_seconds: 3600,
+  })
+  if (sendLimitError) return json({ error: 'Rate limit unavailable' }, 503, corsHeaders)
+  if (sendAllowed !== true) {
+    return new Response(JSON.stringify({ error: 'Campaign send rate limit exceeded' }), {
+      status: 429,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '600' },
+    })
+  }
 
   const parsedBody = await parseStrictJsonObject(req)
   if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status, corsHeaders)
