@@ -1,5 +1,5 @@
 import { formatDateTime } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Bell, Check, CheckCheck, Trash2, Clock, FileText,
   DollarSign, Calendar, User, MessageSquare, AlertTriangle,
@@ -49,92 +49,140 @@ export default function NotificationsCenterPage() {
   const navigate = useNavigate()
   const { staff } = useAuth()
   const [notifications, setNotifications] = useState<Notification[]>([])
+  const requestSequence = useRef(0)
+  // Full recipient identity: a notification may be addressed by staff_id (a
+  // colleague) or user_id (self / auth-identity rows). Keying on the PAIR stops
+  // a stale read or mutation from landing after an account switch.
+  const recipientId = staff?.id ?? ''
+  const recipientKey = `${recipientId}:${staff?.user_id ?? ''}`
+  const recipient = staff
+    ? (staff.user_id
+      ? `staff_id.eq.${staff.id},user_id.eq.${staff.user_id}`
+      : `staff_id.eq.${staff.id}`)
+    : ''
+  const recipientNotificationFilter = recipient
+  const activeRecipientId = useRef(recipientKey)
+  activeRecipientId.current = recipientKey
+  const dataRecipientKey = useRef('')
   const [loading, setLoading] = useState(true)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const [filterType, setFilterType] = useState<string>('all')
 
   useEffect(() => {
-    loadNotifications()
-  }, [staff?.id])
+    dataRecipientKey.current = ''
+    void loadNotifications()
+    return () => { requestSequence.current += 1 }
+  }, [recipientId, staff?.user_id])
 
   async function loadNotifications() {
-    if (!staff?.id) return
+    const requestId = ++requestSequence.current
+    if (!staff?.id) {
+      setNotifications([])
+      setLoadError(null)
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadError(null)
 
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('notifications')
         .select('*')
-        .eq('staff_id', staff.id)
+        .or(recipient)
         .order('created_at', { ascending: false })
         .limit(100)
 
+      if (requestId !== requestSequence.current || activeRecipientId.current !== recipientKey) return
+      if (error) throw error
+      dataRecipientKey.current = recipientKey
       setNotifications(data || [])
     } catch (e) {
+      if (requestId !== requestSequence.current || activeRecipientId.current !== recipientKey) return
       console.error('Failed to load:', e)
+      dataRecipientKey.current = ''
+      setNotifications([])
+      setLoadError('Notifications could not be loaded. Please try again.')
     } finally {
-      setLoading(false)
+      if (requestId === requestSequence.current && activeRecipientId.current === recipientKey) setLoading(false)
     }
   }
 
-  // Supabase returns { error } rather than throwing, so these try/catch blocks
-  // were dead: a failed write still reloaded the list as though it had landed.
+  // Mutations must only target notifications currently visible to this identity.
+  // Database RLS remains the authoritative authorization boundary.
   async function markAsRead(id: string) {
+    if (!staff?.id || !recipientNotifications.some(n => n.id === id && !n.is_read)) return
     const { error } = await supabase
       .from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
       .eq('id', id)
+      .or(recipientNotificationFilter)
+    if (activeRecipientId.current !== recipientKey) return
     if (error) {
       console.error('Failed to mark as read:', error)
       setActionError('That notification could not be marked as read — please try again.')
       return
     }
     setActionError(null)
-    loadNotifications()
+    void loadNotifications()
   }
 
   async function markAllAsRead() {
     if (!staff?.id) return
+    const unreadIds = recipientNotifications.filter(n => !n.is_read).map(n => n.id)
+    if (unreadIds.length === 0) return
     const { error } = await supabase
       .from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
-      .eq('staff_id', staff.id)
+      .in('id', unreadIds)
       .eq('is_read', false)
+      .or(recipientNotificationFilter)
+    if (activeRecipientId.current !== recipientKey) return
     if (error) {
-      console.error('Failed to mark all as read:', error)
+      console.error('Failed to mark loaded notifications as read:', error)
       setActionError('Notifications could not be marked as read — please try again.')
       return
     }
     setActionError(null)
-    loadNotifications()
+    void loadNotifications()
   }
 
   async function deleteNotification(id: string) {
-    const { error } = await supabase.from('notifications').delete().eq('id', id)
+    if (!staff?.id || !recipientNotifications.some(n => n.id === id)) return
+    const { error } = await supabase.from('notifications').delete().eq('id', id).or(recipientNotificationFilter)
+    if (activeRecipientId.current !== recipientKey) return
     if (error) {
       console.error('Failed to delete:', error)
       setActionError('That notification could not be removed — please try again.')
       return
     }
     setActionError(null)
-    loadNotifications()
+    void loadNotifications()
   }
 
-  const filteredNotifications = notifications.filter(n => {
+  const recipientNotifications = dataRecipientKey.current === recipientKey ? notifications : []
+  const filteredNotifications = recipientNotifications.filter(n => {
     if (filter === 'unread' && n.is_read) return false
     if (filterType !== 'all' && n.type !== filterType) return false
     return true
   })
 
-  const unreadCount = notifications.filter(n => !n.is_read).length
-  const types = [...new Set(notifications.map(n => n.type))]
+  const unreadCount = recipientNotifications.filter(n => !n.is_read).length
+  const types = [...new Set(recipientNotifications.map(n => n.type))]
 
   return (
     <div className="max-w-4xl mx-auto pb-20">
       {actionError && (
         <div role="alert" className="mb-4 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-4 py-3 text-sm text-[var(--av-danger)]">
           {actionError}
+        </div>
+      )}
+      {loadError && (
+        <div role="alert" className="mb-4 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-4 py-3 text-sm text-[var(--av-danger)]">
+          {loadError}
+          <button type="button" onClick={() => void loadNotifications()} className="ml-3 underline">Retry</button>
         </div>
       )}
       {/* Header */}
@@ -146,7 +194,7 @@ export default function NotificationsCenterPage() {
           <div>
             <h1 className="text-2xl font-bold text-black">Notifications</h1>
             <p className="text-sm text-black">
-              {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up!'}
+              {loading ? 'Checking for updates…' : loadError ? 'Inbox unavailable' : !recipientId ? 'Account not available' : unreadCount > 0 ? `${unreadCount} unread` : 'All caught up!'}
             </p>
           </div>
         </div>
@@ -157,7 +205,7 @@ export default function NotificationsCenterPage() {
               className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
             >
               <CheckCheck size={16} />
-              Mark all read
+              Mark loaded read
             </button>
           )}
           <button
@@ -209,6 +257,21 @@ export default function NotificationsCenterPage() {
           <div className="p-12 text-center text-black">
             <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
             Loading...
+          </div>
+        ) : !recipientId ? (
+          <div className="p-12 text-center text-black">
+            <AlertTriangle size={32} className="mx-auto mb-3 text-[var(--av-danger)]" />
+            <p className="font-medium mb-2">Notifications aren't available</p>
+            <p className="text-sm">Sign in to an account to view your notifications.</p>
+          </div>
+        ) : loadError ? (
+          <div className="p-12 text-center text-black" role="alert">
+            <AlertTriangle size={32} className="mx-auto mb-3 text-[var(--av-danger)]" />
+            <p className="font-medium mb-2">Notifications couldn’t load</p>
+            <p className="text-sm mb-4">{loadError}</p>
+            <button type="button" onClick={() => void loadNotifications()} className="inline-flex items-center gap-2 rounded-lg border border-black/10 px-4 py-2 text-sm font-medium hover:bg-black/5">
+              <RefreshCw size={16} /> Try again
+            </button>
           </div>
         ) : filteredNotifications.length === 0 ? (
           <div className="p-12 text-center text-black">
@@ -287,41 +350,68 @@ export default function NotificationsCenterPage() {
 export function NotificationBadge({ className = '' }: { className?: string }) {
   const { staff } = useAuth()
   const [unreadCount, setUnreadCount] = useState(0)
+  // Key the count to the full recipient identity so a count fetched for a
+  // previous account can never render, even for one frame.
+  const recipientId = staff?.id ?? ''
+  const recipientKey = `${recipientId}:${staff?.user_id ?? ''}`
+  const activeRecipientKey = useRef(recipientKey)
+  activeRecipientKey.current = recipientKey
+  const dataRecipientKey = useRef('')
 
   useEffect(() => {
-    if (!staff?.id) return
-    
-    const loadCount = async () => {
-      const { data } = await supabase
-        .from('notifications')
-        .select('id', { count: 'exact' })
-        .eq('staff_id', staff.id)
-        .eq('is_read', false)
-      
-      setUnreadCount(data?.length || 0)
+    let active = true
+    // Never show the previous account's unread count while switching identities.
+    dataRecipientKey.current = ''
+    setUnreadCount(0)
+    if (!recipientId) {
+      setUnreadCount(0)
+      return
     }
 
-    loadCount()
+    const staffId = recipientId
+    const userId = staff?.user_id
+    let latestCountRequest = 0
+    const loadCount = async () => {
+      const requestId = ++latestCountRequest
+      const recipient = userId
+        ? `staff_id.eq.${staffId},user_id.eq.${userId}`
+        : `staff_id.eq.${staffId}`
+      const { count, error } = await supabase
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .or(recipient)
+        .eq('is_read', false)
+      if (!active || requestId !== latestCountRequest || activeRecipientKey.current !== recipientKey) return
+      if (error) {
+        dataRecipientKey.current = ''
+        console.error('Failed to load notification badge count:', error)
+        return
+      }
+      dataRecipientKey.current = recipientKey
+      setUnreadCount(count ?? 0)
+    }
 
-    // Subscribe to changes
-    const channel = supabase
-      .channel('notifications_changes')
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'notifications',
-        filter: `staff_id=eq.${staff.id}`,
-      }, () => {
-        loadCount()
-      })
-      .subscribe()
+    void loadCount()
+
+    // A recipient may be addressed by staff_id or user_id.
+    const channels = [`staff_id=eq.${staffId}`, ...(userId ? [`user_id=eq.${userId}`] : [])]
+      .map((filter, index) => supabase
+        .channel(`notification_badge_${staffId}_${index}`)
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'notifications',
+          filter,
+        }, () => { void loadCount() })
+        .subscribe())
 
     return () => {
-      supabase.removeChannel(channel)
+      active = false
+      channels.forEach(channel => { void supabase.removeChannel(channel) })
     }
-  }, [staff?.id])
+  }, [recipientId, staff?.user_id])
 
-  if (unreadCount === 0) return null
+  if (dataRecipientKey.current !== recipientKey || unreadCount === 0) return null
 
   return (
     <div className={`relative ${className}`}>

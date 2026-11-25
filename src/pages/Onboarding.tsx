@@ -164,20 +164,19 @@ export default function Onboarding() {
   const initialTeamSize = metadataTeamSize || preSignupContext?.teamSize || null
   const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
 
-  const [businessName, setBusinessName] = useState('')
+  const [businessName, setBusinessName] = useState(() => {
+    // Email/password signups name the workspace on the signup form, which lands in
+    // user metadata. The wizard used to start blank here, so the person who had
+    // just typed their business name was asked for it again. Metadata is the
+    // canonical copy; the wizard's own input stays authoritative once edited.
+    const metaBusinessName = (session?.user.user_metadata?.business_name as string | undefined) ?? ''
+    return metaBusinessName.trim()
+  })
   const [fullName, setFullName] = useState(() => {
-    // OAuth signups: AuthCallback stashes the provider profile so the wizard
-    // opens with the person's name already filled. Consumed once here.
-    const metaName = (session?.user.user_metadata?.full_name as string | undefined) ?? ''
-    if (metaName) return metaName
-    try {
-      const pending = localStorage.getItem('avenize_oauth_pending')
-      if (!pending) return ''
-      const parsed = JSON.parse(pending) as { fullName?: string }
-      return parsed.fullName ?? ''
-    } catch {
-      return ''
-    }
+    // OAuth signups: AuthCallback copies the provider profile into user
+    // metadata, which is the canonical copy. The wizard reads it here so the
+    // name arrives already filled.
+    return (session?.user.user_metadata?.full_name as string | undefined) ?? ''
   })
   const [jobTitle, setJobTitle] = useState('')
   const [industry, setIndustry] = useState(initialIndustry)
@@ -363,7 +362,6 @@ export default function Onboarding() {
       // RequireAuth would see the stale 'onboarding_required' state and bounce
       // the brand-new owner straight back here.
       await refreshStaff()
-      localStorage.removeItem('avenize_oauth_pending')
       navigate(postSetupDestination, { replace: true })
     } catch (err: any) {
       console.error('Setup error:', err)

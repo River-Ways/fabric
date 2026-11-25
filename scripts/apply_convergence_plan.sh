@@ -72,6 +72,31 @@ if [ "${#SET[@]}" -eq 0 ]; then
   exit 0
 fi
 
+# ---- ordering preflight (fail-closed) ---------------------------------------
+# Validating the *membership* of the set is not enough. A closure may ALTER a
+# column that an earlier-in-the-set file creates; if the creator is ordered
+# after the consumer, the ALTER raises 42703 and aborts the apply partway
+# through. `business_entitlements.feature` is exactly that shape. Run the
+# static order check before anything touches the database.
+ORDER_OUT=$(mktemp)
+trap 'rm -f "$VAL_OUT" "$VAL_ERR" "$ORDER_OUT"' EXIT
+if ! python3 scripts/check_convergence_order_dependencies.py >"$ORDER_OUT" 2>&1; then
+  echo "ERROR: convergence set has an unsafe ALTER-before-CREATE ordering. Nothing applied." >&2
+  cat "$ORDER_OUT" >&2
+  exit 4
+fi
+cat "$ORDER_OUT"
+
+# Enforce SQL table dependencies on the live APPLY path, not only in CI.
+COVER_OUT=$(mktemp)
+trap 'rm -f "$VAL_OUT" "$VAL_ERR" "$ORDER_OUT" "$COVER_OUT"' EXIT
+if ! python3 scripts/check_reviewed_set_table_coverage.py >"$COVER_OUT" 2>&1; then
+  echo "ERROR: reviewed set has unresolved SQL table dependencies. Nothing applied." >&2
+  cat "$COVER_OUT" >&2
+  exit 4
+fi
+cat "$COVER_OUT"
+
 echo "Reviewed convergence set (${#SET[@]} migrations):"
 for m in "${SET[@]}"; do echo "  $m"; done
 
@@ -108,7 +133,9 @@ fi
 # leak credentials into logs, PR comments or chat.
 sanitize() { # reads stdin
   local url="${SUPABASE_DB_URL:-}"
-  SANITIZE_URL="$url" python3 - <<'PY'
+  # python3 - with a heredoc consumed the diagnostic input stream.
+  # The -c form leaves redirected stdin available to sys.stdin.read().
+  SANITIZE_URL="$url" python3 -c "$(cat <<'PY'
 import os, re, sys
 url = os.environ.get("SANITIZE_URL", "")
 data = sys.stdin.read()
@@ -123,6 +150,7 @@ if url:
 data = re.sub(r"(password|pwd)=\S+", r"\1=<REDACTED>", data, flags=re.I)
 sys.stdout.write(data)
 PY
+)"
 }
 
 # ---- apply, stop on first failure -------------------------------------------

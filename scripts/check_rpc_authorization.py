@@ -139,6 +139,24 @@ PREAUTH_ALLOWED = {
     "provision_sso_user",
     "verify_portal_session",
     "get_portal_invitation_by_token",
+    # --- Reviewed pre-auth writers, recorded with the closure migration ---
+    # zzzzzzzzzzzzzzzzzzzzzzzzzz_anon_reachable_writer_closure.sql closes every
+    # other anon-reachable unguarded writer. These two stay reachable on purpose:
+    #
+    # accept_portal_invitation   — the customer-portal token flow. `p_token` is a
+    #   256-bit gen_random_bytes(32) value issued by generate_portal_invitation,
+    #   which is the authorization, in the same shape as record_signature /
+    #   respond_to_quote / verify_api_key. No caller exists in the repository yet,
+    #   so nothing depends on the grant either way; it is listed so the decision
+    #   is explicit rather than an oversight.
+    # record_otp_verification    — the pre-auth OTP verification step. The send
+    #   and verify calls are brokered by the send-sms Edge Function as the
+    #   service role, and the function only mutates the row matching the supplied
+    #   pin_id, so it cannot reach another tenant's record without knowing the
+    #   pin. Left reachable because refusing a wrong code and confirming a right
+    #   one is the entire purpose of the flow.
+    "accept_portal_invitation",
+    "record_otp_verification",
 }
 
 # The header (everything between RETURNS and the body's opening dollar quote)
@@ -147,10 +165,28 @@ PREAUTH_ALLOWED = {
 # could match empty, RETURNS always came back as '' -- so `RETURNS trigger`
 # was invisible and trigger functions were misreported as client-callable
 # writers. Anchoring the header on the dollar quote fixes it.
+#
+# The TRAILER (group 6) is everything between the body's closing dollar quote
+# and the statement terminator. It is required, not cosmetic: PostgreSQL
+# accepts the function options either before the body
+#
+#     RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $$ ... $$;
+#
+# or after it
+#
+#     RETURNS void AS $$ ... $$ LANGUAGE plpgsql SECURITY DEFINER;
+#
+# and 309 of this repository's functions use the trailing form. Reading only
+# the header therefore classified them as SECURITY INVOKER, so the scanner
+# never evaluated them at all -- it saw 312 of the database's 547 SECURITY
+# DEFINER functions and reported "0 blocking" while an unauthenticated caller
+# could write through submit_timesheet, send_notification and
+# update_account_balances. Both positions must be read.
 FUNC_RE = re.compile(
     r"CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?([a-z_][a-z0-9_]*)\s*"
     r"\((.*?)\)\s*RETURNS\s+(.*?)"
-    r"(?:\bAS\b\s*)?\$([a-z_]*)\$(.*?)\$\4\$",
+    r"(?:\bAS\b\s*)?\$([a-z_]*)\$(.*?)\$\4\$"
+    r"([^;]*);",
     re.S | re.I,
 )
 
@@ -162,6 +198,12 @@ def strip_sql_comments(sql: str) -> str:
     return re.sub(r"--[^\n]*", " ", sql)
 
 
+def normalize_args(args: str) -> str:
+    """Normalize an argument list so a signature parsed from migration text
+    matches pg_get_function_identity_arguments()."""
+    return re.sub(r"\s+", " ", args).strip().lower()
+
+
 def collect_definitions() -> dict:
     """Return the LAST definition of each function (later files win), which is
     what the database actually ends up with."""
@@ -170,13 +212,22 @@ def collect_definitions() -> dict:
         raw = path.read_text(encoding="utf-8", errors="replace")
         clean = strip_sql_comments(raw)
         for m in FUNC_RE.finditer(clean):
-            name, args, header, body = (
-                m.group(1).lower(), m.group(2), m.group(3), m.group(5),
+            name, args, header, body, trailer = (
+                m.group(1).lower(), m.group(2), m.group(3), m.group(5), m.group(6),
             )
             # RETURNS is the first clause of the header, before LANGUAGE/AS.
             ret = re.split(r"\bLANGUAGE\b|\bAS\b", header, maxsplit=1, flags=re.I)[0]
-            secdef = "SECURITY DEFINER" in header.upper()
-            defs[name] = {
+            # Options may precede the body (header) or follow it (trailer).
+            # Reading only the header missed the trailing form, which is the
+            # majority style in this repository.
+            options = f"{header}\n{trailer}"
+            secdef = "SECURITY DEFINER" in options.upper()
+            # Key by FULL SIGNATURE, not bare name. Two overloads of the same
+            # name can differ in SECURITY DEFINER and in authorization; keying
+            # by name kept only the last one seen, so an unreviewed overload
+            # escaped the audit entirely.
+            sig = f"{name}({normalize_args(args)})"
+            defs[sig] = {
                 "name": name,
                 "args": " ".join(args.split()),
                 "returns": " ".join(ret.split()),
@@ -216,13 +267,31 @@ def anon_reachable_from_db() -> dict | None:
             return None
     try:
         cur = conn.cursor()
+        # Per-signature, so each overload is assessed on its OWN grants. A
+        # name-level bool_or would mark every overload reachable as soon as
+        # one was, and a LIMIT 1 revoke would leave the rest executable.
+        cur.execute("""
+            SELECT p.proname || '(' || regexp_replace(
+                     pg_get_function_identity_arguments(p.oid), '\\s+', ' ', 'g') || ')' AS sig,
+                   has_function_privilege('anon', p.oid, 'EXECUTE') AS reachable
+            FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+            WHERE n.nspname = 'public' AND p.prosecdef
+        """)
+        state: dict[str, bool] = {}
+        for sig, reachable in cur.fetchall():
+            state[sig] = reachable
+        # Name-level fallback, deliberately conservative (TRUE if ANY overload
+        # is reachable). If a signature fails to match the parser's form we
+        # must not report a function as LESS reachable than it really is.
         cur.execute("""
             SELECT p.proname, bool_or(has_function_privilege('anon', p.oid, 'EXECUTE'))
             FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
             WHERE n.nspname = 'public' AND p.prosecdef
             GROUP BY p.proname
         """)
-        return {name: reachable for name, reachable in cur.fetchall()}
+        for name, reachable in cur.fetchall():
+            state.setdefault(name, reachable)
+        return state
     except Exception:
         return None
     finally:
@@ -234,7 +303,8 @@ def analyze() -> list[dict]:
     anon_state = anon_reachable_from_db()
     findings: list[dict] = []
 
-    for name, d in sorted(defs.items()):
+    for sig, d in sorted(defs.items()):
+        name = d["name"]
         if not d["secdef"]:
             continue
         # Trigger functions are invoked by the database, not by a client over
@@ -250,7 +320,8 @@ def analyze() -> list[dict]:
 
         guarded = bool(GUARD_RE.search(body))
         # Effective anon reachability comes from the database when available.
-        anon_reachable = None if anon_state is None else anon_state.get(name, False)
+        anon_reachable = (None if anon_state is None
+                          else anon_state.get(sig, anon_state.get(name, False)))
 
         # Reachability by anon is not by itself a defect. Many writers are
         # technically anon-executable (approve_expense_claim is, per the
@@ -262,7 +333,7 @@ def analyze() -> list[dict]:
             if anon_reachable is None:
                 findings.append({
                     "rule": "UNGUARDED_WRITER",
-                    "function": name,
+                    "function": sig,
                     "file": d["file"],
                     "severity": "UNVERIFIED",
                     "detail": "writes with no authorization check; anon "
@@ -271,7 +342,7 @@ def analyze() -> list[dict]:
             elif anon_reachable and name not in PREAUTH_ALLOWED:
                 findings.append({
                     "rule": "UNGUARDED_ANON_WRITER",
-                    "function": name,
+                    "function": sig,
                     "file": d["file"],
                     "severity": "P0",
                     "detail": "SECURITY DEFINER, executable by anon, writes "
@@ -282,7 +353,7 @@ def analyze() -> list[dict]:
             else:
                 findings.append({
                     "rule": "UNGUARDED_WRITER",
-                    "function": name,
+                    "function": sig,
                     "file": d["file"],
                     "severity": "P1",
                     "detail": "SECURITY DEFINER writes with no authorization "
@@ -309,7 +380,7 @@ def analyze() -> list[dict]:
             if not verifies_actor:
                 findings.append({
                     "rule": "TRUSTED_ACTOR_PARAM",
-                    "function": name,
+                    "function": sig,
                     "file": d["file"],
                     "severity": "P1",
                     "detail": f"takes caller-supplied {actor_params[0]} and "
@@ -359,6 +430,15 @@ def main() -> int:
     # rather than a defect. P0 is the intersection that cannot be legitimate:
     # no session to resolve, no check to stop it, and reachable by anon.
     failing = [f for f in unallowed if f["severity"] == "P0"]
+    # FAIL CLOSED. An UNVERIFIED finding means a DB URL was supplied and
+    # reachability could NOT be read (driver missing, connection refused, bad
+    # credentials). Treating that as "not blocking" is the same fail-open shape
+    # as the original defect: the gate reports clean precisely when it cannot
+    # see. Verified: with psycopg2 absent and AVENIZE_AUDIT_DB_URL set, every
+    # finding came back UNVERIFIED and the gate still printed "no blocking".
+    if os.environ.get("AVENIZE_AUDIT_DB_URL"):
+        failing = [f for f in unallowed
+                   if f["severity"] in ("P0", "UNVERIFIED")]
     advisory = [f for f in unallowed if f["severity"] != "P0"]
 
     if args.json:

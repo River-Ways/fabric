@@ -76,15 +76,19 @@ export function securityEventTone(event: Pick<SecurityEvent, 'event_type' | 'suc
 /**
  * Load the caller's own security events, newest first.
  *
- * Returns [] when the RPC is absent (migration not applied) or the request
- * fails: the panel then shows its honest empty state rather than an error the
- * user cannot act on. Security telemetry is informational, never load-bearing.
+ * Returns `unavailable: true` when the RPC is absent (migration not applied) or
+ * the request fails. The caller MUST NOT render an empty list as "no activity":
+ * a security panel that reports "nothing happened" when it simply could not read
+ * the log misrepresents the account's security posture. Telemetry is
+ * informational, so the failure is reported rather than thrown.
  */
-export async function fetchMySecurityEvents(limit = 50): Promise<SecurityEvent[]> {
+export type SecurityEventsResult = { events: SecurityEvent[]; unavailable: boolean }
+
+export async function fetchMySecurityEvents(limit = 50): Promise<SecurityEventsResult> {
   const { data, error } = await supabase.rpc('my_security_events', { p_limit: limit })
   if (error) {
     console.warn('[securityEvents] my_security_events unavailable (migration may not be applied):', error)
-    return []
+    return { events: [], unavailable: true }
   }
-  return (Array.isArray(data) ? data : []) as SecurityEvent[]
+  return { events: (Array.isArray(data) ? data : []) as SecurityEvent[], unavailable: false }
 }

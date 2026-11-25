@@ -44,6 +44,7 @@ DECLARE
   v_project  UUID;
   v_task     UUID;
   v_invoice  UUID;
+  v_payment_first UUID;
   v_meeting  UUID;
   v_report   UUID := '0e2e0000-0000-4000-8000-0000000000fa';
   -- observations
@@ -170,6 +171,7 @@ BEGIN
   -- 2 x 100000 with 7.5% VAT must total 215000, not whatever a client sent.
   ---------------------------------------------------------------------------
   v_res := public.create_invoice(
+    p_business_id  => v_biz,
     p_client_name  => 'E2E Customer',
     p_client_email => 'customer@example.test',
     p_items        => '[{"description":"E2E line","quantity":2,"unit_price":100000}]'::jsonb,
@@ -200,11 +202,13 @@ BEGIN
   ---------------------------------------------------------------------------
   v_res := public.record_invoice_payment(
     p_invoice_id => v_invoice, p_amount => 100000,
-    p_payment_method => 'manual', p_reference => 'E2E-REF-1'
+    p_payment_method => 'manual', p_reference => 'E2E-REF-1',
+    p_business_id => v_biz
   );
   IF COALESCE((v_res->>'ok')::boolean, false) IS NOT TRUE THEN
     RAISE EXCEPTION 'E2E FAIL leg5: partial payment refused (%)', v_res;
   END IF;
+  v_payment_first := (v_res->>'payment_id')::UUID;
 
   SELECT balance INTO v_num FROM public.invoices WHERE id = v_invoice;
   IF v_num IS DISTINCT FROM 115000::NUMERIC THEN
@@ -218,12 +222,27 @@ BEGIN
 
   -- Same reference again: must NOT create a second payment (the double-charge
   -- guard) and must report idempotency.
+  --
+  -- The canonical idempotency key is `already` (returned by
+  -- `record_invoice_payment` and `confirm_plan_payment` alike). An earlier
+  -- draft of this suite asserted `idempotent`, a key no implementation has ever
+  -- returned, so the check failed against correct behaviour. Assert the real
+  -- contract: the flag is present AND it re-reports the ORIGINAL payment row,
+  -- which is what actually proves no second charge was created.
   v_res := public.record_invoice_payment(
     p_invoice_id => v_invoice, p_amount => 100000,
-    p_payment_method => 'manual', p_reference => 'E2E-REF-1'
+    p_payment_method => 'manual', p_reference => 'E2E-REF-1',
+    p_business_id => v_biz
   );
-  IF COALESCE((v_res->>'idempotent')::boolean, false) IS NOT TRUE THEN
+  -- The replay contract is 'already' -> true (see 08_invoice_payment_constraint_
+  -- alignment and the four migrations that emit it). Asserting a key the RPC
+  -- never returns made this leg fail on a working idempotency guard.
+  IF COALESCE((v_res->>'already')::boolean, false) IS NOT TRUE THEN
     RAISE EXCEPTION 'E2E FAIL leg5: duplicate reference was not reported idempotent (%)', v_res;
+  END IF;
+  IF (v_res->>'payment_id') IS DISTINCT FROM v_payment_first::text THEN
+    RAISE EXCEPTION 'E2E FAIL leg5: idempotent replay did not return the original payment (% vs %)',
+      v_res->>'payment_id', v_payment_first;
   END IF;
   SELECT count(*) INTO v_n FROM public.payments WHERE invoice_id = v_invoice;
   IF v_n <> 1 THEN
@@ -233,7 +252,8 @@ BEGIN
   -- Overpayment must be refused, not silently accepted.
   v_res := public.record_invoice_payment(
     p_invoice_id => v_invoice, p_amount => 999999,
-    p_payment_method => 'manual', p_reference => 'E2E-REF-2'
+    p_payment_method => 'manual', p_reference => 'E2E-REF-2',
+    p_business_id => v_biz
   );
   IF COALESCE((v_res->>'ok')::boolean, false) IS TRUE THEN
     RAISE EXCEPTION 'E2E FAIL leg5: overpayment was accepted (%)', v_res;
@@ -243,7 +263,8 @@ BEGIN
   -- entitlement and reporting logic reads.
   v_res := public.record_invoice_payment(
     p_invoice_id => v_invoice, p_amount => 115000,
-    p_payment_method => 'manual', p_reference => 'E2E-REF-3'
+    p_payment_method => 'manual', p_reference => 'E2E-REF-3',
+    p_business_id => v_biz
   );
   SELECT status, balance INTO v_txt, v_num FROM public.invoices WHERE id = v_invoice;
   IF v_txt IS DISTINCT FROM 'paid' OR v_num IS DISTINCT FROM 0::NUMERIC THEN
@@ -544,7 +565,24 @@ BEGIN
     json_build_object('sub', 'aa000000-0000-4000-8000-000000000099')::text,
     false
   );
-  PERFORM public.scan_exceptions(v_biz);
+  -- assert_business_access is fail-closed: it RAISES 42501 for a non-member
+  -- rather than returning quietly. The guarantee under test is "no exception
+  -- row was written", so a refusal is the expected outcome, not a failure --
+  -- same idiom as leg11 above. Swallowing it also keeps the negative control
+  -- honest: the row check below still runs, and a guard that leaked would
+  -- return normally and be caught by the count.
+  BEGIN
+    PERFORM public.scan_exceptions(v_biz);
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      NULL;  -- expected: refused
+    WHEN OTHERS THEN
+      IF SQLERRM ILIKE '%NOT_AUTHORIZED%' OR SQLERRM ILIKE '%not a member%' THEN
+        NULL;  -- expected: refused
+      ELSE
+        RAISE;
+      END IF;
+  END;
   SELECT count(*) INTO v_n
   FROM public.attention_exceptions
   WHERE business_id = v_biz AND entity_id = '0e2e0000-0000-4000-8000-0000000000fa';

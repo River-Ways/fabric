@@ -264,9 +264,37 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/16_cross_module_journeys.sql
+      - name: Cross-user writer and XP integrity
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_cross_user_writer_and_xp_integrity.sql
+      - name: Time entry writer repair
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/51_time_entry_writer_repair.sql
+      - name: Notification recipient business resolution
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/52_notification_recipient_business.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/53_authority_graph_seed_and_escalation.sql
       - name: RPC authorization audit
         env:
           AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize
         run: |
           pip install --quiet psycopg2-binary
           python3 scripts/check_rpc_authorization.py
+
+  convergence-plan-guards:
+    # These scripts were referenced in this workflow's path filters but no job
+    # ever ran them, so the fail-closed convergence path was never exercised in
+    # CI. The guards build disposable fixtures (no database, no network) and
+    # assert every failure mode exits nonzero — including a plan that is
+    # internally consistent but omits the security-critical repair migrations.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Verify the convergence apply path fails closed
+        run: bash scripts/test_convergence_guards.sh

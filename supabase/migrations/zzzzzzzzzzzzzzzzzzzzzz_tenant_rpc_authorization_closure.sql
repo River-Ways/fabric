@@ -1,3 +1,12 @@
+-- LIVE PRODUCTION OVERRIDE (2026-10-23): the history below describes an
+-- earlier fresh-chain gap. Direct pg_catalog inspection confirms that production
+-- ALREADY has a functional assert_business_access(uuid) with auth.uid() and
+-- active direct staff membership. It must NOT be replaced by a helper that
+-- trusts a missing JWT subject or expands group-inherited membership.
+-- This reviewed closure preserves the live rule and denies eight SQL-language
+-- RPCs that are not client-callable in production. All changes must run via
+-- per-file --single-transaction and be reapproved against the live schema.
+--
 -- Tenant RPC authorization closure: restore the missing guard and close the
 -- cross-tenant RPC leaks it left behind.
 --
@@ -86,36 +95,46 @@
 -- ===========================================================================
 -- A. The missing membership guard.
 -- ===========================================================================
--- Behaviour mirrors `is_business_member(uuid)` exactly, which is the established
--- predicate in this codebase:
---   * Server-side sessions (no JWT `sub`: triggers, cron, migrations, service
---     role, pg_cron) are authorized by design — otherwise the scheduled callers
---     of these functions would break.
---   * A JWT caller must be an active direct member of the business, or hold an
---     active `group_owner`/`group_admin` organization membership that covers it
---     (both branches come from `get_current_accessible_businesses()`).
--- The error code is 42501 so the hardening pass's
--- `EXCEPTION WHEN SQLSTATE '42501' THEN RAISE;` re-raises instead of swallowing
--- the denial into an `{"authorized": false}` payload.
+-- Live production security boundary (PostgreSQL 17.6, reviewed 2026-10-23):
+-- assert_business_access(uuid) is already SECURITY DEFINER, owned by postgres,
+-- EXECUTE granted to service_role only. It rejects sessions without auth.uid()
+-- and authorizes only a currently active, direct staff membership for the
+-- requested business. In particular, a missing JWT subject is NOT a trusted
+-- service identity, and organization-wide inherited membership is NOT implied.
+--
+-- DO NOT import the role closure's is_business_member(uuid) from the full chain:
+-- its "no JWT subject => allowed" shortcut is broader than production and
+-- would silently relax a working authorization boundary. Pin to the exact
+-- direct-membership rule instead. A future expanded membership policy requires
+-- its own security review and separate approval.
 CREATE OR REPLACE FUNCTION public.assert_business_access(p_business_id uuid)
 RETURNS void
 LANGUAGE plpgsql
 STABLE
-SECURITY INVOKER
-SET search_path = public, extensions, auth, storage, pg_temp
+SECURITY DEFINER
+SET search_path = ''
 AS $$
+DECLARE
+  v_actor uuid := auth.uid();
 BEGIN
-  IF p_business_id IS NULL THEN
-    RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
+  IF v_actor IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
-
-  IF NOT public.is_business_member(p_business_id) THEN
-    RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
+  IF p_business_id IS NULL OR NOT EXISTS (
+    SELECT 1
+      FROM public.staff s
+     WHERE s.user_id = v_actor
+       AND s.business_id = p_business_id
+       AND s.is_active IS TRUE
+  ) THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
 END $$;
 
-REVOKE EXECUTE ON FUNCTION public.assert_business_access(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.assert_business_access(uuid) TO authenticated, service_role;
+-- Preserve LIVE production grants. The 60+ SECURITY DEFINER callers run as
+-- their definer; ordinary browser roles do not need direct EXECUTE here.
+REVOKE ALL ON FUNCTION public.assert_business_access(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.assert_business_access(uuid) TO service_role;
 
 -- ===========================================================================
 -- B. Re-run the guard injection for RPCs that still lack one.
@@ -202,6 +221,39 @@ BEGIN
 END $$;
 
 -- ===========================================================================
+-- C2. Eight SQL-language SECURITY DEFINER functions exposed by the partial
+--     replica apply are not browser-callable in ACTUAL production.
+--
+-- Production pg_catalog confirmed authenticated EXECUTE=false for all eight.
+-- Our objective is to preserve that live least-privilege boundary. The PL/pgSQL
+-- injection pass cannot rewrite SQL-language bodies, so do not pretend a
+-- missing membership guard is safe; revoke client EXECUTE instead. This does
+-- not broaden existing public functionality. Do not add blanket service-role
+-- GRANTs: preserve existing privileged grants per function.
+-- Each can be exposed to clients only in a separately reviewed migration
+-- with a tested membership-enforcing implementation.
+-- ===========================================================================
+DO $$
+DECLARE
+  sig text;
+BEGIN
+  FOREACH sig IN ARRAY ARRAY[
+    'public.company_tree(uuid,uuid)',
+    'public.has_open_recommendation(uuid,text,uuid)',
+    'public.intelligence_capacity(uuid)',
+    'public.intelligence_process_bottlenecks(uuid)',
+    'public.intelligence_risk_anomalies(uuid)',
+    'public.recommendation_effectiveness(uuid)',
+    'public.recursive_neighbors(uuid,text,uuid,integer)',
+    'public.resolve_canonical(uuid,text)'
+  ] LOOP
+    IF to_regprocedure(sig) IS NOT NULL THEN
+      EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated', sig);
+    END IF;
+  END LOOP;
+END $$;
+
+-- ===========================================================================
 -- D. Assert the repair held.
 -- ===========================================================================
 DO $$
@@ -254,6 +306,36 @@ BEGIN
   ) THEN
     RAISE EXCEPTION
       'tenant rpc closure failed: an internal-only RPC is still authenticated-callable';
+  END IF;
+
+  -- Fail closed if a later change tries to restore the dangerous
+  -- no-JWT helper or direct client execution of the privileged guard.
+  IF NOT (SELECT p.prosecdef FROM pg_proc p
+          WHERE p.oid = to_regprocedure('public.assert_business_access(uuid)'))
+     OR has_function_privilege('anon', 'public.assert_business_access(uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.assert_business_access(uuid)', 'EXECUTE')
+  THEN
+    RAISE EXCEPTION 'tenant rpc closure failed: live membership helper privilege/definer boundary drift';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM unnest(ARRAY[
+      'public.company_tree(uuid,uuid)',
+      'public.has_open_recommendation(uuid,text,uuid)',
+      'public.intelligence_capacity(uuid)',
+      'public.intelligence_process_bottlenecks(uuid)',
+      'public.intelligence_risk_anomalies(uuid)',
+      'public.recommendation_effectiveness(uuid)',
+      'public.recursive_neighbors(uuid,text,uuid,integer)',
+      'public.resolve_canonical(uuid,text)'
+    ]) AS s(sig)
+    WHERE to_regprocedure(s.sig) IS NOT NULL
+      AND (
+        has_function_privilege('anon', to_regprocedure(s.sig), 'EXECUTE')
+        OR has_function_privilege('authenticated', to_regprocedure(s.sig), 'EXECUTE')
+      )
+  ) THEN
+    RAISE EXCEPTION 'tenant rpc closure failed: SQL-language tenant RPC remains browser-executable without membership guard';
   END IF;
 
   RAISE NOTICE 'tenant rpc authorization closure: all assertions passed';

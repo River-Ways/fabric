@@ -1,4 +1,4 @@
 {
   "names": [],
-  "explanation": "No intentionally-absent objects registered. Security-sensitive objects stay production-required and must be dealt with via RLS gates and not treated as wallpaper."
+  "explanation": "No intentionally-absent objects are currently registered. All 322 missing objects are classified GENUINE PRODUCTION REQUIREMENT \u2014 migrate in canonical filename order; dependency ordering within a file is the migration's own concern."
 }
