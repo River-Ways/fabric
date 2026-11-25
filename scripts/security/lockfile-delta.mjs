@@ -1,4 +1,3 @@
-// Emits reviewable package-lock deltas after a non-forced `npm audit fix --package-lock-only` run.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
@@ -15,35 +14,13 @@ const changed = Object.keys(newPackages)
   .filter((key) => key in oldPackages && JSON.stringify(oldPackages[key]) !== JSON.stringify(newPackages[key]))
   .map((key) => [key, newPackages[key]]);
 
-console.log("LOCKFILE_SUMMARY " + JSON.stringify({
+const payload = JSON.stringify({
   lockfileVersion: after.lockfileVersion,
-  added: added.length,
-  removed: removed.length,
-  changed: changed.length,
-}));
-
-function emit(tag, key, value) {
-  const {
-    dependencies = {},
-    optionalDependencies = {},
-    peerDependencies = {},
-    peerDependenciesMeta = {},
-    bin,
-    engines,
-    os,
-    cpu,
-    funding,
-    ...metadata
-  } = value;
-  console.log(tag + "_META " + JSON.stringify([key, metadata]));
-  console.log(tag + "_BUILD " + JSON.stringify([key, { bin, engines, os, cpu, funding }]));
-  console.log(tag + "_DEPS " + JSON.stringify([key, {
-    dependencies,
-    optionalDependencies,
-    peerDependencies,
-    peerDependenciesMeta,
-  }]));
+  added,
+  removed,
+  changed,
+});
+const chunkSize = 140;
+for (let offset = 0; offset < payload.length; offset += chunkSize) {
+  console.log("LOCKFILE_CHUNK " + (offset / chunkSize) + " " + payload.slice(offset, offset + chunkSize));
 }
-for (const [key, value] of added) emit("LOCK_ADDED", key, value);
-for (const key of removed) console.log("LOCK_REMOVED " + key);
-for (const [key, value] of changed) emit("LOCK_CHANGED", key, value);
