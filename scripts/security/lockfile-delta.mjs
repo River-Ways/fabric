@@ -1,3 +1,4 @@
+// Emits reviewable package-lock deltas after a non-forced `npm audit fix --package-lock-only` run.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
