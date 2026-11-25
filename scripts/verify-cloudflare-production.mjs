@@ -35,6 +35,7 @@ const robots = await read('public/robots.txt')
 const sitemap = await read('public/sitemap.xml')
 
 requireText('Wrangler worker name', wrangler, /"name":\s*"fabric"/)
+requireText('Wrangler Previews configuration', wrangler, /"previews":\s*\{\s*\}/)
 requireText('Cloudflare worker entrypoint', wrangler, /"main":\s*"\.\/cloudflare\/worker\.ts"/)
 requireText('Cloudflare static assets directory', wrangler, /"directory":\s*"\.\/dist"/)
 requireText('Cloudflare SPA fallback', wrangler, /"not_found_handling":\s*"single-page-application"/)
