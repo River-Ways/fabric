@@ -74,7 +74,7 @@ for (const [name, ok] of shadcnChecks) {
   if (!ok) failures.push('shadcn:' + name)
 }
 
-const stateKinds = ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results']
+const stateKinds = ['loading','first-use','empty','refreshing','saving','success','error','warning','partial','offline','reconnecting','permission','not-found','no-results','filtered-empty','searching','disabled','confirming']
 for (const state of stateKinds) {
   const ok = states.includes("'" + state + "'")
   if (!ok) failures.push('state:' + state)

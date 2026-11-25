@@ -111,6 +111,10 @@ export default function LeadsPage() {
       fetchDemandFunnel(staff.business_id).then((f) => {
         if (f && f.authorized !== false) setFunnel(f)
       })
+    } else {
+      setLeads([])
+      setLoading(false)
+      setLoadError('Choose a business workspace to view leads.')
     }
   }, [staff?.business_id])
 
@@ -317,7 +321,7 @@ export default function LeadsPage() {
           ) : loading ? (
             <AvenizeState kind="loading" title="Preparing your leads" description="Bringing your sales opportunities into view." />
           ) : filteredLeads.length === 0 ? (
-            <AvenizeState kind={searchQuery || statusFilter !== 'all' || sourceFilter !== 'all' ? 'no-results' : 'first-use'} title={searchQuery || statusFilter !== 'all' || sourceFilter !== 'all' ? 'No matching leads' : 'No leads yet'} description={searchQuery || statusFilter !== 'all' || sourceFilter !== 'all' ? 'Try changing your search or filters.' : 'Import or capture your first lead to start the pipeline.'} />
+            <AvenizeState kind={searchQuery ? 'no-results' : statusFilter !== 'all' || sourceFilter !== 'all' ? 'filtered-empty' : 'first-use'} title={searchQuery || statusFilter !== 'all' || sourceFilter !== 'all' ? 'No matching leads' : 'No leads yet'} description={searchQuery || statusFilter !== 'all' || sourceFilter !== 'all' ? 'Try changing your search or filters.' : 'Import or capture your first lead to start the pipeline.'} />
           ) : filteredLeads.map(lead => {
             const isExpanded = expandedLeads.has(lead.id)
             const statusConfig = STATUS_CONFIG[lead.status]

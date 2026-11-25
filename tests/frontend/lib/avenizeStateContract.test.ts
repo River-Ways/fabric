@@ -45,6 +45,56 @@ describe('AvenizeState module contract', () => {
     expect(hasDefault ? [] : consumers).toEqual([])
   })
 
+  it('defines the complete interaction state vocabulary', () => {
+    const source = readFileSync(join(SRC, 'components', 'AvenizeState.tsx'), 'utf8')
+    for (const state of ['loading', 'first-use', 'empty', 'refreshing', 'saving', 'success', 'error', 'warning', 'partial', 'offline', 'reconnecting', 'permission', 'not-found', 'no-results', 'filtered-empty', 'searching', 'disabled', 'confirming']) {
+      expect(source).toContain(`| '${state}'`)
+      expect(source).toMatch(new RegExp(`  ['\\"]?${state}['\\"]?:`))
+    }
+  })
+
+  it('does not create inert state actions and gives skeletons an accessible status', () => {
+    const source = readFileSync(join(SRC, 'components', 'AvenizeState.tsx'), 'utf8')
+    expect(source).toMatch(/onClick: \(\) => void/)
+    expect(source).toMatch(/role="status" aria-label=\{label\} aria-busy="true"/)
+    expect(source).toMatch(/aria-hidden="true">\{children\}/)
+  })
+
+  it('wires offline and reconnecting feedback into the workspace shell', () => {
+    const shell = readFileSync(join(SRC, 'components', 'Shell.tsx'), 'utf8')
+    const banner = readFileSync(join(SRC, 'components', 'NetworkStatusBanner.tsx'), 'utf8')
+    expect(shell).toContain('NetworkStatusBanner')
+    expect(banner).toContain("window.addEventListener('offline'")
+    expect(banner).toContain("window.addEventListener('online'")
+    expect(banner).toContain("window.removeEventListener('offline'")
+    expect(banner).toContain("window.removeEventListener('online'")
+    expect(banner).toContain("kind={isOffline ? 'offline' : 'reconnecting'}")
+  })
+
+  it('provides recoverable payroll and accounting data states', () => {
+    const payroll = readFileSync(join(SRC, 'pages', 'Payroll.tsx'), 'utf8')
+    const accounting = readFileSync(join(SRC, 'pages', 'Accounting.tsx'), 'utf8')
+    expect(payroll).toContain("setLoadError('Payroll runs could not be loaded.")
+    expect(payroll).toContain('kind="error" title="Payroll is unavailable"')
+    expect(payroll).toContain('kind="first-use" title="No payroll runs yet"')
+    expect(accounting).toContain('kind="error" title="Accounting is unavailable"')
+    expect(accounting).toContain('kind="loading" title="Preparing your accounting ledger"')
+  })
+
+  it('does not show false zero totals when people overview queries fail', () => {
+    const source = readFileSync(join(SRC, 'pages', 'HumanResources.tsx'), 'utf8')
+    expect(source).toContain('const failed = [staffRes, leaveRes, recruitmentRes, contractRes].some(result => result.error)')
+    expect(source).toContain('kind="error" title="People overview is unavailable"')
+    expect(source).toContain('kind="loading" title="Preparing your people overview"')
+  })
+
+  it('distinguishes empty search results from active filters across business surfaces', () => {
+    for (const page of ['CRM.tsx', 'Leads.tsx', 'ProjectsNigeria.tsx']) {
+      const source = readFileSync(join(SRC, 'pages', page), 'utf8')
+      expect(source).toContain("'filtered-empty'")
+    }
+  })
+
   it('does not expose a competing default-exported state component', () => {
     const source = readFileSync(join(SRC, 'components', 'AvenizeState.tsx'), 'utf8')
     expect(source).toMatch(/export\s+function\s+StateSkeleton\s*\(/)

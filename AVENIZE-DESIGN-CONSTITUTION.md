@@ -72,13 +72,18 @@ Required state vocabulary:
 - destructive confirmation;
 - undo/recovery;
 - searching;
-- filtering.
+- filtering;
+- warning/attention required;
+- reconnecting;
+- confirming a consequential action.
 
 These map to `StateKind` in `src/components/AvenizeState.tsx` (`loading`,
-`first-use`, `empty`, `refreshing`, `saving`, `success`, `error`, `partial`,
-`offline`, `permission`, `not-found`, `no-results`). A surface must never
+`first-use`, `empty`, `refreshing`, `saving`, `success`, `error`, `warning`,
+`partial`, `offline`, `reconnecting`, `permission`, `not-found`, `no-results`,
+`filtered-empty`, `searching`, `disabled`, `confirming`). A surface must never
 invent a state outside this vocabulary; add it here first, then to the
-primitive.
+primitive. Skeletons must expose a concise accessible loading label while
+keeping decorative placeholder shapes hidden from assistive technology.
 
 ### Loading
 Use skeletons for known content structure, small spinners only for immediate control actions, and progress indicators for measurable multi-step work.
