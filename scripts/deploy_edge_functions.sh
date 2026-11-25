@@ -18,6 +18,9 @@
 #     EMAIL_SERVICE_CRON_SECRET=<random> PLATFORM_HEALTH_CRON_SECRET=<random> \
 #     --project-ref $PROJECT_REF
 set -u
+# Preserve the exit status of the Supabase CLI through the `tail` pipeline.
+# Without pipefail, a failed deploy followed by successful tail looked green.
+set -o pipefail
 
 PROJECT_REF="${PROJECT_REF:-kgsgqvatyleetyquffya}"
 

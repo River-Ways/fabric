@@ -42,11 +42,14 @@ export APP_URL='https://app.avenize.com'
 export E2E_EMAIL='...'
 export E2E_PASSWORD='...'
 
-bash scripts/apply_migrations_live.sh        # → Database/RPC gate
-bash scripts/deploy_edge_functions.sh       # → Email + all edge fns
-supabase secrets set ... --project-ref kgsgqvatyleetyquffya
-bash scripts/verify-production.sh          # → PRODUCTION READY
-bash scripts/e2e-production.sh            # → CLIENT PAYMENT GATE PASS
+# STOP: production database apply is not authorized by this checklist.
+# scripts/apply_migrations_live.sh is retired and fails closed.
+# First close CL-21 (independent backup + isolated restore), CL-12/CL-53
+# (reviewed convergence scope), and rehearse the exact pinned set on PG17.
+# Obtain explicit production-write authorization before any apply or deploy.
+# Then use the reviewed convergence-plan runbook and capture fresh evidence.
+# Do not run real payment proof until all technical, security, and live-funnel
+# gates pass; payment/attribution remains last.
 ```
 
 ## Enhancements start only after gate green

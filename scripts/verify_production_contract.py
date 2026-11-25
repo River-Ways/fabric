@@ -90,9 +90,15 @@ def rpc_status(base, name, key, signatures):
         lower = body.lower()
         if code == 404 and "not found" in lower:
             return False, None
-        # A non-schema error (400/401/403/409/500) means PostgREST resolved the
-        # function and began processing it. Business/RLS validation is not a
-        # schema-missing condition and must not be reported as missing.
+        # Authentication/authorization denial is not evidence of existence.
+        # A 401/403 may be returned before PostgREST resolves the requested RPC;
+        # treating it as present creates a false certification when access is
+        # denied. Keep it UNKNOWN unless another independent probe confirms it.
+        if code in (401, 403):
+            continue
+        # A non-schema application error (for example argument validation or a
+        # business/RLS rejection) means the request reached function resolution.
+        # Do not use generic auth failures for this inference.
         if '"pgrst202"' not in lower and not ("no matches" in lower and "schema cache" in lower):
             return True, None
         saw_schema_miss = True
