@@ -1,7 +1,8 @@
 // Trust & Recovery — §50-51 of the Master Directive.
 import { formatDateTime } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { ClaimTag, ClaimNote } from '../components/Evidence'
 import { ShieldCheck, Loader2, CheckCircle2, AlertTriangle, Database, Activity, FileText } from 'lucide-react'
@@ -32,35 +33,39 @@ function normalizeHealth(value: unknown): TrustHealth | null {
 
 export default function TrustRecovery() {
   const { staff } = useAuth()
-  const bid = staff?.business_id
+  const { activeBusinessId } = useBusiness()
+  const bid = activeBusinessId ?? staff?.business_id ?? null
+  const activeBusinessRef = useRef(bid)
+  activeBusinessRef.current = bid
   const [health, setHealth] = useState<TrustHealth | null>(null)
   const [loading, setLoading] = useState(true)
   const [auditEntries, setAuditEntries] = useState<any[]>([])
 
   useEffect(() => {
-    if (!bid) { setLoading(false); return }
+    if (!bid) { setHealth(null); setAuditEntries([]); setLoading(false); return }
+    const businessId = bid
     let active = true
     ;(async () => {
       try {
-        const { data, error } = await supabase.rpc('trust_health', { p_business_id: bid })
-        if (!active) return
+        const { data, error } = await supabase.rpc('trust_health', { p_business_id: businessId })
+        if (!active || activeBusinessRef.current !== businessId) return
         if (error) throw error
         setHealth(normalizeHealth(data))
         const { data: logs, error: logsError } = await supabase
           .from('audit_logs')
           .select('action, entity_type, created_at, user_id')
-          .eq('business_id', bid)
+          .eq('business_id', businessId)
           .order('created_at', { ascending: false })
           .limit(15)
-        if (active) {
+        if (active && activeBusinessRef.current === businessId) {
           if (logsError) console.warn('Recent audit entries unavailable:', logsError.message)
           setAuditEntries(Array.isArray(logs) ? logs : [])
         }
       } catch (e) {
         console.warn('Trust health unavailable:', e)
-        if (active) setHealth(null)
+        if (active && activeBusinessRef.current === businessId) { setHealth(null); setAuditEntries([]) }
       } finally {
-        if (active) setLoading(false)
+        if (active && activeBusinessRef.current === businessId) setLoading(false)
       }
     })()
     return () => { active = false }
