@@ -2,11 +2,19 @@
   "issue": 798,
   "run_id": "automation-b-20261125T0631Z",
   "claimed_at": "2026-11-25T06:32:00Z",
-  "status": "in_progress",
+  "completed_at": "2026-11-25T06:40:00Z",
+  "status": "completed",
   "mode": "DEDUP_VERIFY",
   "branch": "fix/beta-feedback-analytics-tenant-isolation-final",
   "base": "main",
   "pr": 800,
   "pr_head_at_claim": "61d934417761ab5e958ea62c9a207ecc490ce0fd",
-  "note": "Verification-only run per engineering-queue-20261125 rank 1. Open draft PR #800 covers #798; no competing fix will be written and no second PR opened. Runtime RLS matrix is expected BLOCKED (no database in sandbox)."
+  "pr_head_verified": "61d934417761ab5e958ea62c9a207ecc490ce0fd",
+  "pr_head_tree_sha": "ecbe2c983d9e4032dcbde90478aee17f1c51d212",
+  "verdict": "PR_800_SOURCE_VERIFIED_FOR_ISSUE_798__NO_COMPETING_FIX__RUNTIME_MATRIX_BLOCKED__NO_MERGE",
+  "note": "Verified PR #800 at its own head 61d93441 (identity re-hashed; all 4 blob SHAs match the PR body). SOURCE-CONFIRMED: tenant predicate present in both write paths; NULL-business reads closed; all 15 legacy policies on the two tables are dropped; migration sorts last; RLS enabled and never disabled; get_current_staff() returns (id,business_id,role) as the policies assume; the prior SECURITY DEFINER RPC really did trust a caller-supplied staff_id and is replaced by identical signature with search_path pinned; regression has positive controls plus 7 negative controls and is wired into the blocking database-tests job. TEST-CONFIRMED: hermetic guards 46/0 exit 0; ci.yml and wrangler.jsonc parse. BLOCKED (never PASS): runtime RLS matrix - no database in sandbox; exact-head CI - runner_id=0/zero steps. Scope flags: wrangler Worker rename bundled in a security PR; ci.yml collision with PR #817. No production contact, no merge, no new PR.",
+  "new_issues": [],
+  "open_follow_ups": [],
+  "evidence_path": ".artifacts/repair-runs/automation-b-20261125T0631Z-issue-798-verify-800.json",
+  "prior_latest_run_id": "none for #798 (first verification pass ever recorded)"
 }

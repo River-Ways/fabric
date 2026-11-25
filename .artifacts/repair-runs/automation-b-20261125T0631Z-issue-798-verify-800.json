@@ -1,0 +1,129 @@
+{
+  "schema": "avenize.repair-run.v1",
+  "run_id": "automation-b-20261125T0631Z",
+  "stage": "Automation B - autonomous repair loop (DEDUP_VERIFY mode)",
+  "timestamp_utc": "2026-11-25T06:36:00Z",
+  "issue": 798,
+  "issue_title": "security: enforce tenant ownership on beta feedback and analytics events",
+  "mode": "DEDUP_VERIFY",
+  "candidate_sha": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+  "verdict": "PR_800_SOURCE_VERIFIED__NO_COMPETING_FIX__RUNTIME_MATRIX_BLOCKED__NOT_MERGED",
+
+  "selection": {
+    "source": ".artifacts/engineering-queue-20261125.json (queue rank 1, recommended_handoff)",
+    "queue_generated_utc": "2026-11-25T06:14:11Z",
+    "queue_candidate_sha_matches_clone": true,
+    "why_not_614": "Issue #614 claim is status=completed (2026-11-22); queue rank 6 marks it DO NOT RE-VERIFY (verified 4 times, awaiting human merge + owner-authorized live probe). Re-verifying would be spinning.",
+    "dedupe": "Open draft PR #800 covers #798. No competing fix written, no second PR opened, no branch created."
+  },
+
+  "candidate_identity": {
+    "pr": 800,
+    "pr_head_sha": "61d934417761ab5e958ea62c9a207ecc490ce0fd",
+    "pr_head_tree_sha": "ecbe2c983d9e4032dcbde90478aee17f1c51d212",
+    "pr_base_sha": "c9255c12b1388d5e612990c859a718c996fde27d",
+    "main_head_at_run": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+    "pr_is_behind_main": true,
+    "blobs": {
+      "migration": {"path": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_beta_feedback_analytics_tenant_scope.sql", "git_blob": "cd6a3f1c2785d52fb7abfdcf4172d5263fed2a50", "sha256": "b6ad515cc82788557c09620d07f5d41c01e455e7f9dc885acdbf5d894869e08d"},
+      "regression": {"path": "tests/database/19_beta_feedback_analytics_tenant_scope.sql", "git_blob": "79a1d6bb3bd80eac76c84e63e28b17960d97a018", "sha256": "da5e6774c564a93282d6be72fcad5949d31b1700b6bafc6038bd7da16522be9a"},
+      "ci": {"path": ".github/workflows/ci.yml", "git_blob": "e63202ab25e898a3752df26b313863d0a217c8bf"},
+      "wrangler": {"path": "wrangler.jsonc", "git_blob": "bae46d0565f3cf98a86ec92f3487abf113981bc0"}
+    },
+    "identity_claim_check": "SOURCE-CONFIRMED: all four blob SHAs and the tree SHA recomputed from PR #800 head match the values stated in the PR body. The PR does not misreport its own identity."
+  },
+
+  "tool_versions": {
+    "node": "v24.22.2",
+    "python3": "Python 3.13.15",
+    "git": "git version 2.47.3",
+    "npm": "12.2.2"
+  },
+
+  "commands": [
+    {"cmd": "git clone --depth 1 https://x-access-token:***@github.com/akinsify00511-cpu/fabric.git /workspace/fabric", "exit": 0, "note": "lowercase $github_token was UNSET in this sandbox; used $GITHUB_TOKEN (same credential). No secret printed."},
+    {"cmd": "git fetch --depth 50 origin pull/800/head:pr800", "exit": 0},
+    {"cmd": "git diff --name-only c9255c12b1388d5e612990c859a718c996fde27d pr800", "exit": 0, "output": "4 files: ci.yml, migration, regression test, wrangler.jsonc"},
+    {"cmd": "python3 <CREATE POLICY parser over supabase/migrations/*.sql>", "exit": 0, "output": "11 analytics_events policies + 4 beta_feedback policies created in-tree; all 15 are present in the final migration's DROP POLICY list"},
+    {"cmd": "ls supabase/migrations/ | sort | awk ... (files sorting after the target)", "exit": 0, "output": "none - target file sorts last"},
+    {"cmd": "grep -rn 'ROW LEVEL SECURITY' | grep -iE 'beta_feedback|analytics_events'", "exit": 0, "output": "ENABLE at 029:141,029:142,019:254,037:483,998:658,998:1105; DISABLE: none"},
+    {"cmd": "sed -n '60,95p' supabase/migrations/20261008202000_staff_active_identity_repair.sql", "exit": 0, "output": "get_current_staff() RETURNS TABLE(id uuid, business_id uuid, role text)"},
+    {"cmd": "python3 <column extractor for beta_feedback/analytics_events/staff/organizations/businesses>", "exit": 0, "output": "every column the test seeds exists (member_kind via 20260819015000, businesses.organization_id via 20260817150000)"},
+    {"cmd": "sed -n '33,70p' supabase/migrations/029_beta_testing_infrastructure.sql", "exit": 0, "output": "business_id/staff_id are nullable on both tables -> NULL orphan seed is legal"},
+    {"cmd": "sed -n '3586,3610p' supabase/migrations/zz_rpc_tenant_guards_closure.sql", "exit": 0, "output": "prior track_analytics_event(text,jsonb,uuid,uuid) inserts caller-supplied p_staff_id after membership check only; no SET search_path"},
+    {"cmd": "grep -n -iE 'CREATE ROLE|anon|authenticated|service_role' tests/database/ci_shim.sql", "exit": 0, "output": "anon, authenticated, service_role created; auth.uid() reads request.jwt.claims->>'sub'"},
+    {"cmd": "python3 -c 'import yaml; yaml.safe_load(open(\".github/workflows/ci.yml\"))'", "exit": 0, "output": "YAML OK, 16 jobs, database-tests has 20 steps, new step wired"},
+    {"cmd": "python3 -c '<jsonc strip comments + json.loads>' wrangler.jsonc", "exit": 0, "output": "JSONC OK; name=fabric; previews={}"},
+    {"cmd": "bash scripts/test_convergence_guards.sh", "exit": 0, "output": "guards passed: 46 | failed: 0"},
+    {"cmd": "pg_isready / psql -c 'select 1'", "exit": "n/a", "output": "both binaries NOT INSTALLED -> no database in sandbox (BLOCKED, not a pass)"}
+  ],
+
+  "findings": {
+    "SOURCE-CONFIRMED": [
+      "Write-path tenant predicate is present on both tables: INSERT WITH CHECK requires business_id IS NOT NULL AND staff_id IS NOT NULL AND EXISTS(get_current_staff() cs WHERE cs.business_id = <row>.business_id AND cs.id = <row>.staff_id). Caller-supplied business_id/staff_id can no longer cross a tenant boundary.",
+      "NULL-business rows are no longer readable: both SELECT policies require business_id IS NOT NULL, closing the 'business_id IS NULL is readable' defect named in the issue.",
+      "SELECT is narrowed to owner/admin within the same business (cs.role IN ('owner','admin')).",
+      "Drop list is complete: all 15 CREATE POLICY statements on these two tables anywhere in the tree (019, 029, 037, 111, 998, the 2026-11-19 migration) are dropped by name before recreation. Because PostgreSQL ORs permissive policies, a surviving legacy policy would have re-opened the hole; none survives.",
+      "The migration sorts last: no file in supabase/migrations/ sorts after it (verified by ls|sort), so no later migration can restore the permissive policies.",
+      "RLS is enabled on both tables (029:141-142) and no migration disables it, so the policies are effective rather than inert.",
+      "Policy predicates match the canonical function contract: get_current_staff() RETURNS TABLE(id uuid, business_id uuid, role text) at the last definition (20261008202000). cs.id / cs.business_id / cs.role all exist.",
+      "The prior SECURITY DEFINER RPC in zz_rpc_tenant_guards_closure.sql was genuinely vulnerable exactly as the issue describes: it inserted COALESCE(p_staff_id, ...) after only a business-membership check. The new file replaces it by identical signature (text,jsonb,uuid,uuid) - no unsafe overload is left behind - and additionally pins SET search_path = pg_catalog, public, pg_temp, which the old definition lacked.",
+      "The new RPC derives business_id and staff_id from v_staff (get_current_staff()) and raises 'Not authorized' on a mismatched p_staff_id; a NULL p_business_id cannot match, so it is rejected.",
+      "The migration is replay-safe: DROP POLICY IF EXISTS, then CREATE POLICY (names freed first, so no duplicate-policy error), CREATE OR REPLACE FUNCTION, idempotent DO block.",
+      "Fail-closed self-check: the DO $verify$ block raises unless each table has exactly 2 policies, the named policies exist, anon lacks EXECUTE and authenticated holds EXECUTE. This fails the migration rather than shipping a half-applied control.",
+      "Table privileges survive: 998:839 grants authenticated arwd on all public tables; the dynamic deny-all closure (25-z file) only revokes where no permissive policy exists, and these tables hold permissive policies at that point, so the test's positive-control inserts have the grants they need.",
+      "The regression test carries positive controls (own-business insert allowed; valid RPC persists) as well as 7 negative controls, so it cannot pass by denying everything.",
+      "Test data shape is valid against the real schema: every seeded column exists and business_id/staff_id are nullable, so the NULL orphan rows can be inserted.",
+      "CI wiring is real: the step runs in database-tests (postgres:15 service) after scripts/check_migration_apply.py applies the whole chain, with -v ON_ERROR_STOP=1. ci.yml parses as valid YAML."
+    ],
+    "TEST-CONFIRMED": [
+      "bash scripts/test_convergence_guards.sh -> exit 0, 46 passed / 0 failed at candidate 4c2f8565. (The queue recorded 21/0; the suite now reports 46. Reported as measured, not reconciled.)",
+      "ci.yml parses as YAML (16 jobs; database-tests present; new step wired).",
+      "wrangler.jsonc parses as JSONC (name=fabric, previews={})."
+    ],
+    "INFERRED": [
+      "If the INSERT/SELECT predicate were removed or replaced with a permissive one, the test would fail: the cross-tenant / forged-staff / NULL-business assertions raise 'FAIL: ... succeeded', and the tenant-A read count would become 3 instead of 1. This is reasoned from the SQL, NOT executed - no database is available.",
+      "On a full replay the DO $verify$ policy-count assertion should be satisfied (2 policies per table) because the drop list is complete; this is derived statically, not observed."
+    ],
+    "BLOCKED": [
+      {"check": "Runtime RLS matrix (tests/database/19_beta_feedback_analytics_tenant_scope.sql)", "reason": "no PostgreSQL/Supabase in sandbox (pg_isready and psql not installed; installing is forbidden by the run contract). NOT executed, NOT a pass."},
+      {"check": "Exact-head GitHub Actions run for 61d93441", "reason": "runner_id=0 / zero steps on this account = infrastructure, never evidence. No workflow result is claimed."},
+      {"check": "Independent security review sign-off", "reason": "requires a human reviewer."}
+    ],
+    "UNRESOLVED": [
+      "Whether the migration chain applies cleanly end-to-end on a real Postgres 15 - only check_migration_apply.py in CI can answer that, and CI cannot allocate a runner.",
+      "Behavioural impact of narrowing SELECT to owner/admin only: a non-admin staff member can no longer read their own beta_feedback/analytics rows. Security-safe (narrowing) but a product behaviour change that is not covered by any assertion in this PR."
+    ]
+  },
+
+  "scope_observations": [
+    "PR #800 bundles a deployment-identity change (wrangler.jsonc: Worker name 'avenize' -> 'fabric', plus a new previews:{} block) into a tenant-isolation security PR. The PR body justifies it as fixing a Cloudflare preview build. Renaming a production Worker is a deployment-scope change and, under the authority charter, falls under 'change approved-plan scope -> requires explicit review'. It is not a security defect in the SQL, but it should be reviewed and ideally split out before merge.",
+    "MERGE-ORDER COLLISION the queue did not record: PR #800 and PR #817 both modify .github/workflows/ci.yml (#817: +17/-5 incl. the pull_request trigger block; #800: +5/-0 adding a step in database-tests). Different regions, so probably auto-mergeable, but a human must pick the order and re-run the suite after the second one lands. This is in addition to the known #656/#770/#817 collision on schema-drift.yml.",
+    "PR #800's base c9255c12 is no longer main head (4c2f8565); the PR is behind main and has not been rebased. Its ci.yml and migration ordering claims were verified at its own head, not merged with current main."
+  ],
+
+  "what_i_did_not_verify": [
+    "Did not execute the SQL regression - no database.",
+    "Did not execute any GitHub Actions workflow - runners unavailable.",
+    "Did not apply or deploy any migration; no production contact.",
+    "Did not verify runtime row visibility for a non-admin staff member.",
+    "Did not test the Cloudflare Worker rename."
+  ],
+
+  "safety_attestation": {
+    "production_writes": false,
+    "production_migration_applied": false,
+    "production_deploy": false,
+    "real_payment_tests": false,
+    "merge_performed": false,
+    "secrets_read_or_logged": false,
+    "supabase_db_url_used": false,
+    "new_pr_opened": false,
+    "competing_fix_written": false
+  },
+
+  "handoff": {
+    "for_a_human": "PR #800 is source-verified for #798 and needs no new code from an automation. Before merge: (1) rebase onto current main, (2) run the database-tests job on the exact head once runners are available, (3) obtain the independent security review, (4) decide whether the wrangler Worker rename stays in this PR, (5) sequence ci.yml against PR #817.",
+    "for_the_next_automation": "Do not re-verify #798 unless PR #800's head changes. Next unverified item by queue rank is #645 / PR #769 (rank 2), which is also DB-blocked at its decisive half."
+  }
+}
