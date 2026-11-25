@@ -235,6 +235,14 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
         resolver_problems.append(f"public.{RESOLVER}() is never defined in the migration tree")
     else:
         rel, body = resolver_definition
+        if re.search(r"\bSECURITY\s+DEFINER\b", body, re.IGNORECASE) is None:
+            resolver_problems.append(f"{rel}: public.{RESOLVER}() must remain SECURITY DEFINER")
+        if re.search(
+            r"\bSET\s+search_path\s+(?:TO|=)\s*'public'\s*,\s*'extensions'\s*,\s*'auth'\s*,\s*'storage'\s*,\s*'pg_temp'",
+            body,
+            re.IGNORECASE,
+        ) is None:
+            resolver_problems.append(f"{rel}: public.{RESOLVER}() must pin its SECURITY DEFINER search_path")
         identity = re.search(
             r"\b([a-z_][a-z0-9_]*)\s*\.\s*user_id\s*=\s*auth\s*\.\s*uid\s*\(\s*\)",
             body,
@@ -360,6 +368,24 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
         {
             "001_billing.sql": guarded_ddl().replace(
                 "AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)",
+                "",
+            ),
+        },
+        1,
+    ),
+    "resolver must remain SECURITY DEFINER": (
+        {
+            "001_billing.sql": guarded_ddl().replace(
+                "SECURITY DEFINER",
+                "SECURITY INVOKER",
+            ),
+        },
+        1,
+    ),
+    "resolver must pin SECURITY DEFINER search_path": (
+        {
+            "001_billing.sql": guarded_ddl().replace(
+                "SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'",
                 "",
             ),
         },
