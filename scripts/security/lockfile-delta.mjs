@@ -1,3 +1,4 @@
+// Base64 payload chunks stay below per-line limits and reduce total log overhead.
 // Chunk size is deliberately small to stay below build-log transport truncation limits.
 // Base64 chunks avoid log redaction of package names and integrity metadata.
 import { execFileSync } from "node:child_process";
