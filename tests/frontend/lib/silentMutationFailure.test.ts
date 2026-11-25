@@ -38,6 +38,40 @@ describe('no mutation reports success it did not verify', () => {
     expect(fn).toMatch(/is_read: false/)
   })
 
+  it('NotificationBell: fails visibly on read errors and permits retry', () => {
+    const src = read('src/components/NotificationBell.tsx')
+    expect(src).toMatch(/setLoadError\(true\)/)
+    expect(src).toMatch(/loadError\s*\?/)
+    expect(src).toContain('Notifications could not be loaded.')
+    expect(src).toMatch(/onClick=\{\(\) => void loadNotifications\(\)\}/)
+    expect(src).toMatch(/if \(version !== requestVersion\.current\) return/)
+    expect(src).toMatch(/setNotifications\(\[\]\)/)
+    expect(src).toContain('return () => { ++requestVersion.current }')
+  })
+
+  it('NotificationBell: restricts every mutation to the current recipient', () => {
+    const src = read('src/components/NotificationBell.tsx')
+    for (const name of ['markAsRead', 'markAllAsRead', 'dismissNotification']) {
+      const start = src.indexOf(`const ${name} = useCallback`)
+      expect(start, `${name} must exist`).toBeGreaterThan(-1)
+      const next = src.indexOf('\n  const ', start + 8)
+      const fn = src.slice(start, next < 0 ? undefined : next)
+      expect(fn).toContain('if (!recipientFilter) return')
+      expect(fn).toContain('.or(recipientFilter)')
+      expect(fn).toContain('version === requestVersion.current')
+    }
+  })
+
+  it('NotificationBell: realtime subscriptions do not listen to every tenant', () => {
+    const src = read('src/components/NotificationBell.tsx')
+    const start = src.indexOf('notifications:recipient:')
+    expect(start).toBeGreaterThan(-1)
+    const realtime = src.slice(start, src.indexOf('  useEffect(() => {', start))
+    expect(realtime).toContain('filter: `staff_id=eq.${staff.id}`')
+    expect(realtime).toContain('filter: `user_id=eq.${staff.user_id}`')
+    expect(realtime).toContain('void supabase.removeChannel(channel)')
+  })
+
   it('Notifications: marks read on the server before flipping local state', () => {
     const src = read('src/components/Notifications.tsx')
     const fn = src.slice(src.indexOf('async function markAsRead'), src.indexOf('async function markAllAsRead'))
