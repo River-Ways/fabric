@@ -1,9 +1,10 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "avenize",
+  "name": "fabric",
   "main": "./cloudflare/worker.ts",
   "compatibility_date": "2026-09-17",
   "workers_dev": false,
+  "previews": {},
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
