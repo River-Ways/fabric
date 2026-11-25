@@ -10,6 +10,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import { useToast } from '../components/Toast'
 import { ClaimTag } from '../components/Evidence'
@@ -33,7 +34,10 @@ const CATEGORY_LINKS: Record<string, string> = {
 
 export default function DataQuality() {
   const { staff } = useAuth()
-  const bid = staff?.business_id
+  const { activeBusinessId } = useBusiness()
+  const bid = activeBusinessId ?? staff?.business_id ?? null
+  const activeBusinessRef = useRef(bid)
+  activeBusinessRef.current = bid
   const dbState = useDbState()
   const { showToast } = useToast()
   const [findings, setFindings] = useState<DataQualityFinding[]>([])
@@ -41,23 +45,34 @@ export default function DataQuality() {
   const [lastRun, setLastRun] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    if (!bid) return
+    const businessId = bid
+    if (!businessId) { setFindings([]); setLoading(false); return }
+    setFindings([])
+    setLoading(false)
     try {
-      const rows = await fetchDataQualityFindings(bid)
+      const rows = await fetchDataQualityFindings(businessId)
+      if (activeBusinessRef.current !== businessId) return
       setFindings(rows)
     } catch {
-      setFindings([])
+      if (activeBusinessRef.current === businessId) {
+        setFindings([])
+        showToast('Could not load data-quality findings for this workspace.', 'error')
+      }
     }
-  }, [bid])
+  }, [bid, showToast])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { void load() }, [load])
 
   async function runScan() {
-    if (!bid) return
+    const businessId = bid
+    if (!businessId || activeBusinessRef.current !== businessId) return
     setLoading(true)
+    setFindings([])
     setLastRun(new Date().toISOString())
-    const result = await scanDataQuality(bid)
+    const result = await scanDataQuality(businessId)
+    if (activeBusinessRef.current !== businessId) return
     await load()
+    if (activeBusinessRef.current !== businessId) return
     setLoading(false)
     if (!result.ok) {
       showToast('The scan could not run. Please try again.', 'error')
@@ -67,10 +82,14 @@ export default function DataQuality() {
   }
 
   async function resolve(id: string) {
+    const businessId = bid
+    if (!businessId || activeBusinessRef.current !== businessId || !findings.some(f => f.id === id)) return
     const { error } = await supabase
       .from('self_audit_findings')
       .update({ resolved: true })
       .eq('id', id)
+      .eq('business_id', businessId)
+    if (activeBusinessRef.current !== businessId) return
     if (error) {
       showToast('Could not mark resolved', 'error')
       return
