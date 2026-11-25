@@ -365,6 +365,32 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
         },
         1,
     ),
+    "resolver no longer binds the caller identity": (
+        {
+            "001_billing.sql": guarded_ddl().replace(
+                "WHERE s.user_id = auth.uid()",
+                "WHERE true",
+            ),
+        },
+        1,
+    ),
+    "resolver active flags must be conjunctive": (
+        {
+            "001_billing.sql": guarded_ddl().replace(
+                "AND COALESCE(s.is_active, true)",
+                "OR COALESCE(s.is_active, true)",
+            ),
+        },
+        1,
+    ),
+    "resolver alias must be the source used to bind the row": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "CREATE POLICY wrong_alias ON public.business_subscriptions FOR SELECT TO authenticated\n"
+            + "  USING (EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE other.business_id = business_subscriptions.business_id));\n"
+        },
+        1,
+    ),
     "ALTER POLICY the checker cannot replay": (
         {
             "001_billing.sql": guarded_ddl()
