@@ -1,3 +1,4 @@
+// Base64 chunks avoid log redaction of package names and integrity metadata.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
