@@ -1,17 +1,17 @@
 // Session-scoped schema-availability circuit breaker.
 //
-// When the live database has drifted from the repo migration chain (objects
-// missing server-side), every page load otherwise re-fires the same doomed
-// requests — the production "console wall" of PGRST202/PGRST205/42703/42501.
-// The first such response marks the object unavailable for the rest of the
-// page session; subsequent callers skip the round trip and get an honest
-// empty result. Reloading re-probes (fresh module state), so a just-applied
-// migration is picked up immediately.
+// When the live database is missing a table or function, every page load
+// otherwise re-fires the same doomed requests. Only object-level absence
+// errors trip this breaker: a missing column or a 42501 permission denial must
+// stay visible and must never make an entire table look unavailable.
+// The first true missing-object response is logged; repeat calls are suppressed
+// for this tab. Reloading re-probes (fresh module state), so repaired schema is
+// picked up immediately.
 
-const PERMANENT_CODES = new Set(['PGRST202', 'PGRST205', '42703', '42P01', '42883', '42501'])
+const PERMANENT_CODES = new Set(['PGRST202', 'PGRST205', '42P01', '42883'])
 
 const PERMANENT_MESSAGE =
-  /no matches found in the schema cache|could not find the function|could not find the table|does not exist|permission denied/i
+  /no matches found in the schema cache|could not find the function|could not find the table|relation .* does not exist|function .* does not exist/i
 
 export interface SchemaErrorLike {
   code?: string
@@ -61,10 +61,17 @@ export function isSchemaAvailable(key: string): boolean {
 }
 
 export function markSchemaUnavailable(key: string): void {
+  const firstSuppression = !unavailable.has(key)
   unavailable.add(key)
   const map = readCache()
   map[key] = Date.now()
   writeCache(map)
+  // The breaker deliberately suppresses repeat requests, but the first
+  // suppression must remain observable. Otherwise a schema error can look
+  // like a valid empty result and make an entire screen appear blank.
+  if (firstSuppression) {
+    console.warn('[Avenize schema breaker] Suppressing future PostgREST requests for unavailable object:', key)
+  }
 }
 
 /**

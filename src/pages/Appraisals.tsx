@@ -49,6 +49,9 @@ export default function AppraisalsPage() {
   const [showModal, setShowModal] = useState(false)
   const [editingReview, setEditingReview] = useState<PerformanceReview | null>(null)
   const [expandedReview, setExpandedReview] = useState<string | null>(null)
+  const [savingReview, setSavingReview] = useState(false)
+  const [staffLoading, setStaffLoading] = useState(true)
+  const [staffLoadError, setStaffLoadError] = useState<string | null>(null)
 
   const canManage = staff ? hasPermission(staff.role || 'staff', 'staff', 'manage') : false
 
@@ -119,18 +122,29 @@ export default function AppraisalsPage() {
   }
 
   async function fetchStaff() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      setAllStaff([])
+      setStaffLoading(false)
+      return
+    }
 
+    setStaffLoading(true)
+    setStaffLoadError(null)
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('staff')
         .select('id, full_name, email')
         .eq('business_id', staff.business_id)
         .order('full_name')
 
-      if (data) setAllStaff(data)
+      if (error) throw error
+      setAllStaff(data || [])
     } catch (error) {
       console.error('Error fetching staff:', error)
+      setAllStaff([])
+      setStaffLoadError('Employees could not be loaded. Refresh the page or ask your administrator for help.')
+    } finally {
+      setStaffLoading(false)
     }
   }
 
@@ -205,8 +219,13 @@ export default function AppraisalsPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      showToast('Choose a business workspace before saving this review.', 'error')
+      return
+    }
+    if (savingReview) return
 
+    setSavingReview(true)
     try {
       const reviewData = {
         staff_id: formData.staff_id,
@@ -241,10 +260,20 @@ export default function AppraisalsPage() {
       }
 
       setShowModal(false)
-      fetchReviews()
+      void fetchReviews()
     } catch (error) {
       console.error('Error saving review:', error)
-      showToast('Failed to save review', 'error')
+      const saveError = error as { code?: string; message?: string }
+      const schemaUnavailable = saveError.code === 'PGRST204' ||
+        /column .* (not found|does not exist)|schema cache/i.test(saveError.message ?? '')
+      showToast(
+        schemaUnavailable
+          ? 'This review could not be saved because required fields are not available on the server yet. Your entries are still here; please try again later.'
+          : 'We could not save this review. Your entries are still here; please try again.',
+        'error',
+      )
+    } finally {
+      setSavingReview(false)
     }
   }
 
@@ -552,6 +581,13 @@ export default function AppraisalsPage() {
                       <option key={s.id} value={s.id}>{s.full_name}</option>
                     ))}
                   </select>
+                  {staffLoading ? (
+                    <p className="mt-1 text-xs text-[var(--av-text-muted)]" role="status">Loading employees…</p>
+                  ) : staffLoadError ? (
+                    <p className="mt-1 text-xs text-[var(--av-danger)]" role="alert">{staffLoadError}</p>
+                  ) : allStaff.length === 0 ? (
+                    <p className="mt-1 text-xs text-[var(--av-danger)]" role="alert">No employees are available to select. This review cannot be created until the employee list loads.</p>
+                  ) : null}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Review Period</label>
@@ -663,9 +699,10 @@ export default function AppraisalsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm hover:bg-[var(--av-primary-hover)]"
+                  disabled={savingReview || staffLoading || allStaff.length === 0}
+                  className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm hover:bg-[var(--av-primary-hover)] disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  {editingReview ? 'Save Changes' : 'Create Review'}
+                  {savingReview ? 'Saving…' : editingReview ? 'Save Changes' : 'Create Review'}
                 </button>
               </div>
             </form>
