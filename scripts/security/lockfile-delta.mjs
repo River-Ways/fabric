@@ -1,3 +1,4 @@
+// Chunk size is deliberately small to stay below build-log transport truncation limits.
 // Base64 chunks avoid log redaction of package names and integrity metadata.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
