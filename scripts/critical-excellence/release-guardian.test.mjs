@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
+import {mkdtempSync,mkdirSync,writeFileSync,rmSync,readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
@@ -22,3 +22,11 @@ test("Guardian blocks inconsistent report totals and counts",()=>{const report={
 test("Guardian rejects accepted-risk without reviewer and verification evidence",()=>{const report={...base,findings_total:1,counts:{...base.counts,HIGH:1},findings:[{...finding,status:"accepted-risk"}]};const r=run(report);assert.equal(r.status,2);assert.match(r.stderr,/accepted-risk requires reviewer evidence/);assert.match(r.stderr,/accepted-risk requires verification evidence/)});
 test("Guardian accepts accepted-risk only with recorded reviewer and verification",()=>{const report={...base,findings_total:1,counts:{...base.counts,HIGH:1},findings:[{...finding,status:"accepted-risk",reviewer:"independent-reviewer",verification:"Risk decision approved in security review SR-42"}]};const r=run(report);assert.equal(r.status,0,r.stderr);assert.match(r.stdout,/SCREENING CLEAR/)});
 test("Guardian rejects verified-fixed without commit, reviewer and verification evidence",()=>{const report={...base,findings_total:1,counts:{...base.counts,HIGH:1},findings:[{...finding,status:"verified-fixed"}]};const r=run(report);assert.equal(r.status,2);assert.match(r.stderr,/verified-fixed requires fixed_by_commit/);assert.match(r.stderr,/verified-fixed requires reviewer evidence/);assert.match(r.stderr,/verified-fixed requires verification evidence/)});
+
+const findingSchema=JSON.parse(readFileSync(join(process.cwd(),"scripts","critical-excellence","finding.schema.json"),"utf8"));
+test("finding schema requires evidence for terminal statuses",()=>{
+ assert.deepEqual(findingSchema.allOf[0].if.properties.status.enum,["accepted-risk","false-positive"]);
+ assert.deepEqual(findingSchema.allOf[0].then.required,["reviewer","verification"]);
+ assert.equal(findingSchema.allOf[1].if.properties.status.const,"verified-fixed");
+ assert.deepEqual(findingSchema.allOf[1].then.required,["fixed_by_commit","reviewer","verification"]);
+});
