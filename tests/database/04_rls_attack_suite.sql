@@ -311,8 +311,8 @@ SELECT tests.assert_results_eq(
   'active owner reads own business subscription'
 );
 SELECT tests.assert_results_eq(
-  'SELECT id FROM public.business_subscriptions WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
-  ARRAY[]::text[],
+  'SELECT count(*) FROM public.business_subscriptions WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
+  ARRAY['0'],
   'active owner cannot read another business subscription'
 );
 SELECT tests.assert_results_eq(
@@ -321,8 +321,8 @@ SELECT tests.assert_results_eq(
   'active owner reads own subscription payment'
 );
 SELECT tests.assert_results_eq(
-  'SELECT id FROM public.subscription_payments WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
-  ARRAY[]::text[],
+  'SELECT count(*) FROM public.subscription_payments WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
+  ARRAY['0'],
   'active owner cannot read another business subscription payment'
 );
 SELECT tests.assert_results_eq(
@@ -331,25 +331,25 @@ SELECT tests.assert_results_eq(
   'active owner reads own subscription invoice'
 );
 SELECT tests.assert_results_eq(
-  'SELECT id FROM public.subscription_invoices WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
-  ARRAY[]::text[],
+  'SELECT count(*) FROM public.subscription_invoices WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
+  ARRAY['0'],
   'active owner cannot read another business subscription invoice'
 );
 
 SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 SELECT tests.assert_results_eq(
-  'SELECT id FROM public.business_subscriptions WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
-  ARRAY[]::text[],
+  'SELECT count(*) FROM public.business_subscriptions WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  ARRAY['0'],
   'deactivated staff cannot read business subscriptions'
 );
 SELECT tests.assert_results_eq(
-  'SELECT id FROM public.subscription_payments WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
-  ARRAY[]::text[],
+  'SELECT count(*) FROM public.subscription_payments WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  ARRAY['0'],
   'deactivated staff cannot read subscription payments'
 );
 SELECT tests.assert_results_eq(
-  'SELECT id FROM public.subscription_invoices WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
-  ARRAY[]::text[],
+  'SELECT count(*) FROM public.subscription_invoices WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  ARRAY['0'],
   'deactivated staff cannot read subscription invoices'
 );
 -- TEST GROUP 2: cross-tenant WRITE must be blocked.
