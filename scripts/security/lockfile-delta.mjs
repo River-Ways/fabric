@@ -1,4 +1,3 @@
-// The emitted payload is chunked so build logs can carry it without truncation.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
@@ -21,7 +20,8 @@ const payload = JSON.stringify({
   removed,
   changed,
 });
+const encoded = Buffer.from(payload, "utf8").toString("base64");
 const chunkSize = 140;
-for (let offset = 0; offset < payload.length; offset += chunkSize) {
-  console.log("LOCKFILE_CHUNK " + (offset / chunkSize) + " " + payload.slice(offset, offset + chunkSize));
+for (let offset = 0; offset < encoded.length; offset += chunkSize) {
+  console.log("LOCKFILE_B64 " + (offset / chunkSize) + " " + encoded.slice(offset, offset + chunkSize));
 }
