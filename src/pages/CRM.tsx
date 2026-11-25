@@ -82,8 +82,16 @@ export default function CRM() {
   const [newContactForm, setNewContactForm] = useState({ full_name: '', email: '', phone: '', company: '' })
 
   const bid = activeBusinessId ?? staff?.business_id ?? null
+  const activeBusinessRef = useRef(bid)
+  activeBusinessRef.current = bid
 
   useEffect(() => {
+    // Clear previous workspace data and open editors before fetching the next tenant.
+    setDeals([])
+    setContacts([])
+    setEditingDeal(null)
+    setShowAddDeal(false)
+    setShowAddContact(false)
     if (bid) {
       void loadData()
     } else if (!businessLoading) {
@@ -94,11 +102,13 @@ export default function CRM() {
       setLoading(false)
       setLoadError('Choose a business workspace to use CRM.')
     }
+    return () => { loadRequestId.current += 1 }
   }, [bid, businessLoading])
 
   const loadData = async () => {
     const requestId = ++loadRequestId.current
-    if (!bid) {
+    const businessId = bid
+    if (!businessId) {
       setLoading(false)
       setLoadError('Choose a business workspace to use CRM.')
       return
@@ -107,16 +117,17 @@ export default function CRM() {
     setLoadError(null)
     try {
       const [dealsResult, contactsResult] = await Promise.all([
-        supabase.from('deals').select('*').eq('business_id', bid).order('created_at', { ascending: false }),
-        supabase.from('contacts').select('*').eq('business_id', bid).order('created_at', { ascending: false })
+        supabase.from('deals').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+        supabase.from('contacts').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
       ])
       // Supabase resolves query failures as { error } instead of throwing.
       // Treat either failed query as a failed load rather than showing an empty CRM.
+      if (requestId !== loadRequestId.current) return
       if (dealsResult.error) throw new Error(`Could not load deals: ${dealsResult.error.message}`)
       if (contactsResult.error) throw new Error(`Could not load contacts: ${contactsResult.error.message}`)
       // Ignore results from an earlier workspace if the user switched while the
       // request was in flight; never let old-tenant data replace the active view.
-      if (requestId !== loadRequestId.current) return
+      if (requestId !== loadRequestId.current || activeBusinessRef.current !== businessId) return
       setDeals(dealsResult.data ?? [])
       setContacts(contactsResult.data ?? [])
     } catch (error) {
@@ -125,19 +136,21 @@ export default function CRM() {
       setLoadError('We could not load your CRM data. Please try again.')
       showToast('Failed to load data', 'error')
     } finally {
-      if (requestId === loadRequestId.current) setLoading(false)
+      if (requestId === loadRequestId.current && activeBusinessRef.current === businessId) setLoading(false)
     }
   }
 
   const addDeal = async () => {
-    if (!newDealForm.title || !newDealForm.contact_name || !bid) {
+    const businessId = bid
+    if (!canCreateDeal || !businessId) return
+    if (!newDealForm.title || !newDealForm.contact_name || !businessId) {
       showToast('Please fill required fields', 'error')
       return
     }
     const stageInfo = STAGES.find(s => s.key === newDealForm.stage)
     try {
       const { data, error } = await supabase.from('deals').insert({
-        business_id: bid,
+        business_id: businessId,
         title: newDealForm.title,
         contact_name: newDealForm.contact_name,
         contact_email: newDealForm.contact_email || null,
@@ -148,19 +161,26 @@ export default function CRM() {
         notes: newDealForm.notes || null,
       }).select().single()
       if (error) throw error
+      if (activeBusinessRef.current !== businessId) return
       setDeals(prev => [data, ...prev])
       setNewDealForm({ title: '', contact_name: '', contact_email: '', contact_phone: '', value: '', stage: 'active', notes: '' })
       setShowAddDeal(false)
       showToast('Deal created!', 'success')
     } catch (error) {
+      if (activeBusinessRef.current !== businessId) return
       console.error('Error creating deal:', error)
       showToast('Failed to create deal', 'error')
     }
   }
 
   const updateDeal = async (deal: Deal) => {
+    const businessId = bid
+    if (!businessId || deal.business_id !== businessId) {
+      showToast('This deal is no longer in the active business.', 'error')
+      return
+    }
     try {
-      const { error } = await supabase.from('deals').update({
+      const { data: updatedDeal, error } = await supabase.from('deals').update({
         title: deal.title,
         contact_name: deal.contact_name,
         contact_email: deal.contact_email,
@@ -168,50 +188,69 @@ export default function CRM() {
         stage: deal.stage,
         value: deal.value,
         notes: deal.notes,
-      }).eq('id', deal.id)
+      }).eq('id', deal.id).eq('business_id', businessId).select('id').maybeSingle()
       if (error) throw error
+      if (!updatedDeal) {
+        showToast('This deal could not be updated. Check your access and try again.', 'error')
+        return
+      }
+      if (activeBusinessRef.current !== businessId) return
       setDeals(prev => prev.map(d => d.id === deal.id ? deal : d))
       setEditingDeal(null)
       showToast('Deal updated!', 'success')
     } catch (error) {
+      if (activeBusinessRef.current !== businessId) return
       console.error('Error updating deal:', error)
       showToast('Failed to update deal', 'error')
     }
   }
 
   const deleteDeal = async (id: string) => {
+    const businessId = bid
+    const deal = deals.find((item) => item.id === id)
+    if (!canDeleteDeal || !businessId || !deal || deal.business_id !== businessId) return
     if (!confirm('Delete this deal?')) return
     try {
-      const { error } = await supabase.from('deals').delete().eq('id', id)
+      const { data: deletedDeal, error } = await supabase.from('deals').delete().eq('id', id).eq('business_id', businessId).select('id').maybeSingle()
       if (error) throw error
+      if (!deletedDeal) {
+        showToast('This deal could not be deleted. Check your access and try again.', 'error')
+        return
+      }
+      if (activeBusinessRef.current !== businessId) return
       setDeals(prev => prev.filter(d => d.id !== id))
       setEditingDeal(null)
       showToast('Deal deleted', 'info')
     } catch (error) {
+      if (activeBusinessRef.current !== businessId) return
       console.error('Error deleting deal:', error)
       showToast('Failed to delete deal', 'error')
     }
   }
 
   const addContact = async () => {
-    if (!newContactForm.full_name || !newContactForm.email || !bid) {
+    const businessId = bid
+    if (!canCreateContact || !businessId) return
+    if (!newContactForm.full_name || !newContactForm.email || !businessId) {
       showToast('Please fill required fields', 'error')
       return
     }
     try {
       const { data, error } = await supabase.from('contacts').insert({
-        business_id: bid,
+        business_id: businessId,
         full_name: newContactForm.full_name,
         email: newContactForm.email,
         phone: newContactForm.phone || null,
         company: newContactForm.company || null,
       }).select().single()
       if (error) throw error
+      if (activeBusinessRef.current !== businessId) return
       setContacts(prev => [data, ...prev])
       setNewContactForm({ full_name: '', email: '', phone: '', company: '' })
       setShowAddContact(false)
       showToast('Contact created!', 'success')
     } catch (error) {
+      if (activeBusinessRef.current !== businessId) return
       console.error('Error creating contact:', error)
       showToast('Failed to create contact', 'error')
     }

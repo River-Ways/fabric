@@ -15,6 +15,31 @@ through Cloudflare.
 - **Deployed** = observed on the live host.
 - These are never conflated below.
 
+## ID mapping (2026-10-16 renumbering)
+
+The ledger had accumulated an ID collision: three identifiers used in the
+sections below had already been assigned to different items in the closure
+table. The **closure table is canonical**; the later sections were renumbered
+so each ID has exactly one meaning. Historical labels are preserved here so the
+audit trail stays legible — no evidence was rewritten.
+
+| ID (canonical) | Item | Notes |
+|----------------|------|-------|
+| CL-15 | Icon-only buttons without an accessible name (WCAG 4.1.2) | unchanged |
+| CL-15a | PR #478 (superseded) | unchanged |
+| CL-16 | Dependabot (#510, #464, #463) | unchanged |
+| CL-17 | Is the merged #513 actually live? | unchanged |
+
+| Old label (section) | New ID | Item |
+|---------------------|--------|------|
+| CL-15 | **CL-19** | `export-business-data` unreachable from the browser (OPTIONS/CORS) |
+| CL-16 | **CL-20** | Production verifier blind spot (`edge_exists()`) |
+| CL-17 | **CL-21** | Export authorization boundary is PARTIAL in production |
+
+Cross-references updated: ledger sections CL-19/20/21, the release-blocker list,
+and the CL-12 consequence note. `AGENTS.md` line ~6449 retains the historical
+"CL-15" wording as a dated session record and is deliberately not rewritten.
+
 ## Closure table
 
 | ID | Severity | Item | State | Evidence |
@@ -406,7 +431,14 @@ carries the six angles:
 
 No production change. Advertising remains **NO-GO**.
 
-## CL-15 + CL-16 - export journey CORS + verifier blind spot (2026-10-16)
+## CL-19 + CL-20 - export journey CORS + verifier blind spot (2026-10-16)
+
+> **ID note (2026-10-16 renumbering):** this section previously used `CL-15`
+> and `CL-16`, which are already assigned in the canonical closure table
+> (icon-only button names; Dependabot). The items here are now **CL-19**
+> (export CORS) and **CL-20** (verifier blind spot). The old labels are
+> preserved in the mapping table at the top of this ledger. See the closure
+> table for the canonical meaning of CL-15/CL-15a/CL-16/CL-17.
 
 Acting on the owner's security acceptance gate (confirm the export boundary
 against the actual production implementation, do not assume a migration closes
@@ -417,8 +449,15 @@ it). The export *authorization* boundary was confirmed **closed** in production
 
 | ID | Sev | Statement | State |
 |----|-----|-----------|-------|
-| CL-15 | P2 | `export-business-data` was unreachable from the browser: no OPTIONS handler and no CORS headers, while `DataExport.tsx` invokes it cross-origin via `supabase.functions.invoke`. Live: OPTIONS 405, no ACAO. | IMPLEMENTED, TESTS PASS, MERGED (#522) |
-| CL-16 | P1 | The production verifier reported `export-business-data` DEPLOYED while no browser could call it: `edge_exists()` accepted any non-0/404, and a 405 satisfied it. A green check that proved nothing. | IMPLEMENTED, TESTS PASS, MERGED (#522) |
+| CL-19 | P2 | `export-business-data` was unreachable from the browser: no OPTIONS handler and no CORS headers, while `DataExport.tsx` invokes it cross-origin via `supabase.functions.invoke`. Live: OPTIONS 405, no ACAO. | IMPLEMENTED, TESTS PASS, MERGED (#522) |
+| CL-20 | P1 | The production verifier reported `export-business-data` DEPLOYED while no browser could call it: `edge_exists()` accepted any non-0/404, and a 405 satisfied it. A green check that proved nothing. | IMPLEMENTED, TESTS PASS, MERGED (#522) |
+| CL-22 | P1 | Self-hosted certification could not run at all (`pwsh` absent) | CLOSED | PR #542 `5e2095ce`; `shell: pwsh` -> `powershell` (Windows PowerShell 5.1, present per the workflow's own comment) |
+| CL-23 | P1 | Windows-only test failures blocked certification step 8 | CLOSED | PR #542; POSIX/`python3` tests skipped on Windows via `skipIf` (still run in `ci.yml` on ubuntu-22.04); CRLF-tolerant regex. Linux control 62/62 |
+| CL-24 | P1 | Leaked a11y test probe broke `tsc` (TS2304) | CLOSED | PR #542; portable `rmSync` cleanup + `tsconfig.app.json` excludes `src/__a11y_gate_probe__`. Proven: `tsc -b --noEmit` exits 0 with a probe deliberately left in place |
+| CL-25 | P1 | Post-build scripts unusable on Windows (doubled drive letter) | CLOSED | PR #542; `fileURLToPath` replaces `URL.pathname` in `normalize-production-domain.mjs` + `ensure-social-metadata.mjs`; all `root.pathname`/`new URL('.', root)` call sites updated. `npm run build` exit 0 |
+| CL-26 | P2 | `SignupEntryChoice` render timed out (7.6s vs 5s) on the contended runner | CLOSED | PR #542; describe-level 20s budget. Assertions unchanged; 206ms locally |
+| CL-27 | P1 | Certification end-to-end green run | **BLOCKED** | Steps 1-10 verified PASS live (run 39249795816: checkout, Node pin, `npm ci`, typecheck, lint, 1400/1400 unit tests, both localization gates). Step 11 build failure root-caused and fixed (CL-25). Final green run pending runner availability |
+
 
 Evidence: OPTIONS on `export-business-data` = 405 with no
 `Access-Control-Allow-Origin`, vs `subscription-management` = 200 with the
@@ -441,7 +480,12 @@ migration chain alone would not have fixed either.
 
 No production change. Advertising remains **NO-GO**.
 
-## CL-17 - export boundary is PARTIAL in production (owner qualification confirmed)
+## CL-21 - export boundary is PARTIAL in production (owner qualification confirmed)
+
+> **ID note (2026-10-16 renumbering):** this section previously used `CL-17`,
+> which is already assigned in the canonical closure table ("is the merged
+> #513 actually live?"). The item here is now **CL-21**. The old label is
+> preserved in the mapping table at the top of this ledger.
 
 The owner's qualification was correct: `PGRST202` proves the *tested RPC* is
 absent, not that every export route is closed. A full sweep of the export
@@ -494,7 +538,7 @@ only. It is a defence-in-depth / policy-expectation gap.
 ### Consequence for CL-12
 
 `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql` **is item 11 of the 13-item
-reviewed apply set**, so applying the set closes CL-17. This raises CL-12 from a
+reviewed apply set**, so applying the set closes CL-21. This raises CL-12 from a
 convergence chore to a **security-policy closure on the critical path**.
 
 ### Also swept (for completeness - all RLS-bounded, no new route)
@@ -508,7 +552,7 @@ consults none of the export-authority RPCs.
 |-------|--------|----------|
 | Deployed | partial | `list_exportable` + bucket live; `can_export_*` absent |
 | Reachable | partial | edge fn OPTIONS 405 until #522 deploys; RPCs PGRST202 |
-| Browser-compatible | **NO** | CL-15 preflight defect (fix merged, undeployed) |
+| Browser-compatible | **NO** | CL-19 preflight defect (fix merged, undeployed) |
 | Functionally + securely verified | **NO** | scoped path open live; allow-path needs deploy |
 
 No production change. Advertising remains **NO-GO**.
@@ -629,12 +673,12 @@ What keeps the gate closed (all require live evidence, not local checks):
 - **CL-12** — the committed migration chain is not confirmed applied to
   production; 8 objects + 16 columns outstanding, and the
   `save_meeting_decision` overload can make a named-arg call ambiguous.
-- **CL-17** — the export boundary is **PARTIAL** in production, not closed. The
+- **CL-21** — the export boundary is **PARTIAL** in production, not closed. The
   scoped-export route (any single entity in `DataExport.tsx`) consults none of the
   `can_export_*` RPCs; its gate is the `data_exports` INSERT policy owned by the
   closure migration, which is not applied live. P2, membership-scoped — **not** a
   confirmed cross-tenant breach, and **not** dismissed as harmless.
-- **CL-15/16** — the export CORS fix and verifier header capture are merged but
+- **CL-19/20** — the export CORS fix and verifier header capture are merged but
   not deployed; the browser export path is unreachable until they ship.
 - **CL-13** — GitHub Actions runner allocation is unconfirmed; a triggered
   workflow is not proof a runner executed it.
@@ -652,3 +696,138 @@ against evidence from the live systems.
 |---|---|---|---|
 | `SUPABASE_DB_URL` unavailable (CL-12) | Reviewed 13-migration set + fail-closed apply script; rehearsal recovers all drift from a simulated production shape; full chain 466/466 | Provide the connection string and run the runbook: back up, then `plan_migration_convergence.py`, then `apply_convergence_plan.sh` | 8 objects + 16 columns missing in prod; `save_meeting_decision` overload can make a named-arg call ambiguous. Do NOT run `apply_migrations_live.sh` unchanged (proven to abort on `zzzaaa_demand_capture.sql`) |
 | MaxKB oracle config (CL-14) | Adapter shipped, guarded, optional | Configure oracle + secrets, or leave disabled | None — optional, no consumer |
+
+## Update 2026-10-17 — migration-chain defects closed; CL-21 prerequisite proven
+
+Branch `integrate/pre-ads-closure`, HEAD `f5a058fe`. No production contact
+(production write freeze held). New items CL-22..CL-25.
+
+### CL-22 (P1) — three branch-introduced migration defects broke the fresh-DB chain
+
+Running the chain against an **empty** database — rather than trusting the merge
+result — found three defects. The apply baseline is **zero** known failures, so
+each was a genuine regression introduced on this branch.
+
+| # | File | Defect | Consequence |
+|---|------|--------|-------------|
+| 1 | `20261021002500_invoice_payment_constraint_fix.sql` | `record_invoice_payment` ended with a bare `$function$` and **no terminating semicolon**, so psql folded the following `CREATE` into the same statement (`syntax error at or near "CREATE"`) | **Both** functions in the file failed to create |
+| 2 | `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql` | the privilege `REVOKE`/`GRANT` block ran **before** the definitions it referenced, so the file aborted on a fresh DB | The abort discarded every later object **including the `data_exports` RLS policies and `data_exports_default_owner` trigger** — the export authorization the file exists to install was never installed |
+| 3 | `zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql` | depended on (2) — the 2-arg `can_export_scoped_data` never existed | Cascade from (2) |
+
+**Fix:** corrected the missing semicolon; moved the privilege block to after the
+function definitions (the file's own comment at line ~86 records that it "used to
+sit here" and that the misordering "silently never landed" the policies).
+Commits `33e0c86a` (fixes) + `f5a058fe` (convergence re-pin).
+
+**Evidence — Passed:**
+
+- `python3 scripts/check_migration_apply.py` → `Applied 479/479 migrations
+  cleanly. PASS: every migration applies cleanly.`
+- `bash scripts/test_convergence_guards.sh` → `guards passed: 21 | failed: 0`
+- `python3 scripts/approve_convergence_plan.py --check` → `approval matches the
+  current plan`
+- `npx vitest run` → **179 files / 1592 tests passed** (exit 0)
+- `npx tsc -b --force` → clean
+- `npm run build` → exit 0
+- `npm run avenize:governance` → **COMPLIANCE 100.0% (24/24), RELEASE APPROVED,
+  P0=0 P1=0 P2=0 P3=0 P4=0**
+- `bash scripts/schema-drift-check.sh` → exit 0, `Unbacked frontend RPCs: 0`
+- `npm run security:all` → exit 0 (ASAL-5 PASS + 6 entrypoint audits)
+- `scripts/check_edge_functions.sh` (deno 2.9.7) → PASS, 21 tests
+
+### CL-23 (P1) — CL-21's closure depended on a migration that could never have applied
+
+**This is the material finding.** CL-21 records that the scoped-export route is
+open in production because the `data_exports` INSERT gate "comes from the closure
+migration -> not applied live", and that "applying the set closes CL-21".
+
+Defect (2) above means that file **could not have applied cleanly on a fresh
+database at all** — and on a database where the abort point was reached, the
+`data_exports` policies and trigger would have been **silently absent even after
+running it**. So CL-12 (apply the reviewed 13-migration set) would not by itself
+have closed CL-21. The closure migration had to be repairable first.
+
+**Proven on postgres:15 after the fix** — the intended gate is now installed:
+
+```
+data_exports_insert  INSERT  WITH CHECK ((user_id = auth.uid())
+  AND (business_id IS NOT NULL)
+  AND (((entity_type = 'all') AND can_export_business_data(business_id))
+    OR ((entity_type <> 'all') AND can_export_scoped_data(business_id, entity_type))))
+data_exports_update  UPDATE  (same authority predicate on USING and WITH CHECK)
+trigger: data_exports_default_owner  (BEFORE INSERT)
+```
+
+`tests/database/30_export_authorization.sql` → **exit 0, 23 `ok:` assertions**,
+including the denials that were previously open live:
+`plain staff cannot create an export record`, `team_lead cannot create an export
+record`, `staff cannot create an export record attributed to the owner`,
+`staff cannot create an export record for another business`,
+`unknown entity types fail closed`.
+
+**State:** CL-23 IMPLEMENTED + TESTED (fresh-DB, local). Not MERGED to `main`,
+not DEPLOYED — production is frozen for this task. CL-12 remains the carrier:
+applying the repaired reviewed set is what closes CL-21.
+
+### CL-24 (P1) — GitHub Actions: zero jobs executed (re-confirmed from allocation evidence)
+
+Re-confirmed for this branch: 19 runs / 55 jobs, **every** job `runner_id=0`,
+`steps=0`; 50 no-runner + 5 skipped = **0 jobs executed**. Failure occurs before
+runner allocation, so no CI failure here is a code signal. Consistent with
+CL-13's account-level diagnosis; the local gate matrix above stands in its place.
+
+### CL-25 (P2) — PR #478 is superseded, and the reason is now specific
+
+CL-15a already records #478 as superseded. Independent inspection confirms it and
+adds the mechanism, which is worth recording so the branch is not revisited:
+
+- #478's `public/discovery.css` **drops 59 `avenize-home*` rules** and defines
+  none of `home-nav` / `home-hero` / `home-module` / `relationship-map` — the
+  classes the **current** `public/marketing/index.html` uses (2/2/8/2 refs).
+- #478's marketing page is **7,437 bytes** vs the integration branch's
+  **15,163 bytes**, and its `answers/*` pages are older/smaller.
+- Dated: #478 last touched the marketing surface **2026-10-13**; the integration
+  branch carries **PR #500 (2026-10-16)** and **PR #508 (2026-10-16)**, which
+  already deliver the shared nav/footer shell (`npm run build` → "Static
+  marketing shell: normalized 36/36 pages", "38 of 38 pre-rendered pages").
+
+Merging #478 would therefore **regress** the newer public surface. Kept closed;
+no change made. (A test-merge showed 5 conflicted files: `AGENTS.md`,
+`public/discovery.css`, `public/marketing/index.html`, and the two
+`public/answers/*` pages — all resolved in favour of the newer branch by
+abandoning the merge.)
+
+### Gate table at `f5a058fe`
+
+| Gate | Result | Evidence |
+|---|---|---|
+| Code | Implemented + committed on `integrate/pre-ads-closure` | `33e0c86a`, `f5a058fe` |
+| Tests | **Passed** | 1592/1592; guards 21/21; edge 21/21 |
+| Security | **Passed** | `security:all` exit 0; db:30 23/23 |
+| Database | **Passed** (fresh DB) | 479/479 apply clean |
+| UX | Not re-run this pass | — |
+| Persistence | **Passed** (db:30) | export denials enforce |
+| Deployment | **BLOCKED** | production freeze; no production contact |
+| Production | **BLOCKED** | requires CL-12 apply |
+| Documentation | **Passed** | this ledger |
+
+**Advertising gate: unchanged — NO-GO.** No production verification was possible
+under the freeze, and the CI allowance remains exhausted. The code side is
+materially stronger than the merged base: the chain now applies 479/479 from
+empty, and the migration that closes CL-21 is repairable and proven.
+
+### CL-23 negative control (why db:30 is trustworthy)
+
+A passing suite proves nothing if it would pass with the defect present. Verified
+by removing the gate and re-running:
+
+- `DROP POLICY data_exports_insert` + `DROP TRIGGER data_exports_default_owner`
+  → `tests/database/30_export_authorization.sql` **exit 3** (was 0), failing at
+  `assert_allowed` with
+  `new row violates row-level security policy for table "data_exports"` — the
+  manager's scoped-export insert is refused once the gate is gone.
+- Re-applying `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql` →
+  **exit 0** (idempotent), then db:30 → **exit 0** again.
+
+So the suite detects exactly the state CL-21 describes, and the migration
+re-establishes the gate on an already-migrated database.

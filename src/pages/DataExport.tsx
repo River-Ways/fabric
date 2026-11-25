@@ -1,5 +1,5 @@
 import { formatDate, formatNumber } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Download, FileText, FileSpreadsheet, FileJson, File,
   Clock, CheckCircle, XCircle, RefreshCw, Plus, DownloadCloud
@@ -20,6 +20,7 @@ interface ExportRecord {
   completed_at: string
   download_count: number
   expires_at: string
+  business_id?: string | null
   storage_path?: string | null
 }
 
@@ -88,22 +89,58 @@ export default function DataExportPage() {
     entityType: 'contacts',
     format: 'csv',
   })
+  const exportListRequest = useRef(0)
+  // Filter at render time too, so the previous tenant's history cannot flash
+  // during the effect turn when the active business changes.
+  const visibleExports = staff?.business_id
+    ? exports.filter(item => item.business_id === staff.business_id)
+    : []
 
   useEffect(() => {
     loadExports()
   }, [staff?.business_id])
 
   async function loadExports() {
-    if (!staff?.business_id) return
+    const requestId = ++exportListRequest.current
+    const businessId = staff?.business_id
+    if (!businessId) {
+      // Clear tenant-specific metadata immediately when membership is absent.
+      setExports([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
 
     try {
-      const data = await getUserExports(50)
-      setExports(data as ExportRecord[])
+      const data = await getUserExports(50, businessId)
+      // A slower response for a previously selected business must never replace
+      // the current business's export list.
+      if (requestId !== exportListRequest.current) return
+      setExports((data as ExportRecord[]).filter(item => item.business_id === businessId))
     } catch (e) {
+      if (requestId !== exportListRequest.current) return
       console.error('Failed to load exports:', e)
+      setExports([])
     } finally {
-      setLoading(false)
+      if (requestId === exportListRequest.current) setLoading(false)
+    }
+  }
+
+  // Export permission is a server-side decision. Do not fetch rows first and
+  // rely on a later data_exports INSERT policy to reject the export: by then
+  // unauthorized data may already have been delivered to the browser.
+  async function assertScopedExportAllowed(entityType: string) {
+    if (!staff?.business_id) throw new Error('Business membership required.')
+    const { data, error } = await supabase.rpc('can_export_scoped_data', {
+      p_business_id: staff.business_id,
+      p_entity_type: entityType,
+    })
+    if (error) {
+      console.error('Scoped export authorization check failed:', error)
+      throw new Error('Export authorization could not be verified. Please try again later.')
+    }
+    if (data !== true) {
+      throw new Error('Your role does not have permission to export this business data.')
     }
   }
 
@@ -119,16 +156,16 @@ export default function DataExportPage() {
       const out: Record<string, any>[] = []
       for (const opt of ENTITY_OPTIONS) {
         if (!opt.table) continue
-        try {
-          const { data } = await supabase
-            .from(opt.table)
-            .select('*')
-            .eq('business_id', staff.business_id)
-            .limit(10000)
-          for (const row of data || []) out.push({ __entity: opt.value, ...row })
-        } catch (e) {
-          console.error(`Full backup: skipped ${opt.table}`, e)
+        const { data, error } = await supabase
+          .from(opt.table)
+          .select('*')
+          .eq('business_id', staff.business_id)
+          .limit(10000)
+        if (error) {
+          console.error(`Full backup query failed for ${opt.table}`, error)
+          throw new Error(`Export query failed for ${opt.table}; no export was produced.`)
         }
+        for (const row of data || []) out.push({ __entity: opt.value, ...row })
       }
       return out
     }
@@ -146,7 +183,7 @@ export default function DataExportPage() {
       return data || []
     } catch (e) {
       console.error('Failed to fetch data:', e)
-      return []
+      throw new Error('Export query failed; no export was produced.')
     }
   }
 
@@ -154,10 +191,29 @@ export default function DataExportPage() {
   async function handleDownload(exportRecord: ExportRecord) {
     if (!staff?.business_id) return
 
+    // A stored artifact must be authorized at download time too. Records may
+    // outlive a role change or business switch, so never rely on the permission
+    // check that happened when the export was created.
+    if (!exportRecord.business_id || exportRecord.business_id !== staff.business_id) {
+      throw new Error('This export does not belong to the currently selected business.')
+    }
+    if (exportRecord.entity_type === 'all') {
+      const { data: allowed, error } = await supabase.rpc('can_export_business_data', {
+        p_business_id: staff.business_id,
+      })
+      if (error || allowed !== true) {
+        throw new Error('Full business backup requires current owner or admin authority.')
+      }
+    } else {
+      await assertScopedExportAllowed(exportRecord.entity_type)
+    }
+
     if (exportRecord.storage_path) {
       const { data, error } = await supabase.storage
         .from('data-exports')
-        .createSignedUrl(exportRecord.storage_path, 3600, { download: exportRecord.file_name || undefined })
+        // Existing signed URLs remain usable until expiry even after role changes.
+        // Limit newly issued links to five minutes.
+        .createSignedUrl(exportRecord.storage_path, 300, { download: exportRecord.file_name || undefined })
       if (error || !data?.signedUrl) {
         alert('This export is no longer available. Please create a new export.')
         return
@@ -166,7 +222,18 @@ export default function DataExportPage() {
       return
     }
 
-    // Legacy exports created before the server-side export path.
+    // Legacy exports created before the server-side export path must still
+    // pass the same role gate before any rows are fetched into the browser.
+    if (exportRecord.entity_type === 'all') {
+      const { data: allowed, error } = await supabase.rpc('can_export_business_data', {
+        p_business_id: staff.business_id,
+      })
+      if (error || allowed !== true) {
+        throw new Error('Full business backup requires owner or admin authority.')
+      }
+    } else {
+      await assertScopedExportAllowed(exportRecord.entity_type)
+    }
     const data = await fetchExportData(exportRecord.entity_type)
     if (data.length === 0) {
       alert('No data to export')
@@ -179,6 +246,18 @@ export default function DataExportPage() {
       downloadFile(convertToCSV(data), `${filename}.csv`, 'text/csv')
     } else if (exportRecord.export_type === 'json') {
       downloadFile(JSON.stringify(data, null, 2), `${filename}.json`, 'application/json')
+    }
+  }
+
+  // Authorization checks can reject during a download (role change, expired
+  // session, or unavailable permission RPC). Convert those failures into a
+  // visible, actionable message instead of an unhandled promise rejection.
+  async function handleDownloadSafely(exportRecord: ExportRecord) {
+    try {
+      await handleDownload(exportRecord)
+    } catch (e: any) {
+      console.error('Export download failed:', e)
+      alert(e?.message || 'Could not download this export. Please try again.')
     }
   }
 
@@ -208,7 +287,13 @@ export default function DataExportPage() {
         return
       }
 
-      // Scoped exports retain the existing entity-specific flow.
+      // Authorization must succeed before any rows are read into the browser.
+      // The database INSERT policy is a second boundary, not the first check.
+      await assertScopedExportAllowed(exportForm.entityType)
+      // Fetch first: if the query fails, do not create a misleading export
+      // record that can remain stuck in "processing" or appear empty/completed.
+      const exportData = await fetchExportData(exportForm.entityType)
+
       const { data, error } = await supabase
         .from('data_exports')
         .insert({
@@ -223,8 +308,6 @@ export default function DataExportPage() {
         .single()
 
       if (error) throw error
-
-      const exportData = await fetchExportData(exportForm.entityType)
       const timestamp = new Date().toISOString().split('T')[0]
       const filename = `${exportForm.entityType}_export_${timestamp}`
 
@@ -324,7 +407,7 @@ export default function DataExportPage() {
             <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
             Loading exports...
           </div>
-        ) : exports.length === 0 ? (
+        ) : visibleExports.length === 0 ? (
           <div className="p-12 text-center text-black">
             <Download size={32} className="mx-auto mb-2" />
             <p>No exports yet</p>
@@ -332,7 +415,7 @@ export default function DataExportPage() {
           </div>
         ) : (
           <div className="divide-y divide-black/[0.06]">
-            {exports.map((exp) => {
+            {visibleExports.map((exp) => {
               const Icon = formatIcons[exp.export_type] || FileText
               const status = statusConfig[exp.status] || statusConfig.pending
 
@@ -361,7 +444,7 @@ export default function DataExportPage() {
                     <div className="text-right">
                       {exp.status === 'completed' && (
                         <button 
-                          onClick={() => handleDownload(exp)}
+                          onClick={() => void handleDownloadSafely(exp)}
                           className="px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm flex items-center gap-2 hover:bg-[var(--av-primary, #4285F4)]/90 transition"
                         >
                           <Download size={16} />

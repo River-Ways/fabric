@@ -114,8 +114,17 @@ export async function fetchActivityFeed(opts: {
 
 export async function globalSearch(q: string): Promise<GlobalSearchResult> {
   const { data, error } = await supabase.rpc('riverways_global_search', { p_q: q })
-  if (error) return { authorized: false, users: [], organizations: [], events: [], incidents: [], rpcs: [] }
-  return unwrap<GlobalSearchResult>(data, { authorized: false, users: [], organizations: [], events: [], incidents: [], rpcs: [] })
+  if (error) throw error
+  const result = unwrap<GlobalSearchResult | null>(data, null)
+  // Do not turn a database outage or revoked platform role into a deceptive
+  // empty search. The UI must show a retryable failure, not "No matches".
+  if (!result || result.authorized !== true ||
+      !Array.isArray(result.users) || !Array.isArray(result.organizations) ||
+      !Array.isArray(result.events) || !Array.isArray(result.incidents) ||
+      !Array.isArray(result.rpcs)) {
+    throw new Error('Platform search unavailable or access was revoked')
+  }
+  return result
 }
 
 export async function fetchUserActivity(email: string) {

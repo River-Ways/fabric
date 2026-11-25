@@ -6455,3 +6455,99 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+## Session (2026-10-17): Migration-chain defects that would have blocked the CL-21 closure
+
+Continued pre-ads closure on `integrate/pre-ads-closure` (PR #591). HEAD
+`f5a058fe`. Production write freeze held — no production contact. Local gate
+matrix green.
+
+### The finding that mattered: a closure migration that could never have applied
+
+The closure ledger records CL-21 as "the export boundary is PARTIAL in
+production" and states plainly that **"applying the set closes CL-21"** — the
+scoped-export gate lives in `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql`,
+which is item 11 of the reviewed 13-migration apply set.
+
+Running the chain against an **empty** database (rather than trusting the merge
+result) showed that file **aborts on a fresh DB**: its privilege
+`REVOKE`/`GRANT` block sat *before* the definitions it referenced. The abort
+discards every later statement, so the `data_exports` INSERT/UPDATE policies and
+the `data_exports_default_owner` trigger were **silently never created** — the
+exact authorization the file exists to install.
+
+So CL-12 (apply the reviewed set) would **not** by itself have closed CL-21. The
+migration had to be repairable first. That is the whole reason this was worth
+doing before any apply: a set containing an aborting file closes nothing, and
+reports nothing.
+
+The file's own comment at line ~86 says the block "used to sit here" and that
+sitting there meant the policies "silently never landed". The comment was right;
+the code had not been moved.
+
+### Two more branch-introduced defects (apply baseline is ZERO, so all are real)
+
+1. `20261021002500_invoice_payment_constraint_fix.sql` — `record_invoice_payment`
+   ended with a bare `$function$` and **no terminating semicolon**, so psql folded
+   the next `CREATE` into the same statement (`syntax error at or near "CREATE"`).
+   **Both** functions in the file failed to create.
+2. `zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql` —
+   cascade from the abort above (the 2-arg `can_export_scoped_data` never existed).
+
+`check_migration_apply.py` reports a **zero-failure baseline**, so "pre-existing"
+is not available as an explanation here. These were introduced on this branch.
+
+### Verified after the fixes
+
+- `check_migration_apply.py` → **Applied 479/479 migrations cleanly. PASS.**
+- `test_convergence_guards.sh` → 21 passed / 0 failed.
+- `approve_convergence_plan.py --check` → matches.
+- `npx vitest run` → **1592/1592** (179 files, exit 0).
+- `tsc -b --force` → clean; `npm run build` → exit 0.
+- `avenize:governance` → **100% (24/24), RELEASE APPROVED, P0–P4 = 0.**
+- `schema-drift-check.sh` → exit 0, 0 unbacked RPCs.
+- `security:all` → exit 0.
+- `check_edge_functions.sh` → PASS (deno 2.9.7, 21 tests).
+- `tests/database/30_export_authorization.sql` on the fixed chain → **exit 0,
+  23 `ok:` assertions**, including the denials that were previously open live.
+
+### Governance P1 `edge.functions` — CLOSED by installing the missing tool
+
+It reported UNKNOWN only because `deno` was absent, and the install had failed
+with `either unzip or 7z is required`. `apt-get install -y unzip` then the deno
+installer fixed it; `edge.functions` and `edge.source.integrity` now both PASS
+and governance is 100%. **A gate that reports UNKNOWN for a missing tool is not a
+pass** — install the tool before reading the verdict.
+
+### The convergence sha256 pin did its job (do not "fix" it by editing the test)
+
+Editing the closure migration moved its hash, so `approve_convergence_plan.py
+--check` correctly refused: `APPROVAL STALE`. Re-pinned with the standard command
+after confirming the **plan itself was byte-identical** and the reviewed set was
+unchanged at 13 migrations — only the one reviewed file's hash moved. The pin is
+the mechanism that stops the reviewed set changing silently; bypassing it would
+have defeated it.
+
+### PR #478 (CL-15a) — superseded, and now with a specific reason
+
+Independent inspection confirms it is superseded, and records *why* so the
+branch is not revisited: #478's `public/discovery.css` **drops 59
+`avenize-home*` rules** and defines none of `home-nav` / `home-hero` /
+`home-module` / `relationship-map`, which the **current**
+`public/marketing/index.html` uses (2/2/8/2 refs). Its marketing page is 7,437
+bytes vs 15,163 on this branch, and it predates PRs #500/#508 (both 2026-10-16)
+that already ship the shared nav/footer shell. Merging it would regress the
+newer public surface. Kept closed; nothing changed.
+
+### CI: still zero jobs executed (not a code signal)
+
+19 runs / 55 jobs, every job `runner_id=0`, `steps=0`; 50 no-runner + 5 skipped.
+Failure is before runner allocation. Read `runner_id`, never the run conclusion —
+a job that never got a runner reports `failure` exactly like a failing test.
+
+### Advertising gate
+
+Unchanged **NO-GO**: production verification is impossible under the freeze, and
+the CI allowance is exhausted. The code side is stronger than the merged base —
+479/479 from empty, and the migration CL-21 depends on is now repairable and
+proven. CL-12 (apply the repaired reviewed set) remains the carrier.

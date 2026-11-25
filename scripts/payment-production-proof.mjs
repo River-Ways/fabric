@@ -1,11 +1,11 @@
 #!/usr/bin/env node
+import { spawn } from 'node:child_process'
 // Provider-neutral production payment certification.
 // NGN is certified through Paystack; USD is certified through Paddle.
 // The script never fabricates success: provider verification + Avenize ledger + entitlement must all settle.
 
 const SUPABASE_URL=(process.env.SUPABASE_URL||'').replace(/\/$/,'')
 const SUPABASE_KEY=process.env.SUPABASE_KEY||process.env.SUPABASE_ANON_KEY||''
-const SERVICE_KEY=process.env.SUPABASE_SERVICE_ROLE_KEY||''
 const APP_URL=(process.env.APP_URL||'https://app.avenize.com').replace(/\/$/,'')
 const CURRENCY=(process.env.PRODUCTION_E2E_CURRENCY||'NGN').toUpperCase()
 const PROVIDER=CURRENCY==='USD'?'paddle':'paystack'
@@ -33,18 +33,51 @@ async function loginAccount(cfg,email,password){
   pass('production E2E account authenticated')
   return{headers,auth:{...headers,Authorization:'Bearer '+token}}
 }
+async function verifyAccountingProof(reference) {
+  if (!/^[a-zA-Z0-9_-]{5,200}$/.test(reference)) {
+    throw Error('Provider reference must be a bounded canonical identifier')
+  }
+  const host=process.env.ADS_PRODUCTION_PGHOST
+  const user=process.env.ADS_PRODUCTION_PGUSER
+  const password=process.env.ADS_PRODUCTION_PGPASSWORD
+  const database=process.env.ADS_PRODUCTION_PGDATABASE
+  if (!host || !user || !password || !database ||
+      !(host.endsWith('.supabase.co') || host.endsWith('.pooler.supabase.com'))) {
+    throw Error('Independent read-only production accounting evidence is not configured')
+  }
+  const result=await new Promise((resolve)=>{
+    const child=spawn('psql',[
+      '-X','-At','-F',',','-v','ON_ERROR_STOP=1',
+      '-v','provider='+PROVIDER,'-v','reference='+reference,
+      '-v','currency='+CURRENCY,'-v','plan='+PLAN,
+      '-v','billing='+BILLING,'-f','tests/database/44_ads_payment_reference_proof.sql',
+    ],{
+      timeout:15000,
+      env:{...process.env,PGHOST:host,PGUSER:user,PGPASSWORD:password,
+        PGDATABASE:database,PGPORT:process.env.ADS_PRODUCTION_PGPORT||'5432',
+        PGOPTIONS:'-c default_transaction_read_only=on -c statement_timeout=10000'},
+    })
+    let output=''
+    child.stdout.on('data',(part)=>{output+=part.toString()})
+    child.on('error',()=>resolve({code:127,output:''}))
+    child.on('close',(code)=>resolve({code:code??1,output}))
+  })
+  const rows=result.output.trim().split(/\r?\n/).filter(Boolean)
+  const evidence=rows.length===1?rows[0].split(','):[]
+  if(result.code!==0||evidence.length!==11||evidence.some(v=>v!=='t')) {
+    throw Error('Provider ledger, single receipt, accounting and entitlement did not reconcile')
+  }
+  pass('read-only production DB confirms exactly one settled receipt and accounting row')
+}
+
 async function main(){
   const cfg=await config(),headers={apikey:cfg.key,'Content-Type':'application/json'}
   if(INIT_ONLY&&REFERENCE)throw Error('PRODUCTION_E2E_INIT_ONLY and PRODUCTION_E2E_REFERENCE cannot be used together')
-  let email=process.env.E2E_EMAIL||'',password=process.env.E2E_PASSWORD||'',disposable=''
-  if(INIT_ONLY&&(!email||!password))throw Error('Init-only payment proof requires a dedicated E2E_EMAIL/E2E_PASSWORD')
-  if(!email||!password){
-    if(!SERVICE_KEY)throw Error('Set E2E_EMAIL/E2E_PASSWORD or SUPABASE_SERVICE_ROLE_KEY')
-    const stamp=Date.now();email='e2e-'+stamp+'@example.com';password='E2e!'+stamp+'aZ#x'
-    const r=await jf(cfg.url+'/auth/v1/admin/users',{method:'POST',headers:{...headers,Authorization:'Bearer '+SERVICE_KEY},body:JSON.stringify({email,password,email_confirm:true,user_metadata:{source:'production_e2e'}})})
-    if(!r.response.ok||!r.body?.id)throw Error('Could not provision disposable production E2E user')
-    disposable=r.body.id;pass('disposable E2E account provisioned')
-  }
+  // Never create/delete production users during certification. Require an
+  // existing dedicated QA account with a real, approved business membership.
+  const email=process.env.E2E_EMAIL||''
+  const password=process.env.E2E_PASSWORD||''
+  if(!email||!password)throw Error('Use a pre-existing E2E_EMAIL/E2E_PASSWORD test account with active business membership')
   try{
     const session=await loginAccount(cfg,email,password),auth=session.auth
     let ref=REFERENCE
@@ -80,6 +113,7 @@ async function main(){
       await sleep(5000)
     }
     if(!verified)throw Error(`${PROVIDER} verification did not reach success before timeout`)
+    if(verdict?.providerMode!=='live')throw Error('Live provider billing credentials must be used; sandbox/test payments cannot certify ads')
     const status=await jf(cfg.url+'/functions/v1/subscription-management',{method:'POST',headers:auth,body:JSON.stringify({action:'status'})})
     if(!status.response.ok)throw Error('Could not read canonical subscription/payment status: '+JSON.stringify(status.body))
     const sub=status.body?.subscription
@@ -97,9 +131,10 @@ async function main(){
     pass(`${PROVIDER} success verified and Avenize ledger settled`)
     pass('subscription entitlement is active')
     pass('payment ledger matches plan, currency and billing cycle')
-    pass('provider + ledger + entitlement END-TO-END PAYMENT CONVERSION PROOF COMPLETE')
+    await verifyAccountingProof(ref)
+    pass('provider + ledger + receipt + accounting + entitlement END-TO-END CONVERSION PROOF COMPLETE')
   } finally {
-    if(disposable&&SERVICE_KEY)await fetch(cfg.url+'/auth/v1/admin/users/'+disposable,{method:'DELETE',headers:{...headers,Authorization:'Bearer '+SERVICE_KEY}}).catch(()=>{})
+    // Certification never modifies or deletes the QA account.
   }
 }
 main().catch(e=>{console.error('PAYMENT PROOF: FAIL — '+(e?.message||String(e)));process.exitCode=1})
