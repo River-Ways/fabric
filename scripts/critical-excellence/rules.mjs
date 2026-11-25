@@ -24,4 +24,4 @@ export const RULES = [
  ["THREAT-DEBUG-001","threat-hunter","MEDIUM","Threat detection","low",/\b(?:debug|test)\s*[:=]\s*true\b/gi,"Debug/test flag enabled in source","Verify the flag cannot weaken production security controls."],
  ["DEP-UNPINNED-001","dependency-hunter","LOW","Dependencies","low",/"[^"]+"\s*:\s*["'](?:\*|latest|next)["']/g,"Unpinned dependency range","Review reproducibility and supply-chain policy."]
 ];
-export const SEVERITIES = ["CRITICAL","HIGH","MEDIUM","LOW"];
+export const SEVERITIES = ["CRITICAL","HIGH","MEDIUM","LOW","INFO"];
