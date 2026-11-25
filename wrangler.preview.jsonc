@@ -4,6 +4,9 @@
   "main": "./cloudflare/worker.ts",
   "compatibility_date": "2026-09-17",
   "workers_dev": true,
+  "vars": {
+    "AVENIZE_PREVIEW_WORKER": "1"
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

@@ -1,5 +1,7 @@
 export interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> }
+  /** Enabled only by wrangler.preview.jsonc; production config never sets this. */
+  AVENIZE_PREVIEW_WORKER?: string
 }
 
 const APP_HOST = 'app.avenize.com'
@@ -55,6 +57,11 @@ function isAppPath(pathname: string): boolean {
   return [...APP_PATHS].some((path) => pathname === path || pathname.startsWith(`${path}/`))
 }
 
+function isMarketingHost(hostname: string, env: Env): boolean {
+  return MARKETING_HOSTS.has(hostname) ||
+    (env.AVENIZE_PREVIEW_WORKER === '1' && hostname.endsWith('.workers.dev'))
+}
+
 // A path the marketing host is allowed to hand to the SPA shell. Anything else
 // on the marketing host is a misspelling and must be a real 404.
 function isKnownSpaRoute(pathname: string): boolean {
@@ -83,7 +90,7 @@ function spaShellRequest(request: Request): Request {
 }
 
 async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): Promise<Response | null> {
-  if (!MARKETING_HOSTS.has(url.hostname.toLowerCase())) return null
+  if (!isMarketingHost(url.hostname.toLowerCase(), env)) return null
   const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : '/'
   const isStaticPrefix = STATIC_MARKETING_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   const isKnownStaticPage = STATIC_MARKETING_PAGES.has(pathname)
@@ -112,7 +119,7 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   headers.set('Cross-Origin-Resource-Policy', host === APP_HOST ? 'same-origin' : 'same-site')
 
   // X-Robots-Tag is a host-level policy and is independent of caching.
-  if (host === APP_HOST) headers.set('X-Robots-Tag', 'noindex, nofollow')
+  if (host === APP_HOST || host.endsWith('.workers.dev')) headers.set('X-Robots-Tag', 'noindex, nofollow')
 
   // Content-hashed assets are immutable regardless of host: Vite emits a new
   // filename whenever the contents change, so a cached copy can never be stale.
@@ -130,7 +137,7 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   } else if (pathname === '/manifest.json') {
     headers.set('Cache-Control', 'public, max-age=86400')
     headers.set('Content-Type', 'application/manifest+json')
-  } else if (MARKETING_HOSTS.has(host)) {
+  } else if (MARKETING_HOSTS.has(host) || host.endsWith('.workers.dev')) {
     headers.set('Cache-Control', 'public, max-age=300, must-revalidate')
   }
 
@@ -169,7 +176,7 @@ export default {
     // An unknown marketing-host path must be a real 404, never a 200 SPA-shell
     // soft-404 (the asset fallback would answer index.html with `index, follow`
     // for any misspelled URL, which lets search engines index error pages).
-    if (MARKETING_HOSTS.has(host) && !isStaticAssetPath(url.pathname)) {
+    if (isMarketingHost(host, env) && !isStaticAssetPath(url.pathname)) {
       const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : '/'
       const isKnownStaticPage = STATIC_MARKETING_PAGES.has(pathname)
       if (!isKnownStaticPage && !isKnownSpaRoute(pathname)) {
