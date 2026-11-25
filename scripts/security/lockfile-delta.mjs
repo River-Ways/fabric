@@ -1,3 +1,4 @@
+// Compact records carry only npm install-relevant package-lock fields.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
