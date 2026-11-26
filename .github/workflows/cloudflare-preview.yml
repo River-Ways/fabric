@@ -14,6 +14,9 @@ on:
       - 'wrangler.jsonc'
       - 'wrangler.staging.jsonc'
       - 'runtime/beam/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'crates/**'
       - '.github/workflows/cloudflare-preview.yml'
 
 permissions:
@@ -95,3 +98,27 @@ jobs:
 
       - name: Build and test the isolated BEAM runtime
         run: docker build --pull --tag avenize-beam:ci runtime/beam
+
+  rust-core:
+    name: Rust shared-core format, Clippy and tests
+    runs-on: ubuntu-latest
+    container: rust:1.95.0
+    timeout-minutes: 20
+    steps:
+      - name: Checkout source without persisted credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Install pinned verification components
+        run: rustup component add rustfmt clippy
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy with warnings denied
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run locked workspace tests
+        run: cargo test --workspace --locked
