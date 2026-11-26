@@ -1,0 +1,11 @@
+{
+ "issue": 645,
+ "status": "in_progress",
+ "run_id": "automation-b-20261126T0630Z",
+ "claimed_at": "2026-11-26T06:33:00Z",
+ "mode": "DEDUP_VERIFY",
+ "branch": "verification-only",
+ "base": "release/pre-ads-combined",
+ "pr": 769,
+ "note": "Queue rank 2 (engineering-queue.json, 2026-11-25): #645/PR #769 NEVER VERIFIED. Queue rank 1 (#798/PR #800) completed by run automation-b-20261125T0631Z. Issue #614/PR #617 already verified 5x with claim completed - re-verifying would be spinning."
+}
