@@ -84,6 +84,12 @@ jobs:
       - name: Verify deployable build artifact
         run: npm run verify:cloudflare-build
 
+      - name: Verify Cloudflare release configuration
+        run: npm run verify:cloudflare-config
+
+      - name: Validate staging Worker configuration without publishing
+        run: npx --yes wrangler@4.133.0 deploy --dry-run --config wrangler.staging.jsonc
+
       - name: Deploy only the isolated staging Worker
         run: npx --yes wrangler@4.133.0 deploy --config wrangler.staging.jsonc
         env:
