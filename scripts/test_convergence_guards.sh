@@ -42,7 +42,7 @@ cat > "$PROV_DIR/column_drift_report.json" <<'JSON'
 JSON
 
 cp supabase/contract/convergence_plan.json "$TMP/plan.json"
-cp "$TMP/approved.json.valid" "$TMP/approved.json"
+cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
 python3 - "$TMP/approved.json" "$PROV_DIR" <<'PY'
 import hashlib, json, pathlib, sys
 approved_path, fixture_dir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
