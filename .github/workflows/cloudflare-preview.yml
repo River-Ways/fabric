@@ -15,6 +15,8 @@ on:
       - 'wrangler.staging.jsonc'
       - 'runtime/beam/**'
       - 'scripts/verify-staging-build.sh'
+      - 'scripts/deploy-and-measure-staging-preview.sh'
+      - 'scripts/avenize-x/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'crates/**'
