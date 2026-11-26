@@ -35,6 +35,13 @@ The workflow refuses to proceed unless the database URL identifies the staging p
 4. The migration gate requires the complete set of repository migration timestamps to be recorded in staging. It never applies or repairs migrations.
 5. Only after the gate passes does the workflow build against staging, verify the artifact, and deploy `fabric-staging`.
 
+## Runtime acceleration work
+
+- The Rust shared-core/mobile bridge exists as draft PR #727, but it is not part of `main` and remains unverified because its CI jobs have not executed. It must be reconciled with the current mainline before the app can consume it.
+- A dependency-free Erlang/OTP session-coordination service now lives in `runtime/beam`. Its container build runs compilation and EUnit; it is not yet deployed or connected to business-data authorization.
+- The BEAM service is intended for transient process supervision and realtime session coordination only. PostgreSQL remains authoritative for durable business state.
+- Cloudflare Containers is the candidate managed BEAM host, but Cloudflare documents it as a Workers Paid plan feature. Do not upgrade or change billing to enable it. Confirm existing entitlement first; otherwise keep the service isolated until an approved free host is available.
+
 ## Current readiness blocker
 
 At the time this file was added, the connected staging project reported one migration-history entry and nine public tables. The repository contains a much larger migration chain. Therefore the migration gate is expected to fail closed until the staging schema has been safely reconstructed and independently verified.
