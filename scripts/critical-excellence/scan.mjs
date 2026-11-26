@@ -3,7 +3,8 @@ import {execFileSync} from "node:child_process";
 import {readFileSync,mkdirSync,writeFileSync} from "node:fs";
 import {extname,join} from "node:path";
 import {createHash} from "node:crypto";
-import {RULES,SEVERITIES} from "./rules.mjs";\nimport {redactEvidence} from "./redact-evidence.mjs";
+import {RULES,SEVERITIES} from "./rules.mjs";
+import {redactEvidence} from "./redact-evidence.mjs";
 const root=process.cwd(),strict=process.argv.includes("--strict"),out=join(root,"reports","critical-excellence");
 // public/tesseract contains vendored Tesseract.js worker/WASM bundles; dependency integrity is checked separately.
 const ignored=/(^|\/)(node_modules|dist|build|coverage|\.git|\.next|\.wrangler|android|ios|vendor|tesseract|reports|critical-excellence)(\/|$)/;
