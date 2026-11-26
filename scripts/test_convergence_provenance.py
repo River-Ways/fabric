@@ -38,7 +38,7 @@ class ProvenanceTests(unittest.TestCase):
 
     def test_invalid_utf8_report_fails(self):
         path = self.root / self.generated["verification_report"]
-        path.write_bytes(b"\\xff\\xfe")
+        path.write_bytes(b"\xff\xfe")
         with self.assertRaisesRegex(ProvenanceError, "unreadable or invalid JSON"):
             source_report_hashes(self.generated, self.root)
 
