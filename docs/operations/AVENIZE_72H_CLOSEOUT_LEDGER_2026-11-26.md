@@ -38,7 +38,7 @@ This ledger consolidates exact candidate identities and independently executed c
 ## CI / runner evidence
 - GitHub run `45819755627`, Brand Constitution job `139908649609`: failed with `steps: null`; no test executed.
 - Exact-head CI attempts on PR #825 also returned `steps: null`.
-- No runner allocation, paid infrastructure, self-hosted runner or device access initiated.
+- Exact integrated candidate #827 head `6c0340d18b518a62fb23537ffacadcc0ce5df2fe` generated 15 workflows (runs `45820629043`, `45820629067`, `45820629092`, `45820629127`, `45820629163`, `45820629174`, `45820629174`, `45820629226`, `45820629272`, `45820629296`, `45820629321`, `45820629332`, `45820629338`, `45820629428`, and `45820629127`). Every sampled job returned `steps: null`; no code/test step executed. Several workflow jobs remain in progress in the provider record. The run is a runner/pre-step infrastructure failure, not a code-test verdict.\n- No runner allocation, paid infrastructure, self-hosted runner or device access initiated.
 
 ## Exact release blocker: convergence report provenance
 Main approved snapshot currently:
