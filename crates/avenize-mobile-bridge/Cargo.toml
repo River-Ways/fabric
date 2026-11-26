@@ -1,0 +1,13 @@
+[package]
+name = "avenize-mobile-bridge"
+version = "0.1.0"
+description = "Platform-neutral value contract for Avenize mobile bindings"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+avenize-core = { path = "../avenize-core" }
