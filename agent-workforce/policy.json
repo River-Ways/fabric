@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0.0",
+  "project": "avenize",
+  "repository": "akinsify00511-cpu/fabric",
+  "runtime": {
+    "status": "not_provisioned",
+    "autonomous_dispatch": false,
+    "unattended_execution_verified": false,
+    "provider": null,
+    "requires_cloud_hosted_executor": true,
+    "prohibit_owner_device": true,
+    "prohibit_self_hosted_runner": true,
+    "prohibit_unapproved_paid_spend": true
+  },
+  "concurrency": {
+    "specialist_max": 6,
+    "integration_lead_max": 1,
+    "require_confirmed_capacity": true,
+    "one_task_per_workspace": true
+  },
+  "roles": [
+    "product_business_analysis",
+    "ux_design_system",
+    "architecture_data_api",
+    "frontend_backend",
+    "ai_security_performance_infrastructure",
+    "independent_qa_accessibility_release_evidence",
+    "integration_lead"
+  ],
+  "autonomous_actions": [
+    "repository_read",
+    "issue_triage",
+    "task_planning",
+    "branch_creation",
+    "isolated_implementation",
+    "local_disposable_tests",
+    "preview_build",
+    "staging_browser_qa_with_test_accounts",
+    "draft_pull_request",
+    "evidence_generation",
+    "bounded_retry",
+    "independent_review"
+  ],
+  "approval_required_actions": [
+    "merge_to_main",
+    "production_deployment",
+    "production_database_write",
+    "production_database_migration",
+    "live_payment_or_billing_change",
+    "secret_rotation_or_exposure",
+    "permission_or_security_boundary_change",
+    "paid_infrastructure_or_provider_spend",
+    "runner_allocation",
+    "irreversible_or_customer_impacting_action"
+  ],
+  "invariants": {
+    "reviewer_must_differ_from_implementer": true,
+    "review_must_bind_exact_head_sha_and_tree": true,
+    "require_base_head_sha_and_tree_evidence": true,
+    "require_raw_test_results": true,
+    "prohibit_production_customer_data_in_external_context": true,
+    "prohibit_secrets_in_prompts_issues_and_logs": true,
+    "require_os_enforced_sandbox_for_untrusted_code": true,
+    "fail_closed_when_sandbox_unavailable": true,
+    "retries_must_be_bounded": true,
+    "dispatch_must_be_idempotent": true,
+    "require_auditable_approval_before_gated_actions": true
+  }
+}
