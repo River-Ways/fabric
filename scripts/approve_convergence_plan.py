@@ -17,6 +17,8 @@ import json
 import sys
 from pathlib import Path
 
+from convergence_provenance import ProvenanceError, source_report_hashes
+
 ROOT = Path(__file__).resolve().parent.parent
 MIGRATIONS = ROOT / "supabase" / "migrations"
 PLAN = ROOT / "supabase" / "contract" / "convergence_plan.json"
@@ -40,10 +42,16 @@ def build() -> dict:
             missing.append(m)
     if missing:
         raise SystemExit(f"ERROR: reviewed set names migrations not in the tree: {missing}")
+    generated_from = plan.get("generated_from", {})
+    try:
+        report_hashes, _reports = source_report_hashes(generated_from, ROOT)
+    except ProvenanceError as exc:
+        raise SystemExit(f"ERROR: refusing approval without complete live-probe provenance: {exc}") from exc
     return {
         "reviewed_apply_set": reviewed,
         "migration_sha256": hashes,
-        "generated_from": plan.get("generated_from", {}),
+        "generated_from": generated_from,
+        "generated_from_sha256": report_hashes,
         "summary": plan.get("summary", {}),
     }
 
@@ -60,7 +68,7 @@ def main() -> int:
             return 1
         current = json.loads(APPROVED.read_text())
         same = (current.get("reviewed_apply_set") == snapshot["reviewed_apply_set"]
-                and current.get("migration_sha256") == snapshot["migration_sha256"])
+                and current.get("migration_sha256") == snapshot["migration_sha256"]\n                and current.get("generated_from_sha256") == snapshot["generated_from_sha256"])
         if not same:
             print("APPROVAL STALE: the reviewed set or a migration hash changed — re-review", file=sys.stderr)
             return 1
