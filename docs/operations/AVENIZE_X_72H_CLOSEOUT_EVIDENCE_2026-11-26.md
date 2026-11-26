@@ -25,7 +25,7 @@
 - `node --check /tmp/avenize-redaction/redact-evidence.mjs` and `node --check /tmp/avenize-redaction/redact-evidence.test.mjs`: both exit 0.
 - Full repository `npm run excellence:test`, scanner execution and production build: not run in this environment.
 - GitHub Actions runs `45817744478` / job `139901743003` and `45818071428` / job `139902843793`: failure with `steps: null`; no test ran. Treat as pre-step/infrastructure evidence, not a code-test failure.
-- Cloudflare Preview builds `59c2b37a-f31a-4a64-ab65-ceca4b2ec140` (code head) and `08cef389-69f8-425d-9226-e5a551aaf7df` (evidence update head) remained queued at latest read. No build success or preview UX is claimed.
+- Cloudflare Preview build `af9ec290-7594-464b-ad3f-57f1803ea0ba` completed SUCCESS on exact head `0241c17adf65bff8d4c4464404d79bdb52a7b37f` at 2026-11-26 12:18:35 UTC. It ran the configured test-only `npm run build` and `npx wrangler preview`; no production deployment. The current evidence-only successor is a separate SHA and its preview build is queued.
 
 ## CI / runner
 - Current main reported by open-PR base refs: `4c2f8565e3537491b9212b8e4d92f6a255358579`.
@@ -41,5 +41,5 @@
 ## Agent availability
 No coding-agent pool was launched: the OpenHands/TinyFish wallet gate prevents assuming execution, and no alternative cloud coding runtime confirmed live. Connected GitHub/Cloudflare operations were used directly, with a single integration owner. No agent execution is claimed.
 
-## Release state
+## Preview build notes (exact head 0241c17)\n\n- Secret scan: PASS, 638 files.\n- ASAL-5 static security gate: PASS.\n- Security entrypoint audits and dependency integrity: PASS.\n- TypeScript/Vite production build completed.\n- CSS minifier: 3 warnings.\n- npm audit: 10 development-tree vulnerabilities (6 moderate, 4 high).\n- Dependency checker: transitive `playwright-core` import warning.\n- Full Critical Excellence scanner and GitHub Actions suite: not executed on this build; Actions jobs still report `steps: null`.\n\n## Release state
 Ads Gate remains NO-GO. Required independent review, runner-backed exact-SHA CI, PostgreSQL 15/17 fresh apply + replay and security probes, provenance repair, performance baselines, native UniFFI generation, desktop integration, web/Cloudflare UX certification and owner approvals remain open. Payment verification is last and owner-authorized only.
