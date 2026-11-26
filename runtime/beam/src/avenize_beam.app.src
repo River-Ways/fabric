@@ -1,0 +1,12 @@
+{application, avenize_beam,
+ [{description, "Avenize ephemeral realtime session coordination runtime"},
+  {vsn, "0.1.0"},
+  {modules, [avenize_beam_app,
+             avenize_beam_sup,
+             avenize_health_http,
+             avenize_session_registry]},
+  {registered, [avenize_beam_sup,
+                avenize_health_http,
+                avenize_session_registry]},
+  {applications, [kernel, stdlib]},
+  {mod, {avenize_beam_app, []}}]}.
