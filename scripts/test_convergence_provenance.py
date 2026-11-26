@@ -41,6 +41,16 @@ class ProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ProvenanceError, "placeholder"):
             source_report_hashes(self.generated, self.root)
 
+    def test_mismatched_report_targets_fail(self):
+        self.write("column_drift_report", {"target": "https://different-project.supabase.co", "summary": {"probed": 4, "ok": 2, "drift": 2, "unknown": 0}})
+        with self.assertRaisesRegex(ProvenanceError, "different database projects"):
+            source_report_hashes(self.generated, self.root)
+
+    def test_boolean_probe_counts_fail(self):
+        self.write("column_drift_report", {"target": "https://tenant.supabase.co", "summary": {"probed": True, "ok": 2, "drift": 2, "unknown": 0}})
+        with self.assertRaisesRegex(ProvenanceError, "non-negative integers"):
+            source_report_hashes(self.generated, self.root)
+
     def test_unknown_column_probe_fails(self):
         self.write("column_drift_report", {"target": "https://tenant.supabase.co", "summary": {"probed": 4, "ok": 1, "drift": 1, "unknown": 2}})
         with self.assertRaisesRegex(ProvenanceError, "unknown"):
