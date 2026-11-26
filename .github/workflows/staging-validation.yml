@@ -96,4 +96,23 @@ jobs:
 
       - name: Build staging-targeted artifact (no deployment)
         run: npm run build
+        env:
+          VITE_SITE_URL: https://fabric-staging.akinsify00511.workers.dev
 
+      - name: Verify the staging build artifact
+        run: npm run verify:cloudflare-build
+
+      - name: Read-only staging API smoke probes
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          READ_ONLY: '1'
+        run: bash scripts/verify_live_db.sh
+
+      - name: Upload staging build artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-staging-build-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
