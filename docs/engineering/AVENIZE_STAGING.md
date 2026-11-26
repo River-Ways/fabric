@@ -31,8 +31,9 @@ The workflow refuses to proceed unless the URL is the exact staging project and 
 
 1. Run the build-only PR workflow. PR code receives placeholder Supabase values and no Cloudflare credentials.
 2. Dispatch `Avenize isolated staging deploy` from the dedicated implementation branch and type `DEPLOY-STAGING`.
-3. The workflow checks frontend references against the repository migration set and runs the existing live-database probes in `READ_ONLY=1` mode. This mode skips every potentially mutating RPC.
-4. The workflow requires `AVENIZE_STAGING_SCHEMA_CERTIFIED_SHA` to equal the exact source SHA. Set this secret only after the full repository migration replay, staging schema inventory, tenant/RLS tests and independent review have passed.
+3. The workflow requires the existing `Schema Drift Check` workflow to have completed successfully on the exact source SHA. That workflow runs the repository's fresh-PostgreSQL migration replay and RLS/tenant attack suite.
+4. It checks frontend references against the repository migration set and runs the staging API probes in `READ_ONLY=1` mode. This mode skips every potentially mutating RPC.
+5. It requires `AVENIZE_STAGING_SCHEMA_CERTIFIED_SHA` to equal the exact source SHA. Set this secret only after the staging schema inventory and independent review have passed; configure the GitHub environment to require a reviewer other than the code author.
 5. Only after these gates pass does the workflow build against staging, verify the artifact, and deploy `fabric-staging`.
 
 ## Runtime acceleration work
@@ -44,7 +45,7 @@ The workflow refuses to proceed unless the URL is the exact staging project and 
 
 ## Current readiness blocker
 
-The repository currently contains 469 SQL migration files using sequential and legacy suffix names; these are not a standard 14-digit Supabase migration set. The connected staging project reports one Supabase migration-history entry and nine public tables. Those counts are not directly comparable. The staging schema is not certified: complete repository replay and read-only staging API probes must pass, followed by independent RLS/tenant-isolation review. The exact-SHA certification secret is deliberately unset until that work is complete.
+The repository currently contains 469 SQL migration files using sequential and legacy suffix names; these are not a standard 14-digit Supabase migration set. The connected staging project reports one Supabase migration-history entry and nine public tables. Those counts are not directly comparable. The staging schema is not certified: the existing exact-SHA `Schema Drift Check` migration replay and RLS suite must pass, followed by read-only staging API probes and independent schema review. The latest GitHub Actions jobs are failing before steps start, so there is no passing evidence yet. The exact-SHA certification secret is deliberately unset.
 
 Do not bypass this gate by manually inserting migration-history rows, replaying the full chain against a non-empty database, or pointing the app at production.
 
