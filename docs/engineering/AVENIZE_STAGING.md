@@ -1,0 +1,53 @@
+# Avenize staging environment
+
+## Purpose
+
+Staging is the integrated product-validation environment for Avenize. It is not a production alias and must not share production credentials, database state, storage buckets, or payment credentials.
+
+## Dedicated resources
+
+- Cloudflare Worker: `fabric-staging`
+- Worker config: `wrangler.staging.jsonc`
+- Public host: workers.dev only; no custom production routes
+- Supabase project: `avenize-staging`
+- Supabase project ref: `dirvyyngmsmphtgvkjoh`
+- Supabase URL: `https://dirvyyngmsmphtgvkjoh.supabase.co`
+
+The staging Worker is intentionally not attached to `avenize.com` or `app.avenize.com`.
+
+## Required GitHub environment secrets
+
+Create the GitHub Environment `avenize-staging` and add these uniquely named secrets. Do not reuse production secrets or paste values into source files.
+
+- `AVENIZE_STAGING_SUPABASE_URL` — must equal the staging URL above
+- `AVENIZE_STAGING_SUPABASE_ANON_KEY` — staging publishable/anon key only
+- `AVENIZE_STAGING_DB_URL` — PostgreSQL connection string for the staging project only
+- `AVENIZE_STAGING_CLOUDFLARE_API_TOKEN` — scoped to the staging Worker deployment
+- `AVENIZE_STAGING_CLOUDFLARE_ACCOUNT_ID` — Cloudflare account ID
+
+The workflow refuses to proceed unless the database URL identifies the staging project. It never reads the production Supabase secret names.
+
+## Deployment sequence
+
+1. Run the build-only PR workflow. PR code receives placeholder Supabase values and no Cloudflare credentials.
+2. Dispatch `Avenize isolated staging deploy` from the dedicated implementation branch and type `DEPLOY-STAGING`.
+3. The workflow runs typecheck, lint, unit tests, and a read-only migration-history comparison.
+4. The migration gate requires the complete set of repository migration timestamps to be recorded in staging. It never applies or repairs migrations.
+5. Only after the gate passes does the workflow build against staging, verify the artifact, and deploy `fabric-staging`.
+
+## Current readiness blocker
+
+At the time this file was added, the connected staging project reported one migration-history entry and nine public tables. The repository contains a much larger migration chain. Therefore the migration gate is expected to fail closed until the staging schema has been safely reconstructed and independently verified.
+
+Do not bypass this gate by manually inserting migration-history rows, applying migrations without a clean replay, or pointing the app at production.
+
+## Required certification after deployment
+
+- Confirm the deployed Worker SHA and workers.dev URL.
+- Verify login, onboarding, invitations, tenant isolation, RLS, finance and payroll boundaries, and core module CRUD with synthetic test data.
+- Verify offline/local-first behaviour and conflict handling without caching sensitive data indiscriminately.
+- Run keyboard, screen-reader, reduced-motion, mobile-width, and performance checks.
+- Keep payments in provider test mode; do not submit live transactions.
+- Record test evidence against the exact deployed SHA.
+
+Staging must never auto-promote to production. Production release requires its own explicit approval and independent certification.
