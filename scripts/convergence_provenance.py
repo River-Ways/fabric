@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 REQUIRED_REPORTS = ("verification_report", "column_drift_report")
-PLACEHOLDER_HOSTS = {"example.supabase.co", "localhost", "127.0.0.1"}
+PLACEHOLDER_HOSTS = {"example.supabase.co", "supabase.co", "localhost", "127.0.0.1"}
 
 
 class ProvenanceError(ValueError):
@@ -38,7 +38,7 @@ def _read_report(path: Path, label: str) -> dict:
         raise ProvenanceError(f"{label} must be a JSON object")
     target = data.get("target")
     parsed = urlparse(target if isinstance(target, str) else "")
-    if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.hostname.lower() in PLACEHOLDER_HOSTS:
+    if parsed.scheme != "https" or not parsed.hostname or parsed.hostname.lower() in PLACEHOLDER_HOSTS or parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise ProvenanceError(f"{label} target is missing or placeholder; live probe provenance required")
     return data
 
