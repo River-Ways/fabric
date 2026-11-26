@@ -17,7 +17,7 @@ The staging Worker is intentionally not attached to `avenize.com` or `app.aveniz
 
 ## Required GitHub environment secrets
 
-Create the GitHub Environment `avenize-staging` and add these uniquely named secrets. Do not reuse production secrets or paste values into source files.
+Create the GitHub Environment `avenize-staging`, require an independent reviewer for deployment approval, and add these uniquely named secrets. Do not reuse production secrets or paste values into source files.
 
 - `AVENIZE_STAGING_SUPABASE_URL` — must equal the staging URL above
 - `AVENIZE_STAGING_SUPABASE_ANON_KEY` — staging publishable/anon key only
@@ -25,7 +25,7 @@ Create the GitHub Environment `avenize-staging` and add these uniquely named sec
 - `AVENIZE_STAGING_CLOUDFLARE_API_TOKEN` — scoped to the staging Worker deployment
 - `AVENIZE_STAGING_CLOUDFLARE_ACCOUNT_ID` — Cloudflare account ID
 
-The workflow refuses to proceed unless the URL is the exact staging project and the schema-certification secret equals the current source SHA. It never reads production Supabase secret names.
+The workflow refuses to proceed unless the URL is the exact staging project and the schema-certification secret equals the current source SHA. Configure environment protection so an independent reviewer approves the job. It never reads production Supabase secret names.
 
 ## Deployment sequence
 
