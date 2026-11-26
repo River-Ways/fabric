@@ -21,19 +21,19 @@ Create the GitHub Environment `avenize-staging` and add these uniquely named sec
 
 - `AVENIZE_STAGING_SUPABASE_URL` — must equal the staging URL above
 - `AVENIZE_STAGING_SUPABASE_ANON_KEY` — staging publishable/anon key only
-- `AVENIZE_STAGING_DB_URL` — PostgreSQL connection string for the staging project only
+- `AVENIZE_STAGING_SCHEMA_CERTIFIED_SHA` — exact source SHA that passed staging schema/RLS certification
 - `AVENIZE_STAGING_CLOUDFLARE_API_TOKEN` — scoped to the staging Worker deployment
 - `AVENIZE_STAGING_CLOUDFLARE_ACCOUNT_ID` — Cloudflare account ID
 
-The workflow refuses to proceed unless the database URL identifies the staging project. It never reads the production Supabase secret names.
+The workflow refuses to proceed unless the URL is the exact staging project and the schema-certification secret equals the current source SHA. It never reads production Supabase secret names.
 
 ## Deployment sequence
 
 1. Run the build-only PR workflow. PR code receives placeholder Supabase values and no Cloudflare credentials.
 2. Dispatch `Avenize isolated staging deploy` from the dedicated implementation branch and type `DEPLOY-STAGING`.
-3. The workflow runs typecheck, lint, unit tests, and a read-only migration-history comparison.
-4. The migration gate requires the complete set of repository migration timestamps to be recorded in staging. It never applies or repairs migrations.
-5. Only after the gate passes does the workflow build against staging, verify the artifact, and deploy `fabric-staging`.
+3. The workflow checks frontend references against the repository migration set and runs the existing live-database probes in `READ_ONLY=1` mode. This mode skips every potentially mutating RPC.
+4. The workflow requires `AVENIZE_STAGING_SCHEMA_CERTIFIED_SHA` to equal the exact source SHA. Set this secret only after the full repository migration replay, staging schema inventory, tenant/RLS tests and independent review have passed.
+5. Only after these gates pass does the workflow build against staging, verify the artifact, and deploy `fabric-staging`.
 
 ## Runtime acceleration work
 
@@ -44,9 +44,9 @@ The workflow refuses to proceed unless the database URL identifies the staging p
 
 ## Current readiness blocker
 
-At the time this file was added, the connected staging project reported one migration-history entry and nine public tables. The repository contains a much larger migration chain. Therefore the migration gate is expected to fail closed until the staging schema has been safely reconstructed and independently verified.
+The repository currently contains 469 SQL migration files using sequential and legacy suffix names; these are not a standard 14-digit Supabase migration set. The connected staging project reports one Supabase migration-history entry and nine public tables. Those counts are not directly comparable. The staging schema is not certified: complete repository replay and read-only staging API probes must pass, followed by independent RLS/tenant-isolation review. The exact-SHA certification secret is deliberately unset until that work is complete.
 
-Do not bypass this gate by manually inserting migration-history rows, applying migrations without a clean replay, or pointing the app at production.
+Do not bypass this gate by manually inserting migration-history rows, replaying the full chain against a non-empty database, or pointing the app at production.
 
 ## Required certification after deployment
 
