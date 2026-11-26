@@ -16,7 +16,7 @@
     "test": "playwright test",
     "test:unit": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "vitest run --coverage",\n    "perf:baseline": "node scripts/avenize-x/performance-baseline.mjs",
     "test:e2e": "npm run avenize:localization:format-gate && playwright test tests/e2e",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
