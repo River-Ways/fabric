@@ -33,7 +33,7 @@ This ledger consolidates exact candidate identities and independently executed c
 - Exact metrics helper/test/harness Git blob hashes matched local source. Node syntax checks PASS; p50/p95 tests 3/3 PASS; package JSON parsed and scripts verified.
 - Baseline timings NOT measured: no local Playwright browser, TinyFish wallet balance `-0.136 USD`; no performance numbers fabricated.
 - Fixed Wrangler preview failure: canonical Worker name `fabric` and required `previews: {}`; verifier now asserts both. Prior builds on SHAs `2b808b7` and `75a51bc` failed because Wrangler lacked the previews block.
-- Current build on config/verifier SHA `7c4eb79b9f742ed15c9902b67ccbf3bec3adce5f` is still running at last read; latest head `76ca9ad6` is queued. No success claimed.
+- Cloudflare Preview build `158f51b7-1f7e-4691-8451-e59701f9cfb8` SUCCESS on exact config/verifier SHA `7c4eb79b9f742ed15c9902b67ccbf3bec3adce5f`: `npm run build` with test-only Supabase placeholders, then `npx wrangler preview`. Branch preview `https://feat-avenize-x-performance-baseline-20261126-fabric.akinsify00511.workers.dev`; unique deployment `https://32f2b60d-fabric.akinsify00511.workers.dev`. Security scan 607 files PASS, ASAL-5 PASS, six security audits PASS, dependency integrity PASS, TypeScript/Vite build complete. Warnings: 3 CSS minifier, 10 dev-tree vulnerabilities (6 moderate/4 high), transitive playwright-core. Latest PR head `76ca9ad6` adds CI test wiring; its Cloudflare build remains running/queued. No browser UX or performance baseline numbers claimed.
 
 ## CI / runner evidence
 - GitHub run `45819755627`, Brand Constitution job `139908649609`: failed with `steps: null`; no test executed.
