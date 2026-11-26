@@ -29,10 +29,10 @@ def _safe_report_path(root: Path, relative: object, label: str) -> Path:
     return resolved
 
 
-def _read_report(path: Path, label: str) -> dict:
+def _read_report(raw: bytes, label: str) -> dict:
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ProvenanceError(f"{label} is unreadable or invalid JSON") from exc
     if not isinstance(data, dict):
         raise ProvenanceError(f"{label} must be a JSON object")
@@ -50,9 +50,14 @@ def source_report_hashes(generated_from: object, root: Path) -> tuple[dict[str, 
     reports: dict[str, dict] = {}
     for label in REQUIRED_REPORTS:
         path = _safe_report_path(root, generated_from.get(label), label)
-        raw = path.read_bytes()
+        try:
+            raw = path.read_bytes()
+        except OSError as exc:
+            raise ProvenanceError(f"{label} is unreadable or missing") from exc
         hashes[label] = hashlib.sha256(raw).hexdigest()
-        reports[label] = _read_report(path, label)
+        # Parse the exact bytes that were hashed; do not reopen the path and
+        # create a hash/parse time-of-check-to-time-of-use gap.
+        reports[label] = _read_report(raw, label)
 
     # Both reports must describe the same database target. Otherwise a valid
     # report from one project could be paired with a valid report from another,
