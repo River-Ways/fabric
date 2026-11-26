@@ -21,7 +21,11 @@ PREVIEW_URL="$(node -e '
 ' "$PREVIEW_OUTPUT")"
 
 echo "STAGING_PREVIEW_URL=$PREVIEW_URL"
-npx playwright install chromium
+if [ "$(id -u)" -eq 0 ]; then
+  npx playwright install --with-deps chromium
+else
+  npx playwright install chromium
+fi
 
 for profile in desktop mobile-emulated; do
   report="/tmp/avenize-performance-$profile.json"
