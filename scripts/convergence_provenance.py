@@ -29,10 +29,10 @@ def _safe_report_path(root: Path, relative: object, label: str) -> Path:
     return resolved
 
 
-def _read_report(path: Path, label: str) -> dict:
+def _read_report(raw: bytes, label: str) -> dict:
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ProvenanceError(f"{label} is unreadable or invalid JSON") from exc
     if not isinstance(data, dict):
         raise ProvenanceError(f"{label} must be a JSON object")
@@ -50,14 +50,30 @@ def source_report_hashes(generated_from: object, root: Path) -> tuple[dict[str, 
     reports: dict[str, dict] = {}
     for label in REQUIRED_REPORTS:
         path = _safe_report_path(root, generated_from.get(label), label)
-        raw = path.read_bytes()
+        try:
+            raw = path.read_bytes()
+        except OSError as exc:
+            raise ProvenanceError(f"{label} is unreadable or missing") from exc
         hashes[label] = hashlib.sha256(raw).hexdigest()
-        reports[label] = _read_report(path, label)
+        # Parse the exact bytes that were hashed; do not reopen the path and
+        # create a hash/parse time-of-check-to-time-of-use gap.
+        reports[label] = _read_report(raw, label)
+
+    # Both reports must describe the same database target. Otherwise a valid
+    # report from one project could be paired with a valid report from another,
+    # producing a misleading but hash-pinned approval record.
+    verification_target = urlparse(reports["verification_report"]["target"])
+    column_target = urlparse(reports["column_drift_report"]["target"])
+    if (verification_target.scheme, verification_target.netloc.lower(), verification_target.path.rstrip("/")) != (
+        column_target.scheme, column_target.netloc.lower(), column_target.path.rstrip("/")
+    ):
+        raise ProvenanceError("source reports target different database projects; re-probe both reports against one target")
+
     columns = reports["column_drift_report"].get("summary")
     if not isinstance(columns, dict):
         raise ProvenanceError("column_drift_report.summary missing")
     counts = [columns.get(k) for k in ("probed", "ok", "drift", "unknown")]
-    if any(not isinstance(v, int) or v < 0 for v in counts):
+    if any(not isinstance(v, int) or isinstance(v, bool) or v < 0 for v in counts):
         raise ProvenanceError("column-drift probe counts must be non-negative integers")
     probed, ok, drift, unknown = counts
     if probed <= 0 or ok + drift + unknown != probed:
@@ -68,7 +84,7 @@ def source_report_hashes(generated_from: object, root: Path) -> tuple[dict[str, 
     if not isinstance(verification, dict):
         raise ProvenanceError("verification_report.summary missing")
     unknown_contract = verification.get("unknown")
-    if not isinstance(unknown_contract, int) or unknown_contract < 0:
+    if not isinstance(unknown_contract, int) or isinstance(unknown_contract, bool) or unknown_contract < 0:
         raise ProvenanceError("verification_report unknown count is missing or invalid")
     if unknown_contract != 0:
         raise ProvenanceError(f"verification report has {unknown_contract} unknown objects; cannot approve a bounded apply set")

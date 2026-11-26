@@ -36,9 +36,25 @@ class ProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ProvenanceError, "missing"):
             validate_approved_provenance(self.approved, self.root)
 
+    def test_invalid_utf8_report_fails(self):
+        path = self.root / self.generated["verification_report"]
+        path.write_bytes(b"\xff\xfe")
+        with self.assertRaisesRegex(ProvenanceError, "unreadable or invalid JSON"):
+            source_report_hashes(self.generated, self.root)
+
     def test_placeholder_target_fails(self):
         self.write("verification_report", {"target": "https://example.supabase.co", "summary": {"unknown": 0}})
         with self.assertRaisesRegex(ProvenanceError, "placeholder"):
+            source_report_hashes(self.generated, self.root)
+
+    def test_mismatched_report_targets_fail(self):
+        self.write("column_drift_report", {"target": "https://different-project.supabase.co", "summary": {"probed": 4, "ok": 2, "drift": 2, "unknown": 0}})
+        with self.assertRaisesRegex(ProvenanceError, "different database projects"):
+            source_report_hashes(self.generated, self.root)
+
+    def test_boolean_probe_counts_fail(self):
+        self.write("column_drift_report", {"target": "https://tenant.supabase.co", "summary": {"probed": True, "ok": 2, "drift": 2, "unknown": 0}})
+        with self.assertRaisesRegex(ProvenanceError, "non-negative integers"):
             source_report_hashes(self.generated, self.root)
 
     def test_unknown_column_probe_fails(self):
