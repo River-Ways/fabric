@@ -34,12 +34,14 @@ def is_staging_database_url(value: str) -> bool:
 
 def local_versions(directory: Path = MIGRATIONS) -> list[str]:
     versions = []
-    for path in sorted(directory.glob("*.sql")):
+    files = sorted(directory.glob("*.sql"))
+    if not files:
+        raise ValueError("No SQL migrations were found.")
+    for path in files:
         match = VERSION_PATTERN.match(path.name)
-        if match:
-            versions.append(match.group(1))
-    if not versions:
-        raise ValueError("No timestamped SQL migrations were found.")
+        if not match:
+            raise ValueError(f"Migration filename has no 14-digit timestamp: {path.name}")
+        versions.append(match.group(1))
     if len(versions) != len(set(versions)):
         raise ValueError("Duplicate local migration timestamps were found.")
     return versions
