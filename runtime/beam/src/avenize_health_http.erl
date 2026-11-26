@@ -49,7 +49,7 @@ configured_port() ->
     end.
 
 accept_loop(ListenSocket) ->
-    case gen_tcp:accept(ListenSocket) of
+    case gen_tcp:accept(ListenSocket, 1000) of
         {ok, Socket} ->
             % Health traffic is low-volume. Serve one bounded request at a time
             % rather than spawning an unbounded process per connection.
