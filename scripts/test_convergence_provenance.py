@@ -56,6 +56,16 @@ class ProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ProvenanceError, "lacks generated_from_sha256"):
             validate_approved_provenance(self.approved, self.root)
 
+    def test_non_https_target_fails(self):
+        self.write("verification_report", {"target": "http://tenant.supabase.co", "summary": {"unknown": 0}})
+        with self.assertRaisesRegex(ProvenanceError, "placeholder"):
+            source_report_hashes(self.generated, self.root)
+
+    def test_inconsistent_column_counts_fail(self):
+        self.write("column_drift_report", {"target": "https://tenant.supabase.co", "summary": {"probed": 4, "ok": 1, "drift": 1, "unknown": 0}})
+        with self.assertRaisesRegex(ProvenanceError, "incomplete or inconsistent"):
+            source_report_hashes(self.generated, self.root)
+
     def test_path_traversal_fails(self):
         bad = {**self.generated, "verification_report": "../outside.json"}
         with self.assertRaisesRegex(ProvenanceError, "inside the repository"):
