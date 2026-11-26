@@ -38,6 +38,9 @@ on:
       - 'scripts/check_accessible_button_names.mjs'
       - 'scripts/check_shadowed_repair_coverage.py'
       - 'scripts/validate_convergence_plan.py'
+      - 'scripts/convergence_provenance.py'
+      - 'scripts/check_convergence_provenance.py'
+      - 'scripts/test_convergence_provenance.py'
       - 'scripts/test_convergence_guards.sh'
       - 'scripts/test_verifier_negatives.sh'
       - 'tests/test_schema_drift_convergence_gates.py'
@@ -73,6 +76,9 @@ on:
       - 'scripts/check_accessible_button_names.mjs'
       - 'scripts/check_shadowed_repair_coverage.py'
       - 'scripts/validate_convergence_plan.py'
+      - 'scripts/convergence_provenance.py'
+      - 'scripts/check_convergence_provenance.py'
+      - 'scripts/test_convergence_provenance.py'
       - 'scripts/test_convergence_guards.sh'
       - 'scripts/test_verifier_negatives.sh'
       - 'tests/test_schema_drift_convergence_gates.py'
@@ -110,6 +116,10 @@ jobs:
         run: bash scripts/test_convergence_guards.sh
       - name: Exercise production-verifier negative controls
         run: bash scripts/test_verifier_negatives.sh
+      - name: Test convergence report provenance and approval pinning
+        run: python3 scripts/test_convergence_provenance.py
+      - name: Verify current approved report provenance (release fail-closed)
+        run: python3 scripts/check_convergence_provenance.py
       # The guards above protect the plan. These two protect the workflow that
       # runs the guards: a job whose trigger or step list silently narrows is
       # green by absence, which is the defect class issue #816 exists to close.
