@@ -1,8 +1,11 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from verify_staging_migration_history import (
     compare_versions,
     is_staging_database_url,
+    local_versions,
 )
 
 
@@ -38,6 +41,12 @@ class StagingMigrationHistoryTests(unittest.TestCase):
 
     def test_exact_history_has_no_drift(self):
         self.assertEqual(compare_versions(["001", "002"], ["002", "001"]), ([], []))
+
+    def test_rejects_unparseable_migration_filename(self):
+        with TemporaryDirectory() as directory:
+            Path(directory, "not-a-timestamp.sql").write_text("SELECT 1;")
+            with self.assertRaisesRegex(ValueError, "14-digit timestamp"):
+                local_versions(Path(directory))
 
 
 if __name__ == "__main__":
