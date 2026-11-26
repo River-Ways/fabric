@@ -59,3 +59,26 @@ Do not bypass this gate by manually inserting migration-history rows, replaying 
 - Record test evidence against the exact deployed SHA.
 
 Staging must never auto-promote to production. Production release requires its own explicit approval and independent certification.
+
+
+## Cloudflare branch preview and browser baseline
+
+The branch preview is configured separately from production:
+
+- Preview name: `avenize-staging`
+- Wrangler file: `wrangler.staging.jsonc` (Worker name `fabric-staging`, no production routes)
+- Build command: `bash scripts/verify-staging-build.sh`
+- Deploy/measurement command: `bash scripts/deploy-and-measure-staging-preview.sh`
+- Preview build variables are deliberately fake (`https://example.supabase.co`, `ci-test-key`). The preview is a UI/performance preview only; it is not connected to any customer or staging database.
+- The deploy script creates/updates a Cloudflare Worker Preview, then runs unauthenticated GET-only Playwright navigation samples for desktop and emulated mobile. It records per-route p50/p95 TTFB, FCP, LCP and navigation timings. These measurements are one Cloudflare build environment, not global performance claims.
+- Cloudflare Worker Preview URLs are public by default. Do not enter real customer data. Keep the placeholder backend until a separately certified staging database is ready.
+
+## Observed staging database state (read-only inspection)
+
+The dedicated Supabase staging project currently has nine public tables. All nine report zero rows; `auth.users` has zero rows and `storage.objects` has zero rows. RLS is enabled on all nine tables, but `pg_policies` returns zero public-table policies. There are ten public `SECURITY DEFINER` functions; seven are executable by `anon` and eight by `authenticated`. Function bodies require per-function review before classifying those grants as exploitable, but this is not a certified app schema.
+
+No reset or migration was performed. The staging database remains unchanged. A clean rebuild still requires explicit approval to reset this empty-but-incomplete staging schema, followed by the full repository migration replay, RLS/tenant suite and independent review.
+
+## Current build execution status
+
+GitHub Actions jobs still fail before steps start because hosted runners are not allocated (`runner_id=0`). The connected Cloudflare Workers Build service is being used as the alternate runner. Its exact-SHA run is not yet complete; do not report any frontend, Rust, database, Erlang or browser-performance checks as passing until the Cloudflare build logs confirm them.
