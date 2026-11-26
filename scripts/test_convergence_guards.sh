@@ -134,7 +134,7 @@ run_validator; expect_code "approved snapshot missing" 6 $?
 
 # 10. sha256 changed after review (restore plan + approved, corrupt a migration hash)
 cp supabase/contract/convergence_plan.json "$TMP/plan.json"
-cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+cp "$TMP/approved.json.valid" "$TMP/approved.json"
 python3 - "$TMP/approved.json" <<'PY'
 import json,sys
 p=json.load(open(sys.argv[1]))
@@ -145,7 +145,7 @@ PY
 run_validator; expect_code "migration hash changed after review" 8 $?
 
 # 11. happy path
-cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+cp "$TMP/approved.json.valid" "$TMP/approved.json"
 run_validator; expect_code "valid pinned set" 0 $?
 
 echo "-- apply script: guard rails (no database contact) --"
