@@ -2,7 +2,7 @@
 import {chromium} from "@playwright/test";
 import {execFileSync} from "node:child_process";
 import {platform} from "node:os";
-import {summarize} from "./metrics.mjs";
+import {summarize} from "./performance-metrics.mjs";
 
 const base = new URL(process.env.PERF_BASE_URL || "https://avenize.com");
 if (base.username || base.password || (base.protocol !== "https:" && !["localhost","127.0.0.1"].includes(base.hostname))) {
