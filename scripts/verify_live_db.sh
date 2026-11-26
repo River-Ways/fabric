@@ -27,6 +27,7 @@ S="${SUPABASE_URL:-https://kgsgqvatyleetyquffya.supabase.co}"
 S="${S%/}"
 KEY="${SUPABASE_ANON_KEY:-${SUPABASE_KEY:-}}"
 MAXTIME="${PROBE_MAX_TIME:-20}"
+READ_ONLY="${READ_ONLY:-0}"
 [ -n "$KEY" ] || { echo "ERROR: set SUPABASE_ANON_KEY" >&2; exit 2; }
 
 PASS=0; FAIL=0; INCONCL=0
@@ -103,13 +104,17 @@ probe_table "entity_freshness"          "entity_freshness?select=id&limit=1"    
 probe_table "entity_freshness_status"   "entity_freshness_status?select=id&limit=1"   "Could not find the table"
 
 note "-- RPCs --"
-for fn in create_business_and_owner check_auth_rate_limit record_auth_failure \
-          reset_auth_rate_limit log_security_event business_brain \
-          can_access_module current_metrics open_recommendations \
-          business_value_ledger profitability_leakage feature_discovery \
-          recommend_plan trial_assistance create_subsidiary; do
-  probe_rpc "$fn" "$fn"
-done
+if [ "$READ_ONLY" = "1" ]; then
+  note "READ_ONLY=1: skipped every potentially mutating or side-effecting RPC probe."
+else
+  for fn in create_business_and_owner check_auth_rate_limit record_auth_failure \
+            reset_auth_rate_limit log_security_event business_brain \
+            can_access_module current_metrics open_recommendations \
+            business_value_ledger profitability_leakage feature_discovery \
+            recommend_plan trial_assistance create_subsidiary; do
+    probe_rpc "$fn" "$fn"
+  done
+fi
 
 note ""
 note "passed: $PASS | failed: $FAIL | inconclusive: $INCONCL"
