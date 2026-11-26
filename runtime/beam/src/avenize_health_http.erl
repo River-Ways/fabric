@@ -51,7 +51,11 @@ configured_port() ->
 accept_loop(ListenSocket) ->
     case gen_tcp:accept(ListenSocket) of
         {ok, Socket} ->
-            _ = spawn(fun() -> serve(Socket) end),
+            % Health traffic is low-volume. Serve one bounded request at a time
+            % rather than spawning an unbounded process per connection.
+            _ = serve(Socket),
+            accept_loop(ListenSocket);
+        {error, timeout} ->
             accept_loop(ListenSocket);
         {error, closed} ->
             ok;
@@ -61,7 +65,7 @@ accept_loop(ListenSocket) ->
     end.
 
 serve(Socket) ->
-    Response = case gen_tcp:recv(Socket, 0, 5000) of
+    Response = case gen_tcp:recv(Socket, 0, 1000) of
         {ok, Request} -> response_for(Request);
         _ -> http_response("400 Bad Request", <<"{\"status\":\"bad_request\"}">>)
     end,
@@ -70,16 +74,20 @@ serve(Socket) ->
     ok.
 
 response_for(Request) ->
-    RequestLine = hd(binary:split(Request, <<"\r\n">>, [])),
-    case binary:split(RequestLine, <<" ">>, [global]) of
-        [<<"GET">>, <<"/healthz">>, _Version] ->
-            Sessions = avenize_session_registry:count(),
-            Body = iolist_to_binary(io_lib:format("{\"status\":\"ok\",\"sessions\":~B}", [Sessions])),
-            http_response("200 OK", Body);
-        [<<"GET">>, <<"/readyz">>, _Version] ->
-            http_response("200 OK", <<"{\"status\":\"ready\"}">>);
-        _ ->
-            http_response("404 Not Found", <<"{\"status\":\"not_found\"}">>)
+    case binary:split(Request, <<"\r\n">>, []) of
+        [RequestLine | _] ->
+            case binary:split(RequestLine, <<" ">>, [global]) of
+                [<<"GET">>, <<"/healthz">>, _Version] ->
+                    Sessions = avenize_session_registry:count(),
+                    Body = iolist_to_binary(io_lib:format("{\"status\":\"ok\",\"sessions\":~B}", [Sessions])),
+                    http_response("200 OK", Body);
+                [<<"GET">>, <<"/readyz">>, _Version] ->
+                    http_response("200 OK", <<"{\"status\":\"ready\"}">>);
+                _ ->
+                    http_response("404 Not Found", <<"{\"status\":\"not_found\"}">>)
+            end;
+        [] ->
+            http_response("400 Bad Request", <<"{\"status\":\"bad_request\"}">>)
     end.
 
 http_response(Status, Body) ->
