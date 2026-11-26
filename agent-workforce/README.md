@@ -17,7 +17,7 @@ Do not describe the workforce as active until an independent end-to-end run prov
 
 1. **GitHub intake and source of truth** — issues, labels, branches, pull requests and evidence.
 2. **Coordinator** — validates tasks against the policy, checks dependencies and assigns bounded work.
-3. **Durable execution adapter** — a cloud-hosted worker with persistent checkpoints, idempotent dispatch, leases and bounded retries. The adapter is intentionally not selected until free-tier availability, account access, data handling and persistence are verified.
+3. **Durable execution adapter** — a cloud-hosted worker with persistent checkpoints, idempotent dispatch, leases and bounded retries. OpenHands Cloud is the first adapter candidate; its V1 API and pilot prerequisites are documented in [`providers/openhands-cloud.md`](./providers/openhands-cloud.md). It remains unprovisioned until account access, current free-tier/model costs, repository permissions, data handling and unattended persistence are verified.
 4. **Isolated coding workspaces** — one task per workspace/branch; no overlapping write ownership.
 5. **Verification** — repository checks, security checks, preview build, staging browser QA and evidence capture.
 6. **Independent review** — reviewer must not be the implementation agent; review is bound to the exact head SHA and tree.
