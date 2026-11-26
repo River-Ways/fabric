@@ -27,16 +27,46 @@ bad()  { FAIL=$((FAIL+1)); printf 'FAIL  %s\n' "$1"; }
 expect_code() { if [ "$3" = "$2" ]; then ok "$1 (exit $3)"; else bad "$1 (expected $2, got $3)"; fi; }
 
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+PROV_DIR="$PWD/.tmp-convergence-provenance-${BASHPID}"
+mkdir -p "$PROV_DIR"
+trap 'rm -rf "$TMP" "$PROV_DIR"' EXIT
 
-# Work on a throwaway copy of the three files the validator reads so the real
-# repo is never mutated.
+# Valid, synthetic probe fixtures are confined to this test run. They exercise
+# the guard without accessing production; the live repository reports remain
+# untouched and the real approved snapshot is never rewritten.
+cat > "$PROV_DIR/verification_report.json" <<'JSON'
+{"target":"https://fixture.supabase.co","summary":{"ok":10,"missing":0,"drift":0,"unknown":0}}
+JSON
+cat > "$PROV_DIR/column_drift_report.json" <<'JSON'
+{"target":"https://fixture.supabase.co","summary":{"probed":10,"ok":10,"drift":0,"unknown":0}}
+JSON
+
 cp supabase/contract/convergence_plan.json "$TMP/plan.json"
-cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+cp "$TMP/approved.json.valid" "$TMP/approved.json"
+python3 - "$TMP/approved.json" "$PROV_DIR" <<'PY'
+import hashlib, json, pathlib, sys
+approved_path, fixture_dir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+approved = json.loads(approved_path.read_text())
+root = pathlib.Path.cwd()
+generated = {
+  "verification_report": (fixture_dir / "verification_report.json").relative_to(root).as_posix(),
+  "column_drift_report": (fixture_dir / "column_drift_report.json").relative_to(root).as_posix(),
+}
+approved["generated_from"] = generated
+approved["generated_from_sha256"] = {
+  key: hashlib.sha256((root / path).read_bytes()).hexdigest()
+  for key, path in generated.items()
+}
+approved_path.write_text(json.dumps(approved))
+pathlib.Path(sys.argv[1] + ".valid").write_text(json.dumps(approved))
+PY
 cp scripts/validate_convergence_plan.py "$TMP/validate.py"
 
 run_validator() { # uses $TMP overrides via env
   REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" python3 "$TMP/validate.py" "$@" >/dev/null 2>&1
+}
+run_apply() {
+  REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" bash scripts/apply_convergence_plan.sh "$@"
 }
 
 echo "-- validator: fail-closed modes --"
@@ -121,16 +151,16 @@ run_validator; expect_code "valid pinned set" 0 $?
 echo "-- apply script: guard rails (no database contact) --"
 
 # 12. missing SUPABASE_DB_URL -> nonzero from validator preflight OR guard
-out=$(env -u SUPABASE_DB_URL bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
+out=$(env -u SUPABASE_DB_URL REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
 expect_code "no SUPABASE_DB_URL" 2 $rc
 
 # 13. with URL but no BACKUP_CONFIRMED -> exit 3
-out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
+out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
 expect_code "no backup acknowledgement" 3 $rc
 if printf '%s' "$out" | grep -q "postgresql://"; then bad "connection string leaked into output"; else ok "connection string not echoed"; fi
 
 # 14. dry-run is read-only and exits 0
-out=$(bash scripts/apply_convergence_plan.sh --dry-run 2>&1); rc=$?
+out=$(run_apply --dry-run 2>&1); rc=$?
 expect_code "dry run" 0 $rc
 printf '%s' "$out" | grep -q "DRY RUN" && ok "dry run says nothing applied" || bad "dry run message missing"
 [ -f supabase/convergence_apply_ledger.txt ] && bad "dry run wrote a ledger" || ok "dry run wrote no ledger"
