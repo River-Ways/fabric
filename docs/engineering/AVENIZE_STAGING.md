@@ -67,7 +67,7 @@ The branch preview is configured separately from production:
 
 - Preview name: `avenize-staging`
 - Wrangler file: `wrangler.staging.jsonc` (Worker name `fabric-staging`, no production routes)
-- Build command: `bash scripts/verify-staging-build.sh`
+- Build command: `bash scripts/verify-staging-build.sh` (Cloudflare Workers Builds auto-build enabled for this branch)
 - Deploy/measurement command: `bash scripts/deploy-and-measure-staging-preview.sh`
 - Preview build variables are deliberately fake (`https://example.supabase.co`, `ci-test-key`). The preview is a UI/performance preview only; it is not connected to any customer or staging database.
 - The deploy script creates/updates a Cloudflare Worker Preview, then runs unauthenticated GET-only Playwright navigation samples for desktop and emulated mobile. It records per-route p50/p95 TTFB, FCP, LCP and navigation timings. These measurements are one Cloudflare build environment, not global performance claims.
