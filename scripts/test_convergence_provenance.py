@@ -36,6 +36,12 @@ class ProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ProvenanceError, "missing"):
             validate_approved_provenance(self.approved, self.root)
 
+    def test_invalid_utf8_report_fails(self):
+        path = self.root / self.generated["verification_report"]
+        path.write_bytes(b"\\xff\\xfe")
+        with self.assertRaisesRegex(ProvenanceError, "unreadable or invalid JSON"):
+            source_report_hashes(self.generated, self.root)
+
     def test_placeholder_target_fails(self):
         self.write("verification_report", {"target": "https://example.supabase.co", "summary": {"unknown": 0}})
         with self.assertRaisesRegex(ProvenanceError, "placeholder"):
