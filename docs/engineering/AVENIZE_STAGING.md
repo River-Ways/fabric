@@ -37,7 +37,7 @@ The workflow refuses to proceed unless the database URL identifies the staging p
 
 ## Runtime acceleration work
 
-- The Rust shared-core/mobile bridge exists as draft PR #727, but it is not part of `main` and remains unverified because its CI jobs have not executed. It must be reconciled with the current mainline before the app can consume it.
+- The dependency-free Rust shared-core/mobile bridge from draft PR #727 has been ported into this current-main implementation branch and is covered by a dedicated Rust CI job. The original PR #727 remains a separate draft on its older workspace base; do not merge both implementations. Native mobile bindings and WASM integration remain unverified.
 - A dependency-free Erlang/OTP session-coordination service now lives in `runtime/beam`. Its container build runs compilation and EUnit; it is not yet deployed or connected to business-data authorization.
 - The BEAM service is intended for transient process supervision and realtime session coordination only. PostgreSQL remains authoritative for durable business state.
 - Cloudflare Containers is the candidate managed BEAM host, but Cloudflare documents it as a Workers Paid plan feature. Do not upgrade or change billing to enable it. Confirm existing entitlement first; otherwise keep the service isolated until an approved free host is available.
