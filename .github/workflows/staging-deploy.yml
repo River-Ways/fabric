@@ -1,0 +1,102 @@
+name: Avenize isolated staging deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type DEPLOY-STAGING to build and deploy this branch to fabric-staging
+        required: true
+        type: string
+        default: NO
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avenize-staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    if: github.ref == 'refs/heads/implementation/3h-staging-runtime-20261126' && inputs.confirmation == 'DEPLOY-STAGING'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: avenize-staging
+    steps:
+      - name: Checkout trusted staging implementation
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Unit-test the staging migration guard
+        run: python3 -m unittest discover -s scripts -p 'test_verify_staging_migration_history.py' -v
+
+      - name: Verify staging-only credentials
+        shell: bash
+        env:
+          AVENIZE_STAGING_DB_URL: ${{ secrets.AVENIZE_STAGING_DB_URL }}
+          VITE_SUPABASE_URL: ${{ secrets.AVENIZE_STAGING_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.AVENIZE_STAGING_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$AVENIZE_STAGING_DB_URL"
+          test "$VITE_SUPABASE_URL" = "https://dirvyyngmsmphtgvkjoh.supabase.co"
+          test -n "$VITE_SUPABASE_ANON_KEY"
+          REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env
+
+      - name: Verify complete staging migration history (read-only)
+        env:
+          AVENIZE_STAGING_DB_URL: ${{ secrets.AVENIZE_STAGING_DB_URL }}
+        run: python3 scripts/verify_staging_migration_history.py
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Build against the dedicated staging Supabase project
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.AVENIZE_STAGING_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.AVENIZE_STAGING_SUPABASE_ANON_KEY }}
+          VITE_SITE_URL: https://fabric-staging.akinsify00511.workers.dev
+          VITE_GIT_SHA: ${{ github.sha }}
+
+      - name: Verify deployable build artifact
+        run: npm run verify:cloudflare-build
+
+      - name: Deploy only the isolated staging Worker
+        run: npx --yes wrangler@4.133.0 deploy --config wrangler.staging.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.AVENIZE_STAGING_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.AVENIZE_STAGING_CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Record deployment boundary
+        run: |
+          {
+            echo '## Avenize staging deployment'
+            echo ''
+            echo "- Source SHA: `$GITHUB_SHA`"
+            echo '- Worker: `fabric-staging` (workers.dev only)'
+            echo '- Database: dedicated `avenize-staging` project'
+            echo '- No production domain, production database, migration apply, payment, or billing operation was performed.'
+          } >> "$GITHUB_STEP_SUMMARY"
