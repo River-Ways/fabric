@@ -22,7 +22,7 @@
 - Result: 3 tests, 3 passed, 0 failed, 0 skipped.
 - Cases: credential-shaped strings/JWT/Bearer; email and sensitive assignment values; preservation of non-sensitive evidence and repeated application.
 - Test source and helper were independently read back from the exact GitHub branch before this local run. The local test directory was populated from the same bytes.
-- `node --check` on the helper and test files: not separately run.
+- `node --check /tmp/avenize-redaction/redact-evidence.mjs` and `node --check /tmp/avenize-redaction/redact-evidence.test.mjs`: both exit 0.
 - Full repository `npm run excellence:test`, scanner execution and production build: not run in this environment.
 - GitHub Actions run `45817744478`, job `139901743003`: failure with `steps: null`; no test ran. Treat as pre-step/infrastructure evidence, not a code-test failure.
 - Cloudflare Preview build `59c2b37a-f31a-4a64-ab65-ceca4b2ec140`: queued at last read for exact final commit; no build success or preview UX is claimed.
