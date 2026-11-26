@@ -52,6 +52,27 @@ jobs:
             echo "::error::A Supabase secret key must never be used in a client build."
             exit 1
           fi
+          if [[ "$VITE_SUPABASE_ANON_KEY" == eyJ* ]]; then
+            node <<'NODE'
+            const fail = (message) => {
+              console.error(`::error::${message}`);
+              process.exit(1);
+            };
+            const parts = process.env.VITE_SUPABASE_ANON_KEY.split('.');
+            if (parts.length !== 3 || parts.some((part) => !part)) {
+              fail('Malformed legacy Supabase JWT; refusing to build.');
+            }
+            let payload;
+            try {
+              payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+            } catch {
+              fail('Malformed legacy Supabase JWT payload; refusing to build.');
+            }
+            if (payload.role !== 'anon') {
+              fail('Legacy client JWT must have role=anon; refusing privileged or unknown roles.');
+            }
+            NODE
+          fi
           test "$AVENIZE_STAGING_SCHEMA_CERTIFIED_SHA" = "$GITHUB_SHA"
           REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env
 
