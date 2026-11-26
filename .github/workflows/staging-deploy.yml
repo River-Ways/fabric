@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: avenize-staging-deploy
@@ -75,6 +76,30 @@ jobs:
           fi
           test "$AVENIZE_STAGING_SCHEMA_CERTIFIED_SHA" = "$GITHUB_SHA"
           REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env
+
+      - name: Require successful repository migration replay and RLS suite for this exact SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          runs_json="$(gh run list --workflow "Schema Drift Check" --commit "$GITHUB_SHA" --json status,conclusion,headSha)"
+          printf '%s' "$runs_json" | node -e '
+            let input = "";
+            process.stdin.on("data", (chunk) => input += chunk);
+            process.stdin.on("end", () => {
+              const runs = JSON.parse(input);
+              const passed = runs.some((run) =>
+                run.headSha === process.env.GITHUB_SHA &&
+                run.status === "completed" &&
+                run.conclusion === "success"
+              );
+              if (!passed) {
+                console.error("No successful Schema Drift Check (migration replay + RLS suite) exists for this exact source SHA.");
+                process.exit(1);
+              }
+              console.log("Exact-SHA migration replay and RLS suite passed.");
+            });
+          '
 
       - name: Check frontend references against the repository migration set
         run: python3 scripts/check_schema_drift.py
