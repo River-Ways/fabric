@@ -6,14 +6,14 @@ test("redacts credential-shaped strings, JWTs and bearer tokens", () => {
   const source = "token=ghp_abcdefghijklmnopqrstuvwxyz1234567890 Bearer abc.def.ghi eyJabcdefgh.abcdefgh.abcdefgh";
   const result = redactEvidence(source);
   assert.doesNotMatch(result, /ghp_abcdefghijklmnopqrstuvwxyz1234567890/);
-  assert.doesNotMatch(result, /Bearer abc\\.def\\.ghi/);
-  assert.doesNotMatch(result, /eyJabcdefgh\\.abcdefgh\\.abcdefgh/);
+  assert.doesNotMatch(result, /Bearer abc\.def\.ghi/);
+  assert.doesNotMatch(result, /eyJabcdefgh\.abcdefgh\.abcdefgh/);
   assert.match(result, /REDACTED/);
 });
 
 test("redacts email addresses and sensitive field values", () => {
   const result = redactEvidence("email=ceo@example.org password=hunter2 salary=450000");
-  assert.doesNotMatch(result, /ceo@example\\.org|hunter2|450000/);
+  assert.doesNotMatch(result, /ceo@example\.org|hunter2|450000/);
   assert.match(result, /REDACTED_EMAIL/);
   assert.equal((result.match(/REDACTED_SENSITIVE/g) ?? []).length, 2);
 });
