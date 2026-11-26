@@ -9,8 +9,9 @@ import AppRoot from './App.tsx'
 import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
-const PremiumMotion = lazy(() => import('./components/PremiumMotion'))
 import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
+
+const PremiumMotion = lazy(() => import('./components/PremiumMotion'))
 
 // Mark the authenticated browser surface so the app-only visual system never
 // changes the public Avenize marketing site.
@@ -48,7 +49,7 @@ function DeferredPremiumMotion() {
   if (!enabled) return null
   return (
     <Suspense fallback={null}>
-      <DeferredPremiumMotion />
+      <PremiumMotion />
     </Suspense>
   )
 }
@@ -88,7 +89,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <GlobalOrganismRuntime />
-      <PremiumMotion />
+      <DeferredPremiumMotion />
       <AppRoot />
     </BrowserRouter>
   </StrictMode>,
