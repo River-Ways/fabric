@@ -13,6 +13,7 @@ on:
       - 'vite.config.ts'
       - 'wrangler.jsonc'
       - 'wrangler.staging.jsonc'
+      - 'runtime/beam/**'
       - '.github/workflows/cloudflare-preview.yml'
 
 permissions:
@@ -80,3 +81,17 @@ jobs:
             echo '- No Supabase or Cloudflare secrets were supplied to PR code.'
             echo '- No Worker was deployed. This artifact is not a staging or production release.'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  beam-runtime:
+    name: Erlang/OTP container build and EUnit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout source without persisted credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Build and test the isolated BEAM runtime
+        run: docker build --pull --tag avenize-beam:ci runtime/beam
