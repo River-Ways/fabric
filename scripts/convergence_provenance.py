@@ -53,11 +53,22 @@ def source_report_hashes(generated_from: object, root: Path) -> tuple[dict[str, 
         raw = path.read_bytes()
         hashes[label] = hashlib.sha256(raw).hexdigest()
         reports[label] = _read_report(path, label)
+
+    # Both reports must describe the same database target. Otherwise a valid
+    # report from one project could be paired with a valid report from another,
+    # producing a misleading but hash-pinned approval record.
+    verification_target = urlparse(reports["verification_report"]["target"])
+    column_target = urlparse(reports["column_drift_report"]["target"])
+    if (verification_target.scheme, verification_target.netloc.lower(), verification_target.path.rstrip("/")) != (
+        column_target.scheme, column_target.netloc.lower(), column_target.path.rstrip("/")
+    ):
+        raise ProvenanceError("source reports target different database projects; re-probe both reports against one target")
+
     columns = reports["column_drift_report"].get("summary")
     if not isinstance(columns, dict):
         raise ProvenanceError("column_drift_report.summary missing")
     counts = [columns.get(k) for k in ("probed", "ok", "drift", "unknown")]
-    if any(not isinstance(v, int) or v < 0 for v in counts):
+    if any(not isinstance(v, int) or isinstance(v, bool) or v < 0 for v in counts):
         raise ProvenanceError("column-drift probe counts must be non-negative integers")
     probed, ok, drift, unknown = counts
     if probed <= 0 or ok + drift + unknown != probed:
@@ -68,7 +79,7 @@ def source_report_hashes(generated_from: object, root: Path) -> tuple[dict[str, 
     if not isinstance(verification, dict):
         raise ProvenanceError("verification_report.summary missing")
     unknown_contract = verification.get("unknown")
-    if not isinstance(unknown_contract, int) or unknown_contract < 0:
+    if not isinstance(unknown_contract, int) or isinstance(unknown_contract, bool) or unknown_contract < 0:
         raise ProvenanceError("verification_report unknown count is missing or invalid")
     if unknown_contract != 0:
         raise ProvenanceError(f"verification report has {unknown_contract} unknown objects; cannot approve a bounded apply set")
