@@ -69,7 +69,8 @@ def main() -> int:
         current = json.loads(APPROVED.read_text())
         same = (current.get("reviewed_apply_set") == snapshot["reviewed_apply_set"]
                 and current.get("migration_sha256") == snapshot["migration_sha256"]
-                and current.get("generated_from") == snapshot["generated_from"]\n                and current.get("generated_from_sha256") == snapshot["generated_from_sha256"])
+                and current.get("generated_from") == snapshot["generated_from"]
+                and current.get("generated_from_sha256") == snapshot["generated_from_sha256"])
         if not same:
             print("APPROVAL STALE: the reviewed set or a migration hash changed — re-review", file=sys.stderr)
             return 1
