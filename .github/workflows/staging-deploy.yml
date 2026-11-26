@@ -35,34 +35,35 @@ jobs:
           node-version-file: '.nvmrc'
           cache: npm
 
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes postgresql-client
-
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
-
-      - name: Unit-test the staging migration guard
-        run: python3 -m unittest discover -s scripts -p 'test_verify_staging_migration_history.py' -v
 
       - name: Verify staging-only credentials
         shell: bash
         env:
-          AVENIZE_STAGING_DB_URL: ${{ secrets.AVENIZE_STAGING_DB_URL }}
           VITE_SUPABASE_URL: ${{ secrets.AVENIZE_STAGING_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.AVENIZE_STAGING_SUPABASE_ANON_KEY }}
+          AVENIZE_STAGING_SCHEMA_CERTIFIED_SHA: ${{ secrets.AVENIZE_STAGING_SCHEMA_CERTIFIED_SHA }}
         run: |
           set -euo pipefail
-          test -n "$AVENIZE_STAGING_DB_URL"
           test "$VITE_SUPABASE_URL" = "https://dirvyyngmsmphtgvkjoh.supabase.co"
           test -n "$VITE_SUPABASE_ANON_KEY"
+          if [[ "$VITE_SUPABASE_ANON_KEY" == sb_secret_* ]]; then
+            echo "::error::A Supabase secret key must never be used in a client build."
+            exit 1
+          fi
+          test "$AVENIZE_STAGING_SCHEMA_CERTIFIED_SHA" = "$GITHUB_SHA"
           REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env
 
-      - name: Verify complete staging migration history (read-only)
+      - name: Check frontend references against the repository migration set
+        run: python3 scripts/check_schema_drift.py
+
+      - name: Read-only staging schema and RPC smoke probes
         env:
-          AVENIZE_STAGING_DB_URL: ${{ secrets.AVENIZE_STAGING_DB_URL }}
-        run: python3 scripts/verify_staging_migration_history.py
+          SUPABASE_URL: ${{ secrets.AVENIZE_STAGING_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.AVENIZE_STAGING_SUPABASE_ANON_KEY }}
+          READ_ONLY: '1'
+        run: bash scripts/verify_live_db.sh
 
       - name: Typecheck
         run: npm run typecheck
