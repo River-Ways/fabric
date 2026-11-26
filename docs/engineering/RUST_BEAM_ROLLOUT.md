@@ -18,7 +18,7 @@ Avenize should use a specialised runtime only when it creates a measured advanta
 
 ## Rust status
 
-Draft PR #727 contains a platform-neutral Rust core and mobile bridge with checked money arithmetic and strict workspace-key parsing. It is not merged into current `main`; its base is a separate Rust workspace branch. The next engineering step is to reconcile the base and port the smallest dependency-complete crate set onto current main, then run formatting, Clippy, unit tests, and native compile on an available runner. Do not claim a production Rust runtime or WASM acceleration until those checks pass and a real workload benchmark shows a gain.
+The platform-neutral Rust core and mobile bridge from draft PR #727 have been ported onto this current-main implementation branch as a dependency-free workspace. They provide checked money arithmetic, stable workspace identifiers, strict mobile-key parsing and explicit overflow/currency errors. The original PR #727 remains a separate draft on its older Rust workspace base; it should not be merged independently after this port. The new PR CI runs formatting, Clippy and locked workspace tests. Native iOS/Android bindings and WASM compilation remain later gates. Do not claim a production Rust runtime or WASM acceleration until those checks pass and a real workload benchmark shows a gain.
 
 ## Erlang/OTP status
 
