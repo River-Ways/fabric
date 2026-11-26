@@ -1,0 +1,148 @@
+{
+ "schema": "avenize.repair-run.v1",
+ "run_id": "automation-b-20261126T0630Z",
+ "stage": "Automation B - autonomous repair loop (DEDUP_VERIFY + missing regression test)",
+ "timestamp_utc": "2026-11-26T06:44:00Z",
+ "issue": 645,
+ "issue_title": "P0 (security): first migration replay mutates the RLS surface and re-opens public.user_xp to anon",
+ "mode": "DEDUP_VERIFY_PLUS_MINIMAL_TEST",
+ "candidate_sha": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+ "verdict": "PR_769_SOURCE_VERIFIED__MISSING_REGRESSION_TEST_ADDED_TO_SAME_BRANCH__RUNTIME_RLS_MATRIX_BLOCKED__NOT_MERGED",
+ "selection": {
+  "source": ".artifacts/engineering-queue.json (generated 2026-11-25T06:14:11Z), rank 2",
+  "queue_candidate_sha_matches_clone": true,
+  "why_not_614": "Issue #614 claim is status=completed (2026-11-22) and open draft PR #617 has been verified in 5 prior runs (2026-11-04, 11-10, 11-15, 11-17, 11-22). Queue rank 6 marks it DO NOT RE-VERIFY. Re-verifying would be spinning; the charter's do-not-stop-at-the-first-blocker rule directs the next independent blocker instead.",
+  "why_not_798": "Queue rank 1 (#798 / PR #800) was completed by run automation-b-20261125T0631Z. Record exists at .artifacts/repair-runs/automation-b-20261125T0631Z-issue-798-verify-800.json.",
+  "dedupe": "Open draft PR #769 covers #645 (branch fix/convergence-order-check-fail-closed-20261117). No competing fix written, no second PR opened, no new branch created. The gap found (no committed regression test) was fixed on the SAME branch, as the charter permits."
+ },
+ "candidate_identity": {
+  "pr": 769,
+  "pr_head_before_run": "045a25eff6cc704588b44f3096372b2f5c97e0e6",
+  "pr_head_after_push": "b04841e64e7a3bef037e8536d0da7e850f339c22",
+  "pr_head_tree_after_push": "bbc221d823a9718710a67ef3d5a76d7e67f86453",
+  "pr_base": "ac47415d0a2173cb35f27fc6c0da735d28c5ee85 (main)",
+  "pr_base_behind_main": true,
+  "pushed_commit": "b04841e6 test(migrations): guard the user_xp replay boundary with negative controls (#645)",
+  "pr_comment": "https://github.com/akinsify00511-cpu/fabric/pull/769#issuecomment-7184602914",
+  "input_hashes_sha256": {
+   "supabase/migrations/041_business_insert_policy.sql": "747e0ed7cdd5e1f48f94093bcdef0f57bf3258b017974807a0dcfaa24b47c61a",
+   "supabase/migrations/074_critical_rls_fix.sql": "08650345cf96a58affd3cba3a36b3612cab1a6c848d6eec84e4f4f75cd8e395b",
+   "scripts/check_migration_policy_replay_guards.py": "a5336ab65b9713c2b2340d5a585af27f6841ef7b58ec5f2bf7eccd9692982f95",
+   "scripts/test_migration_policy_replay_guards.sh": "7cd09dfe76d5e242fd2d3438724c8508cd891ea7497aeb3a59924ec02cff68c9"
+  }
+ },
+ "tool_versions": {
+  "node": "v24.22.2",
+  "python3": "Python 3.13.15",
+  "git": "git version 2.47.3"
+ },
+ "commands": [
+  {
+   "cmd": "git clone --depth 1 https://x-access-token:${GITHUB_TOKEN}@github.com/akinsify00511-cpu/fabric.git /workspace/fabric",
+   "exit": 0,
+   "note": "The charter says the token is injected as lowercase github_token; it is NOT set in this sandbox. GITHUB_TOKEN is. Used GITHUB_TOKEN; value never printed."
+  },
+  {
+   "cmd": "git rev-parse HEAD",
+   "exit": 0,
+   "output": "4c2f8565e3537491b9212b8e4d92f6a255358579"
+  },
+  {
+   "cmd": "curl GET /repos/.../pulls?state=open&per_page=100 (pages 1-2) + search q=614",
+   "exit": 0,
+   "output": "PR #617 already covers #614; PR #769 already covers #645. No competing fix written."
+  },
+  {
+   "cmd": "git fetch origin pull/769/head:pr769 && git worktree add --detach /workspace/wt-pr769 pr769",
+   "exit": 0
+  },
+  {
+   "cmd": "git grep -n -iE '(enable|disable) row level security' pr769 -- supabase/migrations | grep -i user_xp",
+   "exit": 0,
+   "output": "only ENABLE lines (011:121, 041:88, 998:654, 998:1101). No DISABLE remains. SOURCE-CONFIRMED."
+  },
+  {
+   "cmd": "git grep -n 'CREATE POLICY \"Allow all on user_xp\"' supabase/migrations/ (at PR head)",
+   "exit": 1,
+   "output": "NONE (good) - world-open policy no longer created. SOURCE-CONFIRMED."
+  },
+  {
+   "cmd": "git grep -n -i user_xp -- supabase/migrations | grep -iE 'grant|revoke'",
+   "exit": 0,
+   "output": "041:80 REVOKE ALL ON user_xp FROM PUBLIC, anon; 041:81 GRANT ALL TO postgres, service_role; 041:82 GRANT SELECT,INSERT,UPDATE,DELETE TO authenticated. No later re-grant to anon."
+  },
+  {
+   "cmd": "git show pr769:supabase/migrations/074_critical_rls_fix.sql | grep -E 'CREATE POLICY|DROP POLICY'",
+   "exit": 0,
+   "output": "12 CREATE POLICY, 12 matching DROP POLICY IF EXISTS in the same file. Abort cause at line 34 removed."
+  },
+  {
+   "cmd": "python3 scripts/check_migration_policy_replay_guards.py --root . (PR head, NEW)",
+   "exit": 0,
+   "output": "ok    public.user_xp stays tenant-scoped across a migration replay"
+  },
+  {
+   "cmd": "python3 scripts/check_migration_policy_replay_guards.py --root . (base ac47415, NEGATIVE CONTROL, NEW)",
+   "exit": 1,
+   "output": "FAIL  world-open policy \"allow all on user_xp\" on public.user_xp survives replay / FAIL  role anon still holds ['all'] on public.user_xp"
+  },
+  {
+   "cmd": "bash scripts/test_migration_policy_replay_guards.sh (NEW)",
+   "exit": 0,
+   "output": "passed 6, failed 0 (fixed chain 0; pre-fix revert 1 with world-open + anon findings; RLS-disable 1; anon-grant 1; world-open 1)"
+  },
+  {
+   "cmd": "bash scripts/test_convergence_guards.sh",
+   "exit": 0,
+   "output": "guards passed: 21 | failed: 0"
+  },
+  {
+   "cmd": "psql -c 'select 1' / pg_isready",
+   "exit": "not attempted",
+   "note": "No PostgreSQL server in this sandbox by design (charter). The runtime replay matrix is BLOCKED, not attempted, not passing."
+  }
+ ],
+ "evidence": {
+  "SOURCE-CONFIRMED": [
+   "041 no longer disables RLS on user_xp and no longer grants anon/PUBLIC",
+   "the world-open FOR ALL USING (true) policy on user_xp no longer exists anywhere in the chain",
+   "041 creates four tenant-scoped user_xp_own_* policies bound to auth.uid(), after DROP POLICY IF EXISTS, so the boundary is reasserted even if the file later aborts",
+   "074 drops every policy it creates, removing the line-34 abort that used to strand the re-opened policy"
+  ],
+  "TEST-CONFIRMED": [
+   "the new static guard passes at PR head b04841e6 (exit 0)",
+   "the same guard fails at the real pre-fix base ac47415 with exactly the two reported findings, so it reproduces the defect",
+   "each assertion has a live negative control (6/6 checks pass)",
+   "existing hermetic convergence guards still pass 21/0"
+  ],
+  "BROWSER-CONFIRMED": [],
+  "SECURITY-CONFIRMED": [],
+  "INFERRED": [
+   "The anon read exposure described in the issue is closed for the replay path because RLS stays enabled, anon/PUBLIC hold no privilege, and no world-open policy remains. This is inferred from static state, NOT measured against a database."
+  ],
+  "UNRESOLVED": [
+   "Runtime RLS matrix BLOCKED: no PostgreSQL in the sandbox; the postgres:15 replay, anon cross-user read probe and auth.uid() write probe were not run.",
+   "CI BLOCKED: no runner is allocated on this account (runner_id=0, zero steps); no workflow run is evidence of anything.",
+   "041 remains non-idempotent on replay (aborts at CREATE INDEX idx_leads_status ON leads(status)). That is the #636 class of defect. It is harmless for this boundary only because the user_xp lockdown precedes the abort; the new guard asserts the resulting state so a reordering would be caught.",
+   "PR #769 also modifies 059, 20260101000006, 20260818230000, 20260902140000 and zz_live_console_drift_reconciliation (sibling issues #766/#767/#768). Bundle scope is a human merge decision; an automation may not reduce it."
+  ]
+ },
+ "limits_respected": {
+  "repair_attempts": 1,
+  "consecutive_identical_failures": 0,
+  "runtime_budget_ok": true
+ },
+ "safety_attestation": {
+  "production_db_writes": false,
+  "production_migrations": false,
+  "production_deploy": false,
+  "payment_tests": false,
+  "pr_merged": false,
+  "pr_marked_ready": false,
+  "migration_set_changed": false,
+  "checks_weakened": false,
+  "tests_removed": false,
+  "supabase_db_url_read_or_used": false,
+  "secrets_printed": false
+ }
+}

@@ -1,11 +1,17 @@
 {
  "issue": 645,
- "status": "in_progress",
+ "status": "completed",
  "run_id": "automation-b-20261126T0630Z",
  "claimed_at": "2026-11-26T06:33:00Z",
  "mode": "DEDUP_VERIFY",
- "branch": "verification-only",
+ "branch": "fix/convergence-order-check-fail-closed-20261117 (PR #769 own branch)",
  "base": "release/pre-ads-combined",
  "pr": 769,
- "note": "Queue rank 2 (engineering-queue.json, 2026-11-25): #645/PR #769 NEVER VERIFIED. Queue rank 1 (#798/PR #800) completed by run automation-b-20261125T0631Z. Issue #614/PR #617 already verified 5x with claim completed - re-verifying would be spinning."
+ "note": "Verified PR #769 on its own head: 041 no longer disables RLS or grants anon on user_xp; 074 drops each policy before creating it. No committed regression test existed, so added scripts/check_migration_policy_replay_guards.py + scripts/test_migration_policy_replay_guards.sh to the same branch (b04841e6): 6/6 with live negative controls, and the guard reproduces the defect at pre-fix base ac47415. Runtime RLS matrix BLOCKED (no database). CI BLOCKED (runner_id=0). No production contact. No merge.",
+ "completed_at": "2026-11-26T06:45:00Z",
+ "pr_head_verified": "045a25eff6cc704588b44f3096372b2f5c97e0e6",
+ "pushed_commit": "b04841e64e7a3bef037e8536d0da7e850f339c22",
+ "verdict": "PR_769_SOURCE_VERIFIED__MISSING_REGRESSION_TEST_ADDED_TO_SAME_BRANCH__RUNTIME_MATRIX_BLOCKED__NOT_MERGED",
+ "new_issues": [],
+ "evidence_path": ".artifacts/repair-runs/automation-b-20261126T0630Z-issue-645-verify-769.json"
 }
