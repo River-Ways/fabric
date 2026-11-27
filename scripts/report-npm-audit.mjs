@@ -8,6 +8,7 @@ const vulnerabilities = Object.entries(report.vulnerabilities || {}).map(([name,
   severity: item.severity,
   direct: item.isDirect,
   range: item.range,
+  fixAvailable: item.fixAvailable,
   via: (item.via || []).map(advisory => typeof advisory === 'string'
     ? advisory
     : { title: advisory.title, url: advisory.url, range: advisory.range }),
