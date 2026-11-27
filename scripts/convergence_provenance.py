@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 from urllib.parse import urlparse
 
 REQUIRED_REPORTS = ("verification_report", "column_drift_report")
-PLACEHOLDER_HOSTS = {"example.supabase.co", "supabase.co", "localhost", "127.0.0.1"}
+SUPABASE_PROJECT_HOST = re.compile(r"^[a-z0-9]{20}\.supabase\.co$")
 
 
 class ProvenanceError(ValueError):
@@ -38,9 +39,44 @@ def _read_report(path: Path, label: str) -> dict:
         raise ProvenanceError(f"{label} must be a JSON object")
     target = data.get("target")
     parsed = urlparse(target if isinstance(target, str) else "")
-    if parsed.scheme != "https" or not parsed.hostname or parsed.hostname.lower() in PLACEHOLDER_HOSTS or parsed.username or parsed.password or parsed.query or parsed.fragment:
-        raise ProvenanceError(f"{label} target is missing or placeholder; live probe provenance required")
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ProvenanceError(f"{label} target is malformed; live Supabase probe provenance required") from exc
+    host = (parsed.hostname or "").lower()
+    if (
+        parsed.scheme != "https"
+        or not SUPABASE_PROJECT_HOST.fullmatch(host)
+        or parsed.username
+        or parsed.password
+        or parsed.path not in ("", "/")
+        or parsed.query
+        or parsed.fragment
+        or port not in (None, 443)
+    ):
+        raise ProvenanceError(f"{label} target is placeholder or not a canonical Supabase project URL")
     return data
+
+
+def _strict_count(value: object, label: str) -> int:
+    # bool is a subclass of int in Python; JSON true/false must not pass as 1/0.
+    if type(value) is not int or value < 0:
+        raise ProvenanceError(f"{label} must be a non-negative integer")
+    return value
+
+
+def _require_bucket_counts(report: dict, buckets: tuple[str, ...], label: str) -> dict[str, int]:
+    summary = report.get("summary")
+    if not isinstance(summary, dict):
+        raise ProvenanceError(f"{label}.summary missing")
+    counts: dict[str, int] = {}
+    for bucket in buckets:
+        count = _strict_count(summary.get(bucket), f"{label}.summary.{bucket}")
+        rows = report.get(bucket)
+        if not isinstance(rows, list) or len(rows) != count:
+            raise ProvenanceError(f"{label}.{bucket} rows do not match summary count")
+        counts[bucket] = count
+    return counts
 
 
 def source_report_hashes(generated_from: object, root: Path) -> tuple[dict[str, str], dict[str, dict]]:
@@ -53,25 +89,55 @@ def source_report_hashes(generated_from: object, root: Path) -> tuple[dict[str, 
         raw = path.read_bytes()
         hashes[label] = hashlib.sha256(raw).hexdigest()
         reports[label] = _read_report(path, label)
-    columns = reports["column_drift_report"].get("summary")
+
+    verification = reports["verification_report"]
+    columns_report = reports["column_drift_report"]
+    verify_host = urlparse(verification["target"]).hostname
+    columns_host = urlparse(columns_report["target"]).hostname
+    if verify_host != columns_host:
+        raise ProvenanceError("source reports target different Supabase projects")
+
+    if verification.get("frontend_only") is not False:
+        raise ProvenanceError("verification_report must be a complete non-frontend-only contract probe")
+    verification_counts = _require_bucket_counts(
+        verification, ("ok", "missing", "drift", "unknown"), "verification_report"
+    )
+    if verification_counts["unknown"] != 0:
+        raise ProvenanceError(f"verification report has {verification_counts['unknown']} unknown objects; cannot approve a bounded apply set")
+
+    # The producer emits these edge-function summary arrays and the source rows.
+    # Pin their consistency so a truncated or hand-edited report cannot silently
+    # omit a missing/preflight-failed function from its summary.
+    edge_functions = verification.get("edge_functions")
+    if not isinstance(edge_functions, list):
+        raise ProvenanceError("verification_report.edge_functions missing or invalid")
+    for entry in edge_functions:
+        if not isinstance(entry, dict) or not isinstance(entry.get("name"), str) or not entry["name"] or type(entry.get("deployed")) is not bool:
+            raise ProvenanceError("verification_report contains an invalid edge-function entry")
+    summary = verification["summary"]
+    missing_edges = summary.get("edge_functions_missing")
+    failed_preflights = summary.get("edge_functions_preflight_failed")
+    if not isinstance(missing_edges, list) or not isinstance(failed_preflights, list):
+        raise ProvenanceError("verification_report edge-function summary lists missing or invalid")
+    actual_missing = [entry["name"] for entry in edge_functions if entry["deployed"] is False]
+    actual_preflight_failed = [entry["name"] for entry in edge_functions if entry.get("browser_preflight") is False]
+    if missing_edges != actual_missing or failed_preflights != actual_preflight_failed:
+        raise ProvenanceError("verification_report edge-function summary does not match its evidence rows")
+
+    columns = columns_report.get("summary")
     if not isinstance(columns, dict):
         raise ProvenanceError("column_drift_report.summary missing")
-    counts = [columns.get(k) for k in ("probed", "ok", "drift", "unknown")]
-    if any(not isinstance(v, int) or v < 0 for v in counts):
-        raise ProvenanceError("column-drift probe counts must be non-negative integers")
-    probed, ok, drift, unknown = counts
+    probed = _strict_count(columns.get("probed"), "column_drift_report.summary.probed")
+    ok = _strict_count(columns.get("ok"), "column_drift_report.summary.ok")
+    drift = _strict_count(columns.get("drift"), "column_drift_report.summary.drift")
+    unknown = _strict_count(columns.get("unknown"), "column_drift_report.summary.unknown")
     if probed <= 0 or ok + drift + unknown != probed:
         raise ProvenanceError("column-drift probe counts are incomplete or inconsistent")
+    column_rows = columns_report.get("column_drift")
+    if not isinstance(column_rows, list) or len(column_rows) != drift:
+        raise ProvenanceError("column_drift_report rows do not match summary drift count")
     if unknown != 0:
         raise ProvenanceError(f"column-drift report has {unknown} unknown probes; cannot approve a bounded apply set")
-    verification = reports["verification_report"].get("summary")
-    if not isinstance(verification, dict):
-        raise ProvenanceError("verification_report.summary missing")
-    unknown_contract = verification.get("unknown")
-    if not isinstance(unknown_contract, int) or unknown_contract < 0:
-        raise ProvenanceError("verification_report unknown count is missing or invalid")
-    if unknown_contract != 0:
-        raise ProvenanceError(f"verification report has {unknown_contract} unknown objects; cannot approve a bounded apply set")
     return hashes, reports
 
 
