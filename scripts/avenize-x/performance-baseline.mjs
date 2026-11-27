@@ -29,9 +29,8 @@ if (browserRuntime === "sparticuz") {
   if (!chromiumRoot) throw new Error("AVENIZE_CHROMIUM_ROOT is required for the serverless Chromium runtime.");
   const serverlessRequire = createRequire(`${chromiumRoot}/package.json`);
   const serverlessChromium = serverlessRequire("@sparticuz/chromium");
-  serverlessChromium.setGraphicsMode = false;
   browser = await playwrightChromium.launch({
-    args: serverlessChromium.args,
+    args: [...serverlessChromium.args, "--disable-gpu"],
     executablePath: await serverlessChromium.executablePath(),
     headless: true
   });
