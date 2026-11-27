@@ -1,0 +1,49 @@
+# Avenize crawler policy
+# robots.txt is a crawler preference, not an access-control mechanism.
+# Keep private application data protected by authentication and server-side authorization.
+
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /workspace/
+Disallow: /settings/
+Disallow: /billing/
+
+# AI search / discovery crawlers: allow public pages.
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+# AI model-training crawlers: request no training crawl.
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /
+
+User-agent: cohere-ai
+Disallow: /
+
+# Sitemap: add the canonical sitemap URL here once its deployed path is verified.
