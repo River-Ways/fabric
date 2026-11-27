@@ -4,13 +4,10 @@
 set -euo pipefail
 
 echo "== Avenize frontend checks =="
-npm audit --json > /tmp/avenize-npm-audit-before.json || true
-node scripts/report-npm-audit.mjs /tmp/avenize-npm-audit-before.json
-npm audit fix --include=optional --ignore-scripts --no-fund
-git diff --stat -- package.json package-lock.json
-git diff -- package.json package-lock.json
-npm audit --json > /tmp/avenize-npm-audit-after.json || true
-node scripts/report-npm-audit.mjs /tmp/avenize-npm-audit-after.json --fail-high
+# Audit the committed lockfile after npm ci. Never mutate candidate dependencies
+# during verification: the exact SHA must be the dependency tree reviewed and committed.
+npm audit --json > /tmp/avenize-npm-audit.json || true
+node scripts/report-npm-audit.mjs /tmp/avenize-npm-audit.json --fail-high
 
 npm run lint
 npm run test:unit -- --pool=threads --maxWorkers=2 --reporter=dot
