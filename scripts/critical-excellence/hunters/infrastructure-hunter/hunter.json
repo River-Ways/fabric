@@ -1,0 +1,11 @@
+{
+  "name": "infrastructure-hunter",
+  "mission": "Transport and infrastructure configuration risks",
+  "rule_ids": [
+    "INFRA-HTTP-001"
+  ],
+  "implementation_status": "static-rules-cloud-probes-pending",
+  "contract": "../../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}

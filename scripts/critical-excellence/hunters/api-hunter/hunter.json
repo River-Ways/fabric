@@ -1,0 +1,11 @@
+{
+  "name": "api-hunter",
+  "mission": "API endpoint and contract risks",
+  "rule_ids": [
+    "API-URL-001"
+  ],
+  "implementation_status": "static-rules-contract-analysis-pending",
+  "contract": "../../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}

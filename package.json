@@ -69,11 +69,18 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
-    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
+    "excellence:scan": "node scripts/critical-excellence/scan.mjs",
+    "excellence:scan:strict": "node scripts/critical-excellence/scan.mjs --strict",
+    "excellence:test": "node --test scripts/critical-excellence/*.test.mjs",
+    "excellence:verify": "npm run security:audit:production && npm run verify:cloudflare-config && npm run excellence:test && npm run excellence:registry && npm run excellence:scan && npm run excellence:guardian",
+    "excellence:guardian": "node scripts/critical-excellence/release-guardian.mjs",
+    "excellence:registry": "node scripts/critical-excellence/validate-registry.mjs",
+    "security:audit:production": "npm audit --omit=dev --audit-level=low"
   },
   "homepage": "https://avenize.com",
   "overrides": {
-    "dompurify": "^3.4.16"
+    "dompurify": "3.4.18"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.1",
@@ -115,7 +122,6 @@
     "oxlint": "^1.86.0",
     "tailwindcss": "^4.3.3",
     "typescript": "~7.0.2",
-    "vercel": "^62.1.0",
     "vite": "^8.3.2",
     "vitest": "^5.0.3"
   }

@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0.0",
+  "model": "modular-specialist-hunters",
+  "hunters": [
+    {
+      "name": "bughunter",
+      "mission": "Correctness, boundary conditions, invalid state transitions and logic defects.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "error-hunter",
+      "mission": "Unhandled exceptions, rejected promises, runtime error paths and diagnostic quality.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "security-hunter",
+      "mission": "Injection sinks, unsafe execution, authn/authz review leads and security regression signals.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "secret-hunter",
+      "mission": "Credential-shaped literals, accidental secret exposure and secret-handling policy checks.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "rootcause",
+      "mission": "Correlates symptoms and evidence into testable causal hypotheses; never labels hypotheses as confirmed.",
+      "status": "contract-defined-integration-pending"
+    },
+    {
+      "name": "regression-hunter",
+      "mission": "Skipped/focused tests, changed behaviour risk and regression-test gaps.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "database-hunter",
+      "mission": "SQL construction, destructive statements, migration and schema/RLS review leads.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "dependency-hunter",
+      "mission": "Dependency pinning, lockfile consistency and advisory integration (advisory feed integration pending).",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "performance-hunter",
+      "mission": "Sequential awaits and code-level performance risk; runtime profiling integration pending.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "load-hunter",
+      "mission": "Load, stress, spike and endurance test orchestration; requires isolated test environment.",
+      "status": "contract-defined-integration-pending"
+    },
+    {
+      "name": "accessibility-hunter",
+      "mission": "Static accessibility signals including missing image alternatives; browser axe/WCAG audit integration pending.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "ux-hunter",
+      "mission": "Critical user journey and interaction failure review; browser journey integration pending.",
+      "status": "contract-defined-integration-pending"
+    },
+    {
+      "name": "api-hunter",
+      "mission": "Hard-coded endpoints and API contract/integration risk; schema-aware contract analysis pending.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "data-integrity-hunter",
+      "mission": "Potential sensitive logging and data consistency/reconciliation risk.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "infrastructure-hunter",
+      "mission": "Plain HTTP and deployment/configuration risk signals; cloud-provider probes pending.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "reliability-hunter",
+      "mission": "Timeout/cancellation and resilience risk; runtime fault-injection integration pending.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "code-quality-hunter",
+      "mission": "Unresolved work markers, type/lint suppressions and maintainability risk.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "architecture-hunter",
+      "mission": "Deep relative imports and coupling signals; dependency-graph analysis pending.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "threat-hunter",
+      "mission": "Debug/test flags and threat-pattern leads; runtime threat intelligence integration pending.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "test-coverage-hunter",
+      "mission": "Empty test bodies and test-quality signals; coverage report ingestion pending.",
+      "status": "initial-static-rules"
+    },
+    {
+      "name": "release-guardian",
+      "mission": "Aggregates verified evidence, blocks unsupported release claims and records explicit approval boundaries.",
+      "status": "contract-defined-integration-pending"
+    },
+    {
+      "name": "quality-certifier",
+      "mission": "Independent certification workflow; cannot certify its own authored fixes or infer missing evidence.",
+      "status": "contract-defined-integration-pending"
+    }
+  ]
+}

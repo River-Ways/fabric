@@ -1,0 +1,11 @@
+{
+  "name": "error-hunter",
+  "mission": "Runtime errors, exception handling and observability",
+  "rule_ids": [
+    "ERR-CONSOLE-001"
+  ],
+  "implementation_status": "static-rules",
+  "contract": "../../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}

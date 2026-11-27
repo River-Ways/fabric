@@ -1,0 +1,13 @@
+{
+  "name": "code-quality-hunter",
+  "mission": "Maintainability and suppressed diagnostics",
+  "rule_ids": [
+    "QUAL-TODO-001",
+    "QUAL-TS-IGNORE-001",
+    "QUAL-LINT-DISABLE-001"
+  ],
+  "implementation_status": "static-rules",
+  "contract": "../../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}

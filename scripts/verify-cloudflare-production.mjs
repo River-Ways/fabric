@@ -30,11 +30,13 @@ function requireAbsent(label, content, pattern) {
 const wrangler = await read('wrangler.jsonc')
 const worker = await read('cloudflare/worker.ts')
 const pkg = await read('package.json')
+const packageLock = await read('package-lock.json')
 const vercel = await read('vercel.json')
 const robots = await read('public/robots.txt')
 const sitemap = await read('public/sitemap.xml')
 
-requireText('Wrangler worker name', wrangler, /"name":\s*"avenize"/)
+requireText('Wrangler worker name', wrangler, /"name":\s*"fabric"/)
+requireText('Wrangler Previews configuration', wrangler, /"previews":\s*\{\s*\}/)
 requireText('Cloudflare worker entrypoint', wrangler, /"main":\s*"\.\/cloudflare\/worker\.ts"/)
 requireText('Cloudflare static assets directory', wrangler, /"directory":\s*"\.\/dist"/)
 requireText('Cloudflare SPA fallback', wrangler, /"not_found_handling":\s*"single-page-application"/)
@@ -56,6 +58,8 @@ requireText('App noindex policy', worker, /X-Robots-Tag/)
 requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
 requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
 requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
+requireAbsent('Vercel CLI is absent from package manifest', pkg, /"vercel"\s*:/)
+requireAbsent('Vercel CLI dependency tree is absent from lockfile', packageLock, /node_modules\/(?:vercel|@vercel\/)/)
 
 // The Worker owns security headers and caching. Vercel is disabled and must not
 // carry a second, contradictory policy: its old header block declared

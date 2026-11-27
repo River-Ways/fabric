@@ -1,0 +1,11 @@
+{
+  "name": "secret-hunter",
+  "mission": "Credential exposure detection with report redaction",
+  "rule_ids": [
+    "SEC-SECRET-003"
+  ],
+  "implementation_status": "static-rules",
+  "contract": "../../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}

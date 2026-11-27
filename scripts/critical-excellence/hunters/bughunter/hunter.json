@@ -1,0 +1,11 @@
+{
+  "name": "bughunter",
+  "mission": "Correctness and logic defects",
+  "rule_ids": [
+    "BUG-EMPTY-CATCH-001"
+  ],
+  "implementation_status": "static-rules",
+  "contract": "../../finding.schema.json",
+  "read_only": true,
+  "requires_independent_verification": true
+}
