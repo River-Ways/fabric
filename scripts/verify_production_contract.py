@@ -142,8 +142,15 @@ def table_exists(base, name, key):
 
 
 def edge_exists(base, name, key):
+    """Return True/False only when endpoint existence is known; 5xx/network errors stay UNKNOWN."""
     code, _ = request(f"{base}/functions/v1/{name}", key, "OPTIONS")
-    return code not in (0, 404)
+    if code == 0:
+        return None
+    if code == 404:
+        return False
+    if code in (200, 204, 401, 403, 405):
+        return True
+    return None
 
 
 def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
@@ -268,17 +275,25 @@ def main():
     preflight_failed = []
     for fn in contract.get("edge_functions", []):
         deployed = edge_exists(base, fn, key)
-        entry = {"name": fn, "deployed": deployed, "http": None, "browser_preflight": None}
-        if deployed and fn in browser_refs:
+        entry = {
+            "name": fn,
+            "deployed": deployed,
+            "browser_referenced": fn in browser_refs,
+            "http": None,
+            "browser_preflight": None,
+        }
+        if deployed is True and fn in browser_refs:
             ok, http = browser_preflight_ok(base, fn, key)
             entry["browser_preflight"] = ok
             entry["http"] = http
             if ok is False:
                 preflight_failed.append(fn)
         edge_results.append(entry)
+    edge_missing = [e["name"] for e in edge_results if e["deployed"] is False]
+    edge_unknown = [e["name"] for e in edge_results if e["deployed"] is None]
 
     failed = len(results["missing"]) + len(results["drift"])
-    report = {"target": base, "frontend_only": args.frontend_only, "summary": {"ok": len(results["ok"]), "missing": len(results["missing"]), "drift": len(results["drift"]), "unknown": len(results["unknown"]), "edge_functions_missing": [e["name"] for e in edge_results if not e["deployed"]], "edge_functions_preflight_failed": preflight_failed}, "missing": results["missing"], "drift": results["drift"], "unknown": results["unknown"], "edge_functions": edge_results}
+    report = {"target": base, "frontend_only": args.frontend_only, "summary": {"ok": len(results["ok"]), "missing": len(results["missing"]), "drift": len(results["drift"]), "unknown": len(results["unknown"]), "edge_functions_missing": edge_missing, "edge_functions_unknown": edge_unknown, "edge_functions_preflight_failed": preflight_failed}, "missing": results["missing"], "drift": results["drift"], "unknown": results["unknown"], "edge_functions": edge_results}
     Path(args.json_out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.json_out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
@@ -304,7 +319,7 @@ def main():
     for e in edge_results:
         if e.get("browser_preflight") is False:
             print(f"  edge {e['name']:<28} BROWSER-UNREACHABLE (OPTIONS {e['http']}, no CORS preflight)")
-    verdict_ok = failed == 0 and all(e["deployed"] for e in edge_results) and not preflight_failed
+    verdict_ok = failed == 0 and all(e["deployed"] is True for e in edge_results) and not preflight_failed
     print(f"\nRESULT: {'CONTRACT HOLDS' if verdict_ok else 'CONTRACT BROKEN'}")
     return 0 if verdict_ok else 1
 

@@ -8,8 +8,13 @@ on:
   # job runs, so the first signal is a red main rather than a blocked PR. Every
   # job here is read-only verification — none deploys or writes — so running
   # them pre-merge is safe.
+  # Keep the contract and convergence gates active on every integration target.
+  # The canonical CI workflow uses the same explicit release branch set.
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - release/pre-ads-combined
+      - reconcile/pre-ads-final-certification
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
@@ -33,6 +38,13 @@ on:
       - 'scripts/check_accessible_button_names.mjs'
       - 'scripts/check_shadowed_repair_coverage.py'
       - 'scripts/validate_convergence_plan.py'
+      - 'scripts/convergence_provenance.py'
+      - 'scripts/check_convergence_provenance.py'
+      - 'scripts/test_convergence_provenance.py'
+      - 'scripts/test_convergence_guards.sh'
+      - 'scripts/test_verifier_negatives.sh'
+      - 'tests/test_schema_drift_convergence_gates.py'
+      - 'tests/test_ci_pull_request_trigger_covers_release_branches.py'
       - 'scripts/approve_convergence_plan.py'
       - 'scripts/probe_convergence_state.py'
       - 'scripts/apply_convergence_plan.sh'
@@ -64,6 +76,13 @@ on:
       - 'scripts/check_accessible_button_names.mjs'
       - 'scripts/check_shadowed_repair_coverage.py'
       - 'scripts/validate_convergence_plan.py'
+      - 'scripts/convergence_provenance.py'
+      - 'scripts/check_convergence_provenance.py'
+      - 'scripts/test_convergence_provenance.py'
+      - 'scripts/test_convergence_guards.sh'
+      - 'scripts/test_verifier_negatives.sh'
+      - 'tests/test_schema_drift_convergence_gates.py'
+      - 'tests/test_ci_pull_request_trigger_covers_release_branches.py'
       - 'scripts/approve_convergence_plan.py'
       - 'scripts/probe_convergence_state.py'
       - 'scripts/apply_convergence_plan.sh'
@@ -82,6 +101,32 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Run schema drift check
         run: bash scripts/schema-drift-check.sh
+
+  convergence-plan-guards:
+    name: Convergence Plan Fail-Closed Guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Validate the reviewed set against its approved snapshot
+        run: python3 scripts/validate_convergence_plan.py --quiet
+      - name: Exercise fail-closed convergence and planner controls
+        run: bash scripts/test_convergence_guards.sh
+      - name: Exercise production-verifier negative controls
+        run: bash scripts/test_verifier_negatives.sh
+      - name: Test convergence report provenance and approval pinning
+        run: python3 scripts/test_convergence_provenance.py
+      - name: Verify current approved report provenance (release fail-closed)
+        run: python3 scripts/check_convergence_provenance.py
+      # The guards above protect the plan. These two protect the workflow that
+      # runs the guards: a job whose trigger or step list silently narrows is
+      # green by absence, which is the defect class issue #816 exists to close.
+      - name: Exercise the CI-trigger and gate-wiring guards
+        run: |
+          python3 tests/test_ci_pull_request_trigger_covers_release_branches.py
+          python3 tests/test_schema_drift_convergence_gates.py
 
   contract-manifest:
     runs-on: ubuntu-latest

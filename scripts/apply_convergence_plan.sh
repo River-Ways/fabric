@@ -54,6 +54,13 @@ DRY_RUN=0
 VAL_OUT=$(mktemp); VAL_ERR=$(mktemp)
 trap 'rm -f "$VAL_OUT" "$VAL_ERR"' EXIT
 
+python3 scripts/check_convergence_provenance.py
+PROV_RC=$?
+if [ "$PROV_RC" -ne 0 ]; then
+  echo "ERROR: convergence source-report provenance failed (exit $PROV_RC). Nothing applied." >&2
+  exit "$PROV_RC"
+fi
+
 python3 scripts/validate_convergence_plan.py --verify-live >"$VAL_OUT" 2>"$VAL_ERR"
 VAL_RC=$?
 if [ "$VAL_RC" -ne 0 ]; then
