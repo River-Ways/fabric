@@ -358,11 +358,11 @@ Each code can only be used once!`
                   )}
                 </div>
                 <div className="flex-1">
-                  <h2 className="text-lg font-medium">Two-Factor Authentication</h2>
+                  <h2 className="text-lg font-medium">Legacy App-Level Two-Factor Authentication</h2>
                   <p className="text-sm text-[var(--av-text)]">
                     {mfa?.enabled
-                      ? 'Your account is protected with 2FA'
-                      : 'Add an extra layer of security to your account'}
+                      ? 'Legacy app-level challenge enabled. This is not server-enforced MFA.'
+                      : 'This legacy challenge does not replace server-enforced MFA.'}
                   </p>
                 </div>
                 {mfa?.enabled ? (
@@ -422,7 +422,7 @@ Each code can only be used once!`
                             <BetaBadge />
                           </p>
                           <p className="text-xs text-[var(--av-warning)] mt-1">
-                            Two-factor authentication is being tested with beta users. Contact support if you'd like early access.
+                            Legacy app-level 2FA is being tested with beta users. Platform administrator access requires native Supabase MFA regardless of this setting.
                           </p>
                         </div>
                       </div>

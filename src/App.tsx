@@ -17,6 +17,7 @@ import { setupGlobalErrorHandlers } from './lib/quality-control'
 import { useGlobalCommands, useCommandPalette } from './components/CommandPalette'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
 import { PageSkeleton } from './components/Skeleton'
+import PlatformAdminMfaGate from './components/security/PlatformAdminMfaGate'
 import RequireModule from './components/RequireModule'
 import type { ModuleKey } from './lib/useModuleAccess'
 import { getUserMfa, mfaRequired, isMfaVerified } from './lib/mfa'
@@ -201,38 +202,70 @@ function PageLoader() {
 // type an /app URL and skip the login-page MFA challenge.
 function MfaGate({ children }: { children: React.ReactNode }) {
   const { session } = useAuth()
+  const location = useLocation()
   const [checking, setChecking] = useState(true)
   const [blocked, setBlocked] = useState(false)
+  const [checkError, setCheckError] = useState(false)
+  const [retry, setRetry] = useState(0)
 
   useEffect(() => {
     let cancelled = false
     const check = async () => {
+      setChecking(true)
+      setCheckError(false)
+
+      // Privileged dashboards use the server-enforced native Supabase MFA
+      // gate below. Do not use the legacy client-only TOTP marker here.
+      const privilegedRoute = ['/builder', '/platform-ops', '/riverways-admin'].includes(location.pathname)
+      if (privilegedRoute) {
+        if (!cancelled) { setChecking(false); setBlocked(false) }
+        return
+      }
+
       if (!session?.user?.id) {
         if (!cancelled) setChecking(false)
         return
       }
-      // Already verified this session (e.g. came through the login challenge).
+      // Legacy user MFA remains a client-side compatibility layer for
+      // ordinary workspaces. Platform administrators are protected by AAL2.
       if (isMfaVerified(session.user.id)) {
         if (!cancelled) { setChecking(false); setBlocked(false) }
         return
       }
-      const mfa = await getUserMfa(session)
-      if (cancelled) return
-      if (mfaRequired(mfa)) {
-        // Session exists but second factor not supplied — bounce to login,
-        // which will present the challenge UI.
-        setBlocked(true)
+
+      try {
+        const mfa = await getUserMfa(session)
+        if (cancelled) return
+        if (mfaRequired(mfa)) setBlocked(true)
+        setChecking(false)
+      } catch {
+        // A failed security lookup must never be interpreted as "MFA off".
+        if (!cancelled) {
+          setBlocked(true)
+          setCheckError(true)
+          setChecking(false)
+        }
       }
-      setChecking(false)
     }
-    check()
+    void check()
     return () => { cancelled = true }
-  }, [session])
+  }, [session, location.pathname, retry])
 
   if (checking) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
         <div className="w-8 h-8 border-2 border-black border-t-blue-600 rounded-full animate-spin" />
+      </div>
+    )
+  }
+  if (checkError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white px-4">
+        <div className="max-w-md text-center">
+          <p className="font-semibold text-slate-900">Security verification is unavailable</p>
+          <p className="mt-2 text-sm text-slate-600">Avenize cannot verify your MFA settings. Access is paused until the check succeeds.</p>
+          <button type="button" onClick={() => setRetry(value => value + 1)} className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Retry security check</button>
+        </div>
       </div>
     )
   }
@@ -435,15 +468,15 @@ function AppRoutes() {
         {/* Builder/board dashboard — platform-operator surface (#19/#34).
             Gated by the builder_dashboard RPC (platform_admins allowlist), NOT
             a business role. Requires a session to call the RPC. */}
-        <Route path="/builder" element={guarded(<RequireAuth><BuilderDashboard /></RequireAuth>)} />
+        <Route path="/builder" element={guarded(<RequireAuth><PlatformAdminMfaGate scope="platform"><BuilderDashboard /></PlatformAdminMfaGate></RequireAuth>)} />
         {/* Riverwayse platform operations dashboard — separate system from
             Owner Intelligence. "Is the platform working, right now, for
             everyone." Gated by is_platform_admin() (same allowlist as
             /builder). Not a business-owner surface. */}
-        <Route path="/platform-ops" element={guarded(<RequireAuth><PlatformOpsDashboard /></RequireAuth>)} />
+        <Route path="/platform-ops" element={guarded(<RequireAuth><PlatformAdminMfaGate scope="platform"><PlatformOpsDashboard /></PlatformAdminMfaGate></RequireAuth>)} />
         {/* Riverways platform command center — backend gate
             (is_riverways_admin()) is the final authority. */}
-        <Route path="/riverways-admin" element={guarded(<RequireAuth><RiverwaysAdmin /></RequireAuth>)} />
+        <Route path="/riverways-admin" element={guarded(<RequireAuth><PlatformAdminMfaGate scope="riverways"><RiverwaysAdmin /></PlatformAdminMfaGate></RequireAuth>)} />
         {/* System Governance is reachable ONLY through the Riverways Admin
             Control Plane (section=governance). The old standalone path is a
             nested redirect so any bookmarked link lands inside the admin

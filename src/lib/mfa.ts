@@ -5,14 +5,12 @@
 // TOTP verification and the native `crypto.subtle` API for backup-code
 // hashing.
 //
-// Trust model: TOTP verification happens client-side against the user's own
-// `user_mfa` row (RLS = `user_id = auth.uid()`), AFTER the password step has
-// succeeded. This is a client-enforced post-auth gate: it prevents the
-// practical "stolen password → full app access" attack by blocking the SPA
-// from rendering until a valid second factor is supplied. It does NOT make
-// the underlying Supabase session invalid (a sophisticated attacker could
-// still call Supabase APIs directly) — RLS remains the data boundary. For
-// server-enforced MFA, migrate to Supabase's native MFA factors API.
+// Trust model: this is a legacy, client-only TOTP compatibility layer.
+// The secret is stored in the user's own user_mfa row, so a password-only
+// attacker with an authenticated session can read it. This layer does not
+// provide server-enforced MFA and must never authorize privileged operations.
+// Platform administrator routes use Supabase native MFA and require JWT AAL2.
+// Migrate ordinary users to native MFA before removing this legacy table.
 
 import { TOTP, Secret } from 'otpauth'
 import { supabase } from './supabase'
@@ -55,7 +53,7 @@ export function clearMfaVerified(userId: string): void {
   }
 }
 
-/** Load the current user's MFA row (or null if none / not enabled). */
+/** Load the current user's MFA row. Return null only when no row exists; fail closed on lookup errors. */
 export async function getUserMfa(session: Session | null): Promise<UserMfaRow | null> {
   if (!session?.user?.id) return null
   // .maybeSingle() — returns null with no error when no row exists (first run)
@@ -67,7 +65,7 @@ export async function getUserMfa(session: Session | null): Promise<UserMfaRow | 
 
   if (error) {
     console.warn('Failed to load MFA row:', error.message)
-    return null
+    throw new Error('Unable to verify MFA settings')
   }
   return data as UserMfaRow | null
 }

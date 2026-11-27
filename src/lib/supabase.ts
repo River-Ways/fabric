@@ -88,3 +88,23 @@ supabase.auth.resend = (credentials) => {
     },
   } as Parameters<typeof originalResend>[0])
 }
+
+const originalUpdateUser = supabase.auth.updateUser.bind(supabase.auth)
+supabase.auth.updateUser = async (attributes, options) => {
+  if (attributes.password) {
+    const passwordCheck = await checkPasswordCompromised(attributes.password)
+    const passwordError = passwordSecurityMessage(passwordCheck)
+    if (passwordError) {
+      return {
+        data: { user: null },
+        error: {
+          name: 'PasswordSecurityError',
+          message: passwordError,
+          status: 422,
+          __isAuthError: true,
+        } as never,
+      }
+    }
+  }
+  return originalUpdateUser(attributes, options)
+}

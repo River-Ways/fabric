@@ -196,6 +196,11 @@ export default function TimeTracking() {
 
   async function handleAddManual() {
     setSaving(true)
+    if (!staff?.business_id) {
+      showToast('Active business membership required', 'error')
+      setSaving(false)
+      return
+    }
     const startTime = `${manualForm.date}T${manualForm.startTime}:00`
     const endTime = `${manualForm.date}T${manualForm.endTime}:00`
 
@@ -204,6 +209,8 @@ export default function TimeTracking() {
       p_start_time: startTime,
       p_end_time: endTime,
       p_billable: manualForm.billable,
+      p_tags: [],
+      p_business_id: staff.business_id,
     })
 
     if (error) {

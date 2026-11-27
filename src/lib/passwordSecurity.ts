@@ -19,10 +19,15 @@ async function sha1Hex(value: string): Promise<string> {
 export function parsePwnedPasswordResponse(body: string, suffix: string): number {
   const target = suffix.toUpperCase()
   for (const line of body.split(/\r?\n/)) {
-    const [returnedSuffix, rawCount] = line.trim().split(':')
-    if (returnedSuffix?.toUpperCase() === target) {
-      const count = Number.parseInt(rawCount || '0', 10)
-      return Number.isFinite(count) ? count : 0
+    const entry = line.trim()
+    if (!entry) continue
+
+    const match = entry.match(/^([A-F0-9]{35}):(\d+)$/i)
+    if (!match) return -1
+
+    if (match[1].toUpperCase() === target) {
+      const count = Number(match[2])
+      return Number.isSafeInteger(count) ? count : -1
     }
   }
   return 0
@@ -33,6 +38,7 @@ export function parsePwnedPasswordResponse(body: string, suffix: string): number
  *
  * Only the first 5 characters of the SHA-1 hash are sent to HIBP.
  * The plaintext password and complete hash never leave the browser.
+ * Add-Padding reduces information leakage from response size.
  *
  * This intentionally fails closed when HIBP cannot be reached so an outage
  * cannot silently remove the password-security control.
@@ -40,18 +46,23 @@ export function parsePwnedPasswordResponse(body: string, suffix: string): number
 export async function checkPasswordCompromised(password: string): Promise<PasswordSecurityResult> {
   if (!password) return { ok: true, compromised: false, count: 0 }
 
-  const hash = await sha1Hex(password)
-  const prefix = hash.slice(0, 5)
-  const suffix = hash.slice(5)
-
-  const controller = new AbortController()
-  const timeout = window.setTimeout(() => controller.abort(), HIBP_TIMEOUT_MS)
-
+  let timeout: ReturnType<typeof globalThis.setTimeout> | undefined
   try {
+    const hash = await sha1Hex(password)
+    const prefix = hash.slice(0, 5)
+    const suffix = hash.slice(5)
+    const controller = new AbortController()
+    timeout = globalThis.setTimeout(() => controller.abort(), HIBP_TIMEOUT_MS)
+
     const response = await fetch(`${HIBP_RANGE_URL}${prefix}`, {
       method: 'GET',
-      headers: { Accept: 'text/plain' },
+      headers: {
+        Accept: 'text/plain',
+        'Add-Padding': 'true',
+      },
       cache: 'no-store',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
       signal: controller.signal,
     })
 
@@ -60,13 +71,14 @@ export async function checkPasswordCompromised(password: string): Promise<Passwo
     }
 
     const count = parsePwnedPasswordResponse(await response.text(), suffix)
+    if (count < 0) return { ok: false, compromised: false, unavailable: true }
     return count > 0
       ? { ok: false, compromised: true, count }
       : { ok: true, compromised: false, count: 0 }
   } catch {
     return { ok: false, compromised: false, unavailable: true }
   } finally {
-    window.clearTimeout(timeout)
+    if (timeout !== undefined) globalThis.clearTimeout(timeout)
   }
 }
 

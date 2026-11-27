@@ -52,6 +52,12 @@ function withCors(res: Response, origin: string | null): Response {
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return new Response(JSON.stringify({ ok: false, error: "origin_not_allowed" }), {
+      status: 403,
+      headers: { "Content-Type": "application/json", "Vary": "Origin" },
+    });
+  }
   try {
     const res = await handle(req);
     return withCors(res, origin);
@@ -65,7 +71,13 @@ Deno.serve(async (req) => {
 });
 
 async function handle(req: Request): Promise<Response> {
-  if (req.method === "OPTIONS") return new Response(null, { status: 204 });
+  if (req.method === "OPTIONS") {
+    const origin = req.headers.get("Origin");
+    if (!origin || !ALLOWED_ORIGINS.has(origin)) {
+      return new Response(null, { status: 403 });
+    }
+    return new Response(null, { status: 204 });
+  }
   if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
 
   const auth = req.headers.get("authorization") ?? "";

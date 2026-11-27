@@ -4,12 +4,11 @@
 #
 # Why this exists
 # ---------------
-# GitHub-hosted runner allocation is blocked because the account's included
-# Actions allowance is exhausted (jobs report runner_id=0 with zero steps, so
-# their red conclusion is NOT a test result — see
-# docs/operations/CI_RUNNER_OUTAGE_EVIDENCE_2026-10-08.md). Until allocation
-# returns, the only way to obtain real evidence for a commit is to run the same
-# commands CI runs, locally, and record the outcomes. This script is that route.
+# Recent GitHub Actions jobs have reported runner_id=0 and zero steps. This
+# shows that those jobs did not start on a runner; it does not establish why
+# runner allocation failed. The quota report dated 2026-10-08 is historical
+# evidence only and must not be treated as the current cause. Until runner
+# execution is available, use this local route to collect reproducible results.
 #
 # It runs the exact commands from .github/workflows/ci.yml (and the related
 # gates) and prints a single PASS/FAIL/SKIP/BLOCKED table so the result is
@@ -122,6 +121,7 @@ run_gate "security:all"         "security"             npm run security:all
 run_gate "infrastructure security" "infrastructure-security" node scripts/security/audit-infrastructure.mjs
 run_gate "discovery contract" "discovery-contract" python3 scripts/verify_discovery_contract.py
 run_gate "schema drift"         "schema-drift"         python3 scripts/check_schema_drift.py
+run_gate "database test parity" "database-test-parity" node scripts/check_database_test_parity.mjs
 run_gate "session lifecycle"    "session-lifecycle"    python3 scripts/check_session_lifecycle.py
 run_gate "design constitution"  "design-constitution"  python3 scripts/check_design_constitution.py
 run_gate "ui constitution"      "ui-constitution"      python3 scripts/check_ui_constitution.py
@@ -214,6 +214,15 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        19_beta_feedback_analytics_tenant_scope
+        45_audit_log_read_scope
+        46_platform_admin_aal2
+        47_platform_activity_rpc_lockdown
+        48_platform_admin_role_boundaries
+        49_manual_time_entry_identity
+        50_signature_signer_privacy
+        51_billing_read_active_membership
+        24_sso_provider_lookup_return
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
@@ -225,9 +234,6 @@ if [ "$WITH_DB" = "1" ]; then
           psql -v ON_ERROR_STOP=1 -q -f "tests/database/$spec.sql"
       done
 
-      # Keep focused regressions in the same zero-cost local database gate.
-      run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \
-        psql -v ON_ERROR_STOP=1 -q -f "tests/database/24_sso_provider_lookup_return.sql"
     else
       blocked "database suites" "could not start postgres:15 container (see pg-start.log)"
     fi

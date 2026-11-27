@@ -38,6 +38,8 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version-file: '.nvmrc'
+      - name: Enforce local/hosted database test parity
+        run: node scripts/check_database_test_parity.mjs
       - name: Run evidence-first harness contract
         env:
           HARNESS_EVIDENCE_FILE: .artifacts/agent-harness-evidence.json
@@ -270,71 +272,187 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/20_quote_portal_contract.sql
 
+      - name: Platform error ingest scope and rate limit
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/20_platform_error_ingest_scope.sql
+
       - name: Passkey trusted IP rate-limit RPC regression
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/21_passkey_rate_limit_rpc.sql
 
-      # Platform error ingest is browser-callable, so it must stay scoped to the
-      # caller, rate-limited, and unable to write rows directly. The table keeps
-      # its documented deny-all contract; only the SECURITY DEFINER RPC writes.
-      - name: Platform error ingest scope + rate limit
+      - name: Signature token expiry state guard
         env:
           PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/20_platform_error_ingest_scope.sql
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/22_signature_token_expiry_state_guard.sql
 
-      - name: Payment E2E closeout contract
+      - name: Public schema CREATE lockdown
         env:
           PGPASSWORD: postgres
-        run: |
-          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/23_public_schema_create_lockdown.sql
 
-      - name: Security event isolation (own-account only)
+      - name: Security event isolation
         env:
           PGPASSWORD: postgres
-        run: |
-          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/08_security_event_isolation.sql
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/08_security_event_isolation.sql
 
-      # Runtime-only defect class: plpgsql resolves a record field at execution
-      # time, so a trigger naming a column absent from its own table type-checks
-      # and applies cleanly, then aborts every write to that table. This suite
-      # performs the real writes, which is the only reliable detection.
-      - name: Trigger field resolution + 998 shadowed columns
+      - name: Trigger field resolution and 998 shadowed columns
         env:
           PGPASSWORD: postgres
-        run: |
-          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/09_trigger_field_resolution.sql
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/09_trigger_field_resolution.sql
+
+      - name: Staff active flag consistency
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/25_staff_active_flag_consistency.sql
+
+      - name: Staff active flag migration reconcile
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/26_staff_active_flag_migration_reconcile.sql
+
+      - name: Handoff authorization
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/27_handoff_authorization.sql
+
+      - name: Channel messaging authorization
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/28_channel_messaging_authorization.sql
+
+      - name: Live chat read authorization
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/29_live_chat_read.sql
+
+      - name: Export authorization
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/30_export_authorization.sql
+
+      - name: Staff directory privacy
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/31_staff_directory_privacy.sql
+
+      - name: Tenant RPC authorization
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/32_tenant_rpc_authorization.sql
+
+      - name: Unprotected table RLS closure
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/33_unprotected_table_rls.sql
+
+      - name: RLS policy closure
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/34_rls_policy_closure.sql
+
+      - name: Reports scope boundary
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/35_reports_scope_boundary.sql
+
       - name: Notification email canonical route
         env:
           PGPASSWORD: postgres
-        run: |
-          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/36_notification_email_canonical_route.sql
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/36_notification_email_canonical_route.sql
 
-      # Journey-level defect class: a SECURITY DEFINER RPC that writes a column
-      # no migration creates type-checks and applies cleanly (plpgsql resolves
-      # the field at execution time), then aborts for every caller. Reading the
-      # source cannot detect it; only driving the real journey can. This suite
-      # found invites.used_at and staff.deactivated_at missing on the full chain.
-      - name: Export runtime context (edge path)
+      - name: Departments duplicate column guard
         env:
           PGPASSWORD: postgres
-        run: |
-          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/40_export_runtime_context.sql
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/37_departments_duplicate_column_guard.sql
+
+      - name: Notification recipient tenant isolation
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/38_notification_recipient_tenant.sql
+
+      - name: Notification read confidentiality
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/39_notification_read_confidentiality.sql
+
+      - name: Export runtime context
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/40_export_runtime_context.sql
 
       - name: Multi-user organisation journeys
         env:
           PGPASSWORD: postgres
-        run: |
-          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/41_multi_user_journeys.sql
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/41_multi_user_journeys.sql
 
-      # Same class again, one level deeper: the function must actually RUN, not
-      # merely apply. Calls record_manual_payment, approve_expense_claim and
-      # offboard_staff and asserts the row was written.
-      - name: Functions that write columns actually run
+      - name: Written-column runtime regression
         env:
           PGPASSWORD: postgres
-        run: |
-          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+
+      - name: Copilot read confidentiality
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/43_copilot_read_confidentiality.sql
+
+      - name: Offboard actor business scope
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/44_offboard_actor_business_scope.sql
+
+      - name: Beta feedback and analytics tenant isolation
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/19_beta_feedback_analytics_tenant_scope.sql
+
+      - name: Audit log read and write boundary
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_audit_log_read_scope.sql
+
+      - name: Platform administrator identity and AAL2
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_platform_admin_aal2.sql
+
+      - name: Platform activity RPC lockdown
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_platform_activity_rpc_lockdown.sql
+
+      - name: Platform administrator role boundaries
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_platform_admin_role_boundaries.sql
+
+      - name: Manual time entry tenant identity
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_manual_time_entry_identity.sql
+
+      - name: Signature bearer data minimization
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_signature_signer_privacy.sql
+
+      - name: Billing read active membership
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/51_billing_read_active_membership.sql
+
+      - name: SSO provider lookup return contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/24_sso_provider_lookup_return.sql
+
+      # Payment verification is the final database test. Keep it after all
+      # non-payment security and tenancy tests.
+      - name: Payment E2E closeout contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
 
   edge-functions:
     name: Edge Functions Type Check

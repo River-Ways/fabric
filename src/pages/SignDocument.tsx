@@ -30,7 +30,6 @@ interface RequestInfo {
 interface AllSigner {
   id: string
   name: string
-  email: string
   order_index: number
   status: string
   signed_at: string | null
