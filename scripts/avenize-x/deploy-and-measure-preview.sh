@@ -5,14 +5,15 @@
 set -euo pipefail
 
 PREVIEW_OUTPUT="/tmp/avenize-x-preview.json"
-CI=1 npx --yes wrangler@4.168.0 preview --config wrangler.jsonc --json > "$PREVIEW_OUTPUT"
+CI=1 npx --yes wrangler@4.168.0 preview --config wrangler.jsonc 2>&1 | tee "$PREVIEW_OUTPUT"
 
 PREVIEW_URL="$(node -e '
   const fs = require("node:fs");
-  const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-  const url = data.preview?.urls?.[0];
+  const output = fs.readFileSync(process.argv[1], "utf8");
+  const matches = [...output.matchAll(/^Preview URL:\\s*(https:\\/\\/\\S+)/gm)];
+  const url = matches.at(-1)?.[1];
   if (!url || !url.startsWith("https://")) {
-    throw new Error("Wrangler did not return an HTTPS Preview URL.");
+    throw new Error("Wrangler did not print an HTTPS Preview URL.");
   }
   process.stdout.write(url);
 ' "$PREVIEW_OUTPUT")"
