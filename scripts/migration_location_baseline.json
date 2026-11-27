@@ -1,0 +1,6 @@
+{
+  "description": "Evidence-only record of the single legacy root-level SQL file awaiting an owner placement decision. The exact path is pinned in scripts/check_migration_locations.py; editing this JSON cannot authorize another stray migration.",
+  "known_stray_migrations": [
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql"
+  ]
+}
