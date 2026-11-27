@@ -4,7 +4,7 @@ import { CheckCircle2, Clock3, LocateFixed, LogIn, LogOut, RefreshCw, ShieldChec
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from './Toast'
-import { enqueuePresenceAction, getPresenceQueue, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
+import { enqueuePresenceAction, flushPresenceQueue, getPresenceQueue, presenceNetworkState } from '../lib/presenceQueue'
 import { businessDateKey } from '../lib/businessTimezone'
 import { useAttendanceTimezone } from '../lib/useAttendanceTimezone'
 import { resolveAttendanceDisplay, type AttendanceSessionRow } from '../lib/attendanceSession'
@@ -54,6 +54,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   const { showToast } = useToast()
   const { staff } = useAuth()
   const timezone = useAttendanceTimezone(staff?.business_id)
+  const queueScope = useMemo(() => staff?.id && staff?.business_id ? { businessId: staff.business_id, staffId: staff.id } : null, [staff?.business_id, staff?.id])
   const [today, setToday] = useState<AttendanceRecord | null>(null)
   const [openSession, setOpenSession] = useState<AttendanceRecord | null>(null)
   const [loading, setLoading] = useState(true)
@@ -119,6 +120,18 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     }
   }, [staffId, timezone])
 
+  const syncQueue = useCallback(async () => {
+    if (!navigator.onLine || !queueScope) return
+    const result = await flushPresenceQueue(queueScope, ['clock_in', 'clock_out'], async item => {
+      const fn = item.kind === 'clock_in' ? 'clock_in_staff' : 'clock_out_staff'
+      const { error } = await supabase.rpc(fn, item.payload)
+      if (error) throw error
+    })
+    setQueued(getPresenceQueue(queueScope).length)
+    if (result.blockedActionId) showToast('A queued attendance event remains saved and was not discarded. Resolve the server error before later events can sync.', 'error')
+    await load()
+  }, [load, queueScope, showToast])
+
   useEffect(() => { void load() }, [load])
 
   useEffect(() => {
@@ -127,13 +140,13 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   }, [])
 
   useEffect(() => {
-    const onOnline = () => { setOnline(true); void load() }
+    const onOnline = () => { setOnline(true); void syncQueue() }
     const onOffline = () => setOnline(false)
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
-    setQueued(getPresenceQueue().length)
+    setQueued(queueScope ? getPresenceQueue(queueScope).length : 0)
     return () => { window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline) }
-  }, [load])
+  }, [load, queueScope, syncQueue])
 
   const todayKey = businessDateKey(new Date(), timezone)
   const display = useMemo(
@@ -201,9 +214,12 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     }
 
     if (!navigator.onLine) {
-      enqueuePresenceAction({ kind, payload, id: clientEventId })
-      setQueued(getPresenceQueue().length)
-      showToast(`${kind === 'clock_in' ? 'Check-in' : 'Check-out'} saved offline. It will sync when you reconnect.`, 'success')
+      if (!queueScope) { showToast('Offline attendance cannot be saved until the active staff and workspace are verified.', 'error'); setBusy(false); return }
+      try {
+        enqueuePresenceAction(queueScope, { kind, payload, id: clientEventId })
+        setQueued(getPresenceQueue(queueScope).length)
+        showToast(`${kind === 'clock_in' ? 'Check-in' : 'Check-out'} saved offline. It will sync when you reconnect.`, 'success')
+      } catch { showToast('The offline queue could not be saved. Keep this screen open and retry when online.', 'error') }
       setBusy(false)
       return
     }
@@ -216,9 +232,13 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     } catch (error: any) {
       const message = String(error?.message || '')
       if (!navigator.onLine || /fetch|network|Failed to/i.test(message)) {
-        enqueuePresenceAction({ kind, payload, id: clientEventId })
-        setQueued(getPresenceQueue().length)
-        showToast('Network interrupted. The event is safely queued and will retry.', 'info')
+        if (queueScope) {
+          try {
+            enqueuePresenceAction(queueScope, { kind, payload, id: clientEventId })
+            setQueued(getPresenceQueue(queueScope).length)
+            showToast('Network interrupted. The event is safely queued and will retry.', 'info')
+          } catch { showToast('Network interrupted and the offline queue could not be saved. Retry manually when online.', 'error') }
+        } else showToast('Network interrupted; this event could not be queued without a verified staff/workspace scope.', 'error')
       } else {
         if (message.includes('STALE_SESSION')) {
           showToast('This session exceeded the 24-hour maximum. Resolve the stale session to stop the timer.', 'error')
