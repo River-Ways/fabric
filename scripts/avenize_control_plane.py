@@ -50,7 +50,6 @@ def main() -> int:
     checks.append(run("unit-tests", ["npm", "run", "test:unit"]))
     checks.append(run("build", ["npm", "run", "build"]))
 
-    local_only = "--local-only" in sys.argv[1:]
     allow_production_mutations = (
         os.environ.get("ALLOW_PRODUCTION_MUTATIONS") == "1" and not local_only
     )
