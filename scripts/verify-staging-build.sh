@@ -13,7 +13,7 @@ npm audit --json > /tmp/avenize-npm-audit-after.json || true
 node scripts/report-npm-audit.mjs /tmp/avenize-npm-audit-after.json --fail-high
 
 npm run lint
-npm run test:unit -- --pool=threads --maxWorkers=2 --reporter=dot -- --pool=threads --maxWorkers=2 --reporter=dot
+npm run test:unit -- --pool=threads --maxWorkers=2 --reporter=dot
 npm run test:ui-contract
 npm run perf:test
 npm run avenize:localization:format-gate
@@ -41,67 +41,76 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace --locked
 
+echo "== Install pinned user-space PostgreSQL 15 and Erlang/OTP 29 =="
+command -v curl >/dev/null 2>&1 || { echo "::error::curl is required for the free user-space runtime."; exit 1; }
+command -v sha256sum >/dev/null 2>&1 || { echo "::error::sha256sum is required to verify runtime downloads."; exit 1; }
+MAMBA_BIN=/tmp/avenize-micromamba
+curl -fsSL https://github.com/mamba-org/micromamba-releases/releases/download/2.10.0-0/micromamba-linux-64 -o "$MAMBA_BIN"
+printf '%s  %s\n' '701f39c06f8e6a670a0e186c8479b9e5c0502a2f0cda6cef65d83bdd2875e8bd' "$MAMBA_BIN" | sha256sum -c -
+chmod +x "$MAMBA_BIN"
+export MAMBA_ROOT_PREFIX=/tmp/avenize-mamba
+"$MAMBA_BIN" create --yes --prefix /tmp/avenize-runtime --channel conda-forge postgresql=15 erlang=29.0.6
+export PATH="/tmp/avenize-runtime/bin:$PATH"
+echo "PostgreSQL runtime: $(postgres --version)"
+echo "Erlang/OTP runtime: $(erl -noshell -eval 'io:format("~s~n", [erlang:system_info(otp_release)]), halt().')"
+curl -fsSL https://github.com/erlang/rebar3/releases/download/3.28.0/rebar3 -o /tmp/avenize-runtime/bin/rebar3
+printf '%s  %s\n' '5a28b1cca082d3b023ec0f5df9d9f9d52557036c6f2a21c1ffa11b93a984dd42' /tmp/avenize-runtime/bin/rebar3 | sha256sum -c -
+chmod +x /tmp/avenize-runtime/bin/rebar3
+rebar3 --version
+
 echo "== Fresh PostgreSQL migration replay and RLS attack suite =="
-if [ "$(id -u)" -eq 0 ] && command -v apt-get >/dev/null 2>&1; then
-  if apt-get update -qq; then
-    PG_VERSION=""
-    if apt-get install -y -qq postgresql-15 postgresql-client-15 postgresql-contrib-15; then
-      PG_VERSION="15"
-    elif apt-get install -y -qq postgresql postgresql-client postgresql-contrib; then
-      PG_VERSION="$(find /usr/lib/postgresql -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V | tail -1)"
-    fi
+PGDATA=/tmp/avenize-pgdata
+rm -rf "$PGDATA"
+initdb -D "$PGDATA" -U postgres --auth=trust --no-locale --encoding=UTF8
+pg_ctl -D "$PGDATA" -l /tmp/avenize-postgres.log -o "-h 127.0.0.1 -p 55432" -w start
+trap 'pg_ctl -D "$PGDATA" -m fast -w stop >/dev/null 2>&1 || true' EXIT
+export PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGSSLMODE=disable
+createdb test_avenize
+export PGDATABASE=test_avenize
+psql -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
 
-    if [ -n "$PG_VERSION" ] && command -v pg_ctlcluster >/dev/null 2>&1; then
-      pg_ctlcluster "$PG_VERSION" main start
-      runuser -u postgres -- psql -v ON_ERROR_STOP=1 -c "ALTER ROLE postgres WITH PASSWORD 'postgres';"
-      runuser -u postgres -- createdb test_avenize
-      export PGPASSWORD=postgres PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=test_avenize
-      psql -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
-
-      migration_count=0
-      while IFS= read -r migration; do
-        migration_count=$((migration_count + 1))
-        if ! psql -v ON_ERROR_STOP=1 -q -f "$migration" >/tmp/avenize-migration.log 2>&1; then
-          echo "::error::Migration failed: $migration"
-          cat /tmp/avenize-migration.log
-          exit 1
-        fi
-      done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
-      echo "Fresh PostgreSQL $PG_VERSION replay passed: $migration_count migrations."
-
-      psql -v ON_ERROR_STOP=1 -c "SELECT count(*) AS businesses FROM public.businesses; SELECT count(*) AS staff FROM public.staff;"
-      for test_sql in \
-        tests/database/04_rls_attack_suite.sql \
-        tests/database/17_money_table_write_lockdown.sql \
-        tests/database/06_payment_e2e_closeout.sql \
-        tests/database/08_security_event_isolation.sql \
-        tests/database/10_reporting_structure_tenant_guard.sql \
-        tests/database/11_requisition_portal_tenant_guard.sql \
-        tests/database/12_timesheet_decision_guard.sql \
-        tests/database/13_internal_writer_reachability.sql \
-        tests/database/14_event_bus_duplicate_processing.sql \
-        tests/database/16_cross_module_journeys.sql; do
-        echo "RUN $test_sql"
-        psql -v ON_ERROR_STOP=1 -f "$test_sql"
-      done
-      PSQL="psql -U postgres" bash tests/database/15_event_bus_concurrent_dispatch.sh test_avenize
-      python3 scripts/check_rpc_authorization.py
-      echo "FRESH_POSTGRES_MIGRATION_AND_RLS_SUITE_PASS"
-    else
-      echo "::warning::PostgreSQL server could not be installed; migration replay and RLS tests remain unverified."
-    fi
-
-    if apt-get install -y -qq erlang-base erlang-dev erlang-eunit rebar3; then
-      (cd runtime/beam && rebar3 compile && rebar3 eunit)
-      echo "ERLANG_EUNIT_PASS"
-    else
-      echo "::warning::Erlang/OTP toolchain could not be installed in this build image; the pinned Dockerfile test remains required."
-    fi
-  else
-    echo "::warning::Package repositories unavailable; PostgreSQL and Erlang runtime tests were not run."
+migration_count=0
+while IFS= read -r migration; do
+  migration_count=$((migration_count + 1))
+  if ! psql -v ON_ERROR_STOP=1 -q -f "$migration" >/tmp/avenize-migration.log 2>&1; then
+    echo "::error::Migration failed: $migration"
+    cat /tmp/avenize-migration.log
+    exit 1
   fi
-else
-  echo "::warning::This build image cannot install PostgreSQL/Erlang; database replay and BEAM EUnit remain unverified."
+done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
+echo "Fresh PostgreSQL 15 replay passed: $migration_count migrations."
+
+search_path_count="$(psql -Atqc "SELECT count(*) FROM pg_proc p WHERE p.oid IN ('public.get_current_staff()'::regprocedure, 'public.emit_business_event(uuid,text,text,uuid,jsonb,jsonb,text,uuid,text,numeric)'::regprocedure) AND p.prosecdef AND EXISTS (SELECT 1 FROM unnest(COALESCE(p.proconfig, ARRAY[]::text[])) AS setting(value) WHERE regexp_replace(setting.value, '[[:space:]]', '', 'g') = 'search_path=public,pg_temp');")"
+if [ "$search_path_count" != "2" ]; then
+  echo "::error::Expected two SECURITY DEFINER functions with pinned search_path=public,pg_temp; found $search_path_count."
+  exit 1
 fi
+echo "SECURITY_DEFINER_SEARCH_PATH_PASS"
+
+psql -v ON_ERROR_STOP=1 -c "SELECT count(*) AS businesses FROM public.businesses; SELECT count(*) AS staff FROM public.staff;"
+for test_sql in \
+  tests/database/04_rls_attack_suite.sql \
+  tests/database/17_money_table_write_lockdown.sql \
+  tests/database/06_payment_e2e_closeout.sql \
+  tests/database/08_security_event_isolation.sql \
+  tests/database/10_reporting_structure_tenant_guard.sql \
+  tests/database/11_requisition_portal_tenant_guard.sql \
+  tests/database/12_timesheet_decision_guard.sql \
+  tests/database/13_internal_writer_reachability.sql \
+  tests/database/14_event_bus_duplicate_processing.sql \
+  tests/database/16_cross_module_journeys.sql; do
+  echo "RUN $test_sql"
+  psql -v ON_ERROR_STOP=1 -f "$test_sql"
+done
+PSQL="psql -U postgres" bash tests/database/15_event_bus_concurrent_dispatch.sh test_avenize
+python3 scripts/check_rpc_authorization.py
+echo "FRESH_POSTGRES_MIGRATION_AND_RLS_SUITE_PASS"
+
+echo "== Erlang/OTP BEAM runtime verification =="
+export ERL_FLAGS="+S 2:2"
+(cd runtime/beam && rebar3 compile && rebar3 eunit)
+echo "ERLANG_EUNIT_PASS"
+pg_ctl -D "$PGDATA" -m fast -w stop
+trap - EXIT
 
 echo "STAGING_SOURCE_VERIFICATION_COMPLETE"
