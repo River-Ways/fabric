@@ -5,7 +5,7 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
-import { enqueuePresenceAction, getPresenceQueue, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
+import { enqueuePresenceAction, flushPresenceQueue, getPresenceQueue, presenceNetworkState } from '../lib/presenceQueue'
 import { MotionButton, MotionCard, StatePulse } from '../components/OrganismMotion'
 
 type Visit = { id: string; assigned_staff_id: string; customer_name: string; customer_address: string | null; latitude: number | null; longitude: number | null; radius_meters: number; scheduled_at: string | null; status: string; arrived_at: string | null; completed_at: string | null; arrival_distance_meters: number | null; arrival_verification_status: string; completion_distance_meters: number | null; completion_verification_status: string; outcome: string | null; notes: string | null }
@@ -16,6 +16,7 @@ export default function FieldLocation() {
   const { staff, session } = useAuth()
   const { showToast } = useToast()
   const isManager = ['owner','admin','manager','team_lead'].includes(staff?.role || '')
+  const queueScope = useMemo(() => staff?.id && staff?.business_id ? { businessId: staff.business_id, staffId: staff.id } : null, [staff?.business_id, staff?.id])
   const [visits, setVisits] = useState<Visit[]>([])
   const [team, setTeam] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
@@ -23,7 +24,7 @@ export default function FieldLocation() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [showCreate, setShowCreate] = useState(false)
   const [form, setForm] = useState({ assigned_staff_id: '', customer_name: '', customer_address: '', latitude: '', longitude: '', radius_meters: '150', scheduled_at: '', notes: '' })
-  const [queued, setQueued] = useState(getPresenceQueue().filter(x => x.kind.includes('visit')).length)
+  const [queued, setQueued] = useState(0)
 
   const load = useCallback(async () => {
     if (!staff?.business_id || !staff.id) return
@@ -41,31 +42,26 @@ export default function FieldLocation() {
   }, [isManager, showToast, staff?.business_id, staff?.id])
 
   const flushQueue = useCallback(async () => {
-    if (!navigator.onLine) return
-    for (const item of getPresenceQueue().filter(x => x.kind === 'start_visit' || x.kind === 'complete_visit')) {
-      try {
-        const fn = item.kind === 'start_visit' ? 'start_field_visit' : 'complete_field_visit'
-        const { error } = await supabase.rpc(fn, item.payload)
-        if (error) throw error
-        removePresenceAction(item.id)
-      } catch (error: any) {
-        if (String(error?.message || '').match(/fetch|network|Failed to/i)) break
-        removePresenceAction(item.id)
-        showToast('A queued field event could not be applied and needs attention.', 'error')
-      }
-    }
-    setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length)
+    if (!navigator.onLine || !queueScope) return
+    const result = await flushPresenceQueue(queueScope, ['start_visit', 'complete_visit'], async item => {
+      const fn = item.kind === 'start_visit' ? 'start_field_visit' : 'complete_field_visit'
+      const { error } = await supabase.rpc(fn, item.payload)
+      if (error) throw error
+    })
+    setQueued(getPresenceQueue(queueScope).filter(x => x.kind.includes('visit')).length)
+    if (result.blockedActionId) showToast('A queued field event remains saved and was not discarded. Resolve the server error before later visits can sync.', 'error')
     await load()
-  }, [load, showToast])
+  }, [load, showToast, queueScope])
 
   useEffect(() => {
     if (!session) return
     void load()
+    setQueued(queueScope ? getPresenceQueue(queueScope).filter(x => x.kind.includes('visit')).length : 0)
     const onOnline = () => { setOnline(true); void flushQueue() }
     const onOffline = () => setOnline(false)
     window.addEventListener('online', onOnline); window.addEventListener('offline', onOffline)
     return () => { window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline) }
-  }, [flushQueue, load, session])
+  }, [flushQueue, load, queueScope, session])
 
   const act = async (visit: Visit, kind: 'start_visit' | 'complete_visit') => {
     setBusyId(visit.id)
@@ -74,15 +70,24 @@ export default function FieldLocation() {
     try { position = await getPosition() } catch { /* evidence remains explicit as unavailable */ }
     const base = { p_visit_id: visit.id, p_lat: position?.coords.latitude ?? null, p_lng: position?.coords.longitude ?? null, p_accuracy_meters: position?.coords.accuracy ?? null, p_device: navigator.userAgent.slice(0,240), p_network_state: presenceNetworkState(), p_client_event_id: id }
     const payload = kind === 'complete_visit' ? { ...base, p_outcome: 'Completed', p_notes: visit.notes || null } : base
-    if (!navigator.onLine) { enqueuePresenceAction({ kind, payload, id }); setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length); showToast('Visit event saved offline and queued for sync.', 'success'); setBusyId(null); return }
+    if (!navigator.onLine) {
+      if (!queueScope) { showToast('This field event cannot be saved offline until the active staff and workspace are verified.', 'error'); setBusyId(null); return }
+      try { enqueuePresenceAction(queueScope, { kind, payload, id }); setQueued(getPresenceQueue(queueScope).filter(x => x.kind.includes('visit')).length); showToast('Visit event saved offline and queued for sync.', 'success') }
+      catch { showToast('The offline field-event queue could not be saved. Keep this screen open and retry when online.', 'error') }
+      setBusyId(null); return
+    }
     try {
       const { data, error } = await supabase.rpc(kind === 'start_visit' ? 'start_field_visit' : 'complete_field_visit', payload)
       if (error) throw error
       showToast(data?.verification_status === 'verified' ? 'Visit verified from your current location.' : 'Visit recorded; location evidence is not fully verified.', data?.verification_status === 'verified' ? 'success' : 'info')
       await load()
     } catch (error: any) {
-      if (!navigator.onLine || String(error?.message || '').match(/fetch|network|Failed to/i)) { enqueuePresenceAction({ kind, payload, id }); setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length); showToast('Network interrupted. The field event is queued safely.', 'info') }
-      else showToast(String(error?.message || 'Field visit action failed.'), 'error')
+      if (!navigator.onLine || String(error?.message || '').match(/fetch|network|Failed to/i)) {
+        if (queueScope) {
+          try { enqueuePresenceAction(queueScope, { kind, payload, id }); setQueued(getPresenceQueue(queueScope).filter(x => x.kind.includes('visit')).length); showToast('Network interrupted. The field event is queued safely.', 'info') }
+          catch { showToast('Network interrupted and the offline field-event queue could not be saved. Retry manually when online.', 'error') }
+        } else showToast('Network interrupted; this event could not be queued without a verified staff/workspace scope.', 'error')
+      } else showToast(String(error?.message || 'Field visit action failed.'), 'error')
     } finally { setBusyId(null) }
   }
 
