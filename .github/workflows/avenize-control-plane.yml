@@ -4,17 +4,20 @@ on:
   push:
     branches: [main, develop, 'fix/continuous-operationalization-*']
   schedule:
-    # Live production gate is also available on push and manual dispatch.
-    # Run one scheduled sweep/day to protect the 2,000-minute private-repo
-    # included allowance; frequent polling belongs in database/edge cron.
+    # Local engineering checks only. Production mutations require a separate
+    # manual dispatch, an explicit boolean, a repository variable and an
+    # environment approval.
     - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      allow_production_mutations:
+        description: "Authorize disposable production identity/business and test-record create/delete. No payment is initiated."
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
-
-env:
-  APP_URL: https://app.avenize.com/app
 
 concurrency:
   group: avenize-avenize-control-plane-${{ github.ref }}
@@ -22,120 +25,78 @@ concurrency:
 
 jobs:
   control-plane:
-    name: Unified contract and engineering gate
-    runs-on: ubuntu-latest
+    name: Local contract and engineering gate
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
     env:
-      REQUIRE_LIVE: '1'
-      APP_URL: https://app.avenize.com/app
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
-      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+      ALLOW_PRODUCTION_MUTATIONS: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Assert production-write boundaries
+        run: python3 tests/test_control_plane_production_write_guard.py
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.12'
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
         with:
           deno-version: v2.x
       - run: npm ci
-      - name: Hydrate production verification credentials from Vercel
-        shell: bash
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        run: |
-          set -uo pipefail
-          if [[ -z "${VERCEL_TOKEN:-}" || -z "${VERCEL_ORG_ID:-}" || -z "${VERCEL_PROJECT_ID:-}" ]]; then
-            echo "Vercel deployment credentials are unavailable; relying on dedicated GitHub production credentials."
-            exit 0
-          fi
-          npm i -g vercel
-          rm -rf .vercel
-          if ! vercel link --yes --project="${VERCEL_PROJECT_ID}" --scope="${VERCEL_ORG_ID}" --token="${VERCEL_TOKEN}"; then
-            echo "::warning::Vercel credentials are configured but could not authenticate. Continuing with GitHub/Supabase production credentials."
-            exit 0
-          fi
-          if ! vercel env pull .env.production.local --environment=production --yes --token="${VERCEL_TOKEN}"; then
-            echo "::warning::Vercel environment pull failed. Continuing with GitHub/Supabase production credentials."
-            exit 0
-          fi
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          path = Path('.env.production.local')
-          wanted = {'SUPABASE_SERVICE_ROLE_KEY', 'E2E_EMAIL', 'E2E_PASSWORD', 'SUPABASE_URL', 'SUPABASE_KEY', 'SUPABASE_ANON_KEY'}
-          values = {}
-          for raw in path.read_text(encoding='utf-8').splitlines():
-              line = raw.strip()
-              if not line or line.startswith('#') or '=' not in line:
-                  continue
-              key, value = line.split('=', 1)
-              key = key.strip()
-              if key not in wanted:
-                  continue
-              value = value.strip()
-              if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-                  value = value[1:-1]
-              if value:
-                  values[key] = value
-          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
-              for key, value in values.items():
-                  print(f'::add-mask::{value}')
-                  out.write(f'{key}={value}\n')
-          print('Production control-plane credentials hydrated from Vercel where configured.')
-          PY
-      - name: Hydrate public production verification environment
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import os
-          import re
-          import urllib.request
-          production_supabase_url = 'https://kgsgqvatyleetyquffya.supabase.co'
-          app = os.environ['APP_URL'].rstrip('/')
-          request = urllib.request.Request(app + '/', headers={'User-Agent': 'Avenize-Control-Plane/1.0'})
-          try:
-              response = urllib.request.urlopen(request, timeout=20)
-          except Exception as exc:
-              raise SystemExit(f'Production app is not reachable at {app}: {exc}')
-          html = response.read().decode('utf-8', 'replace')
-          bundles = re.findall(r'(?:src|href)=["\']([^"\']+\.js)["\']', html)
-          bundles = [bundle if bundle.startswith('http') else app + ('/' if not bundle.startswith('/') else '') + bundle.lstrip('/') for bundle in bundles]
-          if not bundles:
-              raise SystemExit('No production JavaScript bundle found at APP_URL')
-          js = ''
-          for bundle in bundles:
-              try:
-                  candidate = urllib.request.urlopen(urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}), timeout=20).read().decode('utf-8', 'replace')
-                  if 'supabase.co' in candidate or 'sb_publishable_' in candidate or 'sb_anon_' in candidate or 'placeholder.supabase.co' in candidate:
-                      js = candidate
-                      break
-              except Exception:
-                  continue
-          url_match = re.search(r'https://[0-9a-z]+\.supabase\.co', js) if js else None
-          key_match = re.search(r'sb_(?:publishable|anon)_[A-Za-z0-9_-]+', js) if js else None
-          if url_match and key_match:
-              print(f'Public bundle Supabase configuration observed at {url_match.group(0)}; using authoritative production project URL.')
-          else:
-              print('Public bundle did not expose a Supabase marker; using authoritative production project URL.')
-          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
-              out.write(f'SUPABASE_URL={production_supabase_url}\n')
-          print('Authoritative production Supabase URL hydrated for the control plane.')
-          PY
-      - name: Run Avenize Control Plane
-        run: npm run avenize:control-plane
-      - name: Upload control-plane report
+      - name: Run local-only Avenize Control Plane
+        run: python3 scripts/avenize_control_plane.py --local-only
+      - name: Upload local control-plane report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: avenize-control-plane
+          name: avenize-control-plane-local
           path: governance/reports/control-plane.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  production-verification:
+    name: Owner-approved disposable production verification
+    needs: control-plane
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.allow_production_mutations == true && vars.PRODUCTION_VERIFICATION_ENABLED == 'true' && needs.control-plane.result == 'success' }}
+    environment: production-verification
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Require disposable cleanup credential
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [[ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY is required for disposable production cleanup."
+            exit 2
+          fi
+      - name: Run production governance certification (disposable identity)
+        env:
+          ALLOW_PRODUCTION_MUTATIONS: '1'
+          APP_URL: https://app.avenize.com/app
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python3 scripts/governance/production_certification.py
+      - name: Run disposable production journey
+        env:
+          ALLOW_PRODUCTION_MUTATIONS: '1'
+          APP_URL: https://app.avenize.com/app
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: bash scripts/e2e-production.sh
+      - name: Upload production verification report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-control-plane-production-verification
+          path: governance/reports/production-certification.json
           if-no-files-found: warn
           retention-days: 14
