@@ -136,7 +136,9 @@ mod tests {
 
         assert_eq!(min.checked_sub(&one), Err(MoneyError::Overflow));
     }
-}\n\n/// Stable destinations shared by Avenize desktop navigation.
+}
+
+/// Stable destinations shared by Avenize desktop navigation.
 ///
 /// This is a platform-neutral identifier only: rendering, focus management,
 /// keyboard bindings and accessibility semantics remain responsibilities of
@@ -216,7 +218,14 @@ mod navigation_tests {
     fn exposes_all_sections_in_canonical_order() {
         assert_eq!(
             WorkspaceSection::ALL.map(WorkspaceSection::key),
-            [\n                "overview",\n                "finance",\n                "customers",\n                "projects",\n                "people",\n                "inventory"\n            ]
+            [
+                "overview",
+                "finance",
+                "customers",
+                "projects",
+                "people",
+                "inventory"
+            ]
         );
     }
 
