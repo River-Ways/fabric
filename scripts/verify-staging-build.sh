@@ -5,7 +5,7 @@ set -euo pipefail
 
 echo "== Avenize frontend checks =="
 npm run lint
-npm run test:unit -- --pool=threads --maxWorkers=2 --reporter=dot
+npm run test:unit -- --pool=threads --maxWorkers=2 --reporter=dot -- --pool=threads --maxWorkers=2 --reporter=dot
 npm run test:ui-contract
 npm run perf:test
 npm run avenize:localization:format-gate
