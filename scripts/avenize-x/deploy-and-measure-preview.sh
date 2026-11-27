@@ -5,7 +5,8 @@
 set -euo pipefail
 
 PREVIEW_OUTPUT="/tmp/avenize-x-preview.json"
-CI=1 npx --yes wrangler@4.168.0 preview --config wrangler.jsonc 2>&1 | tee "$PREVIEW_OUTPUT"
+CI=1 npx --yes wrangler@4.168.0 preview \
+  --config wrangler.jsonc 2>&1 | tee "$PREVIEW_OUTPUT"
 
 PREVIEW_URL="$(node -e '
   const fs = require("node:fs");
@@ -17,7 +18,6 @@ PREVIEW_URL="$(node -e '
   }
   process.stdout.write(url);
 ' "$PREVIEW_OUTPUT")"
-
 echo "AVENIZE_X_PREVIEW_URL=$PREVIEW_URL"
 if [ "$(id -u)" -eq 0 ]; then
   npx playwright install --with-deps chromium
