@@ -51,6 +51,11 @@ DECLARE
   v_n        INT;
   v_txt      TEXT;
   v_num      NUMERIC;
+  v_create_meeting_definition TEXT;
+  v_start_meeting_definition TEXT;
+  v_end_meeting_definition TEXT;
+  v_leave_meeting_definition TEXT;
+  v_guest_leave_definition TEXT;
 BEGIN
   ---------------------------------------------------------------------------
   -- LEG 0 -- a clean tenant to run in. Self-contained: no reliance on any
@@ -332,6 +337,53 @@ BEGIN
   VALUES ('0e2e0000-0000-4000-8000-000000000009', v_biz, v_staff, 'E2E Meeting',
           CURRENT_DATE, '10:00', v_staff)
   RETURNING id INTO v_meeting;
+
+  -- Meeting creator fields must be derived from the authenticated staff row.
+  SELECT pg_get_functiondef('public.create_meeting(uuid,text,timestamp with time zone,timestamp with time zone,text,text,text,uuid)'::regprocedure)
+    INTO v_create_meeting_definition;
+  IF position('P_BUSINESS_ID, V_STAFF_ID, V_STAFF_ID' IN upper(v_create_meeting_definition)) = 0
+     OR position('COALESCE(P_CREATED_BY' IN upper(v_create_meeting_definition)) > 0
+     OR position('MEETING CREATOR MUST MATCH' IN upper(v_create_meeting_definition)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL leg9: meeting creator identity is caller-spoofable';
+  END IF;
+
+  -- Host lifecycle controls and participant self-leave must be identity-bound.
+  SELECT pg_get_functiondef('public.start_meeting(uuid)'::regprocedure) INTO v_start_meeting_definition;
+  SELECT pg_get_functiondef('public.end_meeting(uuid)'::regprocedure) INTO v_end_meeting_definition;
+  SELECT pg_get_functiondef('public.leave_meeting(uuid,uuid)'::regprocedure) INTO v_leave_meeting_definition;
+  SELECT pg_get_functiondef('public.leave_meeting_guest(uuid,uuid,text)'::regprocedure) INTO v_guest_leave_definition;
+  IF position('V_ACTOR_STAFF_ID <> V_HOST_STAFF_ID' IN upper(v_start_meeting_definition)) = 0
+     OR position('V_ACTOR_STAFF_ID <> V_HOST_STAFF_ID' IN upper(v_end_meeting_definition)) = 0
+     OR position('V_PARTICIPANT_USER_ID = AUTH.UID()' IN upper(v_leave_meeting_definition)) = 0
+     OR position('MP.GUEST_TOKEN = P_GUEST_TOKEN' IN upper(v_guest_leave_definition)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL leg9: meeting lifecycle authorization is not identity-bound';
+  END IF;
+
+  IF has_table_privilege('authenticated', 'public.meetings', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.meetings', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.meetings', 'DELETE')
+     OR has_table_privilege('anon', 'public.meetings', 'INSERT')
+     OR has_table_privilege('anon', 'public.meetings', 'UPDATE')
+     OR has_table_privilege('anon', 'public.meetings', 'DELETE') THEN
+    RAISE EXCEPTION 'E2E FAIL leg9: browser roles can bypass meeting lifecycle RPCs';
+  END IF;
+
+  IF has_table_privilege('authenticated', 'public.meeting_participants', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.meeting_participants', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.meeting_participants', 'DELETE')
+     OR has_table_privilege('authenticated', 'public.meeting_participant_events', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.meeting_participant_events', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.meeting_participant_events', 'DELETE') THEN
+    RAISE EXCEPTION 'E2E FAIL leg9: browser roles can forge or rewrite meeting attendance';
+  END IF;
+
+  SELECT pg_get_functiondef('public.record_meeting_participant_event(uuid,uuid,text,jsonb)'::regprocedure)
+    INTO v_start_meeting_definition;
+  IF position('V_PARTICIPANT_USER_ID = AUTH.UID()' IN upper(v_start_meeting_definition)) = 0
+     OR position('V_PARTICIPANT_STAFF_ID = V_STAFF_ID' IN upper(v_start_meeting_definition)) = 0
+     OR position('V_STAFF.ROLE NOT IN' IN upper(v_start_meeting_definition)) > 0 THEN
+    RAISE EXCEPTION 'E2E FAIL leg9: participant connection events can be impersonated';
+  END IF;
 
   v_res := public.save_meeting_decisions(
     p_meeting_id => v_meeting,
@@ -616,6 +668,191 @@ BEGIN
   SELECT count(*) INTO v_n FROM public.run_behavior_recommendation_rules(v_biz);
   IF v_n = 0 THEN
     RAISE EXCEPTION 'E2E FAIL leg14: scheduled run_behavior_recommendation_rules did no work';
+  END IF;
+
+  -- Meeting participant privacy: only host/self can read participant rows,
+  -- and browser roles cannot read guest bearer tokens.
+  IF has_column_privilege('authenticated', 'public.meeting_participants', 'guest_token', 'SELECT')
+     OR has_column_privilege('anon', 'public.meeting_participants', 'guest_token', 'SELECT') THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: guest bearer token is readable by browser roles';
+  END IF;
+
+  SELECT qual INTO v_txt
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'meeting_participants'
+    AND policyname = 'meeting_participants_host_or_self_read';
+  IF v_txt IS NULL
+     OR position('STAFF_ID' IN upper(v_txt)) = 0
+     OR position('USER_ID' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: participant visibility is not host-or-self scoped';
+  END IF;
+
+  SELECT pg_get_functiondef('public.invite_meeting_participant(uuid,uuid)'::regprocedure)
+    INTO v_txt;
+  IF position('M.STAFF_ID = V_HOST_STAFF_ID' IN upper(v_txt)) = 0
+     OR position('S.BUSINESS_ID = V_BUSINESS_ID' IN upper(v_txt)) = 0
+     OR position('S.IS_ACTIVE = TRUE' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: invitation RPC lacks host and tenant guards';
+  END IF;
+
+  -- Recording and transcript material is visible only to meeting
+  -- participants; browser roles cannot write media/transcript metadata.
+  IF has_table_privilege('authenticated', 'public.meeting_media', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.meeting_media', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.meeting_media', 'DELETE')
+     OR has_table_privilege('authenticated', 'public.meeting_transcripts', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.transcript_segments', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.meeting_summaries', 'INSERT') THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: browser roles can rewrite meeting media or transcripts';
+  END IF;
+
+  SELECT pg_get_functiondef('public.generate_recording_signed_url(text,integer)'::regprocedure)
+    INTO v_txt;
+  IF position('CAN_ACCESS_MEETING_MATERIAL' IN upper(v_txt)) = 0
+     OR position('V_STAFF.ROLE NOT IN' IN upper(v_txt)) > 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: recording signed URL is not participant scoped';
+  END IF;
+
+  SELECT qual INTO v_txt FROM pg_policies
+  WHERE schemaname='storage' AND tablename='objects'
+    AND policyname='meeting_recordings_participant_read';
+  IF v_txt IS NULL OR position('MEETING_MEDIA' IN upper(v_txt)) = 0
+     OR position('CAN_ACCESS_MEETING_MATERIAL' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: storage read policy is not exact-path participant scoped';
+  END IF;
+
+  -- A tenant member cannot self-enroll by calling the join-attempt or
+  -- join RPC. Only the host or a pre-existing invitee can join.
+  SELECT pg_get_functiondef('public.join_meeting(uuid,text)'::regprocedure)
+    INTO v_txt;
+  IF position('A HOST INVITATION IS REQUIRED TO JOIN THIS MEETING' IN upper(v_txt)) = 0
+     OR position('IF NOT V_IS_GUEST AND V_STAFF_ID = V_HOST_STAFF_ID' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: non-host can self-enroll or start meeting';
+  END IF;
+
+  SELECT pg_get_functiondef('public.record_meeting_join_attempt(uuid,text)'::regprocedure)
+    INTO v_txt;
+  IF position('V_STAFF_ID = V_HOST_STAFF_ID' IN upper(v_txt)) = 0
+     OR position('RETURN QUERY SELECT NULL::UUID, FALSE' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: join-attempt does not require a host or invitation';
+  END IF;
+
+  -- Meeting reports contain transcript-derived content. Only the host or
+  -- a listed participant can generate or retrieve them.
+  IF has_table_privilege('authenticated','public.meeting_reports','SELECT')
+     OR has_table_privilege('authenticated','public.meeting_reports','INSERT')
+     OR has_table_privilege('authenticated','public.meeting_reports','UPDATE')
+     OR has_table_privilege('authenticated','public.meeting_reports','DELETE') THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: browser roles can access meeting reports directly';
+  END IF;
+
+  SELECT pg_get_functiondef('public.get_meeting_reports(uuid)'::regprocedure)
+    INTO v_txt;
+  IF position('ONLY THE MEETING HOST OR A LISTED PARTICIPANT' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: report retrieval is not participant scoped';
+  END IF;
+  SELECT pg_get_functiondef('public.generate_meeting_report(uuid,boolean)'::regprocedure)
+    INTO v_txt;
+  IF position('ONLY THE MEETING HOST OR A LISTED PARTICIPANT' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: report generation is not participant scoped';
+  END IF;
+
+  SELECT pg_get_functiondef('public.can_access_meeting_material(uuid)'::regprocedure) INTO v_txt;
+  IF position('V_MEETING.VISIBILITY' IN upper(v_txt)) = 0
+     OR position('MEETING_PARTICIPANTS' IN upper(v_txt)) = 0
+     OR position('V_MEETING.VISIBILITY = ''PRIVATE''' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: sensitive material helper does not enforce host/participant/private rules';
+  END IF;
+
+  -- Meeting visibility modes must be enforced by the canonical helper and all sensitive read paths.
+  SELECT pg_get_functiondef('public.can_access_meeting(uuid)'::regprocedure) INTO v_txt;
+  IF position('V_MEETING.VISIBILITY' IN upper(v_txt)) = 0
+     OR position('MEETING_PARTICIPANTS' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: visibility helper does not enforce all visibility modes';
+  END IF;
+  SELECT qual INTO v_txt FROM pg_policies
+  WHERE schemaname='public' AND tablename='meetings'
+    AND policyname='Business members can view meetings';
+  IF v_txt IS NULL OR position('CAN_ACCESS_MEETING' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: metadata RLS bypasses visibility';
+  END IF;
+  SELECT pg_get_functiondef('public.join_meeting(uuid,text)'::regprocedure) INTO v_txt;
+  IF position('CAN_ACCESS_MEETING' IN upper(v_txt)) = 0
+     OR position('VISIBILITY' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: join RPC ignores visibility';
+  END IF;
+  SELECT pg_get_functiondef('public.get_meeting_reports(uuid)'::regprocedure) INTO v_txt;
+  IF position('CAN_ACCESS_MEETING' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: report RPC ignores visibility';
+  END IF;
+
+  SELECT pg_get_functiondef('public.generate_meeting_token(uuid,text,text)'::regprocedure) INTO v_txt;
+  IF position('VISIBILITY = ''PRIVATE''' IN upper(v_txt)) = 0
+     OR position('V_STAFF_ID <> V_MEETING.STAFF_ID' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: private guest token issuance is not blocked or host is not enforced';
+  END IF;
+  SELECT pg_get_functiondef('public.invite_meeting_participant(uuid,uuid)'::regprocedure) INTO v_txt;
+  IF position('VISIBILITY = ''PRIVATE''' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: private internal participant invitations are not blocked';
+  END IF;
+  SELECT pg_get_functiondef('public.send_meeting_chat_guest(uuid,text,text)'::regprocedure) INTO v_txt;
+  IF position('VISIBILITY' IN upper(v_txt)) = 0
+     OR position('PRIVATE' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: guest chat ignores private visibility';
+  END IF;
+  SELECT qual INTO v_txt FROM pg_policies
+  WHERE schemaname='public' AND tablename='meeting_decisions'
+    AND policyname='meeting_decisions_select';
+  IF v_txt IS NULL OR position('CAN_ACCESS_MEETING_MATERIAL' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: decisions are not participant scoped';
+  END IF;
+  SELECT qual INTO v_txt FROM pg_policies
+  WHERE schemaname='public' AND tablename='meeting_actions'
+    AND policyname='meeting_actions_select';
+  IF v_txt IS NULL OR position('CAN_ACCESS_MEETING_MATERIAL' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: actions are not participant scoped';
+  END IF;
+  SELECT qual INTO v_txt FROM pg_policies
+  WHERE schemaname='public' AND tablename='meeting_chat_messages'
+    AND policyname='meeting_chat_select_participant';
+  IF v_txt IS NULL OR position('CAN_ACCESS_MEETING_MATERIAL' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: chat is not participant scoped';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='meetings'
+      AND policyname='meetings_select_member'
+  ) THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: legacy tenant-wide metadata policy remains';
+  END IF;
+  SELECT qual INTO v_txt FROM pg_policies
+  WHERE schemaname='storage' AND tablename='objects'
+    AND policyname='meeting_capture_objects_select';
+  IF v_txt IS NULL OR position('CAN_ACCESS_MEETING_MATERIAL' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: native capture objects are not visibility scoped';
+  END IF;
+  SELECT qual INTO v_txt FROM pg_policies
+  WHERE schemaname='realtime' AND tablename='messages'
+    AND policyname='native_meeting_realtime_select';
+  IF v_txt IS NOT NULL AND position('CAN_ACCESS_MEETING' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: realtime read policy ignores visibility';
+  END IF;
+
+  SELECT pg_get_functiondef('public.is_meeting_guest_token_valid(uuid,text)'::regprocedure) INTO v_txt;
+  IF position('MEETING_PARTICIPANTS' IN upper(v_txt)) = 0
+     OR position('PRIVATE' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: guest token validator is not visibility scoped';
+  END IF;
+
+  SELECT pg_get_functiondef('public.set_meeting_visibility(uuid,text)'::regprocedure) INTO v_txt;
+  IF position('V_HOST_STAFF_ID' IN upper(v_txt)) = 0
+     OR position('ONLY THE MEETING HOST CAN CHANGE VISIBILITY' IN upper(v_txt)) = 0
+     OR position('BUSINESS' IN upper(v_txt)) = 0
+     OR position('PARTICIPANTS' IN upper(v_txt)) = 0
+     OR position('PRIVATE' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: visibility update RPC is not host-only or mode constrained';
   END IF;
 
   RAISE NOTICE 'OPERATIONAL E2E SUITE PASS: 14 legs — organization, people, CRM, customer, opportunity, project, task, finance (server totals, partial payment, idempotency, overpay refusal, settlement), governed KPIs, approval, activity, meeting decision, perspective, tenant containment (real RLS as authenticated), zero-arg RPC executability, organization structure, scheduled-job context';

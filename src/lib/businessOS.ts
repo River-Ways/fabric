@@ -1695,6 +1695,24 @@ export interface CreateMeetingResult {
   join_token: string
 }
 
+
+export async function setMeetingVisibility(meetingId: string, visibility: 'business' | 'participants' | 'private'): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc('set_meeting_visibility', {
+      p_meeting_id: meetingId,
+      p_visibility: visibility,
+    })
+    if (error) {
+      console.warn('[meetings] set_meeting_visibility failed:', error.message)
+      return false
+    }
+    return data === true
+  } catch (e) {
+    console.warn('[meetings] set_meeting_visibility error:', e)
+    return false
+  }
+}
+
 export async function createMeeting(
   businessId: string,
   title: string,
@@ -1888,14 +1906,14 @@ export async function fetchMeetingParticipants(meetingId: string): Promise<Meeti
   try {
     const { data, error } = await supabase
       .from('meeting_participants')
-      .select('*')
+      .select('id,meeting_id,staff_id,guest_name,guest_email,role,status,invited_at,joined_at,left_at,total_seconds')
       .eq('meeting_id', meetingId)
       .order('joined_at', { ascending: true, nullsFirst: false })
     if (error) {
       console.warn('[meetings] fetch participants failed:', error.message)
       return []
     }
-    return (data as MeetingParticipant[]) ?? []
+    return ((data ?? []).map(row => ({ ...row, guest_token: null })) as MeetingParticipant[])
   } catch (e) {
     console.warn('[meetings] fetch participants error:', e)
     return []
@@ -1986,12 +2004,10 @@ export async function inviteMeetingParticipant(
   staffId: string
 ): Promise<boolean> {
   try {
-    const { error } = await supabase
-      .from('meeting_participants')
-      .upsert(
-        { meeting_id: meetingId, staff_id: staffId, role: 'participant', status: 'invited' },
-        { onConflict: 'meeting_id,staff_id' }
-      )
+    const { error } = await supabase.rpc('invite_meeting_participant', {
+      p_meeting_id: meetingId,
+      p_staff_id: staffId,
+    })
     if (error) {
       console.warn('[meetings] invite participant failed:', error.message)
       return false
@@ -3371,6 +3387,65 @@ export async function clearMetricTarget(
     if (businessId) await computeBusinessHealth(businessId)
     return true
   } catch {
+    return false
+  }
+}
+
+
+/**
+ * Update meeting details through the audited lifecycle RPC. The page must not
+ * write directly to the meetings table because that bypasses business events.
+ */
+export async function updateMeetingDetails(input: {
+  meetingId: string
+  title: string
+  description: string | null
+  date: string
+  startTime: string
+  endTime: string | null
+  location: string | null
+  agenda: string | null
+  notes: string | null
+}): Promise<Record<string, any> | null> {
+  try {
+    const { data, error } = await supabase.rpc('update_meeting_details', {
+      p_meeting_id: input.meetingId,
+      p_title: input.title,
+      p_description: input.description,
+      p_date: input.date,
+      p_start_time: input.startTime,
+      p_end_time: input.endTime,
+      p_location: input.location,
+      p_agenda: input.agenda,
+      p_notes: input.notes,
+    })
+    if (error) {
+      console.warn('[meetings] update_meeting_details failed:', error.message)
+      return null
+    }
+    return (data as Record<string, any> | null) ?? null
+  } catch (e) {
+    console.warn('[meetings] update_meeting_details error:', e)
+    return null
+  }
+}
+
+/**
+ * Cancel, rather than hard-delete, a meeting so participant evidence and the
+ * event history remain available for audit and reporting.
+ */
+export async function cancelMeeting(meetingId: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc('cancel_meeting', {
+      p_meeting_id: meetingId,
+    })
+    if (error) {
+      console.warn('[meetings] cancel_meeting failed:', error.message)
+      return false
+    }
+    return data === true
+  } catch (e) {
+    console.warn('[meetings] cancel_meeting error:', e)
     return false
   }
 }

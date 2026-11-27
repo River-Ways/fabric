@@ -1,5 +1,5 @@
 {
-  "total": 215,
+  "total": 220,
   "genuine_production": [
     {
       "order": 3,
@@ -2532,6 +2532,66 @@
       "repairable": false,
       "signatures": [
         "p_user_id uuid, p_session_id text, p_event_type text, p_feature_name text, p_duration_seconds int4"
+      ]
+    },
+    {
+      "order": 214,
+      "name": "can_access_meeting",
+      "kind": "function",
+      "defined_in": "20261119380000_meeting_visibility_enforcement.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        "p_meeting_id uuid"
+      ]
+    },
+    {
+      "order": 215,
+      "name": "can_access_meeting_material",
+      "kind": "function",
+      "defined_in": "20261119380000_meeting_visibility_enforcement.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        "p_meeting_id uuid"
+      ]
+    },
+    {
+      "order": 216,
+      "name": "invite_meeting_participant",
+      "kind": "function",
+      "defined_in": "20261119380000_meeting_visibility_enforcement.sql",
+      "frontend_referenced": true,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        "p_meeting_id uuid, p_staff_id uuid"
+      ]
+    },
+    {
+      "order": 217,
+      "name": "is_meeting_guest_token_valid",
+      "kind": "function",
+      "defined_in": "20261119380000_meeting_visibility_enforcement.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        "p_meeting_id uuid, p_guest_token text"
+      ]
+    },
+    {
+      "order": 218,
+      "name": "set_meeting_visibility",
+      "kind": "function",
+      "defined_in": "20261119380000_meeting_visibility_enforcement.sql",
+      "frontend_referenced": true,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        "p_meeting_id uuid, p_visibility text"
       ]
     }
   ],

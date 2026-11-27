@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 622
+    "functions": 627
   },
   "functions": [
     {
@@ -422,6 +422,20 @@
       "name": "can_access_marketplace",
       "security_sensitive": true,
       "signature": ""
+    },
+    {
+      "name": "can_access_meeting",
+      "defined_in": "20261119380000_meeting_visibility_enforcement.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true,
+      "signature": "p_meeting_id uuid"
+    },
+    {
+      "name": "can_access_meeting_material",
+      "defined_in": "20261119380000_meeting_visibility_enforcement.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true,
+      "signature": "p_meeting_id uuid"
     },
     {
       "defined_in": "20260101000005_two_flag_module_gate.sql",
@@ -2230,6 +2244,13 @@
       "signature": ""
     },
     {
+      "name": "invite_meeting_participant",
+      "defined_in": "20261119380000_meeting_visibility_enforcement.sql",
+      "frontend_referenced": true,
+      "security_sensitive": true,
+      "signature": "p_meeting_id uuid, p_staff_id uuid"
+    },
+    {
       "defined_in": "20260818170000_business_approval_config.sql",
       "frontend_referenced": true,
       "name": "is_approval_required",
@@ -2263,6 +2284,13 @@
       "name": "is_feature_enabled",
       "security_sensitive": true,
       "signature": ""
+    },
+    {
+      "name": "is_meeting_guest_token_valid",
+      "defined_in": "20261119380000_meeting_visibility_enforcement.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true,
+      "signature": "p_meeting_id uuid, p_guest_token text"
     },
     {
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
@@ -3768,6 +3796,13 @@
       "name": "set_first_response",
       "security_sensitive": true,
       "signature": ""
+    },
+    {
+      "name": "set_meeting_visibility",
+      "defined_in": "20261119380000_meeting_visibility_enforcement.sql",
+      "frontend_referenced": true,
+      "security_sensitive": true,
+      "signature": "p_meeting_id uuid, p_visibility text"
     },
     {
       "defined_in": "20260914172122_security_harden_member_kind_escalation_v1.sql",

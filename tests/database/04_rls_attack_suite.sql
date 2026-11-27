@@ -143,6 +143,16 @@ BEGIN
     ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff')
   ON CONFLICT (id) DO NOTHING;
 
+  INSERT INTO public.meetings
+    (id, business_id, staff_id, created_by, title, date, start_time, end_time, status)
+  VALUES
+    ('eeee0001-0000-0000-0000-000000000001',
+     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+     'aa000000-0000-0000-0000-000000000001',
+     'aa000000-0000-0000-0000-000000000001',
+     'Meeting lifecycle RPC test', CURRENT_DATE + 1, '09:00', '10:00', 'scheduled')
+  ON CONFLICT (id) DO NOTHING;
+
   -- Seed rows in both scopes (superuser: bypasses RLS).
   INSERT INTO public.deals (id, business_id, title, stage, owner_id)
   VALUES ('dddd0001-0000-0000-0000-000000000001',
@@ -440,6 +450,87 @@ BEGIN IF EXISTS (SELECT 1 FROM public.staff
     RAISE NOTICE 'TEST GROUP 5 PASS: role authorization guards hold';
   END;
 END IF; END $$;
+
+
+-- TEST GROUP 6: meeting edits and cancellation use the audited lifecycle RPCs.
+DO $meeting_lifecycle$
+DECLARE
+  v_updated public.meetings%ROWTYPE;
+  v_denied BOOLEAN := FALSE;
+  v_cancelled BOOLEAN;
+  v_status TEXT;
+  v_event_count INTEGER;
+BEGIN
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,false);
+
+  SELECT * INTO v_updated
+  FROM public.update_meeting_details(
+    'eeee0001-0000-0000-0000-000000000001',
+    'Meeting lifecycle RPC updated',
+    'updated by owner A',
+    CURRENT_DATE + 2,
+    '11:00'::time,
+    '12:00'::time,
+    'Avenize HQ',
+    '1. Review progress',
+    'Bring the delivery report'
+  );
+  IF v_updated.title <> 'Meeting lifecycle RPC updated'
+     OR v_updated.scheduled_start IS NULL
+     OR v_updated.location <> 'Avenize HQ' THEN
+    RAISE EXCEPTION 'TEST FAIL: meeting detail RPC did not persist the requested fields';
+  END IF;
+
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub','22222222-2222-2222-2222-222222222222','role','authenticated')::text,false);
+  BEGIN
+    PERFORM public.update_meeting_details(
+      'eeee0001-0000-0000-0000-000000000001',
+      'Cross-tenant edit', NULL, CURRENT_DATE + 3, '13:00'::time,
+      NULL, NULL, NULL, NULL
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := TRUE;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: Business B member edited Business A meeting';
+  END IF;
+
+  v_denied := FALSE;
+  BEGIN
+    PERFORM public.cancel_meeting('eeee0001-0000-0000-0000-000000000001');
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := TRUE;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: Business B member cancelled Business A meeting';
+  END IF;
+
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,false);
+  v_cancelled := public.cancel_meeting('eeee0001-0000-0000-0000-000000000001');
+  SELECT status INTO v_status FROM public.meetings
+  WHERE id = 'eeee0001-0000-0000-0000-000000000001';
+  IF v_cancelled IS NOT TRUE OR v_status <> 'cancelled' THEN
+    RAISE EXCEPTION 'TEST FAIL: meeting cancellation did not preserve and mark the meeting';
+  END IF;
+  IF (SELECT actual_end FROM public.meetings
+      WHERE id = 'eeee0001-0000-0000-0000-000000000001') IS NOT NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: cancellation incorrectly recorded an actual meeting end';
+  END IF;
+
+  SELECT count(*) INTO v_event_count
+  FROM public.business_events
+  WHERE entity_id = 'eeee0001-0000-0000-0000-000000000001'
+    AND event_type IN ('meeting_updated', 'meeting_cancelled');
+  IF v_event_count <> 2 THEN
+    RAISE EXCEPTION 'TEST FAIL: expected update and cancellation business events, got %', v_event_count;
+  END IF;
+
+  RAISE NOTICE 'TEST GROUP 6 PASS: meeting detail edits and cancellation are tenant guarded and auditable';
+END;
+$meeting_lifecycle$;
 
 -- ------------------------------------------------------------------
 -- CLEANUP: back to the owner role, remove test rows, roll the whole
