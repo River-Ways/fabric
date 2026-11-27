@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import {chromium as playwrightChromium} from "@playwright/test";
+import {createRequire} from "node:module";
 import {execFileSync} from "node:child_process";
 import {platform} from "node:os";
 import {summarize} from "./performance-metrics.mjs";
@@ -24,7 +25,11 @@ const git = args => { try { return execFileSync("git", args, {encoding:"utf8"}).
 const browserRuntime = process.env.AVENIZE_PERF_BROWSER === "sparticuz" ? "sparticuz" : "playwright";
 let browser;
 if (browserRuntime === "sparticuz") {
-  const {default: serverlessChromium} = await import("@sparticuz/chromium");
+  const chromiumRoot = process.env.AVENIZE_CHROMIUM_ROOT;
+  if (!chromiumRoot) throw new Error("AVENIZE_CHROMIUM_ROOT is required for the serverless Chromium runtime.");
+  const serverlessRequire = createRequire(`${chromiumRoot}/package.json`);
+  const serverlessChromium = serverlessRequire("@sparticuz/chromium");
+  serverlessChromium.setGraphicsMode = false;
   browser = await playwrightChromium.launch({
     args: serverlessChromium.args,
     executablePath: await serverlessChromium.executablePath(),
