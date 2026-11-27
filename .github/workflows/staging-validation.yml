@@ -18,7 +18,7 @@ jobs:
     name: Validate staging-targeted application
     runs-on: ubuntu-22.04
     timeout-minutes: 30
-    environment: staging
+    environment: avenize-staging
     env:
       VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
