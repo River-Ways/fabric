@@ -35,6 +35,7 @@ def configured(*names: str) -> bool:
 
 
 def main() -> int:
+    local_only = "--local-only" in sys.argv[1:]
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     checks: list[dict] = []
     checks.append(run("contract-manifest", [sys.executable, "scripts/generate_contract_manifest.py"]))
@@ -49,26 +50,32 @@ def main() -> int:
     checks.append(run("unit-tests", ["npm", "run", "test:unit"]))
     checks.append(run("build", ["npm", "run", "build"]))
 
-    if configured("SUPABASE_URL", "SUPABASE_KEY"):
+    local_only = "--local-only" in sys.argv[1:]
+    allow_production_mutations = (
+        os.environ.get("ALLOW_PRODUCTION_MUTATIONS") == "1" and not local_only
+    )
+    production_ready = configured("SUPABASE_URL", "SUPABASE_KEY", "SUPABASE_SERVICE_ROLE_KEY")
+    if allow_production_mutations and production_ready:
         checks.append(run("production-certification", [sys.executable, "scripts/governance/production_certification.py"]))
-    else:
-        checks.append({"name": "production-certification", "status": "BLOCKED", "required": True, "output_tail": "Live certification is not configured. SUPABASE_URL and SUPABASE_KEY are required; production state must not be inferred."})
-
-    app_url = os.environ.get("APP_URL", DEFAULT_APP_URL)
-    e2e_ready = configured("SUPABASE_URL", "SUPABASE_KEY", "SUPABASE_SERVICE_ROLE_KEY") or configured("APP_URL", "E2E_EMAIL", "E2E_PASSWORD")
-    if e2e_ready:
+        app_url = os.environ.get("APP_URL", DEFAULT_APP_URL)
         checks.append(run("production-e2e", ["bash", "scripts/e2e-production.sh"], env={"APP_URL": app_url}))
     else:
-        checks.append({"name": "production-e2e", "status": "BLOCKED", "required": True, "output_tail": "Live E2E is not configured. Provide disposable-account credentials or dedicated E2E credentials; do not treat missing credentials as a passing journey."})
+        reason = (
+            "Local-only mode: production probes and writes were deliberately not executed."
+            if local_only else
+            "Production verification requires an explicit owner-approved run with ALLOW_PRODUCTION_MUTATIONS=1 and SUPABASE_URL, SUPABASE_KEY, SUPABASE_SERVICE_ROLE_KEY."
+        )
+        checks.append({"name": "production-certification", "status": "BLOCKED", "required": True, "output_tail": reason})
+        checks.append({"name": "production-e2e", "status": "BLOCKED", "required": True, "output_tail": reason})
 
     blocking = [c for c in checks if c["status"] in {"FAIL", "BLOCKED"}]
     failed = [c for c in checks if c["status"] == "FAIL"]
     blocked = [c for c in checks if c["status"] == "BLOCKED"]
     verdict = "FAIL" if failed else ("BLOCKED" if blocked else "PASS")
-    report = {"schema_version": 3, "generated_at_epoch": int(time.time()), "verdict": verdict, "live_verification": "CONFIGURED" if configured("SUPABASE_URL", "SUPABASE_KEY") else "NOT_CONFIGURED", "blocking_checks": [c["name"] for c in blocking], "failed_checks": [c["name"] for c in failed], "blocked_checks": [c["name"] for c in blocked], "checks": checks}
+    report = {"schema_version": 3, "generated_at_epoch": int(time.time()), "execution_mode": "LOCAL_ONLY" if local_only else ("OWNER_APPROVED_PRODUCTION" if os.environ.get("ALLOW_PRODUCTION_MUTATIONS") == "1" else "PRODUCTION_BLOCKED"), "verdict": verdict, "live_verification": "NOT_RUN_OWNER_APPROVAL_REQUIRED" if local_only or os.environ.get("ALLOW_PRODUCTION_MUTATIONS") != "1" else ("CONFIGURED" if configured("SUPABASE_URL", "SUPABASE_KEY", "SUPABASE_SERVICE_ROLE_KEY") else "NOT_CONFIGURED"), "blocking_checks": [c["name"] for c in blocking], "failed_checks": [c["name"] for c in failed], "blocked_checks": [c["name"] for c in blocked], "checks": checks}
     REPORT.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
-    return 1 if failed else (2 if blocked else 0)
+    return 1 if failed else (2 if blocked and not local_only else 0)
 
 
 if __name__ == "__main__":
