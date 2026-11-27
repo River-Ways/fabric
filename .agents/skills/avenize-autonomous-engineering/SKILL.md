@@ -13,6 +13,13 @@ description: Apply Avenize repository-specific engineering, security, testing, a
 4. Check whether another open PR already owns the same issue or files. Do not duplicate or overlap work.
 5. Convert the issue into observable acceptance criteria before editing.
 
+## Source-of-truth precedence
+
+- Follow the owner's latest explicit project directives and the active task's approval boundaries over historical notes in repository files.
+- **Cloudflare is Avenize's authoritative hosting, DNS, Worker and deployment platform. Vercel is disabled and is not an approved deployment target.** Historical `AGENTS.md` or session notes that mention Vercel as an active provider are historical context, not permission to deploy or re-enable it.
+- The canonical Worker name is `fabric`. Do not create, deploy, or repoint production resources as part of an ordinary repository task.
+- If repository documentation conflicts with these current directives, record the conflict in the PR and propose a documentation correction. Do not change provider settings, credentials, DNS, billing or production infrastructure to resolve it.
+
 ## Safe execution scope
 
 Allowed without additional owner approval:
