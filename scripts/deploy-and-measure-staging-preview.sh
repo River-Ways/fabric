@@ -7,7 +7,6 @@ set -euo pipefail
 PREVIEW_OUTPUT="/tmp/avenize-staging-preview.json"
 CI=1 npx --yes wrangler@4.168.0 preview \
   --config wrangler.staging.jsonc \
-  --name avenize-staging \
   --json > "$PREVIEW_OUTPUT"
 
 PREVIEW_URL="$(node -e '
