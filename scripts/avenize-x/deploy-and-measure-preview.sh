@@ -19,11 +19,13 @@ PREVIEW_URL="$(node -e '
   process.stdout.write(url);
 ' "$PREVIEW_OUTPUT")"
 echo "AVENIZE_X_PREVIEW_URL=$PREVIEW_URL"
-npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts @sparticuz/chromium@153.0.0
+mkdir -p /tmp/avenize-chromium
+printf '{"private":true}\n' > /tmp/avenize-chromium/package.json
+npm install --prefix /tmp/avenize-chromium --no-save --no-package-lock --no-audit --no-fund --ignore-scripts @sparticuz/chromium@153.0.0
 
 for profile in desktop mobile-emulated; do
   report="/tmp/avenize-x-performance-$profile.json"
-  AVENIZE_PERF_BROWSER=sparticuz PERF_BASE_URL="$PREVIEW_URL" PERF_SAMPLES=5 PERF_PROFILE="$profile" \
+  AVENIZE_PERF_BROWSER=sparticuz AVENIZE_CHROMIUM_ROOT=/tmp/avenize-chromium PERF_BASE_URL="$PREVIEW_URL" PERF_SAMPLES=5 PERF_PROFILE="$profile" \
     npm run perf:baseline > "$report"
   node -e '
     const fs = require("node:fs");
