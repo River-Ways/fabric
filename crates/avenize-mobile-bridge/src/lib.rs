@@ -248,10 +248,7 @@ mod tests {
     fn rejects_results_that_exceed_the_mobile_integer_range() {
         let left = MobileMoney::new(i64::MAX, "NGN".to_owned()).unwrap();
         let right = MobileMoney::new(i64::MAX, "NGN".to_owned()).unwrap();
-        assert_eq!(
-            money_add(left, right),
-            Err(MobileBridgeError::Overflow)
-        );
+        assert_eq!(money_add(left, right), Err(MobileBridgeError::Overflow));
     }
 
     #[test]
