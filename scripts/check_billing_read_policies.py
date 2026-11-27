@@ -262,6 +262,27 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
                         f"{rel}: public.{RESOLVER}() no longer requires staff.{column} to be active"
                     )
 
+        source = re.search(
+            rf"\\bFROM\\s+public\\s*\\.\\s*staff\\s+(?:AS\\s+)?{staff_alias}\\b",
+            body,
+            re.IGNORECASE,
+        )
+        if source is None:
+            resolver_problems.append(
+                f"{rel}: public.{RESOLVER}() must read from public.staff using the caller-identity alias"
+            )
+        projection = re.search(
+            rf"\\bSELECT\\s+{staff_alias}\\s*\\.\\s*id\\s*,\\s*"
+            rf"{staff_alias}\\s*\\.\\s*business_id\\s*,\\s*"
+            rf"{staff_alias}\\s*\\.\\s*role\\s+\\bFROM\\b",
+            body,
+            re.IGNORECASE,
+        )
+        if projection is None:
+            resolver_problems.append(
+                f"{rel}: public.{RESOLVER}() must return id, business_id and role from the same public.staff alias"
+            )
+
     return state, findings, resolver_problems, rls_state
 
 
@@ -513,6 +534,24 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
             + "-- CREATE POLICY fake_open_policy ON public.business_subscriptions FOR SELECT USING (true);\n"
         },
         0,
+    ),
+    "resolver must source the identity row from public.staff": (
+        {
+            "001_billing.sql": guarded_ddl().replace(
+                "FROM staff s",
+                "FROM public.shadow_staff s",
+            ),
+        },
+        1,
+    ),
+    "resolver must project authorization fields from the identity alias": (
+        {
+            "001_billing.sql": guarded_ddl().replace(
+                "SELECT s.id, s.business_id, s.role",
+                "SELECT other.id, other.business_id, other.role",
+            ),
+        },
+        1,
     ),
 }
 
