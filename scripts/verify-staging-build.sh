@@ -6,7 +6,7 @@ set -euo pipefail
 echo "== Avenize frontend checks =="
 npm audit --json > /tmp/avenize-npm-audit-before.json || true
 node scripts/report-npm-audit.mjs /tmp/avenize-npm-audit-before.json
-npm audit fix --ignore-scripts
+npm audit fix --include=optional --ignore-scripts --no-fund
 git diff --stat -- package.json package-lock.json
 git diff -- package.json package-lock.json
 npm audit --json > /tmp/avenize-npm-audit-after.json || true
