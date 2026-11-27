@@ -323,6 +323,7 @@ export default function APIKeysPage() {
                           </code>
                           <button
                             onClick={() => setShowKeys(prev => ({ ...prev, [apiKey.id]: !prev[apiKey.id] }))}
+                            aria-label={showKeys[apiKey.id] ? 'Hide key' : 'Reveal key'}
                             className="p-1 text-[var(--av-text-disabled)] hover:text-[var(--av-text-muted)]"
                           >
                             {showKeys[apiKey.id] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

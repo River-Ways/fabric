@@ -23,9 +23,17 @@ if (shellResult !== 0) {
 }
 
 const command = process.platform === 'win32' ? 'npx.cmd' : 'npx'
+// The minimized live-chat dock is a launch-critical surface that the funnel
+// spec above never touches, so it is asserted in the same run under the same
+// credential contract. Both specs skip (not pass) without credentials.
 const browserResult = run(
   command,
-  ['playwright', 'test', 'tests/ux/production-auth-funnel.spec.ts', '--project=chromium'],
+  [
+    'playwright', 'test',
+    'tests/ux/production-auth-funnel.spec.ts',
+    'tests/ux/live-chat-dock.spec.ts',
+    '--project=chromium',
+  ],
   { PLAYWRIGHT_BASE_URL: productionBaseURL },
 )
 

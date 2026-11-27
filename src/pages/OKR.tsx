@@ -196,6 +196,7 @@ function ObjectiveRow({ obj, expanded, onToggle, onAddKr, onUpdateKr, onDeleteOb
     <div className="av-card-base av-visual-card av-visual-card--workspace overflow-hidden">
       <div className="p-4 flex items-center gap-3">
         <button onClick={onToggle} className="text-[var(--av-text-muted)] hover:text-[var(--av-text)]">
+        aria-label={expanded ? 'Collapse objective' : 'Expand objective'}
           {expanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
         </button>
         <div className="flex-1 min-w-0">

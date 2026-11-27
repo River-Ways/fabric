@@ -292,6 +292,7 @@ export default function Knowledge() {
           {page.children && page.children.length > 0 && (
             <button
               onClick={(e) => { e.stopPropagation(); toggleExpand(page.id) }}
+              aria-label={expandedPages.has(page.id) ? 'Collapse page' : 'Expand page'}
               className="p-0.5 hover:bg-black/[0.05] rounded"
             >
               {expandedPages.has(page.id) ? <ChevronDown size={12} /> : <ChevronRight size={12} />}

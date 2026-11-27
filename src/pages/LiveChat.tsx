@@ -8,8 +8,15 @@ import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
 import {
+  shouldClearUnread, resyncSelected, minimizedUnreadCount,
+  createReadSyncTransport, shouldApplyRemoteRead, makeTabId,
+} from '../lib/liveChatUnread'
+import {
   MessageSquare, Send, Search, Circle, X, Minimize2, Maximize2, CheckCircle2, Check
 } from 'lucide-react'
+
+/** Minimize state is a user preference; it must survive navigation and refresh. */
+const MINIMIZED_STORAGE_KEY = 'avenize-live-chat-minimized'
 
 interface ChatConversation {
   id: string
@@ -56,8 +63,30 @@ export default function LiveChatPage() {
   const [statusFilter, setStatusFilter] = useState<string>('open')
   const [newMessage, setNewMessage] = useState('')
   const [sending, setSending] = useState(false)
-  const [isMinimized, setIsMinimized] = useState(false)
+  const [isMinimized, setIsMinimized] = useState(() => {
+    try {
+      return window.localStorage.getItem(MINIMIZED_STORAGE_KEY) === 'true'
+    } catch {
+      return false
+    }
+  })
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  // The realtime handler must read the *current* conversation without being torn
+  // down and re-created on every switch — a re-subscribe leaves a window in
+  // which a message arrives with no listener.
+  const selectedIdRef = useRef<string | null>(null)
+  selectedIdRef.current = selectedConversation?.id ?? null
+  // The id whose unread badge the local state currently reflects. Used to tell a
+  // genuinely-new arrival (should clear) from a stale badge left by a reply that
+  // landed while this same conversation was already open.
+  const clearedIdRef = useRef<string | null>(null)
+  // Cross-tab read sync: this tab's identity plus a BroadcastChannel transport,
+  // so reading here clears the same badge in another open tab (see
+  // liveChatUnread.ts). Created once per mount; closed on unmount.
+  const tabIdRef = useRef<string>(makeTabId())
+  const readSyncRef = useRef<ReturnType<typeof createReadSyncTransport> | null>(null)
+  const conversationsRef = useRef<ChatConversation[]>([])
+  conversationsRef.current = conversations
 
   const canManage = staff ? ['owner', 'admin', 'manager'].includes(staff.role || 'staff') : false
 
@@ -67,12 +96,51 @@ export default function LiveChatPage() {
     }
   }, [staff?.business_id, statusFilter])
 
+  // Keyed on the conversation ID, not the object. fetchConversations() re-derives
+  // the selected row into a NEW object on every realtime list event, so an
+  // object-keyed effect re-fired a mark_chat_conversation_read write for every
+  // event on a busy inbox. The id only changes when the agent actually switches
+  // conversation, which is the behaviour this effect is for.
+  const selectedConversationId = selectedConversation?.id ?? null
   useEffect(() => {
-    if (selectedConversation) {
-      fetchMessages(selectedConversation.id)
-      markAsRead(selectedConversation.id)
+    if (!selectedConversationId) return
+    fetchMessages(selectedConversationId)
+    markAsRead(selectedConversationId)
+    // Record the stamp handled here so the effect below does not immediately
+    // write a second read for the same arrival when a conversation is opened.
+    clearedIdRef.current = selectedConversation?.last_message_at ?? null
+  }, [selectedConversationId])
+
+  // Clear the badge for a reply that lands while this conversation is ALREADY
+  // open — the id-keyed effect above does not re-run for that case, because the
+  // id has not changed. Keyed on the timestamp so it clears only a genuinely-new
+  // arrival: it cannot loop, and it cannot clear a badge the agent has not seen.
+  // The rule lives in liveChatUnread.ts so it is unit-tested.
+  useEffect(() => {
+    if (!shouldClearUnread(selectedConversation, isMinimized, clearedIdRef.current)) return
+    clearedIdRef.current = selectedConversation?.last_message_at ?? null
+    if (selectedConversation) markAsRead(selectedConversation.id)
+  }, [selectedConversation, isMinimized])
+
+  // Cross-tab read sync. When another tab reads a conversation, clear the same
+  // badge here — but only if this tab still holds the exact stamp the other tab
+  // cleared. A duplicate, out-of-order or late broadcast is therefore a no-op,
+  // so a message that arrived AFTER the other tab's read stays unread.
+  useEffect(() => {
+    const transport = createReadSyncTransport()
+    readSyncRef.current = transport
+    const unsubscribe = transport.subscribe(msg => {
+      const id = shouldApplyRemoteRead(msg, tabIdRef.current, conversationsRef.current)
+      if (!id) return
+      setConversations(prev => prev.map(c => c.id === id ? { ...c, unread_count: 0 } : c))
+      setSelectedConversation(prev => (prev && prev.id === id ? { ...prev, unread_count: 0 } : prev))
+    })
+    return () => {
+      unsubscribe()
+      transport.close()
+      readSyncRef.current = null
     }
-  }, [selectedConversation])
+  }, [])
 
   useEffect(() => {
     // Scroll to bottom on new messages
@@ -84,6 +152,9 @@ export default function LiveChatPage() {
   // live-append new messages to the open conversation so agents see replies
   // without manual refresh. This is the "routed to an available agent via
   // Supabase Realtime" behaviour the Live Chat spec requires.
+  // Subscribed once per business: the handler reads the open conversation from a
+  // ref, so switching conversations no longer re-subscribes and cannot drop a
+  // message in the re-subscribe window.
   useEffect(() => {
     if (!staff?.business_id) return
     const channel = supabase
@@ -98,14 +169,15 @@ export default function LiveChatPage() {
         { event: 'INSERT', schema: 'public', table: 'chat_messages' },
         (payload) => {
           const msg = payload.new as ChatMessage
-          if (selectedConversation && msg.conversation_id === selectedConversation.id) {
+          const openId = selectedIdRef.current
+          if (openId && msg.conversation_id === openId) {
             setMessages(prev => prev.some(m => m.id === msg.id) ? prev : [...prev, msg])
           }
         }
       )
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [staff?.business_id, selectedConversation])
+  }, [staff?.business_id])
 
   async function fetchConversations() {
     if (!staff?.business_id) return
@@ -135,6 +207,10 @@ export default function LiveChatPage() {
       }))
 
       setConversations(convosWithNames)
+      // Keep the open conversation in step with the refreshed row. Without this
+      // the selected object keeps its pre-refresh unread_count, so a reply that
+      // arrived while minimized never reaches the clear-badge effect.
+      setSelectedConversation(prev => resyncSelected(prev, convosWithNames))
     } catch (error) {
       console.error('Error fetching conversations:', error)
       showToast('Failed to load conversations', 'error')
@@ -158,6 +234,18 @@ export default function LiveChatPage() {
     }
   }
 
+  function toggleMinimized() {
+    setIsMinimized(prev => {
+      const next = !prev
+      try {
+        window.localStorage.setItem(MINIMIZED_STORAGE_KEY, String(next))
+      } catch {
+        // A blocked storage write must not break the toggle.
+      }
+      return next
+    })
+  }
+
   async function markAsRead(conversationId: string) {
     try {
       const { error } = await supabase.rpc('mark_chat_conversation_read', {
@@ -169,6 +257,14 @@ export default function LiveChatPage() {
       setConversations(prev =>
         prev.map(c => c.id === conversationId ? { ...c, unread_count: 0 } : c)
       )
+      // Tell other open tabs, so their badge clears too. The stamp lets a tab
+      // reject the message if it has since received something newer.
+      const row = conversationsRef.current.find(c => c.id === conversationId)
+      readSyncRef.current?.publish({
+        conversationId,
+        stamp: row?.last_message_at ?? null,
+        origin: tabIdRef.current,
+      })
     } catch (error) {
       console.error('Error marking as read:', error)
       // The local badge is only cleared on success, so the UI still shows the
@@ -412,8 +508,8 @@ export default function LiveChatPage() {
           {/* Chat Header */}
           <div className="px-4 py-3 border-b border-[var(--av-border)] flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <button aria-label="Minimize chat"
-                onClick={() => setIsMinimized(!isMinimized)}
+              <button aria-label={isMinimized ? 'Restore chat' : 'Minimize chat'}
+                onClick={toggleMinimized}
                 className="p-1 hover:bg-[var(--av-surface-2)] rounded lg:hidden"
               >
                 <X className="w-5 h-5 text-[var(--av-text-muted)]" />
@@ -427,6 +523,14 @@ export default function LiveChatPage() {
                   {selectedConversation.client_email || selectedConversation.client_phone || 'Unknown'}
                 </p>
               </div>
+              {minimizedUnreadCount(selectedConversation, isMinimized) > 0 && (
+                <span
+                  className="px-2 py-0.5 bg-[var(--av-primary)] text-white text-xs rounded-full"
+                  aria-label={`${minimizedUnreadCount(selectedConversation, isMinimized)} unread messages`}
+                >
+                  {minimizedUnreadCount(selectedConversation, isMinimized)}
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-2">
               {selectedConversation.status === 'open' && canManage && (
@@ -446,7 +550,9 @@ export default function LiveChatPage() {
                 </button>
               )}
               <button
-                onClick={() => setIsMinimized(!isMinimized)}
+                onClick={toggleMinimized}
+                aria-label={isMinimized ? 'Restore chat' : 'Minimize chat'}
+                aria-expanded={!isMinimized}
                 className="p-1.5 hover:bg-[var(--av-surface-2)] rounded"
               >
                 {isMinimized ? <Maximize2 className="w-5 h-5" /> : <Minimize2 className="w-5 h-5" />}

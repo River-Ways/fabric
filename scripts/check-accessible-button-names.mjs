@@ -17,7 +17,10 @@
  *   - an sr-only / visually-hidden span containing text
  *
  * A button whose children are ONLY icon elements (an <XIcon/> component or an
- * <svg>) with no text is the violation class.
+ * <svg>) with no text is the violation class. A ternary such as
+ * `{open ? <ChevronDown/> : <ChevronRight/>}` counts as icon-only: every branch
+ * renders an icon, so it supplies no name. Treating any brace expression as a
+ * label was a false negative that hid real violations.
  *
  * Ratchet: pre-existing violations are recorded in a baseline file so the gate
  * blocks GROWTH while the debt burns down (same pattern as
@@ -78,13 +81,91 @@ function buttonParts(src, start) {
   return { openTag, inner: null }
 }
 
+// Does a JSX *expression* (the inside of `{...}`) render visible text?
+//
+// `{label}` and `{t('x')}` do. A ternary whose branches are all icon elements
+// does NOT — that is the class this gate exists for, and treating every brace
+// expression as a label was a false negative (it accepted
+// `{open ? <IconA/> : <IconB/>}` with no accessible name).
+function expressionRendersText(expr) {
+  // Split a top-level ternary. The condition is never rendered text, so only the
+  // value branches are considered — otherwise `isMinimized ? <A/> : <B/>` would
+  // read the identifier "isMinimized" as a label.
+  const branches = splitTernary(expr)
+  if (branches.length > 1) return branches.slice(1).some(expressionRendersText)
+
+  // Strip JSX tags BEFORE looking for quoted strings: a tag's own attributes
+  // (`className="w-5 h-5"`) are not a label, and matching them was the second
+  // half of the false negative.
+  const noTags = expr.replace(/<[^>]*>/g, '').replace(/[{}]/g, '')
+  if (/['"`][^'"`]+['"`]/.test(noTags)) return true
+
+  // No JSX element here -> a bare value renders as text ({count}, {name}).
+  if (!/<[A-Za-z/]/.test(expr)) return /[A-Za-z0-9_]/.test(noTags)
+
+  // JSX present: only literal text left after stripping tags counts. Keeps
+  // `<span className="sr-only">Close</span>` valid, rejects icon-only branches.
+  return /[A-Za-z]/.test(noTags)
+}
+
+// Split on `?` / `:` that sit at brace/paren/bracket depth 0.
+function splitTernary(expr) {
+  const parts = []
+  let depth = 0
+  let current = ''
+  for (let i = 0; i < expr.length; i++) {
+    const c = expr[i]
+    if (c === '{' || c === '(' || c === '[') depth++
+    else if (c === '}' || c === ')' || c === ']') depth--
+    if (depth === 0 && (c === '?' || c === ':')) {
+      parts.push(current)
+      current = ''
+      continue
+    }
+    current += c
+  }
+  parts.push(current)
+  return parts
+}
+
+// Split JSX children into top-level literal text and `{...}` expressions.
+// A naive `/\{[^}]*\}/` stops at the first `}`, so a ternary containing an
+// attribute (`size={18}`) leaves the branch identifiers behind as if they were
+// literal text — that was the root of the false negative.
+function splitChildren(inner) {
+  const segs = []
+  let depth = 0
+  let buf = ''
+  for (let i = 0; i < inner.length; i++) {
+    const c = inner[i]
+    if (c === '{') {
+      if (depth === 0) {
+        segs.push({ type: 'text', v: buf })
+        buf = ''
+      } else buf += c
+      depth++
+    } else if (c === '}') {
+      depth--
+      if (depth === 0) {
+        segs.push({ type: 'expr', v: buf })
+        buf = ''
+      } else buf += c
+    } else buf += c
+  }
+  if (buf) segs.push({ type: depth === 0 ? 'text' : 'expr', v: buf })
+  return segs
+}
+
 function hasTextChild(inner) {
   if (inner == null) return true // unparsed — do not flag
-  // literal text (letters) outside JSX expressions
-  const withoutExpr = inner.replace(/\{[\s\S]*?\}/g, '')
-  if (/[A-Za-z]/.test(withoutExpr.replace(/<[^>]*>/g, ''))) return true
-  // a dynamic expression child — assumed to render a label
-  if (/\{[^}]+\}/.test(inner)) return true
+  for (const seg of splitChildren(inner)) {
+    if (seg.type === 'text') {
+      // literal text, ignoring any JSX tags
+      if (/[A-Za-z]/.test(seg.v.replace(/<[^>]*>/g, ''))) return true
+    } else if (expressionRendersText(seg.v)) {
+      return true
+    }
+  }
   // an sr-only / visually-hidden span with text
   if (/(sr-only|visually-hidden)/.test(inner) && /[A-Za-z]/.test(inner)) return true
   return false
