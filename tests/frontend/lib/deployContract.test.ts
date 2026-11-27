@@ -165,6 +165,18 @@ describe('deployment contract', () => {
     })
   })
 
+  describe('Cloudflare-only release tooling', () => {
+    it('does not install or hydrate credentials through the disabled Vercel CLI', () => {
+      const pkg = JSON.parse(read('package.json'))
+      const workflow = read('.github/workflows/avenize-control-plane.yml')
+      const lock = JSON.parse(read('package-lock.json'))
+      expect(pkg.devDependencies).not.toHaveProperty('vercel')
+      expect(lock.packages).not.toHaveProperty('node_modules/vercel')
+      expect(workflow).not.toMatch(/VERCEL_|vercel link|npm i -g vercel/i)
+      expect(workflow).toContain('SUPABASE_SERVICE_ROLE_KEY')
+    })
+  })
+
   describe('no duplicate production writers', () => {
     it('only one workflow materializes the native projects', () => {
       expect(existsSync(resolve('.github/workflows/mobile-native.yml'))).toBe(true)
