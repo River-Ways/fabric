@@ -2,11 +2,25 @@
 # Production gate: fail closed, provision a disposable confirmed account only
 # when admin credentials are available, and clean it up on exit.
 set -u
+# This script creates and deletes a disposable production identity, business and
+# test records. It must never run from a scheduled/default CI path.
+if [[ "${ALLOW_PRODUCTION_MUTATIONS:-}" != "1" ]]; then
+  echo "BLOCKED: set ALLOW_PRODUCTION_MUTATIONS=1 only after explicit owner approval." >&2
+  exit 2
+fi
+if [[ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]]; then
+  echo "BLOCKED: a server-side service role key is required for disposable cleanup." >&2
+  exit 2
+fi
+if [[ -n "${E2E_EMAIL:-}" || -n "${E2E_PASSWORD:-}" ]]; then
+  echo "BLOCKED: persistent E2E identities are not accepted; this probe uses only a disposable identity created in this run." >&2
+  exit 2
+fi
 APP_URL="${APP_URL:-https://app.avenize.com/app}"
 BASE="${SUPABASE_URL:-}"; KEY="${SUPABASE_KEY:-}"; SERVICE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-}"
 EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; BUSINESS_ID=""; PASS=0; FAIL=0
 cleanup(){
-  if [ -n "$BUSINESS_ID" ] && [ -n "$SERVICE_KEY" ]; then
+  if [ -n "$DISPOSABLE_USER" ] && [ -n "$BUSINESS_ID" ] && [ -n "$SERVICE_KEY" ]; then
     curl -sS -X DELETE "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
   fi
   if [ -n "$DISPOSABLE_USER" ] && [ -n "$SERVICE_KEY" ]; then
@@ -16,6 +30,7 @@ cleanup(){
 trap cleanup EXIT
 pass(){ PASS=$((PASS+1)); printf '%-30s PASS  %s\n' "$1" "$2"; }
 fail(){ FAIL=$((FAIL+1)); printf '%-30s FAIL  %s\n' "$1" "$2"; }
+deferred(){ printf '%-30s BLOCKED  %s\n' "$1" "$2"; }
 FRONTEND_URL="$APP_URL"; [[ "$FRONTEND_URL" == */app ]] || FRONTEND_URL="${FRONTEND_URL%/}/app"
 if [ -z "$BASE" ] || [ -z "$KEY" ]; then
   INDEX=$(curl -fsSL "$FRONTEND_URL/" 2>/dev/null || true)
@@ -39,8 +54,9 @@ for FN in subscription-management paystack-webhook paystack-verify paystack-reco
 # Canonical checkout drift guard: the retired legacy endpoint is allowed to remain
 # only as an inert 410 tombstone. Anything else means stale production code could
 # create a second checkout path, so the journey gate must fail closed.
-LEGACY_CHECKOUT_CODE=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$BASE/functions/v1/subscription-checkout" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
-[ "$LEGACY_CHECKOUT_CODE" = "410" ] && pass "edge/subscription-checkout" "retired endpoint is inert (HTTP 410)" || fail "edge/subscription-checkout" "legacy checkout drift detected (expected HTTP 410, got ${LEGACY_CHECKOUT_CODE:-none})"
+# Payment/checkout verification is intentionally last and owner-authorized.
+# Do not POST to a live checkout endpoint from this general production journey.
+deferred "edge/subscription-checkout" "live checkout POST withheld; payment verification requires separate owner authorization"
 if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then
   STAMP=$(date +%s); EVENT_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ); EMAIL="e2e-${STAMP}@example.com"; PASSWORD="E2e!${STAMP}aZ#x"
   CREATED=$(curl -sS -X POST "$BASE/auth/v1/admin/users" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" -H "Content-Type: application/json" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"email_confirm\":true,\"user_metadata\":{\"source\":\"production_e2e\"}}")
