@@ -10,7 +10,13 @@ export function percentile(values, percentileValue) {
 }
 
 export function summarize(values) {
-  const valid = values.map(Number).filter(value => Number.isFinite(value) && value >= 0);
+  // Null means the browser did not expose this metric; Number(null) is 0,
+  // so exclude absent values before numeric coercion or missing LCP/paint data
+  // would be reported as a perfect zero-millisecond result.
+  const valid = values
+    .filter(value => value !== null && value !== undefined && value !== "")
+    .map(Number)
+    .filter(value => Number.isFinite(value) && value >= 0);
   if (!valid.length) return {samples: 0, p50_ms: null, p95_ms: null, min_ms: null, max_ms: null};
   return {
     samples: valid.length,
