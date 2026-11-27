@@ -65,7 +65,7 @@ class ProductionWriteBoundaryTests(unittest.TestCase):
         first_curl = self.e2e.index("curl ")
         self.assertLess(guard, first_curl)
         self.assertIn('if [[ -n "${E2E_EMAIL:-}" || -n "${E2E_PASSWORD:-}" ]]', self.e2e)
-        self.assertIn('if [ -n "$DISPOSABLE_USER" ] && [ -n "$BUSINESS_ID" &&', self.e2e.replace(' ] && [ -n "$SERVICE_KEY" ]; then', ' &&'))
+        self.assertIn('if [ -n "$DISPOSABLE_USER" ] && [ -n "$BUSINESS_ID" ] && [ -n "$SERVICE_KEY" ]; then', self.e2e)
 
     def test_live_checkout_post_is_withheld(self):
         self.assertNotIn('curl -sS -o /dev/null -w \'%{http_code}\' -X POST "$BASE/functions/v1/subscription-checkout"', self.e2e)
