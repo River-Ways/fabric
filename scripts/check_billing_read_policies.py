@@ -144,12 +144,26 @@ class Policy:
 
     @property
     def uses_active_resolver(self) -> bool:
+        # A permissive policy is unsafe if an unrelated OR branch can bypass the
+        # membership predicate, even when a valid resolver EXISTS branch is also
+        # present. This checker intentionally accepts only conjunctive guards.
+        using_clause = re.search(
+            r"\bUSING\s*\((.*)\)",
+            self.body,
+            re.IGNORECASE | re.DOTALL,
+        )
+        if using_clause is None:
+            return False
+        using_expression = re.sub(r"'(?:''|[^'])*'", "''", using_clause.group(1))
+        if re.search(r"\bOR\b", using_expression, re.IGNORECASE):
+            return False
+
         # The compared alias must be the row source returned by the resolver;
         # merely mentioning get_current_staff() beside an unrelated business_id
         # comparison is not an authorization check.
         resolver_source = re.search(
             rf"\bFROM\s+public\s*\.\s*{RESOLVER}\s*\(\s*\)\s+(?:AS\s+)?\"?([a-z_][a-z0-9_]*)\"?",
-            self.body,
+            using_expression,
             re.IGNORECASE,
         )
         if resolver_source is None:
@@ -158,8 +172,8 @@ class Policy:
         row_business = rf"(?:public\s*\.\s*)?{re.escape(self.table)}\s*\.\s*business_id"
         resolver_business = rf"{resolver_alias}\s*\.\s*business_id"
         return (
-            re.search(rf"\b{resolver_business}\s*=\s*{row_business}\b", self.body, re.IGNORECASE) is not None
-            or re.search(rf"\b{row_business}\s*=\s*{resolver_business}\b", self.body, re.IGNORECASE) is not None
+            re.search(rf"\b{resolver_business}\s*=\s*{row_business}\b", using_expression, re.IGNORECASE) is not None
+            or re.search(rf"\b{row_business}\s*=\s*{resolver_business}\b", using_expression, re.IGNORECASE) is not None
         )
 
 
@@ -243,24 +257,32 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
             re.IGNORECASE,
         ) is None:
             resolver_problems.append(f"{rel}: public.{RESOLVER}() must pin its SECURITY DEFINER search_path")
+        where_match = re.search(r"\bWHERE\b([\s\S]*?)(?:;|\$[A-Za-z_0-9]*\$)", body, re.IGNORECASE)
+        where_clause = where_match.group(1) if where_match is not None else ""
+        where_expression = re.sub(r"'(?:''|[^'])*'", "''", where_clause)
+        if where_match is None:
+            resolver_problems.append(f"{rel}: public.{RESOLVER}() must contain a caller-scoped WHERE clause")
+        if re.search(r"\bOR\b", where_expression, re.IGNORECASE):
+            resolver_problems.append(f"{rel}: public.{RESOLVER}() active-membership WHERE clause must not contain OR")
+
         identity = re.search(
             r"\b([a-z_][a-z0-9_]*)\s*\.\s*user_id\s*=\s*auth\s*\.\s*uid\s*\(\s*\)",
-            body,
+            where_expression,
             re.IGNORECASE,
         )
         staff_alias = None
         if identity is None:
-            resolver_problems.append(f"{rel}: public.{RESOLVER}() no longer binds staff.user_id to auth.uid()")
+            resolver_problems.append(f"{rel}: public.{RESOLVER}() no longer binds staff.user_id to auth.uid() in its WHERE clause")
         else:
             staff_alias = re.escape(identity.group(1))
             for column in ("is_active", "active"):
                 if re.search(
                     rf"\bAND\s+COALESCE\s*\(\s*{staff_alias}\s*\.\s*{column}\s*,\s*true\s*\)",
-                    body,
+                    where_expression,
                     re.IGNORECASE,
                 ) is None:
                     resolver_problems.append(
-                        f"{rel}: public.{RESOLVER}() no longer requires staff.{column} to be active"
+                        f"{rel}: public.{RESOLVER}() no longer requires staff.{column} to be active in the caller-scoped WHERE clause"
                     )
 
         if staff_alias is not None:
@@ -554,6 +576,23 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
                 "SELECT s.id, s.business_id, s.role",
                 "SELECT other.id, other.business_id, other.role",
             ),
+        },
+        1,
+    ),
+    "resolver OR branch cannot bypass active membership": (
+        {
+            "001_billing.sql": guarded_ddl().replace(
+                "AND COALESCE(s.active, true) $fn$",
+                "AND COALESCE(s.active, true) OR true $fn$",
+            ),
+        },
+        1,
+    ),
+    "billing SELECT policy OR branch cannot bypass membership": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "CREATE POLICY bypass_or ON public.business_subscriptions FOR SELECT TO authenticated\n"
+            + "  USING (EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = business_subscriptions.business_id) OR true);\n"
         },
         1,
     ),
