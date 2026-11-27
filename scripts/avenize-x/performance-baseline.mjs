@@ -28,7 +28,13 @@ if (browserRuntime === "sparticuz") {
   const chromiumRoot = process.env.AVENIZE_CHROMIUM_ROOT;
   if (!chromiumRoot) throw new Error("AVENIZE_CHROMIUM_ROOT is required for the serverless Chromium runtime.");
   const serverlessRequire = createRequire(`${chromiumRoot}/package.json`);
-  const serverlessChromium = serverlessRequire("@sparticuz/chromium");
+  const chromiumModule = serverlessRequire("@sparticuz/chromium");
+  // Node's require(ESM) returns a module namespace; the package's Chromium
+  // class (and its static args/executablePath API) is the default export.
+  const serverlessChromium = chromiumModule.default ?? chromiumModule;
+  if (!Array.isArray(serverlessChromium.args)) {
+    throw new Error("@sparticuz/chromium did not expose its default Chromium args array.");
+  }
   browser = await playwrightChromium.launch({
     args: [...serverlessChromium.args, "--disable-gpu"],
     executablePath: await serverlessChromium.executablePath(),
