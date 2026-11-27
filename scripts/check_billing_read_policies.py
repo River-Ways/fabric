@@ -341,7 +341,7 @@ def guarded_ddl(tables: tuple[str, ...] = BILLING_TABLES, roles: str = "authenti
     parts.append(
         "CREATE OR REPLACE FUNCTION public.get_current_staff()\n"
         "RETURNS TABLE(id uuid, business_id uuid, role text)\n"
-        "LANGUAGE sql AS $$ SELECT s.id, s.business_id, s.role FROM staff s\n"
+        "LANGUAGE sql AS $ SELECT s.id, s.business_id, s.role FROM public.staff s\n"
         "  WHERE s.user_id = auth.uid()\n"
         "    AND COALESCE(s.is_active, true) AND COALESCE(s.active, true) $$;\n"
     )
@@ -538,7 +538,7 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
     "resolver must source the identity row from public.staff": (
         {
             "001_billing.sql": guarded_ddl().replace(
-                "FROM staff s",
+                "FROM public.staff s",
                 "FROM public.shadow_staff s",
             ),
         },
