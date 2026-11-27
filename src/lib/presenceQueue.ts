@@ -2,23 +2,40 @@ export type PresenceAction =
   | { id: string; kind: 'clock_in' | 'clock_out'; createdAt: string; payload: Record<string, unknown> }
   | { id: string; kind: 'start_visit' | 'complete_visit'; createdAt: string; payload: Record<string, unknown> }
 
-const KEY = 'avenize:presence-queue:v1'
+export type PresenceQueueScope = Readonly<{
+  businessId: string
+  staffId: string
+}>
 
-function readQueue(): PresenceAction[] {
+export type PresenceActionKind = PresenceAction['kind']
+
+const KEY_PREFIX = 'avenize:presence-queue:v2:'
+
+function queueKey(scope: PresenceQueueScope) {
+  if (!scope.businessId || !scope.staffId) {
+    throw new Error('PRESENCE_QUEUE_SCOPE_REQUIRED')
+  }
+  return KEY_PREFIX + encodeURIComponent(scope.businessId) + ':' + encodeURIComponent(scope.staffId)
+}
+
+function readQueue(scope: PresenceQueueScope): PresenceAction[] {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(queueKey(scope))
     return raw ? JSON.parse(raw) : []
   } catch {
     return []
   }
 }
 
-function writeQueue(queue: PresenceAction[]) {
-  localStorage.setItem(KEY, JSON.stringify(queue))
+function writeQueue(scope: PresenceQueueScope, queue: PresenceAction[]) {
+  localStorage.setItem(queueKey(scope), JSON.stringify(queue))
 }
 
-export function enqueuePresenceAction(action: Omit<PresenceAction, 'id' | 'createdAt'> & Partial<Pick<PresenceAction, 'id' | 'createdAt'>>) {
-  const queue = readQueue()
+export function enqueuePresenceAction(
+  scope: PresenceQueueScope,
+  action: Omit<PresenceAction, 'id' | 'createdAt'> & Partial<Pick<PresenceAction, 'id' | 'createdAt'>>,
+) {
+  const queue = readQueue(scope)
   const next: PresenceAction = {
     ...action,
     id: action.id ?? crypto.randomUUID(),
@@ -26,21 +43,64 @@ export function enqueuePresenceAction(action: Omit<PresenceAction, 'id' | 'creat
   } as PresenceAction
   if (!queue.some(item => item.id === next.id)) {
     queue.push(next)
-    writeQueue(queue)
+    writeQueue(scope, queue)
   }
   return next
 }
 
-export function getPresenceQueue() {
-  return readQueue()
+export function getPresenceQueue(scope?: PresenceQueueScope) {
+  // Never fall back to the old global queue: its owner cannot be established
+  // safely after a user or workspace switch.
+  return scope ? readQueue(scope) : []
 }
 
-export function removePresenceAction(id: string) {
-  writeQueue(readQueue().filter(item => item.id !== id))
+export function removePresenceAction(scope: PresenceQueueScope, id: string) {
+  writeQueue(scope, readQueue(scope).filter(item => item.id !== id))
 }
 
-export function clearPresenceQueue() {
-  localStorage.removeItem(KEY)
+export function clearPresenceQueue(scope: PresenceQueueScope) {
+  localStorage.removeItem(queueKey(scope))
+}
+
+/**
+ * Replay only actions belonging to the active staff/workspace. An action is
+ * removed only after the server confirms success. Any error stops this ordered
+ * batch and leaves the failed and later actions intact for retry or review.
+ *
+ * Callers must pass the same p_client_event_id on every retry so server-side
+ * idempotency can safely handle a response lost after a successful commit.
+ */
+export async function flushPresenceQueue(
+  scope: PresenceQueueScope,
+  kinds: readonly PresenceActionKind[],
+  execute: (action: PresenceAction) => Promise<void>,
+) {
+  const allowed = new Set<PresenceActionKind>(kinds)
+  const pending = () => getPresenceQueue(scope).filter(item => allowed.has(item.kind))
+  const batch = pending()
+  let processed = 0
+
+  for (const action of batch) {
+    try {
+      await execute(action)
+      removePresenceAction(scope, action.id)
+      processed += 1
+    } catch (error) {
+      return {
+        processed,
+        pending: pending().length,
+        blockedActionId: action.id,
+        error,
+      }
+    }
+  }
+
+  return {
+    processed,
+    pending: pending().length,
+    blockedActionId: null,
+    error: null,
+  }
 }
 
 export function presenceNetworkState() {
