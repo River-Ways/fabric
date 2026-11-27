@@ -55,3 +55,40 @@ Exact-head Actions evidence for code candidate `15b6f988034624b94e900b9bd6c252df
 ## Next required verification
 
 Run the checker and all 17 adversarial fixtures on the exact updated PR head, then run the disposable PostgreSQL 15/17 migration replay and compare grants and effective RLS policies. No production changes are authorized.
+
+
+## 2026-11-27 — reject boolean OR bypasses in billing authorization guards
+
+A focused adversarial review found two false-negative shapes in the static checker:
+
+1. A billing policy could contain a correct `EXISTS (SELECT ... get_current_staff() ...)` and append `OR true`; the previous resolver-presence regex still found the valid branch and accepted the policy.
+2. The resolver checker could find caller identity and both active flags somewhere in the function body without proving they were conjunctive in the same `WHERE` clause. A trailing `OR true` could therefore bypass offboarding.
+
+The checker now:
+- Extracts the `USING (...)` expression, ignores quoted string contents, and rejects any `OR` branch before accepting the active resolver binding.
+- Extracts the resolver's caller-scoped `WHERE` clause and requires `user_id = auth.uid()` plus both active flags in that same clause.
+- Rejects `OR` in the resolver's active-membership predicate.
+- Adds two committed adversarial fixtures; the self-test expectation is now 26 fixtures.
+
+Exact code candidate:
+- PR #806, branch `openhands/billing-read-membership-guard`
+- Code commit: `40e39b98b1eda36f60d08a11d48fff9a3a2e1b25`
+- Code tree: `426159e5a8acbfa56f4dfdbb4d9e8879ba5c8fde`
+- Parent: `366b7f7077c9e8e3daefd1590d85da8996eb1cd9`
+- Checker blob: `6c42fe171b9615fff0dded2cf6f5dad3430dc5fd`
+- Vitest blob: `e7943b7e15c6c0f74c7b6a498b2cdd81dfbede93`
+
+Verification executed locally:
+- Python syntax compilation of a focused reproduction of the exact new policy/resolver guard logic: PASS.
+- Four targeted cases: safe billing policy PASS; `USING (... OR true)` bypass rejected; safe resolver PASS; resolver `WHERE (... OR true)` bypass rejected — **4/4 PASS**.
+- These are targeted isolated reproductions, not execution of the full checker or the committed 26-fixture suite.
+
+Not executed:
+- `python3 scripts/check_billing_read_policies.py --self-test` on the full committed checker (26 fixtures).
+- Vitest `tests/security/billing-read-policies.test.ts`.
+- Full migration-tree checker, PostgreSQL 15/17 replay, or deactivated-staff RLS runtime test.
+- GitHub Actions on this exact head. Run [46009992646](https://github.com/akinsify00511-cpu/fabric/actions/runs/46009992646) created the `billing-read-policies` job `140542753777`, but its step list was empty. CI run [46009991534](https://github.com/akinsify00511-cpu/fabric/actions/runs/46009991534) also returned empty steps for the sampled Type Check job. This is pre-step runner infrastructure failure, not a test verdict.
+
+Current main observed 2026-11-27: `ee853666ec98fde08273db0f83dad35f6829b227`, tree `5e585da392eea10620c3b3d3c2d262a9e3d6702d`. PR base remains main; original merge-base is `4c2f8565e3537491b9212b8e4d92f6a255358579`; current comparison is 34 ahead / 2 behind. No rebase or force-push.
+
+The migration remains absent from the approved convergence set. No migration, manifest, production database, billing setting, payment, or deployment was changed. PR remains draft. Independent security review and owner approval of the migration's apply scope remain required.
