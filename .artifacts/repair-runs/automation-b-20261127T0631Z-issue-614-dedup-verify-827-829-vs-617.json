@@ -1,0 +1,69 @@
+{
+  "run_id": "automation-b-20261127T0631Z",
+  "issue": 614,
+  "mode": "DEDUP_VERIFY_NO_COMPETING_FIX",
+  "started_utc": "2026-11-27T06:31:34Z",
+  "recorded_utc": "2026-11-27T06:37:35Z",
+  "candidate_sha_main": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "tool_versions": {"python3": "3.13.15", "node": "v24.22.2"},
+  "environment": {
+    "database": "absent - no psql, no server; no database check attempted or claimed",
+    "github_actions": "BLOCKED - runner_id=0, zero steps; no workflow execution claimed",
+    "production_contact": false,
+    "credentials_read": "GITHUB_TOKEN only (repo read). SUPABASE_DB_URL never read."
+  },
+  "prs_under_review": {
+    "617": {"head": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6", "base": "release/pre-ads-combined", "draft": true, "head_unchanged_since_prior_verification": "2026-11-22 (automation-b-20261122T0631Z)"},
+    "827": {"head": "52ab94bab55ed9e581f1875c2e912162dc27c082", "base": "main", "draft": true, "merge_base_with_main": "4c2f8565"},
+    "829": {"head": "702a9f95d99005aa0cf31fcb641e9457620bad77", "base": "fix/convergence-provenance-pinning-20261126 (PR 827)", "draft": true}
+  },
+  "commands": [
+    {"worktree": "pr827", "cmd": "python3 scripts/validate_convergence_plan.py --quiet", "exit": 0},
+    {"worktree": "pr827", "cmd": "bash scripts/test_convergence_guards.sh", "exit": 0, "output": "guards passed: 21 | failed: 0"},
+    {"worktree": "pr827", "cmd": "bash scripts/test_verifier_negatives.sh", "exit": 0, "output": "negative checks passed: 8 | failed: 0"},
+    {"worktree": "pr827", "cmd": "python3 scripts/test_convergence_provenance.py", "exit": 0, "output": "Ran 9 tests OK"},
+    {"worktree": "pr827", "cmd": "python3 scripts/check_convergence_provenance.py", "exit": 11, "output": "ERROR: convergence provenance failed closed: approved snapshot lacks generated_from_sha256; source reports were not pinned at review"},
+    {"worktree": "pr827", "cmd": "python3 tests/test_ci_pull_request_trigger_covers_release_branches.py", "exit": 0, "output": "Ran 5 tests OK"},
+    {"worktree": "pr827", "cmd": "python3 tests/test_schema_drift_convergence_gates.py", "exit": 0, "output": "Ran 4 tests OK"},
+    {"worktree": "pr827", "cmd": "python3 -m unittest scripts/test_convergence_provenance.py", "exit": 1, "output": "ImportError: No module named 'convergence_provenance' (root-invoked unittest cannot import sibling module; the CI step invokes the file path, which works)"},
+    {"worktree": "pr829", "cmd": "python3 scripts/test_convergence_provenance.py", "exit": 0, "output": "Ran 12 tests OK (real checkout, not an isolated reconstruction)"},
+    {"worktree": "pr829", "cmd": "python3 scripts/check_convergence_provenance.py", "exit": 11, "output": "same fail-closed refusal as 827"},
+    {"worktree": "fails-before-proof (/tmp/b829: pr829 tests + pr827 module)", "cmd": "python3 test_convergence_provenance.py", "exit": 1, "output": "FAILED (failures=2, errors=1) - the 3 new 829 controls are load-bearing; 'test_mismatched_report_targets_fail' -> ProvenanceError not raised on the 827 module"},
+    {"worktree": "pr617", "cmd": "python3 scripts/test_convergence_provenance_controls.py", "exit": 0, "output": "PASS=8 FAIL=0"},
+    {"worktree": "pr617", "cmd": "bash scripts/test_convergence_guards.sh", "exit": 0, "output": "guards passed: 52 | failed: 0"},
+    {"worktree": "pr617", "cmd": "python3 scripts/validate_convergence_plan.py --quiet", "exit": 0},
+    {"worktree": "pr617", "cmd": "python3 scripts/verify_convergence_reproducible.py", "exit": 0, "output": "artifact self-hash OK (917c104b73879184...); plan reproduces byte-identically (32 migrations); approval bound to artifact + tree 922a9ce454fe; RESULT: REPRODUCIBLE"}
+  ],
+  "state_of_main_evidence": {
+    "verification_report.json": "ABSENT from the tree and gitignored (.gitignore:32) - SOURCE-CONFIRMED",
+    "column_drift_report.json": "committed but a placeholder: target https://example.supabase.co, probed 600 / ok 0 / drift 0 / unknown 600 - SOURCE-CONFIRMED",
+    "convergence_plan.approved.json keys": ["generated_from", "migration_sha256", "reviewed_apply_set", "summary"],
+    "note": "no generated_from_sha256, no candidate/tree SHA binding on main"
+  },
+  "closure_criteria_matrix": {
+    "1_candidate_bound_probe_artifact": {"617": "MET (scripts/capture_probe_artifact.py + supabase/contract/probe_artifact.json: project_ref, target, candidate_sha, candidate_tree_sha, probe_version, captured_at, edge_functions 36, missing 18, unknown 10, signature_drift, column_drift, artifact_sha256; assert_candidate_in_history)", "827_829": "NOT MET - only report target shape + summary counts; no candidate SHA, no probe version, no timestamp, no edge-function/storage findings"},
+    "2_plan_only_from_artifact": {"617": "MET (reconstruct_convergence_reports.py retired, exit 20; plan re-derived from artifact)", "827_829": "NOT MET - plan_migration_convergence.py untouched; only approval is guarded"},
+    "3_bind_approval_to_exact_inputs": {"617": "MET (candidate tree, artifact sha256, contract manifest sha256, every migration path+sha256, reviewed-set membership, counts)", "827_829": "PARTIAL - report paths + sha256 added; no candidate commit/tree binding, no contract/manifest sha256; 829 adds single-target equality across the two reports"},
+    "4_fail_closed_distinct_exit": {"617": "MET (exit 15 provenance refusal inside the validator; apply path calls it)", "827_829": "MET (exit 11 in check_convergence_provenance.py, called by apply_convergence_plan.sh before validation) - TEST-CONFIRMED on both heads"},
+    "5_adversarial_controls": {"617": "MET (8 controls incl. dropped security repair, changed migration hash, changed contract manifest)", "827_829": "PARTIAL (9 then 12 controls; no changed-candidate-SHA, no omitted-security-repair, no plan->report->plan case)"},
+    "6_independent_reproducibility": {"617": "MET - TEST-CONFIRMED this run (byte-identical plan, 32 migrations, self-hash + tree binding)", "827_829": "NOT MET - no reproducibility verifier"},
+    "7_re-run_review_and_rehearsal": {"617": "BLOCKED (no production authorization, no database)", "827_829": "BLOCKED (same)"}
+  },
+  "key_finding_827_ci_job_red_on_own_head": {
+    "workflow": ".github/workflows/schema-drift.yml, job convergence-plan-guards (added by 827)",
+    "step": "Verify current approved report provenance (release fail-closed) -> python3 scripts/check_convergence_provenance.py",
+    "observed": "exit 11 on PR 827's own head 52ab94ba and on PR 829's head 702a9f95",
+    "consequence": "6 of the 7 job steps pass; this one cannot pass until an owner-authorized live probe re-pins the approved snapshot. Once merged, the blocking job fails for every path-matched PR into main/release/pre-ads-combined/reconcile/pre-ads-final-certification. That is fail-closed and arguably correct, but the PR body does not disclose it, and a permanently red required check is routinely neutralised (continue-on-error / step removal), which would silently delete the guard.",
+    "not_a_pass": "no CI execution claimed; this is a local reproduction of the job's steps, not a workflow run"
+  },
+  "recommendation": {
+    "canonical_pr": 617,
+    "reason": "617 is the only implementation that meets criteria 1, 2, 3 and 6 and is reproducible from committed evidence alone (verified this run). 827/829 add a narrower report-hash guard and are structurally incomplete for the issue; 829's controls are genuine but stack on a partial base.",
+    "do_not_merge_both": "617 and 827 both modify scripts/approve_convergence_plan.py, scripts/apply_convergence_plan.sh and scripts/test_convergence_guards.sh (507/65 line divergence in the guards file alone) and introduce two different provenance modules (provenance_artifacts.py exit 15 vs convergence_provenance.py exit 11). Merging both leaves two competing guards on one control surface and risks silently reverting whichever lands second.",
+    "salvage_from_827_829": "827's separate, side-effect-free check script and 829's target-equality + Boolean-count + hash/parse-race hardening are worth porting onto 617 as a follow-up if the owner wants defence in depth; 617's single artifact already makes mixed targets unrepresentable, so the value is narrow.",
+    "also_note": "827 also adds tests/test_ci_pull_request_trigger_covers_release_branches.py and tests/test_schema_drift_convergence_gates.py, duplicating PR #817's issue-#816 work and touching ci.yml, which collides with #817, #823 and #770. 827 was authored on merge-base 4c2f8565 and has not been rebased onto current main ee853666."
+  },
+  "verdict": "NO_COMPETING_FIX_WRITTEN__827_829_VERIFIED_AND_FOUND_INCOMPLETE_FOR_614__617_IS_CANONICAL__HUMAN_MERGE_DECISION__NO_MERGE",
+  "unverified": "Criterion 7 (exact-candidate review + isolated rehearsal) BLOCKED: no production authorization and no database in this sandbox. No CI execution (infrastructure-blocked). No DB-backed suite.",
+  "safety": "No production writes, no migration application, no deployment, no payment, no merge, no new branch, no secrets in artifacts."
+}

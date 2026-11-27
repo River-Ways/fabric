@@ -1,13 +1,27 @@
 {
  "issue": 614,
- "status": "in_progress",
+ "status": "completed",
  "run_id": "automation-b-20261127T0631Z",
  "claimed_at": "2026-11-27T06:33:30Z",
+ "completed_at": "2026-11-27T06:40:00Z",
  "mode": "DEDUP_VERIFY_NO_COMPETING_FIX",
  "branch": "verification-only",
  "base": "main",
  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+ "prs_reviewed": {"617": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6", "827": "52ab94bab55ed9e581f1875c2e912162dc27c082", "829": "702a9f95d99005aa0cf31fcb641e9457620bad77"},
+ "new_pr_created": false,
+ "pushed_code": false,
+ "verdict": "NO_COMPETING_FIX__827_829_VERIFIED_AND_INCOMPLETE_FOR_614__617_RECOMMENDED_CANONICAL__HUMAN_MERGE_DECISION__NO_MERGE",
+ "summary": "Answered the queue's rank-2 next_permitted_action. TEST-CONFIRMED at #617 head d0a7bc04 (unchanged since 2026-11-22): provenance controls 8/8, guards 52/0, validator exit 0, reproducibility exit 0 byte-identical (32 migrations, artifact self-hash 917c104b7387..., tree 922a9ce4...). TEST-CONFIRMED at #827 head 52ab94ba: 6 of 7 added CI steps pass, 9/9 provenance controls pass, but its own added step check_convergence_provenance.py exits 11 on its own head, so the blocking job it adds cannot go green and would fail every path-matched PR after merge until an owner-authorized live probe re-pins the snapshot. TEST-CONFIRMED at #829 head 702a9f95: 12/12 in a real checkout (PR body only claimed an isolated reconstruction), and the 3 new controls fail 2F/1E against the #827 module, so they are load-bearing. #827/#829 meet only criterion 4 (and partially 3 and 5) of #614; #617 meets 1, 2, 3, 4, 5 and 6. Merging both would leave two provenance modules (exit 15 vs exit 11) on the same three control files and risk silently reverting one.",
+ "recommendation": "PR #617 canonical; port #827/#829's target-equality, Boolean-count and hash/parse-race hardening onto #617 as a follow-up if defence in depth is wanted. Merge order is a human decision.",
+ "comments_posted": {
+  "pr_827": "https://github.com/akinsify00511-cpu/fabric/pull/827#issuecomment-7211714442",
+  "issue_614": "https://github.com/akinsify00511-cpu/fabric/issues/614#issuecomment-7211718194",
+  "pr_829": "https://github.com/akinsify00511-cpu/fabric/pull/829#issuecomment-7211720771"
+ },
+ "unverified": "Criterion 7 BLOCKED (no production authorization, no database). No CI execution (runner_id=0, zero steps = infrastructure BLOCKED, never PASS). No DB-backed suite.",
+ "open_follow_ups": [635, 689],
+ "evidence_path": ".artifacts/repair-runs/automation-b-20261127T0631Z-issue-614-dedup-verify-827-829-vs-617.json",
  "prior_run_id": "automation-b-20261122T0631Z",
- "scope": "Queue rank 2 next_permitted_action: dedup-verify the new competing provenance implementation (PR #827 base main, stacked PR #829) against the already-verified PR #617 for functional overlap, report which files/checks each owns, and recommend one canonical PR. Do NOT write a third fix. Do NOT merge.",
- "prs_under_review": [617, 827, 829]
+ "safety": "No production writes, no migration application, no deployment, no payment, no merge, no new branch, no secrets in artifacts."
 }
