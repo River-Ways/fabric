@@ -1,47 +1,37 @@
 # Avenize Brand Mark System
 
-## Temporary canonical mark — October 2026
+## Approved Connected-A mark — November 2026
 
-The approved temporary Avenize mark is the **layered structural stack** selected from the October 2026 logo exploration.
+The canonical Avenize mark is the **four-part Connected-A geometric symbol** supplied and approved by the brand owner in November 2026.
 
-It uses three geometric planes:
+The mark consists of four interlocking rounded geometric planes. Their alignment, proportions, contours and black negative-space channels are part of the identity and must not be redrawn, rearranged, simplified into a different symbol, or replaced by icon-library geometry.
 
-1. **Navy upper plane** — business foundation and structure.
-2. **Blue/cyan middle plane** — movement, value flow and energy.
-3. **Navy lower plane** — connected operating structure.
+The production vector assets are traced from the supplied square social-media mark and shared through:
+- `src/components/AvenizeMark.tsx` — shared web/app component
+- `public/logo.svg` — canonical public, metadata and app-icon mark
+- `public/brand/avenize-mark.svg` — brand asset
+- `public/brand/avenize-mark-mono.svg` — single-colour variant
 
-The stacked planes are deliberately simple so the symbol remains recognizable without the wordmark at favicon and app-icon scale. This is a temporary production mark, not a declaration that the final long-term Avenize identity has been approved.
+## Canonical palette
 
-## Canonical mark colors
+- Electric Lime: `#D8F45B` — signature brand colour
+- Platinum Silver: `#C4C9CC` — supporting metallic colour
+- Champagne Gold: `#C6A56A` — premium accent
+- Obsidian: `#111410` — dark brand ground
 
-- Avenize Mark Navy: `#0B1F44`
-- Avenize Mark Blue: `#086CFF`
-- Avenize Mark Cyan: `#0ED7FF`
+The four-piece brand treatment uses lime as the dominant colour, silver as the secondary piece and gold as a restrained premium piece. The wordmark remains white on dark brand lockups; the descriptor uses platinum silver.
 
-Use the CSS tokens `--av-mark-navy`, `--av-mark-blue` and `--av-mark-cyan` in product UI. Do not use the temporary mark's accent colors as a replacement for the broader module color taxonomy.
+Use the CSS tokens `--av-mark-lime`, `--av-mark-silver` and `--av-mark-gold`. Metallic colours are identity accents only; they must not replace success, warning, danger, finance-state or other semantic colours.
 
 ## Variants
 
-- **Brand:** navy + blue/cyan accent; preferred for marketing, navigation and brand surfaces.
-- **Mono:** currentColor; preferred when the surrounding interface controls color or when a single-color mark is required.
-- **Favicon/app icon:** white field with the structural symbol for small-size legibility.
-
-## Lockups
-
-The symbol can appear:
-
-- by itself as the product/app icon;
-- beside the Avenize wordmark in navigation and marketing;
-- above the wordmark in centered/stacked compositions.
-
-The symbol is the primary recognition device. The wordmark is not required for recognition at app-icon or favicon scale.
+- **Brand:** Connected-A in lime, silver and gold.
+- **Mono:** all four pieces use `currentColor` for one-colour contexts.
+- **Favicon/app icon:** Connected-A on an Obsidian ground.
+- **Customer logo:** custom logos stored in `branding.logo_url` remain customer-owned and must never be replaced by the Avenize mark.
 
 ## Implementation rule
 
-All first-party Avenize product surfaces must consume `AvenizeMark` or the canonical SVG assets. Do not recreate the mark with ad-hoc CSS, text, icon-library geometry or old logo paths.
+All first-party Avenize product surfaces must consume `AvenizeMark` or the canonical SVG assets. Do not recreate the mark with ad-hoc CSS, text, icon-library geometry or retired logo paths.
 
-Custom business logos stored in `branding.logo_url` are customer branding and must never be replaced by the Avenize mark.
-
-## Temporary-status rule
-
-This mark is the current production-safe placeholder while the final Avenize identity is being developed and approved. It may be replaced later through the same canonical primitive without changing business logic or product surfaces.
+Any change to the mark's geometry requires explicit brand-owner approval. Colour refinements may use the existing four-part geometry and approved palette roles.
