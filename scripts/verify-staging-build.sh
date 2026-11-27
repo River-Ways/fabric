@@ -4,8 +4,13 @@
 set -euo pipefail
 
 echo "== Avenize frontend checks =="
-npm audit --json > /tmp/avenize-npm-audit.json || true
-node scripts/report-npm-audit.mjs
+npm audit --json > /tmp/avenize-npm-audit-before.json || true
+node scripts/report-npm-audit.mjs /tmp/avenize-npm-audit-before.json
+npm audit fix --ignore-scripts
+git diff --stat -- package.json package-lock.json
+git diff -- package.json package-lock.json
+npm audit --json > /tmp/avenize-npm-audit-after.json || true
+node scripts/report-npm-audit.mjs /tmp/avenize-npm-audit-after.json --fail-high
 
 npm run lint
 npm run test:unit -- --pool=threads --maxWorkers=2 --reporter=dot -- --pool=threads --maxWorkers=2 --reporter=dot
