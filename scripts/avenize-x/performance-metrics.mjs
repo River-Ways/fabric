@@ -1,8 +1,12 @@
+function isValidMeasurement(value) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
 export function percentile(values, percentileValue) {
   if (!Array.isArray(values) || values.length === 0) throw new TypeError("values must be a non-empty array");
   if (!Number.isFinite(percentileValue) || percentileValue < 0 || percentileValue > 1) throw new RangeError("percentile must be between 0 and 1");
-  const sorted = values.map(Number).filter(Number.isFinite).sort((a, b) => a - b);
-  if (!sorted.length) throw new TypeError("values must contain finite numbers");
+  const sorted = values.filter(isValidMeasurement).sort((a, b) => a - b);
+  if (!sorted.length) throw new TypeError("values must contain finite non-negative numbers");
   const position = (sorted.length - 1) * percentileValue;
   const lower = Math.floor(position), upper = Math.ceil(position);
   if (lower === upper) return sorted[lower];
@@ -10,13 +14,10 @@ export function percentile(values, percentileValue) {
 }
 
 export function summarize(values) {
-  // Null means the browser did not expose this metric; Number(null) is 0,
-  // so exclude absent values before numeric coercion or missing LCP/paint data
-  // would be reported as a perfect zero-millisecond result.
-  const valid = values
-    .filter(value => value !== null && value !== undefined && value !== "")
-    .map(Number)
-    .filter(value => Number.isFinite(value) && value >= 0);
+  // Browser APIs return null when a metric is unavailable. Accept only actual
+  // finite non-negative numbers so null, booleans and numeric strings cannot
+  // silently become misleading zero/one-millisecond observations.
+  const valid = Array.isArray(values) ? values.filter(isValidMeasurement) : [];
   if (!valid.length) return {samples: 0, p50_ms: null, p95_ms: null, min_ms: null, max_ms: null};
   return {
     samples: valid.length,
@@ -25,4 +26,8 @@ export function summarize(values) {
     min_ms: Number(Math.min(...valid).toFixed(2)),
     max_ms: Number(Math.max(...valid).toFixed(2))
   };
+}
+
+export function isSuccessfulNavigation(status, error = null) {
+  return !error && Number.isInteger(status) && status >= 200 && status < 400;
 }

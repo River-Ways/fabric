@@ -2,7 +2,7 @@
 import {chromium as playwrightChromium} from "@playwright/test";
 import {execFileSync} from "node:child_process";
 import {platform} from "node:os";
-import {summarize} from "./performance-metrics.mjs";
+import {summarize, isSuccessfulNavigation} from "./performance-metrics.mjs";
 
 const base = new URL(process.env.PERF_BASE_URL || "https://avenize.com");
 if (base.username || base.password || (base.protocol !== "https:" && !["localhost","127.0.0.1"].includes(base.hostname))) {
@@ -56,10 +56,11 @@ try {
         } catch {}
       });
       const started = performance.now();
-      let status = null, error = null, metrics = {};
+      let status = null, error = null, metrics = {}, navigationFailed = false;
       try {
         const response = await page.goto(target.href, {waitUntil:"domcontentloaded", timeout:45000});
         status = response?.status() ?? null;
+        navigationFailed = !isSuccessfulNavigation(status);
         await page.waitForLoadState("load", {timeout:15000}).catch(() => {});
         await page.waitForTimeout(300);
         metrics = await page.evaluate(() => {
@@ -76,9 +77,10 @@ try {
           };
         });
       } catch (e) {
-        failedNavigations++;
+        navigationFailed = true;
         error = e?.name || "navigation_error";
       }
+      if (navigationFailed) failedNavigations++;
       raw.push({path:target.pathname,sample,status,wall_navigation_ms:Number((performance.now()-started).toFixed(2)),...metrics,error});
       await context.close();
     }
@@ -89,7 +91,8 @@ try {
 const metricsKeys=["wall_navigation_ms","ttfb_ms","dom_content_loaded_ms","load_event_ms","fcp_ms","lcp_ms"];
 const routes=targets.map(target=>{
   const rows=raw.filter(row=>row.path===target.pathname);
-  return {path:target.pathname,successes:rows.filter(row=>row.status!==null&&row.status<400&&!row.error).length,failures:rows.filter(row=>row.error||row.status===null||row.status>=400).length,metrics:Object.fromEntries(metricsKeys.map(key=>[key,summarize(rows.map(row=>row[key]))]))};
+  const successes=rows.filter(row=>isSuccessfulNavigation(row.status,row.error)).length;
+  return {path:target.pathname,successes,failures:rows.length-successes,metrics:Object.fromEntries(metricsKeys.map(key=>[key,summarize(rows.map(row=>row[key]))]))};
 });
 const report={
   schema:"avenize-x-performance-baseline/v1",measured_at:new Date().toISOString(),commit:git(["rev-parse","HEAD"]),tree:git(["rev-parse","HEAD^{tree}"]),
@@ -99,4 +102,4 @@ const report={
   limitations:["This is one execution environment, not a global percentile.","Mobile profile is emulated; it is not a physical low-end device.","No network/CPU throttling is applied unless a future controlled runner adds it.","SPA interaction latency and authenticated business-data freshness are not measured by this navigation harness."]
 };
 console.log(JSON.stringify(report,null,2));
-if (routes.every(route=>route.successes===0)) process.exitCode=1;
+if (routes.every(route => route.successes === 0)) process.exitCode=1;
