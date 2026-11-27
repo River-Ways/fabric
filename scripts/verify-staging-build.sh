@@ -14,7 +14,7 @@ npm run avenize:ui:constitution
 
 echo "== Avenize production build and static release checks =="
 npm run build
-npm run verify:cloudflare-build
+CLOUDFLARE_PREVIEW_BUILD=1 npm run verify:cloudflare-build
 npm run verify:cloudflare-config
 
 echo "== Rust shared-core verification (pinned toolchain) =="
