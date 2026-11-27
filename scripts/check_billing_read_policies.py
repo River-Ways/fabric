@@ -248,6 +248,7 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
             body,
             re.IGNORECASE,
         )
+        staff_alias = None
         if identity is None:
             resolver_problems.append(f"{rel}: public.{RESOLVER}() no longer binds staff.user_id to auth.uid()")
         else:
@@ -262,26 +263,27 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
                         f"{rel}: public.{RESOLVER}() no longer requires staff.{column} to be active"
                     )
 
-        source = re.search(
-            rf"\bFROM\s+public\s*\.\s*staff\s+(?:AS\s+)?{staff_alias}\b",
-            body,
-            re.IGNORECASE,
-        )
-        if source is None:
-            resolver_problems.append(
-                f"{rel}: public.{RESOLVER}() must read from public.staff using the caller-identity alias"
+        if staff_alias is not None:
+            source = re.search(
+                rf"\bFROM\s+public\s*\.\s*staff\s+(?:AS\s+)?{staff_alias}\b",
+                body,
+                re.IGNORECASE,
             )
-        projection = re.search(
-            rf"\bSELECT\s+{staff_alias}\s*\.\s*id\s*,\s*"
-            rf"{staff_alias}\s*\.\s*business_id\s*,\s*"
-            rf"{staff_alias}\s*\.\s*role\s+\bFROM\b",
-            body,
-            re.IGNORECASE,
-        )
-        if projection is None:
-            resolver_problems.append(
-                f"{rel}: public.{RESOLVER}() must return id, business_id and role from the same public.staff alias"
+            if source is None:
+                resolver_problems.append(
+                    f"{rel}: public.{RESOLVER}() must read from public.staff using the caller-identity alias"
+                )
+            projection = re.search(
+                rf"\bSELECT\s+{staff_alias}\s*\.\s*id\s*,\s*"
+                rf"{staff_alias}\s*\.\s*business_id\s*,\s*"
+                rf"{staff_alias}\s*\.\s*role\s+\bFROM\b",
+                body,
+                re.IGNORECASE,
             )
+            if projection is None:
+                resolver_problems.append(
+                    f"{rel}: public.{RESOLVER}() must return id, business_id and role from the same public.staff alias"
+                )
 
     return state, findings, resolver_problems, rls_state
 
