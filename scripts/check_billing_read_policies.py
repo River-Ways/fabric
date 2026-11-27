@@ -341,9 +341,11 @@ def guarded_ddl(tables: tuple[str, ...] = BILLING_TABLES, roles: str = "authenti
     parts.append(
         "CREATE OR REPLACE FUNCTION public.get_current_staff()\n"
         "RETURNS TABLE(id uuid, business_id uuid, role text)\n"
-        "LANGUAGE sql AS $ SELECT s.id, s.business_id, s.role FROM public.staff s\n"
+        "LANGUAGE sql SECURITY DEFINER\n"
+        "SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'\n"
+        "AS $fn$ SELECT s.id, s.business_id, s.role FROM public.staff s\n"
         "  WHERE s.user_id = auth.uid()\n"
-        "    AND COALESCE(s.is_active, true) AND COALESCE(s.active, true) $$;\n"
+        "    AND COALESCE(s.is_active, true) AND COALESCE(s.active, true) $fn$;\n"
     )
     return "".join(parts)
 
