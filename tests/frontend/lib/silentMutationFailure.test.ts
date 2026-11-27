@@ -186,6 +186,15 @@ describe('no mutation reports success it did not verify', () => {
     expect(fn).not.toMatch(/showToast\('Reminders sent','success'\)\}/)
     expect(fn).toMatch(/Reminders could not be sent/)
   })
+
+  it('MeetingCapture: recording starts only after the user selects Record', () => {
+    const src = read('src/pages/MeetingCapture.tsx')
+    // Joining a meeting or granting camera/microphone access must never start
+    // a recording. The explicit control remains the only start path.
+    expect(src).not.toMatch(/recordingAutoStartedRef/)
+    expect(src).not.toMatch(/startRecording\(\)\},\[meeting,mediaReady,connectionState,recording\]/)
+    expect(src).toMatch(/onClick=\{recording\?stopRecording:startRecording\}/)
+  })
 })
 
 // §23 — a failure must tell the user what happened and what they can do next.
