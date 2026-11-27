@@ -235,6 +235,8 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
+      - name: Migration plan ordering and safety regressions
+        run: python3 scripts/test_migration_plan_integrity.py
       - name: Apply every migration and fail on any NEW migration error
         env:
           PGHOST: localhost
