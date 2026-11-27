@@ -30,8 +30,8 @@ interface Team {
   id: string
   name: string
   code: string
-  department_id: string
-  lead_id: string
+  department_id: string | null
+  lead_id: string | null
   color: string
   staff?: any[]
 }
@@ -49,6 +49,8 @@ export default function OrganizationPage() {
   const [expandedDepts, setExpandedDepts] = useState<Set<string>>(new Set())
   const [showModal, setShowModal] = useState<'dept' | 'team' | null>(null)
   const [editingItem, setEditingItem] = useState<any>(null)
+  const [teamMemberModal, setTeamMemberModal] = useState<Team | null>(null)
+  const [directoryStaff, setDirectoryStaff] = useState<any[]>([])
 
   useEffect(() => {
     loadData()
@@ -76,10 +78,21 @@ export default function OrganizationPage() {
         .order('name')
 
       // Load staff assignments with staff details
-      const { data: assignments } = await supabase
+      const { data: assignments, error: assignmentError } = await supabase
         .from('staff_assignments')
-        .select('*, staff:staff(id, full_name, email, avatar_url)')
+        .select('*, staff:staff!inner(id, business_id, full_name, name, email, avatar_url)')
         .eq('is_active', true)
+        .eq('staff.business_id', staff.business_id)
+      if (assignmentError) throw assignmentError
+
+      const { data: directory, error: directoryError } = await supabase
+        .from('staff')
+        .select('id, full_name, name, email, avatar_url')
+        .eq('business_id', staff.business_id)
+        .eq('is_active', true)
+        .order('name')
+      if (directoryError) throw directoryError
+      setDirectoryStaff(directory ?? [])
 
       // Group staff by department and team
       const staffByDept: Record<string, any[]> = {}
@@ -96,15 +109,21 @@ export default function OrganizationPage() {
         }
       })
 
-      // Attach staff to departments
+      // Use staff_assignments as the canonical team-membership join model.
+      const teamsWithStaff = (tm || []).map(t => ({
+        ...t,
+        staff: staffByTeam[t.id] || [],
+      }))
+
       const deptsWithStaff = depts?.map(d => ({
         ...d,
         staff: staffByDept[d.id] || [],
-        teams: tm?.filter(t => t.department_id === d.id) || []
+        teams: teamsWithStaff.filter(t => t.department_id === d.id),
       })) || []
 
       setDepartments(deptsWithStaff)
-      setTeams(tm || [])
+      setTeams(teamsWithStaff)
+      setTeamMemberModal(current => current ? (teamsWithStaff.find(t => t.id === current.id) || current) : null)
     } catch (e) {
       console.error('Failed to load org data:', e)
     } finally {
@@ -166,16 +185,74 @@ export default function OrganizationPage() {
     }
   }
 
+  async function handleAddTeamMember(team: Team, staffId: string) {
+    if (!isAdmin || !staffId) return
+    try {
+      const { data: existing, error: lookupError } = await supabase
+        .from('staff_assignments')
+        .select('id')
+        .eq('staff_id', staffId)
+        .eq('team_id', team.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      if (lookupError) throw lookupError
+
+      const result = existing
+        ? await supabase.from('staff_assignments').update({
+            department_id: team.department_id || null,
+            is_active: true,
+            end_date: null,
+            start_date: new Date().toISOString().slice(0, 10),
+          }).eq('id', existing.id)
+        : await supabase.from('staff_assignments').insert({
+            staff_id: staffId,
+            department_id: team.department_id || null,
+            team_id: team.id,
+            role_in_dept: 'member',
+            start_date: new Date().toISOString().slice(0, 10),
+            is_primary: false,
+            is_active: true,
+          })
+      if (result.error) throw result.error
+      showToast('Team member added', 'success')
+      await loadData()
+    } catch (e) {
+      showToast('Failed to add team member: ' + (e instanceof Error ? e.message : String(e)), 'error')
+    }
+  }
+
+  async function handleRemoveTeamMember(team: Team, staffId: string) {
+    if (!isAdmin) return
+    try {
+      const { error } = await supabase
+        .from('staff_assignments')
+        .update({ is_active: false, end_date: new Date().toISOString().slice(0, 10) })
+        .eq('staff_id', staffId)
+        .eq('team_id', team.id)
+        .eq('is_active', true)
+      if (error) throw error
+      showToast('Team member removed', 'success')
+      await loadData()
+    } catch (e) {
+      showToast('Failed to remove team member: ' + (e instanceof Error ? e.message : String(e)), 'error')
+    }
+  }
+
   async function handleDelete(type: 'dept' | 'team', id: string) {
-    if (!confirm(`Delete this ${type}? Staff will be unassigned.`)) return
+    if (!isAdmin) return
+    if (!confirm('Archive this ' + type + '? Active assignments will be ended.')) return
 
     try {
-      const table = type === 'dept' ? 'departments' : 'teams'
-      const { error } = await supabase.from(table).update({ is_active: false }).eq('id', id)
+      const { error } = await supabase.rpc('archive_org_structure', {
+        p_kind: type === 'dept' ? 'department' : 'team',
+        p_id: id,
+      })
       if (error) throw error
-      loadData()
+      await loadData()
+      showToast(type === 'dept' ? 'Department archived' : 'Team archived', 'success')
     } catch (e) {
-      showToast('Failed to delete: ' + (e instanceof Error ? e.message : String(e)), 'error')
+      showToast('Failed to archive: ' + (e instanceof Error ? e.message : String(e)), 'error')
     }
   }
 
@@ -294,6 +371,7 @@ export default function OrganizationPage() {
                 onDelete={() => handleDelete('dept', dept.id)}
                 onEditTeam={(team) => { setEditingItem(team); setShowModal('team') }}
                 onDeleteTeam={(id) => handleDelete('team', id)}
+                onManageTeamMembers={(team) => setTeamMemberModal(team)}
                 isAdmin={isAdmin}
               />
             ))}
@@ -310,6 +388,16 @@ export default function OrganizationPage() {
           onClose={() => { setShowModal(null); setEditingItem(null) }}
           colors={colors}
           departments={departments}
+        />
+      )}
+
+      {teamMemberModal && (
+        <TeamMembersModal
+          team={teamMemberModal}
+          allStaff={directoryStaff}
+          onAdd={(staffId) => handleAddTeamMember(teamMemberModal, staffId)}
+          onRemove={(staffId) => handleRemoveTeamMember(teamMemberModal, staffId)}
+          onClose={() => setTeamMemberModal(null)}
         />
       )}
 
@@ -343,7 +431,7 @@ function StatCard({ title, value, icon, color }: any) {
 }
 
 function DepartmentRow({ 
-  department, isExpanded, onToggle, onEdit, onDelete, onEditTeam, onDeleteTeam, isAdmin 
+  department, isExpanded, onToggle, onEdit, onDelete, onEditTeam, onDeleteTeam, onManageTeamMembers, isAdmin 
 }: { 
   department: Department
   isExpanded: boolean
@@ -352,6 +440,7 @@ function DepartmentRow({
   onDelete: () => void
   onEditTeam: (team: Team) => void
   onDeleteTeam: (id: string) => void
+  onManageTeamMembers: (team: Team) => void
   isAdmin: boolean
 }) {
   const teamCount = department.teams?.length || 0
@@ -420,6 +509,7 @@ function DepartmentRow({
                 team={team}
                 onEdit={() => onEditTeam(team)}
                 onDelete={() => onDeleteTeam(team.id)}
+                onManageMembers={() => onManageTeamMembers(team)}
                 isAdmin={isAdmin}
               />
             ))}
@@ -430,24 +520,90 @@ function DepartmentRow({
   )
 }
 
-function TeamRow({ team, onEdit, onDelete, isAdmin }: { team: Team; onEdit: () => void; onDelete: () => void; isAdmin: boolean }) {
+function TeamRow({ team, onEdit, onDelete, onManageMembers, isAdmin }: { team: Team; onEdit: () => void; onDelete: () => void; onManageMembers: () => void; isAdmin: boolean }) {
+  const members = team.staff || []
+  const memberNames = members.map((member: any) => member.full_name || member.name || 'Team member').join(', ')
   return (
     <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-black/[0.06]">
       <div className="w-3 h-3 rounded-full" style={{ backgroundColor: team.color || '#10B981' }} />
       <Users size={16} className="text-emerald-500" />
-      <div className="flex-1 font-medium text-sm">{team.name}</div>
+      <div className="flex-1 min-w-0">
+        <div className="font-medium text-sm">{team.name}</div>
+        <div className="text-xs text-black/60 truncate" title={memberNames}>
+          {members.length} {members.length === 1 ? 'member' : 'members'}{members.length ? ' · ' + memberNames : ' · No members assigned'}
+        </div>
+      </div>
       {team.code && <span className="text-xs text-black">{team.code}</span>}
       {isAdmin && (
         <div className="flex items-center gap-1">
-          <button onClick={onEdit} className="p-1 hover:bg-black/10 rounded">
+          <button onClick={onManageMembers} className="px-2 py-1 text-xs rounded border border-black/10 hover:bg-black/5">
+            Manage members
+          </button>
+          <button onClick={onEdit} aria-label={'Edit ' + team.name} className="p-1 hover:bg-black/10 rounded">
             <Edit2 size={14} className="text-black" />
           </button>
-          <button onClick={onDelete} className="p-1 hover:bg-[var(--av-danger-soft)] rounded">
+          <button onClick={onDelete} aria-label={'Archive ' + team.name} className="p-1 hover:bg-[var(--av-danger-soft)] rounded">
             <Trash2 size={14} className="text-red-400" />
           </button>
         </div>
       )}
     </div>
+  )
+}
+
+
+function TeamMembersModal({
+  team, allStaff, onAdd, onRemove, onClose,
+}: {
+  team: Team
+  allStaff: any[]
+  onAdd: (staffId: string) => Promise<void>
+  onRemove: (staffId: string) => Promise<void>
+  onClose: () => void
+}) {
+  const [selectedStaffId, setSelectedStaffId] = useState('')
+  const assignedIds = new Set((team.staff || []).map((member: any) => member.id))
+  const available = allStaff.filter(member => !assignedIds.has(member.id))
+
+  return (
+    <AvenizeOverlay open onOpenChange={(open) => { if (!open) onClose() }} kind="modal" side="center" ariaLabel={'Manage ' + team.name + ' members'}>
+      <div className="av-modal-panel flex w-full flex-col">
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--av-border)] px-6 py-4">
+          <div>
+            <h2 className="text-lg font-semibold text-[var(--av-text)]">Manage {team.name}</h2>
+            <p className="mt-1 text-sm text-[var(--av-text-secondary)]">Add or remove active members of this team.</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close team members" className="min-h-[44px] min-w-[44px] rounded-lg hover:bg-[var(--av-surface-2)]">
+            <X size={18} />
+          </button>
+        </div>
+        <div className="space-y-5 overflow-y-auto px-6 py-5">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <select value={selectedStaffId} onChange={event => setSelectedStaffId(event.target.value)} className="min-h-[44px] flex-1 rounded-xl border border-[var(--av-border-strong)] px-3">
+              <option value="">Choose a colleague</option>
+              {available.map(member => <option key={member.id} value={member.id}>{member.full_name || member.name || member.email}</option>)}
+            </select>
+            <button type="button" disabled={!selectedStaffId} onClick={async () => { await onAdd(selectedStaffId); setSelectedStaffId('') }} className="min-h-[44px] rounded-xl bg-[var(--av-primary)] px-4 text-sm font-semibold text-white disabled:opacity-50">
+              Add member
+            </button>
+          </div>
+          <div className="space-y-2">
+            <h3 className="text-sm font-semibold">Current members ({team.staff?.length || 0})</h3>
+            {(team.staff || []).length === 0 ? <p className="text-sm text-[var(--av-text-secondary)]">No members assigned yet.</p> : (team.staff || []).map((member: any) => (
+              <div key={member.id} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--av-border)] p-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{member.full_name || member.name || 'Team member'}</p>
+                  {member.email && <p className="truncate text-xs text-[var(--av-text-secondary)]">{member.email}</p>}
+                </div>
+                <button type="button" onClick={() => onRemove(member.id)} className="min-h-[40px] rounded-lg px-3 text-sm text-[var(--av-danger)] hover:bg-[var(--av-danger-soft)]">
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </AvenizeOverlay>
   )
 }
 

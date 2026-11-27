@@ -17,10 +17,10 @@ private HR records.
 | Table | RLS | Policies | Client use | Assessment |
 |---|---|---|---|---|
 | `staff` | on | 3 | 65 refs | Canonical person + membership |
-| `departments` | on | 5 | 4 refs | Live; **duplicate column pairs** (see below) |
-| `teams` | on | 2 | 2 refs | Live |
+| `departments` | on | 5 | 4 refs | Live; duplicate-column guards in place |
+| `teams` | on | 2 | 2 refs | Live; lead and department |
+| `staff_assignments` | on | membership + admin policies | Organization, Departments | Canonical department/team/position assignments; tenant-scoped membership read |
 | `reporting_structure` | on | — | **0 refs** | Orphaned: no client reader |
-| `team_members` | — | — | — | **Does not exist** |
 
 ### Role vocabulary (DB-enforced)
 
