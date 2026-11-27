@@ -19,15 +19,11 @@ PREVIEW_URL="$(node -e '
   process.stdout.write(url);
 ' "$PREVIEW_OUTPUT")"
 echo "AVENIZE_X_PREVIEW_URL=$PREVIEW_URL"
-if [ "$(id -u)" -eq 0 ]; then
-  npx playwright install --with-deps chromium
-else
-  npx playwright install chromium
-fi
+npm install --no-save --no-package-lock @sparticuz/chromium@153.0.0
 
 for profile in desktop mobile-emulated; do
   report="/tmp/avenize-x-performance-$profile.json"
-  PERF_BASE_URL="$PREVIEW_URL" PERF_SAMPLES=5 PERF_PROFILE="$profile" \
+  AVENIZE_PERF_BROWSER=sparticuz PERF_BASE_URL="$PREVIEW_URL" PERF_SAMPLES=5 PERF_PROFILE="$profile" \
     npm run perf:baseline > "$report"
   node -e '
     const fs = require("node:fs");

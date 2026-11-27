@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {chromium} from "@playwright/test";
+import {chromium as playwrightChromium} from "@playwright/test";
 import {execFileSync} from "node:child_process";
 import {platform} from "node:os";
 import {summarize} from "./performance-metrics.mjs";
@@ -21,7 +21,18 @@ const targets = paths.map(path => {
   return target;
 });
 const git = args => { try { return execFileSync("git", args, {encoding:"utf8"}).trim(); } catch { return "unavailable"; } };
-const browser = await chromium.launch({headless:true});
+const browserRuntime = process.env.AVENIZE_PERF_BROWSER === "sparticuz" ? "sparticuz" : "playwright";
+let browser;
+if (browserRuntime === "sparticuz") {
+  const {default: serverlessChromium} = await import("@sparticuz/chromium");
+  browser = await playwrightChromium.launch({
+    args: serverlessChromium.args,
+    executablePath: await serverlessChromium.executablePath(),
+    headless: true
+  });
+} else {
+  browser = await playwrightChromium.launch({headless:true});
+}
 const raw = [];
 let pageErrors = 0;
 let failedNavigations = 0;
@@ -83,7 +94,7 @@ const routes=targets.map(target=>{
 const report={
   schema:"avenize-x-performance-baseline/v1",measured_at:new Date().toISOString(),commit:git(["rev-parse","HEAD"]),tree:git(["rev-parse","HEAD^{tree}"]),
   method:"fresh browser context per sample; full-document navigation; read-only GET; timing captured from Navigation Timing/Paint Timing/Largest Contentful Paint and Playwright wall clock",
-  environment:{platform:platform(),browser:"Chromium via Playwright",profile,viewport,device_scale_factor:profile==="mobile-emulated"?2:1,reduced_motion:"reduce",network:"host default; no throttling",cpu_throttling:"none",physical_device:false,authenticated:false},
+  environment:{platform:platform(),browser:"Chromium via Playwright",browser_runtime:browserRuntime,profile,viewport,device_scale_factor:profile==="mobile-emulated"?2:1,reduced_motion:"reduce",network:"host default; no throttling",cpu_throttling:"none",physical_device:false,authenticated:false},
   samples_per_route:count,page_errors:pageErrors,failed_navigations:failedNavigations,routes,raw_samples:raw,
   limitations:["This is one execution environment, not a global percentile.","Mobile profile is emulated; it is not a physical low-end device.","No network/CPU throttling is applied unless a future controlled runner adds it.","SPA interaction latency and authenticated business-data freshness are not measured by this navigation harness."]
 };
