@@ -8,9 +8,13 @@
     "note": "The charter says the token is injected as lowercase `github_token`; only `GITHUB_TOKEN` was set in this sandbox. Used GITHUB_TOKEN. Value never printed."
   },
   "run_started_epoch": 1795762901,
-  "run_finished_epoch": 1795763062,
-  "wall_clock_seconds": 161,
-  "budget_seconds": {"hard_cap": 1800, "stop_investigating_at": 1200, "consumed": 161},
+  "run_finished_epoch": 1795763282,
+  "wall_clock_seconds": 381,
+  "budget_seconds": {
+    "hard_cap": 1800,
+    "stop_investigating_at": 1200,
+    "consumed": 381
+  },
   "environment": {
     "python": "3.13.15",
     "bash": "5.2.37(1)-release",
@@ -183,9 +187,24 @@
   },
   "duplicate_check": {
     "open_evidence_prs_for_this_automation": [
-      {"pr": 808, "candidate": "4c2f8565e3537491b9212b8e4d92f6a255358579", "created": "2026-11-21", "note": "evidence + CI wiring"},
-      {"pr": 820, "candidate": "4c2f8565e3537491b9212b8e4d92f6a255358579", "created": "2026-11-24", "note": "evidence only, NOT CERTIFIED (database blocked)"},
-      {"pr": 822, "candidate": "4c2f8565e3537491b9212b8e4d92f6a255358579", "created": "2026-11-25", "note": "evidence only, NOT CERTIFIED (database blocked)"}
+      {
+        "pr": 808,
+        "candidate": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+        "created": "2026-11-21",
+        "note": "evidence + CI wiring"
+      },
+      {
+        "pr": 820,
+        "candidate": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+        "created": "2026-11-24",
+        "note": "evidence only, NOT CERTIFIED (database blocked)"
+      },
+      {
+        "pr": 822,
+        "candidate": "4c2f8565e3537491b9212b8e4d92f6a255358579",
+        "created": "2026-11-25",
+        "note": "evidence only, NOT CERTIFIED (database blocked)"
+      }
     ],
     "open_issue_thread": 819,
     "conclusion": "The three open PRs all cover candidate 4c2f856. main has since moved to ee85366, so this run's evidence is for a different candidate and is not a duplicate of theirs. To avoid a fourth near-identical issue, today's result is attached to the existing open thread (#819) instead of a new issue, and the three stale PRs are flagged for a human to close rather than closed here (merge and closure are human authority)."
