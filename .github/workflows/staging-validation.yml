@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 30
     environment: avenize-staging
     env:
-      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      VITE_SUPABASE_URL: ${{ secrets.AVENIZE_STAGING_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.AVENIZE_STAGING_SUPABASE_ANON_KEY }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -104,8 +104,8 @@ jobs:
 
       - name: Read-only staging API smoke probes
         env:
-          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.AVENIZE_STAGING_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.AVENIZE_STAGING_SUPABASE_ANON_KEY }}
           READ_ONLY: '1'
         run: bash scripts/verify_live_db.sh
 
