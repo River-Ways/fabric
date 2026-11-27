@@ -71,13 +71,15 @@ DROP POLICY IF EXISTS "Branding insert" ON business_branding;
 ALTER TABLE businesses DISABLE ROW LEVEL SECURITY;
 ALTER TABLE staff DISABLE ROW LEVEL SECURITY;
 ALTER TABLE business_branding DISABLE ROW LEVEL SECURITY;
-ALTER TABLE user_xp DISABLE ROW LEVEL SECURITY;
+-- Keep user_xp protected throughout migration replay; never disable its RLS.
 
 -- Step 7: Grant ALL permissions
 GRANT ALL ON businesses TO postgres, anon, authenticated, service_role;
 GRANT ALL ON staff TO postgres, anon, authenticated, service_role;
 GRANT ALL ON business_branding TO postgres, anon, authenticated, service_role;
-GRANT ALL ON user_xp TO postgres, anon, authenticated, service_role;
+REVOKE ALL ON user_xp FROM PUBLIC, anon;
+GRANT ALL ON user_xp TO postgres, service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON user_xp TO authenticated;
 
 -- Step 8: Re-enable RLS
 ALTER TABLE businesses ENABLE ROW LEVEL SECURITY;
@@ -94,7 +96,16 @@ DROP POLICY IF EXISTS "Allow all on user_xp" ON user_xp;
 CREATE POLICY "Allow all on businesses" ON businesses FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "Allow all on staff" ON staff FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "Allow all on branding" ON business_branding FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all on user_xp" ON user_xp FOR ALL USING (true) WITH CHECK (true);
+-- Tenant-safe user_xp policies. These names are also reasserted by 074;
+-- dropping first makes this security boundary survive a partial replay.
+DROP POLICY IF EXISTS user_xp_own_select ON user_xp;
+DROP POLICY IF EXISTS user_xp_own_insert ON user_xp;
+DROP POLICY IF EXISTS user_xp_own_update ON user_xp;
+DROP POLICY IF EXISTS user_xp_own_delete ON user_xp;
+CREATE POLICY user_xp_own_select ON user_xp FOR SELECT TO authenticated USING (user_id = auth.uid());
+CREATE POLICY user_xp_own_insert ON user_xp FOR INSERT TO authenticated WITH CHECK (user_id = auth.uid());
+CREATE POLICY user_xp_own_update ON user_xp FOR UPDATE TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+CREATE POLICY user_xp_own_delete ON user_xp FOR DELETE TO authenticated USING (user_id = auth.uid());
 
 
 -- ============================================
