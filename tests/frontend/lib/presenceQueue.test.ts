@@ -3,6 +3,7 @@ import {
   enqueuePresenceAction,
   flushPresenceQueue,
   getPresenceQueue,
+  hasLegacyPresenceQueue,
   type PresenceQueueScope,
 } from '../../../src/lib/presenceQueue'
 
@@ -51,7 +52,14 @@ describe('scoped offline presence queue', () => {
 
     expect(getPresenceQueue(workspaceA)).toEqual([])
     expect(getPresenceQueue(workspaceB)).toEqual([])
+    expect(hasLegacyPresenceQueue()).toBe(true)
     expect(localStorage.getItem('avenize:presence-queue:v1')).toBe(legacy)
+  })
+
+  it('does not warn when the legacy queue is absent or empty', () => {
+    expect(hasLegacyPresenceQueue()).toBe(false)
+    localStorage.setItem('avenize:presence-queue:v1', '[]')
+    expect(hasLegacyPresenceQueue()).toBe(false)
   })
 
   it('removes an event only after its replay succeeds', async () => {
