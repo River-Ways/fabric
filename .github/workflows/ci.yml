@@ -8,8 +8,24 @@ on:
   # Without this, typecheck/lint/build/unit-tests never run before merge and the
   # first signal is a failed production deploy. A default-export regression
   # (TS2613) reached main exactly this way.
+  # Cover the release-integration branches, not only `main` (issue #816).
+  #
+  # The ads-gate release and every stacked certification PR target
+  # `release/pre-ads-combined` and `reconcile/pre-ads-final-certification`, not
+  # `main`. With `branches: [main]` this canonical suite (typecheck, lint, unit
+  # tests, contract gates, migration apply, convergence guards) never ran on
+  # those PRs, so a green check there was green by absence — a check that cannot
+  # run cannot fail. Every job here is read-only (`permissions: contents: read`),
+  # so running pre-merge on a release branch does not widen the security
+  # surface. Exact names, matching schema-drift.yml (#617). For pull_request
+  # events GitHub reads this file from the HEAD branch, so a PR whose head does
+  # not carry the list still gates nothing; landing it on `main` is what future
+  # branches inherit.
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - release/pre-ads-combined
+      - reconcile/pre-ads-final-certification
   # The full multi-job CI suite runs on pushes, pull requests and manual dispatch.
   # Do not schedule this workflow: parallel jobs can consume the private-repo
   # monthly Actions allowance before the burn-budget job has a chance to run.
@@ -23,10 +39,6 @@ concurrency:
 
 permissions:
   contents: read
-
-env:
-  SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
-  SUPABASE_TEST_KEY: ${{ secrets.SUPABASE_TEST_KEY }}
 
 jobs:
   agent-harness:
