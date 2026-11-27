@@ -4,7 +4,7 @@ import { CheckCircle2, Clock3, LocateFixed, LogIn, LogOut, RefreshCw, ShieldChec
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from './Toast'
-import { enqueuePresenceAction, flushPresenceQueue, getPresenceQueue, presenceNetworkState } from '../lib/presenceQueue'
+import { enqueuePresenceAction, flushPresenceQueue, getPresenceQueue, hasLegacyPresenceQueue, presenceNetworkState } from '../lib/presenceQueue'
 import { businessDateKey } from '../lib/businessTimezone'
 import { useAttendanceTimezone } from '../lib/useAttendanceTimezone'
 import { resolveAttendanceDisplay, type AttendanceSessionRow } from '../lib/attendanceSession'
@@ -63,6 +63,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   const [now, setNow] = useState(Date.now())
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine)
   const [queued, setQueued] = useState(0)
+  const [legacyQueuePending, setLegacyQueuePending] = useState(false)
   const [timerSettings, setTimerSettings] = useState<WorkTimerSettings>(() => readTimerSettings())
   const [settingsOpen, setSettingsOpen] = useState(false)
   const recoveredSessionRef = useRef<string | null>(null)
@@ -145,6 +146,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
     setQueued(queueScope ? getPresenceQueue(queueScope).length : 0)
+    setLegacyQueuePending(hasLegacyPresenceQueue())
     return () => { window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline) }
   }, [load, queueScope, syncQueue])
 
@@ -262,6 +264,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
 
   return (
     <section className={`attendance-quick-action rounded-2xl border p-4 sm:p-5 ${checkedIn ? 'border-[var(--av-success)]/30 bg-[var(--av-success-soft)]' : completed ? 'border-[var(--av-border)] bg-[var(--av-surface)]' : 'border-[var(--av-border)] bg-[var(--av-surface)]'}`} aria-label="Work session">
+      {legacyQueuePending && <div role="status" className="mb-3 rounded-xl border border-[var(--av-warning)]/40 bg-[var(--av-warning-soft)] p-3 text-xs text-[var(--av-text)]">Earlier offline events are quarantined for manual review; they will not be replayed under a different staff account.</div>}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--av-text-muted)]"><Clock3 size={14} aria-hidden="true" /> Work session {checkedIn ? '· Active' : completed ? '· Completed' : ''}</div>
