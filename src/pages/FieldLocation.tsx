@@ -5,7 +5,7 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
-import { enqueuePresenceAction, flushPresenceQueue, getPresenceQueue, presenceNetworkState } from '../lib/presenceQueue'
+import { enqueuePresenceAction, flushPresenceQueue, getPresenceQueue, hasLegacyPresenceQueue, presenceNetworkState } from '../lib/presenceQueue'
 import { MotionButton, MotionCard, StatePulse } from '../components/OrganismMotion'
 
 type Visit = { id: string; assigned_staff_id: string; customer_name: string; customer_address: string | null; latitude: number | null; longitude: number | null; radius_meters: number; scheduled_at: string | null; status: string; arrived_at: string | null; completed_at: string | null; arrival_distance_meters: number | null; arrival_verification_status: string; completion_distance_meters: number | null; completion_verification_status: string; outcome: string | null; notes: string | null }
@@ -25,6 +25,9 @@ export default function FieldLocation() {
   const [showCreate, setShowCreate] = useState(false)
   const [form, setForm] = useState({ assigned_staff_id: '', customer_name: '', customer_address: '', latitude: '', longitude: '', radius_meters: '150', scheduled_at: '', notes: '' })
   const [queued, setQueued] = useState(0)
+  const [legacyQueuePending, setLegacyQueuePending] = useState(false)
+
+  useEffect(() => { setLegacyQueuePending(hasLegacyPresenceQueue()) }, [])
 
   const load = useCallback(async () => {
     if (!staff?.business_id || !staff.id) return
@@ -111,6 +114,7 @@ export default function FieldLocation() {
         <div><div className="flex items-center gap-2 text-xs uppercase tracking-wider text-[var(--av-text)]/50"><StatePulse active={active > 0} /> Field operations</div><h1 className="text-3xl font-bold mt-1">Verified field visits</h1><p className="text-sm text-[var(--av-text)]/60 mt-1">Avenize records the claim, time, location evidence and verification result without covert continuous tracking.</p></div>
         <div className="flex items-center gap-3">{online ? <Wifi className="text-[var(--av-success)]" size={16}/> : <WifiOff className="text-[var(--av-warning)]" size={16}/>} {queued > 0 && <span className="text-xs px-2 py-1 rounded-full bg-[var(--av-warning-soft)] text-[var(--av-warning)]">{queued} queued</span>}{isManager && <MotionButton onClick={() => setShowCreate(v => !v)} className="px-4 py-2 rounded-lg bg-black text-white flex items-center gap-2"><Plus size={16}/> Assign visit</MotionButton>}</div>
       </div>
+      {legacyQueuePending && <div role="status" className="rounded-xl border border-[var(--av-warning)]/40 bg-[var(--av-warning-soft)] p-4 text-sm text-[var(--av-text)]">Earlier offline presence events are held for manual review because they predate staff/workspace isolation. They will not be replayed automatically under the current account.</div>}
       {showCreate && isManager && <MotionCard className="bg-[var(--av-surface)] border border-[var(--av-border)] rounded-2xl p-5 grid md:grid-cols-2 gap-4">
         <select value={form.assigned_staff_id} onChange={e=>setForm({...form,assigned_staff_id:e.target.value})} className="border rounded-lg px-3 py-2"><option value="">Assign salesperson</option>{team.map(member=><option key={member.id} value={member.id}>{member.full_name || member.name || member.id}</option>)}</select>
         <input value={form.customer_name} onChange={e=>setForm({...form,customer_name:e.target.value})} placeholder="Customer / company" className="border rounded-lg px-3 py-2" />
