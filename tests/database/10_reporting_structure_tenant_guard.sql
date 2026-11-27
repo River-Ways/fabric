@@ -18,8 +18,10 @@ DECLARE
   v_a_org      UUID := '33333333-3333-3333-3333-333333333333';
   v_b_org      UUID := '44444444-4444-4444-4444-444444444444';
   v_a_user     UUID := 'aaaaaaaa-0000-0000-0000-00000000000a';
+  v_a_user2    UUID := 'aaaaaaaa-0000-0000-0000-00000000000c';
   v_b_user     UUID := 'bbbbbbbb-0000-0000-0000-00000000000b';
   v_a_staff    UUID := 'aaaa0000-0000-0000-0000-0000000000a1';
+  v_a_staff2   UUID := 'aaaa0000-0000-0000-0000-0000000000a2';
   v_b_staff    UUID := 'bbbb0000-0000-0000-0000-0000000000b1';
   v_rows       INT;
   v_blocked    BOOLEAN;
@@ -33,19 +35,20 @@ BEGIN
   END IF;
 
   -- ------------------------------------------------------------- fixtures
-  DELETE FROM public.reporting_structure WHERE staff_id IN (v_a_staff, v_b_staff);
-  DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff);
+  DELETE FROM public.reporting_structure WHERE staff_id IN (v_a_staff, v_a_staff2, v_b_staff);
+  DELETE FROM public.staff WHERE id IN (v_a_staff, v_a_staff2, v_b_staff);
   DELETE FROM public.businesses WHERE id IN (v_a_business, v_b_business);
-  DELETE FROM auth.users WHERE id IN (v_a_user, v_b_user);
+  DELETE FROM auth.users WHERE id IN (v_a_user, v_a_user2, v_b_user);
   DELETE FROM public.organizations WHERE id IN (v_a_org, v_b_org);
 
   INSERT INTO public.organizations (id, name) VALUES (v_a_org, 'Guard Org A'), (v_b_org, 'Guard Org B');
   INSERT INTO public.businesses (id, name, organization_id)
     VALUES (v_a_business, 'Guard Tenant A', v_a_org), (v_b_business, 'Guard Tenant B', v_b_org);
   INSERT INTO auth.users (id, email)
-    VALUES (v_a_user, 'guard-a@test.invalid'), (v_b_user, 'guard-b@test.invalid');
+    VALUES (v_a_user, 'guard-a@test.invalid'), (v_a_user2, 'guard-a2@test.invalid'), (v_b_user, 'guard-b@test.invalid');
   INSERT INTO public.staff (id, business_id, user_id, email, name, role, active)
     VALUES (v_a_staff, v_a_business, v_a_user, 'guard-a@test.invalid', 'Guard A Owner', 'owner', true),
+           (v_a_staff2, v_a_business, v_a_user2, 'guard-a2@test.invalid', 'Guard A Staff', 'staff', true),
            (v_b_staff, v_b_business, v_b_user, 'guard-b@test.invalid', 'Guard B Staff', 'staff', true);
 
   -- ------------------------------------- the exploit, as a tenant-A owner
@@ -105,6 +108,22 @@ BEGIN
     RAISE EXCEPTION 'FAIL: legitimate write in own tenant did not persist (% rows)', v_rows;
   END IF;
 
+  -- --------------------------- reject a reporting hierarchy cycle
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_a_user)::text, false);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.set_reporting_manager(v_a_staff2, v_a_staff, 'Direct report', 'Exec');
+  v_blocked := FALSE;
+  BEGIN
+    -- A already manages A2; assigning A2 as A's manager would form A -> A2 -> A.
+    PERFORM public.set_reporting_manager(v_a_staff, v_a_staff2, 'CEO', 'Exec');
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked := TRUE;
+  END;
+  RESET ROLE;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'FAIL: reporting hierarchy cycle was accepted';
+  END IF;
+
   -- --------------------------- server-side context stays authorized (no JWT)
   PERFORM set_config('request.jwt.claims', '', false);
   PERFORM public.set_reporting_manager(v_a_staff, NULL, 'CEO (server)', 'Exec');
@@ -115,10 +134,10 @@ BEGIN
   END IF;
 
   -- ------------------------------------------------------------- teardown
-  DELETE FROM public.reporting_structure WHERE staff_id IN (v_a_staff, v_b_staff);
-  DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff);
+  DELETE FROM public.reporting_structure WHERE staff_id IN (v_a_staff, v_a_staff2, v_b_staff);
+  DELETE FROM public.staff WHERE id IN (v_a_staff, v_a_staff2, v_b_staff);
   DELETE FROM public.businesses WHERE id IN (v_a_business, v_b_business);
-  DELETE FROM auth.users WHERE id IN (v_a_user, v_b_user);
+  DELETE FROM auth.users WHERE id IN (v_a_user, v_a_user2, v_b_user);
   DELETE FROM public.organizations WHERE id IN (v_a_org, v_b_org);
 
   RAISE NOTICE 'REPORTING STRUCTURE TENANT GUARD SUITE PASS';

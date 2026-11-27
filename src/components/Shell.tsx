@@ -60,7 +60,7 @@ const ROUTE_MODULE: Record<string, ModuleKey> = {
   '/app/risks': 'self_audit', '/app/trust': 'self_audit',
   '/app/owner-intelligence': 'self_audit', '/app/subsidiaries': 'self_audit',
   '/app/organization': 'hr', '/app/review': 'self_audit',
-  '/app/chat': 'chat', '/app/live-chat': 'chat',
+  '/app/chat': 'chat', '/app/live-chat': 'chat', '/app/handoffs': 'tasks',
   '/app/crm': 'crm', '/app/leads': 'crm', '/app/quotes': 'crm',
   '/app/requests': 'crm', '/app/orders': 'crm',
   '/app/properties': 'crm', '/app/property-owners': 'crm',
@@ -112,7 +112,7 @@ const NAV_GROUPS: NavGroup[] = [
     { to: '/app/attendance', label: 'Attendance', icon: Clock, toolKey: 'people' }, { to: '/app/organogram', label: 'Org Chart', icon: Network, toolKey: 'merit' },
   ] },
   { id: 'operations', label: 'Operations', icon: FolderKanban, defaultOpen: false, items: [
-    { to: '/app/tasks', label: 'Tasks', icon: CheckSquare, toolKey: 'tasks' }, { to: '/app/calendar', label: 'Calendar', icon: CalendarIcon, toolKey: 'calendar' },
+    { to: '/app/tasks', label: 'Tasks', icon: CheckSquare, toolKey: 'tasks' }, { to: '/app/handoffs', label: 'Handoffs', icon: ArrowLeftRight, toolKey: 'tasks' }, { to: '/app/calendar', label: 'Calendar', icon: CalendarIcon, toolKey: 'calendar' },
     { to: '/app/time', label: 'Time Tracking', icon: Clock, toolKey: 'time-tracking' }, { to: '/app/approvals', label: 'Approvals', icon: ShieldCheck, toolKey: 'approvals' },
     { to: '/app/knowledge', label: 'Docs', icon: Book, toolKey: 'knowledge' }, { to: '/app/memory', label: 'Org Memory', icon: BookOpen, toolKey: 'knowledge' },
     { to: '/app/tickets', label: 'Support', icon: LifeBuoy, toolKey: 'tickets' }, { to: '/app/projects', label: 'Projects', icon: FolderKanban, toolKey: 'projects' },
