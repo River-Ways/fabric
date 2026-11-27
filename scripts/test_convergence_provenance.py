@@ -21,9 +21,9 @@ class ProvenanceTests(unittest.TestCase):
             "target": PROJECT_URL,
             "frontend_only": False,
             "summary": {"ok": 10, "missing": 2, "drift": 1, "unknown": 0,
-                        "edge_functions_missing": [], "edge_functions_preflight_failed": []},
+                        "edge_functions_missing": [], "edge_functions_unknown": [], "edge_functions_preflight_failed": []},
             "ok": [{} for _ in range(10)], "missing": [{}, {}], "drift": [{}], "unknown": [],
-            "edge_functions": [{"name": "public-api", "deployed": True, "browser_preflight": True}],
+            "edge_functions": [{"name": "public-api", "deployed": True, "browser_referenced": True, "browser_preflight": True}],
         })
         self.write("column_drift_report", {
             "target": PROJECT_URL,
@@ -146,6 +146,29 @@ class ProvenanceTests(unittest.TestCase):
         self.write("verification_report", report)
         with self.assertRaisesRegex(ProvenanceError, "edge-function summary"):
             source_report_hashes(self.generated, self.root)
+
+    def test_unknown_edge_deployment_fails(self):
+        report = self.read("verification_report")
+        report["edge_functions"][0]["deployed"] = None
+        report["edge_functions"][0]["browser_preflight"] = None
+        report["summary"]["edge_functions_unknown"] = ["public-api"]
+        self.write("verification_report", report)
+        with self.assertRaisesRegex(ProvenanceError, "deployment status is unknown"):
+            source_report_hashes(self.generated, self.root)
+
+    def test_unknown_browser_preflight_fails(self):
+        report = self.read("verification_report")
+        report["edge_functions"][0]["browser_preflight"] = None
+        self.write("verification_report", report)
+        with self.assertRaisesRegex(ProvenanceError, "browser preflight is unknown"):
+            source_report_hashes(self.generated, self.root)
+
+    def test_known_browser_preflight_failure_is_preserved(self):
+        report = self.read("verification_report")
+        report["edge_functions"][0]["browser_preflight"] = False
+        report["summary"]["edge_functions_preflight_failed"] = ["public-api"]
+        self.write("verification_report", report)
+        source_report_hashes(self.generated, self.root)
 
     def test_path_traversal_fails(self):
         bad = {**self.generated, "verification_report": "../outside.json"}

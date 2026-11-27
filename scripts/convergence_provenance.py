@@ -112,16 +112,35 @@ def source_report_hashes(generated_from: object, root: Path) -> tuple[dict[str, 
     if not isinstance(edge_functions, list):
         raise ProvenanceError("verification_report.edge_functions missing or invalid")
     for entry in edge_functions:
-        if not isinstance(entry, dict) or not isinstance(entry.get("name"), str) or not entry["name"] or type(entry.get("deployed")) is not bool:
+        if (
+            not isinstance(entry, dict)
+            or not isinstance(entry.get("name"), str)
+            or not entry["name"]
+            or type(entry.get("browser_referenced")) is not bool
+        ):
             raise ProvenanceError("verification_report contains an invalid edge-function entry")
+        deployed = entry.get("deployed")
+        preflight = entry.get("browser_preflight")
+        if deployed is None:
+            raise ProvenanceError(f"edge function {entry['name']} deployment status is unknown")
+        if type(deployed) is not bool or (preflight is not None and type(preflight) is not bool):
+            raise ProvenanceError("verification_report contains invalid edge-function status values")
+        if entry["browser_referenced"] and deployed is True and preflight is None:
+            raise ProvenanceError(f"edge function {entry['name']} browser preflight is unknown")
+        if not entry["browser_referenced"] and preflight is not None:
+            raise ProvenanceError(f"edge function {entry['name']} has an unexpected browser preflight result")
+        if deployed is False and preflight is not None:
+            raise ProvenanceError(f"missing edge function {entry['name']} cannot have a browser preflight result")
     summary = verification["summary"]
     missing_edges = summary.get("edge_functions_missing")
+    unknown_edges = summary.get("edge_functions_unknown")
     failed_preflights = summary.get("edge_functions_preflight_failed")
-    if not isinstance(missing_edges, list) or not isinstance(failed_preflights, list):
+    if not all(isinstance(value, list) for value in (missing_edges, unknown_edges, failed_preflights)):
         raise ProvenanceError("verification_report edge-function summary lists missing or invalid")
     actual_missing = [entry["name"] for entry in edge_functions if entry["deployed"] is False]
+    actual_unknown = [entry["name"] for entry in edge_functions if entry["deployed"] is None]
     actual_preflight_failed = [entry["name"] for entry in edge_functions if entry.get("browser_preflight") is False]
-    if missing_edges != actual_missing or failed_preflights != actual_preflight_failed:
+    if missing_edges != actual_missing or unknown_edges != actual_unknown or failed_preflights != actual_preflight_failed:
         raise ProvenanceError("verification_report edge-function summary does not match its evidence rows")
 
     columns = columns_report.get("summary")
