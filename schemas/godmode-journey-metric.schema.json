@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avenize.com/schemas/godmode-journey-metric.schema.json",
+  "title": "Avenize Godmode aggregate customer journey metric",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "metric_id", "period_start", "period_end", "journey", "source", "sample_size", "attempts", "completions", "failures"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "metric_id": { "type": "string", "minLength": 8, "maxLength": 80, "pattern": "^[A-Za-z0-9_-]+$" },
+    "period_start": { "type": "string", "format": "date-time" },
+    "period_end": { "type": "string", "format": "date-time" },
+    "journey": { "enum": ["discovery", "signup", "onboarding", "workspace_setup", "crm", "projects", "finance", "hr", "team_collaboration", "meetings", "automation", "reporting", "support", "other"] },
+    "source": { "enum": ["product_analytics", "support_analytics", "synthetic_test"] },
+    "sample_size": { "type": "integer", "minimum": 10 },
+    "attempts": { "type": "integer", "minimum": 10 },
+    "completions": { "type": "integer", "minimum": 0 },
+    "failures": { "type": "integer", "minimum": 0 },
+    "median_duration_seconds": { "type": "number", "minimum": 0 },
+    "p95_duration_seconds": { "type": "number", "minimum": 0 },
+    "definition_version": { "type": "string", "minLength": 1, "maxLength": 40 }
+  }
+}

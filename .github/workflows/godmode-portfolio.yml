@@ -1,0 +1,59 @@
+name: Avenize Godmode Portfolio
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  checks: read
+  actions: read
+
+concurrency:
+  group: avenize-godmode-portfolio
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    name: Collect read-only work and verification state
+    runs-on: [self-hosted, Windows, X64, avenize-free]
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      checks: read
+      actions: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Collect GitHub portfolio
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GODMODE_OUTPUT: artifacts/godmode-portfolio.json
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          node --check scripts/godmode-portfolio.mjs
+          node --test tests/godmode-portfolio.test.mjs
+          node --test tests/godmode-feedback-contract.test.mjs
+          node --test tests/godmode-journey-metrics.test.mjs
+          node --test tests/godmode-autonomy-policy.test.mjs
+          node --check scripts/godmode-task-executor.mjs
+          node --test tests/godmode-authorize-action.test.mjs
+          node --test tests/godmode-task-executor.test.mjs
+          node scripts/godmode-portfolio.mjs > artifacts/godmode-portfolio.stdout.json
+        shell: pwsh
+
+      - name: Upload portfolio evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a
+        with:
+          name: avenize-godmode-portfolio-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14

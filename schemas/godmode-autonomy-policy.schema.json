@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avenize.com/schemas/godmode-autonomy-policy.schema.json",
+  "title": "Avenize Godmode branch-only autonomy policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "mode", "allowed_actions", "denied_actions", "approval_required_actions", "limits"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "mode": { "const": "branch_only" },
+    "allowed_actions": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+    "denied_actions": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+    "approval_required_actions": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_parallel_workstreams", "paid_runners", "production_access", "customer_data_access", "customer_communication"],
+      "properties": {
+        "max_parallel_workstreams": { "type": "integer", "minimum": 1, "maximum": 4 },
+        "paid_runners": { "const": false },
+        "production_access": { "const": false },
+        "customer_data_access": { "const": false },
+        "customer_communication": { "const": false }
+      }
+    }
+  }
+}
