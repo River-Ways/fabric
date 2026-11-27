@@ -1,0 +1,29 @@
+# 2026-11-27T07:06:58Z candidate ee853666ec98fde08273db0f83dad35f6829b227
+# bash scripts/test_convergence_guards.sh
+-- validator: fail-closed modes --
+ok    unparseable plan (exit 2)
+ok    no reviewed_apply_set (exit 3)
+ok    reviewed_apply_set wrong type (exit 3)
+ok    empty set without live proof (exit 10)
+ok    empty set, live proof unavailable (exit 10)
+ok    duplicate entries (exit 4)
+ok    path traversal entry (exit 9)
+ok    unapproved entry (exit 5)
+ok    approved snapshot missing (exit 6)
+ok    migration hash changed after review (exit 8)
+ok    valid pinned set (exit 0)
+-- apply script: guard rails (no database contact) --
+ok    no SUPABASE_DB_URL (exit 2)
+ok    no backup acknowledgement (exit 3)
+ok    connection string not echoed
+ok    dry run (exit 0)
+ok    dry run says nothing applied
+ok    dry run wrote no ledger
+-- planner: refuses to overwrite a reviewed plan from placeholder/empty input --
+ok    planner refuses placeholder reports (exit 2)
+ok    placeholder refusal left the plan untouched
+ok    planner refuses an empty derived plan (exit 1)
+ok    empty-plan refusal left the plan untouched
+
+guards passed: 21 | failed: 0
+# exit=0
