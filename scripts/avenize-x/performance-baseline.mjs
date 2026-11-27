@@ -41,25 +41,67 @@ if (browserRuntime === "sparticuz") {
 const raw = [];
 let pageErrors = 0;
 let failedNavigations = 0;
+// The serverless Chromium headless shell can launch successfully but may close
+// when Playwright asks it to create additional isolated BrowserContexts.
+// Reuse its initial default page and explicitly clear browser state between
+// read-only samples; the normal Playwright path keeps a fresh context per sample.
+const serverlessPage = browserRuntime === "sparticuz" ? (await browser.pages())[0] : null;
+if (browserRuntime === "sparticuz" && !serverlessPage) {
+  throw new Error("Serverless Chromium did not expose its default page.");
+}
+if (serverlessPage) {
+  serverlessPage.on("pageerror", () => { pageErrors++; });
+  await serverlessPage.addInitScript(() => {
+    window.__avenize_lcp = null;
+    try {
+      new PerformanceObserver(list => {
+        const entries = list.getEntries();
+        if (entries.length) window.__avenize_lcp = entries[entries.length - 1].startTime;
+      }).observe({type:"largest-contentful-paint", buffered:true});
+    } catch {}
+  });
+}
 try {
   for (const target of targets) {
     for (let sample = 0; sample < count; sample++) {
-      const context = await browser.newContext({
-        viewport, deviceScaleFactor: profile === "mobile-emulated" ? 2 : 1,
-        isMobile: profile === "mobile-emulated", hasTouch: profile === "mobile-emulated",
-        reducedMotion: "reduce", colorScheme: "light"
-      });
-      const page = await context.newPage();
-      page.on("pageerror", () => { pageErrors++; });
-      await page.addInitScript(() => {
-        window.__avenize_lcp = null;
+      let context;
+      let page;
+      if (serverlessPage) {
+        page = serverlessPage;
+        context = page.context();
+        await page.goto("about:blank").catch(() => {});
+        await context.clearCookies();
+        const cdp = await context.newCDPSession(page);
         try {
-          new PerformanceObserver(list => {
-            const entries = list.getEntries();
-            if (entries.length) window.__avenize_lcp = entries[entries.length - 1].startTime;
-          }).observe({type:"largest-contentful-paint", buffered:true});
-        } catch {}
-      });
+          await cdp.send("Network.clearBrowserCache");
+          await cdp.send("Network.clearBrowserCookies");
+          await cdp.send("Storage.clearDataForOrigin", {origin:base.origin,storageTypes:"all"});
+          await cdp.send("Emulation.setDeviceMetricsOverride", {
+            width:viewport.width,height:viewport.height,
+            deviceScaleFactor:profile === "mobile-emulated" ? 2 : 1,
+            mobile:profile === "mobile-emulated"
+          });
+        } finally {
+          await cdp.detach();
+        }
+      } else {
+        context = await browser.newContext({
+          viewport, deviceScaleFactor: profile === "mobile-emulated" ? 2 : 1,
+          isMobile: profile === "mobile-emulated", hasTouch: profile === "mobile-emulated",
+          reducedMotion: "reduce", colorScheme: "light"
+        });
+        page = await context.newPage();
+        page.on("pageerror", () => { pageErrors++; });
+        await page.addInitScript(() => {
+          window.__avenize_lcp = null;
+          try {
+            new PerformanceObserver(list => {
+              const entries = list.getEntries();
+              if (entries.length) window.__avenize_lcp = entries[entries.length - 1].startTime;
+            }).observe({type:"largest-contentful-paint", buffered:true});
+          } catch {}
+        });
+      }
       const started = performance.now();
       let status = null, error = null, metrics = {}, navigationFailed = false;
       try {
@@ -87,7 +129,7 @@ try {
       }
       if (navigationFailed) failedNavigations++;
       raw.push({path:target.pathname,sample,status,wall_navigation_ms:Number((performance.now()-started).toFixed(2)),...metrics,error});
-      await context.close();
+      if (!serverlessPage) await context.close();
     }
   }
 } finally {
@@ -101,10 +143,12 @@ const routes=targets.map(target=>{
 });
 const report={
   schema:"avenize-x-performance-baseline/v1",measured_at:new Date().toISOString(),commit:git(["rev-parse","HEAD"]),tree:git(["rev-parse","HEAD^{tree}"]),
-  method:"fresh browser context per sample; full-document navigation; read-only GET; timing captured from Navigation Timing/Paint Timing/Largest Contentful Paint and Playwright wall clock",
-  environment:{platform:platform(),browser:"Chromium via Playwright",browser_runtime:browserRuntime,profile,viewport,device_scale_factor:profile==="mobile-emulated"?2:1,reduced_motion:"reduce",network:"host default; no throttling",cpu_throttling:"none",physical_device:false,authenticated:false},
+  method:browserRuntime === "sparticuz"
+    ? "serverless default browser context reused with cookies/cache/origin storage cleared before each sample; full-document navigation; read-only GET; timing captured from Navigation Timing/Paint Timing/Largest Contentful Paint and Playwright wall clock"
+    : "fresh browser context per sample; full-document navigation; read-only GET; timing captured from Navigation Timing/Paint Timing/Largest Contentful Paint and Playwright wall clock",
+  environment:{platform:platform(),browser:"Chromium via Playwright",browser_runtime:browserRuntime,browser_context_mode:serverlessPage?"default-context-reset":"fresh-context-per-sample",profile,viewport,device_scale_factor:profile==="mobile-emulated"?2:1,reduced_motion:"reduce",network:"host default; no throttling",cpu_throttling:"none",physical_device:false,authenticated:false},
   samples_per_route:count,page_errors:pageErrors,failed_navigations:failedNavigations,routes,raw_samples:raw,
-  limitations:["This is one execution environment, not a global percentile.","Mobile profile is emulated; it is not a physical low-end device.","No network/CPU throttling is applied unless a future controlled runner adds it.","SPA interaction latency and authenticated business-data freshness are not measured by this navigation harness."]
+  limitations:["This is one execution environment, not a global percentile.","Mobile profile is emulated; it is not a physical low-end device.","No network/CPU throttling is applied unless a future controlled runner adds it.","SPA interaction latency and authenticated business-data freshness are not measured by this navigation harness.",...(serverlessPage?["Serverless Chromium reuses its default browser context because its headless runtime cannot reliably create additional isolated contexts; cookies, cache and origin storage are cleared between samples."]:[])]
 };
 console.log(JSON.stringify(report,null,2));
 if (routes.every(route => route.successes === 0)) process.exitCode=1;
