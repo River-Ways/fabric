@@ -19,7 +19,7 @@ PREVIEW_URL="$(node -e '
   process.stdout.write(url);
 ' "$PREVIEW_OUTPUT")"
 echo "STAGING_PREVIEW_URL=$PREVIEW_URL"
-npm install --no-save --no-package-lock @sparticuz/chromium@153.0.0
+npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts @sparticuz/chromium@153.0.0
 
 for profile in desktop mobile-emulated; do
   report="/tmp/avenize-performance-$profile.json"
