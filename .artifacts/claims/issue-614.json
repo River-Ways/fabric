@@ -1,19 +1,13 @@
 {
  "issue": 614,
- "status": "completed",
- "run_id": "automation-b-20261122T0631Z",
- "claimed_at": "2026-11-22T06:33:37Z",
- "completed_at": "2026-11-22T06:36:00Z",
- "mode": "DEDUP_VERIFY",
+ "status": "in_progress",
+ "run_id": "automation-b-20261127T0631Z",
+ "claimed_at": "2026-11-27T06:33:30Z",
+ "mode": "DEDUP_VERIFY_NO_COMPETING_FIX",
  "branch": "verification-only",
- "base": "release/pre-ads-combined",
- "pr": 617,
- "pr_head_verified": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
- "pr_head_tree_sha": "922a9ce454fe0a3fd0100b25a9f2ade0be675a7f",
- "verdict": "PR_617_VERIFIED_FOR_ISSUE_614__INDEPENDENT_REPRODUCTION_OF_PRIOR_RUN__GAPS_C_AND_D_OPEN__NO_COMPETING_FIX__NO_MERGE",
- "note": "Open draft PR #617 implements #614. Verified, not competed. TEST-CONFIRMED at head d0a7bc04: guards 52/0, provenance controls 8/8, validator exit 0 (32 migrations), reproducibility exit 0 byte-identical, reconstruct retired (exit 20), 83 unit tests OK. Every input hash matches the prior 2026-11-17 run. GAP-C (#635) and GAP-D (#689) remain open human scope decisions; GAP-D reproduced again. CI wired but infra-BLOCKED (runner_id=0, zero steps = never PASS). Criterion 7 BLOCKED (no production authorization / no DB). No production contact. No merge.",
- "new_issues": [],
- "open_follow_ups": [635, 689],
- "evidence_path": ".artifacts/repair-runs/automation-b-20261122T0631Z-issue-614-verify-617.json",
- "prior_latest_run_id": "automation-b-20261117T0631Z"
+ "base": "main",
+ "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+ "prior_run_id": "automation-b-20261122T0631Z",
+ "scope": "Queue rank 2 next_permitted_action: dedup-verify the new competing provenance implementation (PR #827 base main, stacked PR #829) against the already-verified PR #617 for functional overlap, report which files/checks each owns, and recommend one canonical PR. Do NOT write a third fix. Do NOT merge.",
+ "prs_under_review": [617, 827, 829]
 }
