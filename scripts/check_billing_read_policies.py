@@ -263,7 +263,7 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
                     )
 
         source = re.search(
-            rf"\\bFROM\\s+public\\s*\\.\\s*staff\\s+(?:AS\\s+)?{staff_alias}\\b",
+            rf"\bFROM\s+public\s*\.\s*staff\s+(?:AS\s+)?{staff_alias}\b",
             body,
             re.IGNORECASE,
         )
@@ -272,9 +272,9 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
                 f"{rel}: public.{RESOLVER}() must read from public.staff using the caller-identity alias"
             )
         projection = re.search(
-            rf"\\bSELECT\\s+{staff_alias}\\s*\\.\\s*id\\s*,\\s*"
-            rf"{staff_alias}\\s*\\.\\s*business_id\\s*,\\s*"
-            rf"{staff_alias}\\s*\\.\\s*role\\s+\\bFROM\\b",
+            rf"\bSELECT\s+{staff_alias}\s*\.\s*id\s*,\s*"
+            rf"{staff_alias}\s*\.\s*business_id\s*,\s*"
+            rf"{staff_alias}\s*\.\s*role\s+\bFROM\b",
             body,
             re.IGNORECASE,
         )
