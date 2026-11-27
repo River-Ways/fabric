@@ -49,7 +49,7 @@ describe('billing read policies require active staff membership', () => {
       )
       const { code, out } = runChecker(migrations)
       expect(code).toBe(1)
-      expect(out).toContain('does not resolve membership')
+      expect(out).toContain('does not bind the row business_id to public.get_current_staff()')
     } finally {
       rmSync(scratch, { recursive: true, force: true })
     }
