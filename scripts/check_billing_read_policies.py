@@ -188,7 +188,7 @@ def line_of(text: str, index: int) -> int:
     return text.count("\n", 0, index) + 1
 
 
-def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], list[str], list[str], dict[str, tuple[bool, str, int]]>:
+def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], list[str], list[str], dict[str, tuple[bool, str, int]]]:
     """Return final (table, policy) state, ALTER POLICY findings, and resolver problems."""
     state: dict[tuple[str, str], Policy] = {}
     findings: list[str] = []
