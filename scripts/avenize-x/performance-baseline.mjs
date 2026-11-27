@@ -81,6 +81,15 @@ try {
             deviceScaleFactor:profile === "mobile-emulated" ? 2 : 1,
             mobile:profile === "mobile-emulated"
           });
+          await cdp.send("Emulation.setTouchEmulationEnabled", {
+            enabled:profile === "mobile-emulated"
+          });
+          await cdp.send("Emulation.setEmulatedMedia", {
+            features:[
+              {name:"prefers-reduced-motion",value:"reduce"},
+              {name:"prefers-color-scheme",value:"light"}
+            ]
+          });
         } finally {
           await cdp.detach();
         }
