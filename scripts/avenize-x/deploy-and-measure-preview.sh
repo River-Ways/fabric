@@ -11,7 +11,7 @@ CI=1 npx --yes wrangler@4.168.0 preview \
 PREVIEW_URL="$(node -e '
   const fs = require("node:fs");
   const output = fs.readFileSync(process.argv[1], "utf8");
-  const matches = [...output.matchAll(/^Preview URL:\\s*(https:\\/\\/\\S+)/gm)];
+  const matches = [...output.matchAll(/^Preview URL:\s*(https:\/\/\S+)/gm)];
   const url = matches.at(-1)?.[1];
   if (!url || !url.startsWith("https://")) {
     throw new Error("Wrangler did not print an HTTPS Preview URL.");
