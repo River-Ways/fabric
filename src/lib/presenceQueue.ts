@@ -10,6 +10,7 @@ export type PresenceQueueScope = Readonly<{
 export type PresenceActionKind = PresenceAction['kind']
 
 const KEY_PREFIX = 'avenize:presence-queue:v2:'
+const LEGACY_KEY = 'avenize:presence-queue:v1'
 
 function queueKey(scope: PresenceQueueScope) {
   if (!scope.businessId || !scope.staffId) {
@@ -60,6 +61,22 @@ export function removePresenceAction(scope: PresenceQueueScope, id: string) {
 
 export function clearPresenceQueue(scope: PresenceQueueScope) {
   localStorage.removeItem(queueKey(scope))
+}
+
+/**
+ * Old queue records have no trustworthy staff/workspace owner. Keep them in
+ * place and surface a manual-review warning instead of replaying them under
+ * whichever account happens to sign in next.
+ */
+export function hasLegacyPresenceQueue() {
+  try {
+    const raw = localStorage.getItem(LEGACY_KEY)
+    if (!raw) return false
+    const parsed = JSON.parse(raw)
+    return !Array.isArray(parsed) || parsed.length > 0
+  } catch {
+    return true
+  }
 }
 
 /**
