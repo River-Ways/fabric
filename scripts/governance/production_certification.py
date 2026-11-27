@@ -10,7 +10,7 @@ only with a server-side service key and temporarily added to the Riverways
 operator allowlist for the governance probe, then removed before exit.
 """
 from __future__ import annotations
-import json, os, subprocess, time
+import json, os, subprocess, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 ENV_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
@@ -88,6 +88,17 @@ def self_calibrate() -> tuple[str, str]:
 GOVERNANCE_TARGETS = {"tables": ["governance_events", "governance_incidents", "autonomy_actions", "governance_audit_log", "human_decisions", "governance_reports"], "rpcs": ["governance_overview", "transition_incident", "decide_human_decision"]}
 
 def main() -> int:
+    # This command provisions a temporary auth user and grants a temporary
+    # governance role. It is never a read-only probe and must fail closed.
+    if os.environ.get("ALLOW_PRODUCTION_MUTATIONS") != "1":
+        print("BLOCKED: explicit owner approval is required (ALLOW_PRODUCTION_MUTATIONS=1).", file=sys.stderr)
+        return 2
+    if not SERVICE_KEY:
+        print("BLOCKED: SUPABASE_SERVICE_ROLE_KEY is required for disposable cleanup.", file=sys.stderr)
+        return 2
+    if E2E_EMAIL or E2E_PASSWORD:
+        print("BLOCKED: persistent E2E identities are not accepted; use a disposable identity created in this run.", file=sys.stderr)
+        return 2
     base, key = self_calibrate(); print("Certification target:", base if base else "(not configured)")
     rows=[]; ok_total=0; expected=len(GOVERNANCE_TARGETS["tables"])+len(GOVERNANCE_TARGETS["rpcs"])
     schema_key = SERVICE_KEY or key
