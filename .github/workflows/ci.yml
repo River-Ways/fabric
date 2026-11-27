@@ -24,10 +24,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
-  SUPABASE_TEST_KEY: ${{ secrets.SUPABASE_TEST_KEY }}
-
 jobs:
   agent-harness:
     name: Agent Harness
@@ -97,6 +93,8 @@ jobs:
           python-version: '3.12'
       - run: python3 scripts/check_schema_drift.py
         name: Check frontend references have backing migrations
+      - run: python3 tests/test_control_plane_production_write_guard.py
+        name: Enforce production-write approval boundary
 
   session-lifecycle:
     name: Session Lifecycle Contract
