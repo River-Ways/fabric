@@ -62,13 +62,124 @@ CREATE_FUNCTION_RE = re.compile(
 )
 
 
-def strip_sql_comments(text: str) -> str:
-    """Remove SQL comments while preserving line positions for diagnostics."""
-    def preserve_lines(match: re.Match[str]) -> str:
-        return "".join("\n" if char == "\n" else " " for char in match.group(0))
+def _is_escape_string(text: str, quote_index: int) -> bool:
+    """Return whether a quote is prefixed by a standalone E/e string marker."""
+    prefix = quote_index - 1
+    return (
+        prefix >= 0
+        and text[prefix] in "Ee"
+        and (prefix == 0 or not (text[prefix - 1].isalnum() or text[prefix - 1] == "_"))
+    )
 
-    text = re.sub(r"/\*.*?\*/", preserve_lines, text, flags=re.DOTALL)
-    return re.sub(r"--[^\n]*", "", text)
+
+def strip_sql_comments(text: str) -> str:
+    """Remove SQL comments outside quoted strings while preserving line positions."""
+    out: list[str] = []
+    i = 0
+    state = "normal"
+    block_depth = 0
+    escape_string = False
+    while i < len(text):
+        if state == "normal":
+            if text.startswith("--", i):
+                out.extend((" ", " "))
+                i += 2
+                state = "line"
+            elif text.startswith("/*", i):
+                out.extend((" ", " "))
+                i += 2
+                state = "block"
+                block_depth = 1
+            elif text[i] == "'":
+                escape_string = _is_escape_string(text, i)
+                out.append(text[i])
+                i += 1
+                state = "single"
+            elif text[i] == '"':
+                out.append(text[i])
+                i += 1
+                state = "double"
+            else:
+                out.append(text[i])
+                i += 1
+        elif state == "line":
+            if text[i] == "\n":
+                out.append("\n")
+                state = "normal"
+            else:
+                out.append(" ")
+            i += 1
+        elif state == "block":
+            if text.startswith("/*", i):
+                out.extend((" ", " "))
+                i += 2
+                block_depth += 1
+            elif text.startswith("*/", i):
+                out.extend((" ", " "))
+                i += 2
+                block_depth -= 1
+                if block_depth == 0:
+                    state = "normal"
+            else:
+                out.append("\n" if text[i] == "\n" else " ")
+                i += 1
+        elif state == "single":
+            char = text[i]
+            out.append(char)
+            if escape_string and char == "\\" and i + 1 < len(text):
+                out.append(text[i + 1])
+                i += 2
+            elif char == "'" and i + 1 < len(text) and text[i + 1] == "'":
+                out.append("'")
+                i += 2
+            elif char == "'":
+                i += 1
+                state = "normal"
+            else:
+                i += 1
+        elif state == "double":
+            char = text[i]
+            out.append(char)
+            if char == '"' and i + 1 < len(text) and text[i + 1] == '"':
+                out.append('"')
+                i += 2
+            elif char == '"':
+                i += 1
+                state = "normal"
+            else:
+                i += 1
+    return "".join(out)
+
+
+def mask_sql_string_literals(text: str, preserve_literals: set[str] | None = None) -> str:
+    """Mask single-quoted SQL literals without changing offsets or line numbers."""
+    preserve = preserve_literals or set()
+    out = list(text)
+    i = 0
+    while i < len(text):
+        if text[i] != "'":
+            i += 1
+            continue
+        escape_string = _is_escape_string(text, i)
+        start = i
+        i += 1
+        while i < len(text):
+            char = text[i]
+            if escape_string and char == "\\" and i + 1 < len(text):
+                i += 2
+            elif char == "'" and i + 1 < len(text) and text[i + 1] == "'":
+                i += 2
+            elif char == "'":
+                i += 1
+                break
+            else:
+                i += 1
+        if text[start:i] not in preserve:
+            for j in range(start, i):
+                if out[j] not in {"\n", "\r"}:
+                    out[j] = " "
+    return "".join(out)
+
 
 
 class Policy:
@@ -81,9 +192,10 @@ class Policy:
 
     @property
     def roles(self) -> set[str]:
+        masked_body = mask_sql_string_literals(self.body)
         match = re.search(
             r"\bTO\s+(.+?)\s+(?=USING\b|WITH\s+CHECK\b)",
-            self.body,
+            masked_body,
             re.IGNORECASE | re.DOTALL,
         )
         if match is None:
@@ -110,28 +222,36 @@ class Policy:
             return True
         if self.roles != {"public"}:
             return False
+        service_body = mask_sql_string_literals(
+            self.body, preserve_literals={"'role'", "'service_role'"}
+        )
         service_role_predicate = (
             r"auth\s*\.\s*jwt\s*\(\s*\)\s*->>\s*'role'\s*=\s*'service_role'"
         )
         using_is_service_role = re.search(
             rf"\bUSING\s*\(\s*{service_role_predicate}\s*\)",
-            self.body,
+            service_body,
             re.IGNORECASE,
         ) is not None
         if not using_is_service_role:
             return False
-        # For ALL policies, PostgreSQL also evaluates WITH CHECK on writes.
-        # An explicit permissive check must not inherit the service-role exemption.
-        has_explicit_check = re.search(r"\bWITH\s+CHECK\b", self.body, re.IGNORECASE) is not None
+        has_explicit_check = re.search(
+            r"\bWITH\s+CHECK\b", mask_sql_string_literals(self.body), re.IGNORECASE
+        ) is not None
         return not has_explicit_check or re.search(
             rf"\bWITH\s+CHECK\s*\(\s*{service_role_predicate}\s*\)",
-            self.body,
+            service_body,
             re.IGNORECASE,
         ) is not None
 
     @property
     def command(self) -> str:
-        match = re.search(r"\bFOR\s+(SELECT|INSERT|UPDATE|DELETE|ALL)\b", self.body, re.IGNORECASE)
+        masked_body = mask_sql_string_literals(self.body)
+        match = re.search(
+            r"\bFOR\s+(SELECT|INSERT|UPDATE|DELETE|ALL)\b",
+            masked_body,
+            re.IGNORECASE,
+        )
         return "ALL" if match is None else match.group(1).upper()
 
     @property
@@ -144,23 +264,17 @@ class Policy:
 
     @property
     def uses_active_resolver(self) -> bool:
-        # A permissive policy is unsafe if an unrelated OR branch can bypass the
-        # membership predicate, even when a valid resolver EXISTS branch is also
-        # present. This checker intentionally accepts only conjunctive guards.
+        masked_body = mask_sql_string_literals(self.body)
         using_clause = re.search(
             r"\bUSING\s*\((.*)\)",
-            self.body,
+            masked_body,
             re.IGNORECASE | re.DOTALL,
         )
         if using_clause is None:
             return False
-        using_expression = re.sub(r"'(?:''|[^'])*'", "''", using_clause.group(1))
+        using_expression = using_clause.group(1)
         if re.search(r"\bOR\b", using_expression, re.IGNORECASE):
             return False
-
-        # The compared alias must be the row source returned by the resolver;
-        # merely mentioning get_current_staff() beside an unrelated business_id
-        # comparison is not an authorization check.
         resolver_source = re.search(
             rf"\bFROM\s+public\s*\.\s*{RESOLVER}\s*\(\s*\)\s+(?:AS\s+)?\"?([a-z_][a-z0-9_]*)\"?",
             using_expression,
@@ -169,34 +283,32 @@ class Policy:
         if resolver_source is None:
             return False
         resolver_alias = re.escape(resolver_source.group(1))
-        row_business = rf"(?:public\s*\.\s*)?{re.escape(self.table)}\s*\.\s*business_id"
-        resolver_business = rf"{resolver_alias}\s*\.\s*business_id"
+        row_business = rf"(?:public\s*\.\s*)?{re.escape(self.table)}\s*\.business_id"
+        resolver_business = rf"{resolver_alias}\s*\.business_id"
         return (
             re.search(rf"\b{resolver_business}\s*=\s*{row_business}\b", using_expression, re.IGNORECASE) is not None
             or re.search(rf"\b{row_business}\s*=\s*{resolver_business}\b", using_expression, re.IGNORECASE) is not None
         )
 
-
-
 def statement_end(text: str, start: int) -> int:
-    """Index just past the first ';' that ends the statement opened at start."""
-    end = text.find(";", start)
+    """Find the statement terminator outside single-quoted string literals."""
+    end = mask_sql_string_literals(text).find(";", start)
     return len(text) if end == -1 else end + 1
 
 
 def function_definition_end(text: str, start: int) -> int:
     """Find the semicolon after a dollar-quoted function body."""
-    header = re.search(r"\bAS\s+(\$[A-Za-z_0-9]*\$)", text[start:], re.IGNORECASE)
+    masked = mask_sql_string_literals(text)
+    header = re.search(r"\bAS\s+(\$[A-Za-z_0-9]*\$)", masked[start:], re.IGNORECASE)
     if header is None:
         return statement_end(text, start)
     tag = header.group(1)
     body_start = start + header.end()
-    closing = text.find(tag, body_start)
+    closing = masked.find(tag, body_start)
     if closing == -1:
         return len(text)
-    end = text.find(";", closing + len(tag))
+    end = masked.find(";", closing + len(tag))
     return len(text) if end == -1 else end + 1
-
 
 def line_of(text: str, index: int) -> int:
     return text.count("\n", 0, index) + 1
@@ -212,23 +324,24 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
 
     for path in sorted(migrations.glob("*.sql")):
         text = strip_sql_comments(path.read_text(encoding="utf-8", errors="replace"))
+        scan_text = mask_sql_string_literals(text)
         rel = str(path.relative_to(migrations.parent.parent))
 
-        for match in RLS_RE.finditer(text):
+        for match in RLS_RE.finditer(scan_text):
             table = match.group(1).lower()
             enabled = match.group(2).upper() == "ENABLE"
             rls_state[table] = (enabled, rel, line_of(text, match.start()))
 
-        if ALTER_POLICY_RE.search(text):
+        if ALTER_POLICY_RE.search(scan_text):
             findings.append(
                 f"{rel}: contains ALTER POLICY, which this checker cannot replay; "
                 "a policy mutation it cannot see must not be reported as guarded"
             )
 
         events: list[tuple[int, str, re.Match[str]]] = []
-        for match in DROP_POLICY_RE.finditer(text):
+        for match in DROP_POLICY_RE.finditer(scan_text):
             events.append((match.start(), "drop", match))
-        for match in CREATE_POLICY_RE.finditer(text):
+        for match in CREATE_POLICY_RE.finditer(scan_text):
             events.append((match.start(), "create", match))
         for _, kind, match in sorted(events, key=lambda event: event[0]):
             name = match.group(1) or match.group(2)
@@ -239,7 +352,7 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
             body = text[match.start():statement_end(text, match.start())]
             state[(table, name.lower())] = Policy(name, table, body, rel, line_of(text, match.start()))
 
-        for match in CREATE_FUNCTION_RE.finditer(text):
+        for match in CREATE_FUNCTION_RE.finditer(scan_text):
             resolver_definition = (
                 rel,
                 text[match.start():function_definition_end(text, match.start())],
@@ -249,21 +362,24 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
         resolver_problems.append(f"public.{RESOLVER}() is never defined in the migration tree")
     else:
         rel, body = resolver_definition
-        if re.search(r"\bSECURITY\s+DEFINER\b", body, re.IGNORECASE) is None:
+        body_scan = mask_sql_string_literals(
+            body,
+            preserve_literals={"'public'", "'extensions'", "'auth'", "'storage'", "'pg_temp'"},
+        )
+        if re.search(r"\bSECURITY\s+DEFINER\b", body_scan, re.IGNORECASE) is None:
             resolver_problems.append(f"{rel}: public.{RESOLVER}() must remain SECURITY DEFINER")
         if re.search(
             r"\bSET\s+search_path\s+(?:TO|=)\s*'public'\s*,\s*'extensions'\s*,\s*'auth'\s*,\s*'storage'\s*,\s*'pg_temp'",
-            body,
+            body_scan,
             re.IGNORECASE,
         ) is None:
             resolver_problems.append(f"{rel}: public.{RESOLVER}() must pin its SECURITY DEFINER search_path")
-        where_match = re.search(r"\bWHERE\b([\s\S]*?)(?:;|\$[A-Za-z_0-9]*\$)", body, re.IGNORECASE)
-        where_clause = where_match.group(1) if where_match is not None else ""
-        where_expression = re.sub(r"'(?:''|[^'])*'", "''", where_clause)
+        where_match = re.search(r"\bWHERE\b([\s\S]*?)(?:;|\$[A-Za-z_0-9]*\$)", body_scan, re.IGNORECASE)
+        where_expression = where_match.group(1) if where_match is not None else ""
         if where_match is None:
             resolver_problems.append(f"{rel}: public.{RESOLVER}() must contain a caller-scoped WHERE clause")
-        if re.search(r"\bOR\b", where_expression, re.IGNORECASE):
-            resolver_problems.append(f"{rel}: public.{RESOLVER}() active-membership WHERE clause must not contain OR")
+        if re.search(r"\bOR\b", body_scan, re.IGNORECASE):
+            resolver_problems.append(f"{rel}: public.{RESOLVER}() active-membership logic must not contain OR")
 
         identity = re.search(
             r"\b([a-z_][a-z0-9_]*)\s*\.\s*user_id\s*=\s*auth\s*\.\s*uid\s*\(\s*\)",
@@ -288,7 +404,7 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
         if staff_alias is not None:
             source = re.search(
                 rf"\bFROM\s+public\s*\.\s*staff\s+(?:AS\s+)?{staff_alias}\b",
-                body,
+                body_scan,
                 re.IGNORECASE,
             )
             if source is None:
@@ -299,7 +415,7 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
                 rf"\bSELECT\s+{staff_alias}\s*\.\s*id\s*,\s*"
                 rf"{staff_alias}\s*\.\s*business_id\s*,\s*"
                 rf"{staff_alias}\s*\.\s*role\s+\bFROM\b",
-                body,
+                body_scan,
                 re.IGNORECASE,
             )
             if projection is None:
@@ -596,6 +712,35 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
         },
         1,
     ),
+
+    "resolver OR branch cannot hide after semicolon inside string": (
+        {
+            "001_billing.sql": guarded_ddl().replace(
+                "AND COALESCE(s.active, true) $fn$",
+                "AND s.role = 'receipt;marker' OR true AND COALESCE(s.active, true) $fn$",
+            ),
+        },
+        1,
+    ),
+    "resolver OR branch cannot hide after comment marker inside string": (
+        {
+            "001_billing.sql": guarded_ddl().replace(
+                "AND COALESCE(s.active, true) $fn$",
+                "AND s.role = 'receipt--marker' OR true AND COALESCE(s.active, true) $fn$",
+            ),
+        },
+        1,
+    ),
+    "quoted resolver call cannot spoof policy membership": (
+        {
+            "001_billing.sql": guarded_ddl().replace(
+                "USING (EXISTS (SELECT 1 FROM public.get_current_staff() cs",
+                "USING ('public.get_current_staff() cs'",
+            ),
+        },
+        1,
+    ),
+
 }
 
 
