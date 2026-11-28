@@ -69,6 +69,15 @@ note('Native Android/iOS store readiness and signed mobile releases are deferred
 if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare live gate is fail-closed and recognizes external challenge blockers')
 else fail('Cloudflare live gate fail-closed behavior')
 
+const workerSecurity = await read('cloudflare/worker.ts')
+const metaPixel = await read('src/lib/metaPixel.ts')
+if (
+  workerSecurity?.includes("script-src 'self' https://www.googletagmanager.com https://connect.facebook.net") &&
+  metaPixel?.includes("!id || !hasMarketingConsent()") &&
+  metaPixel?.includes("https://connect.facebook.net/en_US/fbevents.js")
+) pass('Meta Pixel script origin is allowed by Worker CSP and remains marketing-consent gated')
+else fail('Meta Pixel CSP origin and consent gate must agree')
+
 if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
 else fail('Localization catalog gate')
 
