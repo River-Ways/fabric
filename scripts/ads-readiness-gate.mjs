@@ -20,7 +20,7 @@ async function read(path) {
 
 async function run(command, args, label) {
   return await new Promise((resolve) => {
-    const child = spawn(command, args, { stdio: 'pipe', shell: false })
+    const child = spawn(command, args, { stdio: 'pipe', shell: process.platform === 'win32' })
     let stdout = ''
     let stderr = ''
     child.stdout.on('data', (chunk) => { stdout += chunk })
