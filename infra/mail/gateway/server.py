@@ -13,6 +13,7 @@ import ssl
 import threading
 import uuid
 from email.message import EmailMessage
+from email.utils import parseaddr
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -57,14 +58,22 @@ def valid_email(value: Any) -> bool:
     return isinstance(value, str) and len(value) <= 254 and EMAIL_RE.fullmatch(value) is not None
 
 
+def sender_parts(value: Any) -> tuple[str, str]:
+    if not isinstance(value, str):
+        return "", ""
+    display, address = parseaddr(value)
+    return display, address
+
+
 def canonical_payload(payload: dict[str, Any]) -> bytes:
     return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 
 
 def smtp_submit(payload: dict[str, Any], message_id: str) -> str:
     sender = payload.get("from") or SMTP_FROM
+    _, sender_address = sender_parts(sender)
     recipients = payload.get("to")
-    if not valid_email(sender) or sender.rsplit("@", 1)[1].lower() not in ALLOWED_DOMAINS:
+    if not valid_email(sender_address) or sender_address.rsplit("@", 1)[1].lower() not in ALLOWED_DOMAINS:
         raise ValueError("Sender domain is not authorized")
     if not isinstance(recipients, list) or not recipients or len(recipients) > 50:
         raise ValueError("One to 50 recipients are required")
@@ -99,7 +108,7 @@ def smtp_submit(payload: dict[str, Any], message_id: str) -> str:
             client.ehlo()
         if SMTP_USER:
             client.login(SMTP_USER, SMTP_PASSWORD)
-        refused = client.send_message(message, from_addr=sender, to_addrs=recipients)
+        refused = client.send_message(message, from_addr=sender_address, to_addrs=recipients)
         if refused:
             raise RuntimeError("SMTP server refused one or more recipients")
         return "250 message accepted by owned SMTP server"
@@ -168,7 +177,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             # Validate before reserving the key.
             sender = payload.get("from") or SMTP_FROM
-            if not valid_email(sender) or sender.rsplit("@", 1)[1].lower() not in ALLOWED_DOMAINS:
+            _, sender_address = sender_parts(sender)
+            if not valid_email(sender_address) or sender_address.rsplit("@", 1)[1].lower() not in ALLOWED_DOMAINS:
                 raise ValueError("Sender domain is not authorized")
             recipients = payload.get("to")
             if not isinstance(recipients, list) or not recipients or len(recipients) > 50 or any(not valid_email(x) for x in recipients):
