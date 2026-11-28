@@ -79,6 +79,7 @@ def main() -> int:
     main_ts = read("src/main.tsx")
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
+    brand_constitution = read("AVENIZE-BRAND-CONSTITUTION.md")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
@@ -99,6 +100,10 @@ def main() -> int:
     }.items():
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Google Sans runtime reference found in {path}", failures)
+
+    for canonical in ("Obsidian", "#08070C", "Graphite", "#242820", "Electric Lime", "#C9FA00", "Porcelain", "#F5F5F0"):
+        if canonical not in brand_constitution:
+            fail(f"brand constitution is missing canonical DS2 token: {canonical}", failures)
 
     if "The Avenue for Business" not in index_html:
         fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
