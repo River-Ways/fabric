@@ -42,8 +42,17 @@ function Invoke-LoggedCheck {
   Write-Host ("> " + $Executable + " " + ($Arguments -join " "))
   # Capture native output first, then read LASTEXITCODE before any other
   # command can overwrite it. Stream captured lines to console and transcript.
-  $output = @(& $Executable @Arguments 2>&1)
-  $code = $LASTEXITCODE
+  $previousErrorActionPreference = $ErrorActionPreference
+  try {
+    # Windows PowerShell 5.1 can promote native stderr (Git progress output,
+    # including "From https://...") to a terminating NativeCommandError even
+    # when the executable exits 0. Preserve stderr as transcript output instead.
+    $ErrorActionPreference = "Continue"
+    $output = @(& $Executable @Arguments 2>&1)
+    $code = $LASTEXITCODE
+  } finally {
+    $ErrorActionPreference = $previousErrorActionPreference
+  }
   foreach ($line in $output) {
     $rendered = [string]$line
     Write-Host $rendered
@@ -110,8 +119,14 @@ try {
     $cmd = Get-Command $candidate -ErrorAction SilentlyContinue
     if ($cmd) {
       $probeArgs = if ($candidate -eq "py.exe") { @("-3", "--version") } else { @("--version") }
-      $probeOutput = @(& $cmd.Source @probeArgs 2>&1)
-      $probeExitCode = $LASTEXITCODE
+      $previousErrorActionPreference = $ErrorActionPreference
+      try {
+        $ErrorActionPreference = "Continue"
+        $probeOutput = @(& $cmd.Source @probeArgs 2>&1)
+        $probeExitCode = $LASTEXITCODE
+      } finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+      }
       foreach ($line in $probeOutput) { Write-Host ([string]$line) }
       if ($probeExitCode -eq 0) {
         if ($candidate -ne "python3.exe") {
