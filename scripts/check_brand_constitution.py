@@ -110,6 +110,7 @@ def main() -> int:
         "--av-brand-lime: #C9FA00",
         "--av-primary: var(--av-brand-obsidian)",
         "--av-accent: var(--av-brand-lime)",
+        "--av-primary-active: var(--av-brand-graphite)",
         "--av-surface: #FFFFFF",
         "--av-surface-2: #F5F5F5",
         "--av-gradient: none",
@@ -117,6 +118,11 @@ def main() -> int:
         "--av-glass-blur: 0px",
         "backdrop-filter: none",
     ]
+    if "primary_color: 'rgb(8, 7, 12)'" not in branding_context or "accent_color: 'rgb(201, 250, 0)'" not in branding_context:
+        fail("default workspace branding must use Obsidian and Electric Lime", failures)
+    if "dark_primary_color: 'rgb(36, 40, 32)'" not in branding_context or "dark_accent_color: 'rgb(201, 250, 0)'" not in branding_context:
+        fail("default dark workspace branding must use Graphite and Electric Lime", failures)
+
     for fragment in required_css_fragments:
         if fragment not in brand_css:
             fail(f"canonical brand CSS missing required neutral-first rule: {fragment}", failures)
