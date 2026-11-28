@@ -42,12 +42,12 @@ class GatewayIdempotencyTests(unittest.TestCase):
         self.thread.join(timeout=2)
         self.temp.cleanup()
 
-    def post(self, payload=None):
+    def post(self, payload=None, authorization="Bearer test-only-secret"):
         request = urllib.request.Request(
             self.url,
             data=json.dumps(payload or self.payload).encode(),
             headers={
-                "Authorization": "Bearer test-only-secret",
+                "Authorization": authorization,
                 "Content-Type": "application/json",
                 "Idempotency-Key": self.key,
             },
@@ -58,6 +58,31 @@ class GatewayIdempotencyTests(unittest.TestCase):
                 return response.status, json.loads(response.read())
         except urllib.error.HTTPError as error:
             return error.code, json.loads(error.read())
+
+    def test_invalid_gateway_token_is_rejected(self):
+        with patch.object(GATEWAY, "smtp_submit") as submit:
+            request = urllib.request.Request(
+                self.url,
+                data=json.dumps(self.payload).encode(),
+                headers={
+                    "Authorization": "Bearer wrong-token",
+                    "Content-Type": "application/json",
+                    "Idempotency-Key": self.key,
+                },
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as raised:
+                urllib.request.urlopen(request, timeout=3)
+        self.assertEqual(raised.exception.code, 401)
+        submit.assert_not_called()
+
+    def test_unverified_sender_domain_is_rejected(self):
+        payload = dict(self.payload, **{"from": "attacker@unverified.example"})
+        with patch.object(GATEWAY, "smtp_submit") as submit:
+            status, body = self.post(payload)
+        self.assertEqual(status, 400)
+        self.assertIn("Sender domain", body["error"])
+        submit.assert_not_called()
 
     def test_accepted_submission_replay_does_not_resubmit(self):
         with patch.object(GATEWAY, "smtp_submit", return_value="250 accepted") as submit:
