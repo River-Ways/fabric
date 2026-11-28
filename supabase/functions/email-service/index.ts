@@ -209,6 +209,37 @@ serve(async (req) => {
     return { id: eventId, status: 'sent' }
   }
 
+  const lookupGatewaySubmission = async (eventId: string): Promise<
+    { state: 'accepted'; messageId: string } |
+    { state: 'not_found' | 'pending' | 'unavailable' }
+  > => {
+    if (!mailGatewayUrl || !mailGatewayToken) return { state: 'unavailable' }
+    const headers: Record<string, string> = { Authorization: `Bearer ${mailGatewayToken}` }
+    if (cfAccessClientId && cfAccessClientSecret) {
+      headers['CF-Access-Client-Id'] = cfAccessClientId
+      headers['CF-Access-Client-Secret'] = cfAccessClientSecret
+    }
+    try {
+      const response = await fetchWithTimeout(
+        `${mailGatewayUrl.replace(/\\/+$/, '')}/v1/status/${encodeURIComponent(eventId)}`,
+        { method: 'GET', headers },
+      )
+      const result = await response.json().catch(() => null)
+      if (response.ok && result?.status === 'accepted' && typeof result.message_id === 'string') {
+        return { state: 'accepted', messageId: result.message_id }
+      }
+      if (response.status === 404 && result?.error === 'submission_not_found') {
+        return { state: 'not_found' }
+      }
+      if (response.ok && (result?.status === 'processing' || result?.status === 'uncertain')) {
+        return { state: 'pending' }
+      }
+      return { state: 'unavailable' }
+    } catch {
+      return { state: 'unavailable' }
+    }
+  }
+
   if (action === 'send') {
     const emailEventId = String(body.emailEventId || '')
     if (!emailEventId) return json({ error: 'emailEventId is required' }, 400, corsHeaders)
@@ -227,6 +258,20 @@ serve(async (req) => {
     const { data: expiredProcessing } = await admin.from('email_events')
       .select('*').eq('status', 'processing').lt('updated_at', retryCutoff).limit(limit)
     for (const event of expiredProcessing ?? []) {
+      if (transport === 'stalwart') {
+        const gatewayState = await lookupGatewaySubmission(event.id)
+        if (gatewayState.state === 'accepted') {
+          await admin.from('email_events').update({
+            status: 'sent',
+            provider: 'stalwart',
+            provider_message_id: gatewayState.messageId,
+            error: null,
+          }).eq('id', event.id).eq('status', 'processing')
+          await syncCampaignDelivery(event, 'sent')
+          continue
+        }
+        if (gatewayState.state !== 'not_found') continue
+      }
       const { data: failedRows } = await admin.from('email_events')
         .update({ status: 'failed', error: 'Delivery outcome unknown; idempotent retry window expired' })
         .eq('id', event.id).eq('status', 'processing').select('id')
@@ -234,12 +279,28 @@ serve(async (req) => {
     }
 
     const { data: recoverable } = await admin.from('email_events')
-      .select('id').eq('status', 'processing')
+      .select('*').eq('status', 'processing')
       .lt('updated_at', staleBefore).gte('updated_at', retryCutoff)
       .order('updated_at', { ascending: true }).limit(limit)
-    for (const row of recoverable ?? []) {
+    for (const event of recoverable ?? []) {
+      if (transport === 'stalwart') {
+        const gatewayState = await lookupGatewaySubmission(event.id)
+        if (gatewayState.state === 'accepted') {
+          await admin.from('email_events').update({
+            status: 'sent',
+            provider: 'stalwart',
+            provider_message_id: gatewayState.messageId,
+            error: null,
+          }).eq('id', event.id).eq('status', 'processing')
+          await syncCampaignDelivery(event, 'sent')
+          continue
+        }
+        // Only retry when the gateway confirms no idempotency record exists.
+        // Uncertain, processing and unreachable states remain quarantined.
+        if (gatewayState.state !== 'not_found') continue
+      }
       await admin.from('email_events').update({ status: 'queued', error: null })
-        .eq('id', row.id).eq('status', 'processing')
+        .eq('id', event.id).eq('status', 'processing')
     }
 
     const { data: queued } = await admin
