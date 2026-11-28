@@ -47,6 +47,13 @@ export function isMetaPixelEnabled(): boolean { return pixelId() !== undefined }
 
 function flush(): void {
   if (typeof window === 'undefined' || typeof window.fbq !== 'function') return
+  // Consent can be withdrawn while fbevents.js is still loading. Discard the
+  // pending calls instead of sending events after the visitor has revoked.
+  // Clearing here also prevents a later re-grant from replaying stale events.
+  if (!hasMarketingConsent()) {
+    queue = []
+    return
+  }
   for (const call of queue) window.fbq(...call.args)
   queue = []
 }
