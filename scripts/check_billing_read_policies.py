@@ -314,6 +314,17 @@ def line_of(text: str, index: int) -> int:
     return text.count("\n", 0, index) + 1
 
 
+def dollar_quoted_body(text: str, start: int) -> str:
+    """Return the executable SQL between a function's AS $tag$ delimiters."""
+    header = re.search(r"\bAS\s+(\$[A-Za-z_0-9]*\$)", text[start:], re.IGNORECASE)
+    if header is None:
+        return ""
+    tag = header.group(1)
+    body_start = start + header.end()
+    closing = text.find(tag, body_start)
+    return text[body_start:closing] if closing != -1 else text[body_start:]
+
+
 def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], list[str], list[str], dict[str, tuple[bool, str, int]]]:
     """Return final (table, policy) state, ALTER POLICY findings, and resolver problems."""
     state: dict[tuple[str, str], Policy] = {}
@@ -378,7 +389,8 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
         where_expression = where_match.group(1) if where_match is not None else ""
         if where_match is None:
             resolver_problems.append(f"{rel}: public.{RESOLVER}() must contain a caller-scoped WHERE clause")
-        if re.search(r"\bOR\b", body_scan, re.IGNORECASE):
+        logic_scan = dollar_quoted_body(body_scan, 0) or where_expression
+        if re.search(r"\bOR\b", logic_scan, re.IGNORECASE):
             resolver_problems.append(f"{rel}: public.{RESOLVER}() active-membership logic must not contain OR")
 
         identity = re.search(
