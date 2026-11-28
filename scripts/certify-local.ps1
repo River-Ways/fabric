@@ -38,8 +38,15 @@ function Invoke-LoggedCheck {
   Write-Host ""
   Write-Host "=== $Name ==="
   Write-Host ("> " + $Executable + " " + ($Arguments -join " "))
-  & $Executable @Arguments 2>&1 | Tee-Object -FilePath $transcript -Append | Out-Host
+  # Capture native output first, then read LASTEXITCODE before any other
+  # command can overwrite it. Stream captured lines to console and transcript.
+  $output = @(& $Executable @Arguments 2>&1)
   $code = $LASTEXITCODE
+  foreach ($line in $output) {
+    $rendered = [string]$line
+    Write-Host $rendered
+    Add-Content -Path $transcript -Value $rendered
+  }
   $status = if ($code -eq 0) { "PASS" } else { "FAIL" }
   $checks.Add([pscustomobject]@{
     name = $Name
