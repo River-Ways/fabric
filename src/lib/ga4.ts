@@ -15,8 +15,19 @@ declare global {
 
 const MEASUREMENT_ID = 'G-Y3Z19CEEP8'
 
+function hasAnalyticsConsent(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const stored = window.localStorage.getItem('cookie_consent')
+    if (!stored) return false
+    return (JSON.parse(stored) as { analytics?: unknown }).analytics === true
+  } catch {
+    return false
+  }
+}
+
 function emit(event: string, params?: Record<string, unknown>): void {
-  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return
+  if (typeof window === 'undefined' || typeof window.gtag !== 'function' || !hasAnalyticsConsent()) return
   try {
     window.gtag('event', event, params ?? {})
   } catch {
@@ -25,7 +36,7 @@ function emit(event: string, params?: Record<string, unknown>): void {
 }
 
 export function isGa4Available(): boolean {
-  return typeof window !== 'undefined' && typeof window.gtag === 'function'
+  return typeof window !== 'undefined' && typeof window.gtag === 'function' && hasAnalyticsConsent()
 }
 
 export function trackSignupStarted(): void {

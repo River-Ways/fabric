@@ -1,0 +1,11 @@
+.avz-cookie-banner{position:fixed;z-index:2147483000;inset:auto 0 0;padding:16px;color:#f5f5f0;font:500 14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.avz-cookie-card{max-width:960px;margin:0 auto;padding:22px;border:1px solid rgba(245,245,240,.16);border-radius:18px;background:#08070c;box-shadow:0 18px 60px rgba(0,0,0,.32)}
+.avz-cookie-eyebrow{margin:0 0 6px;color:#c9fa00;font-size:11px;font-weight:800;letter-spacing:.14em}
+.avz-cookie-card h2{margin:0 0 8px;color:#f5f5f0;font-size:19px;line-height:1.25}.avz-cookie-card p:not(.avz-cookie-eyebrow){margin:0;color:#e4e4dc}
+.avz-cookie-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}.avz-cookie-button,.avz-cookie-settings{min-height:42px;padding:9px 16px;border:1px solid rgba(245,245,240,.3);border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+.avz-cookie-secondary{color:#f5f5f0;background:#242820}.avz-cookie-primary{border-color:#c9fa00;color:#08070c;background:#c9fa00}
+.avz-cookie-panel{display:grid;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid rgba(245,245,240,.2)}.avz-cookie-panel[hidden]{display:none}
+.avz-cookie-panel label{display:flex;align-items:center;gap:10px;color:#f5f5f0}.avz-cookie-panel input{width:18px;height:18px;accent-color:#c9fa00}
+.avz-cookie-settings{position:fixed;z-index:2147482000;left:16px;bottom:16px;color:#f5f5f0;background:#08070c;box-shadow:0 6px 24px rgba(0,0,0,.22)}
+.avz-cookie-button:focus-visible,.avz-cookie-settings:focus-visible{outline:3px solid #c9fa00;outline-offset:3px}
+@media(max-width:600px){.avz-cookie-banner{padding:8px}.avz-cookie-card{padding:16px}.avz-cookie-actions{display:grid;grid-template-columns:1fr}.avz-cookie-button{width:100%}}

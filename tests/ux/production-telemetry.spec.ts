@@ -31,11 +31,11 @@ test.describe('Production acquisition telemetry gate', () => {
     await expect(accept).toBeVisible()
     await accept.click()
 
-    await expect.poll(async () => page.evaluate(() => Boolean((window as any).__avenizeGtmLoaded))).toBe(true)
+    await expect.poll(async () => page.evaluate(() => Boolean((window as any).__avenizeGoogleTagLoaded))).toBe(true)
 
     await expect.poll(async () => {
       const resources = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => (entry as PerformanceResourceTiming).name))
-      return resources.some((url) => url.includes('googletagmanager.com/gtm.js'))
+      return resources.some((url) => url.includes('googletagmanager.com/gtm.js?id=G-Y3Z19CEEP8'))
     }).toBe(true)
 
     const consent = await page.evaluate(() => JSON.parse(localStorage.getItem('cookie_consent') || '{}'))

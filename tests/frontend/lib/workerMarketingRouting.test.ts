@@ -11,7 +11,7 @@ import worker from '../../../cloudflare/worker.ts'
 const env = {
   ASSETS: {
     async fetch(_req: Request) {
-      return new Response('<html><title>shell</title></html>', {
+      return new Response('<html><head></head><body><title>shell</title></body></html>', {
         status: 200,
         headers: { 'Content-Type': 'text/html' },
       })
@@ -31,6 +31,13 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     expect(await status('/answers/nope')).toBe(404)
     expect(await status('/alternatives/nope')).toBe(404)
     expect(await status('/compare/nope')).toBe(404)
+  })
+
+  it('injects the first-party consent UI into static marketing HTML', async () => {
+    const res = await (worker as any).fetch(new Request('https://avenize.com/'), env)
+    const html = await res.text()
+    expect(html).toContain('/marketing-consent.js')
+    expect(html).toContain('/marketing-consent.css')
   })
 
   it('still serves the root and known static marketing pages', async () => {

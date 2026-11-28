@@ -5,12 +5,22 @@ describe('ga4 funnel telemetry', () => {
 
   beforeEach(() => {
     vi.resetModules()
+    localStorage.setItem('cookie_consent', JSON.stringify({ analytics: true }))
     window.gtag = vi.fn()
   })
 
   afterEach(() => {
     window.gtag = originalGtag
+    localStorage.clear()
     vi.restoreAllMocks()
+  })
+
+  it('does not queue events before analytics consent is granted', async () => {
+    localStorage.removeItem('cookie_consent')
+    const mod = await import('../../../src/lib/ga4')
+    mod.trackSignupStarted()
+    expect(window.gtag).not.toHaveBeenCalled()
+    expect(mod.isGa4Available()).toBe(false)
   })
 
   it('emits signup and business milestones without PII', async () => {

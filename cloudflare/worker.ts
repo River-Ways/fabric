@@ -97,7 +97,7 @@ async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): P
   return env.ASSETS.fetch(new Request(assetUrl.toString(), request))
 }
 
-function withSecurityHeaders(response: Response, host: string, pathname: string): Response {
+async function withSecurityHeaders(response: Response, host: string, pathname: string): Promise<Response> {
   const headers = new Headers(response.headers)
   headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
   headers.set('X-Content-Type-Options', 'nosniff')
@@ -134,7 +134,19 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
     headers.set('Cache-Control', 'public, max-age=300, must-revalidate')
   }
 
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
+  let body: BodyInit | null = response.body
+  const contentType = headers.get('Content-Type')?.toLowerCase() ?? ''
+  if (MARKETING_HOSTS.has(host) && response.status === 200 && contentType.includes('text/html')) {
+    const html = await response.text()
+    if (!html.includes('/marketing-consent.js')) {
+      const assets = '<link rel="stylesheet" href="/marketing-consent.css"><script src="/marketing-consent.js" defer></script>'
+      body = html.replace(/<\/head\s*>/i, assets + '</head>')
+    } else {
+      body = html
+    }
+  }
+
+  return new Response(body, { status: response.status, statusText: response.statusText, headers })
 }
 
 export default {
@@ -164,7 +176,7 @@ export default {
     const staticPage = await fetchStaticMarketingPage(request, url, env)
     // A designated static route must never fall through to the SPA shell: a
     // missing SEO artifact should be a real 404, not an app index.html response.
-    if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)
+    if (staticPage) return await withSecurityHeaders(staticPage, host, url.pathname)
 
     // An unknown marketing-host path must be a real 404, never a 200 SPA-shell
     // soft-404 (the asset fallback would answer index.html with `index, follow`
@@ -174,17 +186,17 @@ export default {
       const isKnownStaticPage = STATIC_MARKETING_PAGES.has(pathname)
       if (!isKnownStaticPage && !isKnownSpaRoute(pathname)) {
         const notFound = new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
-        return withSecurityHeaders(notFound, host, url.pathname)
+        return await withSecurityHeaders(notFound, host, url.pathname)
       }
     }
 
     // App host: this is a SPA. Every non-asset path serves the shell so
     // client-side routes resolve; unknown paths are handled by the app router.
     if (host === APP_HOST && !isStaticAssetPath(url.pathname)) {
-      return withSecurityHeaders(await env.ASSETS.fetch(spaShellRequest(request)), host, url.pathname)
+      return await withSecurityHeaders(await env.ASSETS.fetch(spaShellRequest(request)), host, url.pathname)
     }
 
     const response = await env.ASSETS.fetch(request)
-    return withSecurityHeaders(response, host, url.pathname)
+    return await withSecurityHeaders(response, host, url.pathname)
   },
 } satisfies ExportedHandler<Env>
