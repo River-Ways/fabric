@@ -64,6 +64,16 @@ else fail('Authoritative deploy path is Cloudflare')
 if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler?.includes('"custom_domain": true')) pass('app.avenize.com is declared as a Cloudflare custom domain')
 else fail('app.avenize.com Cloudflare route declaration')
 
+// Brand and UI constitutions are launch controls, not optional design audits.
+// Run the repository-owned checks here so a broken identity or token system
+// cannot pass Ads Gate merely because the visual issue is described elsewhere.
+if (pkg?.includes('"avenize:brand:check"') && pkg?.includes('"avenize:ui:constitution"')) {
+  await run('npm', ['run', 'avenize:brand:check'], 'Avenize brand constitution')
+  await run('npm', ['run', 'avenize:ui:constitution'], 'Avenize UI constitution')
+} else {
+  fail('Avenize brand/UI constitution scripts are missing from package.json')
+}
+
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
 if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare live gate is fail-closed and recognizes external challenge blockers')
