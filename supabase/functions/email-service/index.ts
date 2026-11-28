@@ -5,12 +5,13 @@
 //   process { limit? }        — drain the queue (cron-invoked)
 //
 // Callers: the email_events fanout trigger (service key), a cron secret, or a
-// platform admin. Delivery goes through Resend; the provider message id and
-// the resulting status are written back to the ledger. Business sending
-// domains (business_email_domains, verified) override the platform From.
+// platform admin. EMAIL_TRANSPORT=stalwart routes through the private Avenize
+// SMTP gateway; Resend remains available during the controlled migration.
+// Business sending domains (business_email_domains, verified) override From.
 //
-// Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY,
-//      EMAIL_FROM (default platform From), EMAIL_SERVICE_CRON_SECRET (optional).
+// Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, EMAIL_TRANSPORT,
+//      AVENIZE_MAIL_GATEWAY_URL, AVENIZE_MAIL_GATEWAY_TOKEN, RESEND_API_KEY,
+//      EMAIL_FROM, EMAIL_SERVICE_CRON_SECRET.
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
@@ -41,6 +42,11 @@ serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   const resendKey = Deno.env.get('RESEND_API_KEY')
+  const transport = Deno.env.get('EMAIL_TRANSPORT') || 'resend'
+  const mailGatewayUrl = Deno.env.get('AVENIZE_MAIL_GATEWAY_URL')
+  const mailGatewayToken = Deno.env.get('AVENIZE_MAIL_GATEWAY_TOKEN')
+  const cfAccessClientId = Deno.env.get('CF_ACCESS_CLIENT_ID')
+  const cfAccessClientSecret = Deno.env.get('CF_ACCESS_CLIENT_SECRET')
   const defaultFrom = Deno.env.get('EMAIL_FROM') || 'Avenize <notifications@avenize.app>'
   const cronSecret = Deno.env.get('EMAIL_SERVICE_CRON_SECRET')
 
@@ -117,18 +123,43 @@ serve(async (req) => {
       }
     }
 
-    if (!resendKey) {
-      await admin.from('email_events').update({ status: 'failed', error: 'RESEND_API_KEY not configured' }).eq('id', eventId).eq('status', 'processing')
+    if (transport !== 'resend' && transport !== 'stalwart') {
+      const message = 'Unsupported EMAIL_TRANSPORT configuration'
+      await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId).eq('status', 'processing')
       await syncCampaignDelivery(event, 'failed')
-      return { id: eventId, status: 'failed', error: 'RESEND_API_KEY not configured' }
+      return { id: eventId, status: 'failed', error: message }
+    }
+    if (transport === 'stalwart' && (!mailGatewayUrl || !mailGatewayToken || Boolean(cfAccessClientId) !== Boolean(cfAccessClientSecret))) {
+      const message = 'Avenize mail gateway is not configured'
+      await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId).eq('status', 'processing')
+      await syncCampaignDelivery(event, 'failed')
+      return { id: eventId, status: 'failed', error: message }
+    }
+    if (transport === 'resend' && !resendKey) {
+      const message = 'RESEND_API_KEY not configured'
+      await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId).eq('status', 'processing')
+      await syncCampaignDelivery(event, 'failed')
+      return { id: eventId, status: 'failed', error: message }
     }
 
     const rendered = renderEmail(template, { ...(event.payload ?? {}), subject: event.subject })
     let res: Response
     try {
-      res = await fetchWithTimeout('https://api.resend.com/emails', {
+      const endpoint = transport === 'stalwart'
+        ? `${mailGatewayUrl!.replace(/\/+$/, '')}/v1/send`
+        : 'https://api.resend.com/emails'
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': event.id,
+        Authorization: `Bearer ${transport === 'stalwart' ? mailGatewayToken : resendKey}`,
+      }
+      if (transport === 'stalwart' && cfAccessClientId && cfAccessClientSecret) {
+        headers['CF-Access-Client-Id'] = cfAccessClientId
+        headers['CF-Access-Client-Secret'] = cfAccessClientSecret
+      }
+      res = await fetchWithTimeout(endpoint, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': event.id },
+        headers,
         body: JSON.stringify({
           from,
           to: [event.recipient],
@@ -138,17 +169,27 @@ serve(async (req) => {
         }),
       })
     } catch (error) {
-      const message = error instanceof DOMException && error.name === 'AbortError' ? 'Resend delivery timed out; safe retry pending' : 'Resend delivery outcome uncertain; safe retry pending'
-      // Keep the claim in processing. The scheduled recovery retries with the
-      // same provider idempotency key before its 24-hour retention window ends.
+      const message = error instanceof DOMException && error.name === 'AbortError'
+        ? 'Mail transport timed out; safe retry pending'
+        : 'Mail transport outcome uncertain; safe retry pending'
+      // Keep the claim processing. The gateway uses the event UUID as a
+      // durable idempotency key and quarantines ambiguous SMTP outcomes.
       await admin.from('email_events').update({ error: message }).eq('id', eventId).eq('status', 'processing')
       return { id: eventId, status: 'processing', error: message }
     }
 
     const resBody = await res.json().catch(() => null)
+    const providerMessageId = transport === 'stalwart' ? resBody?.message_id : resBody?.id
+    const accepted = transport === 'stalwart' ? resBody?.status === 'accepted' : Boolean(resBody?.id)
 
-    if (!res.ok || !resBody?.id) {
-      const message = resBody?.message || `HTTP ${res.status}`
+    if (transport === 'stalwart' && (resBody?.status === 'uncertain' || resBody?.status === 'processing')) {
+      const message = 'SMTP outcome requires gateway reconciliation; automatic duplicate submission is blocked'
+      await admin.from('email_events').update({ error: message }).eq('id', eventId).eq('status', 'processing')
+      return { id: eventId, status: 'processing', error: message }
+    }
+
+    if (!res.ok || !accepted || !providerMessageId) {
+      const message = resBody?.message || resBody?.error || `HTTP ${res.status}`
       const retryable = res.status === 429 || res.status >= 500 || res.ok || resBody?.name === 'concurrent_idempotent_requests'
       if (retryable) {
         await admin.from('email_events').update({ error: `${message}; safe retry pending` }).eq('id', eventId).eq('status', 'processing')
@@ -161,11 +202,42 @@ serve(async (req) => {
 
     await admin
       .from('email_events')
-      .update({ status: 'sent', provider_message_id: resBody.id, provider: 'resend' })
+      .update({ status: 'sent', provider_message_id: providerMessageId, provider: transport })
       .eq('id', eventId)
       .eq('status', 'processing')
     await syncCampaignDelivery(event, 'sent')
     return { id: eventId, status: 'sent' }
+  }
+
+  const lookupGatewaySubmission = async (eventId: string): Promise<
+    { state: 'accepted'; messageId: string } |
+    { state: 'not_found' | 'pending' | 'unavailable' }
+  > => {
+    if (!mailGatewayUrl || !mailGatewayToken) return { state: 'unavailable' }
+    const headers: Record<string, string> = { Authorization: `Bearer ${mailGatewayToken}` }
+    if (cfAccessClientId && cfAccessClientSecret) {
+      headers['CF-Access-Client-Id'] = cfAccessClientId
+      headers['CF-Access-Client-Secret'] = cfAccessClientSecret
+    }
+    try {
+      const response = await fetchWithTimeout(
+        `${mailGatewayUrl.replace(/\/+$/, '')}/v1/status/${encodeURIComponent(eventId)}`,
+        { method: 'GET', headers },
+      )
+      const result = await response.json().catch(() => null)
+      if (response.ok && result?.status === 'accepted' && typeof result.message_id === 'string') {
+        return { state: 'accepted', messageId: result.message_id }
+      }
+      if (response.status === 404 && result?.error === 'submission_not_found') {
+        return { state: 'not_found' }
+      }
+      if (response.ok && (result?.status === 'processing' || result?.status === 'uncertain')) {
+        return { state: 'pending' }
+      }
+      return { state: 'unavailable' }
+    } catch {
+      return { state: 'unavailable' }
+    }
   }
 
   if (action === 'send') {
@@ -178,13 +250,28 @@ serve(async (req) => {
     const limit = Math.min(Number(body.limit) || 25, 100)
     const now = Date.now()
     const staleBefore = new Date(now - 5 * 60 * 1000).toISOString()
-    // Resend retains idempotency keys for 24h. Stop automatic retries well
-    // before expiry so a very old ambiguous event cannot duplicate delivery.
-    const retryCutoff = new Date(now - 23 * 60 * 60 * 1000).toISOString()
+    // Resend retains idempotency keys for 24h; Stalwart gateway keys are
+    // persisted in its durable SQLite ledger. Keep transport-specific windows.
+    const retryWindowMs = transport === 'resend' ? 23 * 60 * 60 * 1000 : 30 * 24 * 60 * 60 * 1000
+    const retryCutoff = new Date(now - retryWindowMs).toISOString()
 
     const { data: expiredProcessing } = await admin.from('email_events')
       .select('*').eq('status', 'processing').lt('updated_at', retryCutoff).limit(limit)
     for (const event of expiredProcessing ?? []) {
+      if (transport === 'stalwart') {
+        const gatewayState = await lookupGatewaySubmission(event.id)
+        if (gatewayState.state === 'accepted') {
+          await admin.from('email_events').update({
+            status: 'sent',
+            provider: 'stalwart',
+            provider_message_id: gatewayState.messageId,
+            error: null,
+          }).eq('id', event.id).eq('status', 'processing')
+          await syncCampaignDelivery(event, 'sent')
+          continue
+        }
+        if (gatewayState.state !== 'not_found') continue
+      }
       const { data: failedRows } = await admin.from('email_events')
         .update({ status: 'failed', error: 'Delivery outcome unknown; idempotent retry window expired' })
         .eq('id', event.id).eq('status', 'processing').select('id')
@@ -192,12 +279,28 @@ serve(async (req) => {
     }
 
     const { data: recoverable } = await admin.from('email_events')
-      .select('id').eq('status', 'processing')
+      .select('*').eq('status', 'processing')
       .lt('updated_at', staleBefore).gte('updated_at', retryCutoff)
       .order('updated_at', { ascending: true }).limit(limit)
-    for (const row of recoverable ?? []) {
+    for (const event of recoverable ?? []) {
+      if (transport === 'stalwart') {
+        const gatewayState = await lookupGatewaySubmission(event.id)
+        if (gatewayState.state === 'accepted') {
+          await admin.from('email_events').update({
+            status: 'sent',
+            provider: 'stalwart',
+            provider_message_id: gatewayState.messageId,
+            error: null,
+          }).eq('id', event.id).eq('status', 'processing')
+          await syncCampaignDelivery(event, 'sent')
+          continue
+        }
+        // Only retry when the gateway confirms no idempotency record exists.
+        // Uncertain, processing and unreachable states remain quarantined.
+        if (gatewayState.state !== 'not_found') continue
+      }
       await admin.from('email_events').update({ status: 'queued', error: null })
-        .eq('id', row.id).eq('status', 'processing')
+        .eq('id', event.id).eq('status', 'processing')
     }
 
     const { data: queued } = await admin

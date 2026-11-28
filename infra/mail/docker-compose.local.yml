@@ -1,0 +1,53 @@
+# Local-only Stalwart + Avenize SMTP gateway sandbox.
+# All host-published ports bind to loopback. The gateway has no published host port.
+services:
+  stalwart:
+    image: stalwartlabs/stalwart:v1
+    container_name: avenize-mail-staging
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:2525:25"
+      - "127.0.0.1:2465:465"
+      - "127.0.0.1:2993:993"
+      - "127.0.0.1:18080:8080"
+    volumes:
+      - stalwart-etc:/etc/stalwart
+      - stalwart-data:/var/lib/stalwart
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+
+  mail-gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: avenize-mail-gateway
+    init: true
+    restart: unless-stopped
+    depends_on:
+      - stalwart
+    environment:
+      GATEWAY_HOST: 0.0.0.0
+      GATEWAY_PORT: "8081"
+      GATEWAY_DB_PATH: /var/lib/avenize-mail-gateway/idempotency.sqlite3
+      AVENIZE_MAIL_GATEWAY_TOKEN: ${AVENIZE_MAIL_GATEWAY_TOKEN:?Set AVENIZE_MAIL_GATEWAY_TOKEN in the shell or local env}
+      STALWART_SMTP_HOST: stalwart
+      STALWART_SMTP_PORT: "465"
+      STALWART_SMTP_USER: ${STALWART_SMTP_USER:?Set STALWART_SMTP_USER after completing Stalwart setup}
+      STALWART_SMTP_PASSWORD: ${STALWART_SMTP_PASSWORD:?Set STALWART_SMTP_PASSWORD after completing Stalwart setup}
+      STALWART_DEFAULT_FROM: ${STALWART_DEFAULT_FROM:-notifications@avenize.test}
+      AVENIZE_ALLOWED_FROM_DOMAINS: ${AVENIZE_ALLOWED_FROM_DOMAINS:-avenize.test}
+    volumes:
+      - gateway-data:/var/lib/avenize-mail-gateway
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid,nodev
+
+volumes:
+  stalwart-etc:
+  stalwart-data:
+  gateway-data:
