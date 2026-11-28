@@ -19,6 +19,20 @@ export default function CookieConsent() {
     functional: false,
   })
 
+  // Cloudflare Web Analytics is manually loaded only after analytics consent.
+  // Cloudflare's automatic Worker injection is disabled for this zone; this
+  // explicit script is the only Avenize-controlled beacon entry point.
+  const ensureCloudflareAnalyticsLoaded = (prefs: CookiePreferences) => {
+    if (!prefs.analytics || typeof document === 'undefined') return
+    if (document.querySelector('script[data-avenize-cloudflare-analytics]')) return
+    const script = document.createElement('script')
+    script.async = true
+    script.src = 'https://static.cloudflareinsights.com/beacon.min.js'
+    script.dataset.cfBeacon = JSON.stringify({ token: '318252bafa3c41a0ac50cf50b95cee40' })
+    script.dataset.avenizeCloudflareAnalytics = 'true'
+    document.head.appendChild(script)
+  }
+
   /**
    * Push the full consent state to gtag on every change.
    *
@@ -90,6 +104,7 @@ export default function CookieConsent() {
       applyConsentToGtag(restored)
       pushGtmConsentState(restored)
       ensureGtmLoaded(restored)
+      ensureCloudflareAnalyticsLoaded(restored)
     } catch {
       // Malformed stored value: fall back to ASKING. Consent Mode stays at its
       // denied default, but suppressing the banner here would strand the
@@ -158,6 +173,17 @@ export default function CookieConsent() {
     applyConsentToGtag(prefs)
     pushGtmConsentState(prefs)
     ensureGtmLoaded(prefs)
+    ensureCloudflareAnalyticsLoaded(prefs)
+
+    // Withdrawal takes effect in this document too: remove the consent-scoped
+    // script and unload any already initialized third-party runtime by
+    // navigating a fresh document. Stored denial is replayed before scripts.
+    let previous: Partial<CookiePreferences> = {}
+    try { previous = JSON.parse(localStorage.getItem('cookie_consent') || '{}') as Partial<CookiePreferences> } catch { /* no prior choice */ }
+    if ((previous.analytics === true && !prefs.analytics) || (previous.marketing === true && !prefs.marketing)) {
+      document.querySelector('script[data-avenize-cloudflare-analytics]')?.remove()
+      window.location.reload()
+    }
   }
 
   if (!showBanner) return null
