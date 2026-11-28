@@ -19,9 +19,10 @@ export default function CookieConsent() {
     functional: false,
   })
 
-  // Cloudflare Web Analytics is manually loaded only after analytics consent.
-  // Cloudflare's automatic Worker injection is disabled for this zone; this
-  // explicit script is the only Avenize-controlled beacon entry point.
+  // The manual Cloudflare Web Analytics loader is gated on analytics consent.
+  // The connected production zone was inspected on 2026-11-28 and still has
+  // dashboard auto_install enabled. That account setting must be disabled
+  // before release; this client-side gate cannot prevent an auto-injected beacon.
   const ensureCloudflareAnalyticsLoaded = (prefs: CookiePreferences) => {
     if (!prefs.analytics || typeof document === 'undefined') return
     if (document.querySelector('script[data-avenize-cloudflare-analytics]')) return
@@ -176,6 +177,7 @@ export default function CookieConsent() {
     pushGtmConsentState(prefs)
     ensureGtmLoaded(prefs)
     ensureCloudflareAnalyticsLoaded(prefs)
+    window.dispatchEvent(new CustomEvent('avenize:consent-updated', { detail: prefs }))
 
     // Withdrawal takes effect in this document too: remove the consent-scoped
     // script and unload any already initialized third-party runtime by
