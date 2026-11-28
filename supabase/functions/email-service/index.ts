@@ -144,7 +144,7 @@ serve(async (req) => {
     let res: Response
     try {
       const endpoint = transport === 'stalwart'
-        ? `${mailGatewayUrl!.replace(/\\/+$/, '')}/v1/send`
+        ? `${mailGatewayUrl!.replace(/\/+$/, '')}/v1/send`
         : 'https://api.resend.com/emails'
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
