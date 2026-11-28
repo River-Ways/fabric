@@ -25,7 +25,7 @@
   --av-surface-3: #E7E7E7;
   --av-surface-muted: #FAFAFA;
   --av-surface-elevated: #FFFFFF;
-  --av-home-bg: #F5F5F5;
+  --av-home-bg: var(--av-brand-porcelain);
 
   --av-text: #111111;
   --av-text-secondary: #3F3F46;
@@ -127,12 +127,12 @@ body {
   --av-atmosphere: none;
   --av-primary: var(--av-brand-obsidian);
   --av-primary-hover: var(--av-brand-graphite);
-  --av-primary-active: #000000;
+  --av-primary-active: var(--av-brand-graphite);
   --av-text: #111111;
   --av-text-secondary: #3F3F46;
   --av-text-muted: #71717A;
   --av-border: #E7E7E7;
-  --av-home-bg: #F5F5F5;
+  --av-home-bg: var(--av-brand-porcelain);
 }
 
 [data-avenize-surface="app"] .av-card,
