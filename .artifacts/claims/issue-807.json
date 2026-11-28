@@ -1,0 +1,15 @@
+{
+ "issue": 807,
+ "run_id": "automation-b-20261128T0631Z",
+ "claimed_at": "2026-11-28T06:31:49Z",
+ "status": "in_progress",
+ "mode": "DEDUP_VERIFY_NO_COMPETING_FIX",
+ "branch": "openhands/billing-read-membership-guard",
+ "base": "main",
+ "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+ "target_pr": 806,
+ "target_pr_head": "db8e5532b0f39c3093743224d91bc84fb14399e8",
+ "source": ".artifacts/engineering-queue-20261128.json rank 6 recommended_handoff",
+ "prior_claim_file": ".artifacts/claims/billing-read-membership-revert.json",
+ "note": "Queue rank 6 handoff. Stale verification at 0b7a1fd2 (2026-11-21); 5 commits since, two of which change the guard parser. Charter prohibition 8 forbids carrying the old GO forward. Dedup: search billing in:title type:pr state:open = 1 (#806). No competing PR."
+}
