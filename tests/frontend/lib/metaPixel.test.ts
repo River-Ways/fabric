@@ -33,6 +33,7 @@ describe('metaPixel gating', () => {
     mod.trackViewContent('pricing')
     mod.trackInitiateCheckout(15000, 'NGN')
     mod.trackPurchase(15000, 'NGN', 'avz_x')
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_x')).toBeNull()
     expect(window.fbq).toBeUndefined()
     expect(document.head.querySelector('script[src*="fbevents"]')).toBeNull()
   })
@@ -98,13 +99,14 @@ describe('metaPixel gating', () => {
 describe('Purchase consent boundary', () => {
   it('does not consume the dedupe key before consent', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
     const mod = await loadModule()
 
     mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_consent')).toBeNull()
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
 
