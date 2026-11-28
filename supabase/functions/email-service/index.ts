@@ -213,9 +213,10 @@ serve(async (req) => {
     const limit = Math.min(Number(body.limit) || 25, 100)
     const now = Date.now()
     const staleBefore = new Date(now - 5 * 60 * 1000).toISOString()
-    // Resend retains idempotency keys for 24h. Stop automatic retries well
-    // before expiry so a very old ambiguous event cannot duplicate delivery.
-    const retryCutoff = new Date(now - 23 * 60 * 60 * 1000).toISOString()
+    // Resend retains idempotency keys for 24h; Stalwart gateway keys are
+    // persisted in its durable SQLite ledger. Keep transport-specific windows.
+    const retryWindowMs = transport === 'resend' ? 23 * 60 * 60 * 1000 : 30 * 24 * 60 * 60 * 1000
+    const retryCutoff = new Date(now - retryWindowMs).toISOString()
 
     const { data: expiredProcessing } = await admin.from('email_events')
       .select('*').eq('status', 'processing').lt('updated_at', retryCutoff).limit(limit)
