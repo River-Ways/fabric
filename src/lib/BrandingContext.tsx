@@ -37,7 +37,7 @@ const DEFAULT_BRANDING: Branding = {
   logo_url: null, logo_dark_url: null, favicon_url: null, og_image_url: null,
   primary_color: 'rgb(17, 20, 16)', accent_color: 'rgb(216, 244, 91)',
   background_color: 'rgb(245, 245, 240)', surface_color: 'rgb(255, 255, 255)', text_color: 'rgb(32, 36, 29)',
-  dark_primary_color: 'rgb(216, 244, 91)', dark_accent_color: 'rgb(216, 244, 91)', dark_background_color: 'rgb(17, 20, 16)', dark_surface_color: 'rgb(36, 40, 32)', dark_text_color: 'rgb(245, 245, 240)',
+  dark_primary_color: 'rgb(36, 40, 32)', dark_accent_color: 'rgb(216, 244, 91)', dark_background_color: 'rgb(17, 20, 16)', dark_surface_color: 'rgb(36, 40, 32)', dark_text_color: 'rgb(245, 245, 240)',
   theme_mode: 'system', border_radius: 'lg', font_family: 'default', button_style: 'rounded',
   website: null, phone: null, email: null, address: null, social_links: {},
 }
