@@ -50,7 +50,9 @@ docker compose -f infra/mail/docker-compose.local.yml down
 
 ## Public staging is blocked until infrastructure prerequisites are confirmed
 
-The Stalwart image's default submission listener is port 465 with implicit TLS. Port 587 is not enabled by default; only switch to 587 after adding and testing a STARTTLS listener in Stalwart. The local Compose stack maps host port 2465 to container port 465 for manual testing. <https://stalw.art/docs/server/listener/>\n\nA real internet-facing mail host needs all of the following:
+The Stalwart image's default submission listener is port 465 with implicit TLS. Port 587 is not enabled by default; only switch to 587 after adding and testing a STARTTLS listener in Stalwart. The local Compose stack maps host port 2465 to container port 465 for manual testing. <https://stalw.art/docs/server/listener/>
+
+A real internet-facing mail host needs all of the following:
 - A dedicated static public IPv4 address.
 - Provider-controlled PTR/reverse DNS matching the mail hostname.
 - Port 25 open inbound and outbound, or an explicitly approved outbound relay strategy.
