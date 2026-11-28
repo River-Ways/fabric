@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib
 import os
 import sys
 import unittest
@@ -7,17 +8,20 @@ from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "scripts" / "governance"))
+SCRIPTS = ROOT / "scripts"
+sys.path.insert(0, str(SCRIPTS))
 
 from production_supabase_target import (  # noqa: E402
     PRODUCTION_SUPABASE_URL,
     ProductionTargetError,
     validate_production_supabase_url,
 )
-import verify_production_columns  # noqa: E402
-import verify_production_contract  # noqa: E402
-import production_certification  # noqa: E402
+
+
+def load_script_module(name: str, directory: Path):
+    sys.path.insert(0, str(directory))
+    importlib.invalidate_caches()
+    return importlib.import_module(name)
 
 
 class ProductionSupabaseTargetTests(unittest.TestCase):
@@ -59,28 +63,31 @@ class ProductionSupabaseTargetTests(unittest.TestCase):
                     validate_production_supabase_url(value)
 
     def test_column_verifier_rejects_untrusted_target_before_network(self):
+        module = load_script_module("verify_production_columns", SCRIPTS)
         with patch.dict(os.environ, {
             "SUPABASE_URL": "https://attacker.example",
             "SUPABASE_KEY": "test-only-not-a-secret",
         }, clear=True), patch.object(sys, "argv", ["verify_production_columns.py"]), patch.object(
-            verify_production_columns, "request", side_effect=AssertionError("network request must not run")
+            module, "request", side_effect=AssertionError("network request must not run")
         ):
-            self.assertEqual(verify_production_columns.main(), 2)
+            self.assertEqual(module.main(), 2)
 
     def test_contract_verifier_rejects_untrusted_target_before_network(self):
+        module = load_script_module("verify_production_contract", SCRIPTS)
         with patch.dict(os.environ, {
             "SUPABASE_URL": "https://attacker.example",
             "SUPABASE_KEY": "test-only-not-a-secret",
         }, clear=True), patch.object(sys, "argv", ["verify_production_contract.py"]), patch.object(
-            verify_production_contract, "request", side_effect=AssertionError("network request must not run")
+            module, "request", side_effect=AssertionError("network request must not run")
         ):
-            self.assertEqual(verify_production_contract.main(), 2)
+            self.assertEqual(module.main(), 2)
 
     def test_governance_certifier_rejects_untrusted_target_before_network_or_writes(self):
-        with patch.object(production_certification, "self_calibrate", return_value=("https://attacker.example", "test-only-not-a-secret")), patch.object(
-            production_certification, "http_probe", side_effect=AssertionError("network request or production write must not run")
+        module = load_script_module("production_certification", SCRIPTS / "governance")
+        with patch.object(module, "self_calibrate", return_value=("https://attacker.example", "test-only-not-a-secret")), patch.object(
+            module, "http_probe", side_effect=AssertionError("network request or production write must not run")
         ):
-            self.assertEqual(production_certification.main(), 2)
+            self.assertEqual(module.main(), 2)
 
 
 if __name__ == "__main__":
