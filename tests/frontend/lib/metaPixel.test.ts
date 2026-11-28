@@ -12,6 +12,7 @@ async function loadModule() {
 }
 
 function cleanup() {
+  window.dispatchEvent(new CustomEvent('avenize:consent-updated', { detail: { marketing: false } }))
   vi.unstubAllEnvs()
   // @ts-expect-error test cleanup
   delete window.fbq
@@ -97,6 +98,42 @@ describe('metaPixel gating', () => {
 })
 
 describe('Purchase consent boundary', () => {
+  it('flushes a server-verified purchase when marketing consent is granted later', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+
+    mod.trackPurchase(15000, 'NGN', 'avz_ref_late_consent')
+    expect(fbq).not.toHaveBeenCalled()
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_late_consent')).toBeNull()
+
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    window.dispatchEvent(new CustomEvent('avenize:consent-updated', { detail: { marketing: true } }))
+
+    expect(fbq).toHaveBeenCalledWith('track', 'Purchase', { value: 15000, currency: 'NGN' })
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_late_consent')).toBe('1')
+  })
+
+  it('discards pending purchases when marketing consent is denied', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: false, functional: false }))
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+
+    mod.trackPurchase(15000, 'NGN', 'avz_ref_denied')
+    window.dispatchEvent(new CustomEvent('avenize:consent-updated', { detail: { marketing: false } }))
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    window.dispatchEvent(new CustomEvent('avenize:consent-updated', { detail: { marketing: true } }))
+
+    expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(0)
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_denied')).toBeNull()
+  })
+
   it('does not consume the dedupe key before consent', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
@@ -108,7 +145,7 @@ describe('Purchase consent boundary', () => {
     mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
     expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_consent')).toBeNull()
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
-    mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
+    window.dispatchEvent(new CustomEvent('avenize:consent-updated', { detail: { marketing: true } }))
 
     expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(1)
   })
