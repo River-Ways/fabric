@@ -122,8 +122,17 @@ try {
       $previousErrorActionPreference = $ErrorActionPreference
       try {
         $ErrorActionPreference = "Continue"
-        $probeOutput = @(& $cmd.Source @probeArgs 2>&1)
-        $probeExitCode = $LASTEXITCODE
+        try {
+          $probeOutput = @(& $cmd.Source @probeArgs 2>&1)
+          $probeExitCode = $LASTEXITCODE
+        } catch {
+          # Windows App Execution Aliases can resolve through Get-Command but
+          # fail at process launch (e.g. python3.exe points to an inaccessible
+          # Microsoft Store stub). Treat that as an unavailable launcher and
+          # continue probing python.exe / py.exe instead of aborting the run.
+          $probeOutput = @($_.Exception.Message)
+          $probeExitCode = 127
+        }
       } finally {
         $ErrorActionPreference = $previousErrorActionPreference
       }
