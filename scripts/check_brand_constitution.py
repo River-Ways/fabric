@@ -110,6 +110,7 @@ def main() -> int:
         "--av-brand-lime: #D8F45B",
         "--av-primary: var(--av-brand-obsidian)",
         "--av-accent: var(--av-brand-lime)",
+        "--av-on-accent: var(--av-brand-obsidian)",
         "--av-gradient: none",
         "--av-atmosphere: none",
         "--av-glass-blur: 0px",
