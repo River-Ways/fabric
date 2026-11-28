@@ -42,8 +42,10 @@ def extract_frontend_references():
     rpcs = {}
     buckets = {}
 
-    from_pattern = re.compile(r"\.from\(['\"]([a-z_]+)['\"]\)")
-    rpc_pattern = re.compile(r"\.rpc\(['\"]([a-z_]+)['\"]\)")
+    # Supabase storage bucket IDs may contain hyphens (for example,
+    # "brand-assets" and "meeting-captures"). Do not silently skip them.
+    from_pattern = re.compile(r"\.from\(['\"]([a-z][a-z0-9_-]*)['\"]\)")
+    rpc_pattern = re.compile(r"\.rpc\(['\"]([a-z_][a-z0-9_]*)['\"]\)")
 
     for root, _, files in os.walk(SRC_DIR):
         for f in files:
@@ -81,10 +83,13 @@ def load_migration_definitions():
         re.compile(r"CREATE\s+(?:OR REPLACE\s+)?VIEW\s+(?:public\.)?([a-z_]+)", re.IGNORECASE),
     ]
     rpc_pattern = re.compile(r"CREATE\s+(?:OR REPLACE\s+)?FUNCTION\s+(?:public\.)?([a-z_]+)\s*\(", re.IGNORECASE)
-    bucket_pattern = re.compile(
-        r"INSERT\s+INTO\s+storage\.buckets\s*\([^)]*\)\s*VALUES?\s*\([^)]*['\"]([a-z_]+)['\"]",
+    bucket_insert_pattern = re.compile(
+        r"INSERT\\s+INTO\\s+storage\\.buckets\\s*\\([^)]*\\)\\s*VALUES?\\s*(.*?)(?=ON\\s+CONFLICT|;)",
         re.IGNORECASE | re.DOTALL,
     )
+    # Bucket IDs are the first value in each VALUES tuple, as required by the
+    # Supabase storage.buckets seed convention used in this repository.
+    bucket_id_pattern = re.compile(r"\\(\\s*['\\"]([a-z][a-z0-9_-]*)['\\"]", re.IGNORECASE)
 
     for f in sorted(os.listdir(MIGRATIONS_DIR)):
         if not f.endswith('.sql'):
@@ -100,8 +105,9 @@ def load_migration_definitions():
                 tables.add(m.group(1).lower())
         for m in rpc_pattern.finditer(content):
             rpcs.add(m.group(1).lower())
-        for m in bucket_pattern.finditer(content):
-            buckets.add(m.group(1).lower())
+        for insert in bucket_insert_pattern.finditer(content):
+            for bucket in bucket_id_pattern.finditer(insert.group(1)):
+                buckets.add(bucket.group(1).lower())
 
     return tables, rpcs, buckets
 
