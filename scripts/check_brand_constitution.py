@@ -80,6 +80,7 @@ def main() -> int:
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
     app_css = read("src/styles/app-brand-overrides.css")
+    branding_context = read("src/lib/BrandingContext.tsx")
     index_html = read("index.html")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
@@ -118,7 +119,12 @@ def main() -> int:
     ]
     for fragment in required_css_fragments:
         if fragment not in brand_css:
-            fail(f"canonical brand CSS missing required neutral-first rule: {fragment}", failures)
+            fail(f"canonical brand CSS missing required identity rule: {fragment}", failures)
+    if "dark_primary_color: 'rgb(36, 40, 32)'" not in branding_context:
+        fail("default dark-mode primary must remain Graphite so white primary-button labels retain readable contrast", failures)
+    if "dark_accent_color: 'rgb(216, 244, 91)'" not in branding_context:
+        fail("default dark-mode accent must use Electric Lime", failures)
+
     for retired in ("#8B5CF6", "#6366F1", "from-purple-", "via-purple-", "to-purple-"):
         if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
             fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
