@@ -14,7 +14,7 @@ Small, dependency-free HTTP-to-SMTP bridge. It is intended to run on the same pr
 
 ## API
 
-POST \`/v1/send\`, bearer authentication, and a UUID \`Idempotency-Key\` header. Body: \`from\`, \`to\` (1–50 addresses), \`subject\`, \`text\`, and \`html\`.
+POST \`/v1/send\`, bearer authentication, and a UUID \`Idempotency-Key\` header. Body: \`from\`, \`to\` (exactly one address per message), \`subject\`, \`text\`, and \`html\`.
 
 A 202 response means Stalwart accepted the SMTP transaction; it does not mean the recipient's mailbox accepted final delivery. A replay of an accepted key returns the same stable Message-ID. A key reused with a different payload returns 409. A request whose SMTP outcome became ambiguous is marked \`uncertain\` and cannot be automatically retried; reconcile it against Stalwart's queue/logs before operator-authorized recovery.
 
