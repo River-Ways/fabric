@@ -75,8 +75,8 @@ def smtp_submit(payload: dict[str, Any], message_id: str) -> str:
     recipients = payload.get("to")
     if not valid_email(sender_address) or sender_address.rsplit("@", 1)[1].lower() not in ALLOWED_DOMAINS:
         raise ValueError("Sender domain is not authorized")
-    if not isinstance(recipients, list) or not recipients or len(recipients) > 50:
-        raise ValueError("One to 50 recipients are required")
+    if not isinstance(recipients, list) or len(recipients) != 1:
+        raise ValueError("Exactly one recipient is required per message")
     if any(not valid_email(item) for item in recipients):
         raise ValueError("A recipient address is invalid")
 
@@ -181,8 +181,8 @@ class Handler(BaseHTTPRequestHandler):
             if not valid_email(sender_address) or sender_address.rsplit("@", 1)[1].lower() not in ALLOWED_DOMAINS:
                 raise ValueError("Sender domain is not authorized")
             recipients = payload.get("to")
-            if not isinstance(recipients, list) or not recipients or len(recipients) > 50 or any(not valid_email(x) for x in recipients):
-                raise ValueError("One to 50 valid recipients are required")
+            if not isinstance(recipients, list) or len(recipients) != 1 or any(not valid_email(x) for x in recipients):
+                raise ValueError("Exactly one valid recipient is required per message")
             if not isinstance(payload.get("subject", ""), str) or not isinstance(payload.get("html", ""), str) or not isinstance(payload.get("text", ""), str):
                 raise ValueError("subject, html and text must be strings")
             if len(payload.get("html", "")) + len(payload.get("text", "")) > 900_000:
