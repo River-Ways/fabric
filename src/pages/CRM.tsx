@@ -12,6 +12,7 @@ import FeatureSuggestions from '../components/FeatureSuggestions'
 import { Avatar } from '../components/ImageComponents'
 import CRMIntelligenceSurface from '../components/CRMIntelligenceSurface'
 import CRMSalesOSPanel from '../components/CRMSalesOSPanel'
+import CRMSalesOverview from '../components/CRMSalesOverview'
 import AvenizeState from '../components/AvenizeState'
 
 type Deal = {
@@ -40,7 +41,7 @@ type Contact = {
   created_at: string
 }
 
-type ViewMode = 'deals' | 'contacts' | 'pipeline'
+type ViewMode = 'overview' | 'deals' | 'contacts' | 'pipeline'
 
 const STAGES = [
   { key: 'hot', label: 'Hot', color: 'bg-[var(--av-danger-soft)]', textColor: 'text-[var(--av-on-primary)]', probability: 80 },
@@ -68,7 +69,7 @@ export default function CRM() {
   const isSalesIndividual = role === 'staff' || role === 'team_lead'
   const [mineOnly, setMineOnly] = useState(isSalesIndividual)
 
-  const [viewMode, setViewMode] = useState<ViewMode>('deals')
+  const [viewMode, setViewMode] = useState<ViewMode>('overview')
   const [searchQuery, setSearchQuery] = useState('')
   const [deals, setDeals] = useState<Deal[]>([])
   const [contacts, setContacts] = useState<Contact[]>([])
@@ -247,47 +248,32 @@ export default function CRM() {
   return (
     <div className="max-w-7xl mx-auto" data-avenize-surface="crm" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div><h1 className="text-2xl font-bold text-[var(--av-text)]">CRM</h1><p className="text-sm text-[var(--av-text)]">{deals.length} deals - {contacts.length} contacts</p></div>
+        <div><h1 className="text-2xl font-bold text-[var(--av-text)]">Sales</h1><p className="text-sm text-[var(--av-text-secondary)]">{deals.length} deals · {contacts.length} contacts</p></div>
         <div className="flex gap-2">
           {canCreateDeal && <button onClick={() => setShowAddDeal(true)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--av-text)] text-[var(--av-on-primary)] text-sm font-medium"><Plus size={18} /> Add Deal</button>}
           {canCreateContact && <button onClick={() => setShowAddContact(true)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-black/10 text-sm font-medium hover:bg-[var(--av-surface-2)]"><Users size={18} /> Add Contact</button>}
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-        {[
-          ['Total Deals', stats.totalDeals, 'signal', 'briefcase'],
-          ['Pipeline Value', formatCompactCurrency(stats.totalValue), 'signal', 'trending-up'],
-          ['Hot Deals', stats.hotDeals, 'action', 'fire'],
-          ['Won', stats.wonDeals, 'signal', 'check'],
-          ['Conversion', stats.conversionRate + '%', 'signal', 'chart'],
-        ].map(([label, value, kind, icon]) => (
-          <div key={label} data-avenize-object="card" data-avenize-card-kind={kind} className={`av-card-base av-visual-card av-visual-card--${kind as AvenizeCardKind} p-5`}>
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-2xl font-bold mb-1 text-[var(--av-text)]">{value}</div>
-                <div className="text-xs text-[var(--av-text-secondary)]">{label}</div>
-              </div>
-              <AvenizeIcon name={icon as any} size="md" aria-hidden="true" />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <CRMIntelligenceSurface />
-      <CRMSalesOSPanel />
-
       <div className="flex gap-1 mb-6 bg-[var(--av-surface-2)] p-1 rounded-xl w-fit">
-        {[{ key: 'deals', label: 'Deals' }, { key: 'contacts', label: 'Contacts' }, { key: 'pipeline', label: 'Pipeline' }].map(tab => (
+        {[{ key: 'overview', label: 'Overview' }, { key: 'deals', label: 'Deals' }, { key: 'contacts', label: 'Contacts' }, { key: 'pipeline', label: 'Pipeline' }].map(tab => (
           <button key={tab.key} onClick={() => setViewMode(tab.key as ViewMode)} className={`px-4 py-2 rounded-lg text-sm font-medium transition ${viewMode === tab.key ? 'bg-[var(--av-surface-elevated)] shadow-sm text-[var(--av-text)]' : 'text-[var(--av-text)] hover:text-[var(--av-text)]/70'}`}>{tab.label}</button>
         ))}
       </div>
 
+      {viewMode !== 'overview' && (
       <div className="relative mb-6">
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--av-text)]" size={18} />
         <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder={`Search ${viewMode}...`} className="w-full pl-11 pr-4 py-3 rounded-xl border border-black/10 bg-[var(--av-surface-elevated)] text-sm" />
         {isSalesIndividual && viewMode === 'deals' && <button onClick={() => setMineOnly(m => !m)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium px-3 py-1.5 rounded-lg transition" style={mineOnly ? { background: 'var(--av-primary)', color: 'white' } : { background: 'var(--av-surface-2)', color: 'var(--av-text-secondary)' }}>{mineOnly ? 'My deals' : 'All deals'}</button>}
       </div>
+      )}
+
+      {viewMode === 'overview' && <>
+        <CRMSalesOverview deals={deals} contactsCount={contacts.length} onOpenDeals={() => setViewMode('deals')} onOpenPipeline={() => setViewMode('pipeline')} />
+        <CRMIntelligenceSurface />
+        <CRMSalesOSPanel />
+      </>}
 
       {viewMode === 'deals' && <div className="space-y-3">
         {filteredDeals.length === 0 ? (
