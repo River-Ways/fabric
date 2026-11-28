@@ -102,6 +102,18 @@ class GatewayIdempotencyTests(unittest.TestCase):
         self.assertIn("Exactly one valid recipient", body["error"])
         submit.assert_not_called()
 
+    def test_authenticated_status_lookup_reports_accepted_message(self):
+        with patch.object(GATEWAY, "smtp_submit", return_value="250 accepted"):
+            self.assertEqual(self.post()[0], 202)
+        request = urllib.request.Request(
+            self.url.replace("/v1/send", "/v1/status/" + self.key),
+            headers={"Authorization": "Bearer test-only-secret"},
+        )
+        with urllib.request.urlopen(request, timeout=3) as response:
+            status = json.loads(response.read())
+        self.assertEqual(status["status"], "accepted")
+        self.assertTrue(status["message_id"].startswith("<"))
+
     def test_display_name_sender_is_accepted_when_domain_is_verified(self):
         payload = dict(self.payload, **{"from": "Avenize <notifications@avenize.test>"})
         with patch.object(GATEWAY, "smtp_submit", return_value="250 accepted") as submit:
