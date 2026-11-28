@@ -138,8 +138,33 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path == "/healthz":
             self.respond(200, {"ok": True, "service": "avenize-mail-gateway"})
-        else:
-            self.respond(404, {"error": "not_found"})
+            return
+        if self.path.startswith("/v1/status/"):
+            if not TOKEN or not hmac.compare_digest(
+                self.headers.get("Authorization", ""), "Bearer " + TOKEN
+            ):
+                self.respond(401, {"error": "unauthorized"})
+                return
+            key = self.path.removeprefix("/v1/status/")
+            try:
+                uuid.UUID(key)
+            except (ValueError, AttributeError):
+                self.respond(400, {"error": "valid_idempotency_key_required"})
+                return
+            db = connect_db()
+            try:
+                row = db.execute(
+                    "SELECT message_id,state FROM submissions WHERE idempotency_key=?",
+                    (key,),
+                ).fetchone()
+            finally:
+                db.close()
+            if not row:
+                self.respond(404, {"error": "submission_not_found"})
+                return
+            self.respond(200, {"status": row[1], "message_id": row[0]})
+            return
+        self.respond(404, {"error": "not_found"})
 
     def do_POST(self) -> None:
         if self.path != "/v1/send":
