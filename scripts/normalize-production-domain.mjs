@@ -1,12 +1,13 @@
-import { readFile, writeFile, stat } from 'node:fs/promises'
+﻿import { readFile, writeFile, stat } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { walkFiles } from './lib/walk-files.mjs'
 
 const OLD = 'https://avenize.riverwayse.com'
 const NEW = 'https://avenize.com'
-const root = new URL('../dist/', import.meta.url)
+const root = fileURLToPath(new URL('../dist/', import.meta.url))
 
-await stat(new URL('.', root))
-const files = await walkFiles(root.pathname, (file) => /\.(html?|json|xml|txt|js|css|mjs|map)$/i.test(file), { followSymlinks: false })
+await stat(root)
+const files = await walkFiles(root, (file) => /\.(html?|json|xml|txt|js|css|mjs|map)$/i.test(file), { followSymlinks: false })
 
 for (const file of files) {
   const before = await readFile(file, 'utf8')

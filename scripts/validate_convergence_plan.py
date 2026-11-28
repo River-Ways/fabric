@@ -104,9 +104,8 @@ def _reviewed_set(plan: dict) -> list[str]:
 
 
 def _sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    h.update(path.read_bytes())
-    return h.hexdigest()
+    content = path.read_bytes().replace(b'\r\n', b'\n')
+    return hashlib.sha256(content).hexdigest()
 
 
 def _live_converged() -> tuple[bool, str]:

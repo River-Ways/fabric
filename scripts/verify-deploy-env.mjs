@@ -37,7 +37,7 @@ for (const [name, rule] of Object.entries(REQUIRED)) {
     problems.push(`${name} is not set — ${rule.why}`)
     continue
   }
-  if (/^YOUR_|REPLACE_|_HERE$|^changeme$/i.test(value)) {
+  if (value.toLowerCase().includes('placeholder.supabase.co') || /^YOUR_|REPLACE_|_HERE$|^changeme$/i.test(value)) {
     problems.push(`${name} is still a placeholder value — ${rule.why}`)
     continue
   }
