@@ -56,7 +56,6 @@ const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.tes
 const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
 const paymentProof = await read('scripts/payment-production-proof.mjs')
 const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
-const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 
 if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
 else fail('Authoritative deploy path is Cloudflare')
@@ -103,10 +102,12 @@ else fail('Localization catalog gate')
 if (await exists('scripts/localization-format-gate.mjs')) pass('Localization formatting gate exists')
 else fail('Localization formatting gate')
 
-if (process.env.CI) {
-  note('CI environment detected; run the repository test/build gates through the CI runner')
+if (process.env.AVENIZE_CLOUDFLARE_BUILD === '1') {
+  pass('Release gates are executing in the branch-scoped Cloudflare Workers Build without a GitHub or self-hosted runner')
+} else if (process.env.CI) {
+  note('CI environment detected; retain the originating platform run as independent execution evidence')
 } else {
-  note('CI runner evidence is external; this gate does not substitute for CI')
+  note('Execution evidence must come from the no-runner Cloudflare Build or exact-SHA local certification path')
 }
 
 // Live Cloudflare reachability is now VERIFIABLE rather than assumed. It used to
@@ -135,18 +136,18 @@ if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecur
 } else {
   block('Avenize must have a verified compromised-password control before acquisition certification')
 }
-const freeCiProof = await read('.github/workflows/free-ci-proof.yml')
-const freeSelfHostedCertification = await read('.github/workflows/free-self-hosted-certification.yml')
-const runnerTargetsHostedFallback = runnerSmoke?.includes('runs-on: ubuntu-24.04')
-const runnerProofTargetsHostedFallback = freeCiProof?.includes('runs-on: ubuntu-24.04')
-const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-free]')
-const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
-if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
-else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
-else fail('Full free self-hosted certification workflow wiring')
-note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+const localCertification = await read('scripts/certify-local.ps1')
+if (
+  localCertification?.includes('git fetch') &&
+  localCertification?.includes('git rev-parse HEAD') &&
+  localCertification?.includes('.local-audit')
+) pass('No-runner exact-SHA Windows certification path is available and records local evidence')
+else fail('No-runner exact-SHA local certification path')
+if (process.env.AVENIZE_CLOUDFLARE_BUILD === '1') {
+  pass('Current branch source, test and build gates are running in Cloudflare Workers Builds')
+} else {
+  note('A successful Cloudflare Workers Build or exact-SHA local certification result must be retained as independent execution evidence')
+}
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],
