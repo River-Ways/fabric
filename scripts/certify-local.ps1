@@ -45,7 +45,6 @@ function Invoke-LoggedCheck {
   foreach ($line in $output) {
     $rendered = [string]$line
     Write-Host $rendered
-    Add-Content -Path $transcript -Value $rendered
   }
   $status = if ($code -eq 0) { "PASS" } else { "FAIL" }
   $checks.Add([pscustomobject]@{
@@ -109,8 +108,10 @@ try {
     $cmd = Get-Command $candidate -ErrorAction SilentlyContinue
     if ($cmd) {
       $probeArgs = if ($candidate -eq "py.exe") { @("-3", "--version") } else { @("--version") }
-      & $cmd.Source @probeArgs 2>&1 | Tee-Object -FilePath $transcript -Append | Out-Host
-      if ($LASTEXITCODE -eq 0) {
+      $probeOutput = @(& $cmd.Source @probeArgs 2>&1)
+      $probeExitCode = $LASTEXITCODE
+      foreach ($line in $probeOutput) { Write-Host ([string]$line) }
+      if ($probeExitCode -eq 0) {
         if ($candidate -ne "python3.exe") {
           $shim = Join-Path $artifactDir "python3.cmd"
           if ($candidate -eq "py.exe") {
