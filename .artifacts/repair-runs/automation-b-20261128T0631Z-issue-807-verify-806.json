@@ -84,12 +84,27 @@
    "output": "PASS: committed repair coverage is intact (no baseline column removed)",
    "phase": "after-fix",
    "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "cmd": "npx --yes vitest@5.0.3 run --config <minimal temp config: node env, include=tests/security/billing-read-policies.test.ts>  # against db8e5532 checker+test",
+   "exit": 1,
+   "output": "FAIL tests/security/billing-read-policies.test.ts > every billing SELECT policy resolves membership through get_current_staff() -- AssertionError: expected 1 to be +0; FAIL > its own adversarial fixtures behave; Test Files 1 failed (1); Tests 2 failed | 1 passed (3)",
+   "phase": "before-fix",
+   "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "cmd": "npx --yes vitest@5.0.3 run --config <same minimal temp config>  # against pushed fix 772289f8",
+   "exit": 0,
+   "output": "Test Files 1 passed (1); Tests 3 passed (3)",
+   "phase": "after-fix",
+   "evidence_class": "TEST-CONFIRMED"
   }
  ],
  "tool_versions": {
   "python3": "Python 3.13.15",
   "node": "v24.22.2",
-  "git": "git version 2.47.3"
+  "git": "git version 2.47.3",
+  "vitest": "5.0.3 (via npx; repo package.json pins ^5.0.3)"
  },
  "input_hashes_sha256": {
   "scripts/check_billing_read_policies.py (after fix)": "0ca7ab76b7850b5e1f11e7e4cec88555117e944adc312ce8c15fb5b01ca8cb0c",
@@ -108,9 +123,10 @@
  "not_verified": [
   "BLOCKED (no database in sandbox): runtime RLS proof that an inactive staff row is denied reads on business_subscriptions / subscription_payments / subscription_invoices (tests/database/04_rls_attack_suite.sql additions and the PR's PostgreSQL RLS test). No PostgreSQL/Supabase server present; not installed per the environment contract. This is NOT a pass.",
   "BLOCKED (infrastructure): no GitHub Actions runner allocates on this account (runner_id=0, zero steps). No workflow reported as executed.",
-  "BLOCKED (no npm install performed): tests/security/billing-read-policies.test.ts was not executed with vitest in this run; its assertions were reviewed against the checker's actual output (self-test count updated 26/29 -> 29/29, and the real-tree run now exits 0).",
+  "The vitest security file was executed with a minimal temp config (node env, single file) rather than the repository's own vitest.config.ts, because a full `npm ci` was not performed; the repo config additionally loads jsdom/@vitejs/plugin-react and a frontend setup file that this test does not use. The test body itself ran unmodified.",
   "NOT VERIFIED: approved-migration-set inclusion remains a human decision (per issue 807 scope)."
  ],
  "verdict": "GENUINE_GAP_FOUND_AND_FIXED_ON_SAME_BRANCH__PUSHED_772289f8__STATIC_AND_UNIT_CHECKS_GREEN__DB_RLS_PROOF_BLOCKED__NO_MERGE",
- "safety": "No production write, migration application, deployment, payment, merge, new PR, or secret in any artifact. GITHUB_TOKEN was used for API/clone/push and never printed."
+ "safety": "No production write, migration application, deployment, payment, merge, new PR, or secret in any artifact. GITHUB_TOKEN was used for API/clone/push and never printed.",
+ "note_on_vitest": "The PR's own security test failed 2/3 at db8e5532 and passes 3/3 at 772289f8, so it is a load-bearing control for this defect."
 }

@@ -18,5 +18,6 @@
  "pushed_head": "772289f8052bccab9046c6d00cdfed5598df9207",
  "new_pr_created": false,
  "evidence_path": ".artifacts/repair-runs/automation-b-20261128T0631Z-issue-807-verify-806.json",
- "unverified": "DB RLS matrix BLOCKED (no database); CI INFRASTRUCTURE-BLOCKED (runner_id=0); vitest not executed (no npm install); approved-set inclusion is a human decision."
+ "unverified": "DB RLS matrix BLOCKED (no database); CI INFRASTRUCTURE-BLOCKED (runner_id=0); vitest ran with a minimal temp config (no full npm ci); approved-set inclusion is a human decision.",
+ "vitest": "TEST-CONFIRMED: 2 failed/1 passed at db8e5532 -> 3/3 passed at 772289f8"
 }
