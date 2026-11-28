@@ -221,7 +221,7 @@ serve(async (req) => {
     }
     try {
       const response = await fetchWithTimeout(
-        `${mailGatewayUrl.replace(/\\/+$/, '')}/v1/status/${encodeURIComponent(eventId)}`,
+        `${mailGatewayUrl.replace(/\/+$/, '')}/v1/status/${encodeURIComponent(eventId)}`,
         { method: 'GET', headers },
       )
       const result = await response.json().catch(() => null)
