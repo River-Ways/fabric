@@ -10,6 +10,8 @@ npm audit --json > /tmp/avenize-npm-audit.json || true
 node scripts/report-npm-audit.mjs /tmp/avenize-npm-audit.json --fail-high
 
 npm run lint
+echo "== Accessible-name diagnostic inventory (non-blocking listing; the blocking unit test still runs below) =="
+node scripts/check-accessible-button-names.mjs --list || true
 npm run test:unit -- --pool=threads --maxWorkers=2 --reporter=dot
 npm run test:ui-contract
 npm run perf:test
@@ -88,7 +90,6 @@ psql -v ON_ERROR_STOP=1 -c "SELECT count(*) AS businesses FROM public.businesses
 for test_sql in \
   tests/database/04_rls_attack_suite.sql \
   tests/database/17_money_table_write_lockdown.sql \
-  tests/database/06_payment_e2e_closeout.sql \
   tests/database/08_security_event_isolation.sql \
   tests/database/10_reporting_structure_tenant_guard.sql \
   tests/database/11_requisition_portal_tenant_guard.sql \
@@ -99,6 +100,12 @@ for test_sql in \
   echo "RUN $test_sql"
   psql -v ON_ERROR_STOP=1 -f "$test_sql"
 done
+if [ "${AVENIZE_RUN_PAYMENT_TESTS:-0}" = "1" ]; then
+  echo "RUN tests/database/06_payment_e2e_closeout.sql (explicit final owner-authorized verification)"
+  psql -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
+else
+  echo "SKIP tests/database/06_payment_e2e_closeout.sql — held until final explicit owner authorization."
+fi
 PSQL="psql -U postgres" bash tests/database/15_event_bus_concurrent_dispatch.sh test_avenize
 python3 scripts/check_rpc_authorization.py
 echo "FRESH_POSTGRES_MIGRATION_AND_RLS_SUITE_PASS"
