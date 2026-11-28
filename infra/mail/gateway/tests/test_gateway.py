@@ -69,6 +69,13 @@ class GatewayIdempotencyTests(unittest.TestCase):
         self.assertTrue(replay["replayed"])
         submit.assert_called_once()
 
+    def test_display_name_sender_is_accepted_when_domain_is_verified(self):
+        payload = dict(self.payload, **{"from": "Avenize <notifications@avenize.test>"})
+        with patch.object(GATEWAY, "smtp_submit", return_value="250 accepted") as submit:
+            status, _ = self.post(payload)
+        self.assertEqual(status, 202)
+        submit.assert_called_once()
+
     def test_same_key_with_different_payload_is_rejected(self):
         with patch.object(GATEWAY, "smtp_submit", return_value="250 accepted"):
             self.assertEqual(self.post()[0], 202)
