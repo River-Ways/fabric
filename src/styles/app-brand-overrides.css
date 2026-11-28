@@ -1,21 +1,23 @@
 /* Avenize application visual correction layer. Scoped to the authenticated app. */
 [data-avenize-surface="app"] {
   /* Canonical product palette: Obsidian primary, Electric Lime accent, semantic status colours kept separate. */
-  --av-primary: #111111;
-  --av-primary-hover: #000000;
-  --av-primary-active: #000000;
-  --av-primary-soft: rgba(17,17,17,.08);
-  --av-primary-subtle: rgba(17,17,17,.04);
-  --av-text: #111111;
-  --av-text-secondary: #3F3F46;
-  --av-text-muted: #71717A;
-  --av-text-disabled: #A1A1AA;
-  --av-border: #E7E7E7;
-  --av-border-strong: #D4D4D8;
-  --av-surface: #FFFFFF;
-  --av-surface-2: #F5F5F5;
-  --av-surface-3: #E7E7E7;
-  --av-home-bg: #F5F5F5;
+  --av-primary: var(--av-brand-obsidian, #111410);
+  --av-primary-hover: var(--av-brand-graphite, #242820);
+  --av-primary-active: var(--av-brand-graphite, #242820);
+  --av-primary-soft: color-mix(in srgb, var(--av-brand-obsidian, #111410) 8%, transparent);
+  --av-primary-subtle: color-mix(in srgb, var(--av-brand-obsidian, #111410) 4%, transparent);
+  --av-accent: var(--av-brand-lime, #D8F45B);
+  --av-on-accent: var(--av-brand-obsidian, #111410);
+  --av-text: var(--av-brand-text-light, #20241D);
+  --av-text-secondary: var(--av-brand-text-secondary-light, #555B50);
+  --av-text-muted: #5D6358;
+  --av-text-disabled: #8B9085;
+  --av-border: var(--av-brand-border-light, #D9DCD2);
+  --av-border-strong: #B8BDB0;
+  --av-surface: var(--av-brand-porcelain, #F5F5F0);
+  --av-surface-2: #ECEDE6;
+  --av-surface-3: #D9DCD2;
+  --av-home-bg: var(--av-brand-porcelain, #F5F5F0);
   --av-gradient: none;
   --av-glass-bg: #FFFFFF;
   --av-glass-bg-strong: #FFFFFF;
