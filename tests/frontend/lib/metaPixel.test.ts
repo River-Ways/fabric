@@ -118,3 +118,31 @@ describe('Purchase dedupe (fires once per verified payment)', () => {
     expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(2)
   })
 })
+
+
+describe('Consent withdrawal race', () => {
+  it('discards queued events when marketing consent is withdrawn before the Pixel script loads', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    const mod = await loadModule()
+
+    mod.trackPageView()
+    const script = document.head.querySelector<HTMLScriptElement>('script[src*="fbevents"]')
+    expect(script).not.toBeNull()
+
+    // Model the loaded vendor library taking over the bootstrap function.
+    const loadedFbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = loadedFbq
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
+    script!.dispatchEvent(new Event('load'))
+
+    expect(loadedFbq).not.toHaveBeenCalled()
+
+    // A later re-grant may send new events, but must not replay the old PageView.
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    mod.trackViewContent('pricing')
+    expect(loadedFbq).toHaveBeenCalledTimes(1)
+    expect(loadedFbq).toHaveBeenCalledWith('track', 'ViewContent', { content_name: 'pricing' })
+  })
+})
