@@ -1,9 +1,17 @@
 name: Avenize mail gateway tests
 
 on:
+  push:
+    branches:
+      - feat/avenize-owned-mail-infrastructure
+    paths:
+      - "infra/mail/**"
+      - "supabase/functions/email-service/**"
+      - ".github/workflows/avenize-mail-gateway.yml"
   pull_request:
     paths:
       - "infra/mail/**"
+      - "supabase/functions/email-service/**"
       - ".github/workflows/avenize-mail-gateway.yml"
   workflow_dispatch:
 
