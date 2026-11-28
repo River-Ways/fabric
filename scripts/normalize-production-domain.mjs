@@ -1,4 +1,4 @@
-﻿import { readFile, writeFile, stat } from 'node:fs/promises'
+import { readFile, writeFile, stat } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { walkFiles } from './lib/walk-files.mjs'
 
