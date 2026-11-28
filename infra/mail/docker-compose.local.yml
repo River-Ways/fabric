@@ -1,0 +1,26 @@
+# Local-only Stalwart sandbox. This is deliberately NOT a public mail deployment.
+# All listeners bind to loopback; public SMTP ingress and delivery are not enabled.
+# Use the official Stalwart v1 image and persistent volumes.
+services:
+  stalwart:
+    image: stalwartlabs/stalwart:v1
+    container_name: avenize-mail-staging
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:2525:25"
+      - "127.0.0.1:2465:465"
+      - "127.0.0.1:2993:993"
+      - "127.0.0.1:18080:8080"
+    volumes:
+      - stalwart-etc:/etc/stalwart
+      - stalwart-data:/var/lib/stalwart
+    security_opt:
+      - no-new-privileges:true
+    read_only: false
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+
+volumes:
+  stalwart-etc:
+  stalwart-data:
