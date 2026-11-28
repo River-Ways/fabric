@@ -1,5 +1,6 @@
 import { AvenizeMark } from '../components/AvenizeMark'
 import MarketingFooter from '../components/MarketingFooter'
+import PreSignupFlow from '../components/PreSignupFlow'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -59,6 +60,7 @@ function useReveal() {
 
 export default function LandingCanonical() {
   const [open, setOpen] = useState(false)
+  const [preSignupOpen, setPreSignupOpen] = useState(false)
   const [perspective, setPerspective] = useState(0)
   const [selectedMapNode, setSelectedMapNode] = useState('customer')
   const perspectiveTabRefs = useRef<Array<HTMLButtonElement | null>>([])
@@ -98,7 +100,7 @@ export default function LandingCanonical() {
           <div className="av-home-nav__actions">
             <span className="av-home-nav__status"><i /> Live operating system</span>
             <Link to="/login" className="av-home-nav__login">Sign in</Link>
-            <Link to="/signup" className="av-home-nav__cta">Enter Avenize <ArrowRight size={16} /></Link>
+            <Link to="/signup" onClick={(event) => { event.preventDefault(); setOpen(false); setPreSignupOpen(true) }} className="av-home-nav__cta">Enter Avenize <ArrowRight size={16} /></Link>
             <button type="button" className="av-home-nav__menu" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} onClick={() => setOpen(v => !v)}>
               {open ? <X size={21} /> : <Menu size={21} />}
             </button>
@@ -113,7 +115,7 @@ export default function LandingCanonical() {
               ['#experience', '03', 'Perspectives'],
             ].map(([href, number, label]) => <a key={href} href={href} onClick={() => setOpen(false)}><b>{number}</b><span>{label}</span><ArrowRight size={16} /></a>)}
             <Link to="/pricing"><b>04</b><span>Pricing</span><ArrowRight size={16} /></Link>
-            <div className="av-home-nav__mobile-actions"><Link to="/login">Sign in</Link><Link to="/signup">Enter Avenize <ArrowRight size={15} /></Link></div>
+            <div className="av-home-nav__mobile-actions"><Link to="/login">Sign in</Link><Link to="/signup" onClick={(event) => { event.preventDefault(); setOpen(false); setPreSignupOpen(true) }}>Enter Avenize <ArrowRight size={15} /></Link></div>
           </div>
         )}
       </header>
@@ -125,7 +127,7 @@ export default function LandingCanonical() {
             <h1 className="av-home-title">Your business is connected.<br /><em>Now make it clear.</em></h1>
             <p className="av-home-copy">Avenize brings customers, money, people and work into one operating picture — so you can see what matters, understand why, decide faster and move the business forward.</p>
             <div className="av-home-actions">
-              <Link to="/signup" className="av-home-primary">Start with Avenize <ArrowRight size={18} /></Link>
+              <Link to="/signup" onClick={(event) => { event.preventDefault(); setPreSignupOpen(true) }} className="av-home-primary">Start with Avenize <ArrowRight size={18} /></Link>
               <a href="#business" className="av-home-secondary">See the business in motion <ArrowRight size={17} /></a>
             </div>
             <div className="av-home-proof" aria-label="Avenize benefits">
@@ -276,11 +278,12 @@ export default function LandingCanonical() {
             <p className="av-home-eyebrow">Put the business in one picture</p>
             <h2>See what matters. Understand what is connected. Move with confidence.</h2>
             <p>Avenize is the Business Operating System for doers who want better results — without needing to become system experts.</p>
-            <Link to="/signup" className="av-home-primary">Start with Avenize <ArrowRight size={18} /></Link>
+            <Link to="/signup" onClick={(event) => { event.preventDefault(); setPreSignupOpen(true) }} className="av-home-primary">Start with Avenize <ArrowRight size={18} /></Link>
           </div>
         </div>
       </section>
       <MarketingFooter />
+      <PreSignupFlow open={preSignupOpen} onClose={() => setPreSignupOpen(false)} />
     </main>
   )
 }
