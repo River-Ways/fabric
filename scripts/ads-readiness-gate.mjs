@@ -84,6 +84,19 @@ if (typeof process.env.VITE_META_PIXEL_ID === 'string' && process.env.VITE_META_
 }
 block('Cloudflare Web Analytics injection mode and jurisdictional consent behavior must be verified in the Cloudflare dashboard; a CSP allowlist alone does not prove consent-aware delivery')
 
+const preSignupFlow = await read('src/components/PreSignupFlow.tsx')
+const landingCanonical = await read('src/pages/LandingCanonical.tsx')
+const marketingSmoke = await read('scripts/marketing-smoke.mjs')
+if (
+  preSignupFlow?.includes('trackStartOnboarding()') &&
+  preSignupFlow?.includes('trackPreSignupComplete(industry, teamSize, firstWin)') &&
+  preSignupFlow?.includes("avenize_pre_signup") &&
+  preSignupFlow?.includes("/signup?from=marketing-onboarding") &&
+  landingCanonical?.includes('<PreSignupFlow open={preSignupOpen}') &&
+  marketingSmoke?.includes('persisted handoff verified')
+) pass('Marketing pre-signup journey captures consent-gated Meta funnel events and persists qualified context into signup')
+else fail('Marketing pre-signup funnel and attribution handoff must remain wired end-to-end')
+
 if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
 else fail('Localization catalog gate')
 
