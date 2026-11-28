@@ -16,7 +16,7 @@ Small, dependency-free HTTP-to-SMTP bridge. It is intended to run on the same pr
 
 POST \`/v1/send\`, bearer authentication, and a UUID \`Idempotency-Key\` header. Body: \`from\`, \`to\` (exactly one address per message), \`subject\`, \`text\`, and \`html\`.
 
-Authenticated GET `\\`/v1/status/{idempotency-key}\\`` returns only the submission state and stable Message-ID. Use it to reconcile a gateway request that remained `\\`processing\\`` or became `\\`uncertain\\``; compare the Message-ID with Stalwart's queue/logs before any operator-authorized recovery.
+Authenticated GET /v1/status/{idempotency-key} returns only the submission state and stable Message-ID. Use it to reconcile requests left in processing or uncertain; compare the Message-ID with Stalwart's queue/logs before any operator-authorized recovery.
 
 A 202 response means Stalwart accepted the SMTP transaction; it does not mean the recipient's mailbox accepted final delivery. A replay of an accepted key returns the same stable Message-ID. A key reused with a different payload returns 409. A request whose SMTP outcome became ambiguous is marked \`uncertain\` and cannot be automatically retried; reconcile it against Stalwart's queue/logs before operator-authorized recovery.
 
