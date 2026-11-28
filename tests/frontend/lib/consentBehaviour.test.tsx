@@ -134,6 +134,17 @@ describe('consent — observed gtag behaviour', () => {
     expect(beacon?.src).toBe('https://static.cloudflareinsights.com/beacon.min.js')
     expect(beacon?.dataset.cfBeacon).toContain('318252bafa3c41a0ac50cf50b95cee40')
   })
+  it('loads GTM when marketing consent is granted without analytics consent', () => {
+    renderConsentAndShowBanner()
+    fireEvent.click(screen.getByRole('button', { name: /customize/i }))
+    fireEvent.click(screen.getByRole('switch', { name: /marketing cookies/i }))
+    fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
+
+    const gtm = document.querySelector<HTMLScriptElement>('script[data-avenize-gtm]')
+    expect(gtm, 'Marketing-only consent must load GTM so consent-gated advertising tags can run.').not.toBeNull()
+    expect(gtm?.src).toContain('id=GTM-P5V9QWQX')
+    expect(document.querySelector('script[data-avenize-cloudflare-analytics]')).toBeNull()
+  })
 })
 
 /**
