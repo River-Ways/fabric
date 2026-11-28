@@ -1,5 +1,3 @@
-# 2026-11-27T07:06:58Z candidate ee853666ec98fde08273db0f83dad35f6829b227
-# bash scripts/test_convergence_guards.sh
 -- validator: fail-closed modes --
 ok    unparseable plan (exit 2)
 ok    no reviewed_apply_set (exit 3)
@@ -26,4 +24,3 @@ ok    planner refuses an empty derived plan (exit 1)
 ok    empty-plan refusal left the plan untouched
 
 guards passed: 21 | failed: 0
-# exit=0

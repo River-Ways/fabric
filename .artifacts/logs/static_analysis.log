@@ -1,0 +1,45 @@
+# static source analysis Sat Nov 28 07:05:41 UTC 2026
+
+## chain
+migration_count=469
+shim=tests/database/ci_shim.sql exists=yes
+
+## shim roles (created only by the shim?)
+39:    CREATE ROLE anon NOLOGIN;
+42:    CREATE ROLE authenticated NOLOGIN;
+45:    CREATE ROLE service_role NOLOGIN BYPASSRLS;
+migrations referencing roles:
+  authenticated=319
+  service_role=49
+  anon=186
+any migration creating these roles:
+
+## extension creation is best-effort guarded?
+  pgcrypto:
+  pg_net:
+supabase/migrations/20260909232500_move_pg_net_extension_to_extensions_schema.sql:10:    execute 'create extension pg_net schema extensions';
+  pg_cron:
+supabase/migrations/20260821143000_schedule_integrity_auto_repair.sql:5:  create extension if not exists pg_cron with schema pg_catalog;
+  postgis:
+
+## missing-object scenario: business_branding declared twice with CREATE TABLE IF NOT EXISTS
+supabase/migrations/012_custom_branding.sql:7:CREATE TABLE IF NOT EXISTS business_branding (
+supabase/migrations/022_business_branding.sql:7:CREATE TABLE IF NOT EXISTS business_branding (
+columns within each declaration (precise parse):
+  012 columns=27  022 columns=33
+  in 022 not 012: ['address', 'brand_name', 'brand_pattern', 'brand_story', 'brand_video_url', 'button_style', 'email', 'heading_font', 'headquarters', 'industry', 'is_published', 'og_image_url', 'phone', 'published_at', 'secondary_color', 'social_links', 'tagline', 'team_size', 'website', 'year_founded']
+
+## idempotency risk indicators (static counts, python regex over all files)
+  CREATE TABLE IF NOT EXISTS=640
+  CREATE TABLE unguarded=25
+  CREATE POLICY=1308
+  CREATE TRIGGER=298
+  CREATE TYPE=6
+
+## CI wiring
+validate_convergence_plan.py in a run: step?
+.github/workflows/schema-drift.yml:35:      - 'scripts/validate_convergence_plan.py'
+.github/workflows/schema-drift.yml:66:      - 'scripts/validate_convergence_plan.py'
+test_convergence_guards.sh referenced anywhere in workflows?
+check_migration_apply.py in a run: step?
+.github/workflows/ci.yml:244:        run: python3 scripts/check_migration_apply.py

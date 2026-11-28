@@ -1,39 +1,53 @@
 {
-  "automation": "C — Database and migration safety rehearsal",
+  "schema": "avenize.migration-safety-rehearsal.v1",
+  "automation": "C - Database and migration safety rehearsal",
   "repository": "akinsify00511-cpu/fabric",
+  "run_date_utc": "2026-11-28",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "candidate_commit_subject": "revert: remove unintended staging helper from main",
   "clone": {
     "command": "git clone --depth 1 https://x-access-token:${GITHUB_TOKEN}@github.com/akinsify00511-cpu/fabric.git /workspace/fabric",
     "result": "success",
-    "note": "The charter says the token is injected as lowercase `github_token`; only `GITHUB_TOKEN` was set in this sandbox. Used GITHUB_TOKEN. Value never printed."
+    "note": "Lowercase github_token was not set in this sandbox; the injected GITHUB_TOKEN was used. Value never printed."
   },
-  "run_started_epoch": 1795762901,
-  "run_finished_epoch": 1795763282,
-  "wall_clock_seconds": 381,
+  "run_started_epoch": 1795849381,
+  "run_finished_epoch": 1795849533,
+  "wall_clock_seconds": 152,
   "budget_seconds": {
     "hard_cap": 1800,
     "stop_investigating_at": 1200,
-    "consumed": 381
+    "consumed": 152
   },
-  "environment": {
+  "tool_versions": {
     "python": "3.13.15",
     "bash": "5.2.37(1)-release",
-    "psql": "ABSENT",
-    "pg_isready": "ABSENT",
+    "git": "2.47.3",
+    "jq": "1.7",
+    "node": "v24.22.2"
+  },
+  "input_hashes_sha256": {
+    "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be",
+    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+    "scripts/check_migration_apply.py": "a7dab1be1a693f1153017b090e67727aac1cefe59f13cc760b0e99c28f11fdb8",
+    "supabase/contract/convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+    "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+    ".github/workflows/ci.yml": "c2452a1c25033380f59d303f42b7f0a4dce998b43afe1b9fecd8ab844878d0e2",
+    ".github/workflows/schema-drift.yml": "4fd9b265de2938211399ef24234c8cad77ca7fd3b9808fd278d7056f61cd1ec2"
+  },
+  "environment": {
+    "psql": "ABSENT (command -v psql -> not found)",
+    "pg_isready": "ABSENT (command -v pg_isready -> not found)",
     "docker_cli": "present at /usr/bin/docker",
-    "docker_daemon": "ABSENT — unix:///var/run/docker.sock does not exist",
-    "postgres_server": "NONE"
+    "docker_daemon": "ABSENT (docker info -> cannot connect to unix:///var/run/docker.sock)",
+    "postgres_server": "NONE",
+    "production_contact": false,
+    "production_credential_read": false
   },
   "database": {
     "provisioned": false,
     "version": null,
     "status": "BLOCKED",
-    "detail": "No PostgreSQL server and no Docker daemon in this sandbox. Per the environment contract the agent must not install one (a DB install or psql-dependent suite hangs until the run is killed). Disposable database was therefore never created, so nothing was destroyed either.",
-    "evidence": [
-      "command -v psql -> not found",
-      "command -v pg_isready -> not found",
-      "docker info -> failed to connect to the docker API at unix:///var/run/docker.sock"
-    ]
+    "detail": "No PostgreSQL server, no psql client and no reachable Docker daemon. The environment contract forbids installing a database here (it would hang until the run is killed), so no disposable instance was created and nothing was destroyed. Every DB-executed step is BLOCKED, not passed."
   },
   "chain": {
     "path": "supabase/migrations",
@@ -41,197 +55,139 @@
     "shim": "tests/database/ci_shim.sql",
     "apply_harness": "scripts/check_migration_apply.py",
     "baseline_known_failures": 0,
-    "baseline_note": "scripts/migration_apply_baseline.json carries an empty known_failures list, so the gate requires all 469 migrations to apply cleanly. Whether they actually do is UNVERIFIED here (no database)."
+    "baseline_note": "migration_apply_baseline.json has an empty known_failures list, so the gate requires all 469 migrations to apply cleanly. Unverified here (no database)."
   },
   "steps": [
     {
       "step": 1,
-      "name": "Provision clean disposable PostgreSQL 15",
-      "command": "docker run postgres:15 (intended)",
-      "exit_code": null,
-      "status": "BLOCKED",
-      "classification": "UNRESOLVED",
-      "reason": "no database server, no docker daemon in sandbox"
+      "name": "provision disposable PostgreSQL 15",
+      "result": "BLOCKED",
+      "evidence_class": "UNRESOLVED",
+      "detail": "no postgres server, no psql, docker daemon unreachable; no install attempted per contract"
     },
     {
       "step": 2,
-      "name": "Apply shim + complete migration chain",
-      "command": "python3 scripts/check_migration_apply.py",
-      "exit_code": null,
-      "status": "BLOCKED",
-      "classification": "UNRESOLVED",
-      "reason": "the script asserts a fresh database via psql and psql is absent. Not run: it would fail at the psql probe, not at a migration, and would be no evidence about the chain."
+      "name": "apply shim + full 469-migration chain via check_migration_apply.py",
+      "result": "BLOCKED",
+      "evidence_class": "UNRESOLVED",
+      "exit_code": 1,
+      "detail": "python3 scripts/check_migration_apply.py -> FileNotFoundError: [Errno 2] No such file or directory: 'psql' (never reaches a connection)"
     },
     {
       "step": 3,
-      "name": "Idempotency replay (apply chain twice)",
-      "command": "python3 scripts/check_migration_apply.py (second run on same DB)",
-      "exit_code": null,
-      "status": "BLOCKED",
-      "classification": "UNRESOLVED",
-      "reason": "requires steps 1-2. Note the harness deliberately REFUSES to run against an already-migrated database (assert_fresh_database), so a second pass of this exact harness is not an idempotency test; a replay would need a separate psql loop. Not attempted without a database."
+      "name": "idempotency replay of the chain",
+      "result": "BLOCKED",
+      "evidence_class": "UNRESOLVED",
+      "detail": "requires steps 1-2"
     },
     {
       "step": 4,
-      "name": "Missing-object baseline rehearsal",
-      "command": "source inspection of supabase/migrations/012_custom_branding.sql and 022_business_branding.sql, plus repair-set coverage scan",
-      "exit_code": 0,
-      "status": "PASS (static)",
-      "classification": "SOURCE-CONFIRMED",
-      "detail": "The documented silent no-op is real and reproducible in source: 012_custom_branding.sql:7 creates business_branding (with custom_name:31, custom_tagline:32) and 022_business_branding.sql:7 re-declares the same table with CREATE TABLE IF NOT EXISTS, adding website:38, phone:39, email:40, address:41. Postgres honours the first declaration, so replaying 022 creates nothing and those four columns never exist. Runtime confirmation of the resulting 42703 was NOT possible (no database).",
-      "repair_coverage": {
-        "checked": 16,
-        "covered": 16,
-        "uncovered": [],
-        "detail": "Every column named in convergence_plan.json COLUMN_DRIFT items has a matching `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` in the repair_migration_set (20261008200000_shadowed_schema_column_repair.sql, 20261008200500_shadowed_column_repair.sql, 20261016120000_convergence_residual_column_repair.sql, zzzzzzz_live_schema_reconcile_docs_comments.sql). Static text match only; it does not prove the ALTER succeeds or that the types match live."
-      }
+      "name": "missing-object baseline rehearsal",
+      "result": "STATIC-CONFIRMED / LIVE-BLOCKED",
+      "evidence_class": "SOURCE-CONFIRMED (static) + UNRESOLVED (runtime)",
+      "static_detail": "business_branding is declared twice with CREATE TABLE IF NOT EXISTS (012_custom_branding.sql:7, 022_business_branding.sql:7). 022 declares 20 columns absent from 012 (address, brand_name, brand_pattern, brand_story, brand_video_url, button_style, email, heading_font, headquarters, industry, is_published, og_image_url, phone, published_at, secondary_color, social_links, tagline, team_size, website, year_founded). Postgres honours the first CREATE and the second is a silent no-op; 022 contains no ADD COLUMN repair. The reviewed repair migration 20261008200500_shadowed_column_repair.sql adds each of these 20 columns with ADD COLUMN IF NOT EXISTS. Shadowed-table checker: 74 tables declared more than once, 0 shadowed columns, exit 0. Runtime success of the ALTERs is NOT tested here."
     },
     {
       "step": 5,
-      "name": "Prerequisites and privileges",
-      "command": "grep over supabase/migrations/*.sql and tests/database/ci_shim.sql",
-      "exit_code": 0,
-      "status": "PASS (static) / BLOCKED (runtime)",
-      "classification": "SOURCE-CONFIRMED",
-      "detail": "ci_shim.sql creates pgcrypto, ltree, roles anon/authenticated/service_role(BYPASSRLS), schemas auth/storage/supabase_migrations and stubs auth.uid()/auth.jwt()/auth.role(). No migration issues a bare CREATE ROLE, so roles come from the shim only. pg_cron, pg_net and postgis are created inside best-effort DO blocks that swallow failures (051_pg_net_pg_cron_scheduled_automations.sql:16-29, 20260817110000_presence_field_schema.sql:5-7), matching the shim's documented 'skipped' contract. Whether dependent objects then fail on a bare postgres:15 is exactly what a real rehearsal must show and could NOT be shown here.",
-      "unverified": "grants, role membership effects, and the failure mode of objects that depend on the absent extensions"
+      "name": "prerequisites and privileges",
+      "result": "STATIC-CONFIRMED / LIVE-BLOCKED",
+      "evidence_class": "SOURCE-CONFIRMED (static) + UNRESOLVED (runtime)",
+      "static_detail": "shim creates roles anon/authenticated/service_role (tests/database/ci_shim.sql:39,42,45); no migration creates them, while 319 migrations reference authenticated, 186 anon, 49 service_role, so the shim must run before 001. Extension creation is best-effort/guarded: pg_net wrapped in DO/EXCEPTION, pgcrypto and postgis IF NOT EXISTS, pg_cron IF NOT EXISTS in a DO/EXCEPTION block. Live privilege ordering is NOT tested here."
     },
     {
       "step": 6,
-      "name": "Scope match against approved snapshot",
-      "command": "python3 scripts/validate_convergence_plan.py",
+      "name": "scope match vs approved snapshot",
+      "result": "PASS",
+      "evidence_class": "TEST-CONFIRMED",
       "exit_code": 0,
-      "status": "PASS",
-      "classification": "TEST-CONFIRMED",
-      "detail": "The 13-entry reviewed_apply_set matches convergence_plan.approved.json exactly, order included; per-migration sha256 verified by the validator.",
-      "independent_verification": {
-        "method": "separate ad-hoc sha256 recomputation over the 13 named files, compared against approved migration_sha256",
-        "files_checked": 13,
-        "mismatches": 0,
-        "order_identical": true,
-        "classification": "TEST-CONFIRMED",
-        "note": "Not reconstructed from the plan: hashes were recomputed from the migration bytes on disk."
-      },
-      "reviewed_set": [
-        "20260824200000_meeting_lifecycle_compliance.sql",
-        "20260914190000_harden_mass_assignment_column_privileges.sql",
-        "20261008200000_shadowed_schema_column_repair.sql",
-        "20261008200500_shadowed_column_repair.sql",
-        "20261010100000_email_events_processing_claim.sql",
-        "20261016120000_convergence_residual_column_repair.sql",
-        "zzzaaa_demand_capture.sql",
-        "zzzc_my_security_events.sql",
-        "zzzzzz_capture_emitter.sql",
-        "zzzzzzz_live_schema_reconcile_docs_comments.sql",
-        "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
-        "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
-        "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql"
-      ],
-      "drift": "none"
+      "detail": "python3 scripts/validate_convergence_plan.py exits 0 and prints the 13 reviewed migrations in order. reviewed_apply_set in convergence_plan.json is list-equal to convergence_plan.approved.json; independent sha256 recompute of all 13 files from disk matches the approved hashes 13/13. This proves the reviewed set was not widened after review; it does NOT prove the set is safe to apply."
     },
     {
       "step": 7,
-      "name": "Negative controls on the validator",
-      "command": "bash scripts/test_convergence_guards.sh",
-      "exit_code": 0,
-      "status": "PASS",
-      "classification": "TEST-CONFIRMED",
-      "detail": "21/21 fixture assertions passed. The suite mutates throwaway copies of the plan and approved snapshot and asserts the exact nonzero exit code per failure mode, so a validator that accepts everything cannot pass it.",
-      "results": {
-        "unparseable plan": 2,
-        "no reviewed_apply_set": 3,
-        "reviewed_apply_set wrong type": 3,
-        "empty set without live proof": 10,
-        "empty set, live proof unavailable": 10,
-        "duplicate entries": 4,
-        "path traversal entry": 9,
-        "unapproved entry": 5,
-        "approved snapshot missing": 6,
-        "migration hash changed after review": 8,
-        "valid pinned set": 0,
-        "no SUPABASE_DB_URL": 2,
-        "no backup acknowledgement": 3,
-        "connection string not echoed": "ok",
-        "dry run": 0,
-        "dry run says nothing applied": "ok",
-        "dry run wrote no ledger": "ok",
-        "planner refuses placeholder reports": 2,
-        "placeholder refusal left the plan untouched": "ok",
-        "planner refuses an empty derived plan": 1,
-        "empty-plan refusal left the plan untouched": "ok"
-      },
-      "hash_mutation_control": "covered by the suite (approved hash replaced with deadbeef*8 -> exit 8); not additionally hand-run"
+      "name": "negative controls on the validator",
+      "result": "PASS",
+      "evidence_class": "TEST-CONFIRMED",
+      "detail": "guard suite: 21 passed / 0 failed (exit 0). Independent fixture controls (throwaway REPO_ROOT, real tree untouched): positive=0; reorder reviewed set=5; drop one entry=5; append unapproved entry=5; mutate on-disk migration content=8; delete a named migration file=7; mutate approved sha256=8; unparseable plan=2; restored positive=0. 9/9 controls matched expected exit codes."
     }
   ],
+  "idempotency_result": "BLOCKED (no database)",
+  "scope_match_result": "PASS (13/13, order + per-migration sha256, exit 0)",
+  "negative_control_results": {
+    "guard_suite": "PASS 21/0 exit 0",
+    "independent_fixture_controls": "PASS 9/9 (positive=0, reorder=5, drop=5, append-unapproved=5, mutate-file=8, delete-file=7, mutate-approved-hash=8, unparseable=2, restored-positive=0)"
+  },
+  "tests_database_sql_suites": "BLOCKED (environment contract: do not run tests/database/*.sql here)",
+  "static_indicators": {
+    "create_table_if_not_exists": 640,
+    "create_table_unguarded": 25,
+    "create_policy": 1308,
+    "create_trigger": 298,
+    "create_type": 6,
+    "note": "PostgreSQL 15 has no CREATE POLICY IF NOT EXISTS and no CREATE TRIGGER IF NOT EXISTS. These counts are a static idempotency risk indicator only; replay idempotency was NOT executed."
+  },
+  "ci_wiring": {
+    "evidence_class": "SOURCE-CONFIRMED",
+    "validate_convergence_plan.py": "appears only in .github/workflows/schema-drift.yml paths: filters (lines 35, 66), never as a run: step",
+    "test_convergence_guards.sh": "referenced by zero workflows",
+    "check_migration_apply.py": "is a run: step at .github/workflows/ci.yml:244 (database-tests job); that job requires a hosted runner, which this account cannot allocate (runner_id=0, zero steps = infrastructure BLOCKED)"
+  },
+  "deduplication": {
+    "candidate_unchanged_since": "2026-11-27",
+    "prior_evidence": "PR #834 (branch automation-c/migration-rehearsal-ee85366) already carries candidate-bound evidence for this exact SHA, including .artifacts/migration-rehearsal.json, a blocked claim, guards.log and validate log.",
+    "action": "Re-verified all database-free checks fresh on 2026-11-28 and appended today's evidence to the existing PR #834 branch instead of opening a duplicate PR for an unchanged candidate. No new GitHub issue created for an identical result."
+  },
+  "verdict": "NOT_CERTIFIED",
+  "claim_status": "blocked",
   "blockers": [
     {
       "id": "B1",
-      "blocker": "No PostgreSQL server and no Docker daemon in the sandbox",
+      "severity": "P0",
       "classification": "INFRASTRUCTURE-BLOCKED",
-      "impact": "Steps 1-3 (chain apply, idempotency replay) and the runtime half of step 5 cannot execute. Nothing in this report claims the 469-migration chain applies, or that it is idempotent.",
-      "authorized_evidence_missing": "a disposable PostgreSQL 15 instance, or a runner that can allocate one",
-      "not_a_pass": true
+      "blocker": "No PostgreSQL server, no psql client and no reachable Docker daemon in the sandbox",
+      "impact": "Steps 1-3 and the runtime half of steps 4-5 cannot execute. Nothing here claims the 469-migration chain applies, or is idempotent.",
+      "authorized_evidence_missing": "a disposable PostgreSQL 15 instance or a runner that can allocate one"
     },
     {
       "id": "B2",
-      "blocker": "GitHub Actions cannot allocate runners on this account (runner_id=0, zero steps)",
-      "classification": "INFRASTRUCTURE-BLOCKED",
-      "impact": "The repository DOES define the correct rehearsal (ci.yml job 'Migrations Apply Clean' and avenize-chain-verification.yml job 'Fresh database migration chain', both with a postgres:15 service, the shim, then the chain). Those workflows did not run for this candidate. No workflow result is claimed."
+      "severity": "P1",
+      "classification": "SOURCE-CONFIRMED",
+      "blocker": "The convergence scope validator and the hermetic guard suite are not invoked by any workflow run: step, so a drifted reviewed set would not block a PR today.",
+      "authorized_evidence_missing": "a workflow change binding validate_convergence_plan.py and test_convergence_guards.sh into blocking CI (human scope decision)"
+    },
+    {
+      "id": "B3",
+      "severity": "P2",
+      "classification": "INFERRED",
+      "blocker": "Static DDL counts (1308 CREATE POLICY, 298 CREATE TRIGGER, 25 unguarded CREATE TABLE, 6 CREATE TYPE) indicate replay is unlikely to be idempotent under PostgreSQL 15; needs a database to confirm.",
+      "authorized_evidence_missing": "a second-apply rehearsal on a disposable database"
     }
   ],
-  "ci_wiring_review": {
-    "finding": "scripts/test_convergence_guards.sh — the only proof that the convergence gate fails closed — is not executed by any workflow on main. It and scripts/validate_convergence_plan.py appear in schema-drift.yml only as `paths:` filters, so drift in the reviewed apply set cannot block a PR today.",
-    "dedupe": "The fix is already pending: open draft PR #808 (2026-11-21, branch automation-c/migration-rehearsal-2026-11-21) adds `bash scripts/test_convergence_guards.sh`, `python3 scripts/validate_convergence_plan.py --quiet` and `bash scripts/test_verifier_negatives.sh` as steps of the schema-drift job. An identical 6-line ci.yml change was proposed yesterday as PR #824 and closed by the owner as a duplicate of #808. This run therefore proposed nothing and reverted its own local copy of that change; re-proposing a change the owner already declined would be noise, not progress.",
-    "action_taken": "none — deliberately. Local draft change reverted; no branch pushed for it.",
-    "recommendation": "A human should either merge #808 or close it and record the gate as knowingly unenforced. Until one happens, the convergence gate has no blocking regression control on main."
-  },
-  "duplicate_check": {
-    "open_evidence_prs_for_this_automation": [
-      {
-        "pr": 808,
-        "candidate": "4c2f8565e3537491b9212b8e4d92f6a255358579",
-        "created": "2026-11-21",
-        "note": "evidence + CI wiring"
-      },
-      {
-        "pr": 820,
-        "candidate": "4c2f8565e3537491b9212b8e4d92f6a255358579",
-        "created": "2026-11-24",
-        "note": "evidence only, NOT CERTIFIED (database blocked)"
-      },
-      {
-        "pr": 822,
-        "candidate": "4c2f8565e3537491b9212b8e4d92f6a255358579",
-        "created": "2026-11-25",
-        "note": "evidence only, NOT CERTIFIED (database blocked)"
-      }
+  "evidence_classes": {
+    "SOURCE-CONFIRMED": [
+      "chain length 469",
+      "13/13 approved sha256 from disk",
+      "shim role inventory",
+      "extension guarding",
+      "business_branding duplicate declaration and repair coverage",
+      "static DDL counts",
+      "CI wiring"
     ],
-    "open_issue_thread": 819,
-    "conclusion": "The three open PRs all cover candidate 4c2f856. main has since moved to ee85366, so this run's evidence is for a different candidate and is not a duplicate of theirs. To avoid a fourth near-identical issue, today's result is attached to the existing open thread (#819) instead of a new issue, and the three stale PRs are flagged for a human to close rather than closed here (merge and closure are human authority)."
+    "TEST-CONFIRMED": [
+      "scope match exit 0",
+      "guard suite 21/0",
+      "independent fixture controls 9/9",
+      "shadowed-table checker 74/0 exit 0"
+    ],
+    "BROWSER-CONFIRMED": [],
+    "SECURITY-CONFIRMED": [],
+    "INFERRED": [
+      "replay non-idempotency from static DDL indicators"
+    ],
+    "UNRESOLVED": [
+      "all live database behaviour (apply, idempotency, missing-object runtime repair, privilege ordering)",
+      "tests/database/*.sql suites",
+      "GitHub Actions runner allocation (runner_id=0)"
+    ]
   },
-  "prohibitions_respected": [
-    "No migration was edited.",
-    "No file under supabase/contract/ was edited.",
-    "No production database, production Supabase project or production credential was contacted; SUPABASE_DB_URL was never read or used.",
-    "No check was weakened, deleted or shrunk to obtain a pass.",
-    "No unexecuted check is reported as a pass.",
-    "No previous run's GO was carried forward."
-  ],
-  "input_hashes_sha256": {
-    "supabase/contract/convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
-    "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
-    "tests/database/ci_shim.sql": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
-    "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be",
-    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
-    "scripts/check_migration_apply.py": "a7dab1be1a693f1153017b090e67727aac1cefe59f13cc760b0e99c28f11fdb8",
-    "scripts/migration_apply_baseline.json": "02a7d396660f1ea8ca56760aa5ecbcfa8b1cbfac1418f77d8eba59356b06e424",
-    ".github/workflows/ci.yml (unmodified, candidate tree)": "c2452a1c25033380f59d303f42b7f0a4dce998b43afe1b9fecd8ab844878d0e2"
-  },
-  "verdict": {
-    "scope_match": "PASS (TEST-CONFIRMED)",
-    "negative_controls": "PASS (TEST-CONFIRMED)",
-    "migration_chain_applies": "BLOCKED — not verified",
-    "idempotency": "BLOCKED — not verified",
-    "overall": "NOT CERTIFIED. The convergence gate is pinned to the approved set and proven to fail closed; the migration chain itself is unverified on a disposable database because this sandbox has none."
-  }
+  "safety": "No production contact, no production credential read, no production write, no migration or contract edit, no check weakened/deleted/shrunk, no unexecuted check reported as a pass, no previous run's GO carried forward."
 }

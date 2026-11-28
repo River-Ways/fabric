@@ -1,34 +1,51 @@
 {
   "schema": "avenize.automation-claim.v1",
   "automation": "C - Database and migration safety rehearsal",
+  "run_id": "automation-c-20261128T0703Z",
   "claim_status": "blocked",
   "status": "blocked",
-  "claimed_at": "2026-11-27T07:01:41Z",
-  "released_at": "2026-11-27T07:10:00Z",
+  "claimed_at": "2026-11-28T07:03:01Z",
+  "released_at": "2026-11-28T07:05:33Z",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
   "owner": "openhands-automation-C",
-  "result": "PARTIAL",
+  "result": "BLOCKED_PARTIAL",
+  "verdict": "NOT_CERTIFIED",
   "evidence_path": ".artifacts/migration-rehearsal.json",
-  "logs": [".artifacts/guards.log", ".artifacts/validate_convergence_plan.log"],
-  "blockers": ["B1", "B2"],
+  "logs": [
+    ".artifacts/logs/guards.log",
+    ".artifacts/logs/validate_convergence_plan.log",
+    ".artifacts/logs/negative_controls.log",
+    ".artifacts/logs/static_analysis.log",
+    ".artifacts/logs/check_migration_apply.log"
+  ],
+  "blockers": [
+    "B1",
+    "B2",
+    "B3"
+  ],
   "completed": [
-    "scope match against the approved snapshot (13 entries, order + per-migration sha256) - PASS",
-    "independent sha256 recompute of all 13 approved migrations from the working tree - 13/13 match",
-    "repository convergence guard suite - 21 passed / 0 failed (exit 0)",
-    "negative controls: unparseable plan, missing/wrong-typed set, empty set without live proof, duplicates, path traversal, unapproved entry, missing approved snapshot, mutated hash, missing DB URL, missing backup ack, dry run, planner placeholder/empty refusals",
-    "static missing-object rehearsal: 012 vs 022 business_branding CREATE TABLE IF NOT EXISTS silent no-op confirmed in source",
-    "static repair coverage: 16/16 drifted columns have an ADD COLUMN IF NOT EXISTS in the repair set",
-    "static prerequisite scan: extension creation is best-effort guarded; roles come from the shim only",
-    "CI wiring review + deduplication against open PR #808 / closed PR #824"
+    "scope match against approved snapshot (13 entries, order + per-migration sha256) - PASS exit 0",
+    "independent sha256 recompute of all 13 approved migrations from disk - 13/13 match",
+    "convergence guard suite - 21 passed / 0 failed (exit 0)",
+    "independent negative controls - 9/9 expected exit codes, bracketed by positive controls",
+    "static missing-object rehearsal: business_branding 012 vs 022 CREATE TABLE IF NOT EXISTS silent no-op; repair migration adds the 20 missing columns",
+    "shadowed-table checker - 74 re-declared tables / 0 shadowed columns, exit 0",
+    "static prerequisite scan: shim-only roles; guarded/IF NOT EXISTS extension creation",
+    "static idempotency indicators: 1308 CREATE POLICY, 298 CREATE TRIGGER, 25 unguarded CREATE TABLE, 6 CREATE TYPE",
+    "CI wiring review: validator and guard suite not in any run step; check_migration_apply.py runs at ci.yml:244 but needs a runner",
+    "deduplication: candidate unchanged since 2026-11-27; re-verified and appended to existing PR #834, no duplicate PR/issue"
   ],
   "not_completed": [
     "disposable PostgreSQL 15 provision (no database in sandbox)",
     "shim + full 469-migration chain apply (check_migration_apply.py cannot run without psql)",
     "idempotent replay of the chain",
-    "runtime proof that the missing-object repairs actually add the columns",
-    "runtime proof of prerequisite/privilege ordering and of the 42703 failure mode"
+    "runtime proof that the missing-object repairs add the columns",
+    "runtime proof of prerequisite/privilege ordering and the 42703 failure mode",
+    "tests/database/*.sql suites"
   ],
-  "why_blocked": "The sandbox has no PostgreSQL server, no psql client and no docker daemon. The environment contract forbids installing one, so every database-executed step is recorded BLOCKED rather than passed. Separately, GitHub Actions cannot allocate runners on this account (runner_id=0, zero steps), so the repository's own postgres:15 rehearsal jobs did not run for this candidate.",
-  "next_run_guidance": "Re-run on a host that provides PostgreSQL 15. The repository already defines the correct rehearsal: ci.yml job 'Migrations Apply Clean' (postgres:15 service -> tests/database/ci_shim.sql -> scripts/check_migration_apply.py -> RLS suites) and avenize-chain-verification.yml job 'Fresh database migration chain'. Idempotency needs a second psql loop, not a second check_migration_apply.py run: that harness refuses an already-migrated database by design.",
-  "production_contact": false
+  "why_blocked": "The sandbox has no PostgreSQL server, no psql client and no reachable Docker daemon. The environment contract forbids installing one, so every database-executed step is BLOCKED, never passed. GitHub Actions also cannot allocate runners on this account (runner_id=0, zero steps), so the repository's own postgres:15 rehearsal jobs did not run for this candidate.",
+  "next_run_guidance": "Re-run on a host that provides PostgreSQL 15. ci.yml job 'Migrations Apply Clean' and avenize-chain-verification.yml job 'Fresh database migration chain' already define the apply path. Idempotency needs a second psql apply loop, not a second check_migration_apply.py run (it refuses an already-migrated database by design).",
+  "production_contact": false,
+  "production_credential_read": false,
+  "note": "No migration or approved plan edited; no plan->report->plan reconstruction; working tree of tracked files clean before and after."
 }

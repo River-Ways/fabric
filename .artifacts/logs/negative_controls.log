@@ -1,0 +1,10 @@
+ok   positive: untouched fixture (exit 0)
+ok   reorder reviewed set (exit 5)
+ok   drop one entry (exit 5)
+ok   append unapproved entry (exit 5)
+ok   mutate migration file content (exit 8)
+ok   delete named migration file (exit 7)
+ok   mutate approved sha256 (exit 8)
+ok   unparseable plan (exit 2)
+ok   positive: restored fixture (exit 0)
+controls passed: 9 | failed: 0

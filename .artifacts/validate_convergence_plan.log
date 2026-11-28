@@ -1,5 +1,3 @@
-# 2026-11-27T07:06:59Z candidate ee853666ec98fde08273db0f83dad35f6829b227
-# python3 scripts/validate_convergence_plan.py
 20260824200000_meeting_lifecycle_compliance.sql
 20260914190000_harden_mass_assignment_column_privileges.sql
 20261008200000_shadowed_schema_column_repair.sql
@@ -13,4 +11,3 @@ zzzzzzz_live_schema_reconcile_docs_comments.sql
 zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql
 zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql
 zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql
-# exit=0
