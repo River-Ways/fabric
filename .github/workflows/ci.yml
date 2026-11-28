@@ -422,3 +422,21 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  # The convergence apply path must fail closed. scripts/test_convergence_guards.sh
+  # proves it with disposable fixtures and no database, and this job is the only
+  # place that path is exercised: schema-drift.yml lists the harness in its `paths:`
+  # filters but never runs it, and its convergence checks need a Postgres service
+  # (BLOCKED in a runner-less sandbox). Wiring it here makes the harness a
+  # blocking check on every PR to main. This job adds no scheduled run, so it does
+  # not affect the burn budget in agent-harness.
+  convergence-guards:
+    name: Convergence Guards (fail-closed, no DB)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Run convergence fail-closed guard harness
+        run: bash scripts/test_convergence_guards.sh
+      - name: Assert the harness is wired into CI
+        run: python3 -m unittest tests.test_convergence_guards_ci_wiring
