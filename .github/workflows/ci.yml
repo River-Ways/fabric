@@ -97,6 +97,8 @@ jobs:
           python-version: '3.12'
       - run: python3 scripts/check_schema_drift.py
         name: Check frontend references have backing migrations
+      - run: python3 tests/test_production_supabase_target.py
+        name: Reject untrusted production Supabase probe targets before credentials are sent
 
   session-lifecycle:
     name: Session Lifecycle Contract

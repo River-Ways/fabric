@@ -10,9 +10,11 @@ only with a server-side service key and temporarily added to the Riverways
 operator allowlist for the governance probe, then removed before exit.
 """
 from __future__ import annotations
-import json, os, subprocess, time
+import json, os, subprocess, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from production_supabase_target import ProductionTargetError, validate_production_supabase_url
 ENV_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 ENV_KEY = os.environ.get("SUPABASE_KEY", "") or os.environ.get("SUPABASE_ANON_KEY", "")
 SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
@@ -88,7 +90,13 @@ def self_calibrate() -> tuple[str, str]:
 GOVERNANCE_TARGETS = {"tables": ["governance_events", "governance_incidents", "autonomy_actions", "governance_audit_log", "human_decisions", "governance_reports"], "rpcs": ["governance_overview", "transition_incident", "decide_human_decision"]}
 
 def main() -> int:
-    base, key = self_calibrate(); print("Certification target:", base if base else "(not configured)")
+    base, key = self_calibrate()
+    try:
+        base = validate_production_supabase_url(base)
+    except ProductionTargetError as exc:
+        print(f"Certification target rejected: {exc}", file=sys.stderr)
+        return 2
+    print("Certification target:", base)
     rows=[]; ok_total=0; expected=len(GOVERNANCE_TARGETS["tables"])+len(GOVERNANCE_TARGETS["rpcs"])
     schema_key = SERVICE_KEY or key
     for table in GOVERNANCE_TARGETS["tables"]:
