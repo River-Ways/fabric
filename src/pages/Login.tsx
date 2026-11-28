@@ -226,6 +226,12 @@ export default function Login() {
           </>
         )}
       </div>
+      <aside className="av-auth-welcome hidden lg:flex flex-col justify-center max-w-lg text-white" aria-label="Welcome to Avenize">
+        <span className="text-xs font-semibold tracking-[0.28em] uppercase mb-5" style={{ color: 'var(--av-accent, #c7f36b)' }}>AVENIZE · BUSINESS, IN FOCUS</span>
+        <h1 className="text-5xl font-semibold tracking-tight leading-[1.08]">Welcome <span style={{ color: 'var(--av-accent, #c7f36b)' }}>back.</span></h1>
+        <p className="mt-5 text-lg leading-relaxed text-white/75">Your people, priorities and business picture are right where you left them. Pick up with clarity.</p>
+        <div className="mt-10 flex items-center gap-3 text-sm text-white/60"><span className="h-px w-10" style={{ background: 'var(--av-accent, #c7f36b)' }} />One connected workspace. A clearer next move.</div>
+      </aside>
     </div>
   )
 }
