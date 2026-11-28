@@ -28,13 +28,20 @@ Stalwart is the first infrastructure candidate because one self-hosted server su
 
 This repository includes `docker-compose.local.yml`. It binds all published ports to loopback and is for developer evaluation only. It is not internet-reachable and cannot prove public inbound mail or real-world deliverability.
 
-Start:
+Set local-only secrets first (use generated high-entropy values and never commit them):
 ```sh
-docker compose -f infra/mail/docker-compose.local.yml up -d
+export AVENIZE_MAIL_GATEWAY_TOKEN='replace-with-random-secret'
+export STALWART_SMTP_USER='restricted-submission-user'
+export STALWART_SMTP_PASSWORD='local-test-password'
+export STALWART_DEFAULT_FROM='notifications@avenize.test'
+export AVENIZE_ALLOWED_FROM_DOMAINS='avenize.test'
+docker compose -f infra/mail/docker-compose.local.yml up -d --build
 docker logs avenize-mail-staging
+docker logs avenize-mail-gateway
 ```
+The gateway has no published host port; it is reachable only by services on the Compose network. Configure the Stalwart submission account through the local admin UI before testing. This local stack is not directly reachable by Supabase Edge Functions; a staging gateway needs a private origin and authenticated HTTPS ingress (for example Cloudflare Tunnel/Access).
 
-The first-start wizard is at http://127.0.0.1:18080/admin. The upstream setup wizard prints a temporary bootstrap password in the container logs. Keep this port loopback-only. Complete the wizard with a non-production test domain only. Persistent volumes hold configuration and mailbox data; do not delete them to "reset" a live environment.
+The first-start wizard is at http://127.0.0.1:18080/admin. The upstream setup wizard prints a temporary bootstrap password in the container logs. Keep this port loopback-only. Complete the wizard with a non-production test domain only, then create a restricted SMTP submission identity. Persistent volumes hold configuration, mailbox data and gateway idempotency state; do not delete them to "reset" a live environment.
 
 Stop without deleting data:
 ```sh
@@ -63,8 +70,8 @@ Do not point production MX records at a host until inbound and outbound delivery
 ## Avenize integration target
 
 1. Keep Supabase/Postgres as the product control plane and authoritative tenant/usage ledger.
-2. Add a self-hosted mail gateway on the private mail network. It must authenticate requests from the existing Edge Function, submit through Stalwart, return a stable internal message ID and support idempotent retries.
-3. Keep `email-service` as the single transactional queue worker. Introduce a transport interface; Stalwart becomes the owned default only after staging parity passes. External SMTP/JMAP connectors remain optional customer-owned integrations or explicitly approved fallback.
+2. A self-hosted Python standard-library gateway now lives in `infra/mail/gateway`. It authenticates requests, submits through Stalwart STARTTLS/SMTP AUTH, persists UUID idempotency keys in SQLite, returns a stable Message-ID, and quarantines ambiguous SMTP outcomes instead of blindly retrying.
+3. `email-service` now has an opt-in `EMAIL_TRANSPORT=stalwart` path to the gateway. Resend remains the default until staging parity and a deliberate cutover; set `AVENIZE_MAIL_GATEWAY_URL` and `AVENIZE_MAIL_GATEWAY_TOKEN` as Edge Function secrets. The gateway must be reachable over HTTPS from the Edge Function, preferably through a Cloudflare Tunnel plus Access service authentication, while its origin listener stays private.
 4. Preserve the existing atomic claim, processing recovery, campaign reconciliation and audit behavior. Do not mark a message sent merely because the gateway accepted an HTTP request; distinguish accepted/queued, delivered, bounced, complained and failed.
 5. Build mailbox provisioning and inbox sync using JMAP first, with IMAP compatibility. Store only encrypted OAuth credentials for user-authorized Gmail/Microsoft imports; never collect users' mailbox passwords.
 6. Use the upstream Vandelay importer or protocol APIs for mailbox migration where appropriate. Import must support preview, consent, deduplication, resumability, error reporting and deletion/export.
