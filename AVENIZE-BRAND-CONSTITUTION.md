@@ -1,8 +1,8 @@
 # AVENIZE BRAND CONSTITUTION
 
 **Status:** Governing brand law
-**Version:** 3.0
-**Effective:** 2026-09-17
+**Version:** 3.1
+**Effective:** 2026-11-28
 
 This document is the single source of truth for the Avenize brand identity. It governs the public website, product application, onboarding, Sarah, native surfaces, documents, campaigns, social creative, and brand assets.
 
@@ -103,13 +103,15 @@ In motion, the mark may express separation → connection → direction, but log
 
 ### Primary identity
 
-**Avenize Black** — `#111111`
-**Avenize White** — `#FFFFFF`
-**Avenize Mist** — `#F5F5F5`
-**Avenize Stone** — `#E7E7E7`
-**Avenize Slate** — `#71717A`
+**Obsidian** — `#08070C` (primary brand anchor)
+**Graphite** — `#242820` (deep supporting surface)
+**Electric Lime** — `#C9FA00` (signature accent)
+**Porcelain** — `#F5F5F0` (warm neutral surface)
+**Sage** — `#74796F` (muted supporting tone)
 
-The visual identity is neutral-first.
+Electric Lime is an accent, not a default body-text color. Use Obsidian text on lime surfaces and reserve lime-on-dark for clear, high-contrast emphasis.
+
+The identity is Obsidian + Electric Lime, supported by warm editorial neutrals.
 
 ### Semantic colour
 
