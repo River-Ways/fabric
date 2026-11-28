@@ -53,7 +53,7 @@ export default function CookieConsent() {
 
     const script = document.createElement('script')
     script.async = true
-    script.src = 'https://www.googletagmanager.com/gtm.js?id=G-Y3Z19CEEP8'
+    script.src = '/metrics/?id=G-Y3Z19CEEP8'
     script.dataset.avenizeGoogleTag = 'true'
     script.onload = () => {
       w.__avenizeGoogleTagLoaded = true

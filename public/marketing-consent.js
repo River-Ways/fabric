@@ -15,7 +15,7 @@
   function loadTag() {
     if (window.__avenizeGoogleTagLoaded || window.__avenizeGoogleTagLoading || document.querySelector('script[data-avenize-google-tag]')) return;
     var s = document.createElement('script');
-    s.async = true; s.src = 'https://www.googletagmanager.com/gtm.js?id=' + id;
+    s.async = true; s.src = '/metrics/?id=' + id;
     s.dataset.avenizeGoogleTag = 'true';
     s.onload = function () { window.__avenizeGoogleTagLoaded = true; window.__avenizeGoogleTagLoading = false; };
     s.onerror = function () { window.__avenizeGoogleTagLoading = false; s.remove(); };

@@ -5,6 +5,7 @@ export interface Env {
 const APP_HOST = 'app.avenize.com'
 const MARKETING_HOSTS = new Set(['avenize.com', 'www.avenize.com'])
 const LEGACY_HOST = 'avenize.riverwayse.com'
+const GOOGLE_TAG_ID = 'G-Y3Z19CEEP8'
 const APP_PATHS = new Set([
   '/app', '/login', '/signup', '/forgot-password', '/update-password',
   '/onboarding', '/auth/callback',
@@ -97,6 +98,42 @@ async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): P
   return env.ASSETS.fetch(new Request(assetUrl.toString(), request))
 }
 
+async function proxyGoogleTagGateway(request: Request, url: URL): Promise<Response> {
+  const target = new URL(url.toString())
+  target.hostname = 'fps.goog'
+  const headers = new Headers(request.headers)
+  headers.set('X-Gtg-Implementation', 'Snippet')
+  headers.set('X-Gtg-Tag-Id', GOOGLE_TAG_ID)
+
+  const clientIp = request.headers.get('CF-Connecting-IP')
+  if (clientIp) headers.set('X-Forwarded-For', clientIp)
+
+  const cf = (request as Request & {
+    cf?: { country?: string; regionCode?: string; latitude?: number | string; longitude?: number | string; city?: string }
+  }).cf
+  const country = cf?.country || request.headers.get('CF-IPCountry')
+  if (country) headers.set('X-Forwarded-Country', country)
+  if (cf?.regionCode) headers.set('X-Forwarded-Region', cf.regionCode)
+  if (cf?.latitude != null && cf?.longitude != null) {
+    headers.set('X-Forwarded-Geolocation', `latlong=${cf.latitude},${cf.longitude};city=${cf.city || ''}`)
+  } else if (cf?.city) {
+    headers.set('X-Forwarded-Geolocation', `city=${cf.city}`)
+  }
+
+  const init: RequestInit = { method: request.method, headers, redirect: 'manual' }
+  if (request.method !== 'GET' && request.method !== 'HEAD') init.body = request.body
+  const upstream = await fetch(new Request(target.toString(), init))
+  const responseHeaders = new Headers(upstream.headers)
+  responseHeaders.set('Cache-Control', 'no-store')
+  responseHeaders.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
+  responseHeaders.set('X-Content-Type-Options', 'nosniff')
+  responseHeaders.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+  responseHeaders.delete('Content-Length')
+  responseHeaders.delete('Content-Encoding')
+  responseHeaders.delete('ETag')
+  return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders })
+}
+
 async function withSecurityHeaders(response: Response, host: string, pathname: string): Promise<Response> {
   const headers = new Headers(response.headers)
   headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
@@ -136,11 +173,16 @@ async function withSecurityHeaders(response: Response, host: string, pathname: s
 
   let body: BodyInit | null = response.body
   const contentType = headers.get('Content-Type')?.toLowerCase() ?? ''
-  if (MARKETING_HOSTS.has(host) && response.status === 200 && contentType.includes('text/html')) {
+  const marketingPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/'
+  if (MARKETING_HOSTS.has(host) && STATIC_MARKETING_PAGES.has(marketingPath) && response.status === 200 && contentType.includes('text/html')) {
     const html = await response.text()
     if (!html.includes('/marketing-consent.js')) {
       const assets = '<link rel="stylesheet" href="/marketing-consent.css"><script src="/marketing-consent.js" defer></script>'
       body = html.replace(/<\/head\s*>/i, assets + '</head>')
+      headers.delete('Content-Length')
+      headers.delete('Content-Encoding')
+      headers.delete('ETag')
+      headers.delete('Content-MD5')
     } else {
       body = html
     }
@@ -172,6 +214,14 @@ export default {
     }
     if (host === 'avenize.com' && isAppPath(url.pathname)) return redirect(url, `https://${APP_HOST}${url.pathname}`)
     if (host === APP_HOST && url.pathname === '/') return redirect(url, `https://${APP_HOST}/app`, 307)
+
+    // Google Tag Gateway is served first-party through /metrics/ on both hosts.
+    if ((MARKETING_HOSTS.has(host) || host === APP_HOST) && url.pathname === '/metrics') {
+      return redirect(url, `https://${host}/metrics/`, 308)
+    }
+    if ((MARKETING_HOSTS.has(host) || host === APP_HOST) && url.pathname.startsWith('/metrics/')) {
+      return proxyGoogleTagGateway(request, url)
+    }
 
     const staticPage = await fetchStaticMarketingPage(request, url, env)
     // A designated static route must never fall through to the SPA shell: a

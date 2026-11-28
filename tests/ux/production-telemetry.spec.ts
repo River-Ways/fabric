@@ -47,7 +47,7 @@ test.describe('Production acquisition telemetry gate', () => {
       return resources.some((url) => url.includes('connect.facebook.net') && url.includes('fbevents.js'))
     }).toBe(true)
 
-    const gtmAndClarity = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => (entry as PerformanceResourceTiming).name).filter((url) => /googletagmanager\.com|clarity\.ms/i.test(url)))
-    expect(gtmAndClarity.some((url) => /googletagmanager\.com\/gtm\.js/i.test(url))).toBe(true)
+    const gtmAndClarity = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => (entry as PerformanceResourceTiming).name).filter((url) => /\/metrics\/\?id=G-Y3Z19CEEP8|clarity\.ms/i.test(url)))
+    expect(gtmAndClarity.some((url) => /\/metrics\/\?id=G-Y3Z19CEEP8/i.test(url))).toBe(true)
   })
 })
