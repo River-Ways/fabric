@@ -138,8 +138,8 @@ if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecur
 }
 const localCertification = await read('scripts/certify-local.ps1')
 if (
-  localCertification?.includes('git fetch') &&
-  localCertification?.includes('git rev-parse HEAD') &&
+  localCertification?.includes('Invoke-RequiredNative -Name "git" -Arguments @("fetch"') &&
+  localCertification?.includes('(git rev-parse HEAD)') &&
   localCertification?.includes('.local-audit')
 ) pass('No-runner exact-SHA Windows certification path is available and records local evidence')
 else fail('No-runner exact-SHA local certification path')
