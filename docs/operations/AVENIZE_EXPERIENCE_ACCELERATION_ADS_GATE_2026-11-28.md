@@ -130,6 +130,33 @@ The inspected package manifest already includes GSAP and Lenis, plus Hanken Grot
 - No blanket dependency installs, full-template replacement or unreviewed copied code.
 - Keep independent QA genuinely independent; same-model self-review is not independent certification.
 
+## No-runner exact-SHA certification
+
+To avoid blocking on the unavailable Avenize self-hosted runner or spending time on GitHub Actions archive downloads, the branch now includes `scripts/certify-local.ps1`. It:
+
+1. Resolves the selected branch to one exact commit SHA using Git over HTTPS.
+2. Fetches only that commit into a new temporary working directory (no third-party GitHub Actions and no destructive cleanup of the user's existing checkout).
+3. Verifies the repository-pinned Node version.
+4. Runs locked dependency installation, typecheck, lint, unit tests, localization gates, design gates, brand/UI constitution checks and the production build.
+5. Writes a local transcript and JSON evidence ledger under `.local-audit/` in the temporary checkout.
+6. Does not deploy, merge, run migrations, write to production, or process payments.
+
+Run from a Windows PowerShell session in an authenticated Git checkout:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\certify-local.ps1
+```
+
+Optional read-only production Ads Gate probe (may report external Cloudflare/payment blockers; it does not simulate a payment):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\certify-local.ps1 -IncludeAdsReadiness
+```
+
+The script uses the normal Git Credential Manager session; never paste a token into the command or script. Each run uses a fresh temporary directory and refuses to overwrite an existing destination. A failed check stops at the first actionable failure; fix that finding and certify the next exact branch SHA.
+
+**Current remote check state:** GitHub reports failures for the PR's brand, preview and performance checks, but the connector did not return usable job-step logs. These are not accepted as code-level findings or passes. The exact failure must be established by a local run or retrievable job evidence before changing code to address it.
+
 ## Evidence ledger template
 
 | ID | Finding / gate | Status | Evidence / command | Changed paths | Commit | Live verification |
