@@ -22,6 +22,8 @@ import sys
 import urllib.error
 import urllib.request
 
+from production_supabase_target import ProductionTargetError, validate_production_supabase_url
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
 
@@ -73,9 +75,14 @@ def main() -> int:
         print("UNKNOWN")
         return 2
     name = sys.argv[1]
-    base = (sys.argv[2] if len(sys.argv) > 2 else "").rstrip("/")
+    raw_base = sys.argv[2] if len(sys.argv) > 2 else ""
     key = sys.argv[3] if len(sys.argv) > 3 else ""
-    if not base or not key:
+    try:
+        base = validate_production_supabase_url(raw_base)
+    except ProductionTargetError:
+        print("UNKNOWN")
+        return 2
+    if not key:
         print("UNKNOWN")
         return 2
 

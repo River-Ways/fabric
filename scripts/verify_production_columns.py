@@ -27,6 +27,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from production_supabase_target import ProductionTargetError, validate_production_supabase_url
+
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 
@@ -158,7 +160,14 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=600)
     args = ap.parse_args()
 
-    base = (os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or "").rstrip("/")
+    try:
+        base = validate_production_supabase_url(
+            os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or ""
+        )
+    except ProductionTargetError as exc:
+        print(f"ERROR: refusing production probe target: {exc}", file=sys.stderr)
+        return 2
+
     key = (
         os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
         or os.environ.get("SUPABASE_KEY")
@@ -166,8 +175,8 @@ def main() -> int:
         or os.environ.get("VITE_SUPABASE_ANON_KEY")
         or ""
     )
-    if not base or not key:
-        print("ERROR: set SUPABASE_URL and SUPABASE_KEY (or SUPABASE_SERVICE_ROLE_KEY)", file=sys.stderr)
+    if not key:
+        print("ERROR: set SUPABASE_KEY (or SUPABASE_SERVICE_ROLE_KEY)", file=sys.stderr)
         return 2
 
     refs = extract_frontend_columns()

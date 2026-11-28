@@ -34,6 +34,12 @@ if [ -n "$APP_URL" ] && { [ -z "$BASE" ] || [ -z "$KEY" ]; }; then
 fi
 
 if [ -z "$BASE" ] || [ -z "$KEY" ]; then line "ERROR: set SUPABASE_URL/SUPABASE_KEY (or pass APP_URL to self-calibrate)"; exit 2; fi
+# Never send the configured API/service-role key until the production target
+# has been pinned to Avenize's exact Supabase project.
+if ! BASE="$(python3 scripts/production_supabase_target.py "$BASE")"; then
+  line "ERROR: refusing production probe target"
+  exit 2
+fi
 export SUPABASE_URL="$BASE"; export SUPABASE_KEY="$KEY"
 
 line ""; line "Avenize Production Contract"; line "──────────────────────────"; line ""
