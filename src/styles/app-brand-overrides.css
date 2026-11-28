@@ -15,7 +15,7 @@
   --av-surface: #FFFFFF;
   --av-surface-2: #F5F5F5;
   --av-surface-3: #E7E7E7;
-  --av-home-bg: #F5F5F5;
+  --av-home-bg: var(--av-brand-porcelain, #F5F5F0);
   --av-gradient: none;
   --av-glass-bg: #FFFFFF;
   --av-glass-bg-strong: #FFFFFF;
