@@ -103,7 +103,20 @@ try {
     if ($cmd) {
       $probeArgs = if ($candidate -eq "py.exe") { @("-3", "--version") } else { @("--version") }
       & $cmd.Source @probeArgs 2>&1 | Tee-Object -FilePath $transcript -Append | Out-Host
-      if ($LASTEXITCODE -eq 0) { $pythonAvailable = $true; break }
+      if ($LASTEXITCODE -eq 0) {
+        if ($candidate -ne "python3.exe") {
+          $shim = Join-Path $artifactDir "python3.cmd"
+          if ($candidate -eq "py.exe") {
+            $shimContent = "@echo off" + [Environment]::NewLine + "call py -3 %*"
+          } else {
+            $shimContent = "@echo off" + [Environment]::NewLine + 'call "' + $cmd.Source + '" %*'
+          }
+          Set-Content -Path $shim -Value $shimContent -Encoding ASCII
+          $env:PATH = "$artifactDir;$env:PATH"
+        }
+        $pythonAvailable = $true
+        break
+      }
     }
   }
 
