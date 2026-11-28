@@ -1,0 +1,116 @@
+{
+ "run_id": "automation-b-20261128T0631Z",
+ "stage": "Automation B - dedup-verify (no competing fix)",
+ "timestamp_utc": "2026-11-28T06:33:15Z",
+ "issue": 807,
+ "issue_title": "security: restore the reverted billing-read active-membership guard",
+ "target_pr": 806,
+ "target_pr_title": "fix(security): require active staff membership for billing reads",
+ "pr_base": "main",
+ "pr_branch": "openhands/billing-read-membership-guard",
+ "candidate_sha_main": "ee853666ec98fde08273db0f83dad35f6829b227",
+ "verified_head_before": "db8e5532b0f39c3093743224d91bc84fb14399e8",
+ "pushed_head_after": "772289f8052bccab9046c6d00cdfed5598df9207",
+ "pushed_commit_message": "fix(security): scan only the function body for OR in the billing guard",
+ "pushed": true,
+ "new_pr_created": false,
+ "dedupe": {
+  "search": "repo:akinsify00511-cpu/fabric billing in:title type:pr state:open",
+  "open_prs_covering_issue": [
+   806
+  ],
+  "competing_prs": [],
+  "verdict": "sole covering PR #806; fixed forward on the same branch, no second PR"
+ },
+ "defect_found": {
+  "summary": "The OR-bypass hardening added in 40e39b98 searched the whole get_current_staff() definition, so the DDL keyword in `CREATE OR REPLACE FUNCTION` matched \\bOR\\b. The checker therefore failed exit 1 on every correctly guarded tree, and 3 of 29 self-test fixtures that must pass reported [WRONG].",
+  "root_cause": "scripts/check_billing_read_policies.py:381 (head) searched `body_scan` = the full function definition, which begins with `CREATE OR REPLACE FUNCTION`.",
+  "evidence_class": "SOURCE-CONFIRMED + TEST-CONFIRMED"
+ },
+ "commands": [
+  {
+   "cmd": "python3 /tmp/checker_prefix_806.py --migrations-dir /workspace/pr806/supabase/migrations  # checker from db8e5532:scripts/check_billing_read_policies.py",
+   "exit": 1,
+   "output": "Billing read policies are not bound to active staff membership:\n  - supabase/migrations/20261008202000_staff_active_identity_repair.sql: public.get_current_staff() active-membership logic must not contain OR",
+   "phase": "before-fix",
+   "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "cmd": "python3 /tmp/checker_prefix_806.py --self-test",
+   "exit": 2,
+   "output": "[WRONG] guarded policies on all three tables: expected exit 0, got 1\n[WRONG] service-role-only management policy is exempt: expected exit 0, got 1\n[WRONG] commented-out policy is ignored: expected exit 0, got 1\nself-test: 26/29 fixtures behaved",
+   "phase": "before-fix",
+   "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "cmd": "python3 scripts/check_billing_read_policies.py",
+   "exit": 0,
+   "output": "Billing read policies bind every billing SELECT policy to active staff membership",
+   "phase": "after-fix",
+   "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "cmd": "python3 scripts/check_billing_read_policies.py --self-test",
+   "exit": 0,
+   "output": "self-test: 29/29 fixtures behaved",
+   "phase": "after-fix",
+   "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "cmd": "python3 /tmp/verify_or_fixtures.py  # asserts the resolver OR fixtures fail with the OR message",
+   "exit": 1,
+   "output": "[ok] resolver OR branch cannot bypass active membership: 1 problem(s); OR-attributed=1\n[WRONG] billing SELECT policy OR branch cannot bypass membership: 1 problem(s); OR-attributed=0 -> - ...policy \"bypass_or\" is SELECT-capable and does not bind the row business_id to public.get_current_staff()\n[ok] resolver OR branch cannot hide after semicolon inside string: OR-attributed=1\n[ok] resolver OR branch cannot hide after comment marker inside string: OR-attributed=1",
+   "phase": "after-fix",
+   "note": "exit 1 is the helper's own over-strict expectation for the policy-level fixture, which is still correctly rejected (exit for that fixture is 1) by the separate policy-binding control. All three resolver OR fixtures fail with the OR message; the policy OR fixture fails with the policy-binding message.",
+   "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "cmd": "bash scripts/test_convergence_guards.sh",
+   "exit": 0,
+   "output": "guards passed: 21 | failed: 0",
+   "phase": "after-fix",
+   "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "cmd": "python3 scripts/check_shadowed_table_definitions.py",
+   "exit": 0,
+   "output": "OK: no new shadowed table definitions.",
+   "phase": "after-fix",
+   "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "cmd": "python3 scripts/check_shadowed_repair_coverage.py",
+   "exit": 0,
+   "output": "PASS: committed repair coverage is intact (no baseline column removed)",
+   "phase": "after-fix",
+   "evidence_class": "TEST-CONFIRMED"
+  }
+ ],
+ "tool_versions": {
+  "python3": "Python 3.13.15",
+  "node": "v24.22.2",
+  "git": "git version 2.47.3"
+ },
+ "input_hashes_sha256": {
+  "scripts/check_billing_read_policies.py (after fix)": "0ca7ab76b7850b5e1f11e7e4cec88555117e944adc312ce8c15fb5b01ca8cb0c",
+  "tests/security/billing-read-policies.test.ts (after fix)": "4719b1fc8a67599f05c26635ac7021402bf8faa58c44d4ab528987edc0a9a7c5",
+  "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzz_billing_read_active_membership.sql": "90adee296662cc3898dc398a9ef804b065aab8d05ff6230f5d9082878c6bf18f",
+  "supabase/migrations/20261008202000_staff_active_identity_repair.sql": "61d4e78a7e5f7f2dc32422aee90e9bf319be709c90f6f9e5f2f4d2e2419b1c64",
+  "supabase/migrations/042_push_subscriptions.sql": "2414c69d687463cdfceec89a47fa1fef3448047f0530f6228639ccc3709e1d0e"
+ },
+ "source_confirmed_findings": [
+  "042_push_subscriptions.sql:205-238 defines the legacy SELECT policies using `business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid())` with no active flag.",
+  "The PR migration zzzzzzzzzzzzzzzzzzzzzzzzz_billing_read_active_membership.sql drops the legacy policy names on all three tables and re-creates business_subscriptions_select_active_members / subscription_payments_select_active_members / subscription_invoices_select_active_members using EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = <table>.business_id), plus a DO $verify$ block that raises unless exactly 3 guarded policies exist and no legacy name remains.",
+  "public.get_current_staff() (20261008202000_staff_active_identity_repair.sql:69-85) is SECURITY DEFINER, pins search_path, binds staff.user_id = auth.uid() and requires COALESCE(is_active,true) AND COALESCE(active,true) - it fails closed on either flag being false.",
+  "The static checker replays DROP/CREATE POLICY in filename order over the committed tree and requires every non-service-role SELECT policy on the three tables to resolve business_id through get_current_staff() and to reject OR branches; exit 0 on the full tree means all three tables are guarded by that resolver."
+ ],
+ "ci_wiring": "PR head .github/workflows/schema-drift.yml adds a `billing-read-policies` job running both `python3 scripts/check_billing_read_policies.py` and `--self-test`, and lists the script in the path filters (lines 35, 67, 151-162). Runner allocation on this account is INFRASTRUCTURE-BLOCKED (runner_id=0, steps=0), so the job did not execute and is not reported as a pass.",
+ "not_verified": [
+  "BLOCKED (no database in sandbox): runtime RLS proof that an inactive staff row is denied reads on business_subscriptions / subscription_payments / subscription_invoices (tests/database/04_rls_attack_suite.sql additions and the PR's PostgreSQL RLS test). No PostgreSQL/Supabase server present; not installed per the environment contract. This is NOT a pass.",
+  "BLOCKED (infrastructure): no GitHub Actions runner allocates on this account (runner_id=0, zero steps). No workflow reported as executed.",
+  "BLOCKED (no npm install performed): tests/security/billing-read-policies.test.ts was not executed with vitest in this run; its assertions were reviewed against the checker's actual output (self-test count updated 26/29 -> 29/29, and the real-tree run now exits 0).",
+  "NOT VERIFIED: approved-migration-set inclusion remains a human decision (per issue 807 scope)."
+ ],
+ "verdict": "GENUINE_GAP_FOUND_AND_FIXED_ON_SAME_BRANCH__PUSHED_772289f8__STATIC_AND_UNIT_CHECKS_GREEN__DB_RLS_PROOF_BLOCKED__NO_MERGE",
+ "safety": "No production write, migration application, deployment, payment, merge, new PR, or secret in any artifact. GITHUB_TOKEN was used for API/clone/push and never printed."
+}
