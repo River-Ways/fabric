@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
-import { spawn } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
 
 const checks = []
 
@@ -139,12 +139,32 @@ if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecur
   block('Avenize must have a verified compromised-password control before acquisition certification')
 }
 const localCertification = await read('scripts/certify-local.ps1')
-if (
+const windowsLocalCertificationReady = Boolean(
   localCertification?.includes('Invoke-RequiredNative -Name "git" -Arguments @("fetch"') &&
   localCertification?.includes('(git rev-parse HEAD)') &&
   localCertification?.includes('.local-audit')
-) pass('No-runner exact-SHA Windows certification path is available and records local evidence')
-else fail('No-runner exact-SHA local certification path')
+)
+const cloudflareBuild = process.env.AVENIZE_CLOUDFLARE_BUILD === '1'
+function gitValue(args) {
+  try {
+    return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return ''
+  }
+}
+const cloudflareCommit = cloudflareBuild ? gitValue(['rev-parse', 'HEAD']) : ''
+const cloudflareTree = cloudflareBuild ? gitValue(['rev-parse', 'HEAD^{tree}']) : ''
+const cloudflareExactShaReady =
+  /^[0-9a-f]{40}$/i.test(cloudflareCommit) &&
+  /^[0-9a-f]{40}$/i.test(cloudflareTree)
+
+if (cloudflareExactShaReady) {
+  pass(`No-runner exact-SHA Cloudflare certification path: ${cloudflareCommit} (tree ${cloudflareTree})`)
+} else if (windowsLocalCertificationReady) {
+  pass('No-runner exact-SHA Windows certification path is available and records local evidence')
+} else {
+  fail('No-runner exact-SHA certification path requires a pinned Cloudflare build identity or the verified Windows local certification script')
+}
 if (process.env.AVENIZE_CLOUDFLARE_BUILD === '1') {
   pass('Current branch source, test and build gates are running in Cloudflare Workers Builds')
 } else {
