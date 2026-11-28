@@ -77,6 +77,7 @@ if (
   metaPixel?.includes("https://connect.facebook.net/en_US/fbevents.js")
 ) pass('Meta Pixel and Cloudflare Web Analytics script origins are allowed by Worker CSP; Meta Pixel remains marketing-consent gated')
 else fail('Ads measurement CSP origins and Meta Pixel consent gate must agree')
+block('Cloudflare Web Analytics injection mode and jurisdictional consent behavior must be verified in the Cloudflare dashboard; a CSP allowlist alone does not prove consent-aware delivery')
 
 if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
 else fail('Localization catalog gate')
