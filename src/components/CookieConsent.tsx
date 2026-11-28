@@ -164,6 +164,8 @@ export default function CookieConsent() {
   }
 
   const saveConsent = (prefs: CookiePreferences) => {
+    let previous: Partial<CookiePreferences> = {}
+    try { previous = JSON.parse(localStorage.getItem('cookie_consent') || '{}') as Partial<CookiePreferences> } catch { /* no prior choice */ }
     localStorage.setItem('cookie_consent', JSON.stringify({
       ...prefs,
       timestamp: new Date().toISOString(),
@@ -178,8 +180,6 @@ export default function CookieConsent() {
     // Withdrawal takes effect in this document too: remove the consent-scoped
     // script and unload any already initialized third-party runtime by
     // navigating a fresh document. Stored denial is replayed before scripts.
-    let previous: Partial<CookiePreferences> = {}
-    try { previous = JSON.parse(localStorage.getItem('cookie_consent') || '{}') as Partial<CookiePreferences> } catch { /* no prior choice */ }
     if ((previous.analytics === true && !prefs.analytics) || (previous.marketing === true && !prefs.marketing)) {
       document.querySelector('script[data-avenize-cloudflare-analytics]')?.remove()
       window.location.reload()
