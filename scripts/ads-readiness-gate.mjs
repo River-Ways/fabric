@@ -117,15 +117,36 @@ if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecur
 }
 const freeCiProof = await read('.github/workflows/free-ci-proof.yml')
 const freeSelfHostedCertification = await read('.github/workflows/free-self-hosted-certification.yml')
-const runnerTargetsHostedFallback = runnerSmoke?.includes('runs-on: ubuntu-24.04')
-const runnerProofTargetsHostedFallback = freeCiProof?.includes('runs-on: ubuntu-24.04')
-const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-free]')
-const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
-if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
-else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
-else fail('Full free self-hosted certification workflow wiring')
-note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
+const runnerTargetsHosted = runnerSmoke?.includes('runs-on: ubuntu-24.04')
+const runnerProofTargetsHosted = freeCiProof?.includes('runs-on: ubuntu-24.04')
+const securityCertification = await read('.github/workflows/free-security-certification.yml')
+const browserCertification = await read('.github/workflows/production-browser-certification.yml')
+const performanceCertification = await read('.github/workflows/performance-certification.yml')
+
+// Avenize release verification must not depend on an owner-operated runner.
+// GitHub-hosted runners are the supported execution path; the historical
+// self-hosted workflow may remain manual-only, but is never a release prerequisite.
+if (runnerTargetsHosted && runnerProofTargetsHosted) {
+  pass('Release-critical CI has a GitHub-hosted runner path')
+} else {
+  fail('Release-critical CI must use GitHub-hosted runners')
+}
+for (const [workflow, label] of [
+  [securityCertification, 'Security certification'],
+  [browserCertification, 'Production browser certification'],
+  [performanceCertification, 'Performance certification'],
+]) {
+  if (workflow && /runs-on:\s*ubuntu(?:-24\.04|-latest)/.test(workflow)) {
+    pass(label + ' uses GitHub-hosted runners')
+  } else {
+    fail(label + ' must use GitHub-hosted runners')
+  }
+}
+if (freeSelfHostedCertification?.includes('runs-on: [self-hosted')) {
+  note('Legacy self-hosted certification remains optional and is not required for Ads Gate')
+} else {
+  note('No self-hosted certification workflow is required for Ads Gate')
+}
 block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
 
 for (const [path, label] of [
