@@ -122,6 +122,18 @@ describe('consent — observed gtag behaviour', () => {
     expect(calls.some(c => c.kind === 'update' && c.payload.analytics_storage === 'granted')).toBe(true)
     expect(calls.some(c => c.kind === 'update' && c.payload.ad_storage === 'granted')).toBe(true)
   })
+
+  it('loads the manual Cloudflare Web Analytics beacon only after analytics consent', () => {
+    renderConsentAndShowBanner()
+    expect(document.querySelector('script[data-avenize-cloudflare-analytics]')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /accept all/i }))
+
+    const beacon = document.querySelector<HTMLScriptElement>('script[data-avenize-cloudflare-analytics]')
+    expect(beacon).not.toBeNull()
+    expect(beacon?.src).toBe('https://static.cloudflareinsights.com/beacon.min.js')
+    expect(beacon?.dataset.cfBeacon).toContain('318252bafa3c41a0ac50cf50b95cee40')
+  })
 })
 
 /**
