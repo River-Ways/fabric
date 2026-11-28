@@ -1,13 +1,13 @@
 /* Avenize application visual correction layer. Scoped to the authenticated app. */
 [data-avenize-surface="app"] {
   /* Canonical product palette: Obsidian primary, Electric Lime accent, semantic status colours kept separate. */
-  --av-primary: var(--av-brand-obsidian, #111410);
+  --av-primary: var(--av-brand-obsidian, #08070C);
   --av-primary-hover: var(--av-brand-graphite, #242820);
   --av-primary-active: var(--av-brand-graphite, #242820);
-  --av-primary-soft: color-mix(in srgb, var(--av-brand-obsidian, #111410) 8%, transparent);
-  --av-primary-subtle: color-mix(in srgb, var(--av-brand-obsidian, #111410) 4%, transparent);
-  --av-accent: var(--av-brand-lime, #D8F45B);
-  --av-on-accent: var(--av-brand-obsidian, #111410);
+  --av-primary-soft: color-mix(in srgb, var(--av-brand-obsidian, #08070C) 8%, transparent);
+  --av-primary-subtle: color-mix(in srgb, var(--av-brand-obsidian, #08070C) 4%, transparent);
+  --av-accent: var(--av-brand-lime, #C9FA00);
+  --av-on-accent: var(--av-brand-obsidian, #08070C);
   --av-text: var(--av-brand-text-light, #20241D);
   --av-text-secondary: var(--av-brand-text-secondary-light, #555B50);
   --av-text-muted: #5D6358;
