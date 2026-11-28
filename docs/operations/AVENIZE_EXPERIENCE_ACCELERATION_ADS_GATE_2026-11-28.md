@@ -14,7 +14,7 @@ Unify the current Avenize brand refresh, UX constitution, motion/interaction imp
 
 The 72-hour experience milestone is an acceleration target, not permission to weaken security, accessibility, test coverage or release approval.
 
-## Governing authority and known conflicts
+## Governing authority and reconciliation
 
 1. `AVENIZE-BRAND-CONSTITUTION.md` governs brand identity.
 2. `AVENIZE-DESIGN-CONSTITUTION.md` governs product UX, interaction, accessibility, responsive behavior and motion.
@@ -22,7 +22,7 @@ The 72-hour experience milestone is an acceleration target, not permission to we
 4. `docs/operations/CLOUDFLARE_RELEASE.md` governs production deployment. Cloudflare Workers are authoritative; Vercel is not the production path.
 5. `docs/design/AVENIZE_DESIGN_REFERENCE_REGISTRY.md` governs how external references are adapted.
 
-**Do not silently reconcile conflicting specifications.** The repository contains an older `AVENIZE-DESIGN-SPECIFICATION.md` with Inter/Violet/Slate values, while the brand constitution specifies Hanken Grotesk Variable and a neutral-first identity. The current token stylesheet also still contains Navy/Gold brand tokens. The user's newer design direction calls for Obsidian + Electric Lime with Hanken Grotesk and Swiss-editorial restraint. Treat this as an explicit brand-governance reconciliation item: propose one approved token contract, record the decision, then change runtime tokens in a dedicated, tested change. Do not layer another global stylesheet over the existing cascade.
+**Reconciliation implemented on this work branch:** the governing brand constitution and runtime token layer now define Obsidian `#111410`, Graphite `#242820`, Electric Lime `#D8F45B`, Porcelain `#F5F5F0`, Sage `#74796F`, and Hanken Grotesk Variable. The UX constitution now describes the Obsidian + Electric Lime editorial identity. The older `AVENIZE-DESIGN-SPECIFICATION.md` is explicitly marked historical/superseded. `scripts/check_brand_constitution.py` was updated to enforce the new canonical tokens. Full local execution of the brand/UI/build gates is still required before this change can be certified. Do not layer another global stylesheet over the existing cascade.
 
 ## Release-critical workstream — Ads Gate first
 
@@ -52,7 +52,7 @@ Preserve Avenize's human-first promise: clarity in motion, business understandin
 
 Before changing runtime CSS:
 - Map the actual import/cascade order and identify token ownership.
-- Resolve the brand-spec/token mismatch above.
+- Verify the reconciled brand constitution, runtime token layer and enforcement gate together.
 - Reuse existing shared primitives and state vocabulary.
 - Preserve business logic, auth, RLS, tenant boundaries, payment flows, localization and route behavior.
 - Add no competing theme or global override layer.
