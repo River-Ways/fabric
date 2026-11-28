@@ -79,6 +79,7 @@ def main() -> int:
     main_ts = read("src/main.tsx")
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
+    brand_constitution = read("AVENIZE-BRAND-CONSTITUTION.md")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
@@ -100,13 +101,21 @@ def main() -> int:
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Google Sans runtime reference found in {path}", failures)
 
+    for canonical in ("Obsidian", "#08070C", "Graphite", "#242820", "Electric Lime", "#C9FA00", "Porcelain", "#F5F5F0"):
+        if canonical not in brand_constitution:
+            fail(f"brand constitution is missing canonical DS2 token: {canonical}", failures)
+
     if "The Avenue for Business" not in index_html:
         fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
     required_css_fragments = [
-        "--av-primary: #111111",
+        "--av-brand-obsidian: #08070C",
+        "--av-brand-lime: #C9FA00",
+        "--av-primary: var(--av-brand-obsidian)",
+        "--av-accent: var(--av-brand-lime)",
+        "--av-primary-active: var(--av-brand-graphite)",
         "--av-surface: #FFFFFF",
         "--av-surface-2: #F5F5F5",
         "--av-gradient: none",
@@ -114,6 +123,11 @@ def main() -> int:
         "--av-glass-blur: 0px",
         "backdrop-filter: none",
     ]
+    if "primary_color: 'rgb(8, 7, 12)'" not in branding_context or "accent_color: 'rgb(201, 250, 0)'" not in branding_context:
+        fail("default workspace branding must use Obsidian and Electric Lime", failures)
+    if "dark_primary_color: 'rgb(36, 40, 32)'" not in branding_context or "dark_accent_color: 'rgb(201, 250, 0)'" not in branding_context:
+        fail("default dark workspace branding must use Graphite and Electric Lime", failures)
+
     for fragment in required_css_fragments:
         if fragment not in brand_css:
             fail(f"canonical brand CSS missing required neutral-first rule: {fragment}", failures)
