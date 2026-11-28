@@ -42,12 +42,20 @@ export default function CookieConsent() {
    * leaves a visitor who previously granted analytics still granted.
    */
   const ensureGtmLoaded = (prefs: CookiePreferences) => {
-    if (!prefs.analytics || typeof document === 'undefined') return
+    // GTM may contain marketing tags (e.g. Meta Pixel) as well as analytics
+    // tags. Load the container when either purpose is granted; Consent Mode
+    // remains the enforcement boundary for each individual tag category.
+    if ((!prefs.analytics && !prefs.marketing) || typeof document === 'undefined') return
     const w = window as Window & { __avenizeGtmLoaded?: boolean }
     if (w.__avenizeGtmLoaded || document.querySelector('script[data-avenize-gtm]')) return
     const dataLayerWindow = window as Window & { dataLayer?: unknown[] }
     dataLayerWindow.dataLayer = dataLayerWindow.dataLayer || []
-    dataLayerWindow.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', avenizeAnalyticsConsent: true })
+    dataLayerWindow.dataLayer.push({
+      'gtm.start': new Date().getTime(),
+      event: 'gtm.js',
+      avenizeAnalyticsConsent: prefs.analytics,
+      avenizeMarketingConsent: prefs.marketing,
+    })
     const script = document.createElement('script')
     script.async = true
     script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-P5V9QWQX'
