@@ -121,7 +121,9 @@ BEGIN
 
   INSERT INTO auth.users (id, email) VALUES
     ('11111111-1111-1111-1111-111111111111', 'owner-a@biz-a.test'),
-    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test')
+    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test'),
+    ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test'),
+    ('44444444-4444-4444-4444-444444444444', 'inactive-a@biz-a.test')
   ON CONFLICT (id) DO NOTHING;
 
   -- Organizations first (businesses.organization_id is NOT NULL after the
@@ -140,7 +142,37 @@ BEGIN
   VALUES
     ('aa000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Owner A', 'owner-a@biz-a.test', 'owner', 'owner'),
     ('bb000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Owner B', 'owner-b@biz-b.test', 'owner', 'owner'),
-    ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff')
+    ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff'),
+    ('aa000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '44444444-4444-4444-4444-444444444444', 'Inactive Staff A', 'inactive-a@biz-a.test', 'staff', 'staff')
+  ON CONFLICT (id) DO NOTHING;
+
+  -- Billing regression fixtures: one row per tenant in each financial table.
+  -- The third identity belongs to Business A but is deliberately deactivated
+  -- below; it must not retain access merely because its staff row still exists.
+  UPDATE public.staff
+     SET active = false, is_active = false
+   WHERE user_id = '44444444-4444-4444-4444-444444444444'
+     AND business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+
+  INSERT INTO public.business_subscriptions
+    (id, business_id, plan_code, plan_name)
+  VALUES
+    ('51000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'starter', 'Starter A'),
+    ('52000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'starter', 'Starter B')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.subscription_payments
+    (id, business_id, amount_cents)
+  VALUES
+    ('51000000-0000-0000-0000-000000000002', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 1000),
+    ('52000000-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 2000)
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.subscription_invoices
+    (id, business_id, invoice_number, amount_cents)
+  VALUES
+    ('51000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'TEST-A-001', 1000),
+    ('52000000-0000-0000-0000-000000000003', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'TEST-B-001', 2000)
   ON CONFLICT (id) DO NOTHING;
 
   -- Seed rows in both scopes (superuser: bypasses RLS).
@@ -269,6 +301,62 @@ SELECT tests.assert_results_eq(
   ARRAY['0'],
   'Owner A cannot read Business B payments'
 );
+
+-- TEST GROUP 1B: billing reads require active membership, not a stale
+-- staff.user_id link. Owner A can read only A's subscription, payments and
+-- invoices. The deactivated staff identity in the same business must read
+-- none of those rows. These assertions run as authenticated (RLS enforced).
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT tests.assert_results_eq(
+  'SELECT id FROM public.business_subscriptions WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  ARRAY['51000000-0000-0000-0000-000000000001'],
+  'active owner reads own business subscription'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.business_subscriptions WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
+  ARRAY['0'],
+  'active owner cannot read another business subscription'
+);
+SELECT tests.assert_results_eq(
+  'SELECT id FROM public.subscription_payments WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  ARRAY['51000000-0000-0000-0000-000000000002'],
+  'active owner reads own subscription payment'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_payments WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
+  ARRAY['0'],
+  'active owner cannot read another business subscription payment'
+);
+SELECT tests.assert_results_eq(
+  'SELECT id FROM public.subscription_invoices WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  ARRAY['51000000-0000-0000-0000-000000000003'],
+  'active owner reads own subscription invoice'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_invoices WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
+  ARRAY['0'],
+  'active owner cannot read another business subscription invoice'
+);
+
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.business_subscriptions WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  ARRAY['0'],
+  'deactivated staff cannot read business subscriptions'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_payments WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  ARRAY['0'],
+  'deactivated staff cannot read subscription payments'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_invoices WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  ARRAY['0'],
+  'deactivated staff cannot read subscription invoices'
+);
+-- Restore the active owner identity so later attack groups retain their
+-- original cross-tenant and role-authorization preconditions.
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 
 -- TEST GROUP 2: cross-tenant WRITE must be blocked.
 SELECT tests.attempt_write(
