@@ -103,13 +103,13 @@ In motion, the mark may express separation → connection → direction, but log
 
 ### Primary identity
 
-**Avenize Black** — `#111111`
-**Avenize White** — `#FFFFFF`
-**Avenize Mist** — `#F5F5F5`
-**Avenize Stone** — `#E7E7E7`
-**Avenize Slate** — `#71717A`
+**Obsidian** — `#111410` (primary brand anchor)
+**Graphite** — `#242820` (deep supporting surface)
+**Electric Lime** — `#D8F45B` (signature accent)
+**Porcelain** — `#F5F5F0` (warm neutral surface)
+**Sage** — `#74796F` (muted supporting tone)
 
-The visual identity is neutral-first.
+The identity is Obsidian + Electric Lime, supported by warm editorial neutrals. Electric Lime is an accent, not a default body-text color: use Obsidian text on lime surfaces and reserve lime-on-dark for clear, high-contrast emphasis.
 
 ### Semantic colour
 
@@ -127,6 +127,8 @@ Semantic colours are not decorative workspace branding.
 Avenize must not use a blue-to-violet or purple gradient as its signature brand treatment.
 
 Purple must not be used as an AI identity colour.
+
+Dark surfaces use Obsidian/Graphite with Porcelain text; light surfaces use Porcelain/white with Obsidian text. Electric Lime must not be used for small text on light backgrounds. Workspace theme customization may adjust customer-specific accents without replacing the Avenize master identity.
 
 ## 7. Typography
 
@@ -174,7 +176,7 @@ Avoid:
 
 The identity is:
 
-**Neutral · Editorial · Spacious · Human · Object-based · Precise**
+**Swiss-editorial · Obsidian · Electric Lime · Spacious · Human · Object-based · Precise**
 
 Cards are information objects, not decoration.
 
@@ -256,7 +258,7 @@ Real people, real business situations, and real product interfaces are preferred
 
 1. **Avenize means The Avenue for Business.**
 2. **Hanken Grotesk Variable is the single brand typeface.**
-3. **Neutral-first colour is the identity.**
+3. **Obsidian is the primary brand anchor; Electric Lime is the controlled signature accent.**
 4. **AI is not the visual identity.**
 5. **Real people are preferred over synthetic people.**
 6. **Motion communicates direction or state.**
@@ -274,7 +276,7 @@ The repository must verify:
 - Hanken Grotesk Variable is the canonical typeface in runtime styles.
 - Google Sans is not used as an Avenize runtime typeface.
 - The canonical brand line is present in the public metadata.
-- The primary identity remains neutral-first.
+- Runtime brand tokens resolve to Obsidian `#111410` and Electric Lime `#D8F45B`, with semantic status colors kept separate.
 - New AI-slop identity patterns do not enter the application.
 
 The brand constitution is normative. The implementation may evolve; the identity principles do not drift accidentally.
