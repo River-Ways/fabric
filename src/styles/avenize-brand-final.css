@@ -58,6 +58,7 @@
   --av-info-soft: rgba(63, 63, 70, 0.08);
 
   --av-accent: var(--av-brand-lime);
+  --av-on-accent: var(--av-brand-obsidian);
   --av-accent-soft: color-mix(in srgb, var(--av-brand-lime) 18%, transparent);
   --av-gradient: none;
   --av-atmosphere: none;
