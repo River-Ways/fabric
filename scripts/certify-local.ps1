@@ -10,6 +10,8 @@ Set-Location $RepoRoot
 # Never discard or overwrite local work. This checkout is expected to be isolated and clean.
 $dirty = @(git -C $RepoRoot status --porcelain)
 if ($LASTEXITCODE -ne 0) { throw "Git status failed; refusing to continue." }
+# Certification outputs from prior attempts are expected and must be preserved.
+$dirty = @($dirty | Where-Object { $_ -notmatch '^\?\? \.artifacts/ads-gate-certification/' })
 if ($dirty.Count -gt 0) {
   $dirty | ForEach-Object { Write-Host $_ }
   throw "Checkout is not clean. No files were changed; preserve/review the local work before certifying."
