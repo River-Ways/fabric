@@ -66,6 +66,14 @@ else fail('app.avenize.com Cloudflare Worker route declaration')
 
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
+// Keep brand identity and the core UI contract inside the same Ads Gate result.
+if (pkg?.includes('"avenize:brand:check"') && pkg?.includes('"avenize:ui:constitution"')) {
+  await run('npm', ['run', 'avenize:brand:check'], 'Avenize brand constitution')
+  await run('npm', ['run', 'avenize:ui:constitution'], 'Avenize UI constitution')
+} else {
+  fail('Avenize brand/UI constitution scripts are missing from package.json')
+}
+
 if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare live gate is fail-closed and recognizes external challenge blockers')
 else fail('Cloudflare live gate fail-closed behavior')
 
