@@ -94,6 +94,14 @@ class GatewayIdempotencyTests(unittest.TestCase):
         self.assertTrue(replay["replayed"])
         submit.assert_called_once()
 
+    def test_multiple_recipients_are_rejected_to_prevent_address_disclosure(self):
+        payload = dict(self.payload, **{"to": ["first@example.net", "second@example.net"]})
+        with patch.object(GATEWAY, "smtp_submit") as submit:
+            status, body = self.post(payload)
+        self.assertEqual(status, 400)
+        self.assertIn("Exactly one valid recipient", body["error"])
+        submit.assert_not_called()
+
     def test_display_name_sender_is_accepted_when_domain_is_verified(self):
         payload = dict(self.payload, **{"from": "Avenize <notifications@avenize.test>"})
         with patch.object(GATEWAY, "smtp_submit", return_value="250 accepted") as submit:
