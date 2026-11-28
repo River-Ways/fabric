@@ -110,7 +110,9 @@ export function trackPurchase(value: number, currency: string, dedupeKey: string
   // Do not consume the purchase dedupe key before consent. A payment can be
   // verified before the visitor grants marketing consent; recording the key
   // then would suppress the first permitted Purchase event.
-  if (!hasMarketingConsent()) return
+  // Do not consume the one-session dedupe key when the Pixel is not
+  // configured: the event cannot be delivered and would otherwise be lost.
+  if (!pixelId() || !hasMarketingConsent()) return
   if (typeof window !== 'undefined') {
     try {
       const key = `avz_px_purchase_${dedupeKey}`
