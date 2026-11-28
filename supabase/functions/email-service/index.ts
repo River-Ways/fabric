@@ -45,6 +45,8 @@ serve(async (req) => {
   const transport = Deno.env.get('EMAIL_TRANSPORT') || 'resend'
   const mailGatewayUrl = Deno.env.get('AVENIZE_MAIL_GATEWAY_URL')
   const mailGatewayToken = Deno.env.get('AVENIZE_MAIL_GATEWAY_TOKEN')
+  const cfAccessClientId = Deno.env.get('CF_ACCESS_CLIENT_ID')
+  const cfAccessClientSecret = Deno.env.get('CF_ACCESS_CLIENT_SECRET')
   const defaultFrom = Deno.env.get('EMAIL_FROM') || 'Avenize <notifications@avenize.app>'
   const cronSecret = Deno.env.get('EMAIL_SERVICE_CRON_SECRET')
 
@@ -127,7 +129,7 @@ serve(async (req) => {
       await syncCampaignDelivery(event, 'failed')
       return { id: eventId, status: 'failed', error: message }
     }
-    if (transport === 'stalwart' && (!mailGatewayUrl || !mailGatewayToken)) {
+    if (transport === 'stalwart' && (!mailGatewayUrl || !mailGatewayToken || Boolean(cfAccessClientId) !== Boolean(cfAccessClientSecret))) {
       const message = 'Avenize mail gateway is not configured'
       await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId).eq('status', 'processing')
       await syncCampaignDelivery(event, 'failed')
@@ -150,6 +152,10 @@ serve(async (req) => {
         'Content-Type': 'application/json',
         'Idempotency-Key': event.id,
         Authorization: `Bearer ${transport === 'stalwart' ? mailGatewayToken : resendKey}`,
+      }
+      if (transport === 'stalwart' && cfAccessClientId && cfAccessClientSecret) {
+        headers['CF-Access-Client-Id'] = cfAccessClientId
+        headers['CF-Access-Client-Secret'] = cfAccessClientSecret
       }
       res = await fetchWithTimeout(endpoint, {
         method: 'POST',
