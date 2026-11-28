@@ -19,6 +19,19 @@ export default function CookieConsent() {
     functional: false,
   })
 
+  // Cloudflare Web Analytics automatic injection is paused in the zone.
+  // Avenize owns this consent-gated manual entry point instead.
+  const ensureCloudflareAnalyticsLoaded = (prefs: CookiePreferences) => {
+    if (!prefs.analytics || typeof document === 'undefined') return
+    if (document.querySelector('script[data-avenize-cloudflare-analytics]')) return
+    const script = document.createElement('script')
+    script.async = true
+    script.src = 'https://static.cloudflareinsights.com/beacon.min.js'
+    script.dataset.cfBeacon = JSON.stringify({ token: '318252bafa3c41a0ac50cf50b95cee40' })
+    script.dataset.avenizeCloudflareAnalytics = 'true'
+    document.head.appendChild(script)
+  }
+
   /**
    * Push the full consent state to gtag on every change.
    *
@@ -90,6 +103,7 @@ export default function CookieConsent() {
       applyConsentToGtag(restored)
       pushGtmConsentState(restored)
       ensureGtmLoaded(restored)
+      ensureCloudflareAnalyticsLoaded(restored)
     } catch {
       // Malformed stored value: fall back to ASKING. Consent Mode stays at its
       // denied default, but suppressing the banner here would strand the
@@ -149,6 +163,8 @@ export default function CookieConsent() {
   }
 
   const saveConsent = (prefs: CookiePreferences) => {
+    let previous: Partial<CookiePreferences> = {}
+    try { previous = JSON.parse(localStorage.getItem('cookie_consent') || '{}') as Partial<CookiePreferences> } catch { /* no previous choice */ }
     localStorage.setItem('cookie_consent', JSON.stringify({
       ...prefs,
       timestamp: new Date().toISOString(),
@@ -158,6 +174,13 @@ export default function CookieConsent() {
     applyConsentToGtag(prefs)
     pushGtmConsentState(prefs)
     ensureGtmLoaded(prefs)
+    ensureCloudflareAnalyticsLoaded(prefs)
+    // Reload only when a previously granted optional category is withdrawn;
+    // the stored denial is replayed on the fresh document before any tag loads.
+    if ((previous.analytics === true && !prefs.analytics) || (previous.marketing === true && !prefs.marketing)) {
+      document.querySelector('script[data-avenize-cloudflare-analytics]')?.remove()
+      window.location.reload()
+    }
   }
 
   if (!showBanner) return null
