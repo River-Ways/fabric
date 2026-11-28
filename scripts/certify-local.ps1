@@ -97,6 +97,7 @@ try {
   Invoke-Check -Name "Localization formatting gate" -Command "npm" -Arguments @("run", "avenize:localization:format-gate")
   Invoke-Check -Name "Design anti-slop gate" -Command "npm" -Arguments @("run", "avenize:anti-slop")
   Invoke-Check -Name "Design skill-stack gate" -Command "npm" -Arguments @("run", "avenize:design:skill-stack")
+  Invoke-Check -Name "UI contract gate" -Command "npm" -Arguments @("run", "test:ui-contract")
 
   $python = Get-Command python -ErrorAction SilentlyContinue
   if (-not $python) { throw "Python is required for the brand and UI constitution checks. Install Python 3.12 and ensure python.exe is on PATH." }
