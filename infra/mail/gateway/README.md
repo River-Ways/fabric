@@ -18,7 +18,7 @@ POST \`/v1/send\`, bearer authentication, and a UUID \`Idempotency-Key\` header.
 
 A 202 response means Stalwart accepted the SMTP transaction; it does not mean the recipient's mailbox accepted final delivery. A replay of an accepted key returns the same stable Message-ID. A key reused with a different payload returns 409. A request whose SMTP outcome became ambiguous is marked \`uncertain\` and cannot be automatically retried; reconcile it against Stalwart's queue/logs before operator-authorized recovery.
 
-The gateway validates sender domains, bounds request size, uses TLS and optional SMTP AUTH, persists idempotency before SMTP submission, and does not log message contents or authorization headers. Keep the HTTP listener private and rotate the shared token if exposed.
+The gateway validates sender domains, bounds request size, uses TLS and optional SMTP AUTH, persists idempotency before SMTP submission, and does not log message contents or authorization headers. `AVENIZE_ALLOWED_FROM_DOMAINS` must include the platform sender domain and every business domain already marked verified in Avenize; a newly verified business domain cannot send until this allowlist is synchronized. Automating that domain-sync lifecycle is a remaining integration task. Keep the HTTP listener private and rotate the shared token if exposed.
 
 ## Important limitation
 
