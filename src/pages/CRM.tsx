@@ -254,14 +254,6 @@ export default function CRM() {
     return acc
   }, {} as Record<string, Deal[]>)
 
-  const stats = {
-    totalDeals: deals.length,
-    totalValue: deals.reduce((sum, d) => sum + (d.value || 0), 0),
-    hotDeals: deals.filter(d => d.stage === 'hot').length,
-    wonDeals: deals.filter(d => d.stage === 'won').length,
-    conversionRate: deals.filter(d => d.stage !== 'lost').length > 0 ? Math.round((deals.filter(d => d.stage === 'won').length / deals.filter(d => d.stage !== 'lost').length) * 100) : 0
-  }
-
   if (loading) return <AvenizeState kind="loading" title="Preparing your CRM" description="Bringing your pipeline and contacts into one clear view." />
   if (loadError) return <AvenizeState kind="error" title="Your CRM is unavailable" description={loadError} action={{ label: 'Try again', onClick: loadData }} />
 
@@ -290,7 +282,7 @@ export default function CRM() {
       )}
 
       {viewMode === 'overview' && <>
-        <CRMSalesOverview deals={deals} contactsCount={contacts.length} onOpenDeals={() => setViewMode('deals')} onOpenPipeline={() => setViewMode('pipeline')} />
+        <CRMSalesOverview deals={filteredDeals} contactsCount={contacts.length} onOpenDeals={() => setViewMode('deals')} onOpenPipeline={() => setViewMode('pipeline')} />
         <CRMIntelligenceSurface />
         <CRMSalesOSPanel />
       </>}
