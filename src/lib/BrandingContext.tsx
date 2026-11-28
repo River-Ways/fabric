@@ -35,9 +35,9 @@ export type Branding = {
 const DEFAULT_BRANDING: Branding = {
   brand_name: null, tagline: null, custom_name: null, custom_tagline: null,
   logo_url: null, logo_dark_url: null, favicon_url: null, og_image_url: null,
-  primary_color: 'rgb(6, 74, 143)', accent_color: 'rgb(22, 138, 85)',
-  background_color: 'rgb(247, 249, 252)', surface_color: 'rgb(255, 255, 255)', text_color: 'rgb(17, 24, 39)',
-  dark_primary_color: 'rgb(96, 165, 250)', dark_accent_color: 'rgb(74, 222, 128)', dark_background_color: 'rgb(11, 18, 32)', dark_surface_color: 'rgb(17, 24, 39)', dark_text_color: 'rgb(248, 250, 252)',
+  primary_color: 'rgb(8, 7, 12)', accent_color: 'rgb(201, 250, 0)',
+  background_color: 'rgb(245, 245, 240)', surface_color: 'rgb(255, 255, 255)', text_color: 'rgb(8, 7, 12)',
+  dark_primary_color: 'rgb(36, 40, 32)', dark_accent_color: 'rgb(201, 250, 0)', dark_background_color: 'rgb(8, 7, 12)', dark_surface_color: 'rgb(36, 40, 32)', dark_text_color: 'rgb(245, 245, 240)',
   theme_mode: 'system', border_radius: 'lg', font_family: 'default', button_style: 'rounded',
   website: null, phone: null, email: null, address: null, social_links: {},
 }
