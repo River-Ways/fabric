@@ -38,7 +38,7 @@ function Invoke-LoggedCheck {
   Write-Host ""
   Write-Host "=== $Name ==="
   Write-Host ("> " + $Executable + " " + ($Arguments -join " "))
-  & $Executable @Arguments 2>&1 | Tee-Object -FilePath $transcript -Append
+  & $Executable @Arguments 2>&1 | Tee-Object -FilePath $transcript -Append | Out-Host
   $code = $LASTEXITCODE
   $status = if ($code -eq 0) { "PASS" } else { "FAIL" }
   $checks.Add([pscustomobject]@{
@@ -102,7 +102,7 @@ try {
     $cmd = Get-Command $candidate -ErrorAction SilentlyContinue
     if ($cmd) {
       $probeArgs = if ($candidate -eq "py.exe") { @("-3", "--version") } else { @("--version") }
-      & $cmd.Source @probeArgs 2>&1 | Tee-Object -FilePath $transcript -Append
+      & $cmd.Source @probeArgs 2>&1 | Tee-Object -FilePath $transcript -Append | Out-Host
       if ($LASTEXITCODE -eq 0) { $pythonAvailable = $true; break }
     }
   }
