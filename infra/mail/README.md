@@ -39,7 +39,7 @@ docker compose -f infra/mail/docker-compose.local.yml up -d --build
 docker logs avenize-mail-staging
 docker logs avenize-mail-gateway
 ```
-The gateway has no published host port; it is reachable only by services on the Compose network. Configure the Stalwart submission account through the local admin UI before testing. This local stack is not directly reachable by Supabase Edge Functions; a staging gateway needs a private origin and authenticated HTTPS ingress (for example Cloudflare Tunnel/Access).
+The gateway has no published host port; it is reachable only by services on the Compose network. Configure the Stalwart submission account through the local admin UI before testing. Configure Cloudflare Tunnel/Access separately for a remote staging environment; do not add a public Compose port. This local stack is not directly reachable by Supabase Edge Functions; a staging gateway needs a private origin and authenticated HTTPS ingress (for example Cloudflare Tunnel/Access).
 
 The first-start wizard is at http://127.0.0.1:18080/admin. The upstream setup wizard prints a temporary bootstrap password in the container logs. Keep this port loopback-only. Complete the wizard with a non-production test domain only, then create a restricted SMTP submission identity. Persistent volumes hold configuration, mailbox data and gateway idempotency state; do not delete them to "reset" a live environment.
 
