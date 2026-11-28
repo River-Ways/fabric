@@ -75,7 +75,8 @@ if (
   metaPixel?.includes("!id || !hasMarketingConsent()") &&
   metaPixel?.includes("https://connect.facebook.net/en_US/fbevents.js") &&
   metaPixel?.includes("typeof fbq.callMethod === 'function'") &&
-  metaPixel?.includes("fbq.push = fbq")
+  metaPixel?.includes("fbq.push = fbq") &&
+  metaPixel?.includes("if (!pixelId() || !hasMarketingConsent()) return")
 ) pass('Meta Pixel and Cloudflare Web Analytics script origins are allowed by Worker CSP; Meta Pixel remains marketing-consent gated')
 else fail('Ads measurement CSP origins and Meta Pixel consent gate must agree')
 if (typeof process.env.VITE_META_PIXEL_ID === 'string' && process.env.VITE_META_PIXEL_ID.trim()) {
