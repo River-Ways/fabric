@@ -1,0 +1,13 @@
+[package]
+name = "avenize-core"
+version = "0.1.0"
+description = "Shared, platform-neutral application primitives for Avenize"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/lib.rs"

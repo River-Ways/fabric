@@ -12,7 +12,6 @@ import Shell from './components/Shell'
 import { RouteMeta } from './components/RouteMeta'
 import BetaFeedbackButton from './components/BetaFeedbackButton'
 import QCDashboard from './components/QCDashboard'
-import PersonalizationHub from './components/PersonalizationHub'
 import { setupGlobalErrorHandlers } from './lib/quality-control'
 import { useGlobalCommands, useCommandPalette } from './components/CommandPalette'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
@@ -153,6 +152,7 @@ const BusinessInfrastructure = lazy(() => import('./pages/BusinessInfrastructure
 const AdminAnalytics = lazy(() => import('./pages/AdminAnalytics'))
 const ErrorBoundary = lazy(() => import('./components/ErrorBoundary'))
 const CookieConsent = lazy(() => import('./components/CookieConsent'))
+const PersonalizationHub = lazy(() => import('./components/PersonalizationHub'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const Privacy = lazy(() => import('./pages/Privacy'))
 const Notifications = lazy(() => import('./pages/Notifications'))
@@ -374,6 +374,33 @@ function PaymentReturnLanding() {
   const provider = params.get('provider') === 'paddle' ? 'paddle' : 'paystack'
   const nativeReturn = params.get('nativeReturn') === '1' ? '&nativeReturn=1' : ''
   return <Navigate to={`/app/subscription?reference=${encodeURIComponent(reference)}&provider=${provider}${nativeReturn}`} replace />
+}
+
+
+function DeferredPersonalizationHub() {
+  const [shouldLoad, setShouldLoad] = useState(false)
+
+  useEffect(() => {
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number
+      cancelIdleCallback?: (handle: number) => void
+    }
+
+    if (idleWindow.requestIdleCallback) {
+      const handle = idleWindow.requestIdleCallback(() => setShouldLoad(true), { timeout: 4000 })
+      return () => idleWindow.cancelIdleCallback?.(handle)
+    }
+
+    const handle = window.setTimeout(() => setShouldLoad(true), 1500)
+    return () => window.clearTimeout(handle)
+  }, [])
+
+  if (!shouldLoad) return null
+  return (
+    <Suspense fallback={null}>
+      <PersonalizationHub />
+    </Suspense>
+  )
 }
 
 function AppRoutes() {
@@ -675,7 +702,7 @@ function AppShell() {
             {/* Quality Control Dashboard - visible in dev mode */}
             {import.meta.env.DEV && <QCDashboard />}
             {/* Personalization Hub - suggestions based on user behavior */}
-            <PersonalizationHub />
+            <DeferredPersonalizationHub />
             </AvenizeDialogProvider>
           </LocaleProvider>
         </BrandingProvider>

@@ -13,7 +13,7 @@
  * covers the bundle configuration and the static pages the Worker routes to.
  */
 import { access, readFile, stat } from 'node:fs/promises'
-import { inspectBundle, bundleProblems, PLACEHOLDER } from './lib/bundle-env.mjs'
+import { inspectBundle, bundleProblems, PLACEHOLDER, walkJs } from './lib/bundle-env.mjs'
 
 const failures = []
 const passes = []
@@ -154,9 +154,31 @@ await requireFile('dist/sitemap.xml')
 // --- 6. The application can actually reach Supabase ------------------------
 // This is the check that was missing. Without it, the release path publishes a
 // dead artifact and reports success.
+const previewOnly = process.env.CLOUDFLARE_PREVIEW_BUILD === '1'
 const bundle = inspectBundle('dist/assets')
 if (!bundle.ok) {
   fail(`cannot inspect the built bundle (${bundle.reason})`)
+} else if (previewOnly) {
+  // Branch previews are deliberately disconnected from customer and staging
+  // databases. Verify the exact fake values are embedded, and reject the
+  // app's silent placeholder.supabase.co fallback. Production verification
+  // remains strict and never accepts this preview-only mode.
+  const expectedUrl = 'https://example.supabase.co'
+  const expectedKey = 'ci-test-key'
+  if (process.env.VITE_SUPABASE_URL !== expectedUrl) {
+    fail('preview verification requires the documented non-production Supabase URL')
+  }
+  if (process.env.VITE_SUPABASE_ANON_KEY !== expectedKey) {
+    fail('preview verification requires the documented non-production client key')
+  }
+  const bundleSources = await Promise.all(walkJs('dist/assets').map(file => readFile(file, 'utf8')))
+  const combinedBundle = bundleSources.join('\\n')
+  if (!combinedBundle.includes(expectedUrl)) fail('preview bundle does not contain the expected fake Supabase URL')
+  if (!combinedBundle.includes(expectedKey)) fail('preview bundle does not contain the expected fake client key')
+  if (bundle.placeholderRefs > 0 || combinedBundle.includes(PLACEHOLDER)) {
+    fail(`preview bundle contains the silent ${PLACEHOLDER} fallback`)
+  }
+  passes.push('branch preview contains only the exact non-production Supabase placeholders; no customer or staging database is configured')
 } else {
   const problems = bundleProblems(bundle)
   if (problems.length === 0) {

@@ -1,0 +1,155 @@
+name: Avenize isolated staging deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type DEPLOY-STAGING to build and deploy this branch to fabric-staging
+        required: true
+        type: string
+        default: NO
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: avenize-staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    if: github.ref == 'refs/heads/implementation/3h-staging-runtime-20261126' && inputs.confirmation == 'DEPLOY-STAGING'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: avenize-staging
+    steps:
+      - name: Checkout trusted staging implementation
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify staging-only credentials
+        shell: bash
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.AVENIZE_STAGING_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.AVENIZE_STAGING_SUPABASE_ANON_KEY }}
+          AVENIZE_STAGING_SCHEMA_CERTIFIED_SHA: ${{ secrets.AVENIZE_STAGING_SCHEMA_CERTIFIED_SHA }}
+        run: |
+          set -euo pipefail
+          test "$VITE_SUPABASE_URL" = "https://dirvyyngmsmphtgvkjoh.supabase.co"
+          test -n "$VITE_SUPABASE_ANON_KEY"
+          if [[ "$VITE_SUPABASE_ANON_KEY" == sb_secret_* ]]; then
+            echo "::error::A Supabase secret key must never be used in a client build."
+            exit 1
+          fi
+          if [[ "$VITE_SUPABASE_ANON_KEY" == eyJ* ]]; then
+            node <<'NODE'
+            const fail = (message) => {
+              console.error(`::error::${message}`);
+              process.exit(1);
+            };
+            const parts = process.env.VITE_SUPABASE_ANON_KEY.split('.');
+            if (parts.length !== 3 || parts.some((part) => !part)) {
+              fail('Malformed legacy Supabase JWT; refusing to build.');
+            }
+            let payload;
+            try {
+              payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+            } catch {
+              fail('Malformed legacy Supabase JWT payload; refusing to build.');
+            }
+            if (payload.role !== 'anon') {
+              fail('Legacy client JWT must have role=anon; refusing privileged or unknown roles.');
+            }
+            NODE
+          fi
+          test "$AVENIZE_STAGING_SCHEMA_CERTIFIED_SHA" = "$GITHUB_SHA"
+          REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env
+
+      - name: Require successful repository migration replay and RLS suite for this exact SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          runs_json="$(gh run list --workflow "Schema Drift Check" --commit "$GITHUB_SHA" --json status,conclusion,headSha)"
+          printf '%s' "$runs_json" | node -e '
+            let input = "";
+            process.stdin.on("data", (chunk) => input += chunk);
+            process.stdin.on("end", () => {
+              const runs = JSON.parse(input);
+              const passed = runs.some((run) =>
+                run.headSha === process.env.GITHUB_SHA &&
+                run.status === "completed" &&
+                run.conclusion === "success"
+              );
+              if (!passed) {
+                console.error("No successful Schema Drift Check (migration replay + RLS suite) exists for this exact source SHA.");
+                process.exit(1);
+              }
+              console.log("Exact-SHA migration replay and RLS suite passed.");
+            });
+          '
+
+      - name: Check frontend references against the repository migration set
+        run: python3 scripts/check_schema_drift.py
+
+      - name: Read-only staging schema and RPC smoke probes
+        env:
+          SUPABASE_URL: ${{ secrets.AVENIZE_STAGING_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.AVENIZE_STAGING_SUPABASE_ANON_KEY }}
+          READ_ONLY: '1'
+        run: bash scripts/verify_live_db.sh
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Build against the dedicated staging Supabase project
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.AVENIZE_STAGING_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.AVENIZE_STAGING_SUPABASE_ANON_KEY }}
+          VITE_SITE_URL: https://fabric-staging.akinsify00511.workers.dev
+          VITE_GIT_SHA: ${{ github.sha }}
+
+      - name: Verify deployable build artifact
+        run: npm run verify:cloudflare-build
+
+      - name: Verify Cloudflare release configuration
+        run: npm run verify:cloudflare-config
+
+      - name: Validate staging Worker configuration without publishing
+        run: npx --yes wrangler@4.133.0 deploy --dry-run --config wrangler.staging.jsonc
+
+      - name: Deploy only the isolated staging Worker
+        run: npx --yes wrangler@4.133.0 deploy --config wrangler.staging.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.AVENIZE_STAGING_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.AVENIZE_STAGING_CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Record deployment boundary
+        run: |
+          {
+            echo '## Avenize staging deployment'
+            echo ''
+            echo "- Source SHA: `$GITHUB_SHA`"
+            echo '- Worker: `fabric-staging` (workers.dev only)'
+            echo '- Database: dedicated `avenize-staging` project'
+            echo '- No production domain, production database, migration apply, payment, or billing operation was performed.'
+          } >> "$GITHUB_STEP_SUMMARY"

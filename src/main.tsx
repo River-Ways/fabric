@@ -1,5 +1,5 @@
 import '@fontsource-variable/hanken-grotesk/wght.css'
-import { StrictMode } from 'react'
+import { StrictMode, Suspense, lazy, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { App } from '@capacitor/app'
@@ -9,8 +9,9 @@ import AppRoot from './App.tsx'
 import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
-import PremiumMotion from './components/PremiumMotion'
 import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
+
+const PremiumMotion = lazy(() => import('./components/PremiumMotion'))
 
 // Mark the authenticated browser surface so the app-only visual system never
 // changes the public Avenize marketing site.
@@ -25,6 +26,33 @@ if (typeof document !== 'undefined') {
 
 initErrorCapture()
 initSentry()
+
+
+function DeferredPremiumMotion() {
+  const [enabled, setEnabled] = useState(false)
+
+  useEffect(() => {
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number
+      cancelIdleCallback?: (handle: number) => void
+    }
+
+    if (idleWindow.requestIdleCallback) {
+      const handle = idleWindow.requestIdleCallback(() => setEnabled(true), { timeout: 1500 })
+      return () => idleWindow.cancelIdleCallback?.(handle)
+    }
+
+    const handle = window.setTimeout(() => setEnabled(true), 1000)
+    return () => window.clearTimeout(handle)
+  }, [])
+
+  if (!enabled) return null
+  return (
+    <Suspense fallback={null}>
+      <PremiumMotion />
+    </Suspense>
+  )
+}
 
 const recoverableRuntimeError = (value: unknown) => {
   const message = value instanceof Error ? value.message : String(value ?? '')
@@ -61,7 +89,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <GlobalOrganismRuntime />
-      <PremiumMotion />
+      <DeferredPremiumMotion />
       <AppRoot />
     </BrowserRouter>
   </StrictMode>,
