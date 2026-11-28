@@ -12,13 +12,13 @@
 
 /* Product chrome: Obsidian surfaces with Electric Lime as the action accent. */
 .av-app-shell {
-  --av-primary: #C7F36B;
-  --av-primary-hover: #B6E957;
-  --av-primary-active: #A4D844;
+  --av-primary: #456A1C;
+  --av-primary-hover: #365514;
+  --av-primary-active: #2B4510;
   --av-primary-soft: rgba(199, 243, 107, .16);
   --av-primary-subtle: rgba(199, 243, 107, .08);
-  --av-on-primary: #151812;
-  --av-primary-contrast: #151812;
+  --av-on-primary: #FFFFFF;
+  --av-primary-contrast: #FFFFFF;
   --av-accent: #C7F36B;
   --av-accent-soft: rgba(199, 243, 107, .14);
   --av-surface: #FFFFFF;
@@ -68,13 +68,13 @@
   border-color: rgba(255, 255, 255, .10);
 }
 
-.av-app-shell .av-shell-sidebar button[aria-label="Quick Capture"] {
+.av-app-shell .av-shell-sidebar > div:nth-child(2) > button {
   color: #151812;
   background: #C7F36B;
   box-shadow: 0 8px 24px rgba(199, 243, 107, .12);
 }
 
-.av-app-shell .av-shell-sidebar button[aria-label="Quick Capture"]:hover {
+.av-app-shell .av-shell-sidebar > div:nth-child(2) > button:hover {
   background: #D7F89B;
 }
 
