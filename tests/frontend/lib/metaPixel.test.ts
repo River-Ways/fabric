@@ -59,6 +59,28 @@ describe('metaPixel gating', () => {
     expect(document.head.querySelector('script[src*="fbevents"]')).not.toBeNull()
   })
 
+  it('flushes queued init and PageView calls through the vendor callMethod dispatcher', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    const mod = await loadModule()
+
+    // Do not pre-seed window.fbq: exercise the real bootstrap stub.
+    mod.trackPageView()
+    const script = document.head.querySelector<HTMLScriptElement>('script[src*="fbevents"]')
+    expect(script).not.toBeNull()
+    expect(window.fbq).toBeTypeOf('function')
+    expect(window.fbq?.push).toBe(window.fbq)
+
+    const dispatched: unknown[][] = []
+    window.fbq!.callMethod = (...args: unknown[]) => dispatched.push(args)
+    script!.dispatchEvent(new Event('load'))
+
+    expect(dispatched).toEqual([
+      ['init', 'px_123'],
+      ['track', 'PageView', undefined],
+    ])
+  })
+
   it('ViewContent and InitiateCheckout carry the funnel payload', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
