@@ -4,7 +4,7 @@
 This gate protects the v3 Avenize identity:
 - The Avenue for Business
 - Hanken Grotesk Variable typography
-- neutral-first brand treatment
+- Obsidian + Electric Lime brand treatment
 - no purple/violet AI identity treatment in the canonical layer
 - Cloudflare as the production serving path
 - Vercel Git deployments disabled
@@ -106,9 +106,10 @@ def main() -> int:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
     required_css_fragments = [
-        "--av-primary: #111111",
-        "--av-surface: #FFFFFF",
-        "--av-surface-2: #F5F5F5",
+        "--av-brand-obsidian: #111410",
+        "--av-brand-lime: #D8F45B",
+        "--av-primary: var(--av-brand-obsidian)",
+        "--av-accent: var(--av-brand-lime)",
         "--av-gradient: none",
         "--av-atmosphere: none",
         "--av-glass-blur: 0px",
@@ -143,7 +144,7 @@ def main() -> int:
     print("=== Avenize Brand Constitution gate ===")
     print("brand: The Avenue for Business")
     print("typeface: Hanken Grotesk Variable (self-hosted)")
-    print("visual identity: neutral-first, human, non-AI")
+    print("visual identity: Obsidian + Electric Lime, editorial, human, non-AI")
     print("production route: Cloudflare; Vercel Git deployments disabled")
 
     failures.extend(check_runtime_identity())
