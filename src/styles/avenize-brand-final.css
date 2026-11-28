@@ -4,12 +4,19 @@
  */
 
 :root {
+  --av-brand-obsidian: #08070C;
+  --av-brand-graphite: #242820;
+  --av-brand-lime: #C9FA00;
+  --av-brand-porcelain: #F5F5F0;
+}
+
+:root {
   --av-font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --av-font-numeric: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --av-primary: #111111;
-  --av-primary-hover: #000000;
-  --av-primary-active: #000000;
+  --av-primary: var(--av-brand-obsidian);
+  --av-primary-hover: var(--av-brand-graphite);
+  --av-primary-active: var(--av-brand-graphite);
   --av-primary-soft: rgba(17, 17, 17, 0.08);
   --av-primary-subtle: rgba(17, 17, 17, 0.04);
 
@@ -37,7 +44,7 @@
   --av-info: #3F3F46;
   --av-info-soft: rgba(63, 63, 70, 0.08);
 
-  --av-accent: #52525B;
+  --av-accent: var(--av-brand-lime);
   --av-accent-soft: rgba(82, 82, 91, 0.08);
   --av-gradient: none;
   --av-atmosphere: none;
@@ -118,8 +125,8 @@ body {
   --av-glass-bg-strong: #FFFFFF;
   --av-glass-blur: 0px;
   --av-atmosphere: none;
-  --av-primary: #111111;
-  --av-primary-hover: #000000;
+  --av-primary: var(--av-brand-obsidian);
+  --av-primary-hover: var(--av-brand-graphite);
   --av-primary-active: #000000;
   --av-text: #111111;
   --av-text-secondary: #3F3F46;
