@@ -107,8 +107,8 @@ def main() -> int:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
     required_css_fragments = [
-        "--av-brand-obsidian: #111410",
-        "--av-brand-lime: #D8F45B",
+        "--av-brand-obsidian: #08070C",
+        "--av-brand-lime: #C9FA00",
         "--av-primary: var(--av-brand-obsidian)",
         "--av-accent: var(--av-brand-lime)",
         "--av-on-accent: var(--av-brand-obsidian)",
@@ -122,7 +122,7 @@ def main() -> int:
             fail(f"canonical brand CSS missing required identity rule: {fragment}", failures)
     if "dark_primary_color: 'rgb(36, 40, 32)'" not in branding_context:
         fail("default dark-mode primary must remain Graphite so white primary-button labels retain readable contrast", failures)
-    if "dark_accent_color: 'rgb(216, 244, 91)'" not in branding_context:
+    if "dark_accent_color: 'rgb(201, 250, 0)'" not in branding_context:
         fail("default dark-mode accent must use Electric Lime", failures)
 
     for retired in ("#8B5CF6", "#6366F1", "from-purple-", "via-purple-", "to-purple-"):
