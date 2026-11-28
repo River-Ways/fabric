@@ -4,13 +4,13 @@
 -- ============================================
 -- ACCOUNT TYPES (hierarchical)
 -- ============================================
-CREATE TYPE account_type AS ENUM (
+DO $$ BEGIN CREATE TYPE account_type AS ENUM (
   'asset',        -- Assets (cash, inventory, receivables)
   'liability',    -- Liabilities (payables, loans)
   'equity',       -- Owner's equity
   'revenue',      -- Income/revenue
   'expense'       -- Expenses/costs
-);
+); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- ============================================
 -- ACCOUNTS TABLE (Chart of Accounts)
@@ -338,5 +338,7 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS accounts_updated_at ON accounts;
 CREATE TRIGGER accounts_updated_at BEFORE UPDATE ON accounts FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS journal_entries_updated_at ON journal_entries;
 CREATE TRIGGER journal_entries_updated_at BEFORE UPDATE ON journal_entries FOR EACH ROW EXECUTE FUNCTION update_updated_at();

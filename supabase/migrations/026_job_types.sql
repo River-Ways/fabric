@@ -43,6 +43,7 @@ ALTER TABLE job_types ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pipeline_stages ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies for job_types
+DROP POLICY IF EXISTS "Users can view own business job types" ON job_types;
 CREATE POLICY "Users can view own business job types"
   ON job_types FOR SELECT
   USING (

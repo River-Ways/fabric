@@ -176,6 +176,7 @@ ALTER TABLE escalation_rules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE approval_workflow_log ENABLE ROW LEVEL SECURITY;
 
 -- Categories: business scope
+DROP POLICY IF EXISTS "Categories view" ON requisition_categories;
 CREATE POLICY "Categories view"
   ON requisition_categories FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));

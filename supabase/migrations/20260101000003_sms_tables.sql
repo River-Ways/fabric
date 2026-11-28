@@ -6,7 +6,7 @@
 -- ============================================
 
 -- SMS Logs
-CREATE TABLE sms_logs (
+CREATE TABLE IF NOT EXISTS sms_logs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID REFERENCES businesses(id) ON DELETE CASCADE,
   recipient TEXT NOT NULL,
@@ -23,13 +23,13 @@ CREATE TABLE sms_logs (
   delivered_at TIMESTAMPTZ
 );
 
--- Create index for faster queries
-CREATE INDEX idx_sms_logs_business_id ON sms_logs(business_id);
-CREATE INDEX idx_sms_logs_created_at ON sms_logs(created_at DESC);
-CREATE INDEX idx_sms_logs_status ON sms_logs(status);
+-- CREATE INDEX IF NOT EXISTS for faster queries
+CREATE INDEX IF NOT EXISTS idx_sms_logs_business_id ON sms_logs(business_id);
+CREATE INDEX IF NOT EXISTS idx_sms_logs_created_at ON sms_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_sms_logs_status ON sms_logs(status);
 
 -- OTP Requests (for 2FA via SMS)
-CREATE TABLE otp_requests (
+CREATE TABLE IF NOT EXISTS otp_requests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID REFERENCES businesses(id) ON DELETE CASCADE,
   phone TEXT NOT NULL,
@@ -41,9 +41,9 @@ CREATE TABLE otp_requests (
   expires_at TIMESTAMPTZ DEFAULT (NOW() + INTERVAL '5 minutes')
 );
 
--- Create index for faster queries
-CREATE INDEX idx_otp_requests_pin_id ON otp_requests(pin_id);
-CREATE INDEX idx_otp_requests_phone ON otp_requests(phone);
+-- CREATE INDEX IF NOT EXISTS for faster queries
+CREATE INDEX IF NOT EXISTS idx_otp_requests_pin_id ON otp_requests(pin_id);
+CREATE INDEX IF NOT EXISTS idx_otp_requests_phone ON otp_requests(phone);
 
 -- ============================================
 -- ROW LEVEL SECURITY

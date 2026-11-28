@@ -1,7 +1,7 @@
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;color:#172033;background:#fff;line-height:1.6}.wrap{width:min(1120px,92%);margin:auto}.nav{border-bottom:1px solid #e6e9ef;background:#fff}.navin{display:flex;align-items:center;justify-content:space-between;padding:18px 0}.brand{font-weight:800;font-size:20px;color:inherit;text-decoration:none}.navlinks{display:flex;gap:20px;align-items:center}.nav a{text-decoration:none;color:inherit}.button{display:inline-block;padding:11px 17px;border-radius:9px;background:#172033;color:#fff!important;text-decoration:none}.button.secondary{background:#eef1f5;color:#172033!important}.hero{padding:90px 0 65px}.hero h1{max-width:850px;font-size:clamp(38px,6vw,68px);line-height:1.05;margin:10px 0 22px;letter-spacing:-.04em}.hero p{max-width:760px;font-size:20px;color:#5c6678}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:700;color:#687386}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}.section{padding:30px 0 90px}.section h2{font-size:34px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}.card,.panel{border:1px solid #e3e7ed;border-radius:14px;padding:24px;background:#fff}.card a{color:inherit}.muted{color:#687386}.footer{border-top:1px solid #e6e9ef;padding:35px 0;color:#687386}@media(max-width:650px){.navlinks{gap:10px}.hero{padding-top:55px}}
+*{box-sizing:border-box}body{margin:0;font-family:"Hanken Grotesk Variable","Hanken Grotesk",system-ui,-apple-system,sans-serif;color:#172033;background:#fff;line-height:1.6}.wrap{width:min(1120px,92%);margin:auto}.nav{border-bottom:1px solid #e6e9ef;background:#fff}.navin{display:flex;align-items:center;justify-content:space-between;padding:18px 0}.brand{font-weight:800;font-size:20px;color:inherit;text-decoration:none}.navlinks{display:flex;gap:20px;align-items:center}.nav a{text-decoration:none;color:inherit}.button{display:inline-block;padding:11px 17px;border-radius:9px;background:#172033;color:#fff!important;text-decoration:none}.button.secondary{background:#eef1f5;color:#172033!important}.hero{padding:90px 0 65px}.hero h1{max-width:850px;font-size:clamp(38px,6vw,68px);line-height:1.05;margin:10px 0 22px;letter-spacing:-.04em}.hero p{max-width:760px;font-size:20px;color:#5c6678}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:700;color:#687386}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}.section{padding:30px 0 90px}.section h2{font-size:34px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}.card,.panel{border:1px solid #e3e7ed;border-radius:14px;padding:24px;background:#fff}.card a{color:inherit}.muted{color:#687386}.footer{border-top:1px solid #e6e9ef;padding:35px 0;color:#687386}@media(max-width:650px){.navlinks{gap:10px}.hero{padding-top:55px}}
 
 /* Avenize premium marketing homepage — static Cloudflare-served surface */
-.avenize-home{--ink:#171a1d;--muted:#646b70;--line:#e4e6e2;--paper:#fafaf7;--soft:#f1f2ed;--accent:#202923;background:var(--paper);color:var(--ink);font-family:Inter,"Hanken Grotesk",system-ui,sans-serif;line-height:1.55}
+.avenize-home{--ink:#171a1d;--muted:#646b70;--line:#e4e6e2;--paper:#fafaf7;--soft:#f1f2ed;--accent:#202923;background:var(--paper);color:var(--ink);font-family:"Hanken Grotesk Variable","Hanken Grotesk",system-ui,sans-serif;line-height:1.55}
 .avenize-home a{transition:background .18s ease,color .18s ease,transform .18s ease,border-color .18s ease}
 .avenize-home .wrap{width:min(1200px,calc(100% - 48px))}
 .home-nav{position:relative;background:rgba(250,250,247,.92);border:0;z-index:2}.home-nav .navin{min-height:82px;padding:12px 0;border-bottom:1px solid var(--line);gap:24px}
@@ -316,7 +316,7 @@ main a:not(.button) { text-underline-offset: .2em; }
 body:has(> .site-header) {
   color: var(--av-static-ink);
   background: var(--av-static-paper);
-  font-family: "Hanken Grotesk", Inter, system-ui, -apple-system, sans-serif;
+  font-family: "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, -apple-system, sans-serif;
   line-height: 1.65;
 }
 .site-header {
@@ -449,3 +449,104 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
 @media (prefers-reduced-motion: reduce) {
   body:has(> .site-header) *, .site-header *, .site-footer * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Avenize v4 static marketing surface: Obsidian + Electric Lime, neutral-first. */
+.avenize-home {
+  --ink: #171D20;
+  --muted: #68716C;
+  --line: #E7EBE2;
+  --paper: #F4F6F1;
+  --soft: #E7EBE2;
+  --accent: #C6F36A;
+  color: var(--ink);
+  font-family: "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, sans-serif;
+}
+.avenize-home .home-nav-cta,
+.avenize-home .navlinks .button.home-nav-cta,
+.avenize-home .home-primary {
+  background: #C6F36A !important;
+  border-color: #C6F36A !important;
+  color: #171D20 !important;
+  box-shadow: none;
+}
+.avenize-home .home-nav-cta:hover,
+.avenize-home .navlinks .button.home-nav-cta:hover,
+.avenize-home .home-primary:hover {
+  background: #D5FA8D !important;
+  border-color: #D5FA8D !important;
+  color: #171D20 !important;
+}
+.avenize-home .home-hero {
+  background:
+    radial-gradient(ellipse at 78% 24%, rgba(198,243,106,.16), transparent 38%),
+    linear-gradient(180deg, #F4F6F1, #FAFAF7);
+}
+.avenize-home .brand-symbol,
+.avenize-home .center-mark {
+  background: #171D20;
+  color: #C6F36A;
+}
+.avenize-home .eyebrow-dot,
+.avenize-home .product-live i {
+  background: #C6F36A;
+  box-shadow: 0 0 0 4px rgba(198,243,106,.18);
+}
+.avenize-home .home-roles {
+  background: #171D20;
+}
+.avenize-home .home-roles .role-symbol {
+  background: #2A3437;
+  color: #C6F36A;
+}
+.avenize-home .home-roles .role-stack {
+  border-color: #354044;
+}
+.avenize-home .home-roles .role-stack article {
+  border-color: #354044;
+}
+.avenize-home :is(a,button,summary):focus-visible {
+  outline: 2px solid #C6F36A;
+  outline-offset: 3px;
+}
+
+
+/* V4 shared static marketing shell — apply the same identity beyond the homepage. */
+@font-face {
+  font-family: "Hanken Grotesk Variable";
+  src: url("/assets/hanken-grotesk-latin-wght-normal-CaVRRdDk.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --av-static-ink: #171D20;
+  --av-static-muted: #68716C;
+  --av-static-line: #E7EBE2;
+  --av-static-paper: #F4F6F1;
+  --av-static-soft: #E7EBE2;
+  --av-static-accent: #171D20;
+}
+body:has(> .site-header) {
+  color: #171D20;
+  background: #F4F6F1;
+  font-family: "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, sans-serif;
+}
+.site-navlinks a.site-header-cta {
+  background: #C6F36A;
+  color: #171D20;
+  border: 1px solid #C6F36A;
+}
+.site-navlinks a.site-header-cta:hover {
+  background: #D5FA8D;
+  border-color: #D5FA8D;
+  color: #171D20;
+}
+body:has(> .site-header) :is(a,button,summary):focus-visible {
+  outline-color: #C6F36A;
+}
+
+
+/* Canonical transparent Avenize mark; never render the old letter tile. */
+.home-brand .brand-symbol { display: block; width: 40px; height: 40px; object-fit: contain; border-radius: 0; background: transparent; box-shadow: none; }
+.avenize-home .brand-symbol { background: transparent; color: inherit; }

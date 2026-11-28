@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS simulations (
 );
 
 ALTER TABLE simulations ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS simulations_viewable ON simulations;
 CREATE POLICY simulations_viewable ON simulations FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
 CREATE POLICY simulations_managing ON simulations FOR ALL

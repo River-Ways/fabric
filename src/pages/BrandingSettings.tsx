@@ -15,10 +15,7 @@ const PRESET_THEMES = [
 ]
 
 const FONT_OPTIONS = [
-  { value: 'default', label: 'System Default (Inter)' },
-  { value: 'inter', label: 'Inter' },
-  { value: 'poppins', label: 'Poppins' },
-  { value: 'roboto', label: 'Roboto' },
+  { value: 'Hanken Grotesk Variable', label: 'Hanken Grotesk Variable — Avenize brand font' },
 ]
 
 const RADIUS_OPTIONS = [

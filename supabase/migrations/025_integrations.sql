@@ -83,6 +83,7 @@ ALTER TABLE sms_integrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sms_messages ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies for social_integrations
+DROP POLICY IF EXISTS "Users can view own business social integrations" ON social_integrations;
 CREATE POLICY "Users can view own business social integrations"
   ON social_integrations FOR SELECT
   USING (

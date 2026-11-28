@@ -108,7 +108,8 @@ END $$;
 -- functions are deployed later they are skipped by the same guard pattern.
 DO $$ BEGIN
   IF to_regprocedure('public.current_metrics(uuid)') IS NULL THEN
-    EXECUTE $fn$CREATE FUNCTION public.current_metrics(p_business_id UUID) RETURNS TABLE(metric_key TEXT,name TEXT,category TEXT,unit TEXT,formula TEXT,current_value NUMERIC,previous_value NUMERIC,change_percent NUMERIC,sample_size INTEGER,confidence TEXT,insufficient_note TEXT,period TEXT,last_calculated_at TIMESTAMPTZ) LANGUAGE sql SECURITY DEFINER SET search_path=public,pg_temp AS $body$ SELECT km.metric_key,md.name,NULL::text,md.unit,md.formula,km.current_value,km.previous_value,km.change_percent,km.sample_size,km.confidence,md.insufficient_note,md.period,km.last_calculated_at FROM public.kpi_metrics km LEFT JOIN public.metric_definitions md ON md.key=km.metric_key WHERE km.business_id=p_business_id ORDER BY md.name $body$;$fn$;
+    EXECUTE $fn$CREATE FUNCTION public.current_metrics(p_business_id UUID) RETURNS TABLE(metric_key TEXT,name TEXT,category TEXT,unit TEXT,formula TEXT,current_value NUMERIC,previous_value NUMERIC,change_percent NUMERIC,sample_size INTEGER,confidence TEXT,insufficient_note TEXT,period TEXT,last_calculated_at TIMESTAMPTZ) LANGUAGE sql SECURITY DEFINER SET search_path=public,pg_temp AS $body$ SELECT km.metric_key,md.name,NULL::text,md.unit,md.formula,km.current_value,km.previous_value,km.change_percent,km.sample_size,km.confidence,md.insufficient_note,md.period,km.last_calculated_at FROM public.kpi_metrics km LEFT JOIN public.metric_definitions md ON md.key=km.metric_key WHERE km.business_id=p_business_id AND EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id=auth.uid() AND s.business_id=p_business_id AND (s.active IS NOT FALSE)) ORDER BY md.name $body$;$fn$;
+    REVOKE ALL ON FUNCTION public.current_metrics(UUID) FROM PUBLIC, anon;
     GRANT EXECUTE ON FUNCTION public.current_metrics(UUID) TO authenticated;
   END IF;
 END $$;

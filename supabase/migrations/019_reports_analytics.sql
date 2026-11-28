@@ -257,6 +257,7 @@ ALTER TABLE dashboards ENABLE ROW LEVEL SECURITY;
 ALTER TABLE dashboard_widgets ENABLE ROW LEVEL SECURITY;
 
 -- Reports: business scope
+DROP POLICY IF EXISTS "Reports view" ON report_definitions;
 CREATE POLICY "Reports view"
   ON report_definitions FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));

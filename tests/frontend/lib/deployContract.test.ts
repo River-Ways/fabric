@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { getStaticMarketingArtifactPaths } from '../../../scripts/lib/marketing-routes.mjs'
 
 const read = (p: string) => readFileSync(resolve(p), 'utf8')
 
@@ -13,11 +14,22 @@ const read = (p: string) => readFileSync(resolve(p), 'utf8')
  */
 describe('deployment contract', () => {
   describe('Cloudflare is the production path', () => {
-    it('wrangler routes both production custom domains', () => {
-      const wrangler = read('wrangler.jsonc')
-      expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
-      expect(wrangler).toMatch(/"pattern":\s*"app\.avenize\.com"\s*,\s*"custom_domain":\s*true/)
-      expect(wrangler).toMatch(/"not_found_handling":\s*"single-page-application"/)
+    it('wrangler targets the existing production Worker routes without creating custom domains', () => {
+      const wrangler = JSON.parse(read('wrangler.jsonc'))
+      expect(wrangler.name).toBe('fabric')
+      expect(wrangler.routes).toEqual([
+        { pattern: 'avenize.com/*', zone_id: '9b436b45094467746d491a6d8e0d20e3' },
+        { pattern: 'app.avenize.com/*', zone_id: '9b436b45094467746d491a6d8e0d20e3' },
+      ])
+      expect(wrangler.routes.every((route: { custom_domain?: boolean }) => route.custom_domain !== true)).toBe(true)
+      expect(wrangler.assets.not_found_handling).toBe('single-page-application')
+    })
+
+    it('the acquisition gate validates the same Worker route contract', () => {
+      const gate = read('scripts/ads-readiness-gate.mjs')
+      expect(gate).toContain('"pattern": "app.avenize.com/*"')
+      expect(gate).toContain('"zone_id": "9b436b45094467746d491a6d8e0d20e3"')
+      expect(gate).not.toContain('"custom_domain": true')
     })
 
     it('serves nested pre-rendered SEO pages instead of falling back to the SPA shell', () => {
@@ -70,12 +82,41 @@ describe('deployment contract', () => {
   })
 
   describe('the deploy artifact is verified before it is published', () => {
+    it('fails closed when the Worker route declaration is missing or duplicated', () => {
+      expect(() => getStaticMarketingArtifactPaths('export default {}')).toThrow(/route set was not found/)
+      expect(() => getStaticMarketingArtifactPaths(
+        "const STATIC_MARKETING_PAGES = new Set([ '/pricing', '/pricing' ])",
+      )).toThrow(/duplicate static marketing routes/)
+      expect(getStaticMarketingArtifactPaths(
+        'const STATIC_MARKETING_PAGES = new Set([ "/pricing", \'/security\' ])',
+      )).toEqual(['dist/pricing/index.html', 'dist/security/index.html'])
+      expect(() => getStaticMarketingArtifactPaths(
+        'const STATIC_MARKETING_PAGES = new Set([ \'/pricing\', ...EXTRA_ROUTES ])',
+      )).toThrow(/unsupported entry/)
+      for (const invalidRoute of ['/../secrets', '/pricing/', '/pricing//admin', '/pricing?preview=1', '/pricing#top', '/./pricing']) {
+        expect(() => getStaticMarketingArtifactPaths(
+          `const STATIC_MARKETING_PAGES = new Set([ '${invalidRoute}' ])`,
+        )).toThrow(/invalid static marketing route/)
+      }
+      expect(() => getStaticMarketingArtifactPaths(
+        String.raw`const STATIC_MARKETING_PAGES = new Set([ '/pricing\\admin' ])`,
+      )).toThrow(/unsupported entry/)
+    })
+
     it('the build verifier checks bundle configuration, not just index.html', () => {
       const script = read('scripts/verify-cloudflare-build.mjs')
       expect(script).toContain('inspectBundle')
       expect(script).toContain('bundleProblems')
-      // The marketing routes the Worker rewrites to `<page>/index.html`.
-      expect(script).toContain('dist/pricing/index.html')
+      // The Worker owns the route set; build verification derives artifacts
+      // from it so a new route cannot silently escape the deploy gate.
+      const worker = read('cloudflare/worker.ts')
+      const pages = getStaticMarketingArtifactPaths(worker)
+      expect(pages).toContain('dist/marketing/index.html')
+      expect(pages).toContain('dist/pricing/index.html')
+      expect(pages).toContain('dist/answers/who-is-avenize-for/index.html')
+      expect(new Set(pages).size).toBe(pages.length)
+      expect(script).toContain("readFile('cloudflare/worker.ts'")
+      expect(script).toContain('getStaticMarketingArtifactPaths')
       expect(script).toContain('dist/robots.txt')
     })
 

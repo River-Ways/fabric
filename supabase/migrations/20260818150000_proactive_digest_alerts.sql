@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS public.business_digest_log (
   error TEXT
 );
 ALTER TABLE public.business_digest_log ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "business_digest_log_business_all" ON public.business_digest_log;
 CREATE POLICY "business_digest_log_business_all" ON public.business_digest_log
   FOR SELECT USING (business_id IN (SELECT business_id FROM public.get_current_staff()));
 -- Only service role writes (the cron/scheduled job).

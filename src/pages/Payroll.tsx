@@ -42,8 +42,6 @@ interface PayrollItem {
   other_deductions: number
   total_deductions?: number
   net_salary?: number
-  bank_name?: string
-  account_number?: string
   created_at: string
   staff_name?: string
 }
@@ -143,7 +141,9 @@ export default function PayrollPage() {
       const { data, error } = await supabase
         .from('payroll_items')
         .select(`
-          *,
+          id, payroll_run_id, staff_id, basic_salary, allowances, overtime,
+          bonuses, gross_salary, pension, paye, nhf, nsitf, other_deductions,
+          total_deductions, net_salary, created_at,
           staff:staff_id(full_name)
         `)
         .eq('payroll_run_id', runId)
@@ -152,7 +152,7 @@ export default function PayrollPage() {
 
       const itemsWithNames = (data || []).map(item => ({
         ...item,
-        staff_name: item.staff?.full_name,
+        staff_name: item.staff?.[0]?.full_name,
       }))
 
       setSelectedItems(itemsWithNames)

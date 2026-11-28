@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS decision_audit_log (
 
 ALTER TABLE decision_audit_log ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS decision_audit_log_viewable ON decision_audit_log;
 CREATE POLICY decision_audit_log_viewable ON decision_audit_log
   FOR SELECT TO authenticated
   USING (business_id IN (

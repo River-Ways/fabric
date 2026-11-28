@@ -85,6 +85,7 @@ ALTER TABLE ticket_tags ENABLE ROW LEVEL SECURITY;
 ALTER TABLE ticket_activity ENABLE ROW LEVEL SECURITY;
 
 -- Tickets: visible to all in business
+DROP POLICY IF EXISTS "Tickets visible" ON tickets;
 CREATE POLICY "Tickets visible"
   ON tickets FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));

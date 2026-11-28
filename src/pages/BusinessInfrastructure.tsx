@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import type { Role } from '../lib/permissions'
 import { 
   Building2, Landmark, Clock, Receipt, TrendingUp, DollarSign, 
   MapPin, CreditCard, Plus, Loader2, Percent
@@ -10,10 +11,23 @@ import {
 
 type TabType = 'overview' | 'payroll' | 'loans' | 'commissions' | 'assets' | 'liabilities' | 'branches' | 'recurring' | 'time'
 
+function localDateKey(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 export default function BusinessInfrastructure() {
   const { staff } = useAuth()
   const [activeTab, setActiveTab] = useState<TabType>('overview')
   const businessId = staff?.business_id
+  const role = staff?.role as Role | undefined
+  const canViewFinance = role ? ['owner', 'admin', 'manager'].includes(role) : false
+  const canManageFinance = role ? ['owner', 'admin'].includes(role) : false
+  const canCreateRecurring = canViewFinance
+  const canViewLoans = canViewFinance
+  const canManageLoans = canManageFinance
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: TrendingUp },
@@ -25,7 +39,7 @@ export default function BusinessInfrastructure() {
     { id: 'branches', label: 'Branches', icon: MapPin },
     { id: 'recurring', label: 'Recurring', icon: Receipt },
     { id: 'time', label: 'Time Track', icon: Clock },
-  ]
+  ].filter(tab => !['loans', 'commissions', 'assets', 'liabilities', 'recurring'].includes(tab.id) || canViewFinance)
 
   return (
     <div className="pb-20">
@@ -58,12 +72,12 @@ export default function BusinessInfrastructure() {
       {/* Tab Content */}
       {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
       {activeTab === 'payroll' && <PayrollTab businessId={businessId} />}
-      {activeTab === 'loans' && <LoansTab businessId={businessId} />}
-      {activeTab === 'commissions' && <CommissionsTab businessId={businessId} />}
-      {activeTab === 'assets' && <AssetsTab businessId={businessId} />}
-      {activeTab === 'liabilities' && <LiabilitiesTab businessId={businessId} />}
-      {activeTab === 'branches' && <BranchesTab businessId={businessId} />}
-      {activeTab === 'recurring' && <RecurringTab businessId={businessId} />}
+      {activeTab === 'loans' && canViewLoans && <LoansTab businessId={businessId} canManage={canManageLoans} />}
+      {activeTab === 'commissions' && canViewFinance && <CommissionsTab businessId={businessId} canManage={canManageFinance} />}
+      {activeTab === 'assets' && canViewFinance && <AssetsTab businessId={businessId} canManage={canManageFinance} />}
+      {activeTab === 'liabilities' && canViewFinance && <LiabilitiesTab businessId={businessId} canManage={canManageFinance} />}
+      {activeTab === 'branches' && <BranchesTab businessId={businessId} canManage={canManageFinance} />}
+      {activeTab === 'recurring' && canViewFinance && <RecurringTab businessId={businessId} canManage={canManageFinance} canCreate={canCreateRecurring} />}
       {activeTab === 'time' && <TimeTrackingTab businessId={businessId} staffId={staff?.id} />}
     </div>
   )
@@ -143,7 +157,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
 }
 
 // Branches Tab
-function BranchesTab({ businessId }: { businessId?: string }) {
+function BranchesTab({ businessId, canManage }: { businessId?: string; canManage: boolean }) {
   const [branches, setBranches] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -173,13 +187,13 @@ function BranchesTab({ businessId }: { businessId?: string }) {
 
   return (
     <div>
-      <div className="flex justify-end mb-4">
+      {canManage && <div className="flex justify-end mb-4">
         <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium">
           <Plus size={16} /> Add Branch
         </button>
-      </div>
+      </div>}
 
-      {showForm && (
+      {canManage && showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input type="text" placeholder="Branch Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <input type="text" placeholder="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
@@ -277,7 +291,7 @@ function PayrollTab({ businessId }: { businessId?: string }) {
 }
 
 // Loans Tab
-function LoansTab({ businessId }: { businessId?: string }) {
+function LoansTab({ businessId, canManage }: { businessId?: string; canManage: boolean }) {
   const [loans, setLoans] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -319,13 +333,13 @@ function LoansTab({ businessId }: { businessId?: string }) {
 
   return (
     <div>
-      <div className="flex justify-end mb-4">
+      {canManage && <div className="flex justify-end mb-4">
         <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium">
           <Plus size={16} /> Add Loan
         </button>
-      </div>
+      </div>}
 
-      {showForm && (
+      {canManage && showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input type="text" placeholder="Lender Name" value={form.lender_name} onChange={(e) => setForm({ ...form, lender_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <select value={form.loan_type} onChange={(e) => setForm({ ...form, loan_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
@@ -368,7 +382,7 @@ function LoansTab({ businessId }: { businessId?: string }) {
 }
 
 // Commissions Tab
-function CommissionsTab({ businessId }: { businessId?: string }) {
+function CommissionsTab({ businessId, canManage }: { businessId?: string; canManage: boolean }) {
   const [commissions, setCommissions] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -404,13 +418,13 @@ function CommissionsTab({ businessId }: { businessId?: string }) {
 
   return (
     <div>
-      <div className="flex justify-end mb-4">
+      {canManage && <div className="flex justify-end mb-4">
         <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium">
           <Plus size={16} /> Add Commission
         </button>
-      </div>
+      </div>}
 
-      {showForm && (
+      {canManage && showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <select value={form.commission_type} onChange={(e) => setForm({ ...form, commission_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
             <option value="sales">Sales Commission</option>
@@ -445,7 +459,7 @@ function CommissionsTab({ businessId }: { businessId?: string }) {
 }
 
 // Assets Tab
-function AssetsTab({ businessId }: { businessId?: string }) {
+function AssetsTab({ businessId, canManage }: { businessId?: string; canManage: boolean }) {
   const [assets, setAssets] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -486,13 +500,13 @@ function AssetsTab({ businessId }: { businessId?: string }) {
         <div className="text-xl font-semibold">{formatCurrency(totalValue)}</div>
       </div>
 
-      <div className="flex justify-end mb-4">
+      {canManage && <div className="flex justify-end mb-4">
         <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium">
           <Plus size={16} /> Add Asset
         </button>
-      </div>
+      </div>}
 
-      {showForm && (
+      {canManage && showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input type="text" placeholder="Asset Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <select value={form.asset_type} onChange={(e) => setForm({ ...form, asset_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
@@ -536,7 +550,7 @@ function AssetsTab({ businessId }: { businessId?: string }) {
 }
 
 // Liabilities Tab
-function LiabilitiesTab({ businessId }: { businessId?: string }) {
+function LiabilitiesTab({ businessId, canManage }: { businessId?: string; canManage: boolean }) {
   const [liabilities, setLiabilities] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -577,13 +591,13 @@ function LiabilitiesTab({ businessId }: { businessId?: string }) {
         <div className="text-xl font-semibold text-[var(--av-danger)]">{formatCurrency(totalBalance)}</div>
       </div>
 
-      <div className="flex justify-end mb-4">
+      {canManage && <div className="flex justify-end mb-4">
         <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium">
           <Plus size={16} /> Add Liability
         </button>
-      </div>
+      </div>}
 
-      {showForm && (
+      {canManage && showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input type="text" placeholder="Liability Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <select value={form.liability_type} onChange={(e) => setForm({ ...form, liability_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
@@ -626,7 +640,7 @@ function LiabilitiesTab({ businessId }: { businessId?: string }) {
 }
 
 // Recurring Expenses Tab
-function RecurringTab({ businessId }: { businessId?: string }) {
+function RecurringTab({ businessId, canManage, canCreate }: { businessId?: string; canManage: boolean; canCreate: boolean }) {
   const [expenses, setExpenses] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -671,7 +685,7 @@ function RecurringTab({ businessId }: { businessId?: string }) {
         </button>
       </div>
 
-      {showForm && (
+      {canCreate && showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input type="text" placeholder="Expense Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <div className="grid grid-cols-2 gap-3">
@@ -726,7 +740,7 @@ function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId
   const [entries, setEntries] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ date: new Date().toISOString().split('T')[0], hours: '', description: '', billable: true })
+  const [form, setForm] = useState({ date: localDateKey(new Date()), hours: '', description: '', billable: true })
 
   useEffect(() => {
     if (!businessId) return
@@ -735,7 +749,9 @@ function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId
 
   async function loadEntries() {
     setLoading(true)
-    const { data } = await supabase.from('time_entries').select('*').eq('business_id', businessId).order('date', { ascending: false }).limit(20)
+    const { data } = await supabase.from('time_entries')
+      .select('id, description, start_time, end_time, duration_minutes, billable')
+      .eq('business_id', businessId).order('start_time', { ascending: false }).limit(20)
     setEntries(data || [])
     setLoading(false)
   }
@@ -743,15 +759,27 @@ function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!businessId || !staffId) return
-    const { error } = await supabase.from('time_entries').insert({ ...form, business_id: businessId, staff_id: staffId, hours: parseFloat(form.hours) })
+    const hours = Number(form.hours)
+    if (!Number.isFinite(hours) || hours <= 0 || hours > 24) {
+      alert('Enter a duration greater than 0 and no more than 24 hours.')
+      return
+    }
+    const start = new Date(`${form.date}T09:00:00`)
+    const end = new Date(start.getTime() + hours * 60 * 60 * 1000)
+    const { error } = await supabase.rpc('add_manual_time_entry', {
+      p_description: form.description || null,
+      p_start_time: start.toISOString(),
+      p_end_time: end.toISOString(),
+      p_billable: form.billable,
+    })
     if (error) { alert('Failed to save time entry: ' + error.message); return }
-    setForm({ date: new Date().toISOString().split('T')[0], hours: '', description: '', billable: true })
+    setForm({ date: localDateKey(new Date()), hours: '', description: '', billable: true })
     setShowForm(false)
     loadEntries()
   }
 
-  const totalHours = entries.reduce((sum, e) => sum + e.hours, 0)
-  const billableHours = entries.filter(e => e.billable).reduce((sum, e) => sum + e.hours, 0)
+  const totalHours = entries.reduce((sum, e) => sum + (e.duration_minutes || 0) / 60, 0)
+  const billableHours = entries.filter(e => e.billable).reduce((sum, e) => sum + (e.duration_minutes || 0) / 60, 0)
 
   return (
     <div>
@@ -793,12 +821,12 @@ function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId
           {entries.map((entry) => (
             <div key={entry.id} className="bg-white rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
               <div>
-                <div className="flex items-center gap-2"><span className="font-medium">{entry.hours}h</span>
+                <div className="flex items-center gap-2"><span className="font-medium">{((entry.duration_minutes || 0) / 60).toFixed(1)}h</span>
                   {entry.billable && <span className="text-xs bg-[var(--av-success-soft)] text-[var(--av-success)] px-2 py-0.5 rounded">Billable</span>}
                 </div>
                 <p className="text-sm text-black">{entry.description || 'No description'}</p>
               </div>
-              <div className="text-sm text-black">{formatDate(new Date(entry.date))}</div>
+              <div className="text-sm text-black">{formatDate(new Date(entry.start_time))}</div>
             </div>
           ))}
         </div>

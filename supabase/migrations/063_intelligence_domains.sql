@@ -217,6 +217,7 @@ CREATE TABLE IF NOT EXISTS strategic_objectives (
 );
 
 ALTER TABLE strategic_objectives ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS objectives_viewable ON strategic_objectives;
 CREATE POLICY objectives_viewable ON strategic_objectives FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
 CREATE POLICY objectives_managing ON strategic_objectives FOR ALL

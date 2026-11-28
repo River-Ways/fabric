@@ -127,6 +127,7 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 ALTER TABLE email_templates ENABLE ROW LEVEL SECURITY;
 
 -- Policies
+DROP POLICY IF EXISTS "Business owners can manage email templates" ON email_templates;
 CREATE POLICY "Business owners can manage email templates"
   ON email_templates FOR ALL
   TO authenticated

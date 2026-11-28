@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS public.e_invoices (
   updated_at      TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.e_invoices ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "e_invoices_business_all" ON public.e_invoices;
 CREATE POLICY "e_invoices_business_all" ON public.e_invoices
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));

@@ -166,6 +166,7 @@ CREATE POLICY "Notifications own"
   USING (user_id = auth.uid());
 
 -- Notification preferences: own only
+DROP POLICY IF EXISTS "Preferences own" ON notification_preferences;
 CREATE POLICY "Preferences own"
   ON notification_preferences FOR ALL
   USING (user_id = auth.uid());

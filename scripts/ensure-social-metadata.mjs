@@ -11,8 +11,8 @@
 // description). An existing tag is never rewritten, so a page that states its
 // own og:title keeps it, and re-running is a no-op.
 
-import { readFile, writeFile, readdir, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { readFile, writeFile, stat } from 'node:fs/promises'
+import { walkFiles } from './lib/walk-files.mjs'
 
 const SITE = 'https://avenize.com'
 const DEFAULT_IMAGE = `${SITE}/og-image.png`
@@ -40,21 +40,12 @@ function canonicalUrl(html, pathname) {
   return dir ? `${SITE}/${dir}` : `${SITE}/`
 }
 
-async function walk(dir, files = []) {
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name)
-    if (entry.isDirectory()) await walk(path, files)
-    else if (entry.name === 'index.html') files.push(path)
-  }
-  return files
-}
-
 const has = (html, needle) => new RegExp(needle, 'i').test(html)
 
 let touched = 0
 let scanned = 0
 
-for (const file of await walk(root.pathname)) {
+for (const file of await walkFiles(root.pathname, (_file, entry) => entry.name === 'index.html')) {
   // The SPA shell already carries a complete social block; leave it alone.
   if (file.replace(/\\/g, '/').endsWith('/dist/index.html')) continue
 

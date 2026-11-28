@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS timesheets (
 
 ALTER TABLE timesheets ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS timesheets_viewable_by_business ON timesheets;
 CREATE POLICY timesheets_viewable_by_business
   ON timesheets FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));

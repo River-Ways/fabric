@@ -7,6 +7,11 @@
 #
 # Usage: bash scripts/test_verifier_negatives.sh
 set -u
+# These fixtures bind to loopback. CI/build environments may define HTTP(S)
+# proxies; bypass them for the local test server so the negative probes remain
+# deterministic and do not wait for a proxy timeout.
+export NO_PROXY="${NO_PROXY:+$NO_PROXY,}127.0.0.1,localhost"
+export no_proxy="${no_proxy:+$no_proxy,}127.0.0.1,localhost"
 cd "$(dirname "$0")/.."
 
 PASS=0; FAIL=0
@@ -24,6 +29,10 @@ printf '%s' "$out" | grep -qE "^ok.*unreachable" && bad "unreachable reported as
 out=$(env -u SUPABASE_ANON_KEY -u SUPABASE_KEY SUPABASE_URL="http://127.0.0.1:59999" \
       bash scripts/verify_live_db.sh 2>&1); rc=$?
 [ "$rc" = "2" ] && ok "missing key -> exit 2" || bad "missing key exit was $rc"
+
+# Keep production build credentials out of the fake-host verifier probes below.
+# Otherwise inherited VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY make
+# verify-production.sh contact the real project instead of the local fixture.
 
 # --- a server that lies (every response says PGRST205) must FAIL ------------
 LIESRV=$(mktemp -d)
@@ -54,10 +63,10 @@ else
   [ "$rc" -ne 0 ] && ok "lying 404 server -> nonzero (exit $rc)" || bad "lying 404 server passed"
   printf '%s' "$out" | grep -q "FAIL" && ok "PGRST205 reported as FAIL" || bad "PGRST205 not reported"
 
-  out=$(APP_URL="http://127.0.0.1:$PORT" bash scripts/verify-production.sh 2>&1); rc=$?
+  out=$(env -u SUPABASE_URL -u SUPABASE_KEY -u SUPABASE_SERVICE_ROLE_KEY -u SUPABASE_ANON_KEY -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY APP_URL="http://127.0.0.1:$PORT" bash scripts/verify-production.sh 2>&1); rc=$?
   [ "$rc" -ne 0 ] && ok "non-SPA app host -> nonzero (exit $rc)" || bad "non-SPA host returned 0"
 
-  out=$(APP_URL="http://127.0.0.1:$PORT" bash scripts/verify-production.sh --allow-unconfirmed 2>&1); rc=$?
+  out=$(env -u SUPABASE_URL -u SUPABASE_KEY -u SUPABASE_SERVICE_ROLE_KEY -u SUPABASE_ANON_KEY -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY APP_URL="http://127.0.0.1:$PORT" bash scripts/verify-production.sh --allow-unconfirmed 2>&1); rc=$?
   [ "$rc" -ne 0 ] && ok "--allow-unconfirmed still fails real failures (exit $rc)" || bad "--allow-unconfirmed masked a real failure"
 fi
 

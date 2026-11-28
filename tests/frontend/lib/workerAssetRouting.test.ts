@@ -7,6 +7,7 @@ import worker from '../../../cloudflare/worker.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const wrangler = JSON.parse(readFileSync(resolve(here, '../../../wrangler.jsonc'), 'utf8'))
+const previewWrangler = JSON.parse(readFileSync(resolve(here, '../../../wrangler.preview.jsonc'), 'utf8'))
 
 // Records every asset path the Worker asks the ASSETS binding for, so the test
 // can prove the Worker resolves static pages and the SPA shell itself rather
@@ -55,6 +56,12 @@ describe('cloudflare asset handling (regression guard)', () => {
     // the entire JS/CSS bundle on every page load. The Worker must see them.
     expect(wrangler.assets.run_worker_first).toContain('/*')
     expect(wrangler.assets.run_worker_first).not.toContain('!/assets/*')
+  })
+
+  it('keeps preview asset routing identical to production', () => {
+    expect(previewWrangler.assets.html_handling).toBe(wrangler.assets.html_handling)
+    expect(previewWrangler.assets.not_found_handling).toBe(wrangler.assets.not_found_handling)
+    expect(previewWrangler.assets.run_worker_first).toEqual(wrangler.assets.run_worker_first)
   })
 
   it('applies the immutable cache policy to content-hashed assets', async () => {

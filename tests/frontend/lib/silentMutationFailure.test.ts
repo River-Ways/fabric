@@ -58,14 +58,19 @@ describe('no mutation reports success it did not verify', () => {
 
   it('BusinessInfrastructure: does not close a form whose write failed', () => {
     const src = read('src/pages/BusinessInfrastructure.tsx')
-    for (const table of ['recurring_expenses', 'time_entries']) {
-      const at = src.indexOf(`from('${table}').insert`)
-      expect(at, `${table} insert must exist`).toBeGreaterThan(-1)
-      // The destructure sits on the same line, just before `from(`.
-      const fn = src.slice(Math.max(0, at - 60), at + 400)
-      expect(fn).toMatch(/const \{ error \} = await supabase/)
-      expect(fn.indexOf('if (error)')).toBeLessThan(fn.indexOf('setShowForm(false)'))
-    }
+    const expenseAt = src.indexOf("from('recurring_expenses').insert")
+    expect(expenseAt, 'recurring_expenses insert must exist').toBeGreaterThan(-1)
+    const expenseFn = src.slice(Math.max(0, expenseAt - 60), expenseAt + 400)
+    expect(expenseFn).toMatch(/const \{ error \} = await supabase/)
+    expect(expenseFn.indexOf('if (error)')).toBeLessThan(expenseFn.indexOf('setShowForm(false)'))
+
+    // Manual time entries are deliberately written through the tenant-checked
+    // add_manual_time_entry RPC, not by inserting directly into the table.
+    const timeEntryAt = src.indexOf("rpc('add_manual_time_entry'")
+    expect(timeEntryAt, 'add_manual_time_entry RPC must exist').toBeGreaterThan(-1)
+    const timeEntryFn = src.slice(Math.max(0, timeEntryAt - 60), timeEntryAt + 600)
+    expect(timeEntryFn).toMatch(/const \{ error \} = await supabase\.rpc\('add_manual_time_entry'/)
+    expect(timeEntryFn.indexOf('if (error)')).toBeLessThan(timeEntryFn.indexOf('setShowForm(false)'))
   })
 
   it('ControlAuditHub: does not clear the incident input on a failed insert', () => {

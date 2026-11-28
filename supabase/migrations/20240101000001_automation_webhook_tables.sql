@@ -235,7 +235,13 @@ END $$;
 -- Run manually in Supabase dashboard if needed
 -- ============================================
 
--- Grant permissions
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO service_role;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO service_role;
+-- Grant only the objects owned by this migration.
+-- The former ALL TABLES / ALL FUNCTIONS grants were replay-unstable: when this
+-- early migration ran a second time, it granted service_role access to every
+-- table and function created by later migrations, changing the ACL surface.
+-- Edge Functions retain their service-role access to these automation objects.
+GRANT SELECT, INSERT, UPDATE, DELETE
+  ON TABLE public.webhook_logs, public.automation_runs, public.notifications, public.recognition
+  TO service_role;
+GRANT EXECUTE ON FUNCTION public.increment_automation_stats(UUID, INTEGER)
+  TO service_role;

@@ -142,6 +142,7 @@ ALTER TABLE beta_feedback ENABLE ROW LEVEL SECURITY;
 ALTER TABLE analytics_events ENABLE ROW LEVEL SECURITY;
 
 -- Feature flags readable by all authenticated users
+DROP POLICY IF EXISTS "Feature flags readable" ON feature_flags;
 CREATE POLICY "Feature flags readable"
   ON feature_flags FOR SELECT
   USING (auth.role() = 'authenticated');

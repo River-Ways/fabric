@@ -84,6 +84,7 @@ CREATE POLICY "Invitations view token"
   ON portal_invitations FOR SELECT
   USING (TRUE); -- Token-based access
 
+DROP POLICY IF EXISTS "Invitations manage" ON portal_invitations;
 CREATE POLICY "Invitations manage"
   ON portal_invitations FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));

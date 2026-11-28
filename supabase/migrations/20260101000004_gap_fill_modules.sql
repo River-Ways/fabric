@@ -256,6 +256,7 @@ BEGIN
   LOOP
     EXECUTE format('ALTER TABLE %I ADD COLUMN IF NOT EXISTS business_id UUID;', t);
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY;', t);
+    EXECUTE format('DROP POLICY IF EXISTS %I ON %I;', 'staff_access_' || t, t);
     EXECUTE format(
       'CREATE POLICY %I ON %I FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));',
       'staff_access_' || t, t

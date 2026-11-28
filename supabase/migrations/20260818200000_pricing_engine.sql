@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS public.pricing_tiers (
 ALTER TABLE public.pricing_tiers ENABLE ROW LEVEL SECURITY;
 -- The pricing catalog is public (anyone can see the prices — it's marketing).
 -- Only the service role writes it (Riverwayse sets prices, not customers).
+DROP POLICY IF EXISTS pricing_tiers_read ON public.pricing_tiers;
 CREATE POLICY pricing_tiers_read ON public.pricing_tiers
   FOR SELECT TO authenticated USING (true);
 CREATE POLICY pricing_tiers_anon_read ON public.pricing_tiers

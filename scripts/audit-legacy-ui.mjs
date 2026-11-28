@@ -1,5 +1,5 @@
-import { readdir, readFile } from 'node:fs/promises'
-import { join, relative } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { walkFiles } from './lib/walk-files.mjs'
 
 const roots = ['src', 'mobile', 'public']
 const extensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.css', '.html'])
@@ -10,21 +10,11 @@ const legacy = /(?:bg|text|border|ring|from|to|via)-(?:blue|indigo|violet|purple
 const hardcoded = /#[0-9a-fA-F]{3,8}\b/g
 const allowedHex = new Set(['#ffffff', '#fff', '#000000', '#000'])
 
-async function walk(dir) {
-  const entries = await readdir(dir, { withFileTypes: true })
-  const files = []
-  for (const entry of entries) {
-    const path = join(dir, entry.name)
-    if (entry.isDirectory()) files.push(...await walk(path))
-    else if (extensions.has(path.slice(path.lastIndexOf('.')))) files.push(path)
-  }
-  return files
-}
 
 const findings = []
 for (const root of roots) {
   try {
-    for (const file of await walk(root)) {
+    for (const file of await walkFiles(root, (file) => extensions.has(file.slice(file.lastIndexOf('.'))))) {
       const normalized = file.replaceAll('\\', '/')
       if (ignored.has(normalized)) continue
       const text = await readFile(file, 'utf8')

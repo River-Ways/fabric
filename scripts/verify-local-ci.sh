@@ -181,7 +181,14 @@ if [ "$WITH_DB" = "1" ]; then
       done
       export PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres PGDATABASE=test_avenize PGPORT
       run_gate "ci_shim" "db-shim" psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql
-      run_gate "migrations apply" "db-migrations" python3 scripts/check_migration_apply.py
+      run_gate "migrations apply + targeted replays" "db-migrations" \
+        python3 scripts/check_migration_apply.py \
+          --replay-migration 059_event_emitter_triggers.sql \
+          --replay-migration 072_rls_backfill_cross_tenant_tables.sql \
+          --replay-migration 078_enable_rls_unprotected_tables.sql \
+          --replay-migration zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql
+      AVENIZE_ALLOW_DISPOSABLE_REPLAY=1 run_gate "full migration replay + security regressions" "db-full-replay" \
+        python3 scripts/check_migration_replay_security.py
       db_specs=(
         04_rls_attack_suite
         17_money_table_write_lockdown
@@ -214,6 +221,26 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        45_user_xp_replay_lockdown
+        49_user_xp_replay_lockdown
+        51_ads_gate_roleless_invite_boundary
+        52_notification_preferences_channel_repair
+        53_inventory_categories_convergence_repair
+        54_internal_rpc_execute_grants
+        50_automation_service_role_grants
+        51_intelligence_capacity_replay_guard
+        52_payroll_authorization_closure
+        53_finance_authorization_closure
+        54_branch_authorization_closure
+        12_timesheet_decision_guard
+        55_time_tracking_authorization_closure
+        56_time_off_authorization_closure
+        57_private_hr_data_lockdown
+        58_attendance_rpc_write_boundary
+        59_active_role_tenant_boundary
+        60_legacy_contract_rpc_search_path
+        61_meeting_recording_tenant_boundary
+        62_leave_request_atomic_decisions
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
@@ -275,7 +302,7 @@ if [ "$fail" = "1" ]; then
   exit 1
 fi
 if grep -q '^BLOCKED' "$SUMMARY"; then
-  echo "RESULT: PASS with BLOCKED entries — executed gates passed; see reasons above."
-  exit 0
+  echo "RESULT: BLOCKED — one or more required gates could not execute; this is not a certification PASS."
+  exit 2
 fi
-echo "RESULT: PASS — every executed gate passed."
+echo "RESULT: PASS — every required gate executed and passed."

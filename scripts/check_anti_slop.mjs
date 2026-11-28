@@ -6,8 +6,9 @@
  * This is intentionally a small, high-confidence static gate; visual taste
  * still requires browser verification and the Avenize design-skill stack.
  */
-import fs from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { walkFiles } from "./lib/walk-files.mjs";
 
 const root = process.cwd();
 const scanRoots = ["src/pages", "src/components", "src/lib", "src/hooks"];
@@ -21,22 +22,16 @@ const rules = [
   { id: "synthetic-hype", re: /\b(?:revolutionize|revolutionary|game-changing|game changer|next-generation|cutting-edge)\b/gi, message: "synthetic hype language is prohibited" },
 ];
 
-function walk(dir) {
-  if (!fs.existsSync(dir)) return [];
-  const out = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...walk(full));
-    else if (extensions.has(path.extname(entry.name))) out.push(full);
-  }
-  return out;
+const files = [];
+for (const scanRoot of scanRoots) {
+  const directory = path.join(root, scanRoot);
+  if (!existsSync(directory)) continue;
+  files.push(...await walkFiles(directory, (file) => extensions.has(path.extname(file))));
 }
-
-const files = scanRoots.flatMap((d) => walk(path.join(root, d)));
 const failures = [];
 
 for (const file of files) {
-  const source = fs.readFileSync(file, "utf8");
+  const source = readFileSync(file, "utf8");
   const lines = source.split(/\r?\n/);
   for (const [index, line] of lines.entries()) {
     if (line.includes("anti-slop-ignore")) continue;

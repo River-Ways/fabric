@@ -3,7 +3,7 @@
 - Functions scanned (latest definition): **417**
 - SECURITY DEFINER: **271**
 - Public/token-gated by design: **12**
-- Flagged: **271** (BIZID_UNGUARDED: **77**)
+- Flagged: **270** (BIZID_UNGUARDED: **76**)
 
 | Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Flags |
 |---|---|---|---|---|---|---|---|
@@ -509,7 +509,7 @@
   p_limit INT DEFAULT 20 |  | yes |  | NO | authenticated |  |
 | `sector_benchmark` | p_business_id UUID |  | yes | yes | NO | authenticated |  |
 | `sector_module_usage` |  |  | no |  | NO | default |  |
-| `seed_ai_roles` | p_business_id UUID | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
+| `seed_ai_roles` | p_business_id UUID | YES | yes | yes | YES | authenticated, service_role | TENANT_ADMIN_GUARD |
 | `seed_default_functional_roles` | p_business_id UUID |  | no | yes | NO | default |  |
 | `seed_default_job_types` | p_business_id UUID |  | no | yes | NO | default |  |
 | `seed_default_pipeline_stages` | p_business_id UUID |  | no | yes | NO | default |  |

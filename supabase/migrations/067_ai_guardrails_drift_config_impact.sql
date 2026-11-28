@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS ai_capability_authorities (
 );
 
 ALTER TABLE ai_capability_authorities ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS aicap_viewable ON ai_capability_authorities;
 CREATE POLICY aicap_viewable ON ai_capability_authorities FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
 CREATE POLICY aicap_managing ON ai_capability_authorities FOR ALL

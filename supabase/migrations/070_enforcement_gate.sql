@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS approval_enforcement_logs (
 );
 
 ALTER TABLE approval_enforcement_logs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS enforcement_log_viewable ON approval_enforcement_logs;
 CREATE POLICY enforcement_log_viewable ON approval_enforcement_logs FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
 CREATE POLICY enforcement_log_managing ON approval_enforcement_logs FOR ALL

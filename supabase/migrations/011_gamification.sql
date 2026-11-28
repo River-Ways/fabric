@@ -128,6 +128,7 @@ ALTER TABLE onboarding_progress ENABLE ROW LEVEL SECURITY;
 ALTER TABLE feature_tips ENABLE ROW LEVEL SECURITY;
 
 -- User XP: own record only
+DROP POLICY IF EXISTS "XP own" ON user_xp;
 CREATE POLICY "XP own"
   ON user_xp FOR ALL
   USING (user_id = auth.uid());

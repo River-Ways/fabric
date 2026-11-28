@@ -13,13 +13,13 @@
 `wrangler.jsonc` deploys the static Vite build from `dist` through the authoritative `cloudflare/worker.ts` entrypoint.
 The Worker provides SPA fallback, host-aware canonical redirects, app noindex/cache policy, and baseline security headers.
 
-The deployed Worker name is `avenize`. Keep this name aligned with `wrangler.jsonc`, the promotion workflow and production verification scripts.
+The deployed Worker name is `fabric`. Keep this name aligned with `wrangler.jsonc`, the promotion workflow and production verification scripts.
 
 ## Required Cloudflare configuration
 
 1. The `avenize.com` zone must be active in Cloudflare.
-2. Deploy the `avenize` Worker using the controlled production promotion workflow and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in the production environment.
-3. Route the apex and `app` host to the Worker through Cloudflare Custom Domains. Keep the marketing and application hostnames distinct at the application layer.
+2. Deploy the `fabric` Worker using the controlled production promotion workflow and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in the production environment.
+3. Keep the existing proxied DNS records and attach the Worker with zone-scoped Worker Routes: `avenize.com/*` and `app.avenize.com/*`. Do not set `custom_domain: true`: the current A/CNAME records are externally managed, and Cloudflare rejects Custom Domain creation over those records. Keep the marketing and application hostnames distinct at the application layer.
 4. Keep `assets.avenize.com` mapped to the R2 bucket that contains the Tesseract assets under `/tesseract/`.
 5. Verify HTTPS, DNS, CORS and the browser GET/worker fetch contract before the first production promotion.
 
@@ -28,7 +28,7 @@ The deployed Worker name is `avenize`. Keep this name aligned with `wrangler.jso
 Production deployment is deliberately manual through `.github/workflows/cloudflare-production.yml`.
 The operator must run it from `main` and type `PROMOTE` to start a deployment. This prevents ordinary branch activity from becoming production traffic.
 
-Cloudflare Workers Builds is **not** the current production trigger. Do not enable automatic Git-based production deploys unless the release-control policy is intentionally changed.
+The connected Cloudflare account still builds `main` automatically, but its active trigger now runs `npx wrangler versions upload` rather than a production deploy command. This creates a Worker version without promoting it to the active deployment; production activation remains on the controlled GitHub Actions workflow. The account currently reports `previews_enabled: false`; the GitHub PR-preview workflow is therefore the only configured preview route, and it is presently blocked by GitHub jobs receiving no runner and executing zero steps.
 
 ## Smoke checks after cutover
 
@@ -69,7 +69,7 @@ Required Cloudflare-side actions before launch certification:
 
 ## Current cutover state
 
-Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is already proxied through Cloudflare. The source configuration and release workflow are ready, but the Worker attachment, R2 object delivery and live HTTPS smoke checks are not considered complete until the authenticated Cloudflare production connection is used for a controlled promotion.
+Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is proxied through Cloudflare. The `fabric` Worker and both zone-scoped routes are present. R2 object delivery and live HTTPS smoke checks still require separate verification after a controlled promotion.
 
 As observed on 2026-10-08, every live probe of all three hosts returns
 `HTTP 403` with `cf-mitigated: challenge`. Production is therefore shielded

@@ -267,6 +267,7 @@ CREATE POLICY "Branding manage"
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Portfolio sections
+DROP POLICY IF EXISTS "Portfolio sections view" ON portfolio_sections;
 CREATE POLICY "Portfolio sections view"
   ON portfolio_sections FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));

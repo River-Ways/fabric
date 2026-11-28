@@ -123,11 +123,18 @@
       "signature": ""
     },
     {
-      "defined_in": "20260914174507_security_harden_untrusted_internal_sinks_v1.sql",
-      "frontend_referenced": false,
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "frontend_referenced": true,
       "name": "approve_leave_request",
       "security_sensitive": true,
-      "signature": ""
+      "signature": "public.approve_leave_request(uuid,uuid,text)"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "frontend_referenced": true,
+      "name": "reject_leave_request",
+      "security_sensitive": true,
+      "signature": "public.reject_leave_request(uuid,uuid,text)"
     },
     {
       "defined_in": "017_requisitions_approvals.sql",
@@ -145,7 +152,7 @@
     },
     {
       "defined_in": "018_time_tracking.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "name": "approve_time_off",
       "security_sensitive": true,
       "signature": ""
@@ -1160,7 +1167,7 @@
     },
     {
       "defined_in": "018_time_tracking.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "name": "deny_time_off",
       "security_sensitive": true,
       "signature": ""

@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS control_plane_objects (
 );
 
 ALTER TABLE control_plane_objects ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS control_plane_viewable ON control_plane_objects;
 CREATE POLICY control_plane_viewable ON control_plane_objects FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
 CREATE POLICY control_plane_managing ON control_plane_objects FOR ALL

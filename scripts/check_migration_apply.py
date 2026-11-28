@@ -36,31 +36,49 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 BASELINE = Path(__file__).resolve().parent / "migration_apply_baseline.json"
 
 
-def apply_migrations() -> dict[str, str]:
-    """Apply each migration in filename order; return {filename: first error}."""
+def apply_migrations(replay_names: set[str]) -> tuple[dict[str, str], dict[str, str]]:
+    """Apply migrations in order and replay selected files immediately in-place.
+
+    Replays happen directly after the first successful application, before later
+    migrations can replace or harden the same objects. This preserves migration
+    ordering semantics while testing idempotence.
+    """
     failures: dict[str, str] = {}
+    replay_failures: dict[str, str] = {}
     files = sorted(MIGRATIONS.glob("*.sql"))
-    for path in files:
+
+    def apply(path: Path) -> tuple[int, str]:
         result = subprocess.run(
-            [
-                "psql",
-                "-v",
-                "ON_ERROR_STOP=1",
-                "-q",
-                "-f",
-                str(path),
-            ],
+            ["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", str(path)],
             capture_output=True,
             text=True,
         )
-        if result.returncode != 0:
-            output = (result.stderr or "") + (result.stdout or "")
-            first = next(
-                (line.strip() for line in output.splitlines() if "ERROR" in line),
-                "unknown error",
-            )
-            failures[path.name] = first
-    return failures
+        output = (result.stderr or "") + (result.stdout or "")
+        first = next(
+            (line.strip() for line in output.splitlines() if "ERROR" in line),
+            "unknown error",
+        )
+        return result.returncode, first
+
+    for path in files:
+        code, error = apply(path)
+        if code != 0:
+            failures[path.name] = error
+            if path.name in replay_names:
+                replay_failures[path.name] = (
+                    "first application failed; replay was not attempted: " + error
+                )
+            continue
+        if path.name in replay_names:
+            print(f"REPLAY: {path.name}")
+            replay_code, replay_error = apply(path)
+            if replay_code != 0:
+                replay_failures[path.name] = replay_error
+                print(f"REPLAY FAIL: {path.name}: {replay_error}")
+            else:
+                print(f"REPLAY PASS: {path.name}")
+
+    return failures, replay_failures
 
 
 def load_baseline() -> list[str]:
@@ -99,8 +117,14 @@ def assert_fresh_database() -> None:
         [
             "psql",
             "-tAc",
-            "select count(*) from information_schema.tables "
-            "where table_schema = 'public' and table_name in ('businesses', 'staff')",
+            "select count(*) from pg_class c "
+            "join pg_namespace n on n.oid = c.relnamespace "
+            "where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm') "
+            "and not exists ("
+            "  select 1 from pg_depend d "
+            "  where d.classid = 'pg_class'::regclass "
+            "    and d.objid = c.oid and d.deptype = 'e'"
+            ") ",
         ],
         capture_output=True,
         text=True,
@@ -109,12 +133,14 @@ def assert_fresh_database() -> None:
         print("Could not inspect the database connection.")
         print((result.stderr or "").strip())
         raise SystemExit(1)
-    if result.stdout.strip() not in {"0"}:
+    if result.stdout.strip() != "0":
         print(
-            "Refusing to run: this database already contains the schema.\n"
-            "Migration checks must start from an empty database or the results "
-            "are meaningless (and a baseline written from them would excuse "
-            "real failures)."
+            "Refusing to run: the public schema already contains "
+            f"{result.stdout.strip() or 'an unknown number of'} non-extension "
+            "tables or views.\n"
+            "Migration checks must start from an empty public schema (apart "
+            "from extension-owned objects), or replay failures could be "
+            "misclassified and permanently excused by the legacy baseline."
         )
         raise SystemExit(1)
 
@@ -124,7 +150,14 @@ def main() -> int:
     parser.add_argument(
         "--write-baseline",
         action="store_true",
-        help="Record the current failures as the accepted baseline.",
+        help="Record the current first-apply failures as the accepted baseline.",
+    )
+    parser.add_argument(
+        "--replay-migration",
+        action="append",
+        default=[],
+        metavar="FILENAME",
+        help="Re-apply this migration immediately after its first successful application; may be repeated.",
     )
     args = parser.parse_args()
 
@@ -132,15 +165,28 @@ def main() -> int:
         print(f"No migrations directory at {MIGRATIONS}")
         return 1
 
+    available_migrations = {path.name for path in MIGRATIONS.glob("*.sql")}
+    missing_replays = sorted(set(args.replay_migration) - available_migrations)
+    if missing_replays:
+        print("FAIL: requested replay migration(s) do not exist:")
+        for name in missing_replays:
+            print(f"  - {name}")
+        return 1
+
     assert_fresh_database()
 
     total = len(sorted(MIGRATIONS.glob("*.sql")))
-    failures = apply_migrations()
+    failures, replay_failures = apply_migrations(set(args.replay_migration))
     print(f"Applied {total - len(failures)}/{total} migrations cleanly.")
 
     if args.write_baseline:
         write_baseline(list(failures))
-        print(f"Baseline written with {len(failures)} known failure(s).")
+        print(f"Baseline written with {len(failures)} known first-apply failure(s).")
+        if replay_failures:
+            print("Replay failures are never baselined:")
+            for name, error in sorted(replay_failures.items()):
+                print(f"  [REPLAY FAIL] {name}: {error}")
+            return 1
         return 0
 
     baseline = load_baseline()
@@ -156,6 +202,13 @@ def main() -> int:
             "These migrations now apply cleanly and can be removed from "
             f"{BASELINE.name}: {', '.join(now_passing)}"
         )
+
+    if replay_failures:
+        print("")
+        print(f"FAIL: {len(replay_failures)} targeted migration replay(s) failed.")
+        for name, error in sorted(replay_failures.items()):
+            print(f"  [REPLAY FAIL] {name}: {error}")
+        return 1
 
     if new_failures:
         print("")

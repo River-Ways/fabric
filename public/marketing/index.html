@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Avenize — The Business Operating System</title>
+<title>Avenize — The Avenue for Business</title>
 <meta name="description" content="Avenize is the Business Operating System for founders, managers, employees and specialists to connect customers, money, people and work.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1"><link rel="canonical" href="https://avenize.com/">
-<meta property="og:type" content="website"><meta property="og:title" content="Avenize — The Business Operating System"><meta property="og:description" content="See what is happening, understand what needs attention and move the business forward."><meta property="og:url" content="https://avenize.com/">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Avenize — The Business Operating System"><meta name="twitter:description" content="One connected place for customers, money, people and work.">
+<meta property="og:type" content="website"><meta property="og:title" content="Avenize — The Avenue for Business"><meta property="og:description" content="See what is happening, understand what needs attention and move the business forward."><meta property="og:url" content="https://avenize.com/">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Avenize — The Avenue for Business"><meta name="twitter:description" content="One connected place for customers, money, people and work.">
 <link rel="stylesheet" href="/discovery.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://avenize.com/#organization","name":"Avenize","url":"https://avenize.com/","logo":"https://avenize.com/logo.svg","description":"Avenize is the Business Operating System for connected business work."}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Avenize","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://avenize.com/","description":"The Business Operating System that connects customers, sales, money, people, projects and everyday work."}</script>
@@ -14,7 +14,7 @@
 </head>
 <body class="avenize-home">
 <header class="nav home-nav"><div class="wrap navin">
-<a class="brand home-brand" href="/" aria-label="Avenize home"><span class="brand-symbol">A</span><span>AVENIZE<small>BUSINESS OPERATING SYSTEM</small></span></a>
+<a class="brand home-brand" href="/" aria-label="Avenize home"><img class="brand-symbol" src="/brand/avenize-mark.svg" alt="" aria-hidden="true" width="40" height="40"><span>AVENIZE<small>BUSINESS OPERATING SYSTEM</small></span></a>
 <nav class="navlinks" aria-label="Main navigation"><a href="/features/crm">Platform</a><a href="/features/projects">How it works</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a class="nav-signin" href="/login">Sign in</a><a class="button home-nav-cta" href="/signup">Get started <span aria-hidden="true">↗</span></a></nav>
 </div></header>
 <main>
@@ -65,20 +65,5 @@
 <section class="home-faq wrap"><h2>Questions, answered.</h2><details><summary>Is Avenize only for business owners?</summary><p>No. Avenize is for the people who run a business and the people who move its work forward, including managers, team leads, employees and functional specialists. Access depends on verified organisation membership and assigned permissions.</p></details><details><summary>Can I start small?</summary><p>Avenize's public pricing page shows the plans currently available. The right setup depends on whether you are creating a workspace or joining an organisation.</p></details><details><summary>Can my team use different views?</summary><p>Avenize supports role-appropriate views so people can focus on the work and information relevant to them.</p></details><details><summary>Is business data isolated?</summary><p>Avenize uses business-scoped row-level security and server-side authorization controls for tenant data.</p></details><details><summary>Can I see pricing before signing up?</summary><p>Yes. <a href="/pricing">Current published pricing</a> is available publicly, with NGN and USD options.</p></details></section>
 </main>
 <footer class="home-footer"><div class="wrap footer-row"><a class="brand home-brand" href="/"><span class="brand-symbol">A</span><span>AVENIZE<small>BUSINESS OPERATING SYSTEM</small></span></a><nav aria-label="Footer"><a href="/pricing">Pricing</a><a href="/answers">Answers</a><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav><small>© Avenize · For doers who want better results.</small></div></footer>
-<script>
-(function(){
-const data={
-customer:["Every relationship has a next step.","Keep customer context connected to the work, ownership and outcome that follow."],
-work:["Projects reveal their dependencies.","Connect milestones, blockers and owners without losing the customer context."],
-people:["Accountability travels with the work.","Make clear who owns an action, who can approve it and what happens next."],
-money:["Financial impact stays connected.","Relate invoices and commitments to the work and decisions behind them."]
-};
-const buttons=[...document.querySelectorAll(".relationship-node")];
-buttons.forEach(button=>button.addEventListener("click",()=>{
-const key=button.dataset.topic;buttons.forEach(item=>{const selected=item===button;item.classList.toggle("is-selected",selected);item.setAttribute("aria-pressed",String(selected));});
-document.getElementById("insight-title").textContent=data[key][0];
-document.getElementById("insight-copy").textContent=data[key][1];
-}));
-})();
-</script>
+<script src="/marketing/marketing.js" defer></script>
 </body></html>

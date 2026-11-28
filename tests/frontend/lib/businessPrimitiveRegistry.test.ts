@@ -11,7 +11,9 @@ describe('business primitive registry', () => {
     expect(new Set(AVENIZE_SYSTEM_PRIMITIVES).size).toBe(AVENIZE_SYSTEM_PRIMITIVES.length)
   })
 
-  it('has a contract for every primitive that needs a shared source', () => {
+  it('has unique contracts for every primitive that needs a shared source', () => {
+    const ids = AVENIZE_PRIMITIVE_CONTRACTS.map((contract) => contract.id)
+    expect(new Set(ids).size).toBe(ids.length)
     for (const contract of AVENIZE_PRIMITIVE_CONTRACTS) {
       expect(isAvenizeSystemPrimitive(contract.id)).toBe(true)
       expect(contract.canonicalSources.length).toBeGreaterThan(0)

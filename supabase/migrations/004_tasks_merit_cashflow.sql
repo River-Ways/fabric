@@ -57,6 +57,7 @@ ALTER TABLE merit_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cashflow_entries ENABLE ROW LEVEL SECURITY;
 
 -- Tasks: same business; assignees and creators can see all in business
+DROP POLICY IF EXISTS "Tasks same business" ON tasks;
 CREATE POLICY "Tasks same business"
   ON tasks FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()));

@@ -9,7 +9,7 @@ on:
   # first signal is a failed production deploy. A default-export regression
   # (TS2613) reached main exactly this way.
   pull_request:
-    branches: [main]
+    branches: [main, 'release/ads-gate-integrated-candidate-20261117']
   # The full multi-job CI suite runs on pushes, pull requests and manual dispatch.
   # Do not schedule this workflow: parallel jobs can consume the private-repo
   # monthly Actions allowance before the burn-budget job has a chance to run.
@@ -97,6 +97,21 @@ jobs:
           python-version: '3.12'
       - run: python3 scripts/check_schema_drift.py
         name: Check frontend references have backing migrations
+
+  convergence-guards:
+    name: Convergence Plan Fail-Closed Guards
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      # Disposable fixtures only: no database, credentials, network, or production access.
+      - name: Run fail-closed convergence guard harness
+        run: bash scripts/test_convergence_guards.sh
+      - name: Run fail-closed production verifier negative controls
+        run: bash scripts/test_verifier_negatives.sh
 
   session-lifecycle:
     name: Session Lifecycle Contract
@@ -206,11 +221,17 @@ jobs:
           fail_ci_if_error: false
 
   database-tests:
-    name: Migrations Apply Clean
+    name: Migrations Apply Clean (PostgreSQL ${{ matrix.postgres }})
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      # Keep database runners serial to avoid multiplying concurrent runner demand.
+      max-parallel: 1
+      matrix:
+        postgres: [15, 17]
     services:
       postgres:
-        image: postgres:15
+        image: postgres:${{ matrix.postgres }}
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -235,13 +256,32 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
-      - name: Apply every migration and fail on any NEW migration error
+      - name: Apply migrations and replay selected security migrations in-chain
         env:
           PGHOST: localhost
           PGUSER: postgres
           PGPASSWORD: postgres
           PGDATABASE: test_avenize
-        run: python3 scripts/check_migration_apply.py
+        run: |
+          python3 scripts/check_migration_apply.py \
+            --replay-migration 059_event_emitter_triggers.sql \
+            --replay-migration 072_rls_backfill_cross_tenant_tables.sql \
+            --replay-migration 078_enable_rls_unprotected_tables.sql \
+            --replay-migration zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql
+      - name: Reject migration files outside the canonical ledger
+        run: python3 scripts/check_migration_locations.py
+      - name: Enforce early migration replay source safety
+        run: python3 scripts/check_replay_source_safety.py
+      - name: Enforce CSP-compatible static HTML
+        run: node scripts/check_csp_inline_scripts.mjs
+      - name: Full-chain fresh apply, second-pass replay, and security regressions
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: test_avenize
+          AVENIZE_ALLOW_DISPOSABLE_REPLAY: "1"
+        run: python3 scripts/check_migration_replay_security.py
       - name: Assert schema is queryable
         env:
           PGPASSWORD: postgres
@@ -254,6 +294,27 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/17_money_table_write_lockdown.sql
+      - name: Focused security regression assertions
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_user_xp_replay_lockdown.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_automation_service_role_grants.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/51_intelligence_capacity_replay_guard.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/52_payroll_authorization_closure.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/53_finance_authorization_closure.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/54_branch_authorization_closure.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/12_timesheet_decision_guard.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/55_time_tracking_authorization_closure.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/56_time_off_authorization_closure.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/57_private_hr_data_lockdown.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/58_attendance_rpc_write_boundary.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/59_active_role_tenant_boundary.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/60_legacy_contract_rpc_search_path.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/61_meeting_recording_tenant_boundary.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/62_leave_request_atomic_decisions.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/63_sarah_quota_limit_boundary.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/64_seed_ai_roles_tenant_admin_guard.sql
 
       - name: Pre-auth account lockout RPC grant and side-effect regression
         env:
@@ -385,7 +446,7 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-22.04
-    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests]
+    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, convergence-guards, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020

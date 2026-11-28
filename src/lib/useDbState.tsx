@@ -21,7 +21,7 @@ export function useDbState() {
     // table. If it doesn't exist, none of the intelligence layer exists.
     supabase
       .from('business_events')
-      .select('id', { count: 'exact', head: true })
+      .select('id', { head: true })
       .limit(1)
       .then(({ error }) => {
         if (!active) return

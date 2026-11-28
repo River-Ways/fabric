@@ -166,6 +166,7 @@ ALTER TABLE email_sequence_steps ENABLE ROW LEVEL SECURITY;
 ALTER TABLE email_sequence_enrollments ENABLE ROW LEVEL SECURITY;
 
 -- Contacts: business members can view/manage
+DROP POLICY IF EXISTS "Contacts view" ON email_contacts;
 CREATE POLICY "Contacts view"
   ON email_contacts FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));

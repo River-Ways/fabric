@@ -1,23 +1,23 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Mail, HelpCircle, Book, Video, FileText } from 'lucide-react'
+import { ArrowLeft, HelpCircle, Book, Video, FileText } from 'lucide-react'
 import { useLocale } from '../lib/LocaleContext'
 
 const FAQ_ITEMS = [
   {
     q: "Do I need an IT person to set this up?",
-    a: "No. Setup is a 30-minute conversational flow — tell us what you do, how many staff, what you sell, and it's ready. No configuration, no consultants, unlike the ERPs that need three months to stand up."
+    a: "No. Avenize is designed for nontechnical teams. Guided onboarding helps you configure a workspace around your business. Setup time depends on your team size, the data you bring and the workflows you need."
   },
   {
     q: "What if my field staff have bad internet on site?",
-    a: "Job updates and photos are captured offline and sync automatically once signal returns. Critical alerts can fall back to SMS. It's built for the network you actually have, not the one a demo assumes."
+    a: "Avenize includes offline-aware support in selected workflows. Offline availability depends on the workflow, and queued actions must be confirmed as synced before you rely on them. SMS delivery is not available in this deployment, so do not rely on SMS fallback for critical alerts."
   },
   {
     q: "Does this replace my accountant?",
-    a: "No — and it won't pretend to. We track invoicing, payments, VAT and WHT, and export cleanly to your accounting software. Your accountant still files; we just make sure they're working from real numbers."
+    a: "No. Avenize can help organise business finance records and reporting, but it does not replace a qualified accountant or tax adviser. Tax rules and available workflows vary by country, so confirm filings and compliance with your adviser."
   },
   {
     q: "My team uses chat apps. Won't they just ignore this?",
-    a: "Department groups, photo sharing, and one-tap task creation are designed to feel as fast as your current tools — but every message links back to a real job, invoice, or stock item instead of disappearing into a chat history nobody can search."
+    a: "Avenize is designed to keep important operational work connected to shared business records, rather than leaving every update in a separate chat thread. Start with one team or workflow and expand as your team adopts it; you can continue using existing chat tools while you transition."
   },
   {
     q: "What happens to my price after the first year?",
@@ -72,7 +72,7 @@ export default function HelpCenter() {
             {tr('helpTitle', 'How can we help you?')}
           </h1>
           <p className="text-lg text-black mb-8">
-            {tr('helpSubtitle', 'Find answers to common questions, or get in touch with our team.')}
+            {tr('helpSubtitle', 'Find answers to common questions and practical guidance for using Avenize.')}
           </p>
         </div>
       </section>
@@ -125,21 +125,11 @@ export default function HelpCenter() {
       <section className="py-16 px-4 bg-[var(--av-primary)]">
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-2xl font-bold text-white mb-4">
-            {tr('stillNeedHelp', 'Still need help?')}
+            {tr('stillNeedHelp', 'Support availability')}
           </h2>
           <p className="text-white/90 mb-8">
-            {tr('contactSubtitle', 'Our verified support intake is not available yet. Check the Contact page for current status.')}
+            {tr('contactSubtitle', 'A verified support channel is not available yet. We will publish a monitored contact option here once it is ready. Please do not send passwords, payment details or other sensitive information through unverified channels.')}
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              to="/contact"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-[var(--av-primary)] font-semibold rounded-lg hover:bg-[var(--av-primary)]/5 transition"
-            >
-              <Mail size={18} />
-              {tr('contactSupport', 'Contact Support')}
-            </Link>
-
-          </div>
         </div>
       </section>
 

@@ -41,45 +41,15 @@ await requireFile('dist/index.html')
 // `<page>/index.html`. If a page is missing from dist the route silently falls
 // through to the SPA shell, so a public marketing URL starts returning the
 // application instead of the page. Assert the built files the Worker depends on.
-const STATIC_MARKETING_PAGES = [
-  'dist/marketing/index.html',
-  'dist/pricing/index.html',
-  'dist/security/index.html',
-  'dist/answers/index.html',
-  'dist/answers/who-is-avenize-for/index.html',
-  'dist/alternatives/index.html',
-  'dist/alternatives/asana/index.html',
-  'dist/alternatives/clickup/index.html',
-  'dist/alternatives/hubspot/index.html',
-  'dist/alternatives/monday/index.html',
-  'dist/alternatives/odoo/index.html',
-  'dist/alternatives/salesforce/index.html',
-  'dist/alternatives/zoho/index.html',
-  'dist/compare/avenize-vs-asana/index.html',
-  'dist/compare/avenize-vs-clickup/index.html',
-  'dist/compare/avenize-vs-hubspot/index.html',
-  'dist/compare/avenize-vs-monday/index.html',
-  'dist/compare/avenize-vs-odoo/index.html',
-  'dist/compare/avenize-vs-salesforce/index.html',
-  'dist/compare/avenize-vs-zoho/index.html',
-  'dist/answers/avenize-security/index.html',
-  'dist/answers/avenize-vs-crm/index.html',
-  'dist/answers/business-operating-system/index.html',
-  'dist/answers/multi-subsidiary/index.html',
-  'dist/answers/replace-multiple-business-apps/index.html',
-  'dist/answers/what-is-avenize/index.html',
-  'dist/compare/index.html',
-  'dist/features/crm/index.html',
-  'dist/features/finance/index.html',
-  'dist/features/inventory/index.html',
-  'dist/features/accounting/index.html',
-  'dist/features/people/index.html',
-  'dist/features/projects/index.html',
-  'dist/features/tasks/index.html',
-  'dist/features/automations/index.html',
-  'dist/resources/business-operating-system/index.html',
-  'dist/resources/odoo-alternative-african-smes/index.html',
-]
+const workerSource = await readFile('cloudflare/worker.ts', 'utf8')
+const { getStaticMarketingArtifactPaths } = await import('./lib/marketing-routes.mjs')
+let STATIC_MARKETING_PAGES
+try {
+  STATIC_MARKETING_PAGES = getStaticMarketingArtifactPaths(workerSource)
+} catch (error) {
+  fail(`cannot derive required marketing artifacts from the Cloudflare Worker (${error instanceof Error ? error.message : 'unknown error'})`)
+  STATIC_MARKETING_PAGES = []
+}
 for (const page of STATIC_MARKETING_PAGES) await requireFile(page)
 
 // --- 3. The OCR runtime ---------------------------------------------------
