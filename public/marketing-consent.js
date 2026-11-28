@@ -63,7 +63,11 @@
     banner.querySelector('[data-action="reject"]').addEventListener('click', function () { save({ analytics: false, marketing: false, functional: false }); });
     banner.querySelector('[data-action="customize"]').addEventListener('click', showPanel);
     banner.querySelector('[data-action="save"]').addEventListener('click', function () { save({ analytics: a.checked, marketing: m.checked, functional: f.checked }); });
-    banner.querySelector('[data-action="cancel"]').addEventListener('click', function () { if (read()) removeBanner(); else showPanel(); });
+    banner.querySelector('[data-action="cancel"]').addEventListener('click', function () {
+      if (read()) { removeBanner(); return; }
+      banner.querySelector('[data-panel]').hidden = true;
+      banner.querySelectorAll('[data-action="customize"],[data-action="reject"],[data-action="accept"]').forEach(function (button) { button.hidden = false; });
+    });
     if (openSettings) showPanel();
   }
   var saved = read();

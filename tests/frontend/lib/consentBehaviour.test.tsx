@@ -147,7 +147,10 @@ describe('consent — observed gtag behaviour', () => {
 describe('consent — withdrawal must be reachable (D3)', () => {
   beforeEach(() => {
     localStorage.clear()
+    document.querySelectorAll('script[data-avenize-google-tag]').forEach(script => script.remove())
     delete (window as unknown as { gtag?: unknown }).gtag
+    delete (window as unknown as { __avenizeGoogleTagLoaded?: boolean }).__avenizeGoogleTagLoaded
+    delete (window as unknown as { __avenizeGoogleTagLoading?: boolean }).__avenizeGoogleTagLoading
   })
 
   afterEach(() => {

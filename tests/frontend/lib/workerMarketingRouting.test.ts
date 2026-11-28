@@ -63,6 +63,12 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     expect(html).not.toContain('/marketing-consent.js')
   })
 
+  it('does not inject the static consent UI into React SPA routes', async () => {
+    const res = await (worker as any).fetch(new Request('https://avenize.com/book'), env)
+    const html = await res.text()
+    expect(html).not.toContain('/marketing-consent.js')
+  })
+
   it('still serves the root and known static marketing pages', async () => {
     expect(await status('/')).toBe(200)
     expect(await status('/pricing')).toBe(200)
