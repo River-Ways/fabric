@@ -100,12 +100,12 @@ try:
     quota = read("20261117210000_sarah_atomic_daily_quota.sql")
     quota_fn = section(quota, "CREATE OR REPLACE FUNCTION public.consume_sarah_daily_quota(", "GRANT EXECUTE ON FUNCTION public.consume_sarah_daily_quota(uuid, integer) TO authenticated, service_role;").lower()
     check(bool(re.search(
-        r"v_caller_role\\s*=\\s*'authenticated'\\s+AND\\s+p_limit\\s*<>\\s*100",
+        r"v_caller_role\s*=\s*'authenticated'\s+AND\s+p_limit\s*<>\s*100",
         quota_fn,
         re.I,
     )), "earliest Sarah quota migration fixes authenticated callers to 100")
     check(bool(re.search(
-        r"v_caller_role\\s+NOT\\s+IN\\s*\\(\\s*'authenticated'\\s*,\\s*'service_role'\\s*\\)",
+        r"v_caller_role\s+NOT\s+IN\s*\(\s*'authenticated'\s*,\s*'service_role'\s*\)",
         quota_fn,
         re.I,
     )), "earliest Sarah quota migration rejects untrusted roles")
