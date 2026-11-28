@@ -7,6 +7,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$Destination = [System.IO.Path]::GetFullPath($Destination)
 $checks = New-Object System.Collections.Generic.List[object]
 $startedAt = (Get-Date).ToUniversalTime().ToString("o")
 $transcriptStarted = $false
@@ -130,7 +131,7 @@ try {
     node = $actualNode
     npm = (npm --version).Trim()
     checks = @($checks)
-    overall = if (@($checks | Where-Object { $_.status -eq "FAIL" }).Count -eq 0) { "PASS" } else { "REVIEW" }
+    overall = if (@($checks | Where-Object { $_.status -ne "PASS" }).Count -eq 0) { "PASS" } else { "REVIEW" }
   }
   $report | ConvertTo-Json -Depth 6 | Set-Content -Path $reportPath -Encoding UTF8
   Write-Host ""
