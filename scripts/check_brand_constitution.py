@@ -106,7 +106,10 @@ def main() -> int:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
     required_css_fragments = [
-        "--av-primary: #111111",
+        "--av-brand-obsidian: #08070C",
+        "--av-brand-lime: #C9FA00",
+        "--av-primary: var(--av-brand-obsidian)",
+        "--av-accent: var(--av-brand-lime)",
         "--av-surface: #FFFFFF",
         "--av-surface-2: #F5F5F5",
         "--av-gradient: none",
