@@ -16,7 +16,7 @@
 
 declare global {
   interface Window {
-    fbq?: ((...args: unknown[]) => void) & { queue?: unknown[]; loaded?: boolean; version?: string }
+    fbq?: ((...args: unknown[]) => void) & { callMethod?: (...args: unknown[]) => void; queue?: unknown[]; push?: (...args: unknown[]) => void; loaded?: boolean; version?: string }
     _fbq?: Window['fbq']
   }
 }
@@ -78,8 +78,15 @@ function ensureInit(): boolean {
   if (!id || !hasMarketingConsent() || typeof window === 'undefined') return false
   if (initDone) return true
   if (typeof window.fbq !== 'function') {
-    const fbq = ((...args: unknown[]) => enqueue(args)) as NonNullable<Window['fbq']>
-    fbq.queue = []; fbq.loaded = true; fbq.version = '2.0'
+    // Match Meta's documented queue stub: once fbevents.js attaches
+    // callMethod, queued commands must be forwarded to the real dispatcher.
+    // Without this hand-off the old stub keeps buffering forever and no
+    // PageView/checkout/Purchase event reaches Meta.
+    const fbq = ((...args: unknown[]) => {
+      if (typeof fbq.callMethod === 'function') fbq.callMethod(...args)
+      else enqueue(args)
+    }) as NonNullable<Window['fbq']>
+    fbq.queue = []; fbq.push = fbq; fbq.loaded = true; fbq.version = '2.0'
     window.fbq = fbq; window._fbq = fbq
   }
   inject(); window.fbq('init', id); initDone = true; return true
