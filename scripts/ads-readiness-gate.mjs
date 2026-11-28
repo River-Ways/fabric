@@ -72,11 +72,11 @@ else fail('Cloudflare live gate fail-closed behavior')
 const workerSecurity = await read('cloudflare/worker.ts')
 const metaPixel = await read('src/lib/metaPixel.ts')
 if (
-  workerSecurity?.includes("script-src 'self' https://www.googletagmanager.com https://connect.facebook.net") &&
+  workerSecurity?.includes("script-src 'self' https://www.googletagmanager.com https://connect.facebook.net https://static.cloudflareinsights.com/beacon.min.js") &&
   metaPixel?.includes("!id || !hasMarketingConsent()") &&
   metaPixel?.includes("https://connect.facebook.net/en_US/fbevents.js")
-) pass('Meta Pixel script origin is allowed by Worker CSP and remains marketing-consent gated')
-else fail('Meta Pixel CSP origin and consent gate must agree')
+) pass('Meta Pixel and Cloudflare Web Analytics script origins are allowed by Worker CSP; Meta Pixel remains marketing-consent gated')
+else fail('Ads measurement CSP origins and Meta Pixel consent gate must agree')
 
 if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
 else fail('Localization catalog gate')
