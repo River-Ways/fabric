@@ -123,6 +123,7 @@ run_gate "infrastructure security" "infrastructure-security" node scripts/securi
 run_gate "discovery contract" "discovery-contract" python3 scripts/verify_discovery_contract.py
 run_gate "schema drift"         "schema-drift"         python3 scripts/check_schema_drift.py
 run_gate "production Supabase target pin" "production-supabase-target" python3 tests/test_production_supabase_target.py
+run_gate "production Supabase target pin (Node)" "production-supabase-target-node" node --test tests/security/production-supabase-target.test.mjs
 run_gate "session lifecycle"    "session-lifecycle"    python3 scripts/check_session_lifecycle.py
 run_gate "design constitution"  "design-constitution"  python3 scripts/check_design_constitution.py
 run_gate "ui constitution"      "ui-constitution"      python3 scripts/check_ui_constitution.py

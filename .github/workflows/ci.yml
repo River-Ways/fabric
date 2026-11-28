@@ -199,6 +199,8 @@ jobs:
           cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
+      - name: Pin production Supabase target in Node payment verifier
+        run: node --test tests/security/production-supabase-target.test.mjs
       - name: Run Vitest
         run: npm run test:unit -- --coverage
       - name: Upload coverage

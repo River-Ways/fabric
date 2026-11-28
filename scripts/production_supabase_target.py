@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from urllib.parse import urlsplit
+import sys
 
 
 PRODUCTION_SUPABASE_HOST = "kgsgqvatyleetyquffya.supabase.co"
@@ -44,3 +45,10 @@ def validate_production_supabase_url(value: object) -> str:
         raise ProductionTargetError("SUPABASE_URL must not contain a path, query, or fragment")
 
     return PRODUCTION_SUPABASE_URL
+
+if __name__ == "__main__":
+    try:
+        print(validate_production_supabase_url(sys.argv[1] if len(sys.argv) > 1 else ""))
+    except ProductionTargetError as exc:
+        print(f"ERROR: refusing production probe target: {exc}", file=sys.stderr)
+        raise SystemExit(2)

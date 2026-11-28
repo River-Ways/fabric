@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib
 import os
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -81,6 +82,40 @@ class ProductionSupabaseTargetTests(unittest.TestCase):
             module, "request", side_effect=AssertionError("network request must not run")
         ):
             self.assertEqual(module.main(), 2)
+
+    def test_production_target_cli_rejects_untrusted_host(self):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPTS / "production_supabase_target.py"), "https://attacker.example"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("pinned to", result.stderr)
+
+    def test_rpc_probe_rejects_untrusted_target_before_network(self):
+        module = load_script_module("probe_rpc_presence", SCRIPTS)
+        with patch.object(sys, "argv", [
+            "probe_rpc_presence.py", "governance_overview",
+            "https://attacker.example", "test-only-not-a-secret",
+        ]), patch.object(
+            module, "probe", side_effect=AssertionError("network request must not run")
+        ):
+            self.assertEqual(module.main(), 2)
+
+    def test_verify_production_shell_validates_before_sending_key(self):
+        source = (ROOT / "scripts" / "verify-production.sh").read_text(encoding="utf-8")
+        validate_at = source.index('python3 scripts/production_supabase_target.py "$BASE"')
+        export_at = source.index('export SUPABASE_URL="$BASE"')
+        probe_at = source.index('curl -s -w')
+        self.assertLess(validate_at, export_at)
+        self.assertLess(validate_at, probe_at)
+
+    def test_payment_proof_validates_both_supabase_url_sources(self):
+        source = (ROOT / "scripts" / "payment-production-proof.mjs").read_text(encoding="utf-8")
+        self.assertIn("validateProductionSupabaseUrl(SUPABASE_URL)", source)
+        self.assertIn("validateProductionSupabaseUrl(url)", source)
 
     def test_governance_certifier_rejects_untrusted_target_before_network_or_writes(self):
         module = load_script_module("production_certification", SCRIPTS / "governance")

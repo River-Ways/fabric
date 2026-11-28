@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { validateProductionSupabaseUrl } from './production-supabase-target.mjs'
 // Provider-neutral production payment certification.
 // NGN is certified through Paystack; USD is certified through Paddle.
 // The script never fabricates success: provider verification + Avenize ledger + entitlement must all settle.
@@ -18,12 +19,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 const pass=s=>console.log('PAYMENT PROOF: PASS — '+s)
 async function jf(url,init={}){const response=await fetch(url,init);const body=await response.json().catch(()=>null);return{response,body}}
 async function config(){
-  if(SUPABASE_URL&&SUPABASE_KEY)return{url:SUPABASE_URL,key:SUPABASE_KEY}
+  if(SUPABASE_URL&&SUPABASE_KEY)return{url:validateProductionSupabaseUrl(SUPABASE_URL),key:SUPABASE_KEY}
   const html=await fetch(APP_URL+'/app').then(r=>r.text()).catch(()=>''),bundle=html.match(/\/assets\/[A-Za-z0-9_-]+\.js/)?.[0]
   if(!bundle)throw Error('Could not discover production application bundle')
   const js=await fetch(APP_URL+bundle).then(r=>r.text()),url=js.match(/https:\/\/[0-9a-z]+\.supabase\.co/)?.[0],key=js.match(/sb_(?:publishable|anon)_[A-Za-z0-9_-]+/)?.[0]
   if(!url||!key)throw Error('Supabase production configuration unavailable')
-  return{url,key}
+  return{url:validateProductionSupabaseUrl(url),key}
 }
 async function loginAccount(cfg,email,password){
   const headers={apikey:cfg.key,'Content-Type':'application/json'}
