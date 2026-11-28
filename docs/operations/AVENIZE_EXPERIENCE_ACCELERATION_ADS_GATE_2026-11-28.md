@@ -170,3 +170,22 @@ The script uses the normal Git Credential Manager session; never paste a token i
 | MOTION-01 | Reduced-motion and performance | NOT RUN | — | — | — | — |
 
 **Definition of done:** the exact candidate has passing repository checks, verified launch-surface behavior, complete Ads Gate evidence, and explicit release authorization. Visual polish alone is not release completion.
+
+## Execution evidence update — 2026-11-28
+
+| Check | Evidence | Status |
+|---|---|---|
+| Brand constitution | Cloudflare Workers Build ran `python3 scripts/check_brand_constitution.py` on `a0dd83fec69f712488df8513485f229b352f6808`; output: `PASS: Avenize Brand Constitution is enforced.` | PASS |
+| Application build | Cloudflare Workers Build completed `npm run build` on the same candidate, including ASAL-5 secret scan, static security gate, payment/invitation/meeting/campaign/email/currency audits, dependency integrity, TypeScript and Vite build. | PASS |
+| Branch preview | Wrangler preview completed successfully and updated the branch preview at `https://work-ads-gate-experience-acceleration-20261128-fabric.akinsify00511.workers.dev`. | PASS on earlier candidate |
+| Live Cloudflare production probe | Ads readiness execution on `4f5b6638c20e68852e8a0083fbf620aa11e219c2` returned a live HTTP verification PASS. | PASS |
+| GitHub Actions | Latest jobs completed with `runner_id=0`, empty `runner_name`, and `steps=[]`; no workflow step executed. | BLOCKED — runner allocation |
+| Ads purchase lifecycle | A real provider payment, settled ledger row, active entitlement and persisted attribution have not been executed/verified. No payment was initiated by this work. | BLOCKED — real transaction evidence |
+| Meta Pixel deployment | The branch Cloudflare build environment exposes no `VITE_META_PIXEL_ID`; direct Meta Pixel calls are no-ops without it. A GTM-hosted equivalent has not been independently verified. | BLOCKED — deployment configuration evidence |
+| Cloudflare Web Analytics consent | The exact beacon URL is now permitted by the branch Worker CSP, but automatic injection mode and jurisdictional consent behavior still require dashboard/runtime verification. | BLOCKED — privacy evidence |
+
+### No-runner execution path
+
+The branch-scoped Cloudflare Workers Build trigger is configured to run the brand and UI constitutions, lint, unit tests, localization gates, design gates, UI contract, full security/typecheck/Vite build, and Ads readiness gate. It uses the Cloudflare preview build service; no GitHub or self-hosted runner is required. Ads readiness exit code 2 is retained as an explicit external-evidence NO-GO while allowing the isolated preview build to complete. Any source/test failure (exit code 1) still fails the build.
+
+The current candidate is `32c1602b18033fd6f8e8359fec71b4262aa9bf63`. Its expanded no-runner certification build is running/queued; no result is claimed until its logs report completion.
