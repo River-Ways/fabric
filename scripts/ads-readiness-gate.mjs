@@ -26,8 +26,20 @@ async function run(command, args, label) {
     child.stdout.on('data', (chunk) => { stdout += chunk })
     child.stderr.on('data', (chunk) => { stderr += chunk })
     child.on('close', (code) => {
-      if (code === 0) pass(label)
-      else fail(label + (stderr.trim() ? ': ' + stderr.trim().split('\n').at(-1) : ''))
+      if (code === 0) {
+        pass(label)
+      } else {
+        // Preserve actionable checker output. Python constitution gates write
+        // diagnostics to stdout, so reporting only the last stderr line hid
+        // the exact UI/brand violation from the release evidence ledger.
+        const detail = [stdout.trim(), stderr.trim()]
+          .filter(Boolean)
+          .join('\n')
+          .split('\n')
+          .slice(-12)
+          .join(' | ')
+        fail(label + (detail ? ': ' + detail : ''))
+      }
       resolve(code ?? 1)
     })
     child.on('error', (error) => {
