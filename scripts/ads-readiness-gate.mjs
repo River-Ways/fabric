@@ -73,7 +73,9 @@ const metaPixel = await read('src/lib/metaPixel.ts')
 if (
   workerSecurity?.includes("script-src 'self' https://www.googletagmanager.com https://connect.facebook.net https://static.cloudflareinsights.com/beacon.min.js") &&
   metaPixel?.includes("!id || !hasMarketingConsent()") &&
-  metaPixel?.includes("https://connect.facebook.net/en_US/fbevents.js")
+  metaPixel?.includes("https://connect.facebook.net/en_US/fbevents.js") &&
+  metaPixel?.includes("typeof fbq.callMethod === 'function'") &&
+  metaPixel?.includes("fbq.push = fbq")
 ) pass('Meta Pixel and Cloudflare Web Analytics script origins are allowed by Worker CSP; Meta Pixel remains marketing-consent gated')
 else fail('Ads measurement CSP origins and Meta Pixel consent gate must agree')
 if (typeof process.env.VITE_META_PIXEL_ID === 'string' && process.env.VITE_META_PIXEL_ID.trim()) {
