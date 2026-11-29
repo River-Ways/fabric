@@ -25,6 +25,29 @@ test("redacts complete quoted multi-word secrets and JSON-style keys", () => {
   assert.equal((result.match(/REDACTED_SENSITIVE/g) ?? []).length, 2);
 });
 
+test("redacts quoted secrets behind compound (underscore/hyphen) keys", () => {
+  const source = [
+    'client_secret="oauth client value"',
+    'db_password="primary db value"',
+    'user_token="session value here"',
+    'private_key="rsa private value"',
+    'passphrase="signing key phrase"',
+    '{"client_secret": "json client value"}',
+  ].join(" ");
+  const result = redactEvidence(source);
+  for (const leaked of [
+    "oauth client value",
+    "primary db value",
+    "session value here",
+    "rsa private value",
+    "signing key phrase",
+    "json client value",
+  ]) {
+    assert.doesNotMatch(result, new RegExp(leaked.replaceAll(" ", "\\s+")));
+  }
+  assert.equal((result.match(/REDACTED_SENSITIVE/g) ?? []).length, 6);
+});
+
 test("preserves non-sensitive evidence and is safe for repeated application", () => {
   const source = "route=/projects status=401 policy=tenant_scoped";
   assert.equal(redactEvidence(source), source);
