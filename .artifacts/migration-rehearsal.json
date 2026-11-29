@@ -3,20 +3,20 @@
   "automation": "C - Database and migration safety rehearsal",
   "repository": "akinsify00511-cpu/fabric",
   "run_date_utc": "2026-11-29",
-  "candidate_sha": "e23d75bb2b2833177e2805fb7e2a742fe2014246",
-  "candidate_commit_subject": "test(db): refresh migration-safety rehearsal evidence for ee85366 (2026-11-29)",
+  "candidate_sha": "c26b05880fb29c799298596494f38c0636c9098a",
+  "candidate_commit_subject": "test(db): add static repair-coverage proof to the ee85366 rehearsal",
   "clone": {
     "command": "git clone --depth 1 https://x-access-token:${github_token}@github.com/akinsify00511-cpu/fabric.git /workspace/fabric",
     "result": "success",
     "note": "Lowercase github_token was not set in this sandbox; the injected GITHUB_TOKEN was exported to it for the clone. Value never printed."
   },
   "run_started_epoch": 1795935746,
-  "run_finished_epoch": 1795936111,
-  "wall_clock_seconds": 365,
+  "run_finished_epoch": 1795936163,
+  "wall_clock_seconds": 417,
   "budget_seconds": {
     "hard_cap": 1800,
     "stop_investigating_at": 1200,
-    "consumed": 365
+    "consumed": 417
   },
   "tool_versions": {
     "python": "Python 3.13.15",
@@ -144,6 +144,24 @@
     "independent_fixture_controls": "11 passed / 0 failed"
   },
   "tests_database_sql_suites": "BLOCKED (environment contract: do not run tests/database/*.sql here)",
+  "additional_database_free_checks": [
+    {
+      "name": "shadowed repair coverage ratchet",
+      "command": "python3 scripts/check_shadowed_repair_coverage.py",
+      "exit_code": 0,
+      "result": "PASS",
+      "detail": "baseline 330 repair columns vs committed 330; the generator now emits 259, which is behind the committed file, so regenerating blindly would delete repair columns. Committed coverage is intact.",
+      "log": ".artifacts/logs/shadowed_repair_coverage.log"
+    },
+    {
+      "name": "frontend-to-migration schema drift",
+      "command": "python3 scripts/check_schema_drift.py",
+      "exit_code": 0,
+      "result": "PASS",
+      "detail": "OK: 261 tables, 26 RPCs, 5 storage buckets \u2014 all have backing migrations.",
+      "log": ".artifacts/logs/schema_drift.log"
+    }
+  ],
   "static_indicators": {
     "create_table_if_not_exists": 647,
     "create_table_unguarded": 18,
@@ -213,7 +231,9 @@
       "scope match exit 0",
       "guard suite 21/0",
       "independent fixture controls 11/0",
-      "shadowed-table checker 74/0 exit 0"
+      "shadowed-table checker 74/0 exit 0",
+      "shadowed repair coverage ratchet exit 0",
+      "frontend-to-migration schema drift exit 0"
     ],
     "BROWSER-CONFIRMED": [],
     "SECURITY-CONFIRMED": [],

@@ -1,7 +1,7 @@
 ### environment probe (see .artifacts/logs/environment.log)
-run_started_epoch: 1795936061
-date_utc: Sun Nov 29 07:07:41 UTC 2026
-candidate_sha: 854081d1a28c77f14d1c80b391a5fb8ff3efd1b0
+run_started_epoch: 1795936161
+date_utc: Sun Nov 29 07:09:21 UTC 2026
+candidate_sha: c26b05880fb29c799298596494f38c0636c9098a
 --- psql ---
 ABSENT
 --- pg_isready ---
@@ -25,9 +25,13 @@ guards                       exit=0  -> .artifacts/logs/guards.log
 scope_validate               exit=0  -> .artifacts/logs/validate_convergence_plan.log
 chain_apply                  exit=1  -> .artifacts/logs/check_migration_apply.log
 shadowed_tables              exit=0  -> .artifacts/logs/shadowed_tables.log
+repair_coverage              exit=0  -> .artifacts/logs/shadowed_repair_coverage.log
+schema_drift                 exit=0  -> .artifacts/logs/schema_drift.log
 
 ### exit code table (.artifacts/logs/exit_codes.tsv)
 guards	0	bash scripts/test_convergence_guards.sh
 scope_validate	0	python3 scripts/validate_convergence_plan.py
 chain_apply	1	python3 scripts/check_migration_apply.py
 shadowed_tables	0	python3 scripts/check_shadowed_table_definitions.py
+repair_coverage	0	python3 scripts/check_shadowed_repair_coverage.py
+schema_drift	0	python3 scripts/check_schema_drift.py

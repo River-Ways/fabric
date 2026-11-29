@@ -67,6 +67,13 @@ def main() -> int:
     repair_covered = f"{rc.group(1)}/{rc.group(2)}" if rc else "unmeasured"
     rg = re.search(r"business_branding guard on to_regclass:\s*(\w+)", static)
 
+    repair_log = read(LOGS / "shadowed_repair_coverage.log")
+    drift_log = read(LOGS / "schema_drift.log")
+    gen_cols = re.search(r"generator output columns:\s*(\d+)", repair_log)
+    base_cols = re.search(r"baseline repair columns\s*:\s*(\d+)", repair_log)
+    com_cols = re.search(r"committed repair columns:\s*(\d+)", repair_log)
+    drift_line = next((ln.strip() for ln in drift_log.splitlines() if ln.strip().startswith("OK:")), "")
+
     approved = json.loads(APPROVED.read_text())
     approved_set = approved["reviewed_apply_set"]
     hashes_ok = sum(
@@ -255,6 +262,29 @@ def main() -> int:
             "independent_fixture_controls": f"{neg_pass} passed / {neg_fail} failed",
         },
         "tests_database_sql_suites": "BLOCKED (environment contract: do not run tests/database/*.sql here)",
+        "additional_database_free_checks": [
+            {
+                "name": "shadowed repair coverage ratchet",
+                "command": "python3 scripts/check_shadowed_repair_coverage.py",
+                "exit_code": codes.get("repair_coverage"),
+                "result": "PASS" if codes.get("repair_coverage") == 0 else "FAIL",
+                "detail": (
+                    f"baseline {base_cols.group(1) if base_cols else '?'} repair columns vs "
+                    f"committed {com_cols.group(1) if com_cols else '?'}; the generator now emits "
+                    f"{gen_cols.group(1) if gen_cols else '?'}, which is behind the committed file, so "
+                    "regenerating blindly would delete repair columns. Committed coverage is intact."
+                ),
+                "log": ".artifacts/logs/shadowed_repair_coverage.log",
+            },
+            {
+                "name": "frontend-to-migration schema drift",
+                "command": "python3 scripts/check_schema_drift.py",
+                "exit_code": codes.get("schema_drift"),
+                "result": "PASS" if codes.get("schema_drift") == 0 else "FAIL",
+                "detail": drift_line,
+                "log": ".artifacts/logs/schema_drift.log",
+            },
+        ],
         "static_indicators": {
             "create_table_if_not_exists": static_count(static, "CREATE TABLE IF NOT EXISTS"),
             "create_table_unguarded": static_count(static, "CREATE TABLE (unguarded)"),
@@ -330,6 +360,8 @@ def main() -> int:
                 f"guard suite {guard_pass}/{guard_fail}",
                 f"independent fixture controls {neg_pass}/{neg_fail}",
                 f"shadowed-table checker {shadow_dupes}/{shadow_cols} exit {codes.get('shadowed_tables')}",
+                f"shadowed repair coverage ratchet exit {codes.get('repair_coverage')}",
+                f"frontend-to-migration schema drift exit {codes.get('schema_drift')}",
             ],
             "BROWSER-CONFIRMED": [],
             "SECURITY-CONFIRMED": [],
@@ -378,6 +410,8 @@ def main() -> int:
             f"independent negative controls - {neg_pass}/{neg_pass + neg_fail} expected exit codes, bracketed by positive controls",
             "static missing-object rehearsal: business_branding declared with CREATE TABLE IF NOT EXISTS in 012/022/041; 022's 20 extra columns never added; repair migration adds them with ADD COLUMN IF NOT EXISTS",
             f"shadowed-table checker - {shadow_dupes} re-declared tables / {shadow_cols} shadowed columns, exit {codes.get('shadowed_tables')}",
+            f"shadowed repair coverage ratchet - committed coverage intact, exit {codes.get('repair_coverage')}",
+            f"frontend-to-migration schema drift - exit {codes.get('schema_drift')}",
             f"static prerequisite scan: shim-only roles ({', '.join(shim_roles)}); guarded/IF NOT EXISTS extension creation",
             "static idempotency indicators counted from the tree",
             "CI wiring review: validator and guard suite not in any run step; check_migration_apply.py runs at ci.yml:244 but needs a runner",

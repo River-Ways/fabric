@@ -43,6 +43,8 @@ run_step guards          .artifacts/logs/guards.log                 bash scripts
 run_step scope_validate  .artifacts/logs/validate_convergence_plan.log python3 scripts/validate_convergence_plan.py
 run_step chain_apply     .artifacts/logs/check_migration_apply.log  python3 scripts/check_migration_apply.py
 run_step shadowed_tables .artifacts/logs/shadowed_tables.log        python3 scripts/check_shadowed_table_definitions.py
+run_step repair_coverage .artifacts/logs/shadowed_repair_coverage.log python3 scripts/check_shadowed_repair_coverage.py
+run_step schema_drift    .artifacts/logs/schema_drift.log           python3 scripts/check_schema_drift.py
 
 echo
 echo "### exit code table (.artifacts/logs/exit_codes.tsv)"
