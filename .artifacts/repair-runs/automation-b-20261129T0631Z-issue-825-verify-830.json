@@ -1,0 +1,63 @@
+{
+  "run_id": "automation-b-20261129T0631Z",
+  "stage": "Automation B - dedup-verify + minimal same-branch fix (no new PR)",
+  "timestamp_utc": "2026-11-29T06:48:00Z",
+  "issue": 825,
+  "issue_title": "security: redact complete quoted sensitive evidence in the Critical Excellence scanner",
+  "target_pr": 830,
+  "target_pr_title": "fix(security): redact complete quoted sensitive evidence",
+  "stack": "821 -> 825 -> 830",
+  "candidate_sha_main": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "verified_head_before": "2e309ea8f805838516a8755c7c0265d975c18ce6",
+  "pushed_head_after": "f365b841d3a7941a66e835b01304533c65168a32",
+  "pushed_branch": "fix/redact-quoted-sensitive-evidence-20261126",
+  "pushed": true,
+  "new_pr_created": false,
+  "dedupe": {
+    "source": ".artifacts/engineering-queue-20261129.json recommended_handoff (rank 15)",
+    "covering_prs": [825, 830],
+    "competing_prs": [],
+    "verdict": "sole covering stacked chain #825 -> #830; fixed forward on the same branch, no second PR"
+  },
+  "tool_versions": {
+    "node": "v24.22.2",
+    "python": "Python 3.13.15",
+    "git": "git version 2.47.3",
+    "psql": "NOT PRESENT",
+    "pg_isready": "NOT PRESENT"
+  },
+  "input_hashes_sha256": {
+    "scripts/critical-excellence/redact-evidence.mjs (before 2e309ea8)": "git blob a6ac63d6 (from git diff index line)",
+    "scripts/critical-excellence/redact-evidence.test.mjs (before 2e309ea8)": "git blob 3bb5e171 (from git diff index line)"
+  },
+  "commands": [
+    {"cmd": "node --check scripts/critical-excellence/redact-evidence.mjs && node --check scripts/critical-excellence/redact-evidence.test.mjs", "exit": 0, "phase": "before-fix", "evidence_class": "TEST-CONFIRMED"},
+    {"cmd": "node --test scripts/critical-excellence/*.test.mjs", "exit": 0, "output": "tests 18 / pass 18 / fail 0", "phase": "before-fix", "evidence_class": "TEST-CONFIRMED"},
+    {"cmd": "node /tmp/probe2.mjs <base 825 redact-evidence.mjs>", "exit": 0, "output": "TOTAL_LEAK_CASES=18/18 (all quoted/JSON cases leaked at base)", "phase": "before-fix", "evidence_class": "TEST-CONFIRMED"},
+    {"cmd": "node /tmp/probe2.mjs <head 2e309ea8 redact-evidence.mjs>", "exit": 0, "output": "TOTAL_LEAK_CASES=1/18 (only unquoted multiword, out of scope)", "phase": "before-fix", "evidence_class": "TEST-CONFIRMED"},
+    {"cmd": "node /tmp/probe3.mjs <head 2e309ea8>", "exit": 0, "output": "LEAK: client_secret, db_password, user_token, private_key, passphrase, json client_secret; ok: accessToken", "phase": "before-fix", "evidence_class": "TEST-CONFIRMED"},
+    {"cmd": "node --check + node --test scripts/critical-excellence/*.test.mjs", "exit": 0, "output": "tests 19 / pass 19 / fail 0 (after adding compound-key regression)", "phase": "after-fix", "evidence_class": "TEST-CONFIRMED"},
+    {"cmd": "node /tmp/probe3.mjs <head f365b841>", "exit": 0, "output": "all compound keys incl JSON-quoted redacted", "phase": "after-fix", "evidence_class": "TEST-CONFIRMED"},
+    {"cmd": "node /tmp/probe2.mjs <head f365b841>", "exit": 0, "output": "TOTAL_LEAK_CASES=1/18 (only unquoted multiword)", "phase": "after-fix", "evidence_class": "TEST-CONFIRMED"},
+    {"cmd": "false-positive + idempotence node -e (monkey/keyboard/max_tokens/model_name/route-status-policy unchanged; redactEvidence(redactEvidence(x))==x)", "exit": 0, "phase": "after-fix", "evidence_class": "TEST-CONFIRMED"}
+  ],
+  "defect_found": {
+    "summary": "The lookbehind (?<![A-Za-z0-9_]) blocked matching a sensitive key preceded by '_', so quoted multi-word values for compound keys (client_secret, db_password, user_token) were never redacted; private_key and passphrase were absent from the key list. JSON-quoted compound keys also leaked.",
+    "root_cause": "scripts/critical-excellence/redact-evidence.mjs SECRET_ASSIGNMENT regex lookbehind and key alternation.",
+    "fix": "Allow identifier prefixes separated by _ . - ; add passphrase, private[_-]?key, secret[_-]?key; relax lookbehind to (?<![A-Za-z0-9]). Redaction only widens (fail-closed).",
+    "evidence_class": "SOURCE-CONFIRMED + TEST-CONFIRMED"
+  },
+  "wiring": {
+    "scan.mjs": "imports redactEvidence (line 7) and applies it to the trimmed matched line as `evidence` (line 14) before normalized/fingerprint/correlation_id and before latest.json/latest.md serialization",
+    "evidence_class": "SOURCE-CONFIRMED"
+  },
+  "unverified": [
+    "Hosted CI: INFRASTRUCTURE-BLOCKED (runner_id=0, zero steps). No workflow executed; never reported as PASS.",
+    "Full `npm run excellence:scan` end-to-end not run here (git ls-files scan of whole tree); unit + wiring evidence only.",
+    "No database-backed or production verification attempted; none required for this pure helper.",
+    "Unquoted multi-word values still leave trailing words by design (no delimiter); documented, not changed (out of quoted-value scope)."
+  ],
+  "safety": "No production writes, no migration application, no deployment, no payment, no merge, no new PR, no new branch. SUPABASE_DB_URL never read. No secrets in this artifact.",
+  "evidence_path": ".artifacts/repair-runs/automation-b-20261129T0631Z-issue-825-verify-830.json",
+  "pr_comment": "https://github.com/akinsify00511-cpu/fabric/pull/830#issuecomment-7251975749"
+}
