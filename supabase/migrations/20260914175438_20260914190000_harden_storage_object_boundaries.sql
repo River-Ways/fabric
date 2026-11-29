@@ -10,6 +10,7 @@ DROP POLICY IF EXISTS "documents_insert_auth" ON storage.objects;
 DROP POLICY IF EXISTS "documents_update_auth" ON storage.objects;
 DROP POLICY IF EXISTS "documents_delete_auth" ON storage.objects;
 
+DROP POLICY IF EXISTS "documents_business_read" ON storage.objects;
 CREATE POLICY "documents_business_read" ON storage.objects
   FOR SELECT TO authenticated
   USING (
@@ -19,6 +20,7 @@ CREATE POLICY "documents_business_read" ON storage.objects
     )
   );
 
+DROP POLICY IF EXISTS "documents_business_insert" ON storage.objects;
 CREATE POLICY "documents_business_insert" ON storage.objects
   FOR INSERT TO authenticated
   WITH CHECK (
@@ -28,6 +30,7 @@ CREATE POLICY "documents_business_insert" ON storage.objects
     )
   );
 
+DROP POLICY IF EXISTS "documents_business_update" ON storage.objects;
 CREATE POLICY "documents_business_update" ON storage.objects
   FOR UPDATE TO authenticated
   USING (
@@ -43,6 +46,7 @@ CREATE POLICY "documents_business_update" ON storage.objects
     )
   );
 
+DROP POLICY IF EXISTS "documents_business_delete" ON storage.objects;
 CREATE POLICY "documents_business_delete" ON storage.objects
   FOR DELETE TO authenticated
   USING (
@@ -60,6 +64,7 @@ DROP POLICY IF EXISTS "avatars_delete_auth" ON storage.objects;
 DROP POLICY IF EXISTS "Authenticated users upload avatar" ON storage.objects;
 DROP POLICY IF EXISTS "Users update own avatar" ON storage.objects;
 
+DROP POLICY IF EXISTS "avatars_insert_own" ON storage.objects;
 CREATE POLICY "avatars_insert_own" ON storage.objects
   FOR INSERT TO authenticated
   WITH CHECK (
@@ -67,6 +72,7 @@ CREATE POLICY "avatars_insert_own" ON storage.objects
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
 
+DROP POLICY IF EXISTS "avatars_update_own" ON storage.objects;
 CREATE POLICY "avatars_update_own" ON storage.objects
   FOR UPDATE TO authenticated
   USING (
@@ -78,6 +84,7 @@ CREATE POLICY "avatars_update_own" ON storage.objects
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
 
+DROP POLICY IF EXISTS "avatars_delete_own" ON storage.objects;
 CREATE POLICY "avatars_delete_own" ON storage.objects
   FOR DELETE TO authenticated
   USING (

@@ -38,7 +38,8 @@ BEGIN
         SELECT 1 FROM pg_policies
         WHERE tablename = 'portal_invitations' AND policyname = 'invitations_staff_own_business'
     ) THEN
-        CREATE POLICY "invitations_staff_own_business"
+DROP POLICY IF EXISTS "invitations_staff_own_business" ON portal_invitations;
+                CREATE POLICY "invitations_staff_own_business"
           ON portal_invitations FOR SELECT
           USING (business_id IN (SELECT business_id FROM get_current_staff()));
     END IF;
@@ -80,7 +81,8 @@ BEGIN
         SELECT 1 FROM pg_policies
         WHERE tablename = 'emails' AND policyname = 'System can update emails'
     ) THEN
-        CREATE POLICY "System can update emails"
+DROP POLICY IF EXISTS "System can update emails" ON emails;
+                CREATE POLICY "System can update emails"
           ON emails FOR UPDATE
           USING (user_in_business(business_id));
     END IF;
@@ -99,7 +101,8 @@ BEGIN
         SELECT 1 FROM pg_policies
         WHERE tablename = 'email_clicks' AND policyname = 'Business staff can view email clicks'
     ) THEN
-        CREATE POLICY "Business staff can view email clicks"
+DROP POLICY IF EXISTS "Business staff can view email clicks" ON email_clicks;
+                CREATE POLICY "Business staff can view email clicks"
           ON email_clicks FOR SELECT
           USING (
             email_id IN (SELECT id FROM emails WHERE user_in_business(business_id))
@@ -121,7 +124,8 @@ BEGIN
         SELECT 1 FROM pg_policies
         WHERE tablename = 'whatsapp_optins' AND policyname = 'System can update opt-ins'
     ) THEN
-        CREATE POLICY "System can update opt-ins"
+DROP POLICY IF EXISTS "System can update opt-ins" ON whatsapp_optins;
+                CREATE POLICY "System can update opt-ins"
           ON whatsapp_optins FOR UPDATE
           USING (user_in_business(business_id));
     END IF;
@@ -138,7 +142,8 @@ BEGIN
         SELECT 1 FROM pg_policies
         WHERE tablename = 'alert_history' AND policyname = 'Alert history update'
     ) THEN
-        CREATE POLICY "Alert history update"
+DROP POLICY IF EXISTS "Alert history update" ON alert_history;
+                CREATE POLICY "Alert history update"
           ON alert_history FOR UPDATE
           USING (
             rule_id IN (

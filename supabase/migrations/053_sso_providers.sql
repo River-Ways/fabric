@@ -34,14 +34,17 @@ CREATE TABLE IF NOT EXISTS public.sso_providers (
 ALTER TABLE public.sso_providers ADD COLUMN IF NOT EXISTS business_id UUID;
 ALTER TABLE public.sso_providers ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "sso_business_select" ON public.sso_providers;
 CREATE POLICY "sso_business_select" ON public.sso_providers
   FOR SELECT USING (business_id = (SELECT business_id FROM public.get_current_staff()));
+DROP POLICY IF EXISTS "sso_business_modify" ON public.sso_providers;
 CREATE POLICY "sso_business_modify" ON public.sso_providers
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 
 CREATE INDEX IF NOT EXISTS idx_sso_providers_business ON public.sso_providers(business_id);
 
+DROP TRIGGER IF EXISTS sso_providers_updated_at ON public.sso_providers;
 CREATE OR REPLACE TRIGGER sso_providers_updated_at BEFORE UPDATE ON public.sso_providers
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 

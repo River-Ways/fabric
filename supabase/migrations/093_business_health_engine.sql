@@ -77,7 +77,8 @@ INSERT INTO health_metric_map (metric_key, dimension, direction, label) VALUES
 ON CONFLICT (metric_key) DO UPDATE SET
   dimension = EXCLUDED.dimension,
   direction = EXCLUDED.direction,
-  label = EXCLUDED.label;
+  label = EXCLUDED.label
+where not (health_metric_map.dimension is not distinct from (EXCLUDED.dimension) and health_metric_map.direction is not distinct from (EXCLUDED.direction) and health_metric_map.label is not distinct from (EXCLUDED.label));
 
 -- ============================================================
 -- compute_business_health(business_id)

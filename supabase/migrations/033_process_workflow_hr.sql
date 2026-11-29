@@ -224,14 +224,25 @@ ALTER TABLE company_documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE compliance_items ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies
+DROP POLICY IF EXISTS "Staff access departments" ON departments;
 CREATE POLICY "Staff access departments" ON departments FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access job_titles" ON job_titles;
 CREATE POLICY "Staff access job_titles" ON job_titles FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access standard_procedures" ON standard_procedures;
 CREATE POLICY "Staff access standard_procedures" ON standard_procedures FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access process_workflows" ON process_workflows;
 CREATE POLICY "Staff access process_workflows" ON process_workflows FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access workflow_instances" ON workflow_instances;
 CREATE POLICY "Staff access workflow_instances" ON workflow_instances FOR ALL USING (workflow_id IN (SELECT id FROM process_workflows WHERE business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid())));
+DROP POLICY IF EXISTS "Staff access issues" ON issues;
 CREATE POLICY "Staff access issues" ON issues FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access sla_policies" ON sla_policies;
 CREATE POLICY "Staff access sla_policies" ON sla_policies FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access quality_checks" ON quality_checks;
 CREATE POLICY "Staff access quality_checks" ON quality_checks FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access announcements" ON announcements;
 CREATE POLICY "Staff access announcements" ON announcements FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access company_documents" ON company_documents;
 CREATE POLICY "Staff access company_documents" ON company_documents FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access compliance_items" ON compliance_items;
 CREATE POLICY "Staff access compliance_items" ON compliance_items FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));

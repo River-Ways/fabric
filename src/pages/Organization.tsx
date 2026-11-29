@@ -130,10 +130,10 @@ export default function OrganizationPage() {
         const { error } = await supabase.from('departments').update(data).eq('id', editingItem.id)
         if (error) throw error
       } else {
-        const { error } = await supabase.from('departments').insert({
-          ...data,
-          business_id: staff.business_id
-        })
+        // business_id is derived server-side by the insert trigger, which
+        // overwrites whatever the client sends. Sending it is also rejected by
+        // the column write allowlist, because it is not an editable field.
+        const { error } = await supabase.from('departments').insert({ ...data })
         if (error) throw error
       }
       setShowModal(null)
@@ -152,10 +152,8 @@ export default function OrganizationPage() {
         const { error } = await supabase.from('teams').update(data).eq('id', editingItem.id)
         if (error) throw error
       } else {
-        const { error } = await supabase.from('teams').insert({
-          ...data,
-          business_id: staff.business_id
-        })
+        // business_id is trigger-derived; see the department insert above.
+        const { error } = await supabase.from('teams').insert({ ...data })
         if (error) throw error
       }
       setShowModal(null)
@@ -170,8 +168,14 @@ export default function OrganizationPage() {
     if (!confirm(`Delete this ${type}? Staff will be unassigned.`)) return
 
     try {
-      const table = type === 'dept' ? 'departments' : 'teams'
-      const { error } = await supabase.from(table).update({ is_active: false }).eq('id', id)
+      // Removal goes through the guarded lifecycle RPC: `is_active` is not a
+      // client-writable column (writing it directly is what the mass-assignment
+      // closure exists to prevent), and the RPC enforces owner/admin/manager in
+      // the caller's own business.
+      const { error } = await supabase.rpc('deactivate_org_unit', {
+        p_unit_id: id,
+        p_unit_type: type === 'dept' ? 'department' : 'team',
+      })
       if (error) throw error
       loadData()
     } catch (e) {

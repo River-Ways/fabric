@@ -217,11 +217,14 @@ CREATE TABLE IF NOT EXISTS strategic_objectives (
 );
 
 ALTER TABLE strategic_objectives ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS objectives_viewable ON strategic_objectives;
 CREATE POLICY objectives_viewable ON strategic_objectives FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS objectives_managing ON strategic_objectives;
 CREATE POLICY objectives_managing ON strategic_objectives FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
+DROP TRIGGER IF EXISTS strategic_objectives_updated_at ON strategic_objectives;
 CREATE TRIGGER strategic_objectives_updated_at BEFORE UPDATE ON strategic_objectives
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -274,8 +277,10 @@ CREATE TABLE IF NOT EXISTS market_benchmarks (
 );
 
 ALTER TABLE market_benchmarks ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS benchmarks_viewable ON market_benchmarks;
 CREATE POLICY benchmarks_viewable ON market_benchmarks FOR SELECT
   USING (business_id IS NULL OR business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS benchmarks_managing ON market_benchmarks;
 CREATE POLICY benchmarks_managing ON market_benchmarks FOR ALL
   USING (business_id IS NULL OR business_id IN (SELECT id FROM businesses));
 

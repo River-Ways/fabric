@@ -46,12 +46,14 @@ DROP POLICY IF EXISTS "settings_business_all" ON public.settings;
 
 -- Read: all business staff may read NON-secret settings; only owner/manager
 -- may read secret settings.
+DROP POLICY IF EXISTS "settings_select_non_secret" ON public.settings;
 CREATE POLICY "settings_select_non_secret" ON public.settings
   FOR SELECT USING (
     business_id = (SELECT business_id FROM public.get_current_staff())
     AND (type IS DISTINCT FROM 'secret')
   );
 
+DROP POLICY IF EXISTS "settings_select_secret_admin" ON public.settings;
 CREATE POLICY "settings_select_secret_admin" ON public.settings
   FOR SELECT USING (
     business_id = (SELECT business_id FROM public.get_current_staff())
@@ -61,6 +63,7 @@ CREATE POLICY "settings_select_secret_admin" ON public.settings
 
 -- Writes: owner/manager may write secret rows; any business staff may write
 -- non-secret rows (preserves existing write behaviour for config keys).
+DROP POLICY IF EXISTS "settings_insert" ON public.settings;
 CREATE POLICY "settings_insert" ON public.settings
   FOR INSERT WITH CHECK (
     business_id = (SELECT business_id FROM public.get_current_staff())
@@ -70,6 +73,7 @@ CREATE POLICY "settings_insert" ON public.settings
     )
   );
 
+DROP POLICY IF EXISTS "settings_update" ON public.settings;
 CREATE POLICY "settings_update" ON public.settings
   FOR UPDATE USING (
     business_id = (SELECT business_id FROM public.get_current_staff())
@@ -86,6 +90,7 @@ CREATE POLICY "settings_update" ON public.settings
     )
   );
 
+DROP POLICY IF EXISTS "settings_delete" ON public.settings;
 CREATE POLICY "settings_delete" ON public.settings
   FOR DELETE USING (
     business_id = (SELECT business_id FROM public.get_current_staff())

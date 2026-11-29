@@ -29,8 +29,10 @@ CREATE INDEX IF NOT EXISTS idx_usage_events_module ON usage_events(module_key, o
 ALTER TABLE usage_events ENABLE ROW LEVEL SECURITY;
 -- A business can read only its own usage; writes are open to authenticated
 -- (the client logs its own events). Aggregation is read-only via the RPC below.
+DROP POLICY IF EXISTS usage_events_read_own ON usage_events;
 CREATE POLICY usage_events_read_own ON usage_events
   FOR SELECT TO authenticated USING (business_id = (auth.jwt() ->> 'business_id')::UUID);
+DROP POLICY IF EXISTS usage_events_insert_own ON usage_events;
 CREATE POLICY usage_events_insert_own ON usage_events
   FOR INSERT TO authenticated WITH CHECK (business_id = (auth.jwt() ->> 'business_id')::UUID);
 

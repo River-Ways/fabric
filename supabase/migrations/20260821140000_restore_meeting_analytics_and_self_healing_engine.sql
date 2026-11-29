@@ -51,8 +51,11 @@ alter table public.integrity_repairs enable row level security;
 drop policy if exists integrity_rules_platform_admin on public.integrity_rules;
 drop policy if exists integrity_findings_platform_admin on public.integrity_findings;
 drop policy if exists integrity_repairs_platform_admin on public.integrity_repairs;
+DROP POLICY IF EXISTS integrity_rules_platform_admin ON public.integrity_rules;
 create policy integrity_rules_platform_admin on public.integrity_rules for select using (public.is_platform_admin());
+DROP POLICY IF EXISTS integrity_findings_platform_admin ON public.integrity_findings;
 create policy integrity_findings_platform_admin on public.integrity_findings for select using (public.is_platform_admin());
+DROP POLICY IF EXISTS integrity_repairs_platform_admin ON public.integrity_repairs;
 create policy integrity_repairs_platform_admin on public.integrity_repairs for select using (public.is_platform_admin());
 
 create or replace function public.meeting_analytics(p_business_id uuid)
@@ -105,7 +108,8 @@ values
 ('ui_async_data_safety','UI async data safety','Require loading, error, empty and null-safe states around asynchronous application data.','warning',false,'code_patch_required'),
 ('database_schema_drift','Database schema drift','Detect differences between the application contract and production database schema.','critical',false,'migration_required'),
 ('tenant_isolation','Tenant isolation','Verify business-scoped data paths cannot cross tenant boundaries.','critical',false,'approval_required')
-on conflict(rule_key) do update set name=excluded.name,description=excluded.description,severity=excluded.severity,auto_repair=excluded.auto_repair,repair_action=excluded.repair_action,updated_at=now();
+on conflict(rule_key) do update set name=excluded.name,description=excluded.description,severity=excluded.severity,auto_repair=excluded.auto_repair,repair_action=excluded.repair_action,updated_at=now()
+where not (integrity_rules.name is not distinct from (excluded.name) and integrity_rules.description is not distinct from (excluded.description) and integrity_rules.severity is not distinct from (excluded.severity) and integrity_rules.auto_repair is not distinct from (excluded.auto_repair) and integrity_rules.repair_action is not distinct from (excluded.repair_action));
 
 comment on table public.integrity_rules is 'Avenize self-healing rule registry. Only trusted service/admin paths may mutate rules.';
 comment on table public.integrity_findings is 'Avenize detected application/database/infrastructure integrity findings.';

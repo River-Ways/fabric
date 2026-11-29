@@ -71,9 +71,11 @@ CREATE TABLE IF NOT EXISTS payment_providers (
 );
 
 ALTER TABLE payment_providers ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS payment_providers_viewable ON payment_providers;
 CREATE POLICY payment_providers_viewable
   ON payment_providers FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS payment_providers_managing ON payment_providers;
 CREATE POLICY payment_providers_managing
   ON payment_providers FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
@@ -86,6 +88,7 @@ ALTER TABLE payments
   ADD COLUMN IF NOT EXISTS payment_provider_id UUID REFERENCES payment_providers(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS provider_reference TEXT; -- provider's transaction id
 
+DROP TRIGGER IF EXISTS payment_providers_updated_at ON payment_providers;
 CREATE TRIGGER payment_providers_updated_at BEFORE UPDATE ON payment_providers
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 

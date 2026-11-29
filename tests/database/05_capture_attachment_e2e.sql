@@ -4,19 +4,26 @@
 --  -> finalize -> visible on capture -> reload -> still present"
 -- plus cross-tenant denial. Runs as `authenticated` with the ci_shim GUC.
 
--- Fixtures: two orgs, businesses, users, staff rows
+-- Fixtures: two orgs, businesses, users, staff rows.
+-- ON CONFLICT DO NOTHING on every insert so the suite is RE-RUNNABLE: a suite
+-- that only passes on a virgin database cannot be used to prove a regression was
+-- fixed, because the second run fails on its own fixtures.
 INSERT INTO public.organizations (id, name) VALUES
   ('99999999-9999-9999-9999-99999999999a', 'Org A'),
-  ('99999999-9999-9999-9999-99999999999b', 'Org B');
+  ('99999999-9999-9999-9999-99999999999b', 'Org B')
+ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.businesses (id, name, organization_id) VALUES
   ('11111111-1111-1111-1111-111111111111', 'Tenant A', '99999999-9999-9999-9999-99999999999a'),
-  ('22222222-2222-2222-2222-222222222222', 'Tenant B', '99999999-9999-9999-9999-99999999999b');
+  ('22222222-2222-2222-2222-222222222222', 'Tenant B', '99999999-9999-9999-9999-99999999999b')
+ON CONFLICT (id) DO NOTHING;
 INSERT INTO auth.users (id, email) VALUES
   ('aaaaaaaa-0000-0000-0000-00000000000a', 'owner-a@t.com'),
-  ('bbbbbbbb-0000-0000-0000-00000000000b', 'owner-b@t.com');
+  ('bbbbbbbb-0000-0000-0000-00000000000b', 'owner-b@t.com')
+ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.staff (business_id, user_id, name, email, role) VALUES
   ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-0000-0000-0000-00000000000a', 'Owner A', 'owner-a@t.com', 'owner'),
-  ('22222222-2222-2222-2222-222222222222', 'bbbbbbbb-0000-0000-0000-00000000000b', 'Owner B', 'owner-b@t.com', 'owner');
+  ('22222222-2222-2222-2222-222222222222', 'bbbbbbbb-0000-0000-0000-00000000000b', 'Owner B', 'owner-b@t.com', 'owner')
+ON CONFLICT DO NOTHING;
 
 -- Act as Tenant A owner
 SET ROLE authenticated;

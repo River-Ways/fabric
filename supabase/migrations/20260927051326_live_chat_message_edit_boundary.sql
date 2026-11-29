@@ -2,6 +2,7 @@
 -- Production migration version: 20260927051326.
 
 drop policy if exists chat_messages_update_business on public.chat_messages;
+DROP POLICY IF EXISTS chat_messages_update_own_or_manager ON public.chat_messages;
 create policy chat_messages_update_own_or_manager
 on public.chat_messages
 for update to authenticated

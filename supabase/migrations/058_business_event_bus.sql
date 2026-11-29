@@ -38,9 +38,11 @@ CREATE TABLE IF NOT EXISTS business_events (
 );
 
 ALTER TABLE business_events ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS business_events_viewable ON business_events;
 CREATE POLICY business_events_viewable
   ON business_events FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS business_events_inserting ON business_events;
 CREATE POLICY business_events_inserting
   ON business_events FOR INSERT
   WITH CHECK (business_id IN (SELECT id FROM businesses));
@@ -52,6 +54,7 @@ CREATE INDEX IF NOT EXISTS idx_business_events_entity
 CREATE INDEX IF NOT EXISTS idx_business_events_unprocessed
   ON business_events(business_id) WHERE processed = FALSE;
 
+DROP TRIGGER IF EXISTS business_events_updated_at ON business_events;
 CREATE TRIGGER business_events_updated_at BEFORE UPDATE ON business_events
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -210,6 +213,7 @@ CREATE TABLE IF NOT EXISTS entity_freshness (
 );
 
 ALTER TABLE entity_freshness ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS entity_freshness_viewable ON entity_freshness;
 CREATE POLICY entity_freshness_viewable
   ON entity_freshness FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));

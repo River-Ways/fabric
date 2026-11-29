@@ -267,64 +267,78 @@ CREATE POLICY "Branding manage"
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Portfolio sections
+DROP POLICY IF EXISTS "Portfolio sections view" ON portfolio_sections;
 CREATE POLICY "Portfolio sections view"
   ON portfolio_sections FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Portfolio sections manage" ON portfolio_sections;
 CREATE POLICY "Portfolio sections manage"
   ON portfolio_sections FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Portfolio items
+DROP POLICY IF EXISTS "Portfolio items view" ON portfolio_items;
 CREATE POLICY "Portfolio items view"
   ON portfolio_items FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Portfolio items manage" ON portfolio_items;
 CREATE POLICY "Portfolio items manage"
   ON portfolio_items FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Team
+DROP POLICY IF EXISTS "Team view" ON portfolio_team;
 CREATE POLICY "Team view"
   ON portfolio_team FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Team manage" ON portfolio_team;
 CREATE POLICY "Team manage"
   ON portfolio_team FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Testimonials
+DROP POLICY IF EXISTS "Testimonials view" ON testimonials;
 CREATE POLICY "Testimonials view"
   ON testimonials FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Testimonials manage" ON testimonials;
 CREATE POLICY "Testimonials manage"
   ON testimonials FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Custom domains
+DROP POLICY IF EXISTS "Custom domains view" ON custom_domains;
 CREATE POLICY "Custom domains view"
   ON custom_domains FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Custom domains manage" ON custom_domains;
 CREATE POLICY "Custom domains manage"
   ON custom_domains FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Public pages
+DROP POLICY IF EXISTS "Public pages view" ON public_pages;
 CREATE POLICY "Public pages view"
   ON public_pages FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Public pages manage" ON public_pages;
 CREATE POLICY "Public pages manage"
   ON public_pages FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Brand assets
+DROP POLICY IF EXISTS "Brand assets view" ON brand_assets;
 CREATE POLICY "Brand assets view"
   ON brand_assets FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Brand assets manage" ON brand_assets;
 CREATE POLICY "Brand assets manage"
   ON brand_assets FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
@@ -414,10 +428,17 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS business_branding_updated_at ON business_branding;
 CREATE OR REPLACE TRIGGER business_branding_updated_at BEFORE UPDATE ON business_branding FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS portfolio_sections_updated_at ON portfolio_sections;
 CREATE OR REPLACE TRIGGER portfolio_sections_updated_at BEFORE UPDATE ON portfolio_sections FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS portfolio_items_updated_at ON portfolio_items;
 CREATE OR REPLACE TRIGGER portfolio_items_updated_at BEFORE UPDATE ON portfolio_items FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS portfolio_team_updated_at ON portfolio_team;
 CREATE OR REPLACE TRIGGER portfolio_team_updated_at BEFORE UPDATE ON portfolio_team FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS testimonials_updated_at ON testimonials;
 CREATE OR REPLACE TRIGGER testimonials_updated_at BEFORE UPDATE ON testimonials FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS custom_domains_updated_at ON custom_domains;
 CREATE OR REPLACE TRIGGER custom_domains_updated_at BEFORE UPDATE ON custom_domains FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS public_pages_updated_at ON public_pages;
 CREATE OR REPLACE TRIGGER public_pages_updated_at BEFORE UPDATE ON public_pages FOR EACH ROW EXECUTE FUNCTION update_updated_at();

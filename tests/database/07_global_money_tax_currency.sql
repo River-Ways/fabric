@@ -3,6 +3,7 @@ DO $$
 DECLARE
   v_currencies integer;
   v_tax_rules integer;
+  v_expected_rules integer;
   v_bad_dimensions integer;
   v_bad_rates integer;
   v_anon_tax_acl boolean;
@@ -11,8 +12,24 @@ BEGIN
   SELECT count(*) INTO v_currencies FROM public.currency_catalog WHERE is_active;
   IF v_currencies < 40 THEN RAISE EXCEPTION 'Expected >=40 active currencies, got %', v_currencies; END IF;
 
+  -- tax_rules is migrated from tax_configurations JOIN legal_entities. The
+  -- original assertion hard-coded the production volume (>= 38), which can never
+  -- hold on a fresh database: a clean rehearsal has no source rows to migrate, so
+  -- the correct result is zero rules, not 38. Assert the migration invariant
+  -- instead, which is meaningful on any database:
+  --   no source rows  -> no rules (a rule with no configuration is an orphan)
+  --   source rows     -> the migration must have produced rules
   SELECT count(*) INTO v_tax_rules FROM public.tax_rules;
-  IF v_tax_rules < 38 THEN RAISE EXCEPTION 'Expected migrated tax rules for the current legal entities, got %', v_tax_rules; END IF;
+  SELECT count(*) INTO v_expected_rules
+  FROM public.tax_configurations tc
+  JOIN public.legal_entities le ON le.business_id = tc.business_id
+  WHERE tc.is_active;
+  IF v_expected_rules = 0 AND v_tax_rules <> 0 THEN
+    RAISE EXCEPTION 'Orphan tax rules: % rules with no active configuration', v_tax_rules;
+  END IF;
+  IF v_expected_rules > 0 AND v_tax_rules = 0 THEN
+    RAISE EXCEPTION 'Tax-rule migration produced nothing for % active configurations', v_expected_rules;
+  END IF;
 
   SELECT count(*) INTO v_bad_dimensions
   FROM public.accounts a

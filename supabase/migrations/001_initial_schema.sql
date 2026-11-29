@@ -6,7 +6,7 @@
 -- ============================================
 
 -- Businesses (tenants)
-CREATE TABLE businesses (
+CREATE TABLE IF NOT EXISTS businesses (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
   industry TEXT, -- retail, real_estate, consulting, production
@@ -15,7 +15,7 @@ CREATE TABLE businesses (
 );
 
 -- Staff (users within a business)
-CREATE TABLE staff (
+CREATE TABLE IF NOT EXISTS staff (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
   user_id UUID NOT NULL, -- auth.users id
@@ -28,7 +28,7 @@ CREATE TABLE staff (
 );
 
 -- Invites (team invites)
-CREATE TABLE invites (
+CREATE TABLE IF NOT EXISTS invites (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
   email TEXT NOT NULL,
@@ -41,7 +41,7 @@ CREATE TABLE invites (
 );
 
 -- Contacts (CRM)
-CREATE TABLE contacts (
+CREATE TABLE IF NOT EXISTS contacts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
@@ -54,7 +54,7 @@ CREATE TABLE contacts (
 );
 
 -- Deals (CRM pipeline)
-CREATE TABLE deals (
+CREATE TABLE IF NOT EXISTS deals (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
@@ -67,7 +67,7 @@ CREATE TABLE deals (
 );
 
 -- Products (inventory)
-CREATE TABLE products (
+CREATE TABLE IF NOT EXISTS products (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
@@ -81,7 +81,7 @@ CREATE TABLE products (
 );
 
 -- Transactions (POS/inventory movements)
-CREATE TABLE transactions (
+CREATE TABLE IF NOT EXISTS transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
   type TEXT NOT NULL CHECK (type IN ('sale', 'purchase', 'adjustment', 'return')),
@@ -91,7 +91,7 @@ CREATE TABLE transactions (
 );
 
 -- Transaction items
-CREATE TABLE transaction_items (
+CREATE TABLE IF NOT EXISTS transaction_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   transaction_id UUID NOT NULL REFERENCES transactions(id) ON DELETE CASCADE,
   product_id UUID NOT NULL REFERENCES products(id),
@@ -101,7 +101,7 @@ CREATE TABLE transaction_items (
 );
 
 -- Invoices (billing)
-CREATE TABLE invoices (
+CREATE TABLE IF NOT EXISTS invoices (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
   invoice_number TEXT,
@@ -118,7 +118,7 @@ CREATE TABLE invoices (
 );
 
 -- Invoice line items
-CREATE TABLE invoice_items (
+CREATE TABLE IF NOT EXISTS invoice_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   invoice_id UUID NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
   description TEXT NOT NULL,
@@ -155,16 +155,19 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Businesses: users can only see their own
+DROP POLICY IF EXISTS "Users see own business" ON businesses;
 CREATE POLICY "Users see own business"
   ON businesses FOR SELECT
   USING (id IN (SELECT business_id FROM get_current_staff()));
 
 -- Staff: same business only
+DROP POLICY IF EXISTS "Staff see same business" ON staff;
 CREATE POLICY "Staff see same business"
   ON staff FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Staff: owners/managers can insert new staff
+DROP POLICY IF EXISTS "Owners/managers can manage staff" ON staff;
 CREATE POLICY "Owners/managers can manage staff"
   ON staff FOR ALL
   USING (
@@ -175,12 +178,14 @@ CREATE POLICY "Owners/managers can manage staff"
   );
 
 -- Invites: owners/managers can create; invited email can view
+DROP POLICY IF EXISTS "Owners/managers manage invites" ON invites;
 CREATE POLICY "Owners/managers manage invites"
   ON invites FOR ALL
   USING (
     business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager'))
   );
 
+DROP POLICY IF EXISTS "Invites viewable by token or business" ON invites;
 CREATE POLICY "Invites viewable by token or business"
   ON invites FOR SELECT
   USING (
@@ -190,26 +195,31 @@ CREATE POLICY "Invites viewable by token or business"
   );
 
 -- Contacts: same business
+DROP POLICY IF EXISTS "Contacts same business" ON contacts;
 CREATE POLICY "Contacts same business"
   ON contacts FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Deals: same business
+DROP POLICY IF EXISTS "Deals same business" ON deals;
 CREATE POLICY "Deals same business"
   ON deals FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Products: same business
+DROP POLICY IF EXISTS "Products same business" ON products;
 CREATE POLICY "Products same business"
   ON products FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Transactions: same business
+DROP POLICY IF EXISTS "Transactions same business" ON transactions;
 CREATE POLICY "Transactions same business"
   ON transactions FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Transaction items: via transaction
+DROP POLICY IF EXISTS "Transaction items via transaction" ON transaction_items;
 CREATE POLICY "Transaction items via transaction"
   ON transaction_items FOR ALL
   USING (
@@ -221,11 +231,13 @@ CREATE POLICY "Transaction items via transaction"
   );
 
 -- Invoices: same business
+DROP POLICY IF EXISTS "Invoices same business" ON invoices;
 CREATE POLICY "Invoices same business"
   ON invoices FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Invoice items: via invoice
+DROP POLICY IF EXISTS "Invoice items via invoice" ON invoice_items;
 CREATE POLICY "Invoice items via invoice"
   ON invoice_items FOR ALL
   USING (
@@ -345,6 +357,10 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Get invite info (public)
+-- Signature-qualified DROP: on replay this function already exists with the
+-- canonical 7-column return type, and CREATE OR REPLACE cannot change a return
+-- type (42804). A no-op on a first application.
+DROP FUNCTION IF EXISTS public.get_invite_info(TEXT);
 CREATE OR REPLACE FUNCTION get_invite_info(p_token TEXT)
 RETURNS TABLE (business_name TEXT, email TEXT, role TEXT) AS $$
 BEGIN
@@ -368,9 +384,15 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS businesses_updated_at ON businesses;
 CREATE TRIGGER businesses_updated_at BEFORE UPDATE ON businesses FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS staff_updated_at ON staff;
 CREATE TRIGGER staff_updated_at BEFORE UPDATE ON staff FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS contacts_updated_at ON contacts;
 CREATE TRIGGER contacts_updated_at BEFORE UPDATE ON contacts FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS deals_updated_at ON deals;
 CREATE TRIGGER deals_updated_at BEFORE UPDATE ON deals FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS products_updated_at ON products;
 CREATE TRIGGER products_updated_at BEFORE UPDATE ON products FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS invoices_updated_at ON invoices;
 CREATE TRIGGER invoices_updated_at BEFORE UPDATE ON invoices FOR EACH ROW EXECUTE FUNCTION update_updated_at();

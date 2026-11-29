@@ -64,6 +64,7 @@ export default function SecuritySettings() {
   const [mfa, setMfa] = useState<MFAStatus | null>(null)
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
   const [securityEvents, setSecurityEvents] = useState<SecurityEvent[]>([])
+  const [securityEventsUnavailable, setSecurityEventsUnavailable] = useState(false)
   const [signOutAllState, setSignOutAllState] = useState<SignOutAllState>('idle')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -108,8 +109,9 @@ export default function SecuritySettings() {
     // security_audit_log, scoped to the caller. audit_logs below is business
     // record changes and is owner/admin-readable, so it is a supplementary
     // source rather than the primary one for "activity on your account".
-    const events = await fetchMySecurityEvents(50)
+    const { events, unavailable: eventsUnavailable } = await fetchMySecurityEvents(50)
     setSecurityEvents(events)
+    setSecurityEventsUnavailable(eventsUnavailable)
 
     const { data: logsData, error: logsError } = await supabase
       .from('audit_logs')
@@ -578,8 +580,17 @@ Each code can only be used once!`
               {securityEvents.length === 0 ? (
                 <div className="p-8 text-center text-[var(--av-text)]">
                   <Shield className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                  <p className="text-sm">No sign-in activity recorded yet</p>
-                  <p className="text-xs mt-1">Events appear here after your next sign-in.</p>
+                  {securityEventsUnavailable ? (
+                    <>
+                      <p className="text-sm">Sign-in activity could not be loaded</p>
+                      <p className="text-xs mt-1">This does not mean there has been no activity — the log is unavailable right now.</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm">No sign-in activity recorded yet</p>
+                      <p className="text-xs mt-1">Events appear here after your next sign-in.</p>
+                    </>
+                  )}
                 </div>
               ) : (
                 securityEvents.map((event) => {

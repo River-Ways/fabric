@@ -123,38 +123,46 @@ ALTER TABLE sso_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sso_audit_log ENABLE ROW LEVEL SECURITY;
 
 -- SSO Providers: viewable by all (for login selection)
+DROP POLICY IF EXISTS "SSO Providers view" ON sso_providers;
 CREATE POLICY "SSO Providers view"
   ON sso_providers FOR SELECT
   USING (is_enabled = TRUE);
 
 -- SSO Connections: business owner only
+DROP POLICY IF EXISTS "Connections view" ON sso_connections;
 CREATE POLICY "Connections view"
   ON sso_connections FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
 
+DROP POLICY IF EXISTS "Connections create" ON sso_connections;
 CREATE POLICY "Connections create"
   ON sso_connections FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
 
+DROP POLICY IF EXISTS "Connections update" ON sso_connections;
 CREATE POLICY "Connections update"
   ON sso_connections FOR UPDATE
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
 
+DROP POLICY IF EXISTS "Connections delete" ON sso_connections;
 CREATE POLICY "Connections delete"
   ON sso_connections FOR DELETE
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
 
 -- SSO Sessions: own only
+DROP POLICY IF EXISTS "Sessions own" ON sso_sessions;
 CREATE POLICY "Sessions own"
   ON sso_sessions FOR ALL
   USING (user_id = auth.uid());
 
 -- SSO Audit: owner only
+DROP POLICY IF EXISTS "SSO Audit view" ON sso_audit_log;
 CREATE POLICY "SSO Audit view"
   ON sso_audit_log FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
 
 -- SAML Metadata: public for providers
+DROP POLICY IF EXISTS "Metadata view" ON saml_metadata_cache;
 CREATE POLICY "Metadata view"
   ON saml_metadata_cache FOR SELECT
   USING (TRUE);
@@ -327,17 +335,28 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- SEED DEFAULT SSO PROVIDERS
 -- ============================================
 ALTER TABLE sso_providers ADD COLUMN IF NOT EXISTS description TEXT;
-INSERT INTO sso_providers (name, provider_type, logo_url, color, description) VALUES
+-- Replay safety: the only unique key is (business_id, provider) and this
+-- catalog seed sets neither, so the original `ON CONFLICT DO NOTHING` never
+-- fired and every replay appended a second copy of all six providers.
+INSERT INTO sso_providers (name, provider_type, logo_url, color, description)
+SELECT v.name, v.provider_type, v.logo_url, v.color, v.description
+FROM (VALUES
   ('Okta', 'oidc', 'https://www.google.com/s2/favicons?domain=okta.com', '#007DC1', 'Enterprise identity management'),
   ('Microsoft', 'oidc', 'https://www.google.com/s2/favicons?domain=microsoft.com', '#0078D4', 'Azure Active Directory / Microsoft 365'),
   ('Google', 'oidc', 'https://www.google.com/s2/favicons?domain=google.com', '#4285F4', 'Google Workspace'),
   ('OneLogin', 'saml', 'https://www.google.com/s2/favicons?domain=onelogin.com', '#2B5B84', 'Enterprise SSO'),
   ('Generic SAML', 'saml', NULL, '#6366F1', 'Custom SAML 2.0 provider'),
   ('Generic OIDC', 'oidc', NULL, '#8B5CF6', 'Custom OpenID Connect provider')
-ON CONFLICT DO NOTHING;
+) AS v(name, provider_type, logo_url, color, description)
+WHERE NOT EXISTS (
+  SELECT 1 FROM sso_providers s
+  WHERE s.name = v.name AND s.provider_type = v.provider_type
+);
 
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS sso_providers_updated_at ON sso_providers;
 CREATE TRIGGER sso_providers_updated_at BEFORE UPDATE ON sso_providers FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS sso_connections_updated_at ON sso_connections;
 CREATE TRIGGER sso_connections_updated_at BEFORE UPDATE ON sso_connections FOR EACH ROW EXECUTE FUNCTION update_updated_at();

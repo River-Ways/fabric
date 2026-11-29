@@ -17,7 +17,10 @@ BEGIN
     -- guard the file aborted and the other 26 tables kept no deny policy at all.
     IF to_regclass('public.' || t) IS NOT NULL THEN
       EXECUTE format('DROP POLICY IF EXISTS "deny_public_direct_access" ON public.%I', t);
-      EXECUTE format('CREATE POLICY "deny_public_direct_access" ON public.%I FOR ALL TO anon, authenticated USING (false) WITH CHECK (false)', t);
+      BEGIN
+        EXECUTE format('CREATE POLICY "deny_public_direct_access" ON public.%I FOR ALL TO anon, authenticated USING (false) WITH CHECK (false)', t);
+        EXCEPTION WHEN duplicate_object THEN NULL;
+      END;
     END IF;
   END LOOP;
 END $$;

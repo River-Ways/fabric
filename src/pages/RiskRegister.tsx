@@ -3,8 +3,9 @@
 // Mitigation → Deadline → Status → Evidence. Every risk has an explainable
 // score (probability × impact, 1-25). Categories span the business.
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { ClaimTag } from '../components/Evidence'
@@ -14,6 +15,7 @@ import {
 
 interface Risk {
   id: string
+  business_id: string
   title: string
   description: string | null
   category: string
@@ -57,7 +59,10 @@ function scoreLabel(s: number) {
 
 export default function RiskRegister() {
   const { staff } = useAuth()
-  const bid = staff?.business_id
+  const { activeBusinessId } = useBusiness()
+  const bid = activeBusinessId ?? staff?.business_id ?? null
+  const activeBusinessRef = useRef(bid)
+  activeBusinessRef.current = bid
   const { showToast } = useToast()
   const [risks, setRisks] = useState<Risk[]>([])
   const [loading, setLoading] = useState(true)
@@ -67,34 +72,53 @@ export default function RiskRegister() {
   const [staffList, setStaffList] = useState<Staff[]>([])
 
   const load = useCallback(async () => {
-    if (!bid) return
-    setLoading(true)
-    try {
-      const [{ data }, { data: s }] = await Promise.all([
-        supabase.from('business_risks').select('*').eq('business_id', bid).order('risk_score', { ascending: false }),
-        supabase.from('staff').select('id, full_name').eq('business_id', bid).limit(200),
-      ])
-      const staffMap = new Map((s || []).map(x => [x.id, x.full_name]))
-      setRisks((data || []).map((r: any) => ({ ...r, owner_name: r.owner_id ? staffMap.get(r.owner_id) : undefined })))
-      setStaffList(s || [])
-    } catch (e) {
-      console.error('Risk load failed:', e)
-    } finally {
-      setLoading(false)
+    const businessId = bid
+    if (!businessId) {
+      setRisks([]); setStaffList([]); setLoading(false)
+      return
     }
-  }, [bid])
+    setLoading(true)
+    setRisks([]); setStaffList([])
+    try {
+      const [riskResult, staffResult] = await Promise.all([
+        supabase.from('business_risks').select('*').eq('business_id', businessId).order('risk_score', { ascending: false }),
+        supabase.from('staff').select('id, full_name').eq('business_id', businessId).limit(200),
+      ])
+      if (activeBusinessRef.current !== businessId) return
+      if (riskResult.error || staffResult.error) {
+        console.error('Risk load failed:', riskResult.error || staffResult.error)
+        showToast('Could not load risks for this workspace.', 'error')
+        setRisks([]); setStaffList([])
+        return
+      }
+      const staffMap = new Map((staffResult.data || []).map(x => [x.id, x.full_name]))
+      setRisks((riskResult.data || []).map((r: any) => ({ ...r, owner_name: r.owner_id ? staffMap.get(r.owner_id) : undefined })))
+      setStaffList(staffResult.data || [])
+    } catch (e) {
+      if (activeBusinessRef.current === businessId) {
+        console.error('Risk load failed:', e)
+        showToast('Could not load risks for this workspace.', 'error')
+        setRisks([]); setStaffList([])
+      }
+    } finally {
+      if (activeBusinessRef.current === businessId) setLoading(false)
+    }
+  }, [bid, showToast])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { void load() }, [load])
 
   const filtered = filter === 'all' ? risks : risks.filter(r => r.category === filter)
   const openCount = risks.filter(r => r.status === 'open').length
   const highCount = risks.filter(r => r.risk_score >= 15).length
 
   const remove = async (id: string) => {
+    const businessId = bid
+    if (!businessId || activeBusinessRef.current !== businessId || !risks.some(r => r.id === id)) return
     if (!confirm('Delete this risk?')) return
-    const { error } = await supabase.from('business_risks').delete().eq('id', id)
+    const { error } = await supabase.from('business_risks').delete().eq('id', id).eq('business_id', businessId)
+    if (activeBusinessRef.current !== businessId) return
     if (error) { showToast('Failed to delete', 'error'); return }
-    showToast('Risk deleted'); load()
+    showToast('Risk deleted'); void load()
   }
 
   return (
@@ -147,17 +171,20 @@ export default function RiskRegister() {
               onEdit={() => { setEditing(r); setShowModal(true) }}
               onDelete={() => remove(r.id)}
               onStatusChange={async (status) => {
-                const { error } = await supabase.from('business_risks').update({ status }).eq('id', r.id)
+                const businessId = bid
+                if (!businessId || activeBusinessRef.current !== businessId || !risks.some(item => item.id === r.id && item.business_id === businessId)) return
+                const { error } = await supabase.from('business_risks').update({ status }).eq('id', r.id).eq('business_id', businessId)
+                if (activeBusinessRef.current !== businessId) return
                 if (error) { showToast('Failed to update', 'error'); return }
-                load()
+                void load()
               }}
             />
           ))}
         </div>
       )}
 
-      {showModal && (
-        <RiskModal businessId={bid!} staffList={staffList} risk={editing}
+      {showModal && bid && (
+        <RiskModal key={bid} businessId={bid} staffList={staffList} risk={editing}
           onClose={() => setShowModal(false)}
           onSaved={() => { setShowModal(false); load() }}
         />
@@ -243,7 +270,7 @@ function RiskModal({ businessId, staffList, risk, onClose, onSaved }: {
       status,
     }
     const { error } = risk
-      ? await supabase.from('business_risks').update(payload).eq('id', risk.id)
+      ? await supabase.from('business_risks').update(payload).eq('id', risk.id).eq('business_id', businessId)
       : await supabase.from('business_risks').insert(payload)
     setSaving(false)
     if (error) { showToast('Failed to save risk', 'error'); return }

@@ -114,6 +114,29 @@ def check_contract_manifest_deterministic() -> CheckResult:
     return CheckResult("PASS", detail={"regenerated": True})
 
 
+def check_reviewed_set_table_coverage() -> CheckResult:
+    """Every table a reviewed migration reads must exist when the set applies.
+
+    Production has `log_security_event` but not the `security_audit_log` table it
+    writes to. `zzzc_my_security_events.sql` (in the reviewed set) declares a
+    SQL-language function reading that table, and Postgres validates a SQL body
+    at CREATE time — so the apply aborted with
+    `relation "public.security_audit_log" does not exist`.
+
+    Two existing gates miss this class by construction: the order-dependency
+    preflight compares COLUMN dependencies and never asks whether a table exists;
+    the contract verifier compares a manifest built from FRONTEND references, so
+    a backend-only table no frontend query names is absent from it.
+    """
+    script = ROOT / "scripts/check_reviewed_set_table_coverage.py"
+    if not script.exists():
+        return CheckResult("FAIL", "P1", True, {"missing": str(script.name)})
+    code, out = _run([sys.executable, str(script)])
+    if code != 0:
+        return CheckResult("FAIL", "P1", True, {"unresolved_reads": out[-1200:]})
+    return CheckResult("PASS", detail={"checked": True})
+
+
 def check_frontend_contract_backed() -> CheckResult:
     # generate_contract_manifest.py exits 1 when a frontend reference lacks a
     # canonical definition (same guarantee as the CI contract-manifest job).
@@ -256,6 +279,25 @@ def check_test_discovery() -> CheckResult:
     return CheckResult("PASS")
 
 
+def check_local_ci_parity() -> CheckResult:
+    """The local runner must not silently cover fewer DB suites than CI (P1).
+
+    `scripts/verify-local-ci.sh` is the zero-cost verification path while the
+    Actions allowance is exhausted, and its result is compared against CI. That
+    comparison is only valid if both run the same database suites. Three payment
+    suites were in ci.yml's database-tests job but absent from the local runner,
+    so `--with-db` printed "0 FAIL" while never executing them. A local green
+    that covers less than CI cannot be trusted.
+    """
+    script = ROOT / "scripts/check_local_ci_parity.py"
+    if not script.exists():
+        return CheckResult("UNKNOWN", "P1", True, {"missing": "check_local_ci_parity.py"})
+    code, out = _run([sys.executable, str(script)])
+    if code != 0:
+        return CheckResult("FAIL", "P1", True, {"unaccounted": out[-600:]})
+    return CheckResult("PASS")
+
+
 def check_typescript() -> CheckResult:
     code, out = _run(["npx", "tsc", "-b", "--noEmit"], timeout=420)
     if code == 127:
@@ -327,6 +369,80 @@ def check_edge_source_integrity() -> CheckResult:
             if orphaned:
                 return CheckResult("FAIL", "P1", True, {key + "_without_source": orphaned})
     return CheckResult("PASS", detail={"edge_functions": len( source_dirs ) } )
+def check_replay_safety() -> CheckResult:
+    """A replay of the chain must not change business state.
+
+    Applying the chain twice is what a re-provision or a disaster recovery does.
+    A migration that silently duplicates a seed row, overwrites a column, or
+    drops a SECURITY DEFINER attribute passes a single application and corrupts
+    on replay. This gate needs a live database; without one it reports UNKNOWN
+    (never PASS) so the absence of evidence is never mistaken for evidence.
+    """
+    import os
+    import shutil
+    import subprocess
+
+    script = ROOT / "scripts" / "check_replay_safety.py"
+    if not script.exists():
+        return CheckResult("UNKNOWN", "P1", False, {"missing": str(script)})
+    if shutil.which("psql") is None:
+        return CheckResult("UNKNOWN", "P1", False, {"reason": "psql not available"})
+
+    # Non-vacuity is checkable without a database and always runs first: a
+    # comparator that cannot detect an injected mutation proves nothing.
+    r = subprocess.run([sys.executable, str(script), "--self-test"],
+                       capture_output=True, text=True, cwd=str(ROOT))
+    if r.returncode != 0:
+        return CheckResult("FAIL", "P1", True,
+                           {"output": (r.stdout + r.stderr).strip()[:2000]},
+                           remediation="repair the replay comparator")
+
+    env_port = os.environ.get("REPLAY_SAFETY_PORT")
+    if not env_port:
+        return CheckResult("UNKNOWN", "P1", False, {
+            "reason": "set REPLAY_SAFETY_PORT to a postgres instance to run this gate",
+            "self_test": "PASS",
+        })
+    cmd = [sys.executable, str(script), "--port", env_port,
+           "--db", os.environ.get("REPLAY_SAFETY_DB", "replay_safety")]
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT), env=os.environ)
+    if r.returncode == 0:
+        return CheckResult("PASS", detail={"output": r.stdout.strip()[-2000:]})
+    return CheckResult("FAIL", "P1", True,
+                       {"output": (r.stdout + r.stderr).strip()[-4000:]},
+                       remediation="repair the migration or record an explicit acceptance")
+
+
+def check_replay_return_types() -> CheckResult:
+    """A replay of the migration chain must not abort on a return-type change.
+
+    `CREATE OR REPLACE FUNCTION` cannot change a function's return type; a
+    redefinition whose return type differs from the one the previous pass left
+    behind raises 42804. That failure is invisible on a first application and
+    only appears on replay, which is why it needs its own gate. Pre-existing
+    conflicts are recorded in scripts/replay_return_types_baseline.json so the
+    gate blocks GROWTH while the recorded debt burns down — it is never a
+    blanket exemption, and a new conflict always fails.
+    """
+    import subprocess
+
+    script = ROOT / "scripts" / "check_replay_return_types.py"
+    if not script.exists():
+        return CheckResult("UNKNOWN", "P1", False, {"missing": str(script)})
+    baseline = ROOT / "scripts" / "replay_return_types_baseline.json"
+    cmd = [sys.executable, str(script)]
+    if baseline.exists():
+        cmd += ["--baseline", str(baseline)]
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT))
+    if r.returncode == 0:
+        return CheckResult("PASS", detail={"output": r.stdout.strip()[:2000]})
+    return CheckResult(
+        "FAIL", "P1", True,
+        {"output": (r.stdout + r.stderr).strip()[:4000]},
+        remediation="add a signature-qualified DROP FUNCTION before the redefinition",
+    )
+
+
 def check_supabase_manifests() -> CheckResult:
     targets = [
         "schema-manifest.json",
@@ -420,9 +536,10 @@ def check_production_dependency_vulnerabilities() -> CheckResult:
     """npm audit for the runtime-shipped (production) dependency surface.
 
     Dev-toolchain findings (vercel CLI, playwright, vitest…) are intentionally
-    excluded: they never reach the client bundle (prod audit =  today; the
-    full audit's 31 findings are all devDeps). npm audit can fail offline —
-    that is UNKNOWN (never counts as healthy, never blocks on registry flake).
+    excluded: they never reach the shipped runtime surface, so only
+    `--omit=dev` is graded. `npm audit` exiting 0/1 with parseable JSON is the
+    contract; anything else (offline, registry flake) is UNKNOWN — never counts
+    as healthy, never blocks on registry flake.
     """
     rc, out = _run(["npm", "audit", "--omit=dev", "--json"], timeout=120)
     if rc not in (0, 1) or not out.strip():
@@ -584,12 +701,33 @@ CHECKS = {
         "fn": check_hierarchy_consistency,
         "summary": "Every registered constitutional layer document exists",
     },
+    "supabase.replay.safety": {
+        "layer": "supabase",
+        "severity": "P1",
+        "blocking": True,
+        "fn": check_replay_safety,
+        "summary": "Migration replay does not change business state",
+    },
+    "supabase.replay.return_types": {
+        "layer": "supabase",
+        "severity": "P1",
+        "blocking": True,
+        "fn": check_replay_return_types,
+        "summary": "Migration replay does not abort on return-type replacement",
+    },
     "supabase.contract.deterministic": {
         "layer": "supabase",
         "severity": "P1",
         "blocking": True,
         "fn": check_contract_manifest_deterministic,
         "summary": "Production contract regenerates deterministically",
+    },
+    "supabase.reviewed_set.table_coverage": {
+        "layer": "supabase",
+        "severity": "P1",
+        "blocking": True,
+        "fn": check_reviewed_set_table_coverage,
+        "summary": "Reviewed migrations only read tables the set creates or that exist",
     },
     "supabase.contract.frontend": {
         "layer": "supabase",
@@ -667,6 +805,13 @@ CHECKS = {
         "blocking": True,
         "fn": check_test_discovery,
         "summary": "Every explicit CI test path is actually discoverable by its runner",
+    },
+    "tests.local_ci_parity": {
+        "layer": "developer",
+        "severity": "P1",
+        "blocking": True,
+        "fn": check_local_ci_parity,
+        "summary": "The zero-cost local runner covers every database suite CI runs",
     },
     "types.clean": {
         "layer": "developer",

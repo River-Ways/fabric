@@ -257,47 +257,57 @@ ALTER TABLE dashboards ENABLE ROW LEVEL SECURITY;
 ALTER TABLE dashboard_widgets ENABLE ROW LEVEL SECURITY;
 
 -- Reports: business scope
+DROP POLICY IF EXISTS "Reports view" ON report_definitions;
 CREATE POLICY "Reports view"
   ON report_definitions FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Reports manage" ON report_definitions;
 CREATE POLICY "Reports manage"
   ON report_definitions FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Scheduled reports
+DROP POLICY IF EXISTS "Scheduled reports view" ON scheduled_reports;
 CREATE POLICY "Scheduled reports view"
   ON scheduled_reports FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Scheduled reports manage" ON scheduled_reports;
 CREATE POLICY "Scheduled reports manage"
   ON scheduled_reports FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Report runs
+DROP POLICY IF EXISTS "Report runs view" ON report_runs;
 CREATE POLICY "Report runs view"
   ON report_runs FOR SELECT
   USING (report_id IN (SELECT id FROM report_definitions WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
 -- Analytics events: append only, business scope
+DROP POLICY IF EXISTS "Analytics events append" ON analytics_events;
 CREATE POLICY "Analytics events append"
   ON analytics_events FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Analytics events view" ON analytics_events;
 CREATE POLICY "Analytics events view"
   ON analytics_events FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- KPI metrics
+DROP POLICY IF EXISTS "KPI view" ON kpi_metrics;
 CREATE POLICY "KPI view"
   ON kpi_metrics FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "KPI manage" ON kpi_metrics;
 CREATE POLICY "KPI manage"
   ON kpi_metrics FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Dashboards
+DROP POLICY IF EXISTS "Dashboards view" ON dashboards;
 CREATE POLICY "Dashboards view"
   ON dashboards FOR SELECT
   USING (
@@ -306,15 +316,18 @@ CREATE POLICY "Dashboards view"
     OR business_id IN (SELECT business_id FROM get_current_staff())
   );
 
+DROP POLICY IF EXISTS "Dashboards manage" ON dashboards;
 CREATE POLICY "Dashboards manage"
   ON dashboards FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Widgets
+DROP POLICY IF EXISTS "Widgets view" ON dashboard_widgets;
 CREATE POLICY "Widgets view"
   ON dashboard_widgets FOR SELECT
   USING (dashboard_id IN (SELECT id FROM dashboards WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Widgets manage" ON dashboard_widgets;
 CREATE POLICY "Widgets manage"
   ON dashboard_widgets FOR ALL
   USING (dashboard_id IN (SELECT id FROM dashboards WHERE business_id IN (SELECT business_id FROM get_current_staff())));
@@ -372,8 +385,13 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS report_definitions_updated_at ON report_definitions;
 CREATE TRIGGER report_definitions_updated_at BEFORE UPDATE ON report_definitions FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS scheduled_reports_updated_at ON scheduled_reports;
 CREATE TRIGGER scheduled_reports_updated_at BEFORE UPDATE ON scheduled_reports FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS kpi_metrics_updated_at ON kpi_metrics;
 CREATE TRIGGER kpi_metrics_updated_at BEFORE UPDATE ON kpi_metrics FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS dashboards_updated_at ON dashboards;
 CREATE TRIGGER dashboards_updated_at BEFORE UPDATE ON dashboards FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS dashboard_widgets_updated_at ON dashboard_widgets;
 CREATE TRIGGER dashboard_widgets_updated_at BEFORE UPDATE ON dashboard_widgets FOR EACH ROW EXECUTE FUNCTION update_updated_at();

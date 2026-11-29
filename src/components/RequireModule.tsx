@@ -17,7 +17,11 @@ export default function RequireModule({
   children: React.ReactNode
 }) {
   const { staff } = useAuth()
-  const { can_access, entitled, ready, loading } = useModuleAccess(module)
+  // useModuleAccess returns { access, loading }; the flat flags live on `access`.
+  // Destructuring the old flat shape yields undefined, which would silently
+  // evaluate can_access as falsy and hide every module, so read the nested object.
+  const { access, loading } = useModuleAccess(module)
+  const { can_access, entitled, ready } = access
   const navigate = useNavigate()
 
   if (!staff) return null // RequireAuth (parent) handles auth.

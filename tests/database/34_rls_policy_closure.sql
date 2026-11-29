@@ -208,15 +208,25 @@ SELECT tests.assert_true(
   'a non-member reads no approval_levels from another business');
 
 -- ---------------------------------------------------------------------------
--- GROUP 5: no public view runs with owner rights.
+-- GROUP 5: no application view runs with owner rights.
+--
+-- Extension-owned views are excluded. `pgtap` (installed for suites 01-03)
+-- creates `public.pg_all_foreign_keys` and `public.tap_funky` without
+-- security_invoker, and their reloptions belong to the extension, not to us —
+-- we cannot and should not alter them. Without this exclusion the assertion is
+-- environment-dependent: it passes in a bare database and fails as soon as a
+-- dependency another suite needs is present, which reads as a security
+-- regression when it is not.
 -- ---------------------------------------------------------------------------
 SELECT tests.assert_true(
   (SELECT bool_and(
      COALESCE((SELECT option_value FROM pg_options_to_table(c.reloptions)
                WHERE option_name = 'security_invoker'), 'false') = 'true')
    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-   WHERE n.nspname = 'public' AND c.relkind = 'v'),
-  'every public view has security_invoker enabled');
+   WHERE n.nspname = 'public' AND c.relkind = 'v'
+     AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                     WHERE d.objid = c.oid AND d.deptype = 'e')),
+  'every application view has security_invoker enabled');
 
 -- ---------------------------------------------------------------------------
 -- GROUP 6: the view no longer leaks. Positive control for GROUP 5: with

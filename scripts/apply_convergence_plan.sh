@@ -46,6 +46,12 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
+# All preflights must inspect the exact same candidate documents as the validator.
+# This also lets hermetic tests use a disposable candidate fixture without
+# weakening or rewriting the committed human approval snapshot.
+PLAN_PATH="${PLAN_FILE:-supabase/contract/convergence_plan.json}"
+APPROVED_PATH="${APPROVED_FILE:-supabase/contract/convergence_plan.approved.json}"
+
 LEDGER="supabase/convergence_apply_ledger.txt"
 DRY_RUN=0
 [ "${1:-}" = "--dry-run" ] && DRY_RUN=1
@@ -71,6 +77,50 @@ if [ "${#SET[@]}" -eq 0 ]; then
   echo "Database independently confirmed converged — no migrations to apply."
   exit 0
 fi
+
+# ---- ordering preflight (fail-closed) ---------------------------------------
+# Validating the *membership* of the set is not enough. A closure may ALTER a
+# column that an earlier-in-the-set file creates; if the creator is ordered
+# after the consumer, the ALTER raises 42703 and aborts the apply partway
+# through. `business_entitlements.feature` is exactly that shape. Run the
+# static order check before anything touches the database.
+ORDER_OUT=$(mktemp)
+trap 'rm -f "$VAL_OUT" "$VAL_ERR" "$ORDER_OUT"' EXIT
+if ! python3 scripts/check_convergence_order_dependencies.py --plan "$PLAN_PATH" >"$ORDER_OUT" 2>&1; then
+  echo "ERROR: convergence set has an unsafe ALTER-before-CREATE ordering. Nothing applied." >&2
+  cat "$ORDER_OUT" >&2
+  exit 4
+fi
+cat "$ORDER_OUT"
+
+# Enforce SQL table dependencies on the live APPLY path, not only in CI.
+COVER_OUT=$(mktemp)
+ATOMIC_OUT=""
+AUTH_OUT=""
+trap 'rm -f "$VAL_OUT" "$VAL_ERR" "$ORDER_OUT" "$COVER_OUT" "$ATOMIC_OUT" "$AUTH_OUT"' EXIT
+if ! python3 scripts/check_reviewed_set_table_coverage.py --plan "$PLAN_PATH" >"$COVER_OUT" 2>&1; then
+  echo "ERROR: reviewed set has unresolved SQL table dependencies. Nothing applied." >&2
+  cat "$COVER_OUT" >&2
+  exit 4
+fi
+cat "$COVER_OUT"
+
+# The exact candidate must also remain transaction-safe and preserve the final
+# tenant authorization invariant after every later grant/definition is applied.
+ATOMIC_OUT=$(mktemp)
+if ! python3 scripts/check_apply_atomicity.py --plan "$PLAN_PATH" >"$ATOMIC_OUT" 2>&1; then
+  echo "ERROR: candidate apply set is not transaction-safe. Nothing applied." >&2
+  cat "$ATOMIC_OUT" >&2
+  exit 4
+fi
+cat "$ATOMIC_OUT"
+AUTH_OUT=$(mktemp)
+if ! APPROVED_FILE="$APPROVED_PATH" python3 scripts/check_final_authorization_state.py >"$AUTH_OUT" 2>&1; then
+  echo "ERROR: final-state tenant authorization check failed. Nothing applied." >&2
+  cat "$AUTH_OUT" >&2
+  exit 4
+fi
+cat "$AUTH_OUT"
 
 echo "Reviewed convergence set (${#SET[@]} migrations):"
 for m in "${SET[@]}"; do echo "  $m"; done
@@ -108,7 +158,9 @@ fi
 # leak credentials into logs, PR comments or chat.
 sanitize() { # reads stdin
   local url="${SUPABASE_DB_URL:-}"
-  SANITIZE_URL="$url" python3 - <<'PY'
+  # python3 - with a heredoc consumed the diagnostic input stream.
+  # The -c form leaves redirected stdin available to sys.stdin.read().
+  SANITIZE_URL="$url" python3 -c "$(cat <<'PY'
 import os, re, sys
 url = os.environ.get("SANITIZE_URL", "")
 data = sys.stdin.read()
@@ -123,6 +175,7 @@ if url:
 data = re.sub(r"(password|pwd)=\S+", r"\1=<REDACTED>", data, flags=re.I)
 sys.stdout.write(data)
 PY
+)"
 }
 
 # ---- apply, stop on first failure -------------------------------------------

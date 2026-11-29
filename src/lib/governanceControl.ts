@@ -116,7 +116,15 @@ export function nextIncidentStatuses(current: IncidentStatus): IncidentStatus[] 
 }
 
 async function guard(): Promise<boolean> {
-  return isRiverwaysAdmin()
+  // isRiverwaysAdmin() throws when the check itself cannot be performed (so the
+  // admin console can show "unavailable" rather than a misleading "access
+  // denied"). Here the guard must be total and fail CLOSED: an unverifiable
+  // admin check is a denial, never an exception that propagates to callers.
+  try {
+    return await isRiverwaysAdmin()
+  } catch {
+    return false
+  }
 }
 
 export async function getGovernanceOverview(): Promise<GovernanceOverview | null> {

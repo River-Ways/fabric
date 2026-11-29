@@ -19,6 +19,7 @@
 
 DROP POLICY IF EXISTS "clients_public_update" ON clients;
 
+DROP POLICY IF EXISTS "clients_public_update" ON public.clients;
 CREATE POLICY "clients_public_update" ON public.clients
   FOR UPDATE TO anon, authenticated
   USING (business_id IS NOT NULL)

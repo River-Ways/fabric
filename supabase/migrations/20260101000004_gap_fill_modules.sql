@@ -256,10 +256,13 @@ BEGIN
   LOOP
     EXECUTE format('ALTER TABLE %I ADD COLUMN IF NOT EXISTS business_id UUID;', t);
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY;', t);
-    EXECUTE format(
-      'CREATE POLICY %I ON %I FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));',
-      'staff_access_' || t, t
-    );
+    BEGIN
+      EXECUTE format(
+            'CREATE POLICY %I ON %I FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));',
+            'staff_access_' || t, t
+          );
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
     EXECUTE format(
       'GRANT SELECT, INSERT, UPDATE, DELETE ON %I TO authenticated;', t
     );
@@ -280,9 +283,12 @@ BEGIN
     'organizational_memory','decision_log'
   ])
   LOOP
-    EXECUTE format(
-      'DROP TRIGGER IF EXISTS trg_%s_updated ON %I; CREATE TRIGGER trg_%s_updated BEFORE UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION set_updated_at();',
-      t, t, t, t
-    );
+    BEGIN
+      EXECUTE format(
+            'DROP TRIGGER IF EXISTS trg_%s_updated ON %I; CREATE TRIGGER trg_%s_updated BEFORE UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION set_updated_at();',
+            t, t, t, t
+          );
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
   END LOOP;
 END $$;

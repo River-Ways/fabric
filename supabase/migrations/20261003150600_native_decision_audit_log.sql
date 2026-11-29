@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS decision_audit_log (
 
 ALTER TABLE decision_audit_log ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS decision_audit_log_viewable ON decision_audit_log;
 CREATE POLICY decision_audit_log_viewable ON decision_audit_log
   FOR SELECT TO authenticated
   USING (business_id IN (
@@ -27,6 +28,7 @@ CREATE POLICY decision_audit_log_viewable ON decision_audit_log
     WHERE s.user_id = auth.uid() AND s.is_active = TRUE
   ));
 
+DROP POLICY IF EXISTS decision_audit_log_insertable ON decision_audit_log;
 CREATE POLICY decision_audit_log_insertable ON decision_audit_log
   FOR INSERT TO authenticated
   WITH CHECK (
@@ -37,6 +39,7 @@ CREATE POLICY decision_audit_log_insertable ON decision_audit_log
     AND (actor_user_id IS NULL OR actor_user_id = auth.uid())
   );
 
+DROP POLICY IF EXISTS decision_audit_log_updatable ON decision_audit_log;
 CREATE POLICY decision_audit_log_updatable ON decision_audit_log
   FOR UPDATE TO authenticated
   USING (business_id IN (

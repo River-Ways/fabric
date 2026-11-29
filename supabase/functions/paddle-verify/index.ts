@@ -63,13 +63,15 @@ serve(async (req) => {
 
   if (!ledger) return json({ error: 'Unknown payment reference' }, 404)
 
-  const { data: membership } = await admin
+  const { data: membership, error: membershipError } = await admin
     .from('staff')
     .select('id')
     .eq('user_id', user.id)
     .eq('business_id', ledger.business_id)
     .eq('active', true)
+    .eq('is_active', true)
     .limit(1)
+  if (membershipError) return json({ error: 'Membership lookup unavailable' }, 503)
   if (!membership?.length) return json({ error: 'Not authorized' }, 403)
 
   let status = ledger.status as string
@@ -81,6 +83,7 @@ serve(async (req) => {
     try {
       const response = await fetch(`${baseUrl}/transactions/${encodeURIComponent(transactionId)}`, {
         headers: { Authorization: `Bearer ${apiKey}`, 'Paddle-Version': '1' },
+        signal: AbortSignal.timeout(10000),
       })
       const payload = await response.json().catch(() => null)
       if (response.ok && payload?.data) providerStatus = String(payload.data.status || '')
@@ -98,6 +101,7 @@ serve(async (req) => {
     reference,
     status: status === 'success' ? 'success' : ['failed', 'refunded'].includes(status) ? status : 'processing',
     providerStatus,
+    providerMode: environment === 'production' ? 'live' : 'sandbox',
     planCode: ledger.plan_code,
     billingCycle: ledger.billing_cycle,
     amountCents: ledger.amount_cents,

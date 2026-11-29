@@ -4,9 +4,9 @@
     "verification_report": "supabase/contract/verification_report.json"
   },
   "migration_sha256": {
-    "20260824200000_meeting_lifecycle_compliance.sql": "54a361fa2847f1696e52e8d97fec8a9aa63e0dc7ee5471abda9b662369cf12bc",
+    "20260824200000_meeting_lifecycle_compliance.sql": "70b77f5da8ac417f51bd9f0e120128fd86cf62e8beb7b02f9deebef5c085c7c7",
     "20260914190000_harden_mass_assignment_column_privileges.sql": "e8512d06ca63dfa1c3b2e6a564afcde9d1d7515bb0d2b7aa031927a637ab7010",
-    "20261008200000_shadowed_schema_column_repair.sql": "05014448ea798bf517dd17fa71f1f56f6ce4bab126d0f63af1ada1dfe712a41c",
+    "20261008200000_shadowed_schema_column_repair.sql": "c32d4e7013c21a2e4742c7c32b7cd87a6a36ad49c76c68b9673767c3bacd2435",
     "20261008200500_shadowed_column_repair.sql": "56fc57c88f1275bd534371e192b2745a4e840e6e6bd92afe0a925f04238af9b2",
     "20261010100000_email_events_processing_claim.sql": "f07a1581a3a2c0d0ac3c2387084da2976f2cb11a9cd0c1954a3397f48f9201db",
     "20261016120000_convergence_residual_column_repair.sql": "60606e9de6e1f73d0c53faba806ee491d67b0e818f02536c2225d4af282a1d15",

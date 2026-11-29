@@ -33,8 +33,10 @@ CREATE TABLE IF NOT EXISTS control_plane_objects (
 );
 
 ALTER TABLE control_plane_objects ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS control_plane_viewable ON control_plane_objects;
 CREATE POLICY control_plane_viewable ON control_plane_objects FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS control_plane_managing ON control_plane_objects;
 CREATE POLICY control_plane_managing ON control_plane_objects FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -57,8 +59,10 @@ CREATE TABLE IF NOT EXISTS separation_of_duties_rules (
 );
 
 ALTER TABLE separation_of_duties_rules ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS sod_viewable ON separation_of_duties_rules;
 CREATE POLICY sod_viewable ON separation_of_duties_rules FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS sod_managing ON separation_of_duties_rules;
 CREATE POLICY sod_managing ON separation_of_duties_rules FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -122,11 +126,14 @@ CREATE TABLE IF NOT EXISTS work_routes (
 );
 
 ALTER TABLE work_routes ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS work_routes_viewable ON work_routes;
 CREATE POLICY work_routes_viewable ON work_routes FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS work_routes_managing ON work_routes;
 CREATE POLICY work_routes_managing ON work_routes FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
+DROP TRIGGER IF EXISTS work_routes_updated_at ON work_routes;
 CREATE TRIGGER work_routes_updated_at BEFORE UPDATE ON work_routes
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -181,8 +188,10 @@ CREATE TABLE IF NOT EXISTS handoffs (
 );
 
 ALTER TABLE handoffs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS handoffs_viewable ON handoffs;
 CREATE POLICY handoffs_viewable ON handoffs FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS handoffs_managing ON handoffs;
 CREATE POLICY handoffs_managing ON handoffs FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -207,8 +216,10 @@ CREATE TABLE IF NOT EXISTS work_dependencies (
 );
 
 ALTER TABLE work_dependencies ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS work_deps_viewable ON work_dependencies;
 CREATE POLICY work_deps_viewable ON work_dependencies FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS work_deps_managing ON work_dependencies;
 CREATE POLICY work_deps_managing ON work_dependencies FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -244,8 +255,10 @@ CREATE TABLE IF NOT EXISTS sla_definitions (
 );
 
 ALTER TABLE sla_definitions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS sla_viewable ON sla_definitions;
 CREATE POLICY sla_viewable ON sla_definitions FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS sla_managing ON sla_definitions;
 CREATE POLICY sla_managing ON sla_definitions FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -265,8 +278,10 @@ CREATE TABLE IF NOT EXISTS sla_trackers (
 );
 
 ALTER TABLE sla_trackers ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS sla_track_viewable ON sla_trackers;
 CREATE POLICY sla_track_viewable ON sla_trackers FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS sla_track_managing ON sla_trackers;
 CREATE POLICY sla_track_managing ON sla_trackers FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -303,8 +318,10 @@ CREATE TABLE IF NOT EXISTS escalation_rules (
 );
 
 ALTER TABLE escalation_rules ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS escalation_viewable ON escalation_rules;
 CREATE POLICY escalation_viewable ON escalation_rules FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS escalation_managing ON escalation_rules;
 CREATE POLICY escalation_managing ON escalation_rules FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -345,11 +362,14 @@ CREATE TABLE IF NOT EXISTS decision_records (
 );
 
 ALTER TABLE decision_records ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS decision_records_viewable ON decision_records;
 CREATE POLICY decision_records_viewable ON decision_records FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS decision_records_managing ON decision_records;
 CREATE POLICY decision_records_managing ON decision_records FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
+DROP TRIGGER IF EXISTS decision_records_updated_at ON decision_records;
 CREATE TRIGGER decision_records_updated_at BEFORE UPDATE ON decision_records
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -383,11 +403,14 @@ CREATE TABLE IF NOT EXISTS action_protocol_runs (
 );
 
 ALTER TABLE action_protocol_runs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS action_runs_viewable ON action_protocol_runs;
 CREATE POLICY action_runs_viewable ON action_protocol_runs FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS action_runs_managing ON action_protocol_runs;
 CREATE POLICY action_runs_managing ON action_protocol_runs FOR ALL
   USING (business_id in (SELECT id FROM businesses));
 
+DROP TRIGGER IF EXISTS action_protocol_updated_at ON action_protocol_runs;
 CREATE TRIGGER action_protocol_updated_at BEFORE UPDATE ON action_protocol_runs
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 

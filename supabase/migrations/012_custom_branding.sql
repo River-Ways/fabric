@@ -126,38 +126,46 @@ ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_locale ENABLE ROW LEVEL SECURITY;
 
 -- Business Branding: business owner can manage
+DROP POLICY IF EXISTS "Branding view" ON business_branding;
 CREATE POLICY "Branding view"
   ON business_branding FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Branding update" ON business_branding;
 CREATE POLICY "Branding update"
   ON business_branding FOR UPDATE
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Custom Domains: business owner can manage
+DROP POLICY IF EXISTS "Domains view" ON custom_domains;
 CREATE POLICY "Domains view"
   ON custom_domains FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Domains manage" ON custom_domains;
 CREATE POLICY "Domains manage"
   ON custom_domains FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
 
 -- User MFA: own record only
+DROP POLICY IF EXISTS "MFA own" ON user_mfa;
 CREATE POLICY "MFA own"
   ON user_mfa FOR ALL
   USING (user_id = auth.uid());
 
 -- Audit Logs: visible to owner/managers
+DROP POLICY IF EXISTS "Audit view" ON audit_logs;
 CREATE POLICY "Audit view"
   ON audit_logs FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
+DROP POLICY IF EXISTS "Audit insert" ON audit_logs;
 CREATE POLICY "Audit insert"
   ON audit_logs FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- User Locale: own record only
+DROP POLICY IF EXISTS "Locale own" ON user_locale;
 CREATE POLICY "Locale own"
   ON user_locale FOR ALL
   USING (user_id = auth.uid());
@@ -258,8 +266,13 @@ $$ LANGUAGE plpgsql;
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS business_branding_updated_at ON business_branding;
 CREATE TRIGGER business_branding_updated_at BEFORE UPDATE ON business_branding FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS custom_domains_updated_at ON custom_domains;
 CREATE TRIGGER custom_domains_updated_at BEFORE UPDATE ON custom_domains FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS user_mfa_updated_at ON user_mfa;
 CREATE TRIGGER user_mfa_updated_at BEFORE UPDATE ON user_mfa FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS audit_logs_created_at ON audit_logs;
 CREATE TRIGGER audit_logs_created_at BEFORE INSERT ON audit_logs FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS user_locale_updated_at ON user_locale;
 CREATE TRIGGER user_locale_updated_at BEFORE UPDATE ON user_locale FOR EACH ROW EXECUTE FUNCTION update_updated_at();

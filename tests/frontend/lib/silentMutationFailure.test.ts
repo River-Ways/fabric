@@ -38,6 +38,40 @@ describe('no mutation reports success it did not verify', () => {
     expect(fn).toMatch(/is_read: false/)
   })
 
+  it('NotificationBell: fails visibly on read errors and permits retry', () => {
+    const src = read('src/components/NotificationBell.tsx')
+    expect(src).toMatch(/setLoadError\(true\)/)
+    expect(src).toMatch(/loadError\s*\?/)
+    expect(src).toContain('Notifications could not be loaded.')
+    expect(src).toMatch(/onClick=\{\(\) => void loadNotifications\(\)\}/)
+    expect(src).toMatch(/if \(version !== requestVersion\.current\) return/)
+    expect(src).toMatch(/setNotifications\(\[\]\)/)
+    expect(src).toContain('return () => { ++requestVersion.current }')
+  })
+
+  it('NotificationBell: restricts every mutation to the current recipient', () => {
+    const src = read('src/components/NotificationBell.tsx')
+    for (const name of ['markAsRead', 'markAllAsRead', 'dismissNotification']) {
+      const start = src.indexOf(`const ${name} = useCallback`)
+      expect(start, `${name} must exist`).toBeGreaterThan(-1)
+      const next = src.indexOf('\n  const ', start + 8)
+      const fn = src.slice(start, next < 0 ? undefined : next)
+      expect(fn).toContain('if (!recipientFilter) return')
+      expect(fn).toContain('.or(recipientFilter)')
+      expect(fn).toContain('version === requestVersion.current')
+    }
+  })
+
+  it('NotificationBell: realtime subscriptions do not listen to every tenant', () => {
+    const src = read('src/components/NotificationBell.tsx')
+    const start = src.indexOf('notifications:recipient:')
+    expect(start).toBeGreaterThan(-1)
+    const realtime = src.slice(start, src.indexOf('  useEffect(() => {', start))
+    expect(realtime).toContain('filter: `staff_id=eq.${staff.id}`')
+    expect(realtime).toContain('filter: `user_id=eq.${staff.user_id}`')
+    expect(realtime).toContain('void supabase.removeChannel(channel)')
+  })
+
   it('Notifications: marks read on the server before flipping local state', () => {
     const src = read('src/components/Notifications.tsx')
     const fn = src.slice(src.indexOf('async function markAsRead'), src.indexOf('async function markAllAsRead'))
@@ -51,7 +85,9 @@ describe('no mutation reports success it did not verify', () => {
     expect(src).toMatch(/setSaveError/)
     const save = src.slice(src.indexOf('async function save()'))
     const fn = save.slice(0, save.indexOf('\n  }\n'))
-    expect(fn).toMatch(/const \{ error \} = await supabase/)
+    // The save now verifies the write landed via maybeSingle() null, so the
+    // destructured result carries both data and error.
+    expect(fn).toMatch(/const \{ data: savedProfile, error \} = await supabase/)
     // setEditing(null) closes the editor — it must not run on failure.
     expect(fn.indexOf('if (error)')).toBeLessThan(fn.indexOf('setEditing(null)'))
   })
@@ -83,9 +119,15 @@ describe('no mutation reports success it did not verify', () => {
     for (const fn of ['async function markAsRead', 'async function markAllAsRead', 'async function deleteNotification']) {
       const at = src.indexOf(fn)
       expect(at, `${fn} must exist`).toBeGreaterThan(-1)
-      const body = src.slice(at, at + 600)
+      // Bound the body by the NEXT top-level declaration rather than a fixed
+      // character window: a window silently passes when the reload merely falls
+      // outside it, which is the opposite of what this test is checking.
+      const rest = src.slice(at + fn.length)
+      const nextDecl = rest.search(/\n  (?:async function|function|const|useEffect)/)
+      const body = nextDecl === -1 ? rest : rest.slice(0, nextDecl)
       expect(body).toMatch(/const \{ error \} = await supabase/)
       // The reload must not run unconditionally after a failure.
+      expect(body.indexOf('if (error)')).toBeGreaterThan(-1)
       expect(body.indexOf('if (error)')).toBeLessThan(body.indexOf('loadNotifications()'))
       expect(body).toMatch(/setActionError/)
     }
@@ -195,7 +237,6 @@ describe('no mutation reports success it did not verify', () => {
 describe('an action handler does not fail silently', () => {
   const ACTIONS: Array<[string, RegExp]> = [
     ['Announcements', /That announcement could not be dismissed/],
-    ['Announcements', /could not be marked as read/],
     ['AssetManagement', /That asset could not be saved/],
     ['CommentsAndTimeline', /That reaction could not be saved/],
     ['CurrencyExchange', /That exchange rate could not be saved/],
@@ -213,6 +254,17 @@ describe('an action handler does not fail silently', () => {
 
   it.each(ACTIONS)('%s reports the failure to the user', (page, message) => {
     expect(read(`src/pages/${page}.tsx`)).toMatch(message)
+  })
+
+  // The view counter is the one Announcements handler deliberately NOT in
+  // ACTIONS above. It is telemetry, and the user's action (reading the
+  // announcement) succeeded, so a message would misreport a success as a
+  // failure. Its contract — never interrupt, always clear the unread ring — is
+  // asserted in announcementViewTelemetry.test.ts and registered as a reviewed
+  // exception in scripts/check_silent_catch.mjs.
+  it('Announcements: view counting is telemetry, not a reported failure', () => {
+    const src = read('src/pages/Announcements.tsx')
+    expect(src).not.toMatch(/could not be marked as read/)
   })
 
   it('SearchPage: shows an error state instead of an empty result set', () => {
@@ -243,8 +295,9 @@ describe('an action handler does not fail silently', () => {
   it('DocumentsHub: reports the inspected-error branch, not just the catch', () => {
     const src = read('src/pages/DocumentsHub.tsx')
     // Both branches of the same operation must report; only the catch did.
-    expect(src).toMatch(/console\.error\('Error creating folder:', error\)\n\s+alert\('That folder could not be created/)
-    expect(src).toMatch(/console\.error\('Error updating document:', error\)\n\s+showToast\('That star could not be saved/)
+    // `\r?\n` so the assertion survives a Windows checkout with CRLF endings.
+    expect(src).toMatch(/console\.error\('Error creating folder:', error\)\r?\n\s+alert\('That folder could not be created/)
+    expect(src).toMatch(/console\.error\('Error updating document:', error\)\r?\n\s+showToast\('That star could not be saved/)
   })
 
   // The RPC family of the same defect. supabase.rpc() also resolves with
@@ -288,7 +341,7 @@ describe('an action handler does not fail silently', () => {
 
   it('DataQuality: a scan that could not run is not reported as complete', () => {
     const src = read('src/pages/DataQuality.tsx')
-    expect(src).toMatch(/const result = await scanDataQuality\(bid\)/)
+    expect(src).toMatch(/const result = await scanDataQuality\((?:bid|businessId)\)/)
     expect(src).toMatch(/if \(!result\.ok\)/)
     expect(src.indexOf("showToast('Data-quality scan complete', 'success')")).toBeGreaterThan(
       src.indexOf('if (!result.ok)'),

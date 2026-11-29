@@ -38,8 +38,11 @@ alter table public.avenize_audit_events enable row level security;
 drop policy if exists avenize_stock_reconciliations_select on public.avenize_stock_reconciliations;
 drop policy if exists avenize_stock_reconciliations_insert on public.avenize_stock_reconciliations;
 drop policy if exists avenize_stock_reconciliations_update on public.avenize_stock_reconciliations;
+DROP POLICY IF EXISTS avenize_stock_reconciliations_select ON public.avenize_stock_reconciliations;
 create policy avenize_stock_reconciliations_select on public.avenize_stock_reconciliations for select to authenticated using (business_id = (select business_id from public.get_current_staff() limit 1));
+DROP POLICY IF EXISTS avenize_stock_reconciliations_insert ON public.avenize_stock_reconciliations;
 create policy avenize_stock_reconciliations_insert on public.avenize_stock_reconciliations for insert to authenticated with check (business_id = (select business_id from public.get_current_staff() limit 1));
+DROP POLICY IF EXISTS avenize_stock_reconciliations_update ON public.avenize_stock_reconciliations;
 create policy avenize_stock_reconciliations_update on public.avenize_stock_reconciliations for update to authenticated using (business_id = (select business_id from public.get_current_staff() limit 1)) with check (business_id = (select business_id from public.get_current_staff() limit 1));
 
 drop policy if exists avenize_audit_events_select on public.avenize_audit_events;

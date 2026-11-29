@@ -4,13 +4,17 @@
 -- ============================================
 -- ACCOUNT TYPES (hierarchical)
 -- ============================================
-CREATE TYPE account_type AS ENUM (
+DO $avz27$
+BEGIN
+  CREATE TYPE account_type AS ENUM (
   'asset',        -- Assets (cash, inventory, receivables)
   'liability',    -- Liabilities (payables, loans)
   'equity',       -- Owner's equity
   'revenue',      -- Income/revenue
   'expense'       -- Expenses/costs
 );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $avz27$;
 
 -- ============================================
 -- ACCOUNTS TABLE (Chart of Accounts)
@@ -125,59 +129,72 @@ ALTER TABLE bank_accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE payments ENABLE ROW LEVEL SECURITY;
 
 -- Accounts: business members
+DROP POLICY IF EXISTS "Accounts view" ON accounts;
 CREATE POLICY "Accounts view"
   ON accounts FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Accounts create" ON accounts;
 CREATE POLICY "Accounts create"
   ON accounts FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Accounts update" ON accounts;
 CREATE POLICY "Accounts update"
   ON accounts FOR UPDATE
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Journal entries: business members
+DROP POLICY IF EXISTS "Entries view" ON journal_entries;
 CREATE POLICY "Entries view"
   ON journal_entries FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Entries create" ON journal_entries;
 CREATE POLICY "Entries create"
   ON journal_entries FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Entries update" ON journal_entries;
 CREATE POLICY "Entries update"
   ON journal_entries FOR UPDATE
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Journal lines: business members
+DROP POLICY IF EXISTS "Lines view" ON journal_lines;
 CREATE POLICY "Lines view"
   ON journal_lines FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Lines create" ON journal_lines;
 CREATE POLICY "Lines create"
   ON journal_lines FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Account balances: business members
+DROP POLICY IF EXISTS "Balances view" ON account_balances;
 CREATE POLICY "Balances view"
   ON account_balances FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Bank accounts: business members
+DROP POLICY IF EXISTS "Banks view" ON bank_accounts;
 CREATE POLICY "Banks view"
   ON bank_accounts FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Banks create" ON bank_accounts;
 CREATE POLICY "Banks create"
   ON bank_accounts FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Payments: business members
+DROP POLICY IF EXISTS "Payments view" ON payments;
 CREATE POLICY "Payments view"
   ON payments FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Payments create" ON payments;
 CREATE POLICY "Payments create"
   ON payments FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
@@ -338,5 +355,7 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS accounts_updated_at ON accounts;
 CREATE TRIGGER accounts_updated_at BEFORE UPDATE ON accounts FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS journal_entries_updated_at ON journal_entries;
 CREATE TRIGGER journal_entries_updated_at BEFORE UPDATE ON journal_entries FOR EACH ROW EXECUTE FUNCTION update_updated_at();

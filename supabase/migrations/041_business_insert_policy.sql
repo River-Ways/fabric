@@ -91,9 +91,13 @@ DROP POLICY IF EXISTS "Allow all on staff" ON staff;
 DROP POLICY IF EXISTS "Allow all on branding" ON business_branding;
 DROP POLICY IF EXISTS "Allow all on user_xp" ON user_xp;
 
+DROP POLICY IF EXISTS "Allow all on businesses" ON businesses;
 CREATE POLICY "Allow all on businesses" ON businesses FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Allow all on staff" ON staff;
 CREATE POLICY "Allow all on staff" ON staff FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Allow all on branding" ON business_branding;
 CREATE POLICY "Allow all on branding" ON business_branding FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Allow all on user_xp" ON user_xp;
 CREATE POLICY "Allow all on user_xp" ON user_xp FOR ALL USING (true) WITH CHECK (true);
 
 
@@ -142,20 +146,22 @@ CREATE TABLE IF NOT EXISTS leads (
 );
 
 -- Indexes for performance
-CREATE INDEX idx_leads_status ON leads(status);
-CREATE INDEX idx_leads_source ON leads(source);
-CREATE INDEX idx_leads_created ON leads(created_at DESC);
-CREATE INDEX idx_leads_email ON leads(email);
+CREATE INDEX IF NOT EXISTS idx_leads_status ON leads(status);
+CREATE INDEX IF NOT EXISTS idx_leads_source ON leads(source);
+CREATE INDEX IF NOT EXISTS idx_leads_created ON leads(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_leads_email ON leads(email);
 
 -- RLS - Allow public insert for lead capture, authenticated users can view
 ALTER TABLE leads ENABLE ROW LEVEL SECURITY;
 
 -- Allow anyone to insert leads (public form)
+DROP POLICY IF EXISTS "Anyone can create leads" ON leads;
 CREATE POLICY "Anyone can create leads"
   ON leads FOR INSERT
   WITH CHECK (TRUE);
 
 -- Allow authenticated users to view leads in their business
+DROP POLICY IF EXISTS "Users can view business leads" ON leads;
 CREATE POLICY "Users can view business leads"
   ON leads FOR SELECT
   USING (
@@ -166,6 +172,7 @@ CREATE POLICY "Users can view business leads"
   );
 
 -- Allow update for assigned staff
+DROP POLICY IF EXISTS "Users can update assigned leads" ON leads;
 CREATE POLICY "Users can update assigned leads"
   ON leads FOR UPDATE
   USING (
@@ -175,6 +182,7 @@ CREATE POLICY "Users can update assigned leads"
   );
 
 -- Trigger for updated_at
+DROP TRIGGER IF EXISTS update_leads_updated_at ON leads;
 CREATE TRIGGER update_leads_updated_at
   BEFORE UPDATE ON leads
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

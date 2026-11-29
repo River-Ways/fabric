@@ -135,6 +135,7 @@ ON CONFLICT (business_id) DO NOTHING;
 ALTER TABLE business_entitlements ENABLE ROW LEVEL SECURITY;
 
 -- Policies: business owners/admins can manage, staff can read own business
+DROP POLICY IF EXISTS "Staff can read own business entitlements" ON business_entitlements;
 CREATE POLICY "Staff can read own business entitlements"
   ON business_entitlements FOR SELECT
   USING (
@@ -143,6 +144,7 @@ CREATE POLICY "Staff can read own business entitlements"
     )
   );
 
+DROP POLICY IF EXISTS "Admins can manage business entitlements" ON business_entitlements;
 CREATE POLICY "Admins can manage business entitlements"
   ON business_entitlements FOR ALL
   USING (
@@ -152,6 +154,7 @@ CREATE POLICY "Admins can manage business entitlements"
   );
 
 -- Trigger for updated_at
+DROP TRIGGER IF EXISTS update_business_entitlements_updated_at ON business_entitlements;
 CREATE TRIGGER update_business_entitlements_updated_at
   BEFORE UPDATE ON business_entitlements
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

@@ -28,7 +28,8 @@ insert into public.avenize_feature_contracts(feature_key,domain,capability,contr
 ('hr.payroll','hr','payroll runs','{"approval":true,"tax":true,"pension":true}'),
 ('compliance.controls','compliance','country compliance controls','{"due_dates":true,"evidence":true}'),
 ('governance.audit','governance','business audit trail','{"before_after":true,"actor":true}')
-on conflict(feature_key) do update set capability=excluded.capability,contract=excluded.contract,status='implemented',updated_at=now();
+on conflict(feature_key) do update set capability=excluded.capability,contract=excluded.contract,status='implemented',updated_at=now()
+where not (avenize_feature_contracts.capability is not distinct from (excluded.capability) and avenize_feature_contracts.contract is not distinct from (excluded.contract) and avenize_feature_contracts.status is not distinct from ('implemented'));
 
 alter table public.avenize_feature_contracts enable row level security;
 revoke all on public.avenize_feature_contracts from anon,authenticated;

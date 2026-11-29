@@ -4,7 +4,9 @@
 -- ============================================
 
 -- Notification categories
-CREATE TYPE notification_category AS ENUM (
+DO $avz27$
+BEGIN
+  CREATE TYPE notification_category AS ENUM (
   'onboarding',      -- Welcome, first steps
   'task',           -- Task completion, assignments
   'payment',        -- Payment success, subscription
@@ -13,13 +15,19 @@ CREATE TYPE notification_category AS ENUM (
   'social',         -- Team activity, mentions
   'system'          -- Security, account updates
 );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $avz27$;
 
 -- Notification channels
-CREATE TYPE notification_channel AS ENUM (
+DO $avz27$
+BEGIN
+  CREATE TYPE notification_channel AS ENUM (
   'in_app',         -- In-application notifications
   'email',          -- Email notifications
   'both'            -- Both channels
 );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $avz27$;
 
 -- Notifications table
 CREATE TABLE IF NOT EXISTS notifications (
@@ -261,7 +269,8 @@ ON CONFLICT (slug) DO UPDATE SET
   title_template = EXCLUDED.title_template,
   message_template = EXCLUDED.message_template,
   email_subject = EXCLUDED.email_subject,
-  variables = EXCLUDED.variables;
+  variables = EXCLUDED.variables
+where not (notification_templates.title_template is not distinct from (EXCLUDED.title_template) and notification_templates.message_template is not distinct from (EXCLUDED.message_template) and notification_templates.email_subject is not distinct from (EXCLUDED.email_subject) and notification_templates.variables is not distinct from (EXCLUDED.variables));
 
 -- ============================================
 -- Functions
@@ -356,14 +365,17 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
 
 -- Users can only see their own notifications
+DROP POLICY IF EXISTS "Users can view own notifications" ON notifications;
 CREATE POLICY "Users can view own notifications"
   ON notifications FOR SELECT
   USING (user_id = auth.uid());
 
+DROP POLICY IF EXISTS "Users can update own notifications" ON notifications;
 CREATE POLICY "Users can update own notifications"
   ON notifications FOR UPDATE
   USING (user_id = auth.uid());
 
+DROP POLICY IF EXISTS "System can insert notifications" ON notifications;
 CREATE POLICY "System can insert notifications"
   ON notifications FOR INSERT
   WITH CHECK (TRUE);
@@ -371,6 +383,7 @@ CREATE POLICY "System can insert notifications"
 -- Notification preferences RLS
 ALTER TABLE notification_preferences ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can manage own preferences" ON notification_preferences;
 CREATE POLICY "Users can manage own preferences"
   ON notification_preferences FOR ALL
   USING (user_id = auth.uid());
@@ -378,6 +391,7 @@ CREATE POLICY "Users can manage own preferences"
 -- Templates are readable by all authenticated users
 ALTER TABLE notification_templates ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Authenticated users can view templates" ON notification_templates;
 CREATE POLICY "Authenticated users can view templates"
   ON notification_templates FOR SELECT
   TO authenticated
@@ -386,10 +400,12 @@ CREATE POLICY "Authenticated users can view templates"
 -- ============================================
 -- Triggers
 -- ============================================
+DROP TRIGGER IF EXISTS update_notification_preferences_updated_at ON notification_preferences;
 CREATE TRIGGER update_notification_preferences_updated_at
   BEFORE UPDATE ON notification_preferences
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_notification_templates_updated_at ON notification_templates;
 CREATE TRIGGER update_notification_templates_updated_at
   BEFORE UPDATE ON notification_templates
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

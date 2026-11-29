@@ -85,25 +85,30 @@ ALTER TABLE ticket_tags ENABLE ROW LEVEL SECURITY;
 ALTER TABLE ticket_activity ENABLE ROW LEVEL SECURITY;
 
 -- Tickets: visible to all in business
+DROP POLICY IF EXISTS "Tickets visible" ON tickets;
 CREATE POLICY "Tickets visible"
   ON tickets FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Tickets create" ON tickets;
 CREATE POLICY "Tickets create"
   ON tickets FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Tickets update" ON tickets;
 CREATE POLICY "Tickets update"
   ON tickets FOR UPDATE
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Replies: visible to business members (hide internal if not staff)
+DROP POLICY IF EXISTS "Replies visible" ON ticket_replies;
 CREATE POLICY "Replies visible"
   ON ticket_replies FOR SELECT
   USING (
     ticket_id IN (SELECT id FROM tickets WHERE business_id IN (SELECT business_id FROM get_current_staff()))
   );
 
+DROP POLICY IF EXISTS "Replies create" ON ticket_replies;
 CREATE POLICY "Replies create"
   ON ticket_replies FOR INSERT
   WITH CHECK (
@@ -111,28 +116,34 @@ CREATE POLICY "Replies create"
   );
 
 -- Attachments: same as tickets
+DROP POLICY IF EXISTS "Attachments visible" ON ticket_attachments;
 CREATE POLICY "Attachments visible"
   ON ticket_attachments FOR SELECT
   USING (ticket_id IN (SELECT id FROM tickets WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Attachments create" ON ticket_attachments;
 CREATE POLICY "Attachments create"
   ON ticket_attachments FOR INSERT
   WITH CHECK (ticket_id IN (SELECT id FROM tickets WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
 -- Tags: same as tickets
+DROP POLICY IF EXISTS "Tags visible" ON ticket_tags;
 CREATE POLICY "Tags visible"
   ON ticket_tags FOR SELECT
   USING (ticket_id IN (SELECT id FROM tickets WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Tags manage" ON ticket_tags;
 CREATE POLICY "Tags manage"
   ON ticket_tags FOR ALL
   USING (ticket_id IN (SELECT id FROM tickets WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
 -- Activity: same as tickets
+DROP POLICY IF EXISTS "Activity visible" ON ticket_activity;
 CREATE POLICY "Activity visible"
   ON ticket_activity FOR SELECT
   USING (ticket_id IN (SELECT id FROM tickets WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Activity create" ON ticket_activity;
 CREATE POLICY "Activity create"
   ON ticket_activity FOR INSERT
   WITH CHECK (ticket_id IN (SELECT id FROM tickets WHERE business_id IN (SELECT business_id FROM get_current_staff())));
@@ -245,6 +256,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS on_ticket_update_first_response ON tickets;
 CREATE TRIGGER on_ticket_update_first_response
   BEFORE UPDATE ON tickets
   FOR EACH ROW
@@ -253,4 +265,5 @@ CREATE TRIGGER on_ticket_update_first_response
 -- ============================================
 -- UPDATED_AT TRIGGER
 -- ============================================
+DROP TRIGGER IF EXISTS tickets_updated_at ON tickets;
 CREATE TRIGGER tickets_updated_at BEFORE UPDATE ON tickets FOR EACH ROW EXECUTE FUNCTION update_updated_at();

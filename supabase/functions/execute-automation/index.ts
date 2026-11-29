@@ -63,6 +63,8 @@ serve(async (req) => {
     const providedSecret = req.headers.get('X-Automation-Secret')
     const authorization = req.headers.get('Authorization') || ''
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
+    const { trigger, payload, automation_id }: AutomationPayload = await req.json()
+    const requestedBusinessId = typeof payload?.business_id === 'string' ? payload.business_id : null
 
     // Trusted backend callers use the automation secret. Authenticated users may
     // manually run only an automation belonging to their own business.
@@ -76,14 +78,30 @@ serve(async (req) => {
       if (userError || !user) {
         return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
-      const { data: membership } = await supabase.from('staff').select('business_id').eq('user_id', user.id).eq('is_active', true).limit(1)
+      // Browser-initiated manual runs must identify one automation and one
+      // workspace. Without both, a user could trigger every enabled rule for
+      // a matching event in whichever membership happens to be selected first.
+      if (!requestedBusinessId || !automation_id) {
+        return new Response(JSON.stringify({ error: 'Manual runs require business_id and automation_id' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      }
+      let membershipQuery = supabase
+        .from('staff')
+        .select('business_id')
+        .eq('user_id', user.id)
+        .eq('is_active', true)
+      // A user may belong to multiple businesses. When the client names its
+      // active workspace, verify membership in that exact business.
+      if (requestedBusinessId) membershipQuery = membershipQuery.eq('business_id', requestedBusinessId)
+      const { data: membership, error: membershipError } = await membershipQuery.limit(1)
+      if (membershipError) {
+        console.error('Could not verify automation caller membership:', membershipError)
+        return new Response(JSON.stringify({ error: 'Could not verify business membership' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      }
       callerBusinessId = membership?.[0]?.business_id || null
       if (!callerBusinessId) {
         return new Response(JSON.stringify({ error: 'No active business membership' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
     }
-    
-    const { trigger, payload, automation_id }: AutomationPayload = await req.json()
     
     if (!trigger) {
       return new Response(
@@ -245,15 +263,36 @@ async function executeSendNotification(
   const notificationTitle = interpolate(title || getDefaultNotificationTitle(automation.trigger_type, payload), payload)
   const notificationMessage = interpolate(message || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
 
-  // Get user from payload or use specified user
+  // Resolve and validate the recipient inside this automation's business.
+  // This function uses the service-role client, so database RLS and the
+  // authenticated-writer trigger cannot be relied on to enforce tenant scope.
   const targetUserId = user_id || (payload.user_id as string) || (payload.staff_id as string)
+  if (!targetUserId) throw new Error('No target user specified for notification')
+  // Only UUIDs are valid staff/user identifiers; validate before interpolating
+  // into PostgREST's OR filter expression.
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetUserId)) {
+    throw new Error('Notification recipient identifier is invalid')
+  }
 
-  if (!targetUserId) {
-    throw new Error('No target user specified for notification')
+  const { data: recipients, error: recipientError } = await supabase
+    .from('staff')
+    .select('id, user_id')
+    .eq('business_id', automation.business_id)
+    .eq('is_active', true)
+    .or(`id.eq.${targetUserId},user_id.eq.${targetUserId}`)
+    .limit(2)
+  if (recipientError) {
+    console.error('Could not verify automation notification recipient:', recipientError)
+    throw new Error('Could not verify notification recipient membership')
+  }
+  const recipient = recipients?.find((member) => member.id === targetUserId || member.user_id === targetUserId)
+  if (!recipient?.id || !recipient.user_id) {
+    throw new Error('Notification recipient is not an active member of this business')
   }
 
   const { error } = await supabase.from('notifications').insert({
-    user_id: targetUserId,
+    staff_id: recipient.id,
+    user_id: recipient.user_id,
     business_id: automation.business_id,
     title: notificationTitle,
     message: notificationMessage,
@@ -261,6 +300,7 @@ async function executeSendNotification(
     related_id: payload.deal_id || payload.task_id || payload.id,
     related_type: getRelatedType(automation.trigger_type),
     read: false,
+    is_read: false,
   })
   if (error) throw error
 }
@@ -281,11 +321,29 @@ async function executeCreateTask(
   const taskTitle = interpolate(config.title || `Follow up from ${getDefaultNotificationTitle(automation.trigger_type, payload)}`, payload)
   const taskDescription = interpolate(config.description || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
 
+  const requestedAssigneeId = config.assignee_id || (payload.assignee_id as string) || (payload.assigned_to as string) || null
+  let assigneeId: string | null = null
+  if (requestedAssigneeId) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedAssigneeId)) {
+      throw new Error('Task assignee identifier is invalid')
+    }
+    const { data: assignee, error: assigneeError } = await supabase
+      .from('staff')
+      .select('id')
+      .eq('id', requestedAssigneeId)
+      .eq('business_id', automation.business_id)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (assigneeError) throw assigneeError
+    if (!assignee) throw new Error('Task assignee is not an active member of this business')
+    assigneeId = assignee.id
+  }
+
   const { error } = await supabase.from('tasks').insert({
     business_id: automation.business_id,
     title: taskTitle,
     description: taskDescription,
-    assignee_id: config.assignee_id || (payload.assignee_id as string) || (payload.assigned_to as string) || null,
+    assignee_id: assigneeId,
     due_date: config.due_date || getDefaultDueDate(automation.trigger_type),
     priority: config.priority || 'medium',
     status: 'todo',
@@ -307,7 +365,22 @@ async function executePostToChat(
   const message = interpolate(config.message || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
   const channelId = config.channel_id || (payload.channel_id as string)
   if (!channelId) throw new Error('No target channel for chat action')
-  const { data: membership } = await supabase.from('channel_members').select('staff_id').eq('channel_id', channelId).eq('staff_id', automation.created_by).maybeSingle()
+  const { data: channel, error: channelError } = await supabase
+    .from('channels')
+    .select('id')
+    .eq('id', channelId)
+    .eq('business_id', automation.business_id)
+    .maybeSingle()
+  if (channelError) throw channelError
+  if (!channel) throw new Error('Chat channel is not in the automation business')
+
+  const { data: membership, error: membershipError } = await supabase
+    .from('channel_members')
+    .select('staff_id')
+    .eq('channel_id', channelId)
+    .eq('staff_id', automation.created_by)
+    .maybeSingle()
+  if (membershipError) throw membershipError
   if (!membership) throw new Error('Automation owner is not a member of the selected channel')
   const { error } = await supabase.from('messages').insert({
     channel_id: channelId,
@@ -329,12 +402,24 @@ async function executeAwardMerit(
   }
 
   const targetUserId = (payload.user_id || payload.staff_id) as string
-  if (!targetUserId) {
-    throw new Error('No target user for merit award')
+  if (!targetUserId) throw new Error('No target user for merit award')
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetUserId)) {
+    throw new Error('Merit recipient identifier is invalid')
   }
 
+  const { data: recipients, error: recipientError } = await supabase
+    .from('staff')
+    .select('id, user_id')
+    .eq('business_id', automation.business_id)
+    .eq('is_active', true)
+    .or(`id.eq.${targetUserId},user_id.eq.${targetUserId}`)
+    .limit(2)
+  if (recipientError) throw recipientError
+  const recipient = recipients?.find((member) => member.id === targetUserId || member.user_id === targetUserId)
+  if (!recipient?.user_id) throw new Error('Merit recipient is not an active member of this business')
+
   const { error } = await supabase.from('recognition').insert({
-    user_id: targetUserId,
+    user_id: recipient.user_id,
     business_id: automation.business_id,
     points: config.points || 10,
     reason: interpolate(config.reason || getDefaultNotificationTitle(automation.trigger_type, payload), payload),
@@ -391,15 +476,15 @@ async function executeUpdateDeal(
     updates.notes = interpolate(config.notes, payload)
   }
   if (config.value_change) {
-    const { data: current } = await supabase
+    const { data: current, error: currentError } = await supabase
       .from('deals')
       .select('value')
       .eq('id', dealId)
-      .single()
-    
-    if (current) {
-      updates.value = current.value + config.value_change
-    }
+      .eq('business_id', automation.business_id)
+      .maybeSingle()
+    if (currentError) throw currentError
+    if (!current) throw new Error('Deal not found in the automation business')
+    updates.value = current.value + config.value_change
   }
 
   if (Object.keys(updates).length === 0) {

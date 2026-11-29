@@ -52,8 +52,14 @@ export default function TimeTracking() {
   const [saving, setSaving] = useState(false)
   const [timesheet, setTimesheet] = useState<{
     id: string; status: string; total_minutes: number; billable_minutes: number;
+    is_billed?: boolean; locked_at?: string | null;
   } | null>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  // decide_timesheet requires owner/admin/manager in the timesheet's business,
+  // so the approval buttons are only shown to those roles.
+  const canDecideTimesheet = !!staff && ['owner', 'admin', 'manager'].includes(staff.role)
+  const timesheetLocked = !!timesheet && (timesheet.status === 'approved' || !!timesheet.locked_at || !!timesheet.is_billed)
 
   // Manual entry form
   const [manualForm, setManualForm] = useState({
@@ -140,7 +146,7 @@ export default function TimeTracking() {
       const ws = weekStart.toISOString().split('T')[0]
       const { data: ts } = await supabase
         .from('timesheets')
-        .select('id, status, total_minutes, billable_minutes')
+        .select('id, status, total_minutes, billable_minutes, is_billed, locked_at')
         .eq('staff_id', staff?.id)
         .eq('week_start', ws)
         .maybeSingle()
@@ -247,23 +253,35 @@ export default function TimeTracking() {
     if (!staff?.id) return
     if (entries.length === 0) { showToast('No time to submit this week', 'error'); return }
     if (timesheet?.status === 'submitted') { showToast('Already submitted', 'error'); return }
+    // An approved week is locked server-side; resetting it here would have
+    // silently cleared the approval, so refuse before attempting the write.
+    if (timesheet?.status === 'approved' || timesheet?.status === 'billed') {
+      showToast('This week is approved and locked. Ask a manager to reopen it.', 'error')
+      return
+    }
     setSubmitting(true)
     try {
       const ws = weekStart.toISOString().split('T')[0]
       const we = new Date(weekStart.getTime() + 6 * 86400000).toISOString().split('T')[0]
-      // Upsert the timesheet row (draft if first submit, reopen if rejected).
-      const { data: ts, error: tsErr } = await supabase
-        .from('timesheets')
-        .upsert({
-          business_id: staff.business_id, staff_id: staff.id,
-          week_start: ws, week_end: we, status: 'draft',
-        }, { onConflict: 'staff_id,week_start' })
-        .select('id')
-        .single()
-      if (tsErr) throw tsErr
+      // Reuse the existing timesheet when there is one. Upserting `status:
+      // 'draft'` unconditionally used to overwrite an approved week back to
+      // draft (clearing its lock), so only create the row when it is missing.
+      let tsId = timesheet?.id ?? null
+      if (!tsId) {
+        const { data: ts, error: tsErr } = await supabase
+          .from('timesheets')
+          .upsert({
+            business_id: staff.business_id, staff_id: staff.id,
+            week_start: ws, week_end: we, status: 'draft',
+          }, { onConflict: 'staff_id,week_start' })
+          .select('id')
+          .single()
+        if (tsErr) throw tsErr
+        tsId = ts.id
+      }
       // Attach this week's entries to the timesheet so totals lock.
       const { error: attachErr } = await supabase.from('time_entries')
-        .update({ timesheet_id: ts.id })
+        .update({ timesheet_id: tsId })
         .eq('staff_id', staff.id)
         .gte('start_time', ws)
         .lte('start_time', we + 'T23:59:59')
@@ -271,7 +289,7 @@ export default function TimeTracking() {
       // are wrong, so stop rather than proceed.
       if (attachErr) throw attachErr
       const { error: rpcErr } = await supabase.rpc('submit_timesheet', {
-        p_timesheet_id: ts.id, p_submitter_id: staff.id,
+        p_timesheet_id: tsId,
       })
       if (rpcErr) throw rpcErr
       showToast('Week submitted for approval', 'success')
@@ -400,6 +418,11 @@ export default function TimeTracking() {
               {timesheet.status === 'reopened' ? 'needs edits' : timesheet.status}
             </span>
           )}
+          {timesheet?.is_billed && (
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--av-success-soft)] text-[var(--av-success)]">
+              billed
+            </span>
+          )}
         </div>
         <button
           onClick={() => setWeekStart(new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000))}
@@ -409,7 +432,10 @@ export default function TimeTracking() {
         </button>
       </div>
 
-      {/* Timesheet approval actions */}
+      {/* Timesheet approval actions. decide_timesheet requires owner/admin/
+          manager in the timesheet's business, so the buttons only render for
+          those roles -- otherwise a staff member is shown an action the server
+          will refuse. */}
       <div className="flex items-center justify-end gap-2 mb-4">
         {!timesheet || timesheet.status === 'draft' || timesheet.status === 'reopened' ? (
           <button
@@ -421,22 +447,34 @@ export default function TimeTracking() {
             Submit Week for Approval
           </button>
         ) : timesheet.status === 'submitted' ? (
-          <>
-            <button
-              onClick={() => decideTimesheet('approved')}
-              disabled={submitting}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--av-success)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
-            >
-              <CheckCircle2 size={16} /> Approve
-            </button>
-            <button
-              onClick={() => decideTimesheet('rejected')}
-              disabled={submitting}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--av-error)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
-            >
-              Reject
-            </button>
-          </>
+          canDecideTimesheet ? (
+            <>
+              <button
+                onClick={() => decideTimesheet('approved')}
+                disabled={submitting}
+                className="flex items-center gap-2 px-4 py-2 bg-[var(--av-success)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
+              >
+                <CheckCircle2 size={16} /> Approve
+              </button>
+              <button
+                onClick={() => decideTimesheet('rejected')}
+                disabled={submitting}
+                className="flex items-center gap-2 px-4 py-2 bg-[var(--av-error)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
+              >
+                Reject
+              </button>
+            </>
+          ) : (
+            <span className="text-sm text-[var(--av-text-muted)]">
+              Waiting for a manager to review this week
+            </span>
+          )
+        ) : timesheetLocked ? (
+          <span className="text-sm text-[var(--av-text-muted)]">
+            {timesheet.is_billed
+              ? 'These hours have been billed and can no longer change'
+              : 'This week is approved and locked. A manager can reopen it for edits.'}
+          </span>
         ) : null}
       </div>
 

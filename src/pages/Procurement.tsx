@@ -4,10 +4,11 @@
 // quotes side-by-side, and converts the winner into a purchase order.
 
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import { useToast } from '../components/Toast'
 import {
@@ -19,7 +20,8 @@ type Stage = 'requests' | 'rfqs'
 
 export default function Procurement() {
   const { staff } = useAuth()
-  const bid = staff?.business_id
+  const { activeBusinessId } = useBusiness()
+  const bid = activeBusinessId ?? staff?.business_id ?? null
   const dbState = useDbState()
   const { showToast } = useToast()
   const [stage, setStage] = useState<Stage>('requests')
@@ -27,22 +29,48 @@ export default function Procurement() {
   const [rfqs, setRfqs] = useState<any[]>([])
   const [vendors, setVendors] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const requestId = useRef(0)
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
   const [showReq, setShowReq] = useState(false)
   const [compareFor, setCompareFor] = useState<string | null>(null)
 
-  useEffect(() => { if (bid) loadAll() }, [bid])
+  useEffect(() => {
+    void loadAll()
+    return () => { requestId.current += 1 }
+  }, [bid])
 
   async function loadAll() {
-    if (!bid) return
-    setLoading(true)
-    const [r, q, v] = await Promise.allSettled([
-      supabase.from('purchase_requests').select('*').order('created_at', { ascending: false }),
-      supabase.from('rfqs').select('*').order('created_at', { ascending: false }),
-      supabase.from('vendors').select('id, name').limit(100),
-    ])
-    const pick = (x: any) => x.status === 'fulfilled' ? (x.value.data || []) : []
-    setRequests(pick(r)); setRfqs(pick(q)); setVendors(pick(v))
-    setLoading(false)
+    const request = ++requestId.current
+    const businessId = bid ?? null
+    if (!businessId) {
+      setRequests([]); setRfqs([]); setVendors([])
+      setLoadError('Choose a business workspace to view procurement.')
+      setLoading(false)
+      return
+    }
+    setLoading(true); setLoadError(null)
+    setRequests([]); setRfqs([]); setVendors([])
+    try {
+      const [r, q, v] = await Promise.all([
+        supabase.from('purchase_requests').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+        supabase.from('rfqs').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+        supabase.from('vendors').select('id, name').eq('business_id', businessId).limit(100),
+      ])
+      if (r.error) throw r.error
+      if (q.error) throw q.error
+      if (v.error) throw v.error
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      setRequests(r.data || []); setRfqs(q.data || []); setVendors(v.data || [])
+    } catch (error) {
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      console.error('Failed to load procurement:', error)
+      setRequests([]); setRfqs([]); setVendors([])
+      setLoadError('Procurement data could not be loaded. Please try again.')
+    } finally {
+      if (request === requestId.current && activeBusinessRef.current === businessId) setLoading(false)
+    }
   }
 
   return (
@@ -90,6 +118,11 @@ export default function Procurement() {
 
       {loading ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
+      ) : loadError ? (
+        <div role="alert" className="rounded-xl border border-[var(--av-danger)]/30 bg-white p-6 text-center">
+          <p className="text-sm text-[var(--av-danger)] mb-3">{loadError}</p>
+          <button onClick={() => void loadAll()} className="rounded-lg border border-black/10 px-4 py-2 text-sm font-medium">Try again</button>
+        </div>
       ) : stage === 'requests' ? (
         <RequestList items={requests} onCompare={(id: string) => { setCompareFor(id); setStage('rfqs') }} onSendRfq={() => setStage('rfqs')} showToast={showToast} />
       ) : (
@@ -158,13 +191,18 @@ function RfqList({ rfqs, vendors, compareFor, onAction, onClearFilter, showToast
   )
 }
 
-function RfqCard({ rfq, vendors, onAction, showToast, _bid }: any) {
+function RfqCard({ rfq, vendors, onAction, showToast, bid }: any) {
   const [awarding, setAwarding] = useState(false)
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
   async function award() {
+    const businessId = bid
+    if (!businessId || activeBusinessRef.current !== businessId || rfq.business_id !== businessId) { showToast('This quote is not in the active business.', 'error'); return }
     setAwarding(true)
-    const { error } = await supabase.from('rfqs').update({ status: 'awarded' }).eq('id', rfq.id)
+    const { data: updated, error } = await supabase.from('rfqs').update({ status: 'awarded' }).eq('id', rfq.id).eq('business_id', businessId).select('id').maybeSingle()
     setAwarding(false)
-    if (error) { showToast('Could not award', 'error'); return }
+    if (activeBusinessRef.current !== businessId) return
+    if (error || !updated) { showToast('Could not award this quote. Check your access and try again.', 'error'); return }
     showToast('Quote awarded — ready to raise PO', 'success'); onAction()
   }
   return (
@@ -205,18 +243,27 @@ function Empty({ label, cta }: { label: string; cta?: boolean }) {
 }
 
 function NewRequestModal({ onClose, onSaved, bid, staffId, showToast }: any) {
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
   const [form, setForm] = useState({ title: '', description: '', department: '', priority: 'normal', budget_estimate: '', needed_by: '' })
   const [saving, setSaving] = useState(false)
   async function save() {
-    if (!form.title.trim() || !bid) return
+    const businessId = bid
+    if (!form.title.trim() || !businessId || !staffId || activeBusinessRef.current !== businessId) return
+    const budget = form.budget_estimate === '' ? null : Number(form.budget_estimate)
+    if (budget !== null && (!Number.isFinite(budget) || budget < 0)) {
+      showToast('Enter a valid non-negative budget estimate.', 'error')
+      return
+    }
     setSaving(true)
     const { error } = await supabase.from('purchase_requests').insert({
-      business_id: bid, title: form.title.trim(), description: form.description || null,
+      business_id: businessId, title: form.title.trim(), description: form.description || null,
       department: form.department || null, priority: form.priority,
-      budget_estimate: form.budget_estimate ? Number(form.budget_estimate) : null,
+      budget_estimate: budget,
       needed_by: form.needed_by || null, requested_by: staffId, status: 'open',
     })
     setSaving(false)
+    if (activeBusinessRef.current !== businessId) return
     if (error) { showToast('Could not save: ' + error.message, 'error'); return }
     showToast('Request created', 'success'); onSaved()
   }

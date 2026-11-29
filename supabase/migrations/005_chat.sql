@@ -77,6 +77,7 @@ ALTER TABLE message_reactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE channel_reads ENABLE ROW LEVEL SECURITY;
 
 -- Channels: visible if public OR member of private channel
+DROP POLICY IF EXISTS "Channels visible to business" ON channels;
 CREATE POLICY "Channels visible to business"
   ON channels FOR SELECT
   USING (
@@ -85,51 +86,61 @@ CREATE POLICY "Channels visible to business"
   );
 
 -- Channels: can create if in same business
+DROP POLICY IF EXISTS "Channels create" ON channels;
 CREATE POLICY "Channels create"
   ON channels FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Channels: can update if owner or admin
+DROP POLICY IF EXISTS "Channels update" ON channels;
 CREATE POLICY "Channels update"
   ON channels FOR UPDATE
   USING (created_by = (SELECT id FROM staff WHERE user_id = auth.uid()));
 
 -- Channel members: visible to channel members
+DROP POLICY IF EXISTS "Channel members visible" ON channel_members;
 CREATE POLICY "Channel members visible"
   ON channel_members FOR SELECT
   USING (channel_id IN (SELECT channel_id FROM channel_members WHERE staff_id = (SELECT id FROM staff WHERE user_id = auth.uid())));
 
 -- Channel members: can join public channels, invite for private
+DROP POLICY IF EXISTS "Channel members join" ON channel_members;
 CREATE POLICY "Channel members join"
   ON channel_members FOR INSERT
   WITH CHECK (staff_id = (SELECT id FROM staff WHERE user_id = auth.uid()));
 
 -- Messages: visible if channel member
+DROP POLICY IF EXISTS "Messages visible" ON messages;
 CREATE POLICY "Messages visible"
   ON messages FOR SELECT
   USING (channel_id IN (SELECT channel_id FROM channel_members WHERE staff_id = (SELECT id FROM staff WHERE user_id = auth.uid())));
 
 -- Messages: can send if channel member
+DROP POLICY IF EXISTS "Messages send" ON messages;
 CREATE POLICY "Messages send"
   ON messages FOR INSERT
   WITH CHECK (sender_id = (SELECT id FROM staff WHERE user_id = auth.uid()));
 
 -- Messages: can update own messages
+DROP POLICY IF EXISTS "Messages update own" ON messages;
 CREATE POLICY "Messages update own"
   ON messages FOR UPDATE
   USING (sender_id = (SELECT id FROM staff WHERE user_id = auth.uid()));
 
 -- Reactions: visible to all
+DROP POLICY IF EXISTS "Reactions visible" ON message_reactions;
 CREATE POLICY "Reactions visible"
   ON message_reactions FOR SELECT
   USING (message_id IN (SELECT id FROM messages WHERE channel_id IN (SELECT channel_id FROM channel_members WHERE staff_id = (SELECT id FROM staff WHERE user_id = auth.uid()))));
 
 -- Reactions: can add if channel member
+DROP POLICY IF EXISTS "Reactions add" ON message_reactions;
 CREATE POLICY "Reactions add"
   ON message_reactions FOR INSERT
   WITH CHECK (staff_id = (SELECT id FROM staff WHERE user_id = auth.uid()));
 
 -- Channel reads: own reads only
+DROP POLICY IF EXISTS "Channel reads own" ON channel_reads;
 CREATE POLICY "Channel reads own"
   ON channel_reads FOR ALL
   USING (staff_id = (SELECT id FROM staff WHERE user_id = auth.uid()));
@@ -139,6 +150,10 @@ CREATE POLICY "Channel reads own"
 -- ============================================
 
 -- Get all channels for current user
+-- Signature-qualified DROP: the canonical definition carries a different
+-- return type, and CREATE OR REPLACE cannot change one (42804 on replay).
+-- Drops the no-arg signature ONLY; the UUID overload is a distinct identity.
+DROP FUNCTION IF EXISTS public.get_my_channels();
 CREATE OR REPLACE FUNCTION get_my_channels()
 RETURNS TABLE (
   id UUID,
@@ -193,6 +208,7 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- ============================================
 -- UPDATED_AT TRIGGER
 -- ============================================
+DROP TRIGGER IF EXISTS channels_updated_at ON channels;
 CREATE TRIGGER channels_updated_at BEFORE UPDATE ON channels FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
 -- ============================================
@@ -222,6 +238,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Create #general when new business is created
+DROP TRIGGER IF EXISTS on_business_created ON businesses;
 CREATE TRIGGER on_business_created
   AFTER INSERT ON businesses
   FOR EACH ROW EXECUTE FUNCTION create_default_channel();

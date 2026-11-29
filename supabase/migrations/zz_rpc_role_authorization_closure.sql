@@ -1486,6 +1486,13 @@ BEGIN
 END;
 $function$;
 
+-- AVZ-26 A2: this file re-declares the 3-arg calendar read path over the
+-- stale 7-column shape. 998 defines the same identity arguments over the
+-- same 7 columns, and zz_rpc_tenant_guards_closure.sql (which sorts after
+-- this file) defines the canonical 10-column shape. Drop the stale shape
+-- here so the replay cannot abort with 42804 and the canonical shape wins.
+DROP FUNCTION IF EXISTS public.get_events_in_range(uuid, timestamp with time zone, timestamp with time zone);
+
 CREATE OR REPLACE FUNCTION public.get_events_in_range(p_business_id uuid, p_start_date timestamp with time zone, p_end_date timestamp with time zone)
  RETURNS TABLE(id uuid, title text, description text, start_date timestamp with time zone, end_date timestamp with time zone, all_day boolean, event_type text)
  LANGUAGE plpgsql

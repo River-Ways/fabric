@@ -12,10 +12,12 @@
 -- ============================================
 DO $$ BEGIN
   ALTER TABLE recognition ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "recognition business read"
+DROP POLICY IF EXISTS "recognition business read" ON recognition;
+    CREATE POLICY "recognition business read"
     ON recognition FOR SELECT
     USING (business_id IN (SELECT business_id FROM get_current_staff()));
-  CREATE POLICY "recognition business write"
+DROP POLICY IF EXISTS "recognition business write" ON recognition;
+    CREATE POLICY "recognition business write"
     ON recognition FOR ALL
     USING (business_id IN (SELECT business_id FROM get_current_staff()))
     WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
@@ -26,10 +28,12 @@ EXCEPTION WHEN undefined_table OR undefined_column THEN RAISE NOTICE 'recognitio
 -- ============================================
 DO $$ BEGIN
   ALTER TABLE polls ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "polls business read"
+DROP POLICY IF EXISTS "polls business read" ON polls;
+    CREATE POLICY "polls business read"
     ON polls FOR SELECT
     USING (business_id IN (SELECT business_id FROM get_current_staff()));
-  CREATE POLICY "polls business write"
+DROP POLICY IF EXISTS "polls business write" ON polls;
+    CREATE POLICY "polls business write"
     ON polls FOR ALL
     USING (business_id IN (SELECT business_id FROM get_current_staff()))
     WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
@@ -40,10 +44,12 @@ EXCEPTION WHEN undefined_table OR undefined_column THEN RAISE NOTICE 'polls not 
 -- ============================================
 DO $$ BEGIN
   ALTER TABLE poll_votes ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "poll_votes business read"
+DROP POLICY IF EXISTS "poll_votes business read" ON poll_votes;
+    CREATE POLICY "poll_votes business read"
     ON poll_votes FOR SELECT
     USING (business_id IN (SELECT business_id FROM get_current_staff()));
-  CREATE POLICY "poll_votes business write"
+DROP POLICY IF EXISTS "poll_votes business write" ON poll_votes;
+    CREATE POLICY "poll_votes business write"
     ON poll_votes FOR ALL
     USING (business_id IN (SELECT business_id FROM get_current_staff()))
     WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
@@ -54,10 +60,12 @@ EXCEPTION WHEN undefined_table OR undefined_column THEN RAISE NOTICE 'poll_votes
 -- ============================================
 DO $$ BEGIN
   ALTER TABLE legal_cases ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "legal_cases business read"
+DROP POLICY IF EXISTS "legal_cases business read" ON legal_cases;
+    CREATE POLICY "legal_cases business read"
   ON legal_cases FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "legal_cases business write" ON legal_cases;
 CREATE POLICY "legal_cases business write"
   ON legal_cases FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()))
@@ -69,10 +77,12 @@ EXCEPTION WHEN undefined_table OR undefined_column THEN RAISE NOTICE 'legal_case
 -- ============================================
 DO $$ BEGIN
   ALTER TABLE legal_contracts ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "legal_contracts business read"
+DROP POLICY IF EXISTS "legal_contracts business read" ON legal_contracts;
+    CREATE POLICY "legal_contracts business read"
   ON legal_contracts FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "legal_contracts business write" ON legal_contracts;
 CREATE POLICY "legal_contracts business write"
   ON legal_contracts FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()))
@@ -84,10 +94,12 @@ EXCEPTION WHEN undefined_table OR undefined_column THEN RAISE NOTICE 'legal_cont
 -- ============================================
 DO $$ BEGIN
   ALTER TABLE legal_obligations ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "legal_obligations business read"
+DROP POLICY IF EXISTS "legal_obligations business read" ON legal_obligations;
+    CREATE POLICY "legal_obligations business read"
   ON legal_obligations FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "legal_obligations business write" ON legal_obligations;
 CREATE POLICY "legal_obligations business write"
   ON legal_obligations FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()))
@@ -99,11 +111,13 @@ EXCEPTION WHEN undefined_table OR undefined_column THEN RAISE NOTICE 'legal_obli
 -- ============================================
 DO $$ BEGIN
   ALTER TABLE decision_log ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "decision_log business read"
+DROP POLICY IF EXISTS "decision_log business read" ON decision_log;
+    CREATE POLICY "decision_log business read"
     ON decision_log FOR SELECT
     USING (business_id IN (SELECT business_id FROM get_current_staff()));
   
-  CREATE POLICY "decision_log business write"
+DROP POLICY IF EXISTS "decision_log business write" ON decision_log;
+    CREATE POLICY "decision_log business write"
     ON decision_log FOR ALL
     USING (business_id IN (SELECT business_id FROM get_current_staff()))
     WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
@@ -114,11 +128,13 @@ EXCEPTION WHEN undefined_table OR undefined_column THEN RAISE NOTICE 'decision_l
 -- ============================================
 DO $$ BEGIN
   ALTER TABLE organizational_memory ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "organizational_memory business read"
+DROP POLICY IF EXISTS "organizational_memory business read" ON organizational_memory;
+    CREATE POLICY "organizational_memory business read"
     ON organizational_memory FOR SELECT
     USING (business_id IN (SELECT business_id FROM get_current_staff()));
   
-  CREATE POLICY "organizational_memory business write"
+DROP POLICY IF EXISTS "organizational_memory business write" ON organizational_memory;
+    CREATE POLICY "organizational_memory business write"
     ON organizational_memory FOR ALL
     USING (business_id IN (SELECT business_id FROM get_current_staff()))
     WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
@@ -129,10 +145,12 @@ EXCEPTION WHEN undefined_table OR undefined_column THEN RAISE NOTICE 'organizati
 -- ============================================
 DO $$ BEGIN
   ALTER TABLE reality_gaps ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "reality_gaps business read"
+DROP POLICY IF EXISTS "reality_gaps business read" ON reality_gaps;
+    CREATE POLICY "reality_gaps business read"
   ON reality_gaps FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "reality_gaps business write" ON reality_gaps;
 CREATE POLICY "reality_gaps business write"
   ON reality_gaps FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()))
@@ -144,10 +162,12 @@ EXCEPTION WHEN undefined_table OR undefined_column THEN RAISE NOTICE 'reality_ga
 -- ============================================
 DO $$ BEGIN
   ALTER TABLE purchase_requests ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "purchase_requests business read"
+DROP POLICY IF EXISTS "purchase_requests business read" ON purchase_requests;
+    CREATE POLICY "purchase_requests business read"
     ON purchase_requests FOR SELECT
     USING (business_id IN (SELECT business_id FROM get_current_staff()));
-  CREATE POLICY "purchase_requests business write"
+DROP POLICY IF EXISTS "purchase_requests business write" ON purchase_requests;
+    CREATE POLICY "purchase_requests business write"
     ON purchase_requests FOR ALL
     USING (business_id IN (SELECT business_id FROM get_current_staff()))
     WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
@@ -159,11 +179,13 @@ END $$;
 -- ============================================
 DO $$ BEGIN
   ALTER TABLE rfqs ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "rfqs business read"
+DROP POLICY IF EXISTS "rfqs business read" ON rfqs;
+    CREATE POLICY "rfqs business read"
     ON rfqs FOR SELECT
     USING (business_id IN (SELECT business_id FROM get_current_staff()));
   
-  CREATE POLICY "rfqs business write"
+DROP POLICY IF EXISTS "rfqs business write" ON rfqs;
+    CREATE POLICY "rfqs business write"
     ON rfqs FOR ALL
     USING (business_id IN (SELECT business_id FROM get_current_staff()))
     WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
@@ -174,6 +196,7 @@ END $$;
 -- ============================================
 ALTER TABLE payroll_items ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "payroll_items business read" ON payroll_items;
 CREATE POLICY "payroll_items business read"
   ON payroll_items FOR SELECT
   USING (payroll_run_id IN (
@@ -181,6 +204,7 @@ CREATE POLICY "payroll_items business read"
     WHERE pr.business_id IN (SELECT business_id FROM get_current_staff())
   ));
 
+DROP POLICY IF EXISTS "payroll_items business write" ON payroll_items;
 CREATE POLICY "payroll_items business write"
   ON payroll_items FOR ALL
   USING (payroll_run_id IN (
@@ -210,10 +234,12 @@ CREATE INDEX IF NOT EXISTS idx_xp_history_business ON xp_history(business_id, cr
 
 ALTER TABLE xp_history ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "xp_history own user read" ON xp_history;
 CREATE POLICY "xp_history own user read"
   ON xp_history FOR SELECT
   USING (user_id = auth.uid());
 
+DROP POLICY IF EXISTS "xp_history own user insert" ON xp_history;
 CREATE POLICY "xp_history own user insert"
   ON xp_history FOR INSERT
   WITH CHECK (user_id = auth.uid());
@@ -239,10 +265,12 @@ CREATE INDEX IF NOT EXISTS idx_approval_rules_business ON approval_rules(busines
 
 ALTER TABLE approval_rules ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "approval_rules business read" ON approval_rules;
 CREATE POLICY "approval_rules business read"
   ON approval_rules FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "approval_rules business write" ON approval_rules;
 CREATE POLICY "approval_rules business write"
   ON approval_rules FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()))

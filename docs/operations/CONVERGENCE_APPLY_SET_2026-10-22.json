@@ -1,0 +1,326 @@
+{
+  "generated_at": "2026-10-22T14:00:48.882362+00:00",
+  "plan_source": "supabase/contract/convergence_plan.json",
+  "reviewed_apply_migrations": 23,
+  "summary": {
+    "boundary_closure_migrations": 1,
+    "boundary_closure_set": [
+      "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql"
+    ],
+    "bounded_replay_migrations": 14,
+    "closure_migrations": 7,
+    "closure_targets": [
+      "apply_verified_paddle_lifecycle",
+      "can_export_business_data",
+      "can_export_scoped_data",
+      "deactivate_org_unit",
+      "demand_funnel",
+      "my_security_events",
+      "post_goods_receipt",
+      "reconcile_email_campaign",
+      "record_announcement_view",
+      "record_business_capture",
+      "save_draft_purchase_order",
+      "save_meeting_decision",
+      "settle_verified_paddle_subscription",
+      "settle_verified_paystack_payment",
+      "staff_hr_sensitive"
+    ],
+    "column_drift_tables": 6,
+    "items": 22,
+    "missing_objects": 15,
+    "repair_migrations": 4,
+    "restricted_tables": [
+      "announcements",
+      "comment_attachments",
+      "departments",
+      "teams"
+    ],
+    "reviewed_apply_migrations": 23,
+    "signature_drift": 1,
+    "upgrade_hazard_migrations": 1,
+    "upgrade_hazard_set": [
+      "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql"
+    ]
+  },
+  "files": [
+    {
+      "n": 1,
+      "file": "20260824200000_meeting_lifecycle_compliance.sql",
+      "lines": 779,
+      "destructive": [
+        "DROP FUNCTION",
+        "DROP POLICY"
+      ],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": true
+    },
+    {
+      "n": 2,
+      "file": "20260914190000_harden_mass_assignment_column_privileges.sql",
+      "lines": 165,
+      "destructive": [],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": true
+    },
+    {
+      "n": 3,
+      "file": "20261008200000_shadowed_schema_column_repair.sql",
+      "lines": 411,
+      "destructive": [
+        "DROP POLICY"
+      ],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": false
+    },
+    {
+      "n": 4,
+      "file": "20261008200500_shadowed_column_repair.sql",
+      "lines": 1252,
+      "destructive": [
+        "DROP CONSTRAINT"
+      ],
+      "selftest": true,
+      "idempotent": true,
+      "secdef": false,
+      "grant": false,
+      "revoke": false
+    },
+    {
+      "n": 5,
+      "file": "20261010100000_email_events_processing_claim.sql",
+      "lines": 123,
+      "destructive": [
+        "DROP CONSTRAINT"
+      ],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": true
+    },
+    {
+      "n": 6,
+      "file": "20261016120000_convergence_residual_column_repair.sql",
+      "lines": 114,
+      "destructive": [],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": false,
+      "grant": false,
+      "revoke": false
+    },
+    {
+      "n": 7,
+      "file": "20261020190000_atomic_goods_receipt_rpc.sql",
+      "lines": 121,
+      "destructive": [],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": true
+    },
+    {
+      "n": 8,
+      "file": "20261020213000_atomic_purchase_order_save.sql",
+      "lines": 178,
+      "destructive": [],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": true
+    },
+    {
+      "n": 9,
+      "file": "20261021001500_paystack_atomic_settlement.sql",
+      "lines": 296,
+      "destructive": [],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": true
+    },
+    {
+      "n": 10,
+      "file": "20261021003500_paddle_atomic_settlement.sql",
+      "lines": 285,
+      "destructive": [
+        "DROP CONSTRAINT"
+      ],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": true
+    },
+    {
+      "n": 11,
+      "file": "zzzaaa_demand_capture.sql",
+      "lines": 590,
+      "destructive": [
+        "DROP FUNCTION",
+        "DROP POLICY",
+        "DROP CONSTRAINT"
+      ],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": true
+    },
+    {
+      "n": 12,
+      "file": "zzzc_my_security_events.sql",
+      "lines": 61,
+      "destructive": [],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": true
+    },
+    {
+      "n": 13,
+      "file": "zzzzzz_capture_emitter.sql",
+      "lines": 116,
+      "destructive": [],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": true
+    },
+    {
+      "n": 14,
+      "file": "zzzzzzz_live_schema_reconcile_docs_comments.sql",
+      "lines": 152,
+      "destructive": [
+        "DROP POLICY"
+      ],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": false,
+      "grant": true,
+      "revoke": false
+    },
+    {
+      "n": 15,
+      "file": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "lines": 326,
+      "destructive": [
+        "DROP POLICY"
+      ],
+      "selftest": true,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": true
+    },
+    {
+      "n": 16,
+      "file": "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql",
+      "lines": 215,
+      "destructive": [],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": true
+    },
+    {
+      "n": 17,
+      "file": "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+      "lines": 119,
+      "destructive": [],
+      "selftest": true,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": true
+    },
+    {
+      "n": 18,
+      "file": "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
+      "lines": 260,
+      "destructive": [],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": true
+    },
+    {
+      "n": 19,
+      "file": "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql",
+      "lines": 76,
+      "destructive": [
+        "DROP FUNCTION"
+      ],
+      "selftest": false,
+      "idempotent": true,
+      "secdef": false,
+      "grant": false,
+      "revoke": false
+    },
+    {
+      "n": 20,
+      "file": "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql",
+      "lines": 62,
+      "destructive": [
+        "DROP POLICY"
+      ],
+      "selftest": true,
+      "idempotent": true,
+      "secdef": false,
+      "grant": false,
+      "revoke": false
+    },
+    {
+      "n": 21,
+      "file": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql",
+      "lines": 404,
+      "destructive": [],
+      "selftest": true,
+      "idempotent": false,
+      "secdef": false,
+      "grant": true,
+      "revoke": true
+    },
+    {
+      "n": 22,
+      "file": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql",
+      "lines": 137,
+      "destructive": [],
+      "selftest": true,
+      "idempotent": true,
+      "secdef": false,
+      "grant": false,
+      "revoke": false
+    },
+    {
+      "n": 23,
+      "file": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+      "lines": 157,
+      "destructive": [
+        "DROP FUNCTION"
+      ],
+      "selftest": true,
+      "idempotent": true,
+      "secdef": true,
+      "grant": true,
+      "revoke": true
+    }
+  ]
+}

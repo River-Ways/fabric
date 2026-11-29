@@ -157,24 +157,29 @@ ALTER TABLE integrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE integration_sync_logs ENABLE ROW LEVEL SECURITY;
 
 -- API Keys: business owner only
+DROP POLICY IF EXISTS "API Keys view" ON api_keys;
 CREATE POLICY "API Keys view"
   ON api_keys FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
 
+DROP POLICY IF EXISTS "API Keys manage" ON api_keys;
 CREATE POLICY "API Keys manage"
   ON api_keys FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
 
 -- Webhooks: business owner only
+DROP POLICY IF EXISTS "Webhooks view" ON webhooks;
 CREATE POLICY "Webhooks view"
   ON webhooks FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
 
+DROP POLICY IF EXISTS "Webhooks manage" ON webhooks;
 CREATE POLICY "Webhooks manage"
   ON webhooks FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
 
 -- Webhook Deliveries: owner only
+DROP POLICY IF EXISTS "Deliveries view" ON webhook_deliveries;
 CREATE POLICY "Deliveries view"
   ON webhook_deliveries FOR SELECT
   USING (
@@ -182,20 +187,24 @@ CREATE POLICY "Deliveries view"
   );
 
 -- API Logs: owner only
+DROP POLICY IF EXISTS "API Logs view" ON api_request_logs;
 CREATE POLICY "API Logs view"
   ON api_request_logs FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
 
 -- Integrations: owner only
+DROP POLICY IF EXISTS "Integrations view" ON integrations;
 CREATE POLICY "Integrations view"
   ON integrations FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
 
+DROP POLICY IF EXISTS "Integrations manage" ON integrations;
 CREATE POLICY "Integrations manage"
   ON integrations FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
 
 -- Sync Logs: owner only
+DROP POLICY IF EXISTS "Sync Logs view" ON integration_sync_logs;
 CREATE POLICY "Sync Logs view"
   ON integration_sync_logs FOR SELECT
   USING (
@@ -306,6 +315,9 @@ $$ LANGUAGE plpgsql;
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS api_keys_updated_at ON api_keys;
 CREATE TRIGGER api_keys_updated_at BEFORE UPDATE ON api_keys FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS webhooks_updated_at ON webhooks;
 CREATE TRIGGER webhooks_updated_at BEFORE UPDATE ON webhooks FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS integrations_updated_at ON integrations;
 CREATE TRIGGER integrations_updated_at BEFORE UPDATE ON integrations FOR EACH ROW EXECUTE FUNCTION update_updated_at();

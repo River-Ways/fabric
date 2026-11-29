@@ -14,6 +14,7 @@
 DROP POLICY IF EXISTS "documents_business_insert" ON storage.objects;
 DROP POLICY IF EXISTS "documents_business_update" ON storage.objects;
 
+DROP POLICY IF EXISTS "documents_business_insert" ON storage.objects;
 CREATE POLICY "documents_business_insert" ON storage.objects
   FOR INSERT TO authenticated
   WITH CHECK (
@@ -46,6 +47,7 @@ CREATE POLICY "documents_business_insert" ON storage.objects
     AND (metadata->>'size')::bigint BETWEEN 0 AND 26214400
   );
 
+DROP POLICY IF EXISTS "documents_business_update" ON storage.objects;
 CREATE POLICY "documents_business_update" ON storage.objects
   FOR UPDATE TO authenticated
   USING (

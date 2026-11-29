@@ -16,7 +16,9 @@ create table if not exists public.avenize_document_links (
 alter table public.avenize_document_links enable row level security;
 drop policy if exists avenize_document_links_select on public.avenize_document_links;
 drop policy if exists avenize_document_links_insert on public.avenize_document_links;
+DROP POLICY IF EXISTS avenize_document_links_select ON public.avenize_document_links;
 create policy avenize_document_links_select on public.avenize_document_links for select to authenticated using (business_id=(select business_id from public.get_current_staff() limit 1));
+DROP POLICY IF EXISTS avenize_document_links_insert ON public.avenize_document_links;
 create policy avenize_document_links_insert on public.avenize_document_links for insert to authenticated with check (business_id=(select business_id from public.get_current_staff() limit 1));
 
 create index if not exists idx_avenize_document_links_source on public.avenize_document_links(business_id,source_type,source_id);

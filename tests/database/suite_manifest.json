@@ -1,0 +1,52 @@
+{
+  "_comment": [
+    "Inventory of tests/database/*.sql that are NOT invoked by CI or by",
+    "scripts/verify-local-ci.sh. Enforced by scripts/discover_database_suites.py,",
+    "which FAILS when a suite exists on disk that is invoked by nothing and is",
+    "not recorded here.",
+    "",
+    "Why this file exists: the P1 NULL-contract defect in the injected tenant",
+    "guard (create_invoice with p_business_id => NULL, the path",
+    "src/pages/FinanceNigeria.tsx calls) passed a 66-gate local matrix AND a green",
+    "CI. The only suite that exercises create_invoice end-to-end,",
+    "14_operational_business_graph_e2e, was invoked by nothing. That suite has",
+    "since been wired into the local runner. This manifest makes the remaining",
+    "unwired suites a recorded, reviewable decision instead of an invisible gap.",
+    "",
+    "Every entry states WHY it is not wired and WHAT would change that. An entry",
+    "is not permission to leave a suite broken; it is a ratchet that blocks NEW",
+    "unrecorded orphans while the known ones are triaged.",
+    "",
+    "Classifications:",
+    "  harness-dependent — needs a tool the base image lacks, or live production",
+    "                      data that a fresh chain cannot synthesise",
+    "  stale-scaffold    — predates the current schema and cannot run as written"
+  ],
+  "suites": {
+    "01_rls_policies": {
+      "classification": "stale-scaffold",
+      "reason": "pgTAP scaffold from commit c53427a7 ('feat: security audit fixes, UX testing suite, and feature implementations'). Uses placeholder primary keys ('business_a', 'user_a') against uuid columns, so it cannot execute. Never invoked by any workflow or runner. Superseded by the wired, currently-passing RLS suites: 04_rls_attack_suite, 33_unprotected_table_rls, 34_rls_policy_closure.",
+      "unblock": "Rewrite with real uuids, or delete and rely on the wired RLS suites. Rewriting is preferred: plan(100) promises coverage of every RLS table that no current suite attempts."
+    },
+    "02_financial_functions": {
+      "classification": "stale-scaffold",
+      "reason": "pgTAP scaffold from commit c53427a7. References a payments column 'amount' that no longer exists (the canonical column is amount_cents), so it cannot execute. Never invoked anywhere. Financial correctness is instead covered by the wired, passing 06_payment_e2e_closeout, 07_payment_ledger_attack_suite, 08_invoice_payment_constraint_alignment, 17_money_table_write_lockdown, 46_subscription_entitlement_activation and 47_verified_payment_entitlement_journey.",
+      "unblock": "Rewrite against the canonical money schema (amount_cents), or delete. The balanced-journal assertion it attempted is not covered elsewhere and is worth keeping."
+    },
+    "03_integration_tests": {
+      "classification": "stale-scaffold",
+      "reason": "pgTAP scaffold from commit c53427a7. Uses placeholder uuids ('user_a') against uuid columns, so it cannot execute. Never invoked anywhere.",
+      "unblock": "Rewrite with real uuids, or delete. Cross-module integration is covered by the wired, passing 14_operational_business_graph_e2e and 16_cross_module_journeys."
+    },
+    "07_global_money_tax_currency": {
+      "classification": "harness-dependent",
+      "reason": "Asserts >=38 migrated tax_rules. The seed in 20260927032027_global_money_tax_currency_foundation_v1.sql derives tax_rules from tax_configurations JOIN legal_entities, so a fresh chain with no businesses correctly yields 0 rows and the suite fails. It is a data-migration certification, not a schema contract. It also asserts anon lacks EXECUTE on resolve_tax_rule and get_exchange_rate_strict (a real, checkable property) and that accounts carry no cross-business legal-entity links.",
+      "unblock": "Split into two suites: a schema/authorization suite that runs on a fresh chain (the anon-ACL and cross-entity-link assertions, both currently unverified), and a data-certification suite run only against a populated environment. Until then the currency catalogue size, exchange-rate completeness and the two anon-ACL denials are UNVERIFIED."
+    },
+    "44_ads_payment_reference_proof": {
+      "classification": "harness-dependent",
+      "reason": "Read-only certification of ONE real provider-confirmed settled payment. Requires psql -v provider=... reference=... currency=... plan=... billing=... describing a live transaction, so it cannot run on a fresh chain (the bare ':' placeholders are psql variable references, not SQL).",
+      "unblock": "Run deliberately against production once a real Paystack test payment exists, supplying the five variables. This is the payment-proof workstream the owner names as a final gate; it is intentionally not part of the automatic suite run."
+    }
+  }
+}

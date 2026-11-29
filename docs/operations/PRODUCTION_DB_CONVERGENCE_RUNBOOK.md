@@ -20,18 +20,38 @@ database:
   `column "lead_id" does not exist`, because `demand_activity` already exists
   (so its `CREATE TABLE IF NOT EXISTS` is a no-op) while a later statement in
   the same file references the column. Replaying the whole chain would abort
-  mid-file.
+  mid-file. In the reviewed set this is handled by **ordering**: the residual
+  column repair runs at position 6 and adds the columns, so `zzzaaa` at
+  position 11 sees them.
+- `zzzaaa_demand_capture.sql` has a **second, independent** failure mode on the
+  drifted shape: its closing grants are written with bare function names
+  (`REVOKE ALL ON FUNCTION demand_funnel FROM PUBLIC`), which raises
+  `function name "demand_funnel" is not unique` once the stale zero-arg overload
+  exists. Ordering does **not** help here — the file creates a second overload
+  itself, and `ON_ERROR_STOP` aborts at the grants, after the functions exist but
+  before any of them are granted. Fixed in the file (CL-47) by
+  signature-qualifying all 14 grant statements. A fresh database never shows it,
+  because only the one overload exists there.
 
 ## The reviewed, bounded change
 
 `scripts/plan_migration_convergence.py` reads the drift reports and emits
 `supabase/contract/convergence_plan.json`, whose `reviewed_apply_set` is the
-exact set to apply — currently **13 migrations**:
+exact set to apply — currently **23 migrations**:
 
-- 9 bounded replays (objects genuinely absent),
+- 14 bounded replays (objects genuinely absent),
 - 4 column-repair migrations (the defining migration cannot add the columns
   because of `CREATE TABLE IF NOT EXISTS`),
+- 4 closure migrations (the tenant/export/staff/org-unit boundaries),
 - 1 overload-ambiguity closure (`save_meeting_decision` signature drift).
+
+The set is **derived**, not hand-listed: regenerate it with
+`python3 scripts/plan_migration_convergence.py` after any live re-probe, then
+re-review and re-approve. It grew from 13 to 23 when the live reports were
+refreshed on 2026-10-22; the additions include the two payment-settlement
+migrations, so the approval gate is what keeps an unreviewed migration out of a
+production apply. `UPGRADE_HAZARD_MIGRATIONS` in the planner adds one file the
+client-role verifier cannot observe (see CL-47).
 
 The 4th repair migration, `20261016120000_convergence_residual_column_repair.sql`,
 is new: it adds the 10 drifted columns no existing repair covered
@@ -152,10 +172,19 @@ psql <clone> -f tests/database/ci_shim.sql
 for f in supabase/migrations/*.sql; do psql <clone> -v ON_ERROR_STOP=1 -f "$f"; done
 ```
 
-Then re-create the drift (drop the drifted columns, add the stale 3-arg
-`save_meeting_decision`) and apply only the reviewed set. This has been done:
-all 13 apply cleanly and the drift is fully recovered (1 overload, all 8
-objects, all 16 columns).
+Then re-create the drift and apply only the reviewed set. Use
+`scripts/rehearse_convergence_from_live.sh <container> <db>`, which **derives the
+drift from the live reports** rather than a hand-maintained list, so it moves
+with production. It recreates the current recorded drift — including the live
+stale overloads and the renamed `record_financial_audit(p_action)` parameter,
+the two hazards that only an upgrade exhibits — then refuses to continue unless
+it can assert the drift exists (a rehearsal that cannot fail proves nothing).
+
+**Result (2026-10-22):** PASS — the reviewed set applies without aborting and
+the drift is fully recovered (all 15 objects, all 16 columns, both upgrade
+hazards). **Negative control:** the same script FAILED before the CL-47 grant
+fix, aborting at `zzzaaa_demand_capture.sql` with the production error. Same
+script, same drift, opposite result — which is what makes the PASS meaningful.
 
 ### 4. Apply
 
@@ -291,3 +320,33 @@ non-blocking follow-up; do NOT regenerate the committed file until then.
 This is bounded and does not affect the convergence apply.
 
 
+
+## The reviewed plan is stale — it predates the security repairs (2026-10-22)
+
+`supabase/contract/convergence_plan.approved.json` is **not** an approved apply
+set for the current tree. It was generated on 2026-10-16 from production drift
+reports, and it omits every forward repair migration written since:
+
+| Migration | Closes |
+| --- | --- |
+| `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql` | function privilege escalation |
+| `zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql` | payment/entitlement schema drift |
+| `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql` | audit-sink definition gap |
+| `20261020120000_platform_ops_dashboard_rpc_access.sql` | platform-ops grant boundary |
+
+This is structural, not an oversight. `plan_migration_convergence.py` derives
+`reviewed_apply_set` **only** from `verification_report.json` and
+`column_drift_report.json` — what production is observed to be missing. A repair
+migration that fixes code the drift report never mentions cannot enter the set.
+The plan is therefore *internally* consistent and hash-pinned while being
+incomplete with respect to the security work.
+
+`validate_convergence_plan.py` now fails closed on this: exit **11** if any of
+the three security-critical repairs is absent from the reviewed set. The apply
+path inherits the refusal because it runs the validator first.
+
+Do not regenerate the plan against the current (unavailable) production reports
+to make the gate pass. The gate is meant to stay red until the plan is rebuilt
+from a reviewed source state that includes these migrations and re-approved with
+`approve_convergence_plan.py`. Applying the 13-migration set as-is would deploy
+the schema repairs while silently skipping the privilege and payment closures.

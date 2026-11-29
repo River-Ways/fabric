@@ -80,20 +80,24 @@ ALTER TABLE portal_tickets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE portal_comments ENABLE ROW LEVEL SECURITY;
 
 -- Portal Invitations: by token or business owner
+DROP POLICY IF EXISTS "Invitations view token" ON portal_invitations;
 CREATE POLICY "Invitations view token"
   ON portal_invitations FOR SELECT
   USING (TRUE); -- Token-based access
 
+DROP POLICY IF EXISTS "Invitations manage" ON portal_invitations;
 CREATE POLICY "Invitations manage"
   ON portal_invitations FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
 
 -- Portal Sessions: by token
+DROP POLICY IF EXISTS "Sessions view token" ON portal_sessions;
 CREATE POLICY "Sessions view token"
   ON portal_sessions FOR SELECT
   USING (TRUE); -- Token-based access
 
 -- Portal Tickets: by invitation or business scope
+DROP POLICY IF EXISTS "Tickets view portal" ON portal_tickets;
 CREATE POLICY "Tickets view portal"
   ON portal_tickets FOR SELECT
   USING (
@@ -101,10 +105,12 @@ CREATE POLICY "Tickets view portal"
     OR business_id IN (SELECT business_id FROM get_current_staff())
   );
 
+DROP POLICY IF EXISTS "Tickets create portal" ON portal_tickets;
 CREATE POLICY "Tickets create portal"
   ON portal_tickets FOR INSERT
   WITH CHECK (invitation_id IS NOT NULL OR business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Tickets update portal" ON portal_tickets;
 CREATE POLICY "Tickets update portal"
   ON portal_tickets FOR UPDATE
   USING (
@@ -113,6 +119,7 @@ CREATE POLICY "Tickets update portal"
   );
 
 -- Portal Comments: visible based on internal flag
+DROP POLICY IF EXISTS "Comments view portal" ON portal_comments;
 CREATE POLICY "Comments view portal"
   ON portal_comments FOR SELECT
   USING (
@@ -124,6 +131,7 @@ CREATE POLICY "Comments view portal"
     )
   );
 
+DROP POLICY IF EXISTS "Comments create portal" ON portal_comments;
 CREATE POLICY "Comments create portal"
   ON portal_comments FOR INSERT
   WITH CHECK (TRUE); -- Token or staff

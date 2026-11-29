@@ -44,13 +44,16 @@ CREATE TABLE IF NOT EXISTS simulations (
 );
 
 ALTER TABLE simulations ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS simulations_viewable ON simulations;
 CREATE POLICY simulations_viewable ON simulations FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS simulations_managing ON simulations;
 CREATE POLICY simulations_managing ON simulations FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
 CREATE INDEX IF NOT EXISTS idx_simulations_business ON simulations(business_id, created_at DESC);
 
+DROP TRIGGER IF EXISTS simulations_updated_at ON simulations;
 CREATE TRIGGER simulations_updated_at BEFORE UPDATE ON simulations
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 

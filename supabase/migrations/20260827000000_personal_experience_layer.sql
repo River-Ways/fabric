@@ -74,7 +74,8 @@ DROP TRIGGER IF EXISTS trg_user_pinned_items_updated ON public.user_pinned_items
 DO $body$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'update_updated_at') THEN
-    CREATE TRIGGER trg_user_pinned_items_updated
+DROP TRIGGER IF EXISTS trg_user_pinned_items_updated ON public.user_pinned_items;
+        CREATE TRIGGER trg_user_pinned_items_updated
       BEFORE UPDATE ON public.user_pinned_items
       FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
   END IF;
@@ -130,7 +131,8 @@ DROP TRIGGER IF EXISTS trg_user_goals_updated ON public.user_goals;
 DO $body$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'update_updated_at') THEN
-    CREATE TRIGGER trg_user_goals_updated
+DROP TRIGGER IF EXISTS trg_user_goals_updated ON public.user_goals;
+        CREATE TRIGGER trg_user_goals_updated
       BEFORE UPDATE ON public.user_goals
       FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
   END IF;
@@ -182,7 +184,8 @@ DROP TRIGGER IF EXISTS trg_user_ai_memory_updated ON public.user_ai_memory;
 DO $body$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'update_updated_at') THEN
-    CREATE TRIGGER trg_user_ai_memory_updated
+DROP TRIGGER IF EXISTS trg_user_ai_memory_updated ON public.user_ai_memory;
+        CREATE TRIGGER trg_user_ai_memory_updated
       BEFORE UPDATE ON public.user_ai_memory
       FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
   END IF;

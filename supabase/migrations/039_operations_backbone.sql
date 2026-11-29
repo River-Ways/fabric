@@ -59,8 +59,8 @@ CREATE TABLE IF NOT EXISTS teams (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_teams_business ON teams(business_id);
-CREATE INDEX idx_teams_department ON teams(department_id);
+CREATE INDEX IF NOT EXISTS idx_teams_business ON teams(business_id);
+CREATE INDEX IF NOT EXISTS idx_teams_department ON teams(department_id);
 
 -- Positions/Job Titles
 CREATE TABLE IF NOT EXISTS positions (
@@ -77,8 +77,8 @@ CREATE TABLE IF NOT EXISTS positions (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_positions_business ON positions(business_id);
-CREATE INDEX idx_positions_department ON positions(department_id);
+CREATE INDEX IF NOT EXISTS idx_positions_business ON positions(business_id);
+CREATE INDEX IF NOT EXISTS idx_positions_department ON positions(department_id);
 
 -- Staff Assignments (Department/Team/Position)
 CREATE TABLE IF NOT EXISTS staff_assignments (
@@ -97,9 +97,9 @@ CREATE TABLE IF NOT EXISTS staff_assignments (
   UNIQUE(staff_id, department_id, team_id, is_primary)
 );
 
-CREATE INDEX idx_assignments_staff ON staff_assignments(staff_id);
-CREATE INDEX idx_assignments_dept ON staff_assignments(department_id);
-CREATE INDEX idx_assignments_team ON staff_assignments(team_id);
+CREATE INDEX IF NOT EXISTS idx_assignments_staff ON staff_assignments(staff_id);
+CREATE INDEX IF NOT EXISTS idx_assignments_dept ON staff_assignments(department_id);
+CREATE INDEX IF NOT EXISTS idx_assignments_team ON staff_assignments(team_id);
 
 -- ============================================
 -- PART 2: LEAVE MANAGEMENT
@@ -141,8 +141,8 @@ CREATE TABLE IF NOT EXISTS leave_balances (
   UNIQUE(staff_id, leave_type_id, year)
 );
 
-CREATE INDEX idx_balances_staff ON leave_balances(staff_id);
-CREATE INDEX idx_balances_year ON leave_balances(year);
+CREATE INDEX IF NOT EXISTS idx_balances_staff ON leave_balances(staff_id);
+CREATE INDEX IF NOT EXISTS idx_balances_year ON leave_balances(year);
 
 -- Leave Requests
 CREATE TABLE IF NOT EXISTS leave_requests (
@@ -177,9 +177,9 @@ CREATE TABLE IF NOT EXISTS leave_requests (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_leave_staff ON leave_requests(staff_id);
-CREATE INDEX idx_leave_dates ON leave_requests(start_date, end_date);
-CREATE INDEX idx_leave_status ON leave_requests(status);
+CREATE INDEX IF NOT EXISTS idx_leave_staff ON leave_requests(staff_id);
+CREATE INDEX IF NOT EXISTS idx_leave_dates ON leave_requests(start_date, end_date);
+CREATE INDEX IF NOT EXISTS idx_leave_status ON leave_requests(status);
 
 -- Leave Request History
 CREATE TABLE IF NOT EXISTS leave_request_history (
@@ -216,7 +216,7 @@ CREATE TABLE IF NOT EXISTS approval_templates (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_approval_templates_entity ON approval_templates(entity_type);
+CREATE INDEX IF NOT EXISTS idx_approval_templates_entity ON approval_templates(entity_type);
 
 -- Active Approvals
 CREATE TABLE IF NOT EXISTS approvals (
@@ -245,9 +245,9 @@ CREATE TABLE IF NOT EXISTS approvals (
   UNIQUE(entity_type, entity_id)
 );
 
-CREATE INDEX idx_approvals_entity ON approvals(entity_type, entity_id);
-CREATE INDEX idx_approvals_status ON approvals(status);
-CREATE INDEX idx_approvals_requester ON approvals(requester_id);
+CREATE INDEX IF NOT EXISTS idx_approvals_entity ON approvals(entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS idx_approvals_status ON approvals(status);
+CREATE INDEX IF NOT EXISTS idx_approvals_requester ON approvals(requester_id);
 
 -- Approval Actions (Each step's action)
 CREATE TABLE IF NOT EXISTS approval_actions (
@@ -271,7 +271,7 @@ CREATE TABLE IF NOT EXISTS approval_actions (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_actions_approval ON approval_actions(approval_id);
+CREATE INDEX IF NOT EXISTS idx_actions_approval ON approval_actions(approval_id);
 
 -- Escalation Rules
 CREATE TABLE IF NOT EXISTS escalation_rules (
@@ -304,7 +304,7 @@ CREATE TABLE IF NOT EXISTS cost_centers (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_cost_centers_business ON cost_centers(business_id);
+CREATE INDEX IF NOT EXISTS idx_cost_centers_business ON cost_centers(business_id);
 
 -- Budgets
 CREATE TABLE IF NOT EXISTS budgets (
@@ -333,8 +333,8 @@ CREATE TABLE IF NOT EXISTS budgets (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_budgets_business ON budgets(business_id);
-CREATE INDEX idx_budgets_fiscal ON budgets(fiscal_year);
+CREATE INDEX IF NOT EXISTS idx_budgets_business ON budgets(business_id);
+CREATE INDEX IF NOT EXISTS idx_budgets_fiscal ON budgets(fiscal_year);
 
 -- Budget Allocations
 CREATE TABLE IF NOT EXISTS budget_allocations (
@@ -406,9 +406,9 @@ CREATE TABLE IF NOT EXISTS expense_claims (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_expense_staff ON expense_claims(staff_id);
-CREATE INDEX idx_expense_status ON expense_claims(status);
-CREATE INDEX idx_expense_date ON expense_claims(expense_date);
+CREATE INDEX IF NOT EXISTS idx_expense_staff ON expense_claims(staff_id);
+CREATE INDEX IF NOT EXISTS idx_expense_status ON expense_claims(status);
+CREATE INDEX IF NOT EXISTS idx_expense_date ON expense_claims(expense_date);
 
 -- ============================================
 -- PART 5: ASSET MANAGEMENT
@@ -647,7 +647,7 @@ CREATE TABLE IF NOT EXISTS email_templates (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_email_templates_category ON email_templates(category);
+CREATE INDEX IF NOT EXISTS idx_email_templates_category ON email_templates(category);
 
 -- Email Template Variables (for common templates)
 CREATE TABLE IF NOT EXISTS email_variables (
@@ -704,9 +704,9 @@ CREATE TABLE IF NOT EXISTS resources (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_resources_business ON resources(business_id);
-CREATE INDEX idx_resources_type ON resources(type);
-CREATE INDEX idx_resources_active ON resources(is_active);
+CREATE INDEX IF NOT EXISTS idx_resources_business ON resources(business_id);
+CREATE INDEX IF NOT EXISTS idx_resources_type ON resources(type);
+CREATE INDEX IF NOT EXISTS idx_resources_active ON resources(is_active);
 
 -- Resource Availability Rules
 CREATE TABLE IF NOT EXISTS resource_availability (
@@ -758,9 +758,9 @@ CREATE TABLE IF NOT EXISTS resource_bookings (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_bookings_resource ON resource_bookings(resource_id);
-CREATE INDEX idx_bookings_time ON resource_bookings(start_time, end_time);
-CREATE INDEX idx_bookings_status ON resource_bookings(status);
+CREATE INDEX IF NOT EXISTS idx_bookings_resource ON resource_bookings(resource_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_time ON resource_bookings(start_time, end_time);
+CREATE INDEX IF NOT EXISTS idx_bookings_status ON resource_bookings(status);
 
 -- Booking Conflicts (for conflict detection)
 CREATE TABLE IF NOT EXISTS booking_conflicts (
@@ -856,9 +856,9 @@ CREATE TABLE IF NOT EXISTS attendance_records (
   UNIQUE(staff_id, date)
 );
 
-CREATE INDEX idx_attendance_staff ON attendance_records(staff_id);
-CREATE INDEX idx_attendance_date ON attendance_records(date);
-CREATE INDEX idx_attendance_status ON attendance_records(status);
+CREATE INDEX IF NOT EXISTS idx_attendance_staff ON attendance_records(staff_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance_records(date);
+CREATE INDEX IF NOT EXISTS idx_attendance_status ON attendance_records(status);
 
 -- Attendance Summary (Monthly)
 CREATE TABLE IF NOT EXISTS attendance_summary (
@@ -892,8 +892,8 @@ CREATE TABLE IF NOT EXISTS attendance_summary (
   UNIQUE(staff_id, year, month)
 );
 
-CREATE INDEX idx_attendance_summary_staff ON attendance_summary(staff_id);
-CREATE INDEX idx_attendance_summary_period ON attendance_summary(year, month);
+CREATE INDEX IF NOT EXISTS idx_attendance_summary_staff ON attendance_summary(staff_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_summary_period ON attendance_summary(year, month);
 
 -- ============================================
 -- HELPER FUNCTIONS & TRIGGERS
@@ -909,19 +909,33 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Create triggers for updated_at
+DROP TRIGGER IF EXISTS update_departments_updated_at ON departments;
 CREATE TRIGGER update_departments_updated_at BEFORE UPDATE ON departments FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_teams_updated_at ON teams;
 CREATE TRIGGER update_teams_updated_at BEFORE UPDATE ON teams FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_leave_balances_updated_at ON leave_balances;
 CREATE TRIGGER update_leave_balances_updated_at BEFORE UPDATE ON leave_balances FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_leave_requests_updated_at ON leave_requests;
 CREATE TRIGGER update_leave_requests_updated_at BEFORE UPDATE ON leave_requests FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_approvals_updated_at ON approvals;
 CREATE TRIGGER update_approvals_updated_at BEFORE UPDATE ON approvals FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_budgets_updated_at ON budgets;
 CREATE TRIGGER update_budgets_updated_at BEFORE UPDATE ON budgets FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_expense_claims_updated_at ON expense_claims;
 CREATE TRIGGER update_expense_claims_updated_at BEFORE UPDATE ON expense_claims FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_assets_updated_at ON assets;
 CREATE TRIGGER update_assets_updated_at BEFORE UPDATE ON assets FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_maintenance_records_updated_at ON maintenance_records;
 CREATE TRIGGER update_maintenance_records_updated_at BEFORE UPDATE ON maintenance_records FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_announcements_updated_at ON announcements;
 CREATE TRIGGER update_announcements_updated_at BEFORE UPDATE ON announcements FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_email_templates_updated_at ON email_templates;
 CREATE TRIGGER update_email_templates_updated_at BEFORE UPDATE ON email_templates FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_resource_bookings_updated_at ON resource_bookings;
 CREATE TRIGGER update_resource_bookings_updated_at BEFORE UPDATE ON resource_bookings FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_attendance_records_updated_at ON attendance_records;
 CREATE TRIGGER update_attendance_records_updated_at BEFORE UPDATE ON attendance_records FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_attendance_summary_updated_at ON attendance_summary;
 CREATE TRIGGER update_attendance_summary_updated_at BEFORE UPDATE ON attendance_summary FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- ============================================
@@ -995,33 +1009,41 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- ============================================
 
 -- Departments
+DROP POLICY IF EXISTS "Business staff can view departments" ON departments;
 CREATE POLICY "Business staff can view departments"
   ON departments FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "Admins can manage departments" ON departments;
 CREATE POLICY "Admins can manage departments"
   ON departments FOR ALL
   USING (user_is_admin(business_id));
 
 -- Teams
+DROP POLICY IF EXISTS "Business staff can view teams" ON teams;
 CREATE POLICY "Business staff can view teams"
   ON teams FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "Admins can manage teams" ON teams;
 CREATE POLICY "Admins can manage teams"
   ON teams FOR ALL
   USING (user_is_admin(business_id));
 
 -- Positions
+DROP POLICY IF EXISTS "Business staff can view positions" ON positions;
 CREATE POLICY "Business staff can view positions"
   ON positions FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "Admins can manage positions" ON positions;
 CREATE POLICY "Admins can manage positions"
   ON positions FOR ALL
   USING (user_is_admin(business_id));
 
 -- Staff Assignments
+DROP POLICY IF EXISTS "Business staff can view own assignments" ON staff_assignments;
 CREATE POLICY "Business staff can view own assignments"
   ON staff_assignments FOR SELECT
   USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Admins can manage assignments" ON staff_assignments;
 CREATE POLICY "Admins can manage assignments"
   ON staff_assignments FOR ALL
   USING (EXISTS (
@@ -1033,17 +1055,21 @@ CREATE POLICY "Admins can manage assignments"
   ));
 
 -- Leave Types
+DROP POLICY IF EXISTS "Business staff can view leave types" ON leave_types;
 CREATE POLICY "Business staff can view leave types"
   ON leave_types FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "Admins can manage leave types" ON leave_types;
 CREATE POLICY "Admins can manage leave types"
   ON leave_types FOR ALL
   USING (user_is_admin(business_id));
 
 -- Leave Balances
+DROP POLICY IF EXISTS "Staff can view own balances" ON leave_balances;
 CREATE POLICY "Staff can view own balances"
   ON leave_balances FOR SELECT
   USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Admins can manage balances" ON leave_balances;
 CREATE POLICY "Admins can manage balances"
   ON leave_balances FOR ALL
   USING (EXISTS (
@@ -1055,15 +1081,19 @@ CREATE POLICY "Admins can manage balances"
   ));
 
 -- Leave Requests
+DROP POLICY IF EXISTS "Staff can view own leave requests" ON leave_requests;
 CREATE POLICY "Staff can view own leave requests"
   ON leave_requests FOR SELECT
   USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff can create leave requests" ON leave_requests;
 CREATE POLICY "Staff can create leave requests"
   ON leave_requests FOR INSERT
   WITH CHECK (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff can update own pending requests" ON leave_requests;
 CREATE POLICY "Staff can update own pending requests"
   ON leave_requests FOR UPDATE
   USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()) AND status = 'pending');
+DROP POLICY IF EXISTS "Admins can manage all leave requests" ON leave_requests;
 CREATE POLICY "Admins can manage all leave requests"
   ON leave_requests FOR ALL
   USING (EXISTS (
@@ -1075,6 +1105,7 @@ CREATE POLICY "Admins can manage all leave requests"
   ));
 
 -- Approvals
+DROP POLICY IF EXISTS "Staff can view approvals they're involved in" ON approvals;
 CREATE POLICY "Staff can view approvals they're involved in"
   ON approvals FOR SELECT
   USING (
@@ -1089,8 +1120,10 @@ CREATE POLICY "Staff can view approvals they're involved in"
       AND s.business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid() AND role IN ('owner', 'admin'))
     )
   );
+DROP POLICY IF EXISTS "Staff can create approvals" ON approvals;
 CREATE POLICY "Staff can create approvals"
   ON approvals FOR INSERT WITH CHECK (user_is_admin(business_id) OR requester_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff can update approvals they're involved in" ON approvals;
 CREATE POLICY "Staff can update approvals they're involved in"
   ON approvals FOR UPDATE
   USING (
@@ -1102,44 +1135,55 @@ CREATE POLICY "Staff can update approvals they're involved in"
   );
 
 -- Approval Templates
+DROP POLICY IF EXISTS "Business staff can view approval templates" ON approval_templates;
 CREATE POLICY "Business staff can view approval templates"
   ON approval_templates FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "Admins can manage templates" ON approval_templates;
 CREATE POLICY "Admins can manage templates"
   ON approval_templates FOR ALL
   USING (user_is_admin(business_id));
 
 -- Budgets
+DROP POLICY IF EXISTS "Business staff can view budgets" ON budgets;
 CREATE POLICY "Business staff can view budgets"
   ON budgets FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "Admins can manage budgets" ON budgets;
 CREATE POLICY "Admins can manage budgets"
   ON budgets FOR ALL
   USING (user_is_admin(business_id));
 
 -- Expense Claims
+DROP POLICY IF EXISTS "Staff can view own expenses" ON expense_claims;
 CREATE POLICY "Staff can view own expenses"
   ON expense_claims FOR SELECT
   USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff can create own expenses" ON expense_claims;
 CREATE POLICY "Staff can create own expenses"
   ON expense_claims FOR INSERT
   WITH CHECK (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff can update own pending expenses" ON expense_claims;
 CREATE POLICY "Staff can update own pending expenses"
   ON expense_claims FOR UPDATE
   USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()) AND status = 'draft');
+DROP POLICY IF EXISTS "Admins can manage all expenses" ON expense_claims;
 CREATE POLICY "Admins can manage all expenses"
   ON expense_claims FOR ALL
   USING (user_is_admin(business_id));
 
 -- Assets
+DROP POLICY IF EXISTS "Business staff can view assets" ON assets;
 CREATE POLICY "Business staff can view assets"
   ON assets FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "Admins can manage assets" ON assets;
 CREATE POLICY "Admins can manage assets"
   ON assets FOR ALL
   USING (user_is_admin(business_id));
 
 -- Maintenance Records
+DROP POLICY IF EXISTS "Business staff can view maintenance" ON maintenance_records;
 CREATE POLICY "Business staff can view maintenance"
   ON maintenance_records FOR SELECT
   USING (EXISTS (
@@ -1147,6 +1191,7 @@ CREATE POLICY "Business staff can view maintenance"
     WHERE a.id = maintenance_records.asset_id 
     AND user_in_business(a.business_id)
   ));
+DROP POLICY IF EXISTS "Admins can manage maintenance" ON maintenance_records;
 CREATE POLICY "Admins can manage maintenance"
   ON maintenance_records FOR ALL
   USING (EXISTS (
@@ -1156,49 +1201,62 @@ CREATE POLICY "Admins can manage maintenance"
   ));
 
 -- Announcements
+DROP POLICY IF EXISTS "Staff can view announcements" ON announcements;
 CREATE POLICY "Staff can view announcements"
   ON announcements FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "Staff can create announcements" ON announcements;
 CREATE POLICY "Staff can create announcements"
   ON announcements FOR INSERT WITH CHECK (user_is_admin(business_id));
+DROP POLICY IF EXISTS "Authors can update own announcements" ON announcements;
 CREATE POLICY "Authors can update own announcements"
   ON announcements FOR UPDATE
   USING (author_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Admins can manage all announcements" ON announcements;
 CREATE POLICY "Admins can manage all announcements"
   ON announcements FOR ALL
   USING (user_is_admin(business_id));
 
 -- Announcement Views
+DROP POLICY IF EXISTS "Staff can manage own views" ON announcement_views;
 CREATE POLICY "Staff can manage own views"
   ON announcement_views FOR ALL
   USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
 
 -- Email Templates
+DROP POLICY IF EXISTS "Business staff can view templates" ON email_templates;
 CREATE POLICY "Business staff can view templates"
   ON email_templates FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "Admins can manage templates" ON email_templates;
 CREATE POLICY "Admins can manage templates"
   ON email_templates FOR ALL
   USING (user_is_admin(business_id));
 
 -- Resources
+DROP POLICY IF EXISTS "Business staff can view resources" ON resources;
 CREATE POLICY "Business staff can view resources"
   ON resources FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "Admins can manage resources" ON resources;
 CREATE POLICY "Admins can manage resources"
   ON resources FOR ALL
   USING (user_is_admin(business_id));
 
 -- Resource Bookings
+DROP POLICY IF EXISTS "Staff can view own bookings" ON resource_bookings;
 CREATE POLICY "Staff can view own bookings"
   ON resource_bookings FOR SELECT
   USING (booked_by IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff can create bookings" ON resource_bookings;
 CREATE POLICY "Staff can create bookings"
   ON resource_bookings FOR INSERT
   WITH CHECK (booked_by IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff can manage own bookings" ON resource_bookings;
 CREATE POLICY "Staff can manage own bookings"
   ON resource_bookings FOR UPDATE
   USING (booked_by IN (SELECT id FROM staff WHERE user_id = auth.uid()) AND status != 'cancelled');
+DROP POLICY IF EXISTS "Admins can manage all bookings" ON resource_bookings;
 CREATE POLICY "Admins can manage all bookings"
   ON resource_bookings FOR ALL
   USING (user_is_admin((
@@ -1206,33 +1264,41 @@ CREATE POLICY "Admins can manage all bookings"
   )));
 
 -- Attendance Settings
+DROP POLICY IF EXISTS "Staff can view attendance settings" ON attendance_settings;
 CREATE POLICY "Staff can view attendance settings"
   ON attendance_settings FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "Admins can manage settings" ON attendance_settings;
 CREATE POLICY "Admins can manage settings"
   ON attendance_settings FOR ALL
   USING (user_is_admin(business_id));
 
 -- Attendance Records
+DROP POLICY IF EXISTS "Staff can view own attendance" ON attendance_records;
 CREATE POLICY "Staff can view own attendance"
   ON attendance_records FOR SELECT
   USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff can check in/out" ON attendance_records;
 CREATE POLICY "Staff can check in/out"
   ON attendance_records FOR INSERT
   WITH CHECK (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff can update own records" ON attendance_records;
 CREATE POLICY "Staff can update own records"
   ON attendance_records FOR UPDATE
   USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
 ALTER TABLE attendance_records ADD COLUMN IF NOT EXISTS business_id UUID;
 
+DROP POLICY IF EXISTS "Admins can manage all attendance" ON attendance_records;
 CREATE POLICY "Admins can manage all attendance"
   ON attendance_records FOR ALL
   USING (user_is_admin(business_id));
 
 -- Attendance Summary
+DROP POLICY IF EXISTS "Staff can view own summary" ON attendance_summary;
 CREATE POLICY "Staff can view own summary"
   ON attendance_summary FOR SELECT
   USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Admins can view all summaries" ON attendance_summary;
 CREATE POLICY "Admins can view all summaries"
   ON attendance_summary FOR SELECT
   USING (user_is_admin(business_id));
@@ -1329,11 +1395,13 @@ CREATE TABLE IF NOT EXISTS properties (
 
 ALTER TABLE properties ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Properties are viewable by business" ON properties;
 CREATE POLICY "Properties are viewable by business" ON properties
   FOR SELECT USING (business_id = (
     SELECT business_id FROM staff WHERE id = (current_setting('request.jwt.claims', true)::jsonb->>'staff_id')::uuid
   ));
 
+DROP POLICY IF EXISTS "Properties are manageable by business" ON properties;
 CREATE POLICY "Properties are manageable by business" ON properties
   FOR ALL USING (business_id = (
     SELECT business_id FROM staff WHERE id = (current_setting('request.jwt.claims', true)::jsonb->>'staff_id')::uuid
@@ -1346,6 +1414,7 @@ CREATE INDEX IF NOT EXISTS idx_properties_status ON properties(status);
 CREATE INDEX IF NOT EXISTS idx_properties_listing ON properties(listing_type);
 CREATE INDEX IF NOT EXISTS idx_properties_location ON properties(city, state);
 
+DROP TRIGGER IF EXISTS properties_updated_at ON properties;
 CREATE TRIGGER properties_updated_at BEFORE UPDATE ON properties
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -1377,11 +1446,13 @@ CREATE TABLE IF NOT EXISTS property_enquiries (
 
 ALTER TABLE property_enquiries ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Enquiries viewable by business" ON property_enquiries;
 CREATE POLICY "Enquiries viewable by business" ON property_enquiries
   FOR SELECT USING (business_id = (
     SELECT business_id FROM staff WHERE id = (current_setting('request.jwt.claims', true)::jsonb->>'staff_id')::uuid
   ));
 
+DROP POLICY IF EXISTS "Enquiries manageable by business" ON property_enquiries;
 CREATE POLICY "Enquiries manageable by business" ON property_enquiries
   FOR ALL USING (business_id = (
     SELECT business_id FROM staff WHERE id = (current_setting('request.jwt.claims', true)::jsonb->>'staff_id')::uuid
@@ -1428,11 +1499,13 @@ CREATE TABLE IF NOT EXISTS lease_agreements (
 
 ALTER TABLE lease_agreements ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Leases viewable by business" ON lease_agreements;
 CREATE POLICY "Leases viewable by business" ON lease_agreements
   FOR SELECT USING (business_id = (
     SELECT business_id FROM staff WHERE id = (current_setting('request.jwt.claims', true)::jsonb->>'staff_id')::uuid
   ));
 
+DROP POLICY IF EXISTS "Leases manageable by business" ON lease_agreements;
 CREATE POLICY "Leases manageable by business" ON lease_agreements
   FOR ALL USING (business_id = (
     SELECT business_id FROM staff WHERE id = (current_setting('request.jwt.claims', true)::jsonb->>'staff_id')::uuid
@@ -1442,6 +1515,7 @@ CREATE INDEX IF NOT EXISTS idx_leases_property ON lease_agreements(property_id);
 CREATE INDEX IF NOT EXISTS idx_leases_tenant ON lease_agreements(tenant_id);
 CREATE INDEX IF NOT EXISTS idx_leases_status ON lease_agreements(status);
 
+DROP TRIGGER IF EXISTS leases_updated_at ON lease_agreements;
 CREATE TRIGGER leases_updated_at BEFORE UPDATE ON lease_agreements
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -1476,11 +1550,13 @@ CREATE TABLE IF NOT EXISTS rent_payments (
 
 ALTER TABLE rent_payments ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Rent payments viewable by business" ON rent_payments;
 CREATE POLICY "Rent payments viewable by business" ON rent_payments
   FOR SELECT USING (business_id = (
     SELECT business_id FROM staff WHERE id = (current_setting('request.jwt.claims', true)::jsonb->>'staff_id')::uuid
   ));
 
+DROP POLICY IF EXISTS "Rent payments manageable by business" ON rent_payments;
 CREATE POLICY "Rent payments manageable by business" ON rent_payments
   FOR ALL USING (business_id = (
     SELECT business_id FROM staff WHERE id = (current_setting('request.jwt.claims', true)::jsonb->>'staff_id')::uuid
@@ -1526,11 +1602,13 @@ CREATE TABLE IF NOT EXISTS maintenance_requests (
 
 ALTER TABLE maintenance_requests ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Maintenance viewable by business" ON maintenance_requests;
 CREATE POLICY "Maintenance viewable by business" ON maintenance_requests
   FOR SELECT USING (business_id = (
     SELECT business_id FROM staff WHERE id = (current_setting('request.jwt.claims', true)::jsonb->>'staff_id')::uuid
   ));
 
+DROP POLICY IF EXISTS "Maintenance manageable by business" ON maintenance_requests;
 CREATE POLICY "Maintenance manageable by business" ON maintenance_requests
   FOR ALL USING (business_id = (
     SELECT business_id FROM staff WHERE id = (current_setting('request.jwt.claims', true)::jsonb->>'staff_id')::uuid
@@ -1540,6 +1618,7 @@ CREATE INDEX IF NOT EXISTS idx_maintenance_property ON maintenance_requests(prop
 CREATE INDEX IF NOT EXISTS idx_maintenance_status ON maintenance_requests(status);
 CREATE INDEX IF NOT EXISTS idx_maintenance_priority ON maintenance_requests(priority);
 
+DROP TRIGGER IF EXISTS maintenance_updated_at ON maintenance_requests;
 CREATE TRIGGER maintenance_updated_at BEFORE UPDATE ON maintenance_requests
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -1575,11 +1654,13 @@ CREATE TABLE IF NOT EXISTS property_inspections (
 
 ALTER TABLE property_inspections ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Inspections viewable by business" ON property_inspections;
 CREATE POLICY "Inspections viewable by business" ON property_inspections
   FOR SELECT USING (business_id = (
     SELECT business_id FROM staff WHERE id = (current_setting('request.jwt.claims', true)::jsonb->>'staff_id')::uuid
   ));
 
+DROP POLICY IF EXISTS "Inspections manageable by business" ON property_inspections;
 CREATE POLICY "Inspections manageable by business" ON property_inspections
   FOR ALL USING (business_id = (
     SELECT business_id FROM staff WHERE id = (current_setting('request.jwt.claims', true)::jsonb->>'staff_id')::uuid
@@ -1621,6 +1702,7 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS new_values JSONB;
 ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS old_values JSONB;
 
+DROP TRIGGER IF EXISTS update_property_on_lease_change ON lease_agreements;
 CREATE TRIGGER update_property_on_lease_change
   AFTER INSERT OR UPDATE OR DELETE ON lease_agreements
   FOR EACH ROW EXECUTE FUNCTION update_property_status();

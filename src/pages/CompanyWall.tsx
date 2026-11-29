@@ -5,10 +5,11 @@
 
 import { formatDate } from '../lib/format'
 import type { StaffVisibleBirthday } from '../lib/staffColumns'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import { useToast } from '../components/Toast'
 import {
@@ -33,7 +34,10 @@ function daysUntilBirthday(row: StaffVisibleBirthday) {
 
 export default function CompanyWall() {
   const { staff } = useAuth()
-  const bid = staff?.business_id
+  const { activeBusinessId } = useBusiness()
+  const bid = activeBusinessId ?? staff?.business_id ?? null
+  const activeBusinessRef = useRef(bid)
+  activeBusinessRef.current = bid
   const dbState = useDbState()
   const { showToast } = useToast()
   const [searchParams] = useSearchParams()
@@ -45,19 +49,24 @@ export default function CompanyWall() {
   const [newPollQ, setNewPollQ] = useState('')
   const [newPollOpts, setNewPollOpts] = useState('Yes\nNo')
 
-  useEffect(() => { loadFeed(); loadPolls() }, [bid])
+  useEffect(() => { void loadFeed(); void loadPolls() }, [bid])
 
   async function loadFeed() {
-    if (!bid) return
+    const businessId = bid
+    if (!businessId) { setFeed([]); setPolls([]); setLoading(false); return }
     setLoading(true)
     const [rec, ann, ev, people] = await Promise.allSettled([
-      supabase.from('recognition').select('*').order('created_at', { ascending: false }).limit(20),
-      supabase.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
-      supabase.from('events').select('*').order('start_date', { ascending: true }).limit(20),
-      // Birthdays come from a projection that returns month/day only; the raw
-      // date_of_birth column is not readable by ordinary members.
-      supabase.rpc('staff_visible_birthdays'),
+      supabase.from('recognition').select('*').eq('business_id', businessId).order('created_at', { ascending: false }).limit(20),
+      supabase.from('announcements').select('*').eq('business_id', businessId).order('created_at', { ascending: false }).limit(20),
+      supabase.from('events').select('*').eq('business_id', businessId).order('start_date', { ascending: true }).limit(20),
+      // This privacy-safe RPC is currently bound to the authenticated user's
+      // default staff business. Do not show those birthdays in another selected
+      // subsidiary until an explicitly business-scoped RPC is available.
+      businessId === staff?.business_id
+        ? supabase.rpc('staff_visible_birthdays')
+        : Promise.resolve({ data: [], error: null }),
     ])
+    if (activeBusinessRef.current !== businessId) return
     const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data || []) : []
     const items: any[] = []
     pick(rec).forEach((r: any) => items.push({ kind: 'recognition', date: r.created_at, data: r }))
@@ -70,32 +79,43 @@ export default function CompanyWall() {
     todayBdays.forEach((s) => items.push({ kind: 'birthday', date: new Date().toISOString(), data: s, today: true }))
     upcoming.slice(0, 6).forEach((s) => items.push({ kind: 'birthday', date: new Date().toISOString(), data: s, today: false }))
     items.sort((a, b) => +new Date(b.date) - +new Date(a.date))
+    if (activeBusinessRef.current !== businessId) return
     setFeed(items); setLoading(false)
   }
 
   async function loadPolls() {
-    if (!bid) return
-    const { data } = await supabase.from('polls').select('*').order('created_at', { ascending: false }).limit(10)
+    const businessId = bid
+    if (!businessId) { setPolls([]); return }
+    const { data, error } = await supabase.from('polls').select('*').eq('business_id', businessId).order('created_at', { ascending: false }).limit(10)
+    if (activeBusinessRef.current !== businessId) return
+    if (error) { showToast('Could not load polls', 'error'); setPolls([]); return }
     setPolls(data || [])
   }
 
   async function vote(pollId: string, option: string) {
+    const businessId = bid
+    if (!businessId || !staff?.id || activeBusinessRef.current !== businessId || !polls.some(p => p.id === pollId && p.business_id === businessId)) {
+      showToast('Choose a valid poll in the active business workspace.', 'error'); return
+    }
     const { error } = await supabase.from('poll_votes').upsert({
-      poll_id: pollId, option, voter_id: staff?.id, business_id: bid,
+      poll_id: pollId, option, voter_id: staff.id, business_id: businessId,
     })
+    if (activeBusinessRef.current !== businessId) return
     if (error) { showToast('Could not record vote', 'error'); return }
     showToast('Vote recorded', 'success'); loadPolls()
   }
 
   async function createPoll() {
-    if (!newPollQ.trim() || !bid) return
+    const businessId = bid
+    if (!newPollQ.trim() || !businessId || !staff?.id || activeBusinessRef.current !== businessId) return
     const options = newPollOpts.split('\n').map(o => o.trim()).filter(Boolean)
     if (options.length < 2) { showToast('Add at least two options', 'error'); return }
     const { error } = await supabase.from('polls').insert({
-      question: newPollQ.trim(), options, created_by: staff?.id, business_id: bid, status: 'open',
+      question: newPollQ.trim(), options, created_by: staff.id, business_id: businessId, status: 'open',
     })
+    if (activeBusinessRef.current !== businessId) return
     if (error) { showToast('Could not create poll', 'error'); return }
-    setNewPollQ(''); showToast('Poll posted', 'success'); loadPolls()
+    setNewPollQ(''); showToast('Poll posted', 'success'); void loadPolls()
   }
 
   const filtered = tab === 'all' ? feed : feed.filter(f => f.kind === tab.slice(0, -1) || (tab === 'polls' && false))

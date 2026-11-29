@@ -29,11 +29,13 @@ DROP POLICY IF EXISTS "Authenticated users can create businesses" ON businesses;
 DROP POLICY IF EXISTS "Businesses insert" ON businesses;
 
 -- Users can see the business they belong to
+DROP POLICY IF EXISTS "businesses_own_select" ON businesses;
 CREATE POLICY "businesses_own_select"
   ON businesses FOR SELECT
   USING (id IN (SELECT business_id FROM get_current_staff()));
 
 -- Owner/admin of the business can update it
+DROP POLICY IF EXISTS "businesses_own_update" ON businesses;
 CREATE POLICY "businesses_own_update"
   ON businesses FOR UPDATE
   USING (id IN (SELECT business_id FROM get_current_staff()))
@@ -58,17 +60,20 @@ DROP POLICY IF EXISTS "staff_update_own_profile" ON staff;
 DROP POLICY IF EXISTS "staff_read_own_profile" ON staff;
 
 -- Users can see all staff in their own business
+DROP POLICY IF EXISTS "staff_business_select" ON staff;
 CREATE POLICY "staff_business_select"
   ON staff FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Users can update their own profile (non-role fields)
+DROP POLICY IF EXISTS "staff_self_update" ON staff;
 CREATE POLICY "staff_self_update"
   ON staff FOR UPDATE
   USING (user_id = auth.uid())
   WITH CHECK (user_id = auth.uid());
 
 -- Owners/admins can manage staff in their business (insert/update/delete)
+DROP POLICY IF EXISTS "staff_admin_manage" ON staff;
 CREATE POLICY "staff_admin_manage"
   ON staff FOR ALL
   USING (
@@ -95,17 +100,20 @@ DROP POLICY IF EXISTS "Authenticated users can create branding" ON business_bran
 DROP POLICY IF EXISTS "Branding insert" ON business_branding;
 
 -- Users can see their own business branding
+DROP POLICY IF EXISTS "branding_business_select" ON business_branding;
 CREATE POLICY "branding_business_select"
   ON business_branding FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Users in the business can update branding
+DROP POLICY IF EXISTS "branding_business_update" ON business_branding;
 CREATE POLICY "branding_business_update"
   ON business_branding FOR UPDATE
   USING (business_id IN (SELECT business_id FROM get_current_staff()))
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Users in the business can insert branding
+DROP POLICY IF EXISTS "branding_business_insert" ON business_branding;
 CREATE POLICY "branding_business_insert"
   ON business_branding FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
@@ -125,19 +133,23 @@ DROP POLICY IF EXISTS "Users can update own XP" ON user_xp;
 DROP POLICY IF EXISTS "Users can insert own XP" ON user_xp;
 
 -- Users can only access their own XP record
+DROP POLICY IF EXISTS "user_xp_own_select" ON user_xp;
 CREATE POLICY "user_xp_own_select"
   ON user_xp FOR SELECT
   USING (user_id = auth.uid());
 
+DROP POLICY IF EXISTS "user_xp_own_insert" ON user_xp;
 CREATE POLICY "user_xp_own_insert"
   ON user_xp FOR INSERT
   WITH CHECK (user_id = auth.uid());
 
+DROP POLICY IF EXISTS "user_xp_own_update" ON user_xp;
 CREATE POLICY "user_xp_own_update"
   ON user_xp FOR UPDATE
   USING (user_id = auth.uid())
   WITH CHECK (user_id = auth.uid());
 
+DROP POLICY IF EXISTS "user_xp_own_delete" ON user_xp;
 CREATE POLICY "user_xp_own_delete"
   ON user_xp FOR DELETE
   USING (user_id = auth.uid());

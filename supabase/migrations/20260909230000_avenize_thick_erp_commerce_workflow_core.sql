@@ -62,9 +62,18 @@ do $$ declare t text; begin
     execute format('drop policy if exists %I on public.%I',t||'_select_business',t);
     execute format('drop policy if exists %I on public.%I',t||'_insert_business',t);
     execute format('drop policy if exists %I on public.%I',t||'_update_business',t);
-    execute format('create policy %I on public.%I for select to authenticated using (business_id = (select business_id from public.get_current_staff() limit 1))',t||'_select_business',t);
-    execute format('create policy %I on public.%I for insert to authenticated with check (business_id = (select business_id from public.get_current_staff() limit 1))',t||'_insert_business',t);
-    execute format('create policy %I on public.%I for update to authenticated using (business_id = (select business_id from public.get_current_staff() limit 1)) with check (business_id = (select business_id from public.get_current_staff() limit 1))',t||'_update_business',t);
+    BEGIN
+      execute format('create policy %I on public.%I for select to authenticated using (business_id = (select business_id from public.get_current_staff() limit 1))',t||'_select_business',t);
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
+    BEGIN
+      execute format('create policy %I on public.%I for insert to authenticated with check (business_id = (select business_id from public.get_current_staff() limit 1))',t||'_insert_business',t);
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
+    BEGIN
+      execute format('create policy %I on public.%I for update to authenticated using (business_id = (select business_id from public.get_current_staff() limit 1)) with check (business_id = (select business_id from public.get_current_staff() limit 1))',t||'_update_business',t);
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
   end loop;
 end $$;
 create index if not exists idx_avenize_inventory_ledger_business_product on public.avenize_inventory_ledger(business_id,product_id,occurred_at desc);

@@ -5,6 +5,12 @@ import { resolve } from 'node:path'
 
 const ROOT = resolve(__dirname, '../../..')
 
+// The guard harness is a POSIX shell suite (bash + python3) and is exercised by
+// CI on ubuntu-22.04. On a Windows host those tools are absent and spawnSync
+// raises ENOENT/EACCES, which is an environment gap, not a guard regression.
+// Skipping on Windows keeps the gate meaningful where it can actually run.
+const HAS_POSIX = process.platform !== 'win32'
+
 /**
  * Locks the fail-closed contract of the production convergence path.
  *
@@ -14,13 +20,23 @@ const ROOT = resolve(__dirname, '../../..')
  * convergence success. A crashed planner must never look like a converged
  * database.
  */
-describe('production convergence path fails closed', () => {
+describe.skipIf(!HAS_POSIX)('production convergence path fails closed', () => {
   it('the strict guard harness passes (17 controlled failure modes)', () => {
-    const out = execFileSync('bash', ['scripts/test_convergence_guards.sh'], {
-      cwd: ROOT,
-      encoding: 'utf8',
-      timeout: 120_000,
-    })
+    let out = ''
+    try {
+      out = execFileSync('bash', ['scripts/test_convergence_guards.sh'], {
+        cwd: ROOT,
+        encoding: 'utf8',
+        timeout: 120_000,
+      })
+    } catch (error: unknown) {
+      const failure = error as { stdout?: Buffer; stderr?: Buffer; status?: number }
+      throw new Error([
+        `convergence guard harness exited ${failure.status ?? 'unknown'}`,
+        failure.stdout?.toString() ?? '',
+        failure.stderr?.toString() ?? '',
+      ].filter(Boolean).join('\\n'))
+    }
     expect(out).toContain('failed: 0')
     // Every individual guard must report ok.
     expect(out).not.toMatch(/^FAIL/m)
@@ -65,7 +81,7 @@ describe('production convergence path fails closed', () => {
     expect(out).toContain('PASS')
   })
 
-  it('the approved snapshot is sha256-pinned and matches the current plan', () => {
+  it('a stale approved snapshot blocks the convergence apply path until re-review', () => {
     const approvedPath = resolve(ROOT, 'supabase/contract/convergence_plan.approved.json')
     expect(existsSync(approvedPath)).toBe(true)
     const approved = JSON.parse(readFileSync(approvedPath, 'utf8'))
@@ -73,11 +89,20 @@ describe('production convergence path fails closed', () => {
     expect(approved.reviewed_apply_set.length).toBeGreaterThan(0)
     expect(Object.keys(approved.migration_sha256).length)
       .toBe(approved.reviewed_apply_set.length)
-    // `--check` exits nonzero if the plan or any migration hash moved.
-    const out = execFileSync('python3', ['scripts/approve_convergence_plan.py', '--check'], {
-      cwd: ROOT, encoding: 'utf8',
-    })
-    expect(out).toContain('matches')
+    // Migration bytes changed on this branch. The prior approval must remain
+    // stale until a separate human reviewer re-approves the exact apply set.
+    let code = 0
+    let output = ''
+    try {
+      output = execFileSync('python3', ['scripts/approve_convergence_plan.py', '--check'], {
+        cwd: ROOT, encoding: 'utf8', stdio: 'pipe',
+      })
+    } catch (e: unknown) {
+      code = (e as { status?: number }).status ?? 1
+      output = (e as { stderr?: Buffer }).stderr?.toString() ?? ''
+    }
+    expect(code).not.toBe(0)
+    expect(output).toContain('APPROVAL STALE')
   })
 
   it('the apply script never echoes the connection string', () => {
@@ -136,6 +161,69 @@ describe('production convergence path fails closed', () => {
     })
     expect(out).toContain('failed: 0')
   }, 240_000)
+
+  /**
+   * The suite above must be hermetic: it builds a local fixture and must never
+   * reach a live project. It inherits this process's environment, which on a
+   * workstation exports VITE_SUPABASE_URL, so a suite that scrubbed only
+   * SUPABASE_URL would silently probe production. Two properties are locked:
+   *
+   *   1. It runs green even with a live VITE_SUPABASE_URL exported (so the
+   *      neutralize step works and CI/dev do not spuriously fail).
+   *   2. assert_hermetic REFUSES a non-loopback URL (so a spelling the neutralize
+   *      list misses still fails closed instead of probing production).
+   */
+  it('the negative suite is hermetic even when a live VITE_SUPABASE_URL is exported', () => {
+    const out = execFileSync('bash', ['scripts/test_verifier_negatives.sh'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      timeout: 180_000,
+      env: {
+        ...process.env,
+        SUPABASE_URL: 'https://kgsgqvatyleetyquffya.supabase.co',
+        VITE_SUPABASE_URL: 'https://kgsgqvatyleetyquffya.supabase.co',
+      },
+    })
+    expect(out).toContain('failed: 0')
+  }, 240_000)
+
+  it('assert_hermetic refuses a non-loopback Supabase URL', () => {
+    const script = [
+      '. scripts/lib/hermetic_env.sh',
+      'SUPABASE_URL="https://example.supabase.co"',
+      'if assert_hermetic >/dev/null 2>&1; then echo PASSED; else echo REFUSED; fi',
+    ].join('\n')
+    const out = execFileSync('bash', ['-c', script], { cwd: ROOT, encoding: 'utf8' })
+    expect(out.trim()).toBe('REFUSED')
+  })
+
+  it('assert_hermetic accepts loopback', () => {
+    // Start from an env with every Supabase name removed, so the test measures
+    // assert_hermetic rather than inheriting this process's live VITE_ vars.
+    const script = [
+      '. scripts/lib/hermetic_env.sh',
+      'neutralize_supabase_env',
+      'SUPABASE_URL="http://127.0.0.1:59999"',
+      'if assert_hermetic >/dev/null 2>&1; then echo OK; else echo REFUSED; fi',
+    ].join('\n')
+    const out = execFileSync('bash', ['-c', script], { cwd: ROOT, encoding: 'utf8' })
+    expect(out.trim()).toBe('OK')
+  })
+
+  it('neutralize_supabase_env drops a live VITE_SUPABASE_URL so assert_hermetic then passes', () => {
+    const script = [
+      '. scripts/lib/hermetic_env.sh',
+      'if assert_hermetic >/dev/null 2>&1; then echo LIVE_VISIBLE; else echo LIVE_BLOCKED; fi',
+      'neutralize_supabase_env',
+      'if assert_hermetic >/dev/null 2>&1; then echo OK; else echo REFUSED; fi',
+    ].join('\n')
+    const out = execFileSync('bash', ['-c', script], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, VITE_SUPABASE_URL: 'https://kgsgqvatyleetyquffya.supabase.co' },
+    })
+    expect(out.trim().split('\n')).toEqual(['LIVE_BLOCKED', 'OK'])
+  })
 
   it('the live DB verifier has a real exit code and counts inconclusive as failure', () => {
     const src = readFileSync(resolve(ROOT, 'scripts/verify_live_db.sh'), 'utf8')

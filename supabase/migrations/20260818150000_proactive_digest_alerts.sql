@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS public.business_digest_log (
   error TEXT
 );
 ALTER TABLE public.business_digest_log ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "business_digest_log_business_all" ON public.business_digest_log;
 CREATE POLICY "business_digest_log_business_all" ON public.business_digest_log
   FOR SELECT USING (business_id IN (SELECT business_id FROM public.get_current_staff()));
 -- Only service role writes (the cron/scheduled job).
@@ -60,6 +61,7 @@ CREATE TABLE IF NOT EXISTS public.alert_action_map (
   UNIQUE (business_id, rule_id)
 );
 ALTER TABLE public.alert_action_map ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "alert_action_map_business_all" ON public.alert_action_map;
 CREATE POLICY "alert_action_map_business_all" ON public.alert_action_map
   FOR ALL USING (business_id IN (SELECT business_id FROM public.get_current_staff()));
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.alert_action_map TO authenticated;

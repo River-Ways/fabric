@@ -117,6 +117,11 @@ export default function Dashboard() {
               ? { label: 'Project workspace', summary: 'Keep deliverables, deadlines and blockers in view.' }
               : { label: 'My work', summary: 'Your priorities, assigned work and next steps—together in one place.' }
   const [mode, setMode] = useState<Mode>(role === 'owner' || role === 'admin' ? 'overview' : 'focus')
+  // Keep the presentation aligned when a user switches their active persona.
+  // This changes presentation only; staff.role and RLS remain the authorization boundary.
+  useEffect(() => {
+    setMode(role === 'owner' || role === 'admin' ? 'overview' : 'focus')
+  }, [role])
   const [view, setView] = useState<View>('recommended')
   const [query, setQuery] = useState('')
   const [stats, setStats] = useState<DashboardStats>(EMPTY_STATS)
@@ -140,10 +145,21 @@ export default function Dashboard() {
   const isSolo = complexity === 'solo'
 
   useEffect(() => {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      setStats(EMPTY_STATS)
+      setTasks([])
+      setActivities([])
+      setDigest(null)
+      setDiscovery(null)
+      setCommercialFlow({ leads: 0, requests: 0, quotes: 0, acceptedQuotes: 0, orders: 0 })
+      setLoadError(null)
+      setLoading(false)
+      return
+    }
     let cancelled = false
     const load = async () => {
       setLoading(true)
+      setLoadError(null)
       const bid = staff.business_id
       // Fetch only what the user's active tools need — a solo consultant with
       // no inventory doesn't pay the query cost for products. Tasks + staff
@@ -180,6 +196,19 @@ export default function Dashboard() {
       }
       const results = await Promise.all(fetches)
       if (cancelled) return
+      const failedIndex = results.findIndex((result) => result?.error)
+      if (failedIndex !== -1) {
+        // A partial dashboard can look like real zeroes. Fail closed instead of
+        // mixing stale values with incomplete source data.
+        console.error('Dashboard source query failed', results[failedIndex].error)
+        setStats(EMPTY_STATS)
+        setTasks([])
+        setActivities([])
+        setCommercialFlow({ leads: 0, requests: 0, quotes: 0, acceptedQuotes: 0, orders: 0 })
+        setLoadError('Some dashboard data could not be verified. Metrics are hidden until the source is reachable.')
+        setLoading(false)
+        return
+      }
       const [pending, people, invoices, deals, products, projects, leads, requests, quotes, orders] = results
 
       const now = new Date()
@@ -254,7 +283,16 @@ export default function Dashboard() {
       setActivities(dealActs.length > 0 ? dealActs : invActs)
       setLoading(false)
     }
-    load().catch(() => { setLoadError('Dashboard data could not be loaded. Metrics are unavailable until the source is reachable.'); setLoading(false) })
+    load().catch((error) => {
+      if (cancelled) return
+      console.error('Dashboard data could not be loaded', error)
+      setStats(EMPTY_STATS)
+      setTasks([])
+      setActivities([])
+      setCommercialFlow({ leads: 0, requests: 0, quotes: 0, acceptedQuotes: 0, orders: 0 })
+      setLoadError('Dashboard data could not be loaded. Metrics are unavailable until the source is reachable.')
+      setLoading(false)
+    })
     return () => { cancelled = true }
   }, [staff?.business_id, hasFinance, hasCRM, hasInventory, hasProjects])
 

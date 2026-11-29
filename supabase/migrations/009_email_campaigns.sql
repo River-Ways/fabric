@@ -166,69 +166,84 @@ ALTER TABLE email_sequence_steps ENABLE ROW LEVEL SECURITY;
 ALTER TABLE email_sequence_enrollments ENABLE ROW LEVEL SECURITY;
 
 -- Contacts: business members can view/manage
+DROP POLICY IF EXISTS "Contacts view" ON email_contacts;
 CREATE POLICY "Contacts view"
   ON email_contacts FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Contacts create" ON email_contacts;
 CREATE POLICY "Contacts create"
   ON email_contacts FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Contacts update" ON email_contacts;
 CREATE POLICY "Contacts update"
   ON email_contacts FOR UPDATE
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Templates: business members
+DROP POLICY IF EXISTS "Templates view" ON email_templates;
 CREATE POLICY "Templates view"
   ON email_templates FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Templates create" ON email_templates;
 CREATE POLICY "Templates create"
   ON email_templates FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Templates update" ON email_templates;
 CREATE POLICY "Templates update"
   ON email_templates FOR UPDATE
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Campaigns: business members
+DROP POLICY IF EXISTS "Campaigns view" ON email_campaigns;
 CREATE POLICY "Campaigns view"
   ON email_campaigns FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Campaigns create" ON email_campaigns;
 CREATE POLICY "Campaigns create"
   ON email_campaigns FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Campaigns update" ON email_campaigns;
 CREATE POLICY "Campaigns update"
   ON email_campaigns FOR UPDATE
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Sends: business members
+DROP POLICY IF EXISTS "Sends view" ON email_sends;
 CREATE POLICY "Sends view"
   ON email_sends FOR SELECT
   USING (campaign_id IN (SELECT id FROM email_campaigns WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
 -- Link clicks: business members
+DROP POLICY IF EXISTS "Clicks view" ON email_link_clicks;
 CREATE POLICY "Clicks view"
   ON email_link_clicks FOR SELECT
   USING (campaign_id IN (SELECT id FROM email_campaigns WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
 -- Sequences: business members
+DROP POLICY IF EXISTS "Sequences view" ON email_sequences;
 CREATE POLICY "Sequences view"
   ON email_sequences FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Sequences create" ON email_sequences;
 CREATE POLICY "Sequences create"
   ON email_sequences FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Sequence steps: business members
+DROP POLICY IF EXISTS "Steps view" ON email_sequence_steps;
 CREATE POLICY "Steps view"
   ON email_sequence_steps FOR SELECT
   USING (sequence_id IN (SELECT id FROM email_sequences WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
 -- Enrollments: business members
+DROP POLICY IF EXISTS "Enrollments view" ON email_sequence_enrollments;
 CREATE POLICY "Enrollments view"
   ON email_sequence_enrollments FOR SELECT
   USING (sequence_id IN (SELECT id FROM email_sequences WHERE business_id IN (SELECT business_id FROM get_current_staff())));
@@ -275,6 +290,9 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS email_contacts_updated_at ON email_contacts;
 CREATE TRIGGER email_contacts_updated_at BEFORE UPDATE ON email_contacts FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS email_templates_updated_at ON email_templates;
 CREATE TRIGGER email_templates_updated_at BEFORE UPDATE ON email_templates FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS email_campaigns_updated_at ON email_campaigns;
 CREATE TRIGGER email_campaigns_updated_at BEFORE UPDATE ON email_campaigns FOR EACH ROW EXECUTE FUNCTION update_updated_at();

@@ -15,18 +15,20 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
 );
 
 -- Indexes
-CREATE INDEX idx_push_subscriptions_user ON push_subscriptions(user_id);
-CREATE INDEX idx_push_subscriptions_endpoint ON push_subscriptions(endpoint);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_endpoint ON push_subscriptions(endpoint);
 
 -- RLS
 ALTER TABLE push_subscriptions ENABLE ROW LEVEL SECURITY;
 
 -- Users can only manage their own subscriptions
+DROP POLICY IF EXISTS "Users can manage own subscriptions" ON push_subscriptions;
 CREATE POLICY "Users can manage own subscriptions"
   ON push_subscriptions FOR ALL
   USING (user_id = auth.uid());
 
 -- Trigger for updated_at
+DROP TRIGGER IF EXISTS update_push_subscriptions_updated_at ON push_subscriptions;
 CREATE TRIGGER update_push_subscriptions_updated_at
   BEFORE UPDATE ON push_subscriptions
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
@@ -203,6 +205,7 @@ ALTER TABLE subscription_payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE subscription_invoices ENABLE ROW LEVEL SECURITY;
 
 -- Subscriptions: staff can read own business, admins can manage
+DROP POLICY IF EXISTS "Staff can read own business subscriptions" ON business_subscriptions;
 CREATE POLICY "Staff can read own business subscriptions"
   ON business_subscriptions FOR SELECT
   USING (
@@ -211,11 +214,13 @@ CREATE POLICY "Staff can read own business subscriptions"
     )
   );
 
+DROP POLICY IF EXISTS "Service role can manage subscriptions" ON business_subscriptions;
 CREATE POLICY "Service role can manage subscriptions"
   ON business_subscriptions FOR ALL
   USING (auth.jwt() ->> 'role' = 'service_role');
 
 -- Payments: staff can read own business
+DROP POLICY IF EXISTS "Staff can read own subscription payments" ON subscription_payments;
 CREATE POLICY "Staff can read own subscription payments"
   ON subscription_payments FOR SELECT
   USING (
@@ -224,11 +229,13 @@ CREATE POLICY "Staff can read own subscription payments"
     )
   );
 
+DROP POLICY IF EXISTS "Service role can manage payments" ON subscription_payments;
 CREATE POLICY "Service role can manage payments"
   ON subscription_payments FOR ALL
   USING (auth.jwt() ->> 'role' = 'service_role');
 
 -- Invoices: staff can read own business
+DROP POLICY IF EXISTS "Staff can read own invoices" ON subscription_invoices;
 CREATE POLICY "Staff can read own invoices"
   ON subscription_invoices FOR SELECT
   USING (
@@ -237,6 +244,7 @@ CREATE POLICY "Staff can read own invoices"
     )
   );
 
+DROP POLICY IF EXISTS "Service role can manage invoices" ON subscription_invoices;
 CREATE POLICY "Service role can manage invoices"
   ON subscription_invoices FOR ALL
   USING (auth.jwt() ->> 'role' = 'service_role');
@@ -245,6 +253,7 @@ CREATE POLICY "Service role can manage invoices"
 -- Triggers
 -- ============================================
 
+DROP TRIGGER IF EXISTS update_business_subscriptions_updated_at ON business_subscriptions;
 CREATE TRIGGER update_business_subscriptions_updated_at
   BEFORE UPDATE ON business_subscriptions
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

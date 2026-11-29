@@ -24,22 +24,39 @@ BEGIN
   END LOOP;
 END $$;
 
+DROP POLICY IF EXISTS api_keys_owner_manage ON public.api_keys;
 CREATE POLICY api_keys_owner_manage ON public.api_keys FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role='owner')) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role='owner'));
+DROP POLICY IF EXISTS bank_accounts_member_manage ON public.bank_accounts;
 CREATE POLICY bank_accounts_member_manage ON public.bank_accounts FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s)) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
+DROP POLICY IF EXISTS bank_transactions_member_manage ON public.bank_transactions;
 CREATE POLICY bank_transactions_member_manage ON public.bank_transactions FOR ALL TO authenticated USING (bank_account_id IN (SELECT b.id FROM public.bank_accounts b WHERE b.business_id IN (SELECT s.business_id FROM public.get_current_staff() s))) WITH CHECK (bank_account_id IN (SELECT b.id FROM public.bank_accounts b WHERE b.business_id IN (SELECT s.business_id FROM public.get_current_staff() s)));
+DROP POLICY IF EXISTS business_entitlements_member_manage ON public.business_entitlements;
 CREATE POLICY business_entitlements_member_manage ON public.business_entitlements FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid() AND s.role IN ('owner','admin'))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid() AND s.role IN ('owner','admin')));
+DROP POLICY IF EXISTS business_entitlements_member_read ON public.business_entitlements;
 CREATE POLICY business_entitlements_member_read ON public.business_entitlements FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid()));
+DROP POLICY IF EXISTS business_branding_owner_manager_write ON public.business_branding;
 CREATE POLICY business_branding_owner_manager_write ON public.business_branding FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager'))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager')));
+DROP POLICY IF EXISTS business_branding_member_read ON public.business_branding;
 CREATE POLICY business_branding_member_read ON public.business_branding FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
+DROP POLICY IF EXISTS payments_member_manage ON public.payments;
 CREATE POLICY payments_member_manage ON public.payments FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager'))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager')));
+DROP POLICY IF EXISTS payments_member_read ON public.payments;
 CREATE POLICY payments_member_read ON public.payments FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
+DROP POLICY IF EXISTS quotes_member_manage ON public.quotes;
 CREATE POLICY quotes_member_manage ON public.quotes FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid())) WITH CHECK (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid()));
+DROP POLICY IF EXISTS requisitions_member_manage ON public.requisitions;
 CREATE POLICY requisitions_member_manage ON public.requisitions FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s)) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
+DROP POLICY IF EXISTS settings_member_manage ON public.settings;
 CREATE POLICY settings_member_manage ON public.settings FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','admin')) AND (type IS DISTINCT FROM 'secret' OR EXISTS (SELECT 1 FROM public.get_current_staff() s2 WHERE s2.business_id=settings.business_id AND s2.role IN ('owner','manager')))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','admin')) AND (type IS DISTINCT FROM 'secret' OR EXISTS (SELECT 1 FROM public.get_current_staff() s2 WHERE s2.business_id=settings.business_id AND s2.role IN ('owner','manager'))));
+DROP POLICY IF EXISTS settings_member_read ON public.settings;
 CREATE POLICY settings_member_read ON public.settings FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s) AND (type IS DISTINCT FROM 'secret' OR EXISTS (SELECT 1 FROM public.get_current_staff() s2 WHERE s2.business_id=settings.business_id AND s2.role IN ('owner','manager'))));
+DROP POLICY IF EXISTS staff_owner_admin_manage ON public.staff;
 CREATE POLICY staff_owner_admin_manage ON public.staff FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','admin'))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','admin')));
+DROP POLICY IF EXISTS staff_member_read ON public.staff;
 CREATE POLICY staff_member_read ON public.staff FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s) OR user_id=auth.uid());
+DROP POLICY IF EXISTS staff_self_update ON public.staff;
 CREATE POLICY staff_self_update ON public.staff FOR UPDATE TO authenticated USING (user_id=auth.uid()) WITH CHECK (user_id=auth.uid());
+DROP POLICY IF EXISTS notifications_member_manage ON public.notifications;
 CREATE POLICY notifications_member_manage ON public.notifications FOR ALL TO authenticated USING (user_id=auth.uid() OR business_id IN (SELECT s.business_id FROM public.get_current_staff() s)) WITH CHECK (user_id=auth.uid() OR business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
 
 -- These three rate-limit functions are (re)defined in zzz_auth_protocol_repair.sql,

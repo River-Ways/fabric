@@ -46,6 +46,7 @@ CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at DESC);
 -- (idx_audit_created created above)
 
 ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Admins can view audit logs" ON audit_logs;
 CREATE POLICY "Admins can view audit logs"
   ON audit_logs FOR SELECT
   USING (
@@ -53,6 +54,7 @@ CREATE POLICY "Admins can view audit logs"
       SELECT business_id FROM staff WHERE user_id = auth.uid() AND role IN ('owner', 'admin')
     )
   );
+DROP POLICY IF EXISTS "Service can insert audit logs" ON audit_logs;
 CREATE POLICY "Service can insert audit logs"
   ON audit_logs FOR INSERT WITH CHECK (TRUE);
 
@@ -93,16 +95,18 @@ CREATE TABLE IF NOT EXISTS data_exports (
   completed_at TIMESTAMPTZ
 );
 
-CREATE INDEX idx_exports_business ON data_exports(business_id);
-CREATE INDEX idx_exports_user ON data_exports(user_id);
-CREATE INDEX idx_exports_status ON data_exports(status);
+CREATE INDEX IF NOT EXISTS idx_exports_business ON data_exports(business_id);
+CREATE INDEX IF NOT EXISTS idx_exports_user ON data_exports(user_id);
+CREATE INDEX IF NOT EXISTS idx_exports_status ON data_exports(status);
 
 ALTER TABLE data_exports ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users can view own exports" ON data_exports;
 CREATE POLICY "Users can view own exports"
   ON data_exports FOR SELECT
   USING (user_id = auth.uid() OR business_id IN (
     SELECT business_id FROM staff WHERE user_id = auth.uid() AND role IN ('owner', 'admin')
   ));
+DROP POLICY IF EXISTS "Users can create exports" ON data_exports;
 CREATE POLICY "Users can create exports"
   ON data_exports FOR INSERT WITH CHECK (user_id = auth.uid());
 
@@ -138,17 +142,19 @@ CREATE TABLE IF NOT EXISTS search_indexes (
   UNIQUE(business_id, entity_type, entity_id)
 );
 
-CREATE INDEX idx_search_business ON search_indexes(business_id);
-CREATE INDEX idx_search_entity ON search_indexes(entity_type, entity_id);
-CREATE INDEX idx_search_vector ON search_indexes USING GIN(search_vector);
-CREATE INDEX idx_search_rank ON search_indexes(rank DESC);
+CREATE INDEX IF NOT EXISTS idx_search_business ON search_indexes(business_id);
+CREATE INDEX IF NOT EXISTS idx_search_entity ON search_indexes(entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS idx_search_vector ON search_indexes USING GIN(search_vector);
+CREATE INDEX IF NOT EXISTS idx_search_rank ON search_indexes(rank DESC);
 
 ALTER TABLE search_indexes ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Business staff can search" ON search_indexes;
 CREATE POLICY "Business staff can search"
   ON search_indexes FOR SELECT
   USING (business_id IN (
     SELECT business_id FROM staff WHERE user_id = auth.uid()
   ));
+DROP POLICY IF EXISTS "Service can manage search indexes" ON search_indexes;
 CREATE POLICY "Service can manage search indexes"
   ON search_indexes FOR ALL
   USING (TRUE);
@@ -175,9 +181,10 @@ CREATE TABLE IF NOT EXISTS saved_searches (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_saved_searches_user ON saved_searches(user_id);
+CREATE INDEX IF NOT EXISTS idx_saved_searches_user ON saved_searches(user_id);
 
 ALTER TABLE saved_searches ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users can manage own saved searches" ON saved_searches;
 CREATE POLICY "Users can manage own saved searches"
   ON saved_searches FOR ALL
   USING (user_id = auth.uid());
@@ -246,11 +253,13 @@ CREATE INDEX IF NOT EXISTS idx_documents_category ON documents(category);
 CREATE INDEX IF NOT EXISTS idx_documents_entity ON documents((metadata->>'entity_type'), (metadata->>'entity_id'));
 
 ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Business staff can view documents" ON documents;
 CREATE POLICY "Business staff can view documents"
   ON documents FOR SELECT
   USING (business_id IN (
     SELECT business_id FROM staff WHERE user_id = auth.uid()
   ));
+DROP POLICY IF EXISTS "Business staff can manage documents" ON documents;
 CREATE POLICY "Business staff can manage documents"
   ON documents FOR ALL
   USING (business_id IN (
@@ -271,6 +280,7 @@ CREATE TABLE IF NOT EXISTS document_folders (
 );
 
 ALTER TABLE document_folders ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Business staff can view folders" ON document_folders;
 CREATE POLICY "Business staff can view folders"
   ON document_folders FOR SELECT
   USING (business_id IN (
@@ -315,15 +325,17 @@ CREATE TABLE IF NOT EXISTS activity_timeline (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_timeline_entity ON activity_timeline(entity_type, entity_id);
-CREATE INDEX idx_timeline_created ON activity_timeline(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_timeline_entity ON activity_timeline(entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS idx_timeline_created ON activity_timeline(created_at DESC);
 
 ALTER TABLE activity_timeline ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Business staff can view timeline" ON activity_timeline;
 CREATE POLICY "Business staff can view timeline"
   ON activity_timeline FOR SELECT
   USING (business_id IN (
     SELECT business_id FROM staff WHERE user_id = auth.uid()
   ));
+DROP POLICY IF EXISTS "Business staff can add to timeline" ON activity_timeline;
 CREATE POLICY "Business staff can add to timeline"
   ON activity_timeline FOR INSERT
   WITH CHECK (business_id IN (
@@ -366,16 +378,18 @@ CREATE TABLE IF NOT EXISTS comments (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_comments_entity ON comments(entity_type, entity_id);
-CREATE INDEX idx_comments_parent ON comments(parent_id);
-CREATE INDEX idx_comments_created ON comments(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_comments_entity ON comments(entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS idx_comments_parent ON comments(parent_id);
+CREATE INDEX IF NOT EXISTS idx_comments_created ON comments(created_at DESC);
 
 ALTER TABLE comments ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Business staff can view comments" ON comments;
 CREATE POLICY "Business staff can view comments"
   ON comments FOR SELECT
   USING (business_id IN (
     SELECT business_id FROM staff WHERE user_id = auth.uid()
   ));
+DROP POLICY IF EXISTS "Business staff can manage own comments" ON comments;
 CREATE POLICY "Business staff can manage own comments"
   ON comments FOR ALL
   USING (user_id = auth.uid());
@@ -406,21 +420,35 @@ CREATE TABLE IF NOT EXISTS exchange_rates (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_exchange_pair ON exchange_rates(base_currency, target_currency);
-CREATE INDEX idx_exchange_date ON exchange_rates(effective_from DESC);
+CREATE INDEX IF NOT EXISTS idx_exchange_pair ON exchange_rates(base_currency, target_currency);
+CREATE INDEX IF NOT EXISTS idx_exchange_date ON exchange_rates(effective_from DESC);
 
--- Seed with common rates
-INSERT INTO exchange_rates (base_currency, target_currency, rate, source, effective_from) VALUES
+-- Seed with common rates.
+-- Replay safety: the only unique key here is the generated primary key, so the
+-- original `ON CONFLICT DO NOTHING` could never fire and every replay appended
+-- the same five rates again. An existence check makes the seed idempotent
+-- without adding a constraint that could reject a legitimate future rate.
+INSERT INTO exchange_rates (base_currency, target_currency, rate, source, effective_from)
+SELECT v.base_currency, v.target_currency, v.rate, v.source, v.effective_from
+FROM (VALUES
   ('USD', 'NGN', 1550.00, 'manual', CURRENT_DATE),
   ('EUR', 'NGN', 1680.00, 'manual', CURRENT_DATE),
   ('GBP', 'NGN', 1950.00, 'manual', CURRENT_DATE),
   ('USD', 'EUR', 0.92, 'manual', CURRENT_DATE),
   ('USD', 'GBP', 0.79, 'manual', CURRENT_DATE)
-ON CONFLICT DO NOTHING;
+) AS v(base_currency, target_currency, rate, source, effective_from)
+WHERE NOT EXISTS (
+  SELECT 1 FROM exchange_rates e
+  WHERE e.base_currency = v.base_currency
+    AND e.target_currency = v.target_currency
+    AND e.effective_from = v.effective_from
+);
 
 ALTER TABLE exchange_rates ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Authenticated users can view rates" ON exchange_rates;
 CREATE POLICY "Authenticated users can view rates"
   ON exchange_rates FOR SELECT TO authenticated USING (TRUE);
+DROP POLICY IF EXISTS "Admins can manage rates" ON exchange_rates;
 CREATE POLICY "Admins can manage rates"
   ON exchange_rates FOR ALL
   USING (TRUE);
@@ -445,11 +473,13 @@ CREATE TABLE IF NOT EXISTS currency_balances (
 );
 
 ALTER TABLE currency_balances ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Business staff can view balances" ON currency_balances;
 CREATE POLICY "Business staff can view balances"
   ON currency_balances FOR SELECT
   USING (business_id IN (
     SELECT business_id FROM staff WHERE user_id = auth.uid()
   ));
+DROP POLICY IF EXISTS "Admins can manage balances" ON currency_balances;
 CREATE POLICY "Admins can manage balances"
   ON currency_balances FOR ALL
   USING (business_id IN (
@@ -485,6 +515,7 @@ CREATE TABLE IF NOT EXISTS validation_rules (
 );
 
 ALTER TABLE validation_rules ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Admins can manage rules" ON validation_rules;
 CREATE POLICY "Admins can manage rules"
   ON validation_rules FOR ALL
   USING (business_id IN (
@@ -536,15 +567,17 @@ CREATE TABLE IF NOT EXISTS workflow_runs (
   completed_at TIMESTAMPTZ
 );
 
-CREATE INDEX idx_workflow_runs ON workflow_runs(workflow_id, status);
+CREATE INDEX IF NOT EXISTS idx_workflow_runs ON workflow_runs(workflow_id, status);
 
 ALTER TABLE workflows ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workflow_runs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Admins can manage workflows" ON workflows;
 CREATE POLICY "Admins can manage workflows"
   ON workflows FOR ALL
   USING (business_id IN (
     SELECT business_id FROM staff WHERE user_id = auth.uid() AND role IN ('owner', 'admin')
   ));
+DROP POLICY IF EXISTS "Admins can view workflow runs" ON workflow_runs;
 CREATE POLICY "Admins can view workflow runs"
   ON workflow_runs FOR SELECT
   USING (workflow_id IN (
@@ -584,9 +617,10 @@ CREATE TABLE IF NOT EXISTS api_usage (
   UNIQUE(user_id, endpoint, period_start)
 );
 
-CREATE INDEX idx_api_usage_user ON api_usage(user_id, period_start DESC);
+CREATE INDEX IF NOT EXISTS idx_api_usage_user ON api_usage(user_id, period_start DESC);
 
 ALTER TABLE api_usage ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users can view own usage" ON api_usage;
 CREATE POLICY "Users can view own usage"
   ON api_usage FOR SELECT
   USING (user_id = auth.uid() OR business_id IN (
@@ -617,6 +651,7 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 );
 
 ALTER TABLE rate_limits ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Business staff can view limits" ON rate_limits;
 CREATE POLICY "Business staff can view limits"
   ON rate_limits FOR SELECT
   USING (business_id IN (
@@ -654,9 +689,10 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_webhook_deliveries ON webhook_deliveries(webhook_id, status);
+CREATE INDEX IF NOT EXISTS idx_webhook_deliveries ON webhook_deliveries(webhook_id, status);
 
 ALTER TABLE webhook_deliveries ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Admins can view webhook logs" ON webhook_deliveries;
 CREATE POLICY "Admins can view webhook logs"
   ON webhook_deliveries FOR SELECT
   USING (webhook_id IN (
@@ -736,22 +772,27 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Trigger for updated_at
+DROP TRIGGER IF EXISTS update_documents_updated_at ON documents;
 CREATE TRIGGER update_documents_updated_at
   BEFORE UPDATE ON documents
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_search_indexes_updated_at ON search_indexes;
 CREATE TRIGGER update_search_indexes_updated_at
   BEFORE UPDATE ON search_indexes
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_currency_balances_updated_at ON currency_balances;
 CREATE TRIGGER update_currency_balances_updated_at
   BEFORE UPDATE ON currency_balances
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_workflows_updated_at ON workflows;
 CREATE TRIGGER update_workflows_updated_at
   BEFORE UPDATE ON workflows
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_rate_limits_updated_at ON rate_limits;
 CREATE TRIGGER update_rate_limits_updated_at
   BEFORE UPDATE ON rate_limits
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

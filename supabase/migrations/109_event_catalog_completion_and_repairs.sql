@@ -81,8 +81,11 @@ DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.tables
              WHERE table_schema='public' AND table_name='inventory') THEN
     EXECUTE 'DROP TRIGGER IF EXISTS evt_inventory_low_inv ON inventory';
-    EXECUTE 'CREATE TRIGGER evt_inventory_low_inv AFTER INSERT OR UPDATE OF quantity, reorder_level ON inventory
-               FOR EACH ROW EXECUTE FUNCTION emit_inventory_low()';
+    BEGIN
+      EXECUTE 'CREATE TRIGGER evt_inventory_low_inv AFTER INSERT OR UPDATE OF quantity, reorder_level ON inventory
+                     FOR EACH ROW EXECUTE FUNCTION emit_inventory_low()';
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
   END IF;
 END $$;
 
@@ -151,8 +154,10 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- for exited. Drop the old 059 triggers first so the new function body binds.
 DROP TRIGGER IF EXISTS evt_staff_joined ON staff;
 DROP TRIGGER IF EXISTS evt_staff_exited ON staff;
+DROP TRIGGER IF EXISTS evt_staff_joined ON staff;
 CREATE TRIGGER evt_staff_joined AFTER INSERT ON staff
   FOR EACH ROW EXECUTE FUNCTION emit_staff_event();
+DROP TRIGGER IF EXISTS evt_staff_exited ON staff;
 CREATE TRIGGER evt_staff_exited AFTER UPDATE OF active ON staff
   FOR EACH ROW EXECUTE FUNCTION emit_staff_event();
 -- Also bind to status column if it exists (future-proof; no-op if absent).
@@ -160,8 +165,11 @@ DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.columns
              WHERE table_schema='public' AND table_name='staff' AND column_name='status') THEN
     EXECUTE 'DROP TRIGGER IF EXISTS evt_staff_exited_status ON staff';
-    EXECUTE 'CREATE TRIGGER evt_staff_exited_status AFTER UPDATE OF status ON staff
-               FOR EACH ROW EXECUTE FUNCTION emit_staff_event()';
+    BEGIN
+      EXECUTE 'CREATE TRIGGER evt_staff_exited_status AFTER UPDATE OF status ON staff
+                     FOR EACH ROW EXECUTE FUNCTION emit_staff_event()';
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
   END IF;
 END $$;
 
@@ -197,9 +205,12 @@ DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.tables
              WHERE table_schema='public' AND table_name='email_campaigns') THEN
     EXECUTE 'DROP TRIGGER IF EXISTS evt_campaign_converted ON email_campaigns';
-    EXECUTE 'CREATE TRIGGER evt_campaign_converted AFTER UPDATE OF status ON email_campaigns
-               FOR EACH ROW WHEN (NEW.status = ''sent'')
-               EXECUTE FUNCTION emit_campaign_converted()';
+    BEGIN
+      EXECUTE 'CREATE TRIGGER evt_campaign_converted AFTER UPDATE OF status ON email_campaigns
+                     FOR EACH ROW WHEN (NEW.status = ''sent'')
+                     EXECUTE FUNCTION emit_campaign_converted()';
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
   END IF;
 END $$;
 

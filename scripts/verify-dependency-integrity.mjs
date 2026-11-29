@@ -14,7 +14,8 @@
  * were absent from package.json yet still present in node_modules (pulled in
  * transitively), so nothing failed until a dependent package's tree shifted.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { join, extname, relative } from 'node:path'
 
 const ROOT = process.cwd()
@@ -54,6 +55,9 @@ for (const name of Object.keys(declared)) {
 const SKIP_DIRS = new Set([
   'node_modules', 'dist', 'dist-ssr', '.git', 'coverage',
   'playwright-report', 'test-results', '.vite', 'android', 'ios',
+  // local-only scratch (rehearsal harnesses, logs) — never committed, never
+  // shipped, and absent from every CI checkout.
+  '.artifacts',
 ])
 // Bare specifiers that are never npm packages.
 const NOT_A_PACKAGE = new Set(['fs', 'path', 'crypto', 'https:', 'http:', 'url', 'os', 'util', 'events', 'stream', 'child_process', 'zlib', 'assert', 'buffer', 'npm:@simplewebauthn'])
@@ -77,8 +81,34 @@ function walk(dir) {
   return out
 }
 
+// Prefer the set of files git would actually commit: tracked files plus
+// untracked files that are NOT ignored. Ignored scratch (e.g. .artifacts/) is
+// absent from CI, so scanning it only ever produced failures that no checkout
+// can reproduce. Falls back to a filesystem walk outside a git work tree.
+function gitSourceFiles() {
+  try {
+    const out = execFileSync(
+      'git',
+      ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
+      { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 },
+    )
+    return out
+      .toString('utf8')
+      .split('\0')
+      .filter(Boolean)
+      .map((f) => join(ROOT, f))
+      .filter((f) => ['.ts', '.tsx', '.mjs', '.js', '.jsx'].includes(extname(f)))
+      // index entries can outlive a local deletion; only existing files scan
+      .filter((f) => existsSync(f))
+  } catch {
+    return null
+  }
+}
+
+const sourceFiles = gitSourceFiles() ?? walk(ROOT)
+
 const undeclared = new Map()
-for (const file of walk(ROOT)) {
+for (const file of sourceFiles) {
   const rel = relative(ROOT, file)
   // generated/vendored public assets, not authored source
   if (rel.startsWith('public/')) continue

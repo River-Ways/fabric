@@ -123,7 +123,16 @@ CREATE POLICY "Users insert own analytics"
 -- Ensure the existing SELECT policies cover the new user_id column path.
 -- (019/037 already grant admin-business SELECT + own-user SELECT; no change.)
 
--- ── 5. Drop the unused track_event from 019 to avoid future confusion ─
--- (It is never called by the client; keeping a second insert path invites
---  the same drift to recur.)
-DROP FUNCTION IF EXISTS track_event(TEXT, TEXT, JSONB, TEXT, TEXT);
+-- ── 5. track_event is retained ────────────────────────────────────────────
+-- This migration previously dropped track_event here. That drop was removed
+-- because the function is part of the production contract and exists in the
+-- live catalog, so deleting it would remove a contract object rather than
+-- converge toward one.
+--
+-- "Not called by the frontend" is not sufficient grounds to delete an object
+-- that production has and the contract requires. Retiring it, if ever
+-- intended, needs an explicit contract change plus dependency and
+-- authorization review.
+--
+-- No replacement statement is issued here: 019_reports_analytics.sql creates
+-- the function, and this migration leaves it in place.

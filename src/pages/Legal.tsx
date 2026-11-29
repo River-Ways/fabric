@@ -4,9 +4,10 @@
 // ElectronicSignatures + staff_contracts existed.
 
 import { formatCurrency, formatDate } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import { useToast } from '../components/Toast'
 import { ClaimTag } from '../components/Evidence'
@@ -19,7 +20,10 @@ type Tab = 'contracts' | 'cases' | 'obligations'
 
 export default function Legal() {
   const { staff } = useAuth()
-  const bid = staff?.business_id
+  const { activeBusinessId } = useBusiness()
+  const bid = activeBusinessId ?? staff?.business_id ?? null
+  const activeBusinessRef = useRef(bid)
+  activeBusinessRef.current = bid
   const dbState = useDbState()
   const { showToast } = useToast()
   const [tab, setTab] = useState<Tab>('contracts')
@@ -29,18 +33,29 @@ export default function Legal() {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
 
-  useEffect(() => { if (bid) loadAll() }, [bid])
+  useEffect(() => { void loadAll() }, [bid])
 
   async function loadAll() {
-    if (!bid) return
+    const businessId = bid
+    if (!businessId) {
+      setContracts([]); setCases([]); setObligations([]); setLoading(false)
+      return
+    }
     setLoading(true)
-    const [c, k, o] = await Promise.allSettled([
-      supabase.from('legal_contracts').select('*').order('created_at', { ascending: false }),
-      supabase.from('legal_cases').select('*').order('created_at', { ascending: false }),
-      supabase.from('legal_obligations').select('*').order('due_date', { ascending: true }).limit(50),
+    setContracts([]); setCases([]); setObligations([])
+    const [c, k, o] = await Promise.all([
+      supabase.from('legal_contracts').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+      supabase.from('legal_cases').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+      supabase.from('legal_obligations').select('*').eq('business_id', businessId).order('due_date', { ascending: true }).limit(50),
     ])
-    const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data || []) : []
-    setContracts(pick(c)); setCases(pick(k)); setObligations(pick(o))
+    if (activeBusinessRef.current !== businessId) return
+    if (c.error || k.error || o.error) {
+      console.error('Legal data load failed:', c.error || k.error || o.error)
+      showToast('Legal records could not be loaded for this workspace.', 'error')
+      setContracts([]); setCases([]); setObligations([]); setLoading(false)
+      return
+    }
+    setContracts(c.data || []); setCases(k.data || []); setObligations(o.data || [])
     setLoading(false)
   }
 
@@ -100,7 +115,7 @@ export default function Legal() {
         <ObligationList items={obligations} overdue={overdueOblig} onAction={loadAll} showToast={showToast} />
       )}
 
-      {showForm && <NewContractModal onClose={() => setShowForm(false)} onSaved={() => { setShowForm(false); loadAll() }} bid={bid} staffId={staff?.id} showToast={showToast} />}
+      {showForm && bid && <NewContractModal key={bid} onClose={() => setShowForm(false)} onSaved={() => { setShowForm(false); void loadAll() }} bid={bid} staffId={staff?.id} showToast={showToast} activeBusinessRef={activeBusinessRef} />}
     </div>
   )
 }
@@ -207,20 +222,28 @@ function Empty({ label }: { label: string }) {
   )
 }
 
-function NewContractModal({ onClose, onSaved, bid, staffId, showToast }: any) {
+function NewContractModal({ onClose, onSaved, bid, staffId, showToast, activeBusinessRef }: any) {
   const [form, setForm] = useState({ title: '', contract_type: 'agreement', counterparty: '', start_date: '', end_date: '', value: '', notes: '' })
   const [saving, setSaving] = useState(false)
 
   async function save() {
-    if (!form.title.trim() || !bid) return
+    if (!form.title.trim() || !bid || activeBusinessRef.current !== bid) return
+    const contractValue = form.value.trim() ? Number(form.value) : null
+    if (contractValue !== null && (!Number.isFinite(contractValue) || contractValue < 0)) {
+      showToast('Contract value must be a valid non-negative amount.', 'error'); return
+    }
+    if (form.start_date && form.end_date && form.end_date < form.start_date) {
+      showToast('End date cannot be before the start date.', 'error'); return
+    }
     setSaving(true)
     const { error } = await supabase.from('legal_contracts').insert({
       business_id: bid, title: form.title.trim(),
       contract_type: form.contract_type, counterparty: form.counterparty || null,
       start_date: form.start_date || null, end_date: form.end_date || null,
-      value: form.value ? Number(form.value) : null,
+      value: contractValue,
       notes: form.notes || null, owner_id: staffId, status: 'draft',
     })
+    if (activeBusinessRef.current !== bid) return
     setSaving(false)
     if (error) { showToast('Could not save contract: ' + error.message, 'error'); return }
     showToast('Contract added', 'success'); onSaved()

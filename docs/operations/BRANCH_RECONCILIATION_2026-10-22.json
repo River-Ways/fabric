@@ -1,0 +1,44 @@
+{
+  "generated_at": "2026-10-22T13:58:23.813539+00:00",
+  "purpose": "Track A item 2 - reconcile the candidate with the other development histories.",
+  "branches": {
+    "candidate": {
+      "ref": "HEAD",
+      "sha": "842f5991",
+      "migrations": 486
+    },
+    "integrate_pre_ads_closure": {
+      "ref": "origin/integrate/pre-ads-closure",
+      "sha": "c21326e9",
+      "migrations": 479,
+      "is_ancestor_of_candidate": true,
+      "migrations_only_in_candidate": [
+        "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql",
+        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql",
+        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_entitlement_plan_level_insert_closure.sql",
+        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql",
+        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_confidentiality_posture.sql",
+        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_demand_funnel_overload_reconciliation.sql"
+      ],
+      "migrations_only_in_them": []
+    },
+    "audit_replica_ads_gate": {
+      "ref": "origin/audit/replica-ads-gate-adaptation",
+      "sha": "262aa097",
+      "migrations": 466,
+      "is_ancestor_of_candidate": false,
+      "merge_base": "19ab766c",
+      "files_only_in_them": [
+        "docs/audits/REPLICA_ADS_GATE_ADAPTATION.md",
+        "scripts/replica_ads_gate.py",
+        "tests/test_replica_ads_gate.py"
+      ]
+    }
+  },
+  "planner_ci": {
+    "candidate_superset_of_479": true,
+    "note": "Candidate replaces the 479-branch's SIGNATURE_DRIFT-only closure rule with the function-shaped rule (SIGNATURE_DRIFT OR missing function), which is what pulls in the storage-export closure; adds UPGRADE_HAZARD_MIGRATIONS for the renamed record_financial_audit parameter, which no client-role probe can observe. Candidate additionally carries tests.local_ci_parity and 3 payment DB suites."
+  },
+  "finding": "No ref in the repository holds exactly 482 migrations. Counts observed: 486 (candidate), 479 (integrate/pre-ads-closure, an ancestor of the candidate), 470, 469, 467, 466 (origin/main). The 482 figure in the review does not correspond to any ref available in this clone."
+}

@@ -107,15 +107,30 @@ END $$;
 --     has that payroll_entries lacked). net = gross - total_deductions.
 --     Drop + re-add because you cannot ALTER a plain column into GENERATED;
 --     the column must not exist first. Preserve position by re-adding after.
-DO $$ BEGIN
-  EXECUTE 'ALTER TABLE public.payroll_items DROP COLUMN IF EXISTS gross_salary';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'ALTER TABLE public.payroll_items DROP COLUMN IF EXISTS total_deductions';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'ALTER TABLE public.payroll_items DROP COLUMN IF EXISTS net_salary';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
+--
+--     The drop is conditional on the column NOT already being generated.
+--     Dropping and re-adding unconditionally gave the columns a fresh attnum on
+--     every replay (23 -> 26 -> 29 -> ...), so the schema never converged even
+--     though the data did. `attgenerated = 's'` is what makes this a no-op on
+--     the second and every later application.
+DO $$
+DECLARE
+  col text;
+BEGIN
+  FOREACH col IN ARRAY ARRAY['gross_salary', 'total_deductions', 'net_salary'] LOOP
+    IF EXISTS (
+      SELECT 1 FROM pg_attribute
+       WHERE attrelid = 'public.payroll_items'::regclass
+         AND attname = col
+         AND attnum > 0
+         AND NOT attisdropped
+         AND attgenerated = 's'
+    ) THEN
+      CONTINUE;
+    END IF;
+    EXECUTE format('ALTER TABLE public.payroll_items DROP COLUMN IF EXISTS %I', col);
+  END LOOP;
+END $$;
 ALTER TABLE public.payroll_items
   ADD COLUMN IF NOT EXISTS gross_salary NUMERIC(15,2) GENERATED ALWAYS AS
     (basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0)) STORED;

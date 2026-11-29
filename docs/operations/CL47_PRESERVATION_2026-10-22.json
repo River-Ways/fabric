@@ -1,0 +1,32 @@
+{
+  "generated_at": "2026-10-22T13:50:13.573077+00:00",
+  "branch": "fix/org-unit-write-boundary-convergence",
+  "head": "e6b2a7b50d4e45297ee3f6cbfd0f9b4487ffced0",
+  "base_origin_main": "19ab766caaa02ce6f5bd78696a328b428f47030e",
+  "commits": [
+    [
+      "e6b2a7b50d4e45297ee3f6cbfd0f9b4487ffced0",
+      "docs: record the three-way negative control for CL-47"
+    ],
+    [
+      "c2e83e70177ec662dfe69380775cf388d9785e95",
+      "docs: state the rehearsal's drift-set caveat honestly"
+    ],
+    [
+      "e492db228d07f252afb08a20d1ca0912eb74d289",
+      "docs: record CL-47 and move CL-12 from unproven to rehearsed"
+    ],
+    [
+      "6dd48ce3155d06ce826b38266cbf6968fa1b8ce3",
+      "fix(db): qualify the demand-capture grants so the convergence apply survives production (CL-47)"
+    ]
+  ],
+  "bundle": {
+    "path": ".artifacts/cl47/cl47-e6b2a7b5.bundle",
+    "sha256": "1fbd779bea38cc1dda7a018cf9297709d5c36cb4fa8999edf8989854418aa587"
+  },
+  "migrations_on_branch": 486,
+  "migrations_on_origin_main": 466,
+  "plan_reviewed_migrations": 23,
+  "note": "Production writes prohibited under the active freeze. Nothing here is applied or pushed."
+}

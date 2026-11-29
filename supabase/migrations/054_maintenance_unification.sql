@@ -65,7 +65,8 @@ BEGIN
     SELECT 1 FROM pg_policies
     WHERE tablename = 'maintenance_records' AND policyname = 'maintenance_property_viewable_by_business'
   ) THEN
-    CREATE POLICY maintenance_property_viewable_by_business
+DROP POLICY IF EXISTS maintenance_property_viewable_by_business ON maintenance_records;
+        CREATE POLICY maintenance_property_viewable_by_business
       ON maintenance_records FOR SELECT
       USING (source_type IN ('property','facility')
              AND business_id IN (SELECT id FROM businesses));
@@ -75,7 +76,8 @@ BEGIN
     SELECT 1 FROM pg_policies
     WHERE tablename = 'maintenance_records' AND policyname = 'maintenance_property_managing_by_business'
   ) THEN
-    CREATE POLICY maintenance_property_managing_by_business
+DROP POLICY IF EXISTS maintenance_property_managing_by_business ON maintenance_records;
+        CREATE POLICY maintenance_property_managing_by_business
       ON maintenance_records FOR ALL
       USING (source_type IN ('property','facility')
              AND business_id IN (SELECT id FROM businesses));

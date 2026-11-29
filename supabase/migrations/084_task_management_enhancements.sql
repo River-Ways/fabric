@@ -44,9 +44,11 @@ CREATE TABLE IF NOT EXISTS task_comments (
 CREATE INDEX IF NOT EXISTS idx_task_comments_task_id ON task_comments(task_id);
 
 ALTER TABLE task_comments ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "task_comments same business read" ON task_comments;
 CREATE POLICY "task_comments same business read"
   ON task_comments FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
+DROP POLICY IF EXISTS "task_comments same business write" ON task_comments;
 CREATE POLICY "task_comments same business write"
   ON task_comments FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()))
@@ -69,9 +71,11 @@ CREATE TABLE IF NOT EXISTS task_time_logs (
 CREATE INDEX IF NOT EXISTS idx_task_time_logs_task_id ON task_time_logs(task_id);
 
 ALTER TABLE task_time_logs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "task_time_logs same business read" ON task_time_logs;
 CREATE POLICY "task_time_logs same business read"
   ON task_time_logs FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
+DROP POLICY IF EXISTS "task_time_logs same business write" ON task_time_logs;
 CREATE POLICY "task_time_logs same business write"
   ON task_time_logs FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()))
