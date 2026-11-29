@@ -1,0 +1,11 @@
+{
+  "issue": 825,
+  "run_id": "automation-b-20261129T0631Z",
+  "claimed_at": "2026-11-29T06:42:00Z",
+  "status": "in_progress",
+  "mode": "DEDUP_VERIFY_830",
+  "branch": "verification-only (target PR #830 branch fix/redact-quoted-sensitive-evidence-20261126)",
+  "base": "fix/critical-excellence-evidence-redaction-20261126",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "prs_reviewed": {"825": "75b5b2746781f5847583180dda85b35dd23e4c5a", "830": "2e309ea8f805838516a8755c7c0265d975c18ce6"}
+}
