@@ -31,3 +31,9 @@ export function summarize(values) {
 export function isSuccessfulNavigation(status, error = null) {
   return !error && Number.isInteger(status) && status >= 200 && status < 400;
 }
+
+/** Permit main-frame navigation only within the explicitly measured origin. */
+export function isAllowedMainFrameNavigation(url, expectedOrigin) {
+  if (typeof url !== "string" || typeof expectedOrigin !== "string") return false;
+  try { return new URL(url).origin === expectedOrigin; } catch { return false; }
+}
