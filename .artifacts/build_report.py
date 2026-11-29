@@ -3,7 +3,7 @@
 run. Every number is parsed from a log or recomputed from the tree; nothing is
 copied from a previous run's report.
 
-Usage: python3 .artifacts/build_report.py <run_started_epoch>
+Usage: python3 .artifacts/build_report.py <run_started_epoch> [candidate_sha]
 """
 from __future__ import annotations
 
@@ -104,9 +104,12 @@ def main() -> int:
         except Exception:  # noqa: BLE001
             return "unavailable"
 
-    candidate = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
-                               capture_output=True, text=True).stdout.strip()
-    subject = subprocess.run(["git", "log", "-1", "--format=%s"], cwd=ROOT,
+    # The candidate under test is the cloned default-branch commit, never this
+    # evidence branch's own tip.
+    candidate = (sys.argv[2] if len(sys.argv) > 2
+                 else subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
+                                     capture_output=True, text=True).stdout.strip())
+    subject = subprocess.run(["git", "log", "-1", "--format=%s", candidate], cwd=ROOT,
                              capture_output=True, text=True).stdout.strip()
 
     report = {

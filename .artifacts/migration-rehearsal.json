@@ -3,20 +3,20 @@
   "automation": "C - Database and migration safety rehearsal",
   "repository": "akinsify00511-cpu/fabric",
   "run_date_utc": "2026-11-29",
-  "candidate_sha": "c26b05880fb29c799298596494f38c0636c9098a",
-  "candidate_commit_subject": "test(db): add static repair-coverage proof to the ee85366 rehearsal",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "candidate_commit_subject": "revert: remove unintended staging helper from main",
   "clone": {
     "command": "git clone --depth 1 https://x-access-token:${github_token}@github.com/akinsify00511-cpu/fabric.git /workspace/fabric",
     "result": "success",
     "note": "Lowercase github_token was not set in this sandbox; the injected GITHUB_TOKEN was exported to it for the clone. Value never printed."
   },
   "run_started_epoch": 1795935746,
-  "run_finished_epoch": 1795936163,
-  "wall_clock_seconds": 417,
+  "run_finished_epoch": 1795936187,
+  "wall_clock_seconds": 441,
   "budget_seconds": {
     "hard_cap": 1800,
     "stop_investigating_at": 1200,
-    "consumed": 417
+    "consumed": 441
   },
   "tool_versions": {
     "python": "Python 3.13.15",
