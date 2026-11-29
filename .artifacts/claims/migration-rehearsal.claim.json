@@ -1,22 +1,25 @@
 {
   "schema": "avenize.automation-claim.v1",
   "automation": "C - Database and migration safety rehearsal",
-  "run_id": "automation-c-20261128T0703Z",
+  "run_id": "automation-c-20261129T0702Z",
   "claim_status": "blocked",
   "status": "blocked",
-  "claimed_at": "2026-11-28T07:03:01Z",
-  "released_at": "2026-11-28T07:05:33Z",
-  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "claimed_at": "2026-11-29T07:02:26Z",
+  "released_at": "2026-11-29T07:07:47Z",
+  "candidate_sha": "854081d1a28c77f14d1c80b391a5fb8ff3efd1b0",
   "owner": "openhands-automation-C",
   "result": "BLOCKED_PARTIAL",
   "verdict": "NOT_CERTIFIED",
   "evidence_path": ".artifacts/migration-rehearsal.json",
   "logs": [
+    ".artifacts/logs/environment.log",
     ".artifacts/logs/guards.log",
     ".artifacts/logs/validate_convergence_plan.log",
     ".artifacts/logs/negative_controls.log",
     ".artifacts/logs/static_analysis.log",
-    ".artifacts/logs/check_migration_apply.log"
+    ".artifacts/logs/shadowed_tables.log",
+    ".artifacts/logs/check_migration_apply.log",
+    ".artifacts/logs/exit_codes.tsv"
   ],
   "blockers": [
     "B1",
@@ -24,16 +27,16 @@
     "B3"
   ],
   "completed": [
-    "scope match against approved snapshot (13 entries, order + per-migration sha256) - PASS exit 0",
+    "scope match against approved snapshot (13 entries, order + per-migration sha256) - exit 0",
     "independent sha256 recompute of all 13 approved migrations from disk - 13/13 match",
     "convergence guard suite - 21 passed / 0 failed (exit 0)",
-    "independent negative controls - 9/9 expected exit codes, bracketed by positive controls",
-    "static missing-object rehearsal: business_branding 012 vs 022 CREATE TABLE IF NOT EXISTS silent no-op; repair migration adds the 20 missing columns",
+    "independent negative controls - 11/11 expected exit codes, bracketed by positive controls",
+    "static missing-object rehearsal: business_branding declared with CREATE TABLE IF NOT EXISTS in 012/022/041; 022's 20 extra columns never added; repair migration adds them with ADD COLUMN IF NOT EXISTS",
     "shadowed-table checker - 74 re-declared tables / 0 shadowed columns, exit 0",
-    "static prerequisite scan: shim-only roles; guarded/IF NOT EXISTS extension creation",
-    "static idempotency indicators: 1308 CREATE POLICY, 298 CREATE TRIGGER, 25 unguarded CREATE TABLE, 6 CREATE TYPE",
+    "static prerequisite scan: shim-only roles (anon, authenticated, service_role); guarded/IF NOT EXISTS extension creation",
+    "static idempotency indicators counted from the tree",
     "CI wiring review: validator and guard suite not in any run step; check_migration_apply.py runs at ci.yml:244 but needs a runner",
-    "deduplication: candidate unchanged since 2026-11-27; re-verified and appended to existing PR #834, no duplicate PR/issue"
+    "deduplication: candidate unchanged; re-verified fresh and appended to existing PR #834, no duplicate PR/issue"
   ],
   "not_completed": [
     "disposable PostgreSQL 15 provision (no database in sandbox)",
@@ -44,8 +47,8 @@
     "tests/database/*.sql suites"
   ],
   "why_blocked": "The sandbox has no PostgreSQL server, no psql client and no reachable Docker daemon. The environment contract forbids installing one, so every database-executed step is BLOCKED, never passed. GitHub Actions also cannot allocate runners on this account (runner_id=0, zero steps), so the repository's own postgres:15 rehearsal jobs did not run for this candidate.",
-  "next_run_guidance": "Re-run on a host that provides PostgreSQL 15. ci.yml job 'Migrations Apply Clean' and avenize-chain-verification.yml job 'Fresh database migration chain' already define the apply path. Idempotency needs a second psql apply loop, not a second check_migration_apply.py run (it refuses an already-migrated database by design).",
+  "next_run_guidance": "Re-run on a host that provides PostgreSQL 15. ci.yml job at line 238 already applies the shim then check_migration_apply.py. Idempotency needs a second psql apply loop, not a second check_migration_apply.py run (it refuses an already-migrated database by design).",
   "production_contact": false,
   "production_credential_read": false,
-  "note": "No migration or approved plan edited; no plan->report->plan reconstruction; working tree of tracked files clean before and after."
+  "note": "No migration or approved plan edited; no plan->report->plan reconstruction; tracked tree clean before and after."
 }

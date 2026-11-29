@@ -1,0 +1,22 @@
+run_started_epoch: 1795936061
+date_utc: Sun Nov 29 07:07:41 UTC 2026
+candidate_sha: 854081d1a28c77f14d1c80b391a5fb8ff3efd1b0
+--- psql ---
+ABSENT
+--- pg_isready ---
+ABSENT
+--- postgres ---
+ABSENT
+--- docker cli ---
+/usr/bin/docker
+--- docker daemon ---
+
+failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory
+--- production credential ---
+SUPABASE_DB_URL not read and not used (safety boundary)
+--- versions ---
+Python 3.13.15
+GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)
+git version 2.47.3
+v24.22.2
+jq-1.7

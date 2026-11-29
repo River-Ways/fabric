@@ -1,10 +1,24 @@
-ok   positive: untouched fixture (exit 0)
-ok   reorder reviewed set (exit 5)
-ok   drop one entry (exit 5)
-ok   append unapproved entry (exit 5)
-ok   mutate migration file content (exit 8)
-ok   delete named migration file (exit 7)
-ok   mutate approved sha256 (exit 8)
-ok   unparseable plan (exit 2)
-ok   positive: restored fixture (exit 0)
-controls passed: 9 | failed: 0
+-- positive control (unmutated fixtures) --
+ok    positive control: valid pinned set (exit 0)
+-- control 1: reorder the reviewed set (same members, different order) --
+ok    reordered reviewed set rejected (exit 5)
+-- control 2: drop one entry from the reviewed set --
+ok    dropped entry rejected (exit 5)
+-- control 3: append an unapproved entry --
+ok    unapproved entry rejected (exit 5)
+-- control 4: mutate on-disk migration content after review --
+ok    tampered migration content rejected (exit 8)
+-- control 5: delete a named migration file --
+ok    missing migration file rejected (exit 7)
+-- control 6: mutate the approved sha256 --
+ok    mutated approved hash rejected (exit 8)
+-- control 7: unparseable plan --
+ok    unparseable plan rejected (exit 2)
+-- control 8: duplicate entries --
+ok    duplicate entries rejected (exit 4)
+-- control 9: path traversal entry --
+ok    path traversal entry rejected (exit 9)
+-- restore and re-run positive control --
+ok    restored fixtures pass again (exit 0)
+
+controls passed: 11 | failed: 0

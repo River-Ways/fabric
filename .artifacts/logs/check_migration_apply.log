@@ -1,3 +1,5 @@
+
+===== chain_apply :: python3 scripts/check_migration_apply.py
 Traceback (most recent call last):
   File "/workspace/fabric/scripts/check_migration_apply.py", line 179, in <module>
     sys.exit(main())
@@ -27,3 +29,4 @@ Traceback (most recent call last):
   File "/usr/local/lib/python3.13/subprocess.py", line 1991, in _execute_child
     raise child_exception_type(errno_num, err_msg, err_filename)
 FileNotFoundError: [Errno 2] No such file or directory: 'psql'
+===== chain_apply exit=1

@@ -1,88 +1,90 @@
 #!/usr/bin/env bash
-# Independent negative controls for validate_convergence_plan.py.
-# Builds a throwaway REPO_ROOT fixture with copies of the 13 reviewed
-# migrations and the plan/approved snapshots. The real tree is never mutated.
+# Negative controls for scripts/validate_convergence_plan.py.
+# A validator that passes everything is not a control, so each control must
+# fail with its documented exit code. All mutation happens on a disposable
+# REPO_ROOT copy; the real tree and the real approved snapshot are never touched.
 set -u
-cd /workspace/fabric
+cd "$(dirname "$0")/.."
+REAL=$(pwd)
+
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
-ROOT="$TMP/root"
-mkdir -p "$ROOT/supabase/migrations" "$ROOT/supabase/contract" "$ROOT/scripts"
-cp scripts/validate_convergence_plan.py "$ROOT/scripts/"
-cp supabase/contract/convergence_plan.json "$ROOT/supabase/contract/"
-cp supabase/contract/convergence_plan.approved.json "$ROOT/supabase/contract/"
-python3 - "$ROOT" <<'PY'
-import json,sys,shutil,pathlib
-root=pathlib.Path(sys.argv[1])
-appr=json.load(open(root/'supabase/contract/convergence_plan.approved.json'))
-for m in appr['reviewed_apply_set']:
-    shutil.copy(pathlib.Path('supabase/migrations')/m, root/'supabase/migrations'/m)
-PY
-run() { REPO_ROOT="$ROOT" python3 "$ROOT/scripts/validate_convergence_plan.py" >/dev/null 2>&1; echo $?; }
-restore() { cp supabase/contract/convergence_plan.json "$ROOT/supabase/contract/"; cp supabase/contract/convergence_plan.approved.json "$ROOT/supabase/contract/"; python3 - "$ROOT" <<'PY'
-import json,sys,shutil,pathlib
-root=pathlib.Path(sys.argv[1])
-appr=json.load(open(root/'supabase/contract/convergence_plan.approved.json'))
-for m in appr['reviewed_apply_set']:
-    shutil.copy(pathlib.Path('supabase/migrations')/m, root/'supabase/migrations'/m)
+REPO="$TMP/repo"
+mkdir -p "$REPO/supabase/contract" "$REPO/scripts"
+cp -a supabase/migrations "$REPO/supabase/migrations"
+cp scripts/validate_convergence_plan.py "$REPO/scripts/"
+
+PASS=0; FAIL=0
+expect() { # expect <label> <expected> <actual>
+  if [ "$3" = "$2" ]; then printf 'ok    %s (exit %s)\n' "$1" "$3"; PASS=$((PASS+1));
+  else printf 'FAIL  %s (want %s, got %s)\n' "$1" "$2" "$3"; FAIL=$((FAIL+1)); fi
+}
+v() { REPO_ROOT="$REPO" python3 "$REPO/scripts/validate_convergence_plan.py" "$@" >/dev/null 2>&1; echo $?; }
+reset() {
+  cp "$REAL/supabase/contract/convergence_plan.json" "$REPO/supabase/contract/convergence_plan.json"
+  cp "$REAL/supabase/contract/convergence_plan.approved.json" "$REPO/supabase/contract/convergence_plan.approved.json"
+  cp -a "$REAL/supabase/migrations/." "$REPO/supabase/migrations/"
+}
+edit_plan() { python3 - "$REPO/supabase/contract/convergence_plan.json" "$@" <<'PY'
+import json, sys
+p = json.load(open(sys.argv[1]))
+op = sys.argv[2]
+s = p['reviewed_apply_set']
+if op == 'reverse':     p['reviewed_apply_set'] = list(reversed(s))
+elif op == 'drop':      p['reviewed_apply_set'] = s[1:]
+elif op == 'append':    p['reviewed_apply_set'] = s + ['20200101000000_unapproved_extra.sql']
+elif op == 'dup':       p['reviewed_apply_set'] = [s[0], s[0]]
+elif op == 'traversal': p['reviewed_apply_set'] = ['../etc/passwd']
+json.dump(p, open(sys.argv[1], 'w'), indent=2)
 PY
 }
-PASS=0; FAIL=0
-check() { if [ "$2" = "$3" ]; then echo "ok   $1 (exit $3)"; PASS=$((PASS+1)); else echo "FAIL $1 (expected $2 got $3)"; FAIL=$((FAIL+1)); fi; }
 
-# positive control before
-check "positive: untouched fixture" 0 "$(run)"
+echo "-- positive control (unmutated fixtures) --"
+reset; expect "positive control: valid pinned set" 0 "$(v)"
 
-# 1 reorder
-python3 - "$ROOT/supabase/contract/convergence_plan.json" <<'PY'
-import json,sys
-p=json.load(open(sys.argv[1])); s=p['reviewed_apply_set']; s[0],s[1]=s[1],s[0]; json.dump(p,open(sys.argv[1],'w'))
+echo "-- control 1: reorder the reviewed set (same members, different order) --"
+reset; edit_plan reverse; expect "reordered reviewed set rejected" 5 "$(v)"
+
+echo "-- control 2: drop one entry from the reviewed set --"
+reset; edit_plan drop; expect "dropped entry rejected" 5 "$(v)"
+
+echo "-- control 3: append an unapproved entry --"
+reset; edit_plan append; expect "unapproved entry rejected" 5 "$(v)"
+
+echo "-- control 4: mutate on-disk migration content after review --"
+reset
+first=$(python3 -c "import json;print(json.load(open('$REAL/supabase/contract/convergence_plan.approved.json'))['reviewed_apply_set'][0])")
+printf '\n-- tampered after review --\n' >> "$REPO/supabase/migrations/$first"
+expect "tampered migration content rejected" 8 "$(v)"
+
+echo "-- control 5: delete a named migration file --"
+reset; rm -f "$REPO/supabase/migrations/$first"
+expect "missing migration file rejected" 7 "$(v)"
+
+echo "-- control 6: mutate the approved sha256 --"
+reset
+python3 - "$REPO/supabase/contract/convergence_plan.approved.json" <<'PY'
+import json, sys
+p = json.load(open(sys.argv[1]))
+k = next(iter(p['migration_sha256']))
+p['migration_sha256'][k] = 'deadbeef' * 8
+json.dump(p, open(sys.argv[1], 'w'), indent=2)
 PY
-check "reorder reviewed set" 5 "$(run)"; restore
+expect "mutated approved hash rejected" 8 "$(v)"
 
-# 2 drop entry
-python3 - "$ROOT/supabase/contract/convergence_plan.json" <<'PY'
-import json,sys
-p=json.load(open(sys.argv[1])); p['reviewed_apply_set'].pop(); json.dump(p,open(sys.argv[1],'w'))
-PY
-check "drop one entry" 5 "$(run)"; restore
+echo "-- control 7: unparseable plan --"
+reset; printf '{ this is not json' > "$REPO/supabase/contract/convergence_plan.json"
+expect "unparseable plan rejected" 2 "$(v)"
 
-# 3 append unapproved entry
-python3 - "$ROOT/supabase/contract/convergence_plan.json" <<'PY'
-import json,sys
-p=json.load(open(sys.argv[1])); p['reviewed_apply_set'].append('20990101000000_evil.sql'); json.dump(p,open(sys.argv[1],'w'))
-PY
-check "append unapproved entry" 5 "$(run)"; restore
+echo "-- control 8: duplicate entries --"
+reset; edit_plan dup; expect "duplicate entries rejected" 4 "$(v)"
 
-# 4 mutate on-disk migration content
-python3 - "$ROOT" <<'PY'
-import json,sys,pathlib
-root=pathlib.Path(sys.argv[1]); m=json.load(open(root/'supabase/contract/convergence_plan.approved.json'))['reviewed_apply_set'][0]
-p=root/'supabase/migrations'/m; p.write_text(p.read_text()+"\n-- tampered\n")
-PY
-check "mutate migration file content" 8 "$(run)"; restore
+echo "-- control 9: path traversal entry --"
+reset; edit_plan traversal; expect "path traversal entry rejected" 9 "$(v)"
 
-# 5 delete a named migration
-python3 - "$ROOT" <<'PY'
-import json,sys,pathlib
-root=pathlib.Path(sys.argv[1]); m=json.load(open(root/'supabase/contract/convergence_plan.approved.json'))['reviewed_apply_set'][0]
-(root/'supabase/migrations'/m).unlink()
-PY
-check "delete named migration file" 7 "$(run)"; restore
+echo "-- restore and re-run positive control --"
+reset; expect "restored fixtures pass again" 0 "$(v)"
 
-# 6 mutate approved sha256
-python3 - "$ROOT/supabase/contract/convergence_plan.approved.json" <<'PY'
-import json,sys
-p=json.load(open(sys.argv[1])); k=next(iter(p['migration_sha256'])); p['migration_sha256'][k]='0'*64; json.dump(p,open(sys.argv[1],'w'))
-PY
-check "mutate approved sha256" 8 "$(run)"; restore
-
-# 7 unparseable plan
-printf '{ not json' > "$ROOT/supabase/contract/convergence_plan.json"
-check "unparseable plan" 2 "$(run)"; restore
-
-# positive control after
-check "positive: restored fixture" 0 "$(run)"
-
-echo "controls passed: $PASS | failed: $FAIL"
-[ "$FAIL" -eq 0 ]
+echo
+printf 'controls passed: %s | failed: %s\n' "$PASS" "$FAIL"
+[ "$FAIL" -eq 0 ] || exit 1

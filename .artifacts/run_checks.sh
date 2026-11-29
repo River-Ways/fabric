@@ -1,23 +1,49 @@
 #!/usr/bin/env bash
-cd /workspace/fabric
+# Migration-safety rehearsal: database-free checks.
+# Every step records the exact command and its exit code. A check that cannot
+# run is recorded as BLOCKED, never as a pass.
+set -u
+cd "$(dirname "$0")/.."
 mkdir -p .artifacts/logs
-echo "STARTED $(date -u)" > .artifacts/logs/run.meta
-echo "START_EPOCH=$(date +%s)" >> .artifacts/logs/run.meta
 
-echo "=== 1) convergence guards ==="
-bash scripts/test_convergence_guards.sh > .artifacts/logs/guards.log 2>&1
-echo "GUARDS_EXIT=$?"
-tail -4 .artifacts/logs/guards.log
+rc_report=.artifacts/logs/exit_codes.tsv
+: > "$rc_report"
 
-echo "=== 2) validate_convergence_plan.py ==="
-python3 scripts/validate_convergence_plan.py > .artifacts/logs/validate_convergence_plan.log 2>&1
-echo "VALIDATE_EXIT=$?"
-wc -l < .artifacts/logs/validate_convergence_plan.log
+run_step() { # run_step <id> <logfile> <command...>
+  local id="$1" log="$2"; shift 2
+  printf '\n===== %s :: %s\n' "$id" "$*" > "$log"
+  ( "$@" ) >> "$log" 2>&1
+  local rc=$?
+  printf '===== %s exit=%s\n' "$id" "$rc" >> "$log"
+  printf '%s\t%s\t%s\n' "$id" "$rc" "$*" >> "$rc_report"
+  printf '%-28s exit=%s  -> %s\n' "$id" "$rc" "$log"
+  return 0
+}
 
-echo "=== 3) check_migration_apply.py (expect blocked: no psql) ==="
-python3 scripts/check_migration_apply.py > .artifacts/logs/check_migration_apply.log 2>&1
-echo "CHECKAPPLY_EXIT=$?"
-sed -n '1,8p' .artifacts/logs/check_migration_apply.log
+echo "### environment probe (see .artifacts/logs/environment.log)"
+{
+  echo "run_started_epoch: $(date +%s)"
+  echo "date_utc: $(date -u)"
+  echo "candidate_sha: $(git rev-parse HEAD)"
+  echo "--- psql ---"; command -v psql || echo "ABSENT"
+  echo "--- pg_isready ---"; command -v pg_isready || echo "ABSENT"
+  echo "--- postgres ---"; command -v postgres || echo "ABSENT"
+  echo "--- docker cli ---"; command -v docker || echo "ABSENT"
+  echo "--- docker daemon ---"; timeout 15 docker info --format '{{.ServerVersion}}' 2>&1 || true
+  echo "--- production credential ---"
+  echo "SUPABASE_DB_URL not read and not used (safety boundary)"
+  echo "--- versions ---"
+  python3 --version; bash --version | head -1; git --version
+  node --version 2>/dev/null || echo "node absent"
+  jq --version 2>/dev/null || echo "jq absent"
+} > .artifacts/logs/environment.log 2>&1
+cat .artifacts/logs/environment.log
 
-echo "FINISHED $(date -u)"
-echo "END_EPOCH=$(date +%s)" >> .artifacts/logs/run.meta
+run_step guards          .artifacts/logs/guards.log                 bash scripts/test_convergence_guards.sh
+run_step scope_validate  .artifacts/logs/validate_convergence_plan.log python3 scripts/validate_convergence_plan.py
+run_step chain_apply     .artifacts/logs/check_migration_apply.log  python3 scripts/check_migration_apply.py
+run_step shadowed_tables .artifacts/logs/shadowed_tables.log        python3 scripts/check_shadowed_table_definitions.py
+
+echo
+echo "### exit code table (.artifacts/logs/exit_codes.tsv)"
+cat "$rc_report"
