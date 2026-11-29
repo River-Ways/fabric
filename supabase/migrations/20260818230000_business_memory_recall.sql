@@ -278,6 +278,12 @@ DECLARE
   v_diagnoses JSONB := '[]'::jsonb;
   v_diag JSONB;
 BEGIN
+  -- SECURITY DEFINER boundary: honor the canonical business-access
+  -- contract, including active organization-level group memberships.
+  IF NOT public.is_business_member(p_business_id) THEN
+    RETURN jsonb_build_object('authorized', false, 'diagnoses', '[]'::jsonb);
+  END IF;
+
   -- Load the governed metrics (086) once.
   BEGIN
     SELECT COALESCE(jsonb_agg(to_jsonb(t)), '[]'::jsonb) INTO v_metrics
@@ -359,6 +365,7 @@ EXCEPTION WHEN OTHERS THEN
   RETURN jsonb_build_object('diagnoses', '[]'::jsonb, 'error', true);
 END;
 $$;
+REVOKE ALL ON FUNCTION public.diagnose_business(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.diagnose_business(UUID) TO authenticated;
 
 COMMENT ON FUNCTION record_diagnosis IS
