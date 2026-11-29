@@ -64,12 +64,11 @@ business_branding: declared in ['012_custom_branding.sql', '022_business_brandin
   columns in 041_business_insert_policy.sql absent from 022_business_branding.sql: 0 []
 
 == repair coverage: does a reviewed repair migration add those columns? ==
-103:-- ---------- business_branding ----------
-104:DO $t_business_branding$ BEGIN
-105:  IF to_regclass('public.business_branding') IS NULL THEN RETURN; END IF;
-106:  ALTER TABLE public.business_branding ADD COLUMN IF NOT EXISTS address TEXT;
-107:  ALTER TABLE public.business_branding ADD COLUMN IF NOT EXISTS brand_name TEXT;
-add column if not exists count: 330
+business_branding guard on to_regclass: True
+columns added in repair block: 20
+columns absent from 012 covered: 20/20
+uncovered: []
+add column if not exists count (whole file): 330
 
 == CI wiring: are the guards/validator bound into a blocking workflow run: step? ==
 -- scripts/test_convergence_guards.sh

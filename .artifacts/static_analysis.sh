@@ -96,8 +96,23 @@ PY
 
 echo
 echo "== repair coverage: does a reviewed repair migration add those columns? =="
-grep -n 'business_branding' supabase/migrations/20261008200500_shadowed_column_repair.sql | head -5 || echo "no reference"
-printf 'add column if not exists count: %s\n' "$(grep -ci 'add column if not exists' supabase/migrations/20261008200500_shadowed_column_repair.sql)"
+python3 - <<'PY'
+import re, pathlib
+rep = pathlib.Path('supabase/migrations/20261008200500_shadowed_column_repair.sql').read_text()
+start = rep.index('-- ---------- business_branding ----------')
+end = rep.index('END $t_business_branding$;', start)
+seg = rep[start:end]
+added = {c.lower() for c in re.findall(r'ADD COLUMN IF NOT EXISTS\s+(\w+)', seg, re.I)}
+need = {'address','brand_name','brand_pattern','brand_story','brand_video_url','button_style',
+        'email','heading_font','headquarters','industry','is_published','og_image_url','phone',
+        'published_at','secondary_color','social_links','tagline','team_size','website','year_founded'}
+guarded = bool(re.search(r"to_regclass\('public\.business_branding'\)", seg))
+print("business_branding guard on to_regclass: " + str(guarded))
+print(f"columns added in repair block: {len(added)}")
+print(f"columns absent from 012 covered: {len(need & added)}/{len(need)}")
+print(f"uncovered: {sorted(need - added)}")
+PY
+printf 'add column if not exists count (whole file): %s\n' "$(grep -ci 'add column if not exists' supabase/migrations/20261008200500_shadowed_column_repair.sql)"
 
 echo
 echo "== CI wiring: are the guards/validator bound into a blocking workflow run: step? =="

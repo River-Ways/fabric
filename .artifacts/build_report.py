@@ -63,6 +63,9 @@ def main() -> int:
     sh = re.search(r"Tables declared more than once:\s*(\d+).*?Tables with shadowed columns:\s*(\d+)",
                    shadowed, re.S)
     shadow_dupes, shadow_cols = (int(sh.group(1)), int(sh.group(2))) if sh else (None, None)
+    rc = re.search(r"columns absent from 012 covered:\s*(\d+)/(\d+)", static)
+    repair_covered = f"{rc.group(1)}/{rc.group(2)}" if rc else "unmeasured"
+    rg = re.search(r"business_branding guard on to_regclass:\s*(\w+)", static)
 
     approved = json.loads(APPROVED.read_text())
     approved_set = approved["reviewed_apply_set"]
@@ -190,8 +193,9 @@ def main() -> int:
                     "industry, is_published, og_image_url, phone, published_at, secondary_color, "
                     "social_links, tagline, team_size, website, year_founded). Postgres honours the "
                     "first CREATE, so 022 is a silent no-op and adds no column. The reviewed repair "
-                    "migration 20261008200500_shadowed_column_repair.sql guards on to_regclass and "
-                    "adds each column with ADD COLUMN IF NOT EXISTS (330 such statements in the file). "
+                    "migration 20261008200500_shadowed_column_repair.sql guards on to_regclass "
+                    f"({rg.group(1) if rg else 'unmeasured'}) and adds each column with ADD COLUMN IF NOT "
+                    f"EXISTS; statically it covers {repair_covered} of the columns absent from 012. "
                     f"Shadowed-table checker: {shadow_dupes} tables declared more than once, "
                     f"{shadow_cols} shadowed columns, exit {codes.get('shadowed_tables')}. "
                     "Runtime success of the ALTERs is NOT tested here."

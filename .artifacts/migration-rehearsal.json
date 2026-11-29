@@ -3,20 +3,20 @@
   "automation": "C - Database and migration safety rehearsal",
   "repository": "akinsify00511-cpu/fabric",
   "run_date_utc": "2026-11-29",
-  "candidate_sha": "854081d1a28c77f14d1c80b391a5fb8ff3efd1b0",
-  "candidate_commit_subject": "test(db): refresh migration-safety rehearsal evidence for ee85366 (2026-11-28)",
+  "candidate_sha": "e23d75bb2b2833177e2805fb7e2a742fe2014246",
+  "candidate_commit_subject": "test(db): refresh migration-safety rehearsal evidence for ee85366 (2026-11-29)",
   "clone": {
     "command": "git clone --depth 1 https://x-access-token:${github_token}@github.com/akinsify00511-cpu/fabric.git /workspace/fabric",
     "result": "success",
     "note": "Lowercase github_token was not set in this sandbox; the injected GITHUB_TOKEN was exported to it for the clone. Value never printed."
   },
   "run_started_epoch": 1795935746,
-  "run_finished_epoch": 1795936067,
-  "wall_clock_seconds": 321,
+  "run_finished_epoch": 1795936111,
+  "wall_clock_seconds": 365,
   "budget_seconds": {
     "hard_cap": 1800,
     "stop_investigating_at": 1200,
-    "consumed": 321
+    "consumed": 365
   },
   "tool_versions": {
     "python": "Python 3.13.15",
@@ -97,7 +97,7 @@
       "name": "missing-object baseline rehearsal",
       "result": "STATIC-CONFIRMED / LIVE-BLOCKED",
       "evidence_class": "SOURCE-CONFIRMED (static) + UNRESOLVED (runtime)",
-      "static_detail": "business_branding is declared three times with CREATE TABLE IF NOT EXISTS (012_custom_branding.sql, 022_business_branding.sql, 041_business_insert_policy.sql). 022 declares 20 columns absent from 012 (address, brand_name, brand_pattern, brand_story, brand_video_url, button_style, email, heading_font, headquarters, industry, is_published, og_image_url, phone, published_at, secondary_color, social_links, tagline, team_size, website, year_founded). Postgres honours the first CREATE, so 022 is a silent no-op and adds no column. The reviewed repair migration 20261008200500_shadowed_column_repair.sql guards on to_regclass and adds each column with ADD COLUMN IF NOT EXISTS (330 such statements in the file). Shadowed-table checker: 74 tables declared more than once, 0 shadowed columns, exit 0. Runtime success of the ALTERs is NOT tested here."
+      "static_detail": "business_branding is declared three times with CREATE TABLE IF NOT EXISTS (012_custom_branding.sql, 022_business_branding.sql, 041_business_insert_policy.sql). 022 declares 20 columns absent from 012 (address, brand_name, brand_pattern, brand_story, brand_video_url, button_style, email, heading_font, headquarters, industry, is_published, og_image_url, phone, published_at, secondary_color, social_links, tagline, team_size, website, year_founded). Postgres honours the first CREATE, so 022 is a silent no-op and adds no column. The reviewed repair migration 20261008200500_shadowed_column_repair.sql guards on to_regclass (True) and adds each column with ADD COLUMN IF NOT EXISTS; statically it covers 20/20 of the columns absent from 012. Shadowed-table checker: 74 tables declared more than once, 0 shadowed columns, exit 0. Runtime success of the ALTERs is NOT tested here."
     },
     {
       "step": 5,
