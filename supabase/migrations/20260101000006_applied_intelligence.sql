@@ -127,15 +127,22 @@ RETURNS TABLE (
   total_load INT,
   business_avg_load NUMERIC,
   variance_label TEXT
-) LANGUAGE sql STABLE SECURITY DEFINER AS $$
+) LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $ic$
+  -- The later role-closure migration can abort before its guarded replacement
+  -- on replay. Keep this earliest definition tenant-safe as well, so a replay
+  -- cannot restore the original unguarded SQL body.
   WITH loads AS (
     SELECT s.id AS staff_id,
            COUNT(DISTINCT t.id) FILTER (WHERE t.status NOT IN ('done','completed','cancelled','canceled')) AS open_tasks,
            COUNT(DISTINCT tk.id) FILTER (WHERE tk.status NOT IN ('resolved','closed','cancelled','canceled')) AS open_tickets
-    FROM staff s
-    LEFT JOIN tasks t ON t.assignee_id = s.id AND t.business_id = p_business_id
-    LEFT JOIN tickets tk ON tk.assignee_id = s.id AND tk.business_id = p_business_id
+    FROM public.staff s
+    LEFT JOIN public.tasks t ON t.assignee_id = s.id AND t.business_id = p_business_id
+    LEFT JOIN public.tickets tk ON tk.assignee_id = s.id AND tk.business_id = p_business_id
     WHERE s.business_id = p_business_id
+      AND s.user_id = auth.uid()
+      AND s.active = true
     GROUP BY s.id
   ),
   agg AS (SELECT AVG(COALESCE(open_tasks,0) + COALESCE(open_tickets,0)) AS avg_load FROM loads)
@@ -148,7 +155,10 @@ RETURNS TABLE (
            ELSE 'normal'
          END
   FROM loads l CROSS JOIN agg;
-$$;
+$ic$;
+
+REVOKE ALL ON FUNCTION public.intelligence_capacity(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.intelligence_capacity(uuid) TO authenticated;
 
 -- ============================================
 -- 4. EARLY-WARNING & OPPORTUNITY SYSTEMS

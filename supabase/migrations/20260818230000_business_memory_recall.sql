@@ -278,6 +278,16 @@ DECLARE
   v_diagnoses JSONB := '[]'::jsonb;
   v_diag JSONB;
 BEGIN
+  -- SECURITY DEFINER boundary: never evaluate another tenant's metrics.
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.business_id = p_business_id
+      AND s.user_id = auth.uid()
+      AND s.active = true
+  ) THEN
+    RETURN jsonb_build_object('authorized', false, 'diagnoses', '[]'::jsonb);
+  END IF;
+
   -- Load the governed metrics (086) once.
   BEGIN
     SELECT COALESCE(jsonb_agg(to_jsonb(t)), '[]'::jsonb) INTO v_metrics
@@ -359,6 +369,7 @@ EXCEPTION WHEN OTHERS THEN
   RETURN jsonb_build_object('diagnoses', '[]'::jsonb, 'error', true);
 END;
 $$;
+REVOKE ALL ON FUNCTION public.diagnose_business(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.diagnose_business(UUID) TO authenticated;
 
 COMMENT ON FUNCTION record_diagnosis IS
