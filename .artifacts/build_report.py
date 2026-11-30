@@ -66,6 +66,8 @@ def main() -> int:
     rc = re.search(r"columns absent from 012 covered:\s*(\d+)/(\d+)", static)
     repair_covered = f"{rc.group(1)}/{rc.group(2)}" if rc else "unmeasured"
     rg = re.search(r"business_branding guard on to_regclass:\s*(\w+)", static)
+    sd = re.search(r"declared more than once \(silent no-op risk\):\s*(\d+)", static)
+    static_dupes = int(sd.group(1)) if sd else None
 
     repair_log = read(LOGS / "shadowed_repair_coverage.log")
     drift_log = read(LOGS / "schema_drift.log")
@@ -146,6 +148,7 @@ def main() -> int:
             "postgres_server": "NONE",
             "production_contact": False,
             "production_credential_read": False,
+            "corroborated_by": ".artifacts/logs/environment.log (psql/pg_isready/postgres ABSENT; docker daemon unreachable)",
             "environment_log": ".artifacts/logs/environment.log",
         },
         "database": {
@@ -208,6 +211,9 @@ def main() -> int:
                     f"EXISTS; statically it covers {repair_covered} of the columns absent from 012. "
                     f"Shadowed-table checker: {shadow_dupes} tables declared more than once, "
                     f"{shadow_cols} shadowed columns, exit {codes.get('shadowed_tables')}. "
+                    f"A second independent regex in this run counted {static_dupes} re-declared "
+                    "tables; the two parsers disagree by a small margin and the difference is "
+                    "UNRESOLVED (INFERRED: identifier/quoted-name handling), not a defect claim. "
                     "Runtime success of the ALTERs is NOT tested here."
                 ),
             },
@@ -303,6 +309,11 @@ def main() -> int:
             "drop_table": static_count(static, "DROP TABLE"),
             "drop_column": static_count(static, "DROP COLUMN"),
             "truncate": static_count(static, "TRUNCATE"),
+            "duplicate_table_declarations": {
+                "check_shadowed_table_definitions_py": shadow_dupes,
+                "static_analysis_regex": static_dupes,
+                "agreement": "UNRESOLVED — parsers differ; neither is asserted as authoritative here",
+            },
             "note": ("PostgreSQL 15 has no CREATE POLICY IF NOT EXISTS and no CREATE TRIGGER "
                      "IF NOT EXISTS. These counts are a static idempotency risk indicator only; "
                      "replay idempotency was NOT executed."),
@@ -318,11 +329,12 @@ def main() -> int:
         },
         "deduplication": {
             "candidate_unchanged_since": "2026-11-27",
+            "this_run_date": time.strftime("%Y-%m-%d", time.gmtime(started)),
             "prior_evidence": ("PR #834 (branch automation-c/migration-rehearsal-ee85366) already carries "
                                "candidate-bound evidence for this exact SHA."),
-            "action": ("Re-ran every database-free check fresh on this run and appended today's evidence "
-                       "to the existing PR #834 branch instead of opening a duplicate PR for an unchanged "
-                       "candidate. No new issue created for an identical result."),
+            "action": ("Candidate SHA is unchanged, so every database-free check was re-run fresh on this "
+                       "run and today's evidence is appended to the existing open draft PR #834 instead of "
+                       "opening a duplicate PR for an unchanged candidate. No new issue created."),
         },
         "verdict": "NOT_CERTIFIED",
         "claim_status": "blocked",

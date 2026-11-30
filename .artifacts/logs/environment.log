@@ -1,6 +1,7 @@
-run_started_epoch: 1795936161
-date_utc: Sun Nov 29 07:09:21 UTC 2026
-candidate_sha: c26b05880fb29c799298596494f38c0636c9098a
+run_started_epoch: 1796022423
+date_utc: Mon Nov 30 07:07:03 UTC 2026
+candidate_sha: ee853666ec98fde08273db0f83dad35f6829b227
+evidence_branch_tip: 4ed7f9414fefb5d82f68364d47ce25d61e592fc2
 --- psql ---
 ABSENT
 --- pg_isready ---

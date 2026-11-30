@@ -2,7 +2,7 @@
   "schema": "avenize.migration-safety-rehearsal.v1",
   "automation": "C - Database and migration safety rehearsal",
   "repository": "akinsify00511-cpu/fabric",
-  "run_date_utc": "2026-11-29",
+  "run_date_utc": "2026-11-30",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
   "candidate_commit_subject": "revert: remove unintended staging helper from main",
   "clone": {
@@ -10,13 +10,13 @@
     "result": "success",
     "note": "Lowercase github_token was not set in this sandbox; the injected GITHUB_TOKEN was exported to it for the clone. Value never printed."
   },
-  "run_started_epoch": 1795935746,
-  "run_finished_epoch": 1795936187,
-  "wall_clock_seconds": 441,
+  "run_started_epoch": 1796022277,
+  "run_finished_epoch": 1796022471,
+  "wall_clock_seconds": 194,
   "budget_seconds": {
     "hard_cap": 1800,
     "stop_investigating_at": 1200,
-    "consumed": 441
+    "consumed": 194
   },
   "tool_versions": {
     "python": "Python 3.13.15",
@@ -45,6 +45,7 @@
     "postgres_server": "NONE",
     "production_contact": false,
     "production_credential_read": false,
+    "corroborated_by": ".artifacts/logs/environment.log (psql/pg_isready/postgres ABSENT; docker daemon unreachable)",
     "environment_log": ".artifacts/logs/environment.log"
   },
   "database": {
@@ -97,7 +98,7 @@
       "name": "missing-object baseline rehearsal",
       "result": "STATIC-CONFIRMED / LIVE-BLOCKED",
       "evidence_class": "SOURCE-CONFIRMED (static) + UNRESOLVED (runtime)",
-      "static_detail": "business_branding is declared three times with CREATE TABLE IF NOT EXISTS (012_custom_branding.sql, 022_business_branding.sql, 041_business_insert_policy.sql). 022 declares 20 columns absent from 012 (address, brand_name, brand_pattern, brand_story, brand_video_url, button_style, email, heading_font, headquarters, industry, is_published, og_image_url, phone, published_at, secondary_color, social_links, tagline, team_size, website, year_founded). Postgres honours the first CREATE, so 022 is a silent no-op and adds no column. The reviewed repair migration 20261008200500_shadowed_column_repair.sql guards on to_regclass (True) and adds each column with ADD COLUMN IF NOT EXISTS; statically it covers 20/20 of the columns absent from 012. Shadowed-table checker: 74 tables declared more than once, 0 shadowed columns, exit 0. Runtime success of the ALTERs is NOT tested here."
+      "static_detail": "business_branding is declared three times with CREATE TABLE IF NOT EXISTS (012_custom_branding.sql, 022_business_branding.sql, 041_business_insert_policy.sql). 022 declares 20 columns absent from 012 (address, brand_name, brand_pattern, brand_story, brand_video_url, button_style, email, heading_font, headquarters, industry, is_published, og_image_url, phone, published_at, secondary_color, social_links, tagline, team_size, website, year_founded). Postgres honours the first CREATE, so 022 is a silent no-op and adds no column. The reviewed repair migration 20261008200500_shadowed_column_repair.sql guards on to_regclass (True) and adds each column with ADD COLUMN IF NOT EXISTS; statically it covers 20/20 of the columns absent from 012. Shadowed-table checker: 74 tables declared more than once, 0 shadowed columns, exit 0. A second independent regex in this run counted 72 re-declared tables; the two parsers disagree by a small margin and the difference is UNRESOLVED (INFERRED: identifier/quoted-name handling), not a defect claim. Runtime success of the ALTERs is NOT tested here."
     },
     {
       "step": 5,
@@ -177,6 +178,11 @@
     "drop_table": 2,
     "drop_column": 3,
     "truncate": 2,
+    "duplicate_table_declarations": {
+      "check_shadowed_table_definitions_py": 74,
+      "static_analysis_regex": 72,
+      "agreement": "UNRESOLVED \u2014 parsers differ; neither is asserted as authoritative here"
+    },
     "note": "PostgreSQL 15 has no CREATE POLICY IF NOT EXISTS and no CREATE TRIGGER IF NOT EXISTS. These counts are a static idempotency risk indicator only; replay idempotency was NOT executed.",
     "log": ".artifacts/logs/static_analysis.log"
   },
@@ -188,8 +194,9 @@
   },
   "deduplication": {
     "candidate_unchanged_since": "2026-11-27",
+    "this_run_date": "2026-11-30",
     "prior_evidence": "PR #834 (branch automation-c/migration-rehearsal-ee85366) already carries candidate-bound evidence for this exact SHA.",
-    "action": "Re-ran every database-free check fresh on this run and appended today's evidence to the existing PR #834 branch instead of opening a duplicate PR for an unchanged candidate. No new issue created for an identical result."
+    "action": "Candidate SHA is unchanged, so every database-free check was re-run fresh on this run and today's evidence is appended to the existing open draft PR #834 instead of opening a duplicate PR for an unchanged candidate. No new issue created."
   },
   "verdict": "NOT_CERTIFIED",
   "claim_status": "blocked",
