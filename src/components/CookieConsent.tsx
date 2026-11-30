@@ -63,9 +63,10 @@ export default function CookieConsent() {
   }
 
   const applyConsentToGtag = (prefs: CookiePreferences) => {
-    const gtag = (window as any).gtag
-    if (typeof gtag !== 'function') return
-    gtag('consent', 'update', {
+    const w = window as Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void }
+    w.dataLayer = w.dataLayer || []
+    w.gtag = w.gtag || ((...args: unknown[]) => { w.dataLayer!.push(args) })
+    w.gtag('consent', 'update', {
       analytics_storage: prefs.analytics ? 'granted' : 'denied',
       ad_storage: prefs.marketing ? 'granted' : 'denied',
       ad_user_data: prefs.marketing ? 'granted' : 'denied',
@@ -74,6 +75,8 @@ export default function CookieConsent() {
   }
 
   useEffect(() => {
+    // Establish a denied baseline before any optional tag can load.
+    applyConsentToGtag({ essential: true, analytics: false, marketing: false, functional: false })
     // Check if user has already made a choice
     const stored = localStorage.getItem('cookie_consent')
     if (!stored) {
