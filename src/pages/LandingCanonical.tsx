@@ -28,6 +28,9 @@ const roles = [
   ['Founder', 'See the state of the business.', 'Know what deserves your attention without opening five systems.'],
   ['Finance', 'Know where the money is moving.', 'Connect transactions, commitments and decisions to the work creating them.'],
   ['Operations', 'Keep the business moving.', 'Make ownership, dependencies and next actions visible.'],
+  ['Team lead', 'Turn priorities into coordinated work.', 'Make responsibilities, handoffs, approvals and blockers clear across the team.'],
+  ['Team member', 'Know what is yours and what happens next.', 'See your work, deadlines and the context you need to move confidently.'],
+  ['Workspace admin', 'Keep access and structure in order.', 'Help people find the right tools, follow the right process and work with the right access.'],
 ]
 
 const mapNodes = [
@@ -228,7 +231,7 @@ export default function LandingCanonical() {
           <div data-home-reveal>
             <p className="av-home-eyebrow">One business. Different perspectives.</p>
             <h2 className="av-home-section-title">Everyone sees what matters to them.<br />Nobody loses the bigger picture.</h2>
-            <p className="av-home-section-copy">A founder, finance lead and operations lead should not have identical screens. They should have the same truth, shaped around the decisions they own.</p>
+            <p className="av-home-section-copy">Founders, leaders, team members and administrators should not have identical screens. They should share the same business truth, shaped around the work, responsibilities and decisions each person owns.</p>
           </div>
           <div className="av-role-grid" data-home-reveal>
             {roles.map(([role, title, copy]) => <article className="av-role-card" key={role}><span>{role}</span><h3>{title}</h3><p>{copy}</p></article>)}
