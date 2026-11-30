@@ -27,15 +27,24 @@ export default function CookieConsent() {
    * leaves a visitor who previously granted analytics still granted.
    */
   const ensureGtmLoaded = (prefs: CookiePreferences) => {
-    if (!prefs.analytics || typeof document === 'undefined') return
+    // GTM is needed when either analytics or marketing consent is granted.
+    // Individual tags must still enforce their own consent requirements inside GTM.
+    if ((!prefs.analytics && !prefs.marketing) || typeof document === 'undefined') return
     const w = window as Window & { __avenizeGtmLoaded?: boolean }
     if (w.__avenizeGtmLoaded || document.querySelector('script[data-avenize-gtm]')) return
+    const isMarketingHost = ['avenize.com', 'www.avenize.com'].includes(window.location.hostname.toLowerCase())
+    const containerId = isMarketingHost ? 'GTM-KJT3DL6K' : 'GTM-P5V9QWQX'
     const dataLayerWindow = window as Window & { dataLayer?: unknown[] }
     dataLayerWindow.dataLayer = dataLayerWindow.dataLayer || []
-    dataLayerWindow.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', avenizeAnalyticsConsent: true })
+    dataLayerWindow.dataLayer.push({
+      'gtm.start': new Date().getTime(),
+      event: 'gtm.js',
+      avenizeAnalyticsConsent: prefs.analytics,
+      avenizeMarketingConsent: prefs.marketing,
+    })
     const script = document.createElement('script')
     script.async = true
-    script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-P5V9QWQX'
+    script.src = `https://www.googletagmanager.com/gtm.js?id=${containerId}`
     script.dataset.avenizeGtm = 'true'
     document.head.appendChild(script)
     w.__avenizeGtmLoaded = true
