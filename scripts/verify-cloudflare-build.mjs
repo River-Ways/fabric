@@ -81,6 +81,20 @@ const STATIC_MARKETING_PAGES = [
   'dist/resources/odoo-alternative-african-smes/index.html',
 ]
 for (const page of STATIC_MARKETING_PAGES) await requireFile(page)
+await requireFile('dist/marketing-consent.js')
+await requireFile('dist/marketing-consent.css')
+
+// Static marketing pages must ship the first-party consent UI, but must not
+// hard-code a third-party GTM request into HTML. The external consent bootstrap
+// is the only path that may load the marketing container after a visitor opts in.
+for (const page of STATIC_MARKETING_PAGES) {
+  const html = await readFile(page, 'utf8')
+  if (!/href=["']\/marketing-consent\.css["']/.test(html)) fail(`${page} does not load the marketing consent stylesheet`)
+  if (!/src=["']\/marketing-consent\.js["']/.test(html)) fail(`${page} does not load the consent-gated marketing bootstrap`)
+  if (/googletagmanager\.com\/gtm\.js/.test(html) || /GTM-KJT3DL6K/.test(html)) {
+    fail(`${page} hard-codes a third-party GTM request instead of waiting for consent`)
+  }
+}
 
 // --- 3. The OCR runtime ---------------------------------------------------
 // Receipt OCR (src/pages/Receipts.tsx) loads tesseract from the app origin

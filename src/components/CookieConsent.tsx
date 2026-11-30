@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { getAvenizeGtmContainerId } from '../lib/analyticsContainer'
 import { Cookie, X, Settings } from 'lucide-react'
 
 type CookiePreferences = {
@@ -27,15 +28,23 @@ export default function CookieConsent() {
    * leaves a visitor who previously granted analytics still granted.
    */
   const ensureGtmLoaded = (prefs: CookiePreferences) => {
-    if (!prefs.analytics || typeof document === 'undefined') return
+    // GTM is needed when either analytics or marketing consent is granted.
+    // Individual tags must still enforce their own consent requirements inside GTM.
+    if ((!prefs.analytics && !prefs.marketing) || typeof document === 'undefined') return
     const w = window as Window & { __avenizeGtmLoaded?: boolean }
     if (w.__avenizeGtmLoaded || document.querySelector('script[data-avenize-gtm]')) return
+    const containerId = getAvenizeGtmContainerId(window.location.hostname)
     const dataLayerWindow = window as Window & { dataLayer?: unknown[] }
     dataLayerWindow.dataLayer = dataLayerWindow.dataLayer || []
-    dataLayerWindow.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', avenizeAnalyticsConsent: true })
+    dataLayerWindow.dataLayer.push({
+      'gtm.start': new Date().getTime(),
+      event: 'gtm.js',
+      avenizeAnalyticsConsent: prefs.analytics,
+      avenizeMarketingConsent: prefs.marketing,
+    })
     const script = document.createElement('script')
     script.async = true
-    script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-P5V9QWQX'
+    script.src = `https://www.googletagmanager.com/gtm.js?id=${containerId}`
     script.dataset.avenizeGtm = 'true'
     document.head.appendChild(script)
     w.__avenizeGtmLoaded = true
@@ -54,9 +63,10 @@ export default function CookieConsent() {
   }
 
   const applyConsentToGtag = (prefs: CookiePreferences) => {
-    const gtag = (window as any).gtag
-    if (typeof gtag !== 'function') return
-    gtag('consent', 'update', {
+    const w = window as Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void }
+    w.dataLayer = w.dataLayer || []
+    w.gtag = w.gtag || ((...args: unknown[]) => { w.dataLayer!.push(args) })
+    w.gtag('consent', 'update', {
       analytics_storage: prefs.analytics ? 'granted' : 'denied',
       ad_storage: prefs.marketing ? 'granted' : 'denied',
       ad_user_data: prefs.marketing ? 'granted' : 'denied',
@@ -65,6 +75,8 @@ export default function CookieConsent() {
   }
 
   useEffect(() => {
+    // Establish a denied baseline before any optional tag can load.
+    applyConsentToGtag({ essential: true, analytics: false, marketing: false, functional: false })
     // Check if user has already made a choice
     const stored = localStorage.getItem('cookie_consent')
     if (!stored) {
