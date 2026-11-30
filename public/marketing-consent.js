@@ -5,6 +5,15 @@
   const STORAGE_KEY = 'cookie_consent'
   const GTM_ID = 'GTM-KJT3DL6K'
   const defaults = { essential: true, analytics: false, marketing: false, functional: false }
+  window.dataLayer = window.dataLayer || []
+  window.gtag = window.gtag || function () { window.dataLayer.push(arguments) }
+  window.gtag('consent', 'default', {
+    analytics_storage: 'denied',
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    wait_for_update: 500,
+  })
   let preferences = { ...defaults }
 
   const readPreferences = () => {
@@ -24,7 +33,12 @@
   }
 
   const publishConsent = (prefs) => {
-    window.dataLayer = window.dataLayer || []
+    window.gtag('consent', 'update', {
+      analytics_storage: prefs.analytics ? 'granted' : 'denied',
+      ad_storage: prefs.marketing ? 'granted' : 'denied',
+      ad_user_data: prefs.marketing ? 'granted' : 'denied',
+      ad_personalization: prefs.marketing ? 'granted' : 'denied',
+    })
     window.dataLayer.push({
       event: 'avenizeConsentUpdate',
       avenizeAnalyticsConsent: prefs.analytics,
@@ -62,10 +76,10 @@
   const settingsButton = element('button', 'av-cookie-settings', 'Cookie settings')
   settingsButton.type = 'button'
   settingsButton.setAttribute('aria-label', 'Open cookie preferences')
-  settingsButton.addEventListener('click', () => render(true))
+  settingsButton.addEventListener('click', () => render())
 
   let panel
-  const render = (showPanel = false) => {
+  const render = () => {
     panel?.remove()
     panel = element('section', 'av-cookie-panel')
     panel.setAttribute('aria-label', 'Cookie preferences')
