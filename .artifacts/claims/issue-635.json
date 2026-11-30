@@ -1,0 +1,12 @@
+{
+ "issue": 635,
+ "status": "in_progress",
+ "run_id": "automation-b-20261130T0631Z",
+ "claimed_at": "2026-11-30T06:32:30Z",
+ "mode": "REPRODUCE_AND_PROPOSE_NO_LANDING",
+ "branch": "verification-only",
+ "base": "release/pre-ads-combined",
+ "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+ "pr_under_verification": 617,
+ "pr617_head_expected": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6"
+}
