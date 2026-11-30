@@ -80,7 +80,7 @@ describe('consent — observed gtag behaviour', () => {
 
     const granted = calls.some(c => c.kind === 'update' && c.payload.analytics_storage === 'granted')
     const tag = document.querySelector<HTMLScriptElement>('script[data-avenize-google-tag]')
-    expect(tag?.src).toBe('/metrics/?id=G-Y3Z19CEEP8')
+    expect(tag && new URL(tag.src).pathname + new URL(tag.src).search).toBe('/metrics/?id=G-Y3Z19CEEP8')
     expect(
       granted,
       'Stored consent must be replayed to gtag on mount. Without this, a returning visitor who accepted analytics is treated as denied again on every page load, so GA4 silently stops recording after the first visit.',
