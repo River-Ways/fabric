@@ -5,7 +5,7 @@ on:
   # push, so a regression they would have caught reached main unopposed. All
   # three jobs are read-only (no deploy, no repository writes).
   pull_request:
-    branches: [main]
+    branches: [main, 'fix/ads-consent-brand-token-mainline-20261128']
   push:
     branches: [main, develop, 'fix/continuous-operationalization-*']
 

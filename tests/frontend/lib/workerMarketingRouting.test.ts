@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 
 // Executes the real Cloudflare Worker module against a mock ASSETS binding.
 // A source-text assertion cannot prove routing behavior; this runs the handler
@@ -11,7 +11,7 @@ import worker from '../../../cloudflare/worker.ts'
 const env = {
   ASSETS: {
     async fetch(_req: Request) {
-      return new Response('<html><title>shell</title></html>', {
+      return new Response('<html><head></head><body><title>shell</title></body></html>', {
         status: 200,
         headers: { 'Content-Type': 'text/html' },
       })
@@ -31,6 +31,64 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     expect(await status('/answers/nope')).toBe(404)
     expect(await status('/alternatives/nope')).toBe(404)
     expect(await status('/compare/nope')).toBe(404)
+  })
+
+  it('proxies Google Tag Gateway requests to fps.goog with the configured tag ID', async () => {
+    const upstream = vi.fn(async (_request: Request) => new Response('ok', { status: 200 }))
+    vi.stubGlobal('fetch', upstream)
+    try {
+      const res = await (worker as any).fetch(new Request('https://avenize.com/metrics/healthy', { headers: { Cookie: 'sb-auth-token=synthetic-secret', Authorization: 'Bearer synthetic-secret', 'Proxy-Authorization': 'Basic synthetic-secret' } }), env)
+      expect(res.status).toBe(200)
+      expect(await res.text()).toBe('ok')
+      const forwarded = upstream.mock.calls[0][0]
+      expect(new URL(forwarded.url).hostname).toBe('fps.goog')
+      expect(forwarded.headers.get('X-Gtg-Implementation')).toBe('Snippet')
+      expect(forwarded.headers.get('X-Gtg-Tag-Id')).toBe('G-Y3Z19CEEP8')
+      expect(forwarded.headers.get('Cookie')).toBeNull()
+      expect(forwarded.headers.get('Authorization')).toBeNull()
+      expect(forwarded.headers.get('Proxy-Authorization')).toBeNull()
+      expect(res.headers.get('Cache-Control')).toBe('no-store')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('removes stale byte and validator headers when consent assets are already present', async () => {
+    const assets = {
+      ASSETS: {
+        async fetch() {
+          return new Response('<html><head><script src="/marketing-consent.js"></script></head></html>', {
+            status: 200,
+            headers: {
+              'Content-Type': 'text/html',
+              'Content-Length': '999',
+              'Content-Encoding': 'gzip',
+              ETag: '"stale"',
+              'Content-MD5': 'stale',
+            },
+          })
+        },
+      },
+    }
+    const res = await (worker as any).fetch(new Request('https://avenize.com/'), assets)
+    expect(await res.text()).toContain('/marketing-consent.js')
+    expect(res.headers.get('Content-Length')).toBeNull()
+    expect(res.headers.get('Content-Encoding')).toBeNull()
+    expect(res.headers.get('ETag')).toBeNull()
+    expect(res.headers.get('Content-MD5')).toBeNull()
+  })
+
+  it('injects the first-party consent UI into static marketing HTML', async () => {
+    const res = await (worker as any).fetch(new Request('https://avenize.com/'), env)
+    const html = await res.text()
+    expect(html).toContain('/marketing-consent.js')
+    expect(html).toContain('/marketing-consent.css')
+  })
+
+  it('does not inject the static consent UI into React SPA routes', async () => {
+    const res = await (worker as any).fetch(new Request('https://avenize.com/book'), env)
+    const html = await res.text()
+    expect(html).not.toContain('/marketing-consent.js')
   })
 
   it('still serves the root and known static marketing pages', async () => {

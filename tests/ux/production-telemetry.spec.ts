@@ -24,18 +24,18 @@ test.describe('Production acquisition telemetry gate', () => {
     expect(attribution?.firstTouch?.msclkid).toBe('telemetry-msclkid')
 
     const beforeConsent = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => (entry as PerformanceResourceTiming).name))
-    expect(beforeConsent.some((url) => url.includes('googletagmanager.com/gtm.js'))).toBe(false)
+    expect(beforeConsent.some((url) => url.includes('/metrics/?id=G-Y3Z19CEEP8'))).toBe(false)
     expect(beforeConsent.some((url) => url.includes('connect.facebook.net') && url.includes('fbevents.js'))).toBe(false)
 
     const accept = page.getByRole('button', { name: /^accept all$/i })
     await expect(accept).toBeVisible()
     await accept.click()
 
-    await expect.poll(async () => page.evaluate(() => Boolean((window as any).__avenizeGtmLoaded))).toBe(true)
+    await expect.poll(async () => page.evaluate(() => Boolean((window as any).__avenizeGoogleTagLoaded))).toBe(true)
 
     await expect.poll(async () => {
       const resources = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => (entry as PerformanceResourceTiming).name))
-      return resources.some((url) => url.includes('googletagmanager.com/gtm.js'))
+      return resources.some((url) => url.includes('/metrics/?id=G-Y3Z19CEEP8'))
     }).toBe(true)
 
     const consent = await page.evaluate(() => JSON.parse(localStorage.getItem('cookie_consent') || '{}'))
@@ -47,7 +47,7 @@ test.describe('Production acquisition telemetry gate', () => {
       return resources.some((url) => url.includes('connect.facebook.net') && url.includes('fbevents.js'))
     }).toBe(true)
 
-    const gtmAndClarity = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => (entry as PerformanceResourceTiming).name).filter((url) => /googletagmanager\.com|clarity\.ms/i.test(url)))
-    expect(gtmAndClarity.some((url) => /googletagmanager\.com\/gtm\.js/i.test(url))).toBe(true)
+    const gtmAndClarity = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => (entry as PerformanceResourceTiming).name).filter((url) => /\/metrics\/\?id=G-Y3Z19CEEP8|clarity\.ms/i.test(url)))
+    expect(gtmAndClarity.some((url) => /\/metrics\/\?id=G-Y3Z19CEEP8/i.test(url))).toBe(true)
   })
 })

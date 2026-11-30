@@ -39,31 +39,32 @@ export default function CookieConsent() {
    * so a rejection is only ever expressed by sending 'denied' — omitting it
    * leaves a visitor who previously granted analytics still granted.
    */
-  const ensureGtmLoaded = (prefs: CookiePreferences) => {
+  const ensureGoogleTagLoaded = (prefs: CookiePreferences) => {
     if (!prefs.analytics || typeof document === 'undefined') return
-    const w = window as Window & { __avenizeGtmLoaded?: boolean }
-    if (w.__avenizeGtmLoaded || document.querySelector('script[data-avenize-gtm]')) return
-    const dataLayerWindow = window as Window & { dataLayer?: unknown[] }
-    dataLayerWindow.dataLayer = dataLayerWindow.dataLayer || []
-    dataLayerWindow.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', avenizeAnalyticsConsent: true })
+    const w = window as Window & {
+      __avenizeGoogleTagLoaded?: boolean
+      __avenizeGoogleTagLoading?: boolean
+    }
+    if (
+      w.__avenizeGoogleTagLoaded ||
+      w.__avenizeGoogleTagLoading ||
+      document.querySelector('script[data-avenize-google-tag]')
+    ) return
+
     const script = document.createElement('script')
     script.async = true
-    script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-P5V9QWQX'
-    script.dataset.avenizeGtm = 'true'
+    script.src = '/metrics/?id=G-Y3Z19CEEP8'
+    script.dataset.avenizeGoogleTag = 'true'
+    script.onload = () => {
+      w.__avenizeGoogleTagLoaded = true
+      w.__avenizeGoogleTagLoading = false
+    }
+    script.onerror = () => {
+      w.__avenizeGoogleTagLoading = false
+      script.remove()
+    }
+    w.__avenizeGoogleTagLoading = true
     document.head.appendChild(script)
-    w.__avenizeGtmLoaded = true
-  }
-
-  const pushGtmConsentState = (prefs: CookiePreferences) => {
-    if (typeof window === 'undefined') return
-    const dataLayerWindow = window as Window & { dataLayer?: unknown[] }
-    dataLayerWindow.dataLayer = dataLayerWindow.dataLayer || []
-    dataLayerWindow.dataLayer.push({
-      event: 'avenizeConsentUpdate',
-      avenizeAnalyticsConsent: prefs.analytics,
-      avenizeMarketingConsent: prefs.marketing,
-      avenizeFunctionalConsent: prefs.functional,
-    })
   }
 
   const applyConsentToGtag = (prefs: CookiePreferences) => {
@@ -101,8 +102,7 @@ export default function CookieConsent() {
       // visitor actually chose rather than defaults.
       setPreferences(restored)
       applyConsentToGtag(restored)
-      pushGtmConsentState(restored)
-      ensureGtmLoaded(restored)
+      ensureGoogleTagLoaded(restored)
       ensureCloudflareAnalyticsLoaded(restored)
     } catch {
       // Malformed stored value: fall back to ASKING. Consent Mode stays at its
@@ -172,8 +172,7 @@ export default function CookieConsent() {
     // Apply the full decision — grant AND revoke — so a changed or withdrawn
     // preference is always reflected in Consent Mode.
     applyConsentToGtag(prefs)
-    pushGtmConsentState(prefs)
-    ensureGtmLoaded(prefs)
+    ensureGoogleTagLoaded(prefs)
     ensureCloudflareAnalyticsLoaded(prefs)
     // Reload only when a previously granted optional category is withdrawn;
     // the stored denial is replayed on the fresh document before any tag loads.

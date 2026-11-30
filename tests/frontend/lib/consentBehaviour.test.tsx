@@ -56,7 +56,10 @@ function renderConsentAndShowBanner() {
 describe('consent — observed gtag behaviour', () => {
   beforeEach(() => {
     localStorage.clear()
+    document.querySelectorAll('script[data-avenize-google-tag]').forEach(script => script.remove())
     delete (window as unknown as { gtag?: unknown }).gtag
+    delete (window as unknown as { __avenizeGoogleTagLoaded?: boolean }).__avenizeGoogleTagLoaded
+    delete (window as unknown as { __avenizeGoogleTagLoading?: boolean }).__avenizeGoogleTagLoading
   })
 
   afterEach(() => {
@@ -76,6 +79,8 @@ describe('consent — observed gtag behaviour', () => {
     )
 
     const granted = calls.some(c => c.kind === 'update' && c.payload.analytics_storage === 'granted')
+    const tag = document.querySelector<HTMLScriptElement>('script[data-avenize-google-tag]')
+    expect(tag && new URL(tag.src).pathname + new URL(tag.src).search).toBe('/metrics/?id=G-Y3Z19CEEP8')
     expect(
       granted,
       'Stored consent must be replayed to gtag on mount. Without this, a returning visitor who accepted analytics is treated as denied again on every page load, so GA4 silently stops recording after the first visit.',
@@ -107,6 +112,7 @@ describe('consent — observed gtag behaviour', () => {
     fireEvent.click(screen.getByRole('button', { name: /reject all/i }))
 
     const denied = calls.some(c => c.kind === 'update' && c.payload.analytics_storage === 'denied')
+    expect(document.querySelector('script[data-avenize-google-tag]')).toBeNull()
     expect(
       denied,
       'Rejection must be expressed explicitly. The component only ever sent "granted", so a visitor who granted and later rejects is left granted for the session.',
@@ -121,6 +127,8 @@ describe('consent — observed gtag behaviour', () => {
 
     expect(calls.some(c => c.kind === 'update' && c.payload.analytics_storage === 'granted')).toBe(true)
     expect(calls.some(c => c.kind === 'update' && c.payload.ad_storage === 'granted')).toBe(true)
+    const tag = document.querySelector<HTMLScriptElement>('script[data-avenize-google-tag]')
+    expect(tag?.src).toBe('/metrics/?id=G-Y3Z19CEEP8')
   })
 })
 
@@ -139,7 +147,10 @@ describe('consent — observed gtag behaviour', () => {
 describe('consent — withdrawal must be reachable (D3)', () => {
   beforeEach(() => {
     localStorage.clear()
+    document.querySelectorAll('script[data-avenize-google-tag]').forEach(script => script.remove())
     delete (window as unknown as { gtag?: unknown }).gtag
+    delete (window as unknown as { __avenizeGoogleTagLoaded?: boolean }).__avenizeGoogleTagLoaded
+    delete (window as unknown as { __avenizeGoogleTagLoading?: boolean }).__avenizeGoogleTagLoading
   })
 
   afterEach(() => {

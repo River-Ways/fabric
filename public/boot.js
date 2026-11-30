@@ -1,6 +1,5 @@
 window.dataLayer = window.dataLayer || [];
 function gtag(){ window.dataLayer.push(arguments); }
-gtag('js', new Date());
 gtag('consent', 'default', {
   analytics_storage: 'denied',
   ad_storage: 'denied',
@@ -8,7 +7,7 @@ gtag('consent', 'default', {
   ad_personalization: 'denied',
   wait_for_update: 500,
 });
-gtag('config', 'G-Y3Z19CEEP8');
+gtag('js', new Date());
 
 window.addEventListener('unhandledrejection', function (event) {
   var reason = event && event.reason;

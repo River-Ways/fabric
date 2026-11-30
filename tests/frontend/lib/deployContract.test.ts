@@ -18,6 +18,7 @@ describe('deployment contract', () => {
       expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
       expect(wrangler).toMatch(/"pattern":\s*"app\.avenize\.com"\s*,\s*"custom_domain":\s*true/)
       expect(wrangler).toMatch(/"not_found_handling":\s*"single-page-application"/)
+      expect(wrangler).toContain('"previews": {}')
     })
 
     it('serves nested pre-rendered SEO pages instead of falling back to the SPA shell', () => {
@@ -28,7 +29,7 @@ describe('deployment contract', () => {
       expect(worker).toContain("'/alternatives/salesforce'")
       expect(worker).toContain("'/answers/replace-multiple-business-apps'")
       expect(worker).toContain("'/compare/avenize-vs-salesforce'")
-      expect(worker).toContain('if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)')
+      expect(worker).toContain('if (staticPage) return await withSecurityHeaders(staticPage, host, url.pathname)')
       expect(worker).not.toContain('if (staticPage?.ok)')
       for (const path of [
         'public/alternatives/zoho/index.html',
