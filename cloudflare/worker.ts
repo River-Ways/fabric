@@ -101,7 +101,14 @@ async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): P
 async function proxyGoogleTagGateway(request: Request, url: URL): Promise<Response> {
   const target = new URL(url.toString())
   target.hostname = 'fps.goog'
-  const headers = new Headers(request.headers)
+  // Forward only the small set of request headers the tag gateway needs.
+  // Never relay first-party cookies, bearer credentials, or caller-supplied
+  // forwarding headers from the authenticated application origin.
+  const headers = new Headers()
+  for (const name of ['accept', 'content-type', 'user-agent']) {
+    const value = request.headers.get(name)
+    if (value) headers.set(name, value)
+  }
   headers.set('X-Gtg-Implementation', 'Snippet')
   headers.set('X-Gtg-Tag-Id', GOOGLE_TAG_ID)
 
