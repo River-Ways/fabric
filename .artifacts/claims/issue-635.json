@@ -16,5 +16,9 @@
  "verdict": "REPRODUCED__GAP-C_IS_REAL__FIX_PROPOSED_NOT_LANDED__HUMAN_SCOPE_DECISION",
  "result": "GAP-C TEST-CONFIRMED: unpatched verifier exits 13 on a single-parent squash-merge fixture (tree == PR#617 tree); control suite stays 8/8 green (blind spot). Proposed verifier-only env plumbing makes the verifier exit 0 while planner/approval still exit 13; NOT applied.",
  "evidence_path": ".artifacts/repair-runs/automation-b-20261130T0631Z-issue-635-gap-c-reproduce.json",
- "blocked": "Criterion 7 live re-probe BLOCKED (no production auth/db/credentials). CI BLOCKED (runner_id=0)."
+ "blocked": "Criterion 7 live re-probe BLOCKED (no production auth/db/credentials). CI BLOCKED (runner_id=0).",
+ "comments_posted": {
+  "issue_635": "https://github.com/akinsify00511-cpu/fabric/issues/635#issuecomment-7270804999",
+  "pr_617": "https://github.com/akinsify00511-cpu/fabric/pull/617#issuecomment-7270806739"
+ }
 }
