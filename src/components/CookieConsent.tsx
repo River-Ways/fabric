@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { getAvenizeGtmContainerId } from '../lib/analyticsContainer'
 import { Cookie, X, Settings } from 'lucide-react'
 
 type CookiePreferences = {
@@ -32,8 +33,7 @@ export default function CookieConsent() {
     if ((!prefs.analytics && !prefs.marketing) || typeof document === 'undefined') return
     const w = window as Window & { __avenizeGtmLoaded?: boolean }
     if (w.__avenizeGtmLoaded || document.querySelector('script[data-avenize-gtm]')) return
-    const isMarketingHost = ['avenize.com', 'www.avenize.com'].includes(window.location.hostname.toLowerCase())
-    const containerId = isMarketingHost ? 'GTM-KJT3DL6K' : 'GTM-P5V9QWQX'
+    const containerId = getAvenizeGtmContainerId(window.location.hostname)
     const dataLayerWindow = window as Window & { dataLayer?: unknown[] }
     dataLayerWindow.dataLayer = dataLayerWindow.dataLayer || []
     dataLayerWindow.dataLayer.push({
