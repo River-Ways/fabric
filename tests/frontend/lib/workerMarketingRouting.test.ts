@@ -53,6 +53,31 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     }
   })
 
+  it('removes stale byte and validator headers when consent assets are already present', async () => {
+    const assets = {
+      ASSETS: {
+        async fetch() {
+          return new Response('<html><head><script src="/marketing-consent.js"></script></head></html>', {
+            status: 200,
+            headers: {
+              'Content-Type': 'text/html',
+              'Content-Length': '999',
+              'Content-Encoding': 'gzip',
+              ETag: '"stale"',
+              'Content-MD5': 'stale',
+            },
+          })
+        },
+      },
+    }
+    const res = await (worker as any).fetch(new Request('https://avenize.com/'), assets)
+    expect(await res.text()).toContain('/marketing-consent.js')
+    expect(res.headers.get('Content-Length')).toBeNull()
+    expect(res.headers.get('Content-Encoding')).toBeNull()
+    expect(res.headers.get('ETag')).toBeNull()
+    expect(res.headers.get('Content-MD5')).toBeNull()
+  })
+
   it('injects the first-party consent UI into static marketing HTML', async () => {
     const res = await (worker as any).fetch(new Request('https://avenize.com/'), env)
     const html = await res.text()
