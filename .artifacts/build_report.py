@@ -338,6 +338,11 @@ def main() -> int:
         },
         "verdict": "NOT_CERTIFIED",
         "claim_status": "blocked",
+        "ci_observation": (
+            json.loads((LOGS / "ci_runs.json").read_text())
+            if (LOGS / "ci_runs.json").exists()
+            else {"note": "no CI observation captured this run"}
+        ),
         "blockers": [
             {
                 "id": "B1", "severity": "P0", "classification": "INFRASTRUCTURE-BLOCKED",
@@ -416,6 +421,7 @@ def main() -> int:
             ".artifacts/logs/shadowed_tables.log",
             ".artifacts/logs/check_migration_apply.log",
             ".artifacts/logs/exit_codes.tsv",
+            ".artifacts/logs/ci_runs.json",
         ],
         "blockers": [b["id"] for b in report["blockers"]],
         "completed": [
@@ -430,6 +436,7 @@ def main() -> int:
             f"static prerequisite scan: shim-only roles ({', '.join(shim_roles)}); guarded/IF NOT EXISTS extension creation",
             "static idempotency indicators counted from the tree",
             "CI wiring review: validator and guard suite not in any run step; check_migration_apply.py runs at ci.yml:244 but needs a runner",
+            "CI observation on this head: every executed job reports runner_id=0, runner_name='', 0 steps, ~3s -> infrastructure BLOCKED, not a code signal and never a pass",
             "deduplication: candidate unchanged; re-verified fresh and appended to existing PR #834, no duplicate PR/issue",
         ],
         "not_completed": [

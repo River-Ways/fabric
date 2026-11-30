@@ -11,12 +11,12 @@
     "note": "Lowercase github_token was not set in this sandbox; the injected GITHUB_TOKEN was exported to it for the clone. Value never printed."
   },
   "run_started_epoch": 1796022277,
-  "run_finished_epoch": 1796022471,
-  "wall_clock_seconds": 194,
+  "run_finished_epoch": 1796022577,
+  "wall_clock_seconds": 300,
   "budget_seconds": {
     "hard_cap": 1800,
     "stop_investigating_at": 1200,
-    "consumed": 194
+    "consumed": 300
   },
   "tool_versions": {
     "python": "Python 3.13.15",
@@ -200,6 +200,234 @@
   },
   "verdict": "NOT_CERTIFIED",
   "claim_status": "blocked",
+  "ci_observation": {
+    "head_sha": "d3b8717a36318e551e1748c44382fb2179a34c88",
+    "observation_time_utc": "2026-11-30T07:09Z",
+    "workflows": [
+      {
+        "name": "Standalone Feature Completeness Gate",
+        "run_id": 46371449253,
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "name": "Standalone Feature Registry",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          }
+        ]
+      },
+      {
+        "name": "Avenize Free Security Certification",
+        "run_id": 46371448842,
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "name": "MobSFscan source security",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "npm high/critical dependency audit",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "Dependency Review",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "Gitleaks secret scan",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "CodeQL JavaScript + Actions",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "OpenSSF Scorecard",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "TruffleHog verified/unknown secret scan",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          }
+        ]
+      },
+      {
+        "name": "Avenize Agent Harness Gate",
+        "run_id": 46371449179,
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "name": "Evidence-first Agent Harness",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          }
+        ]
+      },
+      {
+        "name": "CI",
+        "run_id": 46371449180,
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "name": "Type Check",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "Anti-Slop Release Gate",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "Design Constitution",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "Session Lifecycle Contract",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "Agent Harness",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "UI/UX Constitution",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "Schema Drift Check",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "Edge Functions Type Check",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "Lint",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "UI Contract",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "Migrations Apply Clean",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "Localization Catalog Gate",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "Unit Tests",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "UX Gate",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          },
+          {
+            "name": "Build",
+            "conclusion": "skipped",
+            "runner_name": null,
+            "runner_id": null,
+            "steps": 0
+          },
+          {
+            "name": "E2E Tests (Playwright)",
+            "conclusion": "skipped",
+            "runner_name": null,
+            "runner_id": null,
+            "steps": 0
+          }
+        ]
+      },
+      {
+        "name": "Avenize Brand Constitution",
+        "run_id": 46371448837,
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "name": "Brand Constitution",
+            "conclusion": "failure",
+            "runner_name": "",
+            "runner_id": 0,
+            "steps": 0
+          }
+        ]
+      }
+    ],
+    "conclusion": "INFRASTRUCTURE-BLOCKED: every executed job reports runner_id=0, runner_name='', 0 steps, completing in ~3s (failure before runner allocation). Not a code signal, never a pass.",
+    "is_code_signal": false,
+    "executed_jobs": 24,
+    "skipped_jobs": 2,
+    "all_executed_jobs_zero_step_runner0": true
+  },
   "blockers": [
     {
       "id": "B1",

@@ -5,7 +5,7 @@
   "claim_status": "blocked",
   "status": "blocked",
   "claimed_at": "2026-11-30T07:04:37Z",
-  "released_at": "2026-11-30T07:07:51Z",
+  "released_at": "2026-11-30T07:09:37Z",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
   "owner": "openhands-automation-C",
   "result": "BLOCKED_PARTIAL",
@@ -19,7 +19,8 @@
     ".artifacts/logs/static_analysis.log",
     ".artifacts/logs/shadowed_tables.log",
     ".artifacts/logs/check_migration_apply.log",
-    ".artifacts/logs/exit_codes.tsv"
+    ".artifacts/logs/exit_codes.tsv",
+    ".artifacts/logs/ci_runs.json"
   ],
   "blockers": [
     "B1",
@@ -38,6 +39,7 @@
     "static prerequisite scan: shim-only roles (anon, authenticated, service_role); guarded/IF NOT EXISTS extension creation",
     "static idempotency indicators counted from the tree",
     "CI wiring review: validator and guard suite not in any run step; check_migration_apply.py runs at ci.yml:244 but needs a runner",
+    "CI observation on this head: every executed job reports runner_id=0, runner_name='', 0 steps, ~3s -> infrastructure BLOCKED, not a code signal and never a pass",
     "deduplication: candidate unchanged; re-verified fresh and appended to existing PR #834, no duplicate PR/issue"
   ],
   "not_completed": [
