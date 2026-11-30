@@ -18,6 +18,7 @@ describe('deployment contract', () => {
       expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
       expect(wrangler).toMatch(/"pattern":\s*"app\.avenize\.com"\s*,\s*"custom_domain":\s*true/)
       expect(wrangler).toMatch(/"not_found_handling":\s*"single-page-application"/)
+      expect(wrangler).toContain('"previews": {}')
     })
 
     it('serves nested pre-rendered SEO pages instead of falling back to the SPA shell', () => {
