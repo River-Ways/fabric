@@ -37,13 +37,16 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     const upstream = vi.fn(async (_request: Request) => new Response('ok', { status: 200 }))
     vi.stubGlobal('fetch', upstream)
     try {
-      const res = await (worker as any).fetch(new Request('https://avenize.com/metrics/healthy'), env)
+      const res = await (worker as any).fetch(new Request('https://avenize.com/metrics/healthy', { headers: { Cookie: 'sb-auth-token=synthetic-secret', Authorization: 'Bearer synthetic-secret', 'Proxy-Authorization': 'Basic synthetic-secret' } }), env)
       expect(res.status).toBe(200)
       expect(await res.text()).toBe('ok')
       const forwarded = upstream.mock.calls[0][0]
       expect(new URL(forwarded.url).hostname).toBe('fps.goog')
       expect(forwarded.headers.get('X-Gtg-Implementation')).toBe('Snippet')
       expect(forwarded.headers.get('X-Gtg-Tag-Id')).toBe('G-Y3Z19CEEP8')
+      expect(forwarded.headers.get('Cookie')).toBeNull()
+      expect(forwarded.headers.get('Authorization')).toBeNull()
+      expect(forwarded.headers.get('Proxy-Authorization')).toBeNull()
       expect(res.headers.get('Cache-Control')).toBe('no-store')
     } finally {
       vi.unstubAllGlobals()
@@ -55,12 +58,6 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     const html = await res.text()
     expect(html).toContain('/marketing-consent.js')
     expect(html).toContain('/marketing-consent.css')
-  })
-
-  it('does not inject the static consent UI into React SPA routes', async () => {
-    const res = await (worker as any).fetch(new Request('https://avenize.com/book'), env)
-    const html = await res.text()
-    expect(html).not.toContain('/marketing-consent.js')
   })
 
   it('does not inject the static consent UI into React SPA routes', async () => {
