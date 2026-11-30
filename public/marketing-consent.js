@@ -63,7 +63,9 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...preferences, timestamp: new Date().toISOString() }))
     publishConsent(preferences)
     loadTagManager(preferences)
-    render()
+    panel?.remove()
+    panel = null
+    settingsButton.hidden = false
   }
 
   const element = (tag, className, text) => {
@@ -81,12 +83,16 @@
   let panel
   const render = () => {
     panel?.remove()
+    settingsButton.hidden = true
     panel = element('section', 'av-cookie-panel')
     panel.setAttribute('aria-label', 'Cookie preferences')
     panel.setAttribute('aria-live', 'polite')
 
     const heading = element('h2', 'av-cookie-title', 'Your privacy matters')
-    const description = element('p', 'av-cookie-copy', 'Choose how Avenize may use optional cookies. Essential storage is always active. You can change your choice at any time.')
+    const description = element('p', 'av-cookie-copy', 'Choose how Avenize may use optional cookies. Essential storage is always active. You can change your choice at any time. ')
+    const policy = element('a', 'av-cookie-policy', 'Read our cookie policy')
+    policy.href = '/cookies'
+    description.append(policy)
     panel.append(heading, description)
 
     const choices = element('div', 'av-cookie-choices')
