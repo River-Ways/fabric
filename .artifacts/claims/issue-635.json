@@ -1,12 +1,20 @@
 {
  "issue": 635,
- "status": "in_progress",
+ "status": "completed",
  "run_id": "automation-b-20261130T0631Z",
  "claimed_at": "2026-11-30T06:32:30Z",
- "mode": "REPRODUCE_AND_PROPOSE_NO_LANDING",
+ "mode": "REPRODUCE_AND_PROPOSE__NO_LANDING",
  "branch": "verification-only",
  "base": "release/pre-ads-combined",
  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
  "pr_under_verification": 617,
- "pr617_head_expected": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6"
+ "pr617_head_expected": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+ "completed_at": "2026-11-30T06:36:30Z",
+ "pr": null,
+ "new_pr_created": false,
+ "pushed_code_to_pr617": false,
+ "verdict": "REPRODUCED__GAP-C_IS_REAL__FIX_PROPOSED_NOT_LANDED__HUMAN_SCOPE_DECISION",
+ "result": "GAP-C TEST-CONFIRMED: unpatched verifier exits 13 on a single-parent squash-merge fixture (tree == PR#617 tree); control suite stays 8/8 green (blind spot). Proposed verifier-only env plumbing makes the verifier exit 0 while planner/approval still exit 13; NOT applied.",
+ "evidence_path": ".artifacts/repair-runs/automation-b-20261130T0631Z-issue-635-gap-c-reproduce.json",
+ "blocked": "Criterion 7 live re-probe BLOCKED (no production auth/db/credentials). CI BLOCKED (runner_id=0)."
 }

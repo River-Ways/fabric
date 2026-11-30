@@ -1,0 +1,123 @@
+{
+ "schema": "avenize.repair-run.v1",
+ "run_id": "automation-b-20261130T0631Z",
+ "timestamp_utc": "2026-11-30T06:34:58Z",
+ "issue": 635,
+ "issue_title": "P0 ads gate: convergence provenance candidate binding breaks under the repo's squash-merge convention (PR #617 GAP-C)",
+ "mode": "REPRODUCE_AND_PROPOSE__NO_LANDING",
+ "candidate_sha_main": "ee853666ec98fde08273db0f83dad35f6829b227",
+ "pr_under_verification": {
+  "number": 617,
+  "head": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+  "base": "release/pre-ads-combined",
+  "base_sha": "84c6783086f253545c71db93bc047f7fafb16b84",
+  "state": "open",
+  "draft": true
+ },
+ "tool_versions": {
+  "python": "3.13.15",
+  "git": "2.47.3",
+  "node": "v24.22.2",
+  "psql": "NOT PRESENT",
+  "pg_isready": "NOT PRESENT"
+ },
+ "input_hashes_sha256": {
+  "supabase/contract/probe_artifact.json": "85190be179319305026ff816cc5c13fcf2233eb52f7afadb73fd69a22a3a6dc9",
+  "supabase/contract/convergence_plan.json": "5ae4f8630a49bfad317f2f9556239d581e712bd29a368da81c3cc65856e7908d",
+  "supabase/contract/convergence_plan.approved.json": "3e8d47e91f417f5a667b689121955502de1c4b5bcff8fbb7d7f2e703e5be9d97",
+  "supabase/contract/production_contract.json": "2c3bf359de5b5b8c76fae8ce9d7462e32100df993375da0d2ec0d16b1137e6fe"
+ },
+ "artifact_pins": {
+  "candidate_sha": "085570a8d912e8736571eb35b0db75b8cf51d274",
+  "candidate_tree_sha": "922a9ce454fe0a3fd0100b25a9f2ade0be675a7f",
+  "artifact_self_sha256": "917c104b738791844b511798b5058ae03205ffee916fcd308c7efb61fd36f75d"
+ },
+ "squash_fixture": {
+  "method": "git worktree at base 84c67830; git read-tree -u --reset pr617; single commit",
+  "squash_commit": "a84e6c5ac88c47b56e3dacd23723c284be07245c",
+  "parent": "84c6783086f253545c71db93bc047f7fafb16b84",
+  "tree": "2a1227674534c61e43f640a6634a0cb1c19fc26e",
+  "tree_equals_pr617_tree": true,
+  "single_parent": true,
+  "candidate_085570a8_is_ancestor": false
+ },
+ "commands": [
+  {
+   "cmd": "python3 scripts/verify_convergence_reproducible.py  # at PR617 HEAD d0a7bc04 (pre-merge)",
+   "exit": 0,
+   "result": "RESULT: REPRODUCIBLE - plan reproduces byte-identically (32 migrations)"
+  },
+  {
+   "cmd": "python3 scripts/verify_convergence_reproducible.py  # on squash fixture a84e6c5a (post-merge, UNPATCHED)",
+   "exit": 13,
+   "stderr": "REFUSED (provenance): probe artifact names commit 085570a8d912..., which is not in this repository's history. Re-probe the candidate before approving."
+  },
+  {
+   "cmd": "python3 scripts/test_convergence_provenance_controls.py  # on squash fixture (UNPATCHED)",
+   "exit": 0,
+   "result": "PASS=8 FAIL=0 (suite green while post-merge verifier is red = the blind spot)"
+  },
+  {
+   "cmd": "python3 scripts/approve_convergence_plan.py --check  # on squash fixture (UNPATCHED)",
+   "exit": 13,
+   "result": "REFUSED (provenance) - approval correctly fail-closed"
+  },
+  {
+   "cmd": "python3 scripts/plan_migration_convergence.py  # on squash fixture (UNPATCHED)",
+   "exit": 13,
+   "result": "REFUSED (provenance)"
+  },
+  {
+   "cmd": "python3 scripts/verify_convergence_reproducible.py  # on squash fixture WITH PROPOSED PATCH",
+   "exit": 0,
+   "result": "RESULT: REPRODUCIBLE; prints informational 'note: probe artifact names commit 085570a8d912..., which is not in this repository's history'"
+  },
+  {
+   "cmd": "python3 scripts/plan_migration_convergence.py  # WITH PATCH, no env set",
+   "exit": 13,
+   "result": "REFUSED - approval-side default unchanged"
+  },
+  {
+   "cmd": "python3 scripts/approve_convergence_plan.py --check  # WITH PATCH",
+   "exit": 13,
+   "result": "REFUSED - approval still fail-closed"
+  },
+  {
+   "cmd": "python3 scripts/test_convergence_provenance_controls.py  # WITH PATCH",
+   "exit": 0,
+   "result": "PASS=8 FAIL=0 unchanged"
+  }
+ ],
+ "root_cause": {
+  "summary": "assert_candidate_in_history(artifact) uses default allow_older=False at plan_migration_convergence.py:426; verify_convergence_reproducible.py invokes the planner with no override, and allow_older has no env plumbing anywhere (grep finds none). A squash merge makes candidate_sha 085570a8 unreachable, so the read-only reproducibility check (closure criterion 6 / CI convergence-plan-guards) refuses with exit 13.",
+  "source_confirmed": [
+   "scripts/provenance_artifacts.py:260 def assert_candidate_in_history(..., allow_older=False); :275 if allow_older: return",
+   "scripts/plan_migration_convergence.py:426 assert_candidate_in_history(artifact)  # default False",
+   "scripts/verify_convergence_reproducible.py:70-73 subprocess env sets only CONV_OUT",
+   "scripts/test_convergence_provenance_controls.py:165-170 control 4 uses candidate_sha='0'*40 (fabricated), never the legitimate squash-merged candidate"
+  ]
+ },
+ "proposed_fix": {
+  "status": "NOT_APPLIED__HUMAN_SCOPE_DECISION",
+  "option": "plumb allow_older through an explicit verifier-only env flag (documented intent of the parameter)",
+  "patch_sha256": "e7f7a2fca95ede4f283b5e2fc8a5742e67d1c246fb5b1dbaa6b1a61ee52f47af",
+  "patch": "diff --git a/scripts/plan_migration_convergence.py b/scripts/plan_migration_convergence.py\nindex c1000813..9d1599ec 100755\n--- a/scripts/plan_migration_convergence.py\n+++ b/scripts/plan_migration_convergence.py\n@@ -423,7 +423,11 @@ def main() -> int:\n     # reconstructing evidence from the plan itself.\n     try:\n         artifact = load_artifact()\n-        assert_candidate_in_history(artifact)\n+        # Read-only reproducibility replays evidence on a checkout that may be a\n+        # squash merge, where the probed commit is no longer reachable. Approval\n+        # keeps allow_older=False and still refuses.\n+        allow_older = os.environ.get(\"CONV_ALLOW_OLDER_ARTIFACT\") == \"1\"\n+        assert_candidate_in_history(artifact, allow_older=allow_older)\n     except ProvenanceError as exc:\n         print(f\"REFUSED (provenance): {exc}\", file=sys.stderr)\n         return exc.code\ndiff --git a/scripts/verify_convergence_reproducible.py b/scripts/verify_convergence_reproducible.py\nindex efab38ec..7a825332 100644\n--- a/scripts/verify_convergence_reproducible.py\n+++ b/scripts/verify_convergence_reproducible.py\n@@ -70,6 +70,7 @@ def main() -> int:\n             env={\n                 **__import__(\"os\").environ,\n                 \"CONV_OUT\": str(out),\n+                \"CONV_ALLOW_OLDER_ARTIFACT\": \"1\",\n                 # An older artifact is legitimate HERE: reproducibility replays the\n                 # evidence that exists. Approval is what forbids staleness.\n             },\n",
+  "residual_risk": "With CONV_ALLOW_OLDER_ARTIFACT=1 the planner skips the ancestry check, so a fabricated candidate would produce a plan in that mode. Approval/apply keep allow_older=False and still refuse; the verifier prints an informational note. Alternative repairs (pin merge method; re-probe after merge and commit fresh artifact; tree-anchored binding) are contract changes and remain human decisions.",
+  "missing_regression_control": "Add a control that builds a real single-parent squash-merge git fixture and asserts (a) verify_convergence_reproducible.py exits 0 and (b) approve_convergence_plan.py --check still exits nonzero. The current harness copies tracked files without .git, so it cannot exercise ancestry; this control needs a git fixture."
+ },
+ "evidence_classes": {
+  "SOURCE-CONFIRMED": "root cause call sites and control-4 blind spot (file:line above)",
+  "TEST-CONFIRMED": "exit 13 pre-merge->post-merge verifier; 8/8 controls green post-merge; patched verifier exit 0 while planner/approval stay exit 13",
+  "BROWSER-CONFIRMED": "none",
+  "SECURITY-CONFIRMED": "none (no adversarial security execution)",
+  "INFERRED": "CI convergence-plan-guards would go red on a squash merge of #617 because schema-drift.yml:353 runs the verifier (fetch-depth:0 does not help; a squashed commit is not in history at any depth)",
+  "UNRESOLVED": "Criterion 7 exact-candidate live re-probe: BLOCKED (no production authorization, no database, no credentials). No CI run (runner_id=0/zero steps = infrastructure BLOCKED, never PASS)."
+ },
+ "not_verified": [
+  "No live production probe or re-probe (not authorized).",
+  "No GitHub Actions execution (runner_id=0, zero steps = infrastructure BLOCKED).",
+  "No database-backed suite (no PostgreSQL/Supabase in sandbox).",
+  "Did not land the fix or push to PR #617 (contract change requires human review)."
+ ],
+ "safety": "No production writes, no migration application, no deployment, no payment, no merge, no new branch/PR, no production credential read; only the GitHub token was used for read-only API and the automation/state push."
+}
