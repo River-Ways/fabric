@@ -30,6 +30,7 @@ The repository now contains a manual-only certification workflow that runs actua
 ## What the certification actually proves
 
 The workflow runs:
+- the export authorization RBAC parity contract against canonical `src/lib/permissions.ts` (no secrets or database connection);
 - locked dependency installation (`npm ci`);
 - TypeScript typecheck;
 - lint;
