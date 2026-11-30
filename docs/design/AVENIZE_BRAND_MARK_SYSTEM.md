@@ -1,47 +1,66 @@
 # Avenize Brand Mark System
 
-## Temporary canonical mark — October 2026
+**Status:** Layered geometric mark refinement  
+**Palette:** Obsidian + Electric Lime  
+**Scope:** Canonical mark, favicon, and identity tokens
 
-The approved temporary Avenize mark is the **layered structural stack** selected from the October 2026 logo exploration.
+## Creative direction
 
-It uses three geometric planes:
+The mark returns to the compact, stacked geometric symbol the founder selected in the colour mockup. The refinement makes the layered planes and central lime bridge more consistent, balanced, and recognisable at small sizes without forcing the silhouette into a literal letter A.
 
-1. **Navy upper plane** — business foundation and structure.
-2. **Blue/cyan middle plane** — movement, value flow and energy.
-3. **Navy lower plane** — connected operating structure.
+- The stacked planes represent connected business functions working as one system.
+- The offset layers create a distinctive silhouette that remains identifiable without the wordmark.
+- The Electric Lime middle plane acts as the signature bridge between the porcelain layers.
+- The mark must stay legible at favicon scale and in monochrome; visual inspection is still required before final approval.
 
-The stacked planes are deliberately simple so the symbol remains recognizable without the wordmark at favicon and app-icon scale. This is a temporary production mark, not a declaration that the final long-term Avenize identity has been approved.
+This is an implementation of the selected creative direction, not a claim of trademark uniqueness. A formal visual review and trademark clearance are still required before treating the identity as legally cleared or permanently final.
 
-## Canonical mark colors
+## Palette tokens
 
-- Avenize Mark Navy: `#0B1F44`
-- Avenize Mark Blue: `#086CFF`
-- Avenize Mark Cyan: `#0ED7FF`
+| Token | Value | Intended use |
+|---|---|---|
+| `--av-brand-obsidian` | `#111410` | Primary dark identity |
+| `--av-brand-graphite` | `#242820` | Elevated dark surfaces |
+| `--av-brand-lime` | `#D8F45B` | Signature accent and mark detail |
+| `--av-brand-porcelain` | `#F5F5F0` | Light backgrounds and inverse mark |
+| `--av-brand-sage` | `#74796F` | Decorative/secondary use only; not normal-size text on porcelain |
+| `--av-brand-text-light` | `#20241D` | Primary text on light surfaces |
+| `--av-brand-text-secondary-light` | `#555B50` | Secondary text on light surfaces |
+| `--av-brand-text-dark` | `#F5F5F0` | Primary text on dark surfaces |
+| `--av-brand-text-secondary-dark` | `#C2C8BA` | Secondary text on dark surfaces |
 
-Use the CSS tokens `--av-mark-navy`, `--av-mark-blue` and `--av-mark-cyan` in product UI. Do not use the temporary mark's accent colors as a replacement for the broader module color taxonomy.
+These brand tokens do not replace semantic success, warning, danger, information, or module-specific colors.
 
-## Variants
+## Logo variants
 
-- **Brand:** navy + blue/cyan accent; preferred for marketing, navigation and brand surfaces.
-- **Mono:** currentColor; preferred when the surrounding interface controls color or when a single-color mark is required.
-- **Favicon/app icon:** white field with the structural symbol for small-size legibility.
+- **Brand:** Obsidian geometry with Electric Lime detail on light backgrounds.
+- **Inverse:** Porcelain geometry with Electric Lime detail on dark backgrounds.
+- **Mono:** `currentColor`, for constrained one-colour uses.
+- **Favicon/app icon:** Obsidian rounded square with Porcelain geometry and Electric Lime details.
+- **Open Graph preview tile:** When the canonical mark is placed on a Porcelain tile, recolor its main silhouette to Obsidian while retaining the Electric Lime bridge; do not use the Porcelain-on-Porcelain inverse variant.
 
-## Lockups
+## Accessibility and contrast
 
-The symbol can appear:
+- Normal text must meet WCAG AA contrast of at least 4.5:1.
+- Large text must meet at least 3:1.
+- Meaningful UI boundaries, states, and focus indicators must meet the applicable 3:1 non-text contrast requirement.
+- Do not use Electric Lime text on Porcelain for normal copy; pair the lime accent with Obsidian text for filled controls.
+- Do not use Sage as normal-size text on Porcelain; its contrast is approximately 4.08:1. Use `#555B50` instead (approximately 6.40:1).
+- Never communicate status by color alone. Pair status color with text, iconography, or another visible cue.
 
-- by itself as the product/app icon;
-- beside the Avenize wordmark in navigation and marketing;
-- above the wordmark in centered/stacked compositions.
+Reference contrast ratios calculated from the specified sRGB values (rounded): Obsidian on Porcelain **16.97:1**; Graphite on Porcelain **13.72:1**; Electric Lime on Obsidian **15.04:1**; dark secondary text on Obsidian **10.84:1**. Electric Lime on Porcelain is only **1.13:1** and must not be used as a foreground on that background.
+- Focus indicators must be visible in both light and dark modes.
+- Respect `prefers-reduced-motion`; logo animation is optional, subtle, and never required for recognition.
 
-The symbol is the primary recognition device. The wordmark is not required for recognition at app-icon or favicon scale.
+## Application rules
 
-## Implementation rule
+- Use the canonical `AvenizeMark` component or canonical vector assets. Do not recreate the mark using ad-hoc CSS, text, or icon-library geometry.
+- Preserve a clear-space margin of at least one-quarter of the mark's displayed width.
+- Do not stretch, rotate, outline, add gradients, or place the mark on low-contrast backgrounds.
+- Use brand/inverse/mono variants according to background; do not rely on automatic color inference.
+- Customer logos stored in `branding.logo_url` are customer identity and must never be replaced by the Avenize mark.
+- This change does not authorize replacing semantic colors or recoloring every product module.
 
-All first-party Avenize product surfaces must consume `AvenizeMark` or the canonical SVG assets. Do not recreate the mark with ad-hoc CSS, text, icon-library geometry or old logo paths.
+## Verification checklist
 
-Custom business logos stored in `branding.logo_url` are customer branding and must never be replaced by the Avenize mark.
-
-## Temporary-status rule
-
-This mark is the current production-safe placeholder while the final Avenize identity is being developed and approved. It may be replaced later through the same canonical primitive without changing business logic or product surfaces.
+Review the mark at 16, 24, 32, 48, 128, 180, 192, 512, and 1024 px; verify light, dark, and monochrome use; check login, navigation, favicon, Apple touch icon, 192/512 PWA raster fallbacks, social metadata, PWA/mobile assets, and marketing surfaces. The asset generator defines these raster outputs and browser/PWA metadata now references the generated Apple touch and 192/512 PNG files. The design-stack gate must block approval until those PNGs are generated, committed, and visually inspected. Verify trademark similarity before final identity sign-off.

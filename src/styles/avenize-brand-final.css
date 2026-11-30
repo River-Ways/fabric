@@ -3,30 +3,50 @@
  * constitutional identity wins without a risky broad component rewrite.
  */
 
+/* Avenize brand identity tokens — Obsidian + Electric Lime.
+ * Brand tokens remain distinct from semantic status colors and module taxonomy.
+ */
+:root {
+  --av-brand-obsidian: #111410;
+  --av-brand-graphite: #242820;
+  --av-brand-lime: #D8F45B;
+  --av-brand-porcelain: #F5F5F0;
+  --av-brand-sage: #74796F;
+  --av-brand-border-light: #D9DCD2;
+  --av-brand-border-dark: #41463B;
+  --av-brand-text-light: #20241D;
+  --av-brand-text-secondary-light: #555B50;
+  --av-brand-text-dark: #F5F5F0;
+  --av-brand-text-secondary-dark: #C2C8BA;
+  --av-mark-navy: var(--av-brand-obsidian);
+  --av-mark-blue: var(--av-brand-lime);
+  --av-mark-cyan: var(--av-brand-lime);
+}
+
 :root {
   --av-font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --av-font-numeric: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --av-primary: #111111;
-  --av-primary-hover: #000000;
-  --av-primary-active: #000000;
-  --av-primary-soft: rgba(17, 17, 17, 0.08);
-  --av-primary-subtle: rgba(17, 17, 17, 0.04);
+  --av-primary: var(--av-brand-obsidian);
+  --av-primary-hover: #242820;
+  --av-primary-active: #242820;
+  --av-primary-soft: color-mix(in srgb, var(--av-brand-obsidian) 8%, transparent);
+  --av-primary-subtle: color-mix(in srgb, var(--av-brand-obsidian) 4%, transparent);
 
-  --av-surface: #FFFFFF;
-  --av-surface-2: #F5F5F5;
-  --av-surface-3: #E7E7E7;
-  --av-surface-muted: #FAFAFA;
+  --av-surface: var(--av-brand-porcelain);
+  --av-surface-2: #ECEDE6;
+  --av-surface-3: #D9DCD2;
+  --av-surface-muted: var(--av-brand-porcelain);
   --av-surface-elevated: #FFFFFF;
-  --av-home-bg: #F5F5F5;
+  --av-home-bg: var(--av-brand-porcelain);
 
-  --av-text: #111111;
-  --av-text-secondary: #3F3F46;
-  --av-text-muted: #71717A;
+  --av-text: var(--av-brand-text-light);
+  --av-text-secondary: var(--av-brand-text-secondary-light);
+  --av-text-muted: #5D6358;
   --av-text-disabled: #A1A1AA;
 
-  --av-border: #E7E7E7;
-  --av-border-strong: #D4D4D8;
+  --av-border: var(--av-brand-border-light);
+  --av-border-strong: #B8BDB0;
 
   --av-success: #157342;
   --av-success-soft: rgba(21, 115, 66, 0.08);
@@ -37,7 +57,7 @@
   --av-info: #3F3F46;
   --av-info-soft: rgba(63, 63, 70, 0.08);
 
-  --av-accent: #52525B;
+  --av-accent: var(--av-brand-lime);
   --av-accent-soft: rgba(82, 82, 91, 0.08);
   --av-gradient: none;
   --av-atmosphere: none;
@@ -52,7 +72,7 @@
   --av-shadow-md: 0 4px 12px rgba(17, 17, 17, 0.06);
   --av-shadow-lg: 0 10px 28px rgba(17, 17, 17, 0.08);
 
-  --av-primary-soft: rgba(17, 17, 17, 0.08);
+  --av-primary-soft: color-mix(in srgb, var(--av-brand-obsidian) 8%, transparent);
 }
 
 html,
@@ -114,18 +134,18 @@ body {
 /* App-specific identity reinforcement. */
 [data-avenize-surface="app"] {
   --av-gradient: none;
-  --av-glass-bg: #FFFFFF;
-  --av-glass-bg-strong: #FFFFFF;
+  --av-glass-bg: var(--av-surface-elevated);
+  --av-glass-bg-strong: var(--av-surface-elevated);
   --av-glass-blur: 0px;
   --av-atmosphere: none;
-  --av-primary: #111111;
-  --av-primary-hover: #000000;
-  --av-primary-active: #000000;
-  --av-text: #111111;
-  --av-text-secondary: #3F3F46;
-  --av-text-muted: #71717A;
-  --av-border: #E7E7E7;
-  --av-home-bg: #F5F5F5;
+  --av-primary: var(--av-brand-obsidian);
+  --av-primary-hover: var(--av-brand-graphite);
+  --av-primary-active: var(--av-brand-graphite);
+  --av-text: var(--av-brand-text-light);
+  --av-text-secondary: var(--av-brand-text-secondary-light);
+  --av-text-muted: #5D6358;
+  --av-border: var(--av-brand-border-light);
+  --av-home-bg: var(--av-brand-porcelain);
 }
 
 [data-avenize-surface="app"] .av-card,
@@ -141,7 +161,7 @@ body {
 
 [data-avenize-surface="app"] .glass-card,
 [data-avenize-surface="app"] .av-glass-card {
-  background: #FFFFFF !important;
+  background: var(--av-surface-elevated) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }

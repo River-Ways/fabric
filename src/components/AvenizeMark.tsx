@@ -1,16 +1,14 @@
-import { useId, type SVGProps } from 'react'
+import { type SVGProps } from 'react'
 
 interface AvenizeMarkProps extends SVGProps<SVGSVGElement> {
   size?: number
-  variant?: 'brand' | 'mono'
+  variant?: 'brand' | 'mono' | 'inverse'
 }
 
 /**
- * Canonical Avenize structural mark.
- *
- * Three interlocking planes express connected business structure and movement.
- * The middle plane carries Avenize's blue energy; the mark remains geometric,
- * legible and standalone at app-icon/favicons sizes.
+ * Avenize layered mark: three offset geometric planes, with a lime middle plane.
+ * The compact silhouette preserves the selected stacked-layers direction
+ * rather than forcing the mark into a literal letterform.
  */
 export function AvenizeMark({
   size = 24,
@@ -18,8 +16,10 @@ export function AvenizeMark({
   className = '',
   ...props
 }: AvenizeMarkProps) {
-  const gradientId = useId().replace(/:/g, '')
-  const primary = variant === 'mono' ? 'currentColor' : 'var(--av-mark-navy)'
+  const lime = 'var(--av-brand-lime, #D8F45B)'
+  const ivory = 'var(--av-brand-porcelain, #F5F5F0)'
+  const primary = variant === 'mono' ? 'currentColor' : variant === 'inverse' ? ivory : 'var(--av-brand-obsidian, #111410)'
+  const accent = variant === 'mono' ? 'currentColor' : lime
 
   return (
     <svg
@@ -34,20 +34,9 @@ export function AvenizeMark({
       {...props}
     >
       {props['aria-label'] ? <title>{props['aria-label']}</title> : null}
-      {variant === 'brand' ? (
-        <defs>
-          <linearGradient id={gradientId} x1="7" y1="22" x2="57" y2="35" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="var(--av-mark-blue)" />
-            <stop offset="1" stopColor="var(--av-mark-cyan)" />
-          </linearGradient>
-        </defs>
-      ) : null}
-      <path d="M7 18 32 4l25 14v7L32 11 7 25v-7Z" fill={primary} />
-      <path
-        d="M7 29 32 15l25 14v7L32 22 7 36v-7Z"
-        fill={variant === 'brand' ? `url(#${gradientId})` : 'currentColor'}
-      />
-      <path d="M7 40 32 26l25 14v7L32 61 7 47v-7Z" fill={primary} />
+      <path d="M9 20 31.8 8 55 20 32 32 9 20Z" fill={primary} />
+      <path d="M9 29 17 24.8 32 32.6 47 24.8 55 29 32 41 9 29Z" fill={accent} />
+      <path d="M9 38 17 33.8 32 41.6 47 33.8 55 38 32 50 9 38Z" fill={primary} />
     </svg>
   )
 }
