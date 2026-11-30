@@ -28,7 +28,7 @@ describe('deployment contract', () => {
       expect(worker).toContain("'/alternatives/salesforce'")
       expect(worker).toContain("'/answers/replace-multiple-business-apps'")
       expect(worker).toContain("'/compare/avenize-vs-salesforce'")
-      expect(worker).toContain('if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)')
+      expect(worker).toContain('if (staticPage) return await withSecurityHeaders(staticPage, host, url.pathname)')
       expect(worker).not.toContain('if (staticPage?.ok)')
       for (const path of [
         'public/alternatives/zoho/index.html',
