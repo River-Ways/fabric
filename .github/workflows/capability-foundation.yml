@@ -2,7 +2,7 @@ name: Capability Foundation Gate
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'fix/ads-consent-brand-token-mainline-20261128']
 
 permissions:
   contents: read
