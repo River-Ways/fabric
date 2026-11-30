@@ -186,13 +186,15 @@ async function withSecurityHeaders(response: Response, host: string, pathname: s
     if (!html.includes('/marketing-consent.js')) {
       const assets = '<link rel="stylesheet" href="/marketing-consent.css"><script src="/marketing-consent.js" defer></script>'
       body = html.replace(/<\/head\s*>/i, assets + '</head>')
-      headers.delete('Content-Length')
-      headers.delete('Content-Encoding')
-      headers.delete('ETag')
-      headers.delete('Content-MD5')
     } else {
       body = html
     }
+    // response.text() decodes the body in both branches; upstream byte and
+    // validator headers are no longer valid for the reconstructed response.
+    headers.delete('Content-Length')
+    headers.delete('Content-Encoding')
+    headers.delete('ETag')
+    headers.delete('Content-MD5')
   }
 
   return new Response(body, { status: response.status, statusText: response.statusText, headers })
