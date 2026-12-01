@@ -85,6 +85,14 @@ export default function CookieConsent() {
       ad_user_data: prefs.marketing ? 'granted' : 'denied',
       ad_personalization: prefs.marketing ? 'granted' : 'denied',
     })
+
+    // Do not queue the GA4 config on initial page load: GTM can also be loaded
+    // for marketing-only consent. Initialize GA4 only after analytics opt-in.
+    const w = window as Window & { __avenizeGa4Configured?: boolean }
+    if (prefs.analytics && !w.__avenizeGa4Configured) {
+      gtag('config', 'G-Y3Z19CEEP8')
+      w.__avenizeGa4Configured = true
+    }
   }
 
   useEffect(() => {
@@ -285,7 +293,7 @@ export default function CookieConsent() {
                 {/* Functional */}
                 <div className="flex items-center justify-between p-4 bg-white rounded-xl">
                   <div>
-                    <h4 className="font-medium text-black">Functional</h4>
+                    <h4 className="font-medium text-black">Functional Cookies</h4>
                     <p className="text-sm text-black">Remember your preferences and settings</p>
                   </div>
                   <button
