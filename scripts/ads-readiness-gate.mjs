@@ -116,7 +116,7 @@ const gtmMetaPixelEvidenceValid =
   gtmMetaPixelEvidence?.container_id === 'GTM-P5V9QWQX' &&
   gtmMetaPixelEvidence?.verification_method === 'production-playwright' &&
   typeof gtmMetaPixelEvidence?.workflow_run_id === 'string' &&
-  /^https:\\/\\/github\\.com\\//.test(gtmMetaPixelEvidence?.workflow_run_url || '') &&
+  (gtmMetaPixelEvidence?.workflow_run_url || '').startsWith('https://github.com/') &&
   Number.isFinite(gtmEvidenceVerifiedAt) &&
   gtmEvidenceAgeMs >= 0 &&
   gtmEvidenceAgeMs <= 7 * 24 * 60 * 60 * 1000 &&
