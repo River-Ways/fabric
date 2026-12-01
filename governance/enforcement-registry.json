@@ -194,6 +194,16 @@
     {
       "blocking": true,
       "escalation": "human_decision",
+      "layer": "supabase",
+      "requirement": "Reviewed migrations only read tables the set creates or that exist",
+      "rule_id": "supabase.reviewed_set.table_coverage",
+      "severity": "P1",
+      "validator": "scripts/governance/checks.py::check_reviewed_set_table_coverage",
+      "verification": "avenize_governance.py:supabase.reviewed_set.table_coverage"
+    },
+    {
+      "blocking": true,
+      "escalation": "human_decision",
       "layer": "developer",
       "requirement": "Every explicit CI test path is actually discoverable by its runner",
       "rule_id": "tests.discoverable",
