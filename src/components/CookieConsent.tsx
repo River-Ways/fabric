@@ -19,10 +19,9 @@ export default function CookieConsent() {
     functional: false,
   })
 
-  // The manual Cloudflare Web Analytics loader is gated on analytics consent.
-  // The connected production zone was inspected on 2026-11-28 and still has
-  // dashboard auto_install enabled. That account setting must be disabled
-  // before release; this client-side gate cannot prevent an auto-injected beacon.
+  // Cloudflare Web Analytics auto_install is disabled for avenize.com
+  // (read-only Cloudflare API evidence recorded 2026-12-01). The manual beacon
+  // is inserted only after analytics consent; withdrawal removes it and reloads.
   const ensureCloudflareAnalyticsLoaded = (prefs: CookiePreferences) => {
     if (!prefs.analytics || typeof document === 'undefined') return
     if (document.querySelector('script[data-avenize-cloudflare-analytics]')) return
