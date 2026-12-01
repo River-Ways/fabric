@@ -71,7 +71,7 @@ jobs:
       - name: Marketing smoke test
         env:
           MARKETING_URL: http://127.0.0.1:4173/
-          PLAYWRIGHT_BROWSERS_PATH: 0
+          PLAYWRIGHT_BROWSERS_PATH: '0'
         run: npx playwright install --with-deps chromium && node scripts/marketing-smoke.mjs
       - name: Avenize X desktop navigation baseline
         env:
@@ -81,7 +81,7 @@ jobs:
           PERF_OUTPUT_NAME: desktop-baseline.json
         run: node scripts/avenize-x/performance-baseline.mjs
         env:
-          PLAYWRIGHT_BROWSERS_PATH: 0
+          PLAYWRIGHT_BROWSERS_PATH: '0'
       - name: Avenize X mobile-emulated navigation baseline
         env:
           PERF_BASE_URL: http://127.0.0.1:4173
@@ -90,7 +90,7 @@ jobs:
           PERF_OUTPUT_NAME: mobile-emulated-baseline.json
         run: node scripts/avenize-x/performance-baseline.mjs
         env:
-          PLAYWRIGHT_BROWSERS_PATH: 0
+          PLAYWRIGHT_BROWSERS_PATH: '0'
       - name: Lighthouse smoke
         run: npx lhci collect --url=http://127.0.0.1:4173/ --numberOfRuns=2
       - name: Upload performance artifacts
