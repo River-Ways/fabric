@@ -116,20 +116,19 @@ def _live_converged() -> tuple[bool, str]:
     Returns (converged, detail). Never raises — a probe that cannot run is NOT
     convergence.
     """
-    import subprocess
+    import importlib.util
 
     try:
-        proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
+        probe_path = ROOT / "scripts" / "probe_convergence_state.py"
+        spec = importlib.util.spec_from_file_location("_avenize_convergence_probe", probe_path)
+        if spec is None or spec.loader is None:
+            return False, "live probe module could not be loaded"
+        probe = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(probe)
+        rc, detail = probe.check()
+        return rc == 0, detail
     except Exception as e:  # noqa: BLE001
         return False, f"live probe could not run: {e}"
-    out = (proc.stdout or "").strip().splitlines()
-    detail = out[-1] if out else (proc.stderr or "").strip()[:200]
-    return proc.returncode == 0, detail
 
 
 def main() -> int:
