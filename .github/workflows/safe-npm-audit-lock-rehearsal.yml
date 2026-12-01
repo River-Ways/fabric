@@ -1,0 +1,40 @@
+name: Safe npm audit lock rehearsal
+
+on:
+  push:
+    branches:
+      - fix/security-dependency-lock-20261201
+
+permissions:
+  contents: read
+
+jobs:
+  audit-lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - name: Apply non-breaking lockfile-only audit remediation
+        continue-on-error: true
+        run: npm audit fix --package-lock-only --ignore-scripts --no-fund --no-progress
+      - name: Capture post-remediation audit
+        run: |
+          npm audit --json > npm-audit-after.json || true
+          node scripts/report-npm-audit.mjs npm-audit-after.json --fail-high > npm-audit-summary.txt 2>&1 || true
+      - name: Preserve lockfile and audit evidence for review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: safe-npm-audit-lock-rehearsal
+          path: |
+            package-lock.json
+            npm-audit-after.json
+            npm-audit-summary.txt
+          if-no-files-found: error
+          retention-days: 1
