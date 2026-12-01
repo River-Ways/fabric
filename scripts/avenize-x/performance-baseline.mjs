@@ -4,7 +4,7 @@ import {createRequire} from "node:module";
 import {execFileSync} from "node:child_process";
 import {platform} from "node:os";
 import {mkdir, writeFile} from "node:fs/promises";
-import {isSuccessfulNavigation, summarizeSuccessfulMeasurements} from "./performance-metrics.mjs";
+import {isSuccessfulNavigation, summarizeSuccessfulMeasurements, paintMetric} from "./performance-metrics.mjs";
 import {installMainFrameNavigationBoundary} from "./performance-navigation-boundary.mjs";
 
 const base = new URL(process.env.PERF_BASE_URL || "https://avenize.com");
@@ -115,10 +115,18 @@ try {
         await installNavigationBoundary(page);
         page.on("pageerror", () => { pageErrors++; });
         await page.addInitScript(() => {
+          window.__avenize_fcp = null;
           window.__avenize_lcp = null;
           try {
             new PerformanceObserver(list => {
-              const entries = list.getEntries();
+              for (const entry of list.getEntries()) {
+                if (entry.name === "first-contentful-paint") window.__avenize_fcp = entry.startTime;
+              }
+            }).observe({type:"paint", buffered:true});
+          } catch {}
+          try {
+            new PerformanceObserver(list => {
+              const entries = list.getEntries().filter(entry => !entry.hadRecentInput);
               if (entries.length) window.__avenize_lcp = entries[entries.length - 1].startTime;
             }).observe({type:"largest-contentful-paint", buffered:true});
           } catch {}
@@ -134,14 +142,15 @@ try {
         await page.waitForTimeout(300);
         metrics = await page.evaluate(() => {
           const nav = performance.getEntriesByType("navigation")[0];
-          const paint = name => performance.getEntriesByName(name).find(entry => entry.entryType === "paint")?.startTime ?? null;
+          const paints = performance.getEntriesByType("paint");
+          const paint = (name, observed) => paintMetric(paints, name, observed);
           const value = n => Number.isFinite(n) && n >= 0 ? Number(n.toFixed(2)) : null;
           return {
             ttfb_ms: nav ? value(nav.responseStart - nav.requestStart) : null,
             dom_content_loaded_ms: nav ? value(nav.domContentLoadedEventEnd) : null,
             load_event_ms: nav ? value(nav.loadEventEnd) : null,
-            fcp_ms: value(paint("first-contentful-paint")),
-            lcp_ms: value(window.__avenize_lcp),
+            fcp_ms: value(paint("first-contentful-paint", window.__avenize_fcp)),
+            lcp_ms: value(paint("largest-contentful-paint", window.__avenize_lcp)),
             transfer_bytes: nav ? nav.transferSize : null
           };
         });
