@@ -22,7 +22,7 @@
       "evidence": [
         "Vitest report"
       ],
-      "status": "implemented"
+      "status": "defined"
     },
     {
       "id": "SEC-TENANT-001",
@@ -35,7 +35,7 @@
       "evidence": [
         "PostgreSQL RLS attack suite output"
       ],
-      "status": "implemented"
+      "status": "defined"
     },
     {
       "id": "SEC-APP-001",
@@ -50,7 +50,7 @@
         "ASAL5 gate",
         "entrypoint audits"
       ],
-      "status": "implemented"
+      "status": "defined"
     },
     {
       "id": "AI-GOLDEN-001",
@@ -64,7 +64,7 @@
         "Golden dataset SQL assertions",
         "Database execution log"
       ],
-      "status": "needs-execution-proof"
+      "status": "execution-evidence-required"
     },
     {
       "id": "PERF-SMOKE-001",
@@ -79,7 +79,7 @@
         "p95 latency",
         "request failure rate"
       ],
-      "status": "requires-explicit-live-run"
+      "status": "live-execution-required"
     },
     {
       "id": "UX-A11Y-001",
@@ -92,7 +92,7 @@
       "evidence": [
         "Playwright accessibility report"
       ],
-      "status": "implemented"
+      "status": "defined"
     },
     {
       "id": "INT-JOURNEY-001",
@@ -105,7 +105,7 @@
       "evidence": [
         "Playwright journey report"
       ],
-      "status": "implemented"
+      "status": "defined"
     },
     {
       "id": "REL-ADS-001",
@@ -120,7 +120,7 @@
         "Cloudflare live verification",
         "payment lifecycle proof"
       ],
-      "status": "requires-explicit-live-run"
+      "status": "live-execution-required"
     }
   ]
 }
