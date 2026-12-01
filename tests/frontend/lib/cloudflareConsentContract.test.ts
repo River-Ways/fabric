@@ -8,6 +8,15 @@ describe('Cloudflare analytics consent contract', () => {
   const consent = readFileSync(resolve(root, 'src/components/CookieConsent.tsx'), 'utf8')
   const shell = readFileSync(resolve(root, 'index.html'), 'utf8')
 
+  it('has current Cloudflare account evidence that automatic injection is disabled', () => {
+    const evidence = JSON.parse(readFileSync(resolve(root, 'governance/external-evidence/cloudflare-web-analytics.json'), 'utf8'))
+    expect(evidence.hostname).toBe('avenize.com')
+    expect(evidence.auto_install).toBe(false)
+    expect(evidence.zone_rum_status).toBe('on')
+    expect(evidence.site_enabled).toBe(true)
+    expect(evidence.verified_on).toBe('2026-12-01')
+  })
+
   it('does not bootstrap the Cloudflare beacon from the HTML shell', () => {
     expect(shell).not.toContain('static.cloudflareinsights.com/beacon.min.js')
   })
