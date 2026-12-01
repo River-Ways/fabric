@@ -16,6 +16,7 @@ permissions:
 
 jobs:
   audit-lock:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -37,6 +38,21 @@ jobs:
         run: |
           npm audit --json > npm-audit-after.json || true
           node scripts/report-npm-audit.mjs npm-audit-after.json --fail-high | tee npm-audit-summary.txt
+      - name: Install audited lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Verify full dependency audit
+        run: npm audit --audit-level=high
+      - name: Typecheck candidate
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Build candidate without deployment
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://preview.invalid
+          VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder
+          VITE_SITE_URL: https://preview.invalid
+          VITE_GIT_SHA: ${{ github.sha }}
       - name: Preserve lockfile and audit evidence for review
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
