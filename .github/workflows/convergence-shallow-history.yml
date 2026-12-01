@@ -1,0 +1,45 @@
+name: Convergence Shallow History Regression
+
+on:
+  pull_request:
+    branches:
+      - fix/issue-614-convergence-provenance
+    paths:
+      - 'scripts/plan_migration_convergence.py'
+      - 'scripts/verify_convergence_reproducible.py'
+      - 'scripts/provenance_artifacts.py'
+      - 'scripts/test_convergence_provenance_shallow_history.py'
+      - 'supabase/contract/probe_artifact.json'
+      - '.github/workflows/convergence-shallow-history.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avenize-convergence-shallow-history-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shallow-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout full-history source without persisted credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Exercise depth-one replay and strict approval
+        run: python3 scripts/test_convergence_provenance_shallow_history.py
+
+      - name: Publish verification boundary
+        run: |
+          {
+            echo '## Shallow-checkout provenance regression'
+            echo '- Read-only plan replay may use older evidence only with external scratch output.'
+            echo '- Approval remains strict and must still reject unreachable candidate commits.'
+            echo '- The fixture is local Git plumbing; no network, credentials or database are used.'
+          } >> "$GITHUB_STEP_SUMMARY"
