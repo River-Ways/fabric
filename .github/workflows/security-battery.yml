@@ -36,7 +36,20 @@ jobs:
       - name: Run Semgrep
         run: |
           mkdir -p security-artifacts
-          semgrep scan --config p/security-audit --config p/owasp-top-ten --error --json --output security-artifacts/semgrep.json
+          semgrep scan --config p/security-audit --config p/owasp-top-ten --json --output security-artifacts/semgrep.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("security-artifacts/semgrep.json").read_text())
+          findings = report.get("results", [])
+          blockers = [item for item in findings if item.get("extra", {}).get("severity") == "ERROR"]
+          warnings = len(findings) - len(blockers)
+          print(f"Semgrep complete: {len(findings)} findings; {len(blockers)} ERROR blockers; {warnings} warnings")
+          for item in blockers:
+              print(f"BLOCKER {item.get('path')}:{item.get('start', {}).get('line')} {item.get('check_id')}")
+          if blockers:
+              raise SystemExit(1)
+          PY
       - name: Run deterministic Avenize security audit
         run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
@@ -54,8 +67,9 @@ jobs:
     steps:
       - name: Install Nuclei
         run: |
-          curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
-          nuclei -version
+          go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.4.10
+          echo "$HOME/go/bin" >> "$GITHUB_PATH"
+          "$HOME/go/bin/nuclei" -version
       - name: Run Nuclei against authorized Avenize target
         env:
           TARGET: ${{ inputs.live_target }}

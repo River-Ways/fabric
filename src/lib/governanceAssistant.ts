@@ -137,17 +137,11 @@ const ROUTES: RouteRule[] = [
 ]
 
 export async function askGovernance(query: string): Promise<AssistantAnswer> {
-  const ctx = await loadContext()
-  const hits: string[] = []
-  let best: { answer: string; matches: unknown[] } | null = null
-  for (const r of ROUTES) {
-    if (r.pattern.test(query)) {
-      hits.push(r.id)
-      best = await r.run(ctx, query)
-      break
-    }
-  }
-  if (!best) {
+  // Resolve intent before loading live feeds. Unknown questions and registry
+  // lookups are fully local and must not make unnecessary Supabase requests.
+  const route = ROUTES.find((candidate) => candidate.pattern.test(query))
+
+  if (!route) {
     return {
       query,
       answer: "I don't know — try 'incidents' / 'autonomy' / 'decisions' / 'audit' / 'health' / 'registry'.",
@@ -156,7 +150,19 @@ export async function askGovernance(query: string): Promise<AssistantAnswer> {
       confidence: 'guided',
     }
   }
-  return { query, answer: best.answer, fired: hits, matches: best.matches, confidence: 'grounded' }
+
+  const ctx: Context = route.id === 'index.registry'
+    ? { incidents: [], autonomy: [], decisions: [], audit: [], health: null }
+    : await loadContext()
+  const result = await route.run(ctx, query)
+
+  return {
+    query,
+    answer: result.answer,
+    fired: [route.id],
+    matches: result.matches,
+    confidence: 'grounded',
+  }
 }
 
 // Compact one-line previews for matches (client display).
