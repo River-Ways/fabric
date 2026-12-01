@@ -131,10 +131,9 @@ export default function BusinessWorkforce() {
           .order('created_at', { ascending: false })
           .limit(5),
         supabase.from('operational_intelligence_cases')
-          .select('id,status')
+          .select('id', { count: 'exact', head: true })
           .eq('business_id', activeBusinessId)
-          .in('status', ['open', 'acknowledged', 'in_progress'])
-          .limit(500),
+          .in('status', ['open', 'acknowledged', 'in_progress']),
       ])
 
       if (!active) return
@@ -148,7 +147,7 @@ export default function BusinessWorkforce() {
       setAgents((agentResult.data ?? []) as Agent[])
       setLogs((logResult.data ?? []) as AgentLog[])
       setRuns((runResult.data ?? []) as SpecialistRun[])
-      setOpenCases(caseResult.error ? null : (caseResult.data ?? []).length)
+      setOpenCases(caseResult.error ? null : (caseResult.count ?? 0))
       setSourceErrors(errors)
       setLoading(false)
     }
