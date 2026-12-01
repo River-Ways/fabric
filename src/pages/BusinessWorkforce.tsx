@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Activity, ArrowRight, Bot, Brain, BriefcaseBusiness, CheckCircle2,
+  Activity, ArrowRight, Bot, Brain, Briefcase, CheckCircle2,
   Clock3, FolderKanban, Headphones, Landmark, Megaphone, RefreshCw,
   ShieldCheck, Users, Wallet,
 } from 'lucide-react'
@@ -43,7 +43,7 @@ type SpecialistRun = {
 
 const departments = [
   { name: 'Finance', detail: 'Cash flow, budgets and financial operations', href: '/app/finance', icon: Wallet },
-  { name: 'Sales', detail: 'Customers, leads and revenue pipeline', href: '/app/crm', icon: BriefcaseBusiness },
+  { name: 'Sales', detail: 'Customers, leads and revenue pipeline', href: '/app/crm', icon: Briefcase },
   { name: 'Customer success', detail: 'Support requests, tickets and retention', href: '/app/tickets', icon: Headphones },
   { name: 'Marketing', detail: 'Campaigns, content and growth activity', href: '/app/campaigns', icon: Megaphone },
   { name: 'Operations', detail: 'Tasks, projects and business workflows', href: '/app/tasks', icon: FolderKanban },
@@ -257,7 +257,7 @@ export default function BusinessWorkforce() {
                       {agent.requires_human_review && <Badge variant="outline">Human review</Badge>}
                     </div>
                   </div>
-                )) : <div className="py-8 text-center"><Bot size={22} className="mx-auto text-[var(--av-text-muted)]" /><p className="mt-2 text-sm font-medium text-[var(--av-text)]">No AI roles registered yet</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">Avenize will show roles here when they are provisioned for this business.</p></div>}
+                )) : sourceErrors.includes('AI agent registry') ? <div className="py-8 text-center"><Bot size={22} className="mx-auto text-[var(--av-text-muted)]" /><p className="mt-2 text-sm font-medium text-[var(--av-text)]">AI role registry unavailable</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">Retry when the business registry is reachable.</p></div> : <div className="py-8 text-center"><Bot size={22} className="mx-auto text-[var(--av-text-muted)]" /><p className="mt-2 text-sm font-medium text-[var(--av-text)]">No AI roles registered yet</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">Avenize will show roles here when they are provisioned for this business.</p></div>}
               </CardContent>
             </Card>
 
@@ -277,7 +277,7 @@ export default function BusinessWorkforce() {
                       <p className="mt-2 text-sm font-medium text-[var(--av-text)]">{run.objective}</p>
                     </div>
                   ))}
-                  {logs.length === 0 && runs.length === 0 && <div className="py-8 text-center"><Activity size={22} className="mx-auto text-[var(--av-text-muted)]" /><p className="mt-2 text-sm font-medium text-[var(--av-text)]">No recorded intelligence activity yet</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">Activity appears here when Avenize intelligence services record real outputs.</p></div>}
+                  {logs.length === 0 && runs.length === 0 && sourceErrors.includes('Agent activity') && sourceErrors.includes('Specialist run history') ? <div className="py-8 text-center"><Activity size={22} className="mx-auto text-[var(--av-text-muted)]" /><p className="mt-2 text-sm font-medium text-[var(--av-text)]">Activity history unavailable</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">Retry when the intelligence services are reachable.</p></div> : logs.length === 0 && runs.length === 0 && <div className="py-8 text-center"><Activity size={22} className="mx-auto text-[var(--av-text-muted)]" /><p className="mt-2 text-sm font-medium text-[var(--av-text)]">No recorded intelligence activity yet</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">Activity appears here when Avenize intelligence services record real outputs.</p></div>}
                 </>}
               </CardContent>
             </Card>
@@ -288,7 +288,7 @@ export default function BusinessWorkforce() {
               <div><h2 className="text-sm font-semibold text-[var(--av-text)]">Continue in Avenize Intelligence</h2><p className="mt-1 text-xs text-[var(--av-text-muted)]">Ask questions, inspect specialist work and manage operational exceptions using the existing governed services.</p></div>
               <div className="flex flex-wrap gap-2">
                 <Link to="/app/intelligence" className="av-button inline-flex min-h-9 items-center justify-center gap-2 rounded-[var(--av-design-radius-md)] border border-[var(--av-border)] bg-[var(--av-surface)] px-3 text-xs font-medium text-[var(--av-text)] transition hover:bg-[var(--av-surface-2)]">Intelligence hub <ArrowRight size={14} /></Link>
-                <Link to="/app/ask" className="av-button inline-flex min-h-9 items-center justify-center gap-2 rounded-[var(--av-design-radius-md)] bg-[var(--av-primary)] px-3 text-xs font-medium text-white transition hover:bg-[var(--av-primary-hover)]">Open Business Conductor <ArrowRight size={14} /></Link>
+                <Link to="/app/ask" className="av-button inline-flex min-h-9 items-center justify-center gap-2 rounded-[var(--av-design-radius-md)] bg-[var(--av-primary)] px-3 text-xs font-medium text-white transition hover:bg-[var(--av-primary-hover)]">Open Ask Avenize <ArrowRight size={14} /></Link>
               </div>
             </CardContent>
           </Card>
