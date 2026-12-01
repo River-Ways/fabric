@@ -135,8 +135,45 @@ def main() -> int:
         approval = _run([sys.executable, "scripts/approve_convergence_plan.py", "--check"], cwd=fixture)
         _report(
             "control C: approval still fails closed on the same shallow checkout",
-            approval.returncode != 0,
-            f"rc={approval.returncode} stdout={approval.stdout.strip()[:200]!r}",
+            approval.returncode != 0 and "REFUSED (provenance)" in approval.stderr,
+            f"rc={approval.returncode} stderr={approval.stderr.strip()[:200]!r}",
+        )
+
+        # The older-artifact override is a verifier-only replay facility. It must
+        # never be usable with the planner's default reviewed-plan output path.
+        unscoped = _run(
+            [
+                sys.executable,
+                "scripts/plan_migration_convergence.py",
+                "--json",
+                "--allow-older-artifact",
+            ],
+            cwd=fixture,
+            env=dict(__import__("os").environ),
+        )
+        _report(
+            "control D: older-artifact mode requires explicit scratch output",
+            unscoped.returncode == 2 and "CONV_OUT" in unscoped.stderr,
+            f"rc={unscoped.returncode} stderr={unscoped.stderr.strip()[:200]!r}",
+        )
+
+        repo_output = fixture / "supabase" / "contract" / "unsafe-replay.json"
+        in_repo = _run(
+            [
+                sys.executable,
+                "scripts/plan_migration_convergence.py",
+                "--json",
+                "--allow-older-artifact",
+            ],
+            cwd=fixture,
+            env={**__import__("os").environ, "CONV_OUT": str(repo_output)},
+        )
+        _report(
+            "control E: older-artifact mode rejects repository output paths",
+            in_repo.returncode == 2
+            and "outside the repository" in in_repo.stderr
+            and not repo_output.exists(),
+            f"rc={in_repo.returncode} stderr={in_repo.stderr.strip()[:200]!r}",
         )
 
     print(f"\nPASS={PASS} FAIL={FAIL}")
