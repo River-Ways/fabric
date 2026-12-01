@@ -50,7 +50,7 @@ type NavGroup = { id: string; label: string; icon: typeof Home; items: NavItem[]
 
 const ROUTE_MODULE: Record<string, ModuleKey> = {
   '/app/cockpit': 'cockpit', '/app/executive': 'cockpit',
-  '/app/intelligence': 'intelligence', '/app/scenarios': 'intelligence',
+  '/app/intelligence': 'intelligence', '/app/workforce': 'intelligence', '/app/scenarios': 'intelligence',
   '/app/simulation': 'intelligence', '/app/market': 'market',
   '/app/wall': 'wall', '/app/legal': 'legal', '/app/procurement': 'procurement',
   '/app/rfqs': 'procurement', '/app/vendor-portal': 'procurement',
@@ -87,6 +87,7 @@ const NAV_GROUPS: NavGroup[] = [
     { to: '/app/activity', label: 'Activity', icon: Activity, toolKey: 'dashboard' },
     { to: '/app/scenarios', label: 'Scenarios', icon: FlaskConical, toolKey: 'dashboard' },
     { to: '/app/intelligence', label: 'Insights', icon: Brain, toolKey: 'dashboard' },
+    { to: '/app/workforce', label: 'Business Workforce', icon: Brain, toolKey: 'dashboard' },
     { to: '/app/market', label: 'Market Index', icon: Globe, toolKey: 'dashboard' },
   ] },
   { id: 'reach', label: 'Reach', icon: Users2, defaultOpen: false, items: [
