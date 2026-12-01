@@ -142,8 +142,13 @@ export default function PublicAppointmentsPage() {
       return
     }
 
+    const bookedWindows = (booked ?? []) as Array<{
+      start_time: string
+      end_time: string
+      status: string
+    }>
     const overlaps = (slotStart: Date, slotEnd: Date) =>
-      (booked || []).some(b => {
+      bookedWindows.some(b => {
         if (b.status === 'cancelled') return false
         const bs = new Date(b.start_time)
         const be = new Date(b.end_time)
