@@ -70,6 +70,10 @@ else fail('Cloudflare live gate fail-closed behavior')
 
 const workerSecurity = await read('cloudflare/worker.ts')
 const metaPixel = await read('src/lib/metaPixel.ts')
+const cookieConsent = await read('src/components/CookieConsent.tsx')
+const marketingShell = await read('index.html')
+const cloudflareConsentContract = await read('tests/frontend/lib/cloudflareConsentContract.test.ts')
+const cloudflareAnalyticsEvidence = await read('governance/external-evidence/cloudflare-web-analytics.json')
 if (
   workerSecurity?.includes("script-src 'self' https://www.googletagmanager.com https://connect.facebook.net https://static.cloudflareinsights.com/beacon.min.js") &&
   metaPixel?.includes("!id || !hasMarketingConsent()") &&
@@ -85,7 +89,28 @@ if (typeof process.env.VITE_META_PIXEL_ID === 'string' && process.env.VITE_META_
 } else {
   block('No VITE_META_PIXEL_ID is configured in this build environment; verify an equivalent consent-gated Meta Pixel tag in GTM or provide the production Pixel ID before acquisition certification')
 }
-block('Cloudflare Web Analytics injection mode and jurisdictional consent behavior must be verified in the Cloudflare dashboard; a CSP allowlist alone does not prove consent-aware delivery')
+let cloudflareAnalyticsConfig = null
+try { cloudflareAnalyticsConfig = JSON.parse(cloudflareAnalyticsEvidence || 'null') } catch { /* invalid evidence remains blocked */ }
+const evidenceAgeDays = cloudflareAnalyticsConfig?.verified_on
+  ? Math.floor((Date.now() - Date.parse(`${cloudflareAnalyticsConfig.verified_on}T00:00:00Z`)) / 86400000)
+  : Number.POSITIVE_INFINITY
+const cloudflareAnalyticsEvidenceCurrent = Number.isFinite(evidenceAgeDays) && evidenceAgeDays >= 0 && evidenceAgeDays <= 7
+const cloudflareAnalyticsConsentSafe =
+  cloudflareAnalyticsConfig?.hostname === 'avenize.com' &&
+  cloudflareAnalyticsConfig?.site_enabled === true &&
+  cloudflareAnalyticsConfig?.zone_rum_status === 'on' &&
+  cloudflareAnalyticsConfig?.auto_install === false &&
+  cloudflareAnalyticsEvidenceCurrent &&
+  cookieConsent?.includes("if (!prefs.analytics || typeof document === 'undefined') return") &&
+  cookieConsent?.includes('ensureCloudflareAnalyticsLoaded(restored)') &&
+  cookieConsent?.includes('ensureCloudflareAnalyticsLoaded(prefs)') &&
+  !marketingShell?.includes('static.cloudflareinsights.com/beacon.min.js') &&
+  cloudflareConsentContract?.includes('loads the beacon only through the analytics-consent guard')
+if (cloudflareAnalyticsConsentSafe) {
+  pass(`Cloudflare Web Analytics auto-install is disabled and the manual beacon is analytics-consent gated (account evidence verified ${cloudflareAnalyticsConfig.verified_on})`)
+} else {
+  block('Cloudflare Web Analytics requires current account evidence showing auto-install disabled, zone RUM enabled, and the manual beacon gated by analytics consent')
+}
 
 const preSignupFlow = await read('src/components/PreSignupFlow.tsx')
 const landingCanonical = await read('src/pages/LandingCanonical.tsx')
