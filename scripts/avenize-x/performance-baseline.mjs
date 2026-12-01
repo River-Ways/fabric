@@ -3,7 +3,8 @@ import {chromium as playwrightChromium} from "@playwright/test";
 import {createRequire} from "node:module";
 import {execFileSync} from "node:child_process";
 import {platform} from "node:os";
-import {summarize, isSuccessfulNavigation} from "./performance-metrics.mjs";
+import {mkdir, writeFile} from "node:fs/promises";
+import {isSuccessfulNavigation, summarizeSuccessfulMeasurements} from "./performance-metrics.mjs";
 import {installMainFrameNavigationBoundary} from "./performance-navigation-boundary.mjs";
 
 const base = new URL(process.env.PERF_BASE_URL || "https://avenize.com");
@@ -160,7 +161,7 @@ const metricsKeys=["wall_navigation_ms","ttfb_ms","dom_content_loaded_ms","load_
 const routes=targets.map(target=>{
   const rows=raw.filter(row=>row.path===target.pathname);
   const successes=rows.filter(row=>isSuccessfulNavigation(row.status,row.error)).length;
-  return {path:target.pathname,successes,failures:rows.length-successes,metrics:Object.fromEntries(metricsKeys.map(key=>[key,summarize(rows.map(row=>row[key]))]))};
+  return {path:target.pathname,successes,failures:rows.length-successes,metrics:Object.fromEntries(metricsKeys.map(key=>[key,summarizeSuccessfulMeasurements(rows,key)]))};
 });
 const report={
   schema:"avenize-x-performance-baseline/v1",measured_at:new Date().toISOString(),commit:git(["rev-parse","HEAD"]),tree:git(["rev-parse","HEAD^{tree}"]),
@@ -171,5 +172,10 @@ const report={
   samples_per_route:count,page_errors:pageErrors,failed_navigations:failedNavigations,routes,raw_samples:raw,
   limitations:["This is one execution environment, not a global percentile.","Mobile profile is emulated; it is not a physical low-end device.","No network/CPU throttling is applied unless a future controlled runner adds it.","SPA interaction latency and authenticated business-data freshness are not measured by this navigation harness.",...(serverlessPage?["Serverless Chromium reuses one dedicated browser context because its headless runtime can be unstable when creating many isolated contexts; cookies, cache and origin storage are cleared between samples."]:[])]
 };
-console.log(JSON.stringify(report,null,2));
+const outputName = process.env.PERF_OUTPUT_NAME || "baseline.json";
+if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.json$/.test(outputName)) throw new Error("PERF_OUTPUT_NAME must be a safe JSON filename");
+await mkdir("artifacts/perf", {recursive:true});
+const outputPath = `artifacts/perf/${outputName}`;
+await writeFile(outputPath, JSON.stringify(report,null,2)+"\n", {mode:0o600});
+console.log(JSON.stringify({output:outputPath,commit:report.commit,tree:report.tree,routes:report.routes,environment:report.environment},null,2));
 if (routes.every(route => route.successes === 0)) process.exitCode=1;
