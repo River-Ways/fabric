@@ -17,7 +17,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests"))
 from validate_convergence_plan import SECURITY_REPAIR_MIGRATIONS  # noqa: E402
+from _provenance_fixture import build_bound_approval  # noqa: E402
 
 
 class PlanSummaryInvariant(unittest.TestCase):
@@ -37,12 +39,20 @@ class PlanSummaryInvariant(unittest.TestCase):
         if malformed == "approval":
             approval["summary"] = {"reviewed_apply_migrations": True}
         with tempfile.TemporaryDirectory() as tmp:
-            plan_path = Path(tmp) / "plan.json"
-            approval_path = Path(tmp) / "approved.json"
+            tmp_path = Path(tmp)
+            plan_path = tmp_path / "plan.json"
+            approval_path = tmp_path / "approved.json"
+            # Approval is bound to the evidence that produced the set (issue
+            # #614). The summary-invariant tests exercise a guard that fires
+            # BEFORE provenance, so the binding does not change their outcome --
+            # but the tests that expect rc=0 need a genuinely bound record.
+            bound, bound_env = build_bound_approval(tmp_path, filenames)
+            approval.update(bound)
             plan_path.write_text(json.dumps(plan), encoding="utf-8")
             approval_path.write_text(json.dumps(approval), encoding="utf-8")
             env = dict(os.environ, REPO_ROOT=str(ROOT),
                        PLAN_FILE=str(plan_path), APPROVED_FILE=str(approval_path))
+            env.update(bound_env)
             return subprocess.run(
                 [sys.executable, str(ROOT / "scripts" / "validate_convergence_plan.py"), "--quiet"],
                 capture_output=True, text=True, env=env, cwd=ROOT, timeout=30

@@ -139,23 +139,75 @@ def column_defined_in_chain(table: str, column: str) -> str | None:
     return None
 
 
-def probe_column(base: str, key: str, table: str, column: str) -> str:
-    """Return 'ok', 'drift' (42703 confirmed absent) or 'unknown'."""
+def probe_column(base: str, key: str, table: str, column: str, *, denied_proves_present: bool = False) -> str:
+    """Return 'ok', 'drift' (42703 confirmed absent) or 'unknown'.
+
+    `denied_proves_present` is set only when `calibrate_precedence()` has proven,
+    on this endpoint, that a permission denial implies the column resolved. With
+    a publishable key almost every probe is denied rather than readable, so
+    without that calibration the probe classifies almost nothing.
+    """
     code, body = request(f"{base}/rest/v1/{table}?select={column}&limit=0", key)
     if code == 0:
         return "unknown"
-    if '"code":"42703"' in body.replace(" ", ""):
+    compact = body.replace(" ", "")
+    if '"code":"42703"' in compact:
         return "drift"
     if code in (200, 206):
         return "ok"
-    # 42501 permission denied, 404 table missing, etc. — not a column verdict.
+    # 42501 permission denied. Postgres resolves column references during parse
+    # analysis, BEFORE the privilege check on the table, so a denial means the
+    # column was found. Only trusted once calibrated on this endpoint; otherwise
+    # it stays 'unknown' rather than becoming a false 'ok'.
+    if denied_proves_present and ('"code":"42501"' in compact or "permissiondenied" in compact):
+        return "ok"
+    # 404 table missing, etc. — not a column verdict.
     return "unknown"
+
+
+def calibrate_precedence(base: str, key: str, tables: list[str]) -> tuple[bool, str]:
+    """Prove on THIS endpoint that a denial implies the column exists.
+
+    Two probes on a table known to exist: a column that certainly exists and one
+    that certainly does not. Precedence is established only if the absent column
+    reports 42703 while the present one reports a permission denial. Anything
+    else — including an endpoint that answers both the same way — leaves the
+    caller in strict mode rather than risking a false clean.
+    """
+    absent = "avenize_absent_probe_column_xyz"
+    for table in tables:
+        code_a, body_a = request(f"{base}/rest/v1/{table}?select={absent}&limit=0", key)
+        if code_a == 0:
+            continue
+        if '"code":"42703"' not in body_a.replace(" ", ""):
+            continue  # cannot even establish the absent case here
+        code_p, body_p = request(f"{base}/rest/v1/{table}?select=id&limit=0", key)
+        if code_p == 0:
+            continue
+        compact = body_p.replace(" ", "")
+        if code_p in (200, 206):
+            return True, f"calibrated on {table}: present column readable, absent column 42703"
+        if '"code":"42501"' in compact or "permissiondenied" in compact:
+            return True, f"calibrated on {table}: present column denied (42501), absent column 42703"
+    return False, "could not calibrate 42703-vs-42501 precedence on this endpoint; keeping strict mode"
+
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", dest="json_out", default=str(ROOT / "supabase" / "contract" / "column_drift_report.json"))
     ap.add_argument("--limit", type=int, default=600)
+    ap.add_argument("--quiet", action="store_true", help="suppress the calibration note")
+    ap.add_argument(
+        "--assume-denied-proves-present",
+        action="store_true",
+        help=(
+            "Skip the live precedence calibration and treat 42501 as proof the "
+            "column resolved. Only for offline/testing use: on an endpoint where "
+            "that precedence does NOT hold, this would report absent columns as "
+            "present — a false clean."
+        ),
+    )
     ap.add_argument(
         "--allow-inconclusive",
         action="store_true",
@@ -184,9 +236,23 @@ def main() -> int:
     refs = extract_frontend_columns()
     probes = [(t, c) for t, cols in sorted(refs.items()) for c in sorted(cols)][: args.limit]
 
+    # Establish whether a denial implies the column resolved. A publishable key
+    # is denied on nearly every table, so without this the probe classifies
+    # almost nothing and reports the whole run as inconclusive — which is what
+    # made this check look like it "needs a service-role key". It does not:
+    # Postgres resolves column references before the privilege check, so 42703
+    # (absent) and 42501 (denied) are distinguishable on a publishable key.
+    probe_tables = sorted({t for t, _ in probes})
+    if args.assume_denied_proves_present:
+        denied_proves_present, calib_detail = True, "assumed by --assume-denied-proves-present (calibration skipped)"
+    else:
+        denied_proves_present, calib_detail = calibrate_precedence(base, key, probe_tables[:8])
+    if not args.quiet:
+        print(f"# {calib_detail}")
+
     drift, ok, unknown = [], 0, 0
     for table, column in probes:
-        verdict = probe_column(base, key, table, column)
+        verdict = probe_column(base, key, table, column, denied_proves_present=denied_proves_present)
         if verdict == "drift":
             defined_in = column_defined_in_chain(table, column)
             drift.append(

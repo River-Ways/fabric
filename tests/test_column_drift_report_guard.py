@@ -164,5 +164,93 @@ class PartialProbeIsAlsoInconclusiveTests(unittest.TestCase):
         self.assertIn("classified * 2 <= len(probes)", source)
 
 
+class DeniedProvesPresentTests(unittest.TestCase):
+    """42501 may only count as proof-of-presence after precedence is calibrated.
+
+    Postgres resolves column references during parse analysis, before the
+    privilege check, so on a real Supabase/PostgREST endpoint an absent column
+    reports 42703 even when the table is denied. That is what lets a publishable
+    key classify columns at all. The safety property is the converse: if the
+    endpoint does NOT behave that way, a denial must stay 'unknown' rather than
+    becoming a false 'ok'.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.module = _load()
+
+    def _stub(self, code, body):
+        calls = []
+
+        def request(url, key):
+            calls.append(url)
+            return code, body
+
+        return request, calls
+
+    def test_denial_is_unknown_without_calibration(self):
+        m = self.module
+        orig = m.request
+        m.request, _ = self._stub(401, '{"code":"42501","message":"permission denied for table t"}')
+        try:
+            verdict = m.probe_column("https://x.invalid", "k", "t", "c", denied_proves_present=False)
+        finally:
+            m.request = orig
+        self.assertEqual(verdict, "unknown", "an uncalibrated denial must not become a false ok")
+
+    def test_denial_is_ok_once_calibrated(self):
+        m = self.module
+        orig = m.request
+        m.request, _ = self._stub(401, '{"code":"42501","message":"permission denied for table t"}')
+        try:
+            verdict = m.probe_column("https://x.invalid", "k", "t", "c", denied_proves_present=True)
+        finally:
+            m.request = orig
+        self.assertEqual(verdict, "ok")
+
+    def test_absent_column_is_drift_even_when_calibrated(self):
+        """The calibration must never mask real drift."""
+        m = self.module
+        orig = m.request
+        m.request, _ = self._stub(400, '{"code":"42703","message":"column t.c does not exist"}')
+        try:
+            verdict = m.probe_column("https://x.invalid", "k", "t", "c", denied_proves_present=True)
+        finally:
+            m.request = orig
+        self.assertEqual(verdict, "drift")
+
+    def test_calibration_requires_the_42703_case(self):
+        """An endpoint that answers the same way for both columns is not calibrated."""
+        m = self.module
+        orig = m.request
+
+        def always_denied(url, key):
+            return 401, '{"code":"42501"}'
+
+        m.request = always_denied
+        try:
+            ok, detail = m.calibrate_precedence("https://x.invalid", "k", ["t"])
+        finally:
+            m.request = orig
+        self.assertFalse(ok, "precedence must not be assumed")
+        self.assertIn("strict mode", detail)
+
+    def test_calibration_succeeds_on_the_real_precedence(self):
+        m = self.module
+        orig = m.request
+
+        def real_endpoint(url, key):
+            if "avenize_absent_probe_column_xyz" in url:
+                return 400, '{"code":"42703","message":"column does not exist"}'
+            return 401, '{"code":"42501","message":"permission denied for table t"}'
+
+        m.request = real_endpoint
+        try:
+            ok, detail = m.calibrate_precedence("https://x.invalid", "k", ["t"])
+        finally:
+            m.request = orig
+        self.assertTrue(ok, detail)
+
+
 if __name__ == "__main__":
     unittest.main()

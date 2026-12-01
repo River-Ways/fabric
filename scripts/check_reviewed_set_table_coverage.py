@@ -38,18 +38,40 @@ to it asserts "production has this table"; the alternative is to add the
 creating migration to the reviewed set.
 
 Exit 0 = every SQL-language read resolves. Exit 1 = at least one does not.
+Exit 2 = no valid approved snapshot, so the check is INCONCLUSIVE.
+
+The input is `convergence_plan.approved.json` - the set that is actually
+applied - and deliberately NOT planner output. Reading the planner would pass a
+set the apply path would reject, because a migration can be approved without
+appearing in the plan. When the approved snapshot is absent the check refuses
+rather than falling back, so the blind spot cannot return silently.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ROOT / "supabase" / "migrations"
-PLAN = ROOT / "supabase" / "contract" / "convergence_plan.json"
+
+# The set that is APPLIED is the approved snapshot, not planner output.
+# `apply_convergence_plan.sh` -> `validate_convergence_plan.py` reads
+# `convergence_plan.approved.json`; planner output (`convergence_plan.json`) is
+# inert until a separate approval pins it. This checker must read the SAME file
+# as the apply path, or a migration that is approved-but-not-planned is applied
+# to production while never being coverage-checked - which is exactly the
+# `security_audit_log` failure this check exists to catch.
+#
+# If the approved snapshot is absent, the check is INCONCLUSIVE, not "safe":
+# falling back to planner output would reintroduce the blind spot silently.
+APPROVED = Path(os.environ.get(
+    "APPROVED_FILE",
+    str(ROOT / "supabase" / "contract" / "convergence_plan.approved.json"),
+))
 
 # Base objects production already has. Each is read by a migration that runs
 # there today, so its presence is established rather than assumed.
@@ -201,14 +223,30 @@ def check(files: list[str]) -> list[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--plan", default=str(PLAN))
+    ap.add_argument(
+        "--plan",
+        default=str(APPROVED),
+        help="Approved snapshot to check (default: convergence_plan.approved.json). "
+             "Deliberately NOT planner output - see the module docstring.",
+    )
     args = ap.parse_args()
 
-    plan = json.loads(Path(args.plan).read_text())
-    files = plan["reviewed_apply_set"]
+    source = Path(args.plan)
+    if not source.exists():
+        print(f"INCONCLUSIVE: no approved snapshot at {source}")
+        print("The applied set is the approved snapshot; without it this check "
+              "cannot say the set is safe. Run approve_convergence_plan.py first.")
+        return 2
+
+    document = json.loads(source.read_text())
+    files = document.get("reviewed_apply_set")
+    if not isinstance(files, list) or any(not isinstance(x, str) for x in files):
+        print(f"INCONCLUSIVE: {source.name} has no valid `reviewed_apply_set`")
+        return 2
+
     problems = check(files)
 
-    print(f"reviewed set: {len(files)} migrations")
+    print(f"approved set: {len(files)} migrations (from {source.name})")
     print(f"SQL-language reads checked: {len(sql_language_reads(files))}")
     if problems:
         print("\nUNRESOLVED READS (a SQL body is validated at CREATE time):")

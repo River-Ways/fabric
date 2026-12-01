@@ -19,7 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 MIGRATIONS = ROOT / "supabase" / "migrations"
 sys.path.insert(0, str(SCRIPTS))
+sys.path.insert(0, str(ROOT / "tests"))
 from validate_convergence_plan import SECURITY_REPAIR_MIGRATIONS  # noqa: E402
+from _provenance_fixture import build_bound_approval  # noqa: E402
 
 BOOTSTRAP = "zzzb_security_audit_log_bootstrap.sql"
 READER = "zzzc_my_security_events.sql"
@@ -56,11 +58,13 @@ class SecurityAuditWriterCoverage(unittest.TestCase):
             plan = temp / "plan.json"
             approved = temp / "approved.json"
             plan.write_text(json.dumps({"reviewed_apply_set": files}))
-            approved.write_text(json.dumps({
-                "reviewed_apply_set": files,
-                "migration_sha256": sha256,
-            }))
+            # Approval is bound to the evidence that produced the set (issue
+            # #614), so the fixture supplies a genuinely bound artifact rather
+            # than an unbound record the validator would now refuse.
+            approval, bound_env = build_bound_approval(temp, files)
+            approved.write_text(json.dumps(approval))
             env = os.environ.copy()
+            env.update(bound_env)
             env.update({
                 "REPO_ROOT": str(ROOT),
                 "PLAN_FILE": str(plan),

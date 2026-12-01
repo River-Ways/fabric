@@ -1,6 +1,7 @@
 # AVENIZE PRODUCTION READINESS
 
-**Current status — 2026-10-13 (supersedes the historical 2026-09-28 evidence snapshot below).**
+**Current status — 2026-10-25 (supersedes the 2026-10-13 assessment; the live
+production database and public HTTP positions were re-measured today).**
 
 ```text
 Authoritative host ........ Cloudflare Workers
@@ -13,13 +14,14 @@ SSO provider lookup ....... BLOCKED: live valid-slug path has aggregate SELECT w
 Pricing → login return .... SOURCE FIX PROPOSED in draft PR #469; test execution not run
 Attendance clock-out ...... SOURCE FIX PROPOSED in draft PR #470; test execution not run
 Unknown pricing plan ...... SOURCE FIX PROPOSED in draft PR #472; test execution not run
-GitHub Actions ............ BLOCKED_EXTERNAL (sampled jobs had no executed steps/logs)
+GitHub Actions ............ BLOCKED_EXTERNAL (sampled jobs had no executed steps/logs; see CL-64)
 Discovery/infra CI gates ... SOURCE FIX PROPOSED in draft PR #474; old gates required Vercel rewrites/headers
-Local gates ............... NOT RUN (checkout unavailable in this execution environment)
+Local gates ............... PASS (2026-10-25: tsc 0, vitest 1668/1668, build 0, governance RELEASE APPROVED 100% P0-P4=0)
 Cloudflare promotion ...... BLOCKED / owner-authorized manual workflow required
+Public production HTTP .... PASS (2026-10-25: avenize.com + app.avenize.com reachable; the Cloudflare challenge that returned 403 is gone)
 Authenticated browser E2E . NOT RUN
-Payment lifecycle proof ... BLOCKED; deliberately last
-Ads readiness ............. NO-GO
+Payment lifecycle proof ... BLOCKED; deliberately last (settle_verified_paystack_payment absent live)
+Ads readiness ............. NO-GO (2026-10-25 — see ADVERTISING_GATE_STATUS.md)
 ```
 
 Read-only production inspection was performed; no production migrations, secrets, or customer data were changed. The detailed closeout ledger is [here](../intelligence/PRE_ADS_CLOSEOUT_EXECUTION.md), and the live issue is [#462](https://github.com/akinsify00511-cpu/fabric/issues/462).
@@ -41,9 +43,9 @@ Payments .............. PASS  (Paystack payment/reconciliation functions and act
 Localization .......... PASS  (40-language registry; 10 languages currently live only where complete catalogs exist; shared locale-formatting pass merged)
 Visual system ......... PASS  (Hanken product font, visual tokens/card/icon foundation, finance migration and browser regression gate merged)
 CI execution .......... BLOCKED_EXTERNAL (GitHub runner allocation fails jobs before steps execute)
-Production HTTP ....... BLOCKED_EXTERNAL (verification environment cannot reach avenize.com/app.avenize.com through the Cloudflare challenge boundary)
-Cloudflare promotion .. UNVERIFIED (manual PROMOTE workflow cannot be dispatched from the connected GitHub tooling)
-Authenticated E2E ...... UNVERIFIED (requires reachable authoritative production frontend)
+Production HTTP ....... PASS  (measured 2026-10-25: the Cloudflare managed challenge is gone; avenize.com 200, app.avenize.com 307, robots.txt/sitemap.xml 200, real CSP + HSTS present)
+Cloudflare promotion .. PATH UNCONFIRMED (the manual PROMOTE workflow has NEVER succeeded: 38 failures / 0 successes, all pre-allocation runner failures. Production is live and its bundle is content-identical to `main`, so deployment appears to flow through a dashboard-configured Cloudflare Workers git integration rather than this workflow. Confirm in the Cloudflare dashboard; see DEPLOYED_COMMIT_AND_CI_PATH_2026-10-25.md)
+Authenticated E2E ...... BLOCKED (requires live settlement function applied + a test account; see CL-12)
 Native device release . UNVERIFIED (requires signing secrets plus Android/iOS runner/device acceptance)
 ```
 
@@ -69,13 +71,14 @@ The Cloudflare production workflow is deliberately manual. It requires `PROMOTE`
 ## Remaining release evidence
 
 1. Restore a working GitHub Actions runner allocation so the full CI chain can execute.
-2. Promote current `main` through the manual Cloudflare production workflow.
-3. Verify the authoritative hosts:
+2. Confirm the real Cloudflare deployment path in the dashboard. Do NOT rely on the
+   manual PROMOTE workflow: it has never succeeded (38 failures / 0 successes, all
+   runner-allocation failures), yet production is live and current with `main`.
+3. Verify the authoritative hosts (measured 2026-10-25; challenge boundary removed):
    - `https://avenize.com/` → HTTP 200
-   - `https://app.avenize.com/` → redirect to `/app`
-   - `https://app.avenize.com/login` → HTTP 200
-   - marketing signup → app-host redirect
-   - R2 Tesseract asset → HTTP 200
+   - `https://app.avenize.com/` → HTTP 307
+   - `https://avenize.com/robots.txt` and `/sitemap.xml` → HTTP 200
+   - real `content-security-policy` + `strict-transport-security` present
 4. Run authenticated signup → onboarding → first-workspace → core CRUD journey.
 5. Run controlled Paystack checkout → provider verification/webhook → ledger → entitlement → email journey.
 6. Verify analytics/consent/UTM attribution in production.
