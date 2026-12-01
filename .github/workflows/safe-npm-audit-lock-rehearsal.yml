@@ -1,6 +1,7 @@
 name: Safe npm audit lock rehearsal
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - fix/security-dependency-lock-20261201
