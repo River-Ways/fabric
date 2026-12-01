@@ -5,7 +5,8 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-CLOUDFLARE_WORKFLOW = ROOT / ".github/workflows/cloudflare-preview.yml"
+PR_BUILD_WORKFLOW = ROOT / ".github/workflows/cloudflare-pr-build.yml"
+TRUSTED_PREVIEW_WORKFLOW = ROOT / ".github/workflows/cloudflare-preview.yml"
 PERFORMANCE_WORKFLOW = ROOT / ".github/workflows/launch-performance.yml"
 
 
@@ -40,13 +41,17 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
         self.assertIn("verify:cloudflare-build", workflow)
         self.assertIn("CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}", workflow)
 
-    def test_performance_build_uses_only_nonproduction_supabase_values(self):
+    def test_performance_builds_use_nonproduction_supabase_values(self):
         workflow = PERFORMANCE_WORKFLOW.read_text(encoding="utf-8")
         build = workflow.split("- name: Production build", 1)[1].split(
             "- name: Build flamegraph", 1
         )[0]
-        self.assertIn("VITE_SUPABASE_URL: https://preview.invalid", build)
-        self.assertIn("VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder", build)
+        flamegraph = workflow.split("- name: Build flamegraph", 1)[1].split(
+            "- name: Marketing and Lighthouse smoke", 1
+        )[0]
+        for section in (build, flamegraph):
+            self.assertIn("VITE_SUPABASE_URL: https://preview.invalid", section)
+            self.assertIn("VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder", section)
         self.assertNotIn("secrets.", workflow.lower())
 
     def test_browser_and_lighthouse_smokes_share_the_preview_server_lifetime(self):

@@ -68,9 +68,9 @@ jobs:
           VITE_SITE_URL: https://preview.invalid
           VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
 
-      # This is deliberately structural. The protected Cloudflare staging
-      # workflow owns any credentialed preview deployment; PR code gets no
-      # Cloudflare token, Supabase value, write permission or deploy capability.
+      # This is deliberately structural. The manual trusted-branch preview
+      # workflow owns any credentialed deployment; PR code gets no Cloudflare
+      # token, Supabase value, write permission or deploy capability.
       - name: Verify build output exists
         shell: bash
         run: |
