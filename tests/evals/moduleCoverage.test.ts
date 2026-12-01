@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import inventory from '../../../scripts/evals/module-coverage.json'
+import inventory from '../../scripts/evals/module-coverage.json'
 
 describe('Avenize module evaluation inventory', () => {
   it('covers all 26 declared module evaluation targets', () => {
