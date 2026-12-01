@@ -1,11 +1,25 @@
 // Governance assistant — deterministic routing contract (no hallucination
 // allowed; every query maps via ROUTES against registries/feed data).
-import { describe, it, expect } from 'vitest'
+import { beforeEach, describe, it, expect, vi } from 'vitest'
+
+const governanceMocks = vi.hoisted(() => ({
+  getIncidents: vi.fn().mockResolvedValue([]),
+  getAutonomyFeed: vi.fn().mockResolvedValue([]),
+  getDecisionsFeed: vi.fn().mockResolvedValue([]),
+  getSelfHealth: vi.fn().mockResolvedValue({ status: 'HEALTHY' }),
+  searchAudit: vi.fn().mockResolvedValue([]),
+  sortedIncidents: vi.fn((incidents: unknown[]) => incidents),
+}))
+
+vi.mock('../../../src/lib/governanceControl', () => governanceMocks)
+
 import { askGovernance } from '../../../src/lib/governanceAssistant'
 
-// import side-effect-free helpers so the imports resolve before describe runs.
-
 describe('governance assistant routing', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
   it('routes governance keywords through ROUTES and reports fired rule', async () => {
     const hits = [
       { q: 'How many incidents broke today?', id: 'incidents.top' },
