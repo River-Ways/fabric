@@ -62,3 +62,13 @@ No merge, production deployment, production database write/migration, billing ch
 - Latest audit blockers from exact CI: `cross-spawn` 7.0.0–7.0.6 (1 critical), `react-router` and `react-router-dom` through 7.18.4 (2 high). All reported fixable, but a safe lockfile regeneration is not available in this tool environment. Do not hand-edit integrity or disable fail-high.
 - Newly published 2026-12-01 advisories further affect React Router versions below 7.18.5; verify and upgrade to a current patched 7.x release after npm registry/package-lock generation is available. This candidate has not completed an exact-head workflow after rebase.
 - Current exact source fixes remain branch-only; #848/#853 drafts are retained pending owner integration. #855 is draft, unmerged.
+
+## Avenize X measurement pipeline expansion (2026-12-01)
+- Code commit before this evidence update: `125d33605a5e47b73f8d0dad6914cf14ae254a5f`, tree `1a2dd506e2d9bcd006bcda453e4c1e956217554b`.
+- `performance-baseline.mjs` now writes durable JSON under `artifacts/perf/` with commit/tree, profile, method, raw samples and route p50/p95. Output filenames are constrained to safe JSON basenames.
+- Route summaries now exclude HTTP failures/timeouts rather than allowing failed navigations to skew percentiles.
+- `launch-performance.yml` now runs desktop and mobile-emulated five-sample browser baselines and uploads them with Lighthouse/marketing artifacts.
+- The performance job runs a measurement-only `build:perf` (dependency integrity + TypeScript + Vite) after recording the full `security:all` outcome. It uploads measurement artifacts first, then still fails the job if the security gate failed. This does not replace `npm run build`, does not release/deploy, and does not suppress the fail-high audit.
+- Local isolated Node 22.16.0 tests for the successful-navigation summary: **6/6 PASS** (syntax checks plus 6 unit tests). This was a temporary harness reconstructed from the fetched source, not a full checkout or Playwright execution.
+- Exact-head workflows for `125d3360`: Launch Performance run `46653929573` and Cloudflare PR Build run `46653929523` were in progress at last inspection; Brand Constitution `46653929495` passed; Ads readiness `46653929488` completed with 12 PASS, 0 FAIL, 3 BLOCKED, 5 NOTE and exit 2 (external NO-GO). No p50/p95 values have been observed yet; do not claim the baseline complete until the artifact is retrieved and reviewed.
+- Full security audit still blocks the release build: 1 critical cross-spawn and 2 high React Router findings. Registry access/package-lock regeneration is unavailable here; no lockfile was hand-edited and no audit gate was weakened.
