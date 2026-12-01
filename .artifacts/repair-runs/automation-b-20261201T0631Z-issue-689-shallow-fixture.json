@@ -132,7 +132,11 @@
       "B": "verifier exits 0 and does not print 'REFUSED (provenance)' -> the regression",
       "C": "approve_convergence_plan.py --check still exits nonzero on the same checkout -> repair cannot weaken the control"
     },
-    "exit_codes": {"0": "all controls pass", "1": "a control failed", "3": "fixture could not be built (BLOCKED, never a pass)"}
+    "exit_codes": {
+      "0": "all controls pass",
+      "1": "a control failed",
+      "3": "fixture could not be built (BLOCKED, never a pass)"
+    }
   },
   "wiring_status": {
     "wired_into_blocking_ci": false,
@@ -159,5 +163,18 @@
     "#635: squash-merge candidate binding (GAP-C). The same allow_older plumbing appears to settle both symptomatically, but it also makes shallow-history and squash-merge indistinguishable, so a distinct diagnostic exit is worth considering.",
     "#850: base branch retarget after #617 merges; wiring the control into schema-drift.yml."
   ],
-  "safety": "No production writes, no migration application, no deployment, no payment, no merge, no production credential read, no secret in this artifact. Only the GitHub token was used for read-only API reads and pushes to the new feature branch and automation/state. No file was removed or weakened to make a check pass."
+  "safety": "No production writes, no migration application, no deployment, no payment, no merge, no production credential read, no secret in this artifact. Only the GitHub token was used for read-only API reads and pushes to the new feature branch and automation/state. No file was removed or weakened to make a check pass.",
+  "ci_wiring_audit": {
+    "question": "charter step 3: are the plan validator and dependency checker wired into blocking CI?",
+    "verdict": "WIRED (indirectly). No dead-control finding; nothing to report as a defect.",
+    "job": ".github/workflows/schema-drift.yml convergence-plan-guards, runs-on ubuntu-latest, fetch-depth: 0, no continue-on-error in the whole file (grep: none) => blocking.",
+    "detail": {
+      "test_convergence_guards.sh": "run at line 345; executes check_convergence_order_dependencies.py (lines 508-571) and check_convergence_target_identity.py (lines 295-299), and copies/imports validate_convergence_plan.py (lines 71, 83)",
+      "test_convergence_provenance_controls.py": "run at line 354; executes validate_convergence_plan.py --quiet at line 101",
+      "unit_tests": "lines 356-366 run tests.test_cl12_plan_summary_invariant (validate_convergence_plan.py --quiet at line 57) plus tests.test_convergence_provenance_ci_history and tests.test_ci_trigger_coverage",
+      "direct_run_step": "validate_convergence_plan.py and check_convergence_order_dependencies.py are named only in paths: filters (63, 78, 111, 123), not in a run: step - indirect but genuinely executed."
+    },
+    "why_ci_never_saw_this": "The convergence-plan-guards job checks out with fetch-depth: 0, so CI never runs the verifier on a shallow checkout and cannot reproduce #689 by configuration. Only an automation following the charter's --depth 1 SETUP hits it. This is why the new control builds its OWN depth-1 fixture instead of relying on the checkout depth.",
+    "genuine_gap": "The new control is not covered by the per-script paths: filters (72-76, 117-121) and is deliberately not added to a run: step while RED."
+  }
 }
