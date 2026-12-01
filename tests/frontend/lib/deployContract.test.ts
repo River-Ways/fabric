@@ -15,7 +15,7 @@ describe('deployment contract', () => {
   describe('Cloudflare is the production path', () => {
     it('the Wrangler preview command is enabled by an explicit previews block', () => {
       const wrangler = read('wrangler.jsonc')
-      expect(wrangler).toMatch(/"previews":\\s*\\{\\s*\\}/)
+      expect(wrangler).toMatch(/"previews":\s*\{\s*\}/)
     })
 
     it('wrangler routes both production custom domains', () => {
