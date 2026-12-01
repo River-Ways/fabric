@@ -61,7 +61,8 @@ const NOT_A_PACKAGE = new Set(['fs', 'path', 'crypto', 'https:', 'http:', 'url',
 // needs it (see .github/workflows/launch-performance.yml and
 // performance-certification.yml), so it stays out of the production dependency
 // tree.
-const INTENTIONALLY_UNDECLARED = new Set(['rollup-plugin-visualizer', 'k6'])
+// Serverless Chromium is downloaded only by branch-preview measurement scripts; it is not part of the application bundle.
+const INTENTIONALLY_UNDECLARED = new Set(['rollup-plugin-visualizer', 'k6', '@sparticuz/chromium'])
 
 const IMPORT_RE = /(?:^|\s)(?:import|export)\s+(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|require\(\s*['"]([^'"]+)['"]\s*\)/gm
 

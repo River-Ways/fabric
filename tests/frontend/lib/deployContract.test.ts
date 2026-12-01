@@ -114,25 +114,34 @@ describe('deployment contract', () => {
       expect(native).toContain("from './lib/bundle-env.mjs'")
     })
 
-    it('both Cloudflare deploy workflows run the artifact verifier', () => {
-      expect(read('.github/workflows/cloudflare-production.yml')).toContain('deploy:cloudflare')
-      expect(read('.github/workflows/cloudflare-preview.yml')).toContain('verify:cloudflare-build')
+    it('production verifies the release artifact while PR builds stay credential-free', () => {
+      const production = read('.github/workflows/cloudflare-production.yml')
+      const preview = read('.github/workflows/cloudflare-preview.yml')
+      expect(production).toContain('deploy:cloudflare')
+      expect(production).toContain('verify:cloudflare-build')
+      expect(preview).toContain('preview-build-only-placeholder')
+      expect(preview).toContain('https://preview.invalid')
+      expect(preview).toContain('persist-credentials: false')
+      expect(preview).not.toContain('secrets.')
+      expect(preview).not.toContain('CLOUDFLARE_API_TOKEN')
+      expect(preview).not.toMatch(/wrangler[^\\n]*deploy/)
+      expect(preview).not.toContain('verify:cloudflare-build')
     })
   })
 
   describe('build-time environment contract', () => {
-    it('a deploy supplies the Supabase configuration to the build', () => {
-      for (const wf of [
-        '.github/workflows/cloudflare-production.yml',
-        '.github/workflows/cloudflare-preview.yml',
-      ]) {
-        const yml = read(wf)
-        expect(yml, wf).toContain('VITE_SUPABASE_URL:')
-        expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY:')
-        // Preflight fails before the build is paid for.
-        expect(yml, wf).toContain('verify:deploy-env')
-        expect(yml, wf).toContain("REQUIRE_DEPLOY_ENV: '1'")
-      }
+    it('production deploy preflights real Supabase configuration; PR builds use placeholders only', () => {
+      const production = read('.github/workflows/cloudflare-production.yml')
+      expect(production).toContain('VITE_SUPABASE_URL:')
+      expect(production).toContain('VITE_SUPABASE_ANON_KEY:')
+      expect(production).toContain('verify:deploy-env')
+      expect(production).toContain("REQUIRE_DEPLOY_ENV: '1'")
+
+      const preview = read('.github/workflows/cloudflare-preview.yml')
+      expect(preview).toContain('VITE_SUPABASE_URL: https://preview.invalid')
+      expect(preview).toContain('VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder')
+      expect(preview).not.toContain('secrets.')
+      expect(preview).not.toContain('verify:deploy-env')
     })
 
     it('the env preflight fails on missing and on placeholder values', () => {
