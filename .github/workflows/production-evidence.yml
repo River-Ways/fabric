@@ -140,7 +140,7 @@ jobs:
             },
           }
           mkdirSync('governance/external-evidence', { recursive: true })
-          writeFileSync('governance/external-evidence/gtm-meta-pixel.json', JSON.stringify(evidence, null, 2) + '\\n')
+          writeFileSync('governance/external-evidence/gtm-meta-pixel.json', JSON.stringify(evidence, null, 2) + '\n')
           NODE
       - name: Commit verified GTM evidence to this PR branch
         run: |
