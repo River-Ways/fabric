@@ -87,7 +87,7 @@
       "name": "Browser accessibility regression",
       "verification": {
         "kind": "workflow",
-        "name": "ux-tests"
+        "name": "ci"
       },
       "evidence": [
         "Playwright accessibility report"
