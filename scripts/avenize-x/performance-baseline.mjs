@@ -143,17 +143,23 @@ try {
         metrics = await page.evaluate(() => {
           const nav = performance.getEntriesByType("navigation")[0];
           const paints = performance.getEntriesByType("paint");
-          const paint = (name, observed) => paintMetric(paints, name, observed);
           const value = n => Number.isFinite(n) && n >= 0 ? Number(n.toFixed(2)) : null;
           return {
             ttfb_ms: nav ? value(nav.responseStart - nav.requestStart) : null,
             dom_content_loaded_ms: nav ? value(nav.domContentLoadedEventEnd) : null,
             load_event_ms: nav ? value(nav.loadEventEnd) : null,
-            fcp_ms: value(paint("first-contentful-paint", window.__avenize_fcp)),
-            lcp_ms: value(paint("largest-contentful-paint", window.__avenize_lcp)),
+            paint_entries: paints.map(entry => ({name:entry.name,startTime:entry.startTime})),
+            fcp_observed_ms: window.__avenize_fcp,
+            lcp_observed_ms: window.__avenize_lcp,
             transfer_bytes: nav ? nav.transferSize : null
           };
         });
+        const normalizePaint = value => Number.isFinite(value) && value >= 0 ? Number(value.toFixed(2)) : null;
+        metrics.fcp_ms = normalizePaint(paintMetric(metrics.paint_entries, "first-contentful-paint", metrics.fcp_observed_ms));
+        metrics.lcp_ms = normalizePaint(paintMetric(metrics.paint_entries, "largest-contentful-paint", metrics.lcp_observed_ms));
+        delete metrics.paint_entries;
+        delete metrics.fcp_observed_ms;
+        delete metrics.lcp_observed_ms;
       } catch (e) {
         navigationFailed = true;
         error = e?.name || "navigation_error";
