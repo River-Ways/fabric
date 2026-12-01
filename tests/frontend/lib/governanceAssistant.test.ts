@@ -34,6 +34,13 @@ describe('governance assistant routing', () => {
       expect(out.confidence).toBe('grounded')
       expect(out.fired[0]).toBe(h.id)
     }
+
+    // Five feed-backed routes load live context; registry counts stay local.
+    expect(governanceMocks.getIncidents).toHaveBeenCalledTimes(5)
+    expect(governanceMocks.getAutonomyFeed).toHaveBeenCalledTimes(5)
+    expect(governanceMocks.getDecisionsFeed).toHaveBeenCalledTimes(5)
+    expect(governanceMocks.getSelfHealth).toHaveBeenCalledTimes(5)
+    expect(governanceMocks.searchAudit).toHaveBeenCalledTimes(5)
   })
 
   it('unmatched query answers "I don\'t know" instead of fabricating', async () => {
@@ -41,5 +48,10 @@ describe('governance assistant routing', () => {
     expect(out.confidence).toBe('guided')
     expect(out.fired).toHaveLength(0)
     expect(out.answer).toContain("I don't know")
+    expect(governanceMocks.getIncidents).not.toHaveBeenCalled()
+    expect(governanceMocks.getAutonomyFeed).not.toHaveBeenCalled()
+    expect(governanceMocks.getDecisionsFeed).not.toHaveBeenCalled()
+    expect(governanceMocks.getSelfHealth).not.toHaveBeenCalled()
+    expect(governanceMocks.searchAudit).not.toHaveBeenCalled()
   })
 })
