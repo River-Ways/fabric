@@ -32,3 +32,9 @@ This first increment adds an evidence-linked index and a CI integrity check. It 
 Run `npm run avenize:evals:modules` to audit component/import/route/module-key presence and detect routes that need module-gate review. The audit deliberately reports source presence separately from runtime feature completion. A route without the expected `RequireModule` wrapper is surfaced for review rather than silently certified.
 
 A module can be marked functionally complete only after its user journey has repeatable tests for persisted outcomes, authorization, tenant isolation, error/empty states, and a retained run report, followed by independent QA review. Until then its state remains NOT_EVALUATED, PARTIAL, BLOCKED, or FAIL as evidence dictates.
+
+## Initial static inventory findings
+
+The first source/route inventory found all 26 declared module keys represented by a page import and canonical route. The static route-gate check flags `calendar` and `multi_company` for review because their canonical routes currently use the authenticated app wrapper rather than the expected `RequireModule` helper. This is an entitlement-gate consistency finding, not proof of an exploitable data-access vulnerability; database/RLS and server-side authorization still require separate verification. Do not mark either module complete until the route policy is reviewed and the negative authorization journey is tested.
+
+The inventory does not currently have runtime completion results. All 26 module journeys remain `NOT_EVALUATED` pending repeatable workflow evidence and independent QA.
