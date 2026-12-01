@@ -22,14 +22,18 @@ jobs:
       - name: Generate canonical production contract artifacts
         run: python3 scripts/generate_contract_manifest.py
       - name: Review generated-only scope
+        id: review
         run: |
           git diff --check -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql
           git diff --stat -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql
           if git diff --quiet -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql; then
             echo 'Generated contract artifacts are already current.'
-            exit 0
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
           fi
       - name: Commit only generated contract artifacts to authorized branch
+        if: steps.review.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -39,4 +43,10 @@ jobs:
           git commit -m 'fix(database): regenerate production contract artifacts'
           AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" push origin HEAD:fix/attendance-timer-storage-feedback-20261201
+      - name: Dispatch schema-drift verification after generated commit
+        if: steps.review.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 5
           gh workflow run schema-drift.yml --ref fix/attendance-timer-storage-feedback-20261201
