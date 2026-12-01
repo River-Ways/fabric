@@ -38,6 +38,7 @@ on:
       - main
       - release/pre-ads-combined
       - reconcile/pre-ads-final-certification
+      - fix/issue-614-convergence-provenance
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
