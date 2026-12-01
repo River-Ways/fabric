@@ -38,3 +38,9 @@ A module can be marked functionally complete only after its user journey has rep
 The first source/route inventory found all 26 declared module keys represented by a page import and canonical route. The static route-gate check flags `calendar` and `multi_company` for review because their canonical routes currently use the authenticated app wrapper rather than the expected `RequireModule` helper. This is an entitlement-gate consistency finding, not proof of an exploitable data-access vulnerability; database/RLS and server-side authorization still require separate verification. Do not mark either module complete until the route policy is reviewed and the negative authorization journey is tested.
 
 The inventory does not currently have runtime completion results. All 26 module journeys remain `NOT_EVALUATED` pending repeatable workflow evidence and independent QA.
+
+## Executable checks added in this increment
+
+- `tests/evals/moduleCoverage.test.ts` checks inventory completeness, unique module keys, explicit NOT_EVALUATED state, and minimum evidence dimensions.
+- `tests/e2e/module-route-auth.spec.ts` adds an unauthenticated route-protection smoke test for all 26 canonical module routes. It verifies authentication redirection only; it does not prove authenticated entitlement, role scope, tenant RLS, or business workflow completion.
+- CI already runs `npm run test:unit` and `npm run test:e2e`; these new checks join those existing commands without adding a paid service or runner.
