@@ -15,7 +15,8 @@
         "permission-denied path",
         "tenant isolation",
         "unavailable data is not rendered as zero"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "chat",
@@ -30,7 +31,8 @@
         "realtime/reconnect",
         "cross-tenant denial",
         "attachment authorization"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "crm",
@@ -45,7 +47,8 @@
         "business event emission",
         "assignment scope",
         "tenant isolation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "tasks",
@@ -60,7 +63,8 @@
         "task persistence",
         "notifications",
         "tenant isolation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "reports",
@@ -75,7 +79,8 @@
         "metric label honesty",
         "RLS scope",
         "error state instead of fabricated zero"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "hr",
@@ -90,7 +95,8 @@
         "leave/attendance persistence",
         "sensitive field authorization",
         "tenant isolation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "projects",
@@ -105,7 +111,8 @@
         "assignment scope",
         "progress calculations",
         "tenant isolation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "inventory",
@@ -120,7 +127,8 @@
         "warehouse/location scope",
         "low-stock event",
         "tenant isolation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "knowledge",
@@ -135,7 +143,8 @@
         "document sharing scope",
         "attachment authorization",
         "tenant isolation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "approvals",
@@ -150,7 +159,8 @@
         "decision audit trail",
         "duplicate/replay protection",
         "tenant isolation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "calendar",
@@ -165,7 +175,8 @@
         "timezone/date boundaries",
         "calendar route module gate",
         "tenant isolation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "legal",
@@ -180,7 +191,8 @@
         "auditability",
         "signature/token handling",
         "tenant isolation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "procurement",
@@ -195,7 +207,8 @@
         "vendor scope",
         "purchase order linkage",
         "tenant isolation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "intelligence",
@@ -210,7 +223,8 @@
         "stale-data disclosure",
         "tenant scope",
         "no fabricated recommendations"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "market",
@@ -225,7 +239,8 @@
         "business isolation",
         "empty/error state",
         "no fabricated market facts"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "memory",
@@ -240,7 +255,8 @@
         "access controls",
         "deletion/retention semantics",
         "retrieval accuracy"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "reality_gap",
@@ -255,7 +271,8 @@
         "state lifecycle",
         "audit trail",
         "tenant isolation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "self_audit",
@@ -270,7 +287,8 @@
         "role authorization",
         "no false healthy status",
         "tenant isolation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "cockpit",
@@ -285,7 +303,8 @@
         "date semantics",
         "source drill-down",
         "tenant isolation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "wall",
@@ -300,7 +319,8 @@
         "moderation",
         "attachment authorization",
         "tenant isolation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "automations",
@@ -315,7 +335,8 @@
         "action authorization",
         "failure/retry handling",
         "tenant isolation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "sso",
@@ -330,7 +351,8 @@
         "domain/tenant binding",
         "MFA interaction",
         "safe non-production test"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "api",
@@ -345,7 +367,8 @@
         "revocation",
         "rate limits",
         "audit trail"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "multi_company",
@@ -360,7 +383,8 @@
         "cross-tenant denial",
         "subsidiary boundaries",
         "route entitlement gate"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "security",
@@ -375,7 +399,8 @@
         "session lifecycle",
         "audit trail",
         "no client-only security boundary"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     },
     {
       "key": "discovery",
@@ -390,7 +415,8 @@
         "tenant isolation",
         "no fabricated outputs",
         "safe action confirmation"
-      ]
+      ],
+      "status": "NOT_EVALUATED"
     }
   ]
 }
