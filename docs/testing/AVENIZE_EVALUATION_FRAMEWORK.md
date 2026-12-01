@@ -24,3 +24,11 @@ The evaluation registry is the index of measurable product-quality checks. It li
 The registry links to existing functional, database isolation, security, accessibility, browser journey, performance, and release checks. AI golden-dataset validation and live performance/release checks are identified separately because their execution evidence must be collected deliberately.
 
 This first increment adds an evidence-linked index and a CI integrity check. It does not claim that every product module has been evaluated or that the Ads Gate is ready.
+
+## Module-by-module coverage
+
+`scripts/evals/module-coverage.json` defines 26 product module journeys. Each entry contains a canonical page, route, user outcome, and required verification dimensions. Every module is initially `NOT_EVALUATED`; page existence, imports, and routes are inventory evidence only.
+
+Run `npm run avenize:evals:modules` to audit component/import/route/module-key presence and detect routes that need module-gate review. The audit deliberately reports source presence separately from runtime feature completion. A route without the expected `RequireModule` wrapper is surfaced for review rather than silently certified.
+
+A module can be marked functionally complete only after its user journey has repeatable tests for persisted outcomes, authorization, tenant isolation, error/empty states, and a retained run report, followed by independent QA review. Until then its state remains NOT_EVALUATED, PARTIAL, BLOCKED, or FAIL as evidence dictates.
