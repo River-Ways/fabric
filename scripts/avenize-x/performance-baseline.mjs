@@ -3,7 +3,9 @@ import {chromium as playwrightChromium} from "@playwright/test";
 import {createRequire} from "node:module";
 import {execFileSync} from "node:child_process";
 import {platform} from "node:os";
-import {summarize, isSuccessfulNavigation} from "./performance-metrics.mjs";
+import {mkdir, writeFile} from "node:fs/promises";
+import {isSuccessfulNavigation, summarizeSuccessfulMeasurements, paintMetric} from "./performance-metrics.mjs";
+import {installMainFrameNavigationBoundary} from "./performance-navigation-boundary.mjs";
 
 const base = new URL(process.env.PERF_BASE_URL || "https://avenize.com");
 if (base.username || base.password || (base.protocol !== "https:" && !["localhost","127.0.0.1"].includes(base.hostname))) {
@@ -57,6 +59,8 @@ const serverlessContext = browserRuntime === "sparticuz"
     })
   : null;
 const serverlessPage = serverlessContext ? await serverlessContext.newPage() : null;
+const installNavigationBoundary = page => installMainFrameNavigationBoundary(page, base.origin);
+if (serverlessPage) await installNavigationBoundary(serverlessPage);
 if (serverlessPage) {
   serverlessPage.on("pageerror", () => { pageErrors++; });
   await serverlessPage.addInitScript(() => {
@@ -108,12 +112,21 @@ try {
           reducedMotion: "reduce", colorScheme: "light"
         });
         page = await context.newPage();
+        await installNavigationBoundary(page);
         page.on("pageerror", () => { pageErrors++; });
         await page.addInitScript(() => {
+          window.__avenize_fcp = null;
           window.__avenize_lcp = null;
           try {
             new PerformanceObserver(list => {
-              const entries = list.getEntries();
+              for (const entry of list.getEntries()) {
+                if (entry.name === "first-contentful-paint") window.__avenize_fcp = entry.startTime;
+              }
+            }).observe({type:"paint", buffered:true});
+          } catch {}
+          try {
+            new PerformanceObserver(list => {
+              const entries = list.getEntries().filter(entry => !entry.hadRecentInput);
               if (entries.length) window.__avenize_lcp = entries[entries.length - 1].startTime;
             }).observe({type:"largest-contentful-paint", buffered:true});
           } catch {}
@@ -129,17 +142,24 @@ try {
         await page.waitForTimeout(300);
         metrics = await page.evaluate(() => {
           const nav = performance.getEntriesByType("navigation")[0];
-          const paint = name => performance.getEntriesByName(name).find(entry => entry.entryType === "paint")?.startTime ?? null;
+          const paints = performance.getEntriesByType("paint");
           const value = n => Number.isFinite(n) && n >= 0 ? Number(n.toFixed(2)) : null;
           return {
             ttfb_ms: nav ? value(nav.responseStart - nav.requestStart) : null,
             dom_content_loaded_ms: nav ? value(nav.domContentLoadedEventEnd) : null,
             load_event_ms: nav ? value(nav.loadEventEnd) : null,
-            fcp_ms: value(paint("first-contentful-paint")),
-            lcp_ms: value(window.__avenize_lcp),
+            paint_entries: paints.map(entry => ({name:entry.name,startTime:entry.startTime})),
+            fcp_observed_ms: window.__avenize_fcp,
+            lcp_observed_ms: window.__avenize_lcp,
             transfer_bytes: nav ? nav.transferSize : null
           };
         });
+        const normalizePaint = value => Number.isFinite(value) && value >= 0 ? Number(value.toFixed(2)) : null;
+        metrics.fcp_ms = normalizePaint(paintMetric(metrics.paint_entries, "first-contentful-paint", metrics.fcp_observed_ms));
+        metrics.lcp_ms = normalizePaint(paintMetric(metrics.paint_entries, "largest-contentful-paint", metrics.lcp_observed_ms));
+        delete metrics.paint_entries;
+        delete metrics.fcp_observed_ms;
+        delete metrics.lcp_observed_ms;
       } catch (e) {
         navigationFailed = true;
         error = e?.name || "navigation_error";
@@ -156,7 +176,7 @@ const metricsKeys=["wall_navigation_ms","ttfb_ms","dom_content_loaded_ms","load_
 const routes=targets.map(target=>{
   const rows=raw.filter(row=>row.path===target.pathname);
   const successes=rows.filter(row=>isSuccessfulNavigation(row.status,row.error)).length;
-  return {path:target.pathname,successes,failures:rows.length-successes,metrics:Object.fromEntries(metricsKeys.map(key=>[key,summarize(rows.map(row=>row[key]))]))};
+  return {path:target.pathname,successes,failures:rows.length-successes,metrics:Object.fromEntries(metricsKeys.map(key=>[key,summarizeSuccessfulMeasurements(rows,key)]))};
 });
 const report={
   schema:"avenize-x-performance-baseline/v1",measured_at:new Date().toISOString(),commit:git(["rev-parse","HEAD"]),tree:git(["rev-parse","HEAD^{tree}"]),
@@ -167,5 +187,10 @@ const report={
   samples_per_route:count,page_errors:pageErrors,failed_navigations:failedNavigations,routes,raw_samples:raw,
   limitations:["This is one execution environment, not a global percentile.","Mobile profile is emulated; it is not a physical low-end device.","No network/CPU throttling is applied unless a future controlled runner adds it.","SPA interaction latency and authenticated business-data freshness are not measured by this navigation harness.",...(serverlessPage?["Serverless Chromium reuses one dedicated browser context because its headless runtime can be unstable when creating many isolated contexts; cookies, cache and origin storage are cleared between samples."]:[])]
 };
-console.log(JSON.stringify(report,null,2));
+const outputName = process.env.PERF_OUTPUT_NAME || "baseline.json";
+if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.json$/.test(outputName)) throw new Error("PERF_OUTPUT_NAME must be a safe JSON filename");
+await mkdir("artifacts/perf", {recursive:true});
+const outputPath = `artifacts/perf/${outputName}`;
+await writeFile(outputPath, JSON.stringify(report,null,2)+"\n", {mode:0o600});
+console.log(JSON.stringify({output:outputPath,commit:report.commit,tree:report.tree,routes:report.routes,environment:report.environment},null,2));
 if (routes.every(route => route.successes === 0)) process.exitCode=1;

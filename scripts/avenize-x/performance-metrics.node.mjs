@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {percentile, summarize, isSuccessfulNavigation} from "./performance-metrics.mjs";
+import {percentile, summarize, isSuccessfulNavigation, summarizeSuccessfulMeasurements, paintMetric} from "./performance-metrics.mjs";
+
+test("captures first-contentful-paint and largest-contentful-paint from buffered entries or observer fallback", () => {
+  const paint = [{name:"first-contentful-paint",startTime:123.4,entryType:"paint"}];
+  assert.equal(paintMetric(paint,"first-contentful-paint"),123.4);
+  assert.equal(paintMetric(paint,"largest-contentful-paint",456.7),456.7);
+  assert.equal(paintMetric([], "first-contentful-paint", null),null);
+  assert.equal(paintMetric([{name:"first-contentful-paint",startTime:-1}], "first-contentful-paint", 0),0);
+});
 
 test("computes interpolated p50 and p95 from unordered samples", () => {
   assert.equal(percentile([100, 0, 50, 150], 0.5), 75);
@@ -26,4 +34,12 @@ test("classifies HTTP error responses and failed navigations as failures", () =>
     assert.equal(isSuccessfulNavigation(status), false, `status ${status} must fail`);
   }
   assert.equal(isSuccessfulNavigation(200, "TimeoutError"), false);
+});
+
+test("summarizes only successful navigation samples, excluding HTTP failures and timeouts", () => {
+  const rows = [{status:200,error:null,ttfb_ms:100},{status:503,error:null,ttfb_ms:900},{status:200,error:null,ttfb_ms:200},{status:404,error:null,ttfb_ms:500},{status:null,error:"TimeoutError",ttfb_ms:700}];
+  assert.deepEqual(summarizeSuccessfulMeasurements(rows,"ttfb_ms"),{samples:2,p50_ms:150,p95_ms:195,min_ms:100,max_ms:200});
+});
+test("returns an empty summary when a route has no successful samples", () => {
+  assert.deepEqual(summarizeSuccessfulMeasurements([{status:500,error:null,lcp_ms:40}],"lcp_ms"),{samples:0,p50_ms:null,p95_ms:null,min_ms:null,max_ms:null});
 });

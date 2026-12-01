@@ -38,10 +38,26 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
-      - name: Production build
-        run: npm run build
+      - name: Performance harness and current marketing smoke contract tests
+        run: npm run perf:test
+      - name: Release security gate (retain result; do not suppress release blocker)
+        id: security
+        continue-on-error: true
+        run: npm run security:all
+      - name: Measurement-only frontend build (not a release artifact)
+        run: npm run build:perf
+        env:
+          VITE_SUPABASE_URL: https://preview.invalid
+          VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder
+          VITE_SITE_URL: https://preview.invalid
+          VITE_GIT_SHA: ${{ github.sha }}
       - name: Build flamegraph
         run: npx vite build --config vite.flamegraph.config.mjs
+        env:
+          VITE_SUPABASE_URL: https://preview.invalid
+          VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder
+          VITE_SITE_URL: https://preview.invalid
+          VITE_GIT_SHA: ${{ github.sha }}
       - name: Start preview server
         run: |
           mkdir -p artifacts/perf
@@ -55,8 +71,24 @@ jobs:
       - name: Marketing smoke test
         env:
           MARKETING_URL: http://127.0.0.1:4173/
-          PLAYWRIGHT_BROWSERS_PATH: 0
+          PLAYWRIGHT_BROWSERS_PATH: '0'
         run: npx playwright install --with-deps chromium && node scripts/marketing-smoke.mjs
+      - name: Avenize X desktop navigation baseline
+        env:
+          PERF_BASE_URL: http://127.0.0.1:4173
+          PERF_PROFILE: desktop
+          PERF_SAMPLES: 5
+          PERF_OUTPUT_NAME: desktop-baseline.json
+          PLAYWRIGHT_BROWSERS_PATH: '0'
+        run: node scripts/avenize-x/performance-baseline.mjs
+      - name: Avenize X mobile-emulated navigation baseline
+        env:
+          PERF_BASE_URL: http://127.0.0.1:4173
+          PERF_PROFILE: mobile-emulated
+          PERF_SAMPLES: 5
+          PERF_OUTPUT_NAME: mobile-emulated-baseline.json
+          PLAYWRIGHT_BROWSERS_PATH: '0'
+        run: node scripts/avenize-x/performance-baseline.mjs
       - name: Lighthouse smoke
         run: npx lhci collect --url=http://127.0.0.1:4173/ --numberOfRuns=2
       - name: Upload performance artifacts
@@ -69,3 +101,9 @@ jobs:
             /tmp/avenize-preview.log
           if-no-files-found: warn
           retention-days: 14
+      - name: Preserve release security NO-GO after measurement artifacts
+        if: steps.security.outcome == 'failure'
+        run: |
+          echo '## Measurement completed; release security gate remains failed' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The benchmark-only build and browser measurements do not replace npm run build or security:all. Remediate the audit findings before release.' >> "$GITHUB_STEP_SUMMARY"
+          exit 1
