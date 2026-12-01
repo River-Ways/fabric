@@ -37,3 +37,8 @@ export function isAllowedMainFrameNavigation(url, expectedOrigin) {
   if (typeof url !== "string" || typeof expectedOrigin !== "string") return false;
   try { return new URL(url).origin === expectedOrigin; } catch { return false; }
 }
+
+export function summarizeSuccessfulMeasurements(rows, key) {
+  const successful = Array.isArray(rows) ? rows.filter(row => isSuccessfulNavigation(row?.status, row?.error)) : [];
+  return summarize(successful.map(row => row?.[key]));
+}
