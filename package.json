@@ -18,7 +18,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "perf:baseline": "node scripts/avenize-x/performance-baseline.mjs",
-    "perf:test": "node --test scripts/avenize-x/performance-metrics.node.mjs scripts/avenize-x/performance-origin.node.mjs scripts/avenize-x/performance-navigation-boundary.node.mjs",
+    "perf:test": "node --test scripts/avenize-x/performance-metrics.node.mjs scripts/avenize-x/performance-origin.node.mjs scripts/avenize-x/performance-navigation-boundary.node.mjs scripts/avenize-x/marketing-smoke-contract.node.mjs",
     "test:e2e": "npm run avenize:localization:format-gate && playwright test tests/e2e",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
