@@ -4,14 +4,10 @@ set -euo pipefail
 # Emit package-level advisory evidence without hiding the install-time summary.
 # npm audit returns non-zero when advisories exist, so capture its report first.
 AUDIT_FILE="${TMPDIR:-/tmp}/avenize-npm-audit.json"
-if npm audit --json > "$AUDIT_FILE"; then
-  :
-else
-  audit_status=$?
-  echo "npm audit returned status $audit_status; reporting findings without masking the build gates."
-fi
+AUDIT_STATUS=0
+npm audit --json > "$AUDIT_FILE" || AUDIT_STATUS=$?
 
-node -e '
+AUDIT_STATUS="$AUDIT_STATUS" node -e '
 const fs = require("node:fs");
 try {
   const report = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
@@ -29,9 +25,20 @@ try {
       nodes: item.nodes,
     }));
   }
-  console.log("[npm-audit] summary", JSON.stringify(report.metadata?.vulnerabilities || {}));
+  const summary = report.metadata?.vulnerabilities;
+  if (!summary || typeof summary.total !== "number") {
+    throw new Error("audit report has no complete vulnerability summary");
+  }
+  console.log("[npm-audit] summary", JSON.stringify(summary));
+  if (Number(process.env.AUDIT_STATUS) !== 0 || summary.total !== 0) {
+    console.error("[npm-audit] FAIL: audit must complete successfully with zero advisories");
+    process.exitCode = 1;
+  } else {
+    console.log("[npm-audit] PASS: zero advisories across production and development dependencies");
+  }
 } catch (error) {
-  console.error("[npm-audit] report unavailable:", error.message);
+  console.error("[npm-audit] FAIL: report unavailable or malformed:", error.message);
+  process.exitCode = 1;
 }
 ' "$AUDIT_FILE"
 
