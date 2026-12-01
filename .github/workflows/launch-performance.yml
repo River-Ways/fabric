@@ -80,6 +80,8 @@ jobs:
           PERF_SAMPLES: 5
           PERF_OUTPUT_NAME: desktop-baseline.json
         run: node scripts/avenize-x/performance-baseline.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Avenize X mobile-emulated navigation baseline
         env:
           PERF_BASE_URL: http://127.0.0.1:4173
@@ -87,6 +89,8 @@ jobs:
           PERF_SAMPLES: 5
           PERF_OUTPUT_NAME: mobile-emulated-baseline.json
         run: node scripts/avenize-x/performance-baseline.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Lighthouse smoke
         run: npx lhci collect --url=http://127.0.0.1:4173/ --numberOfRuns=2
       - name: Upload performance artifacts
