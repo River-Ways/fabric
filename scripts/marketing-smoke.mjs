@@ -24,7 +24,7 @@ try {
   await signupLink.waitFor()
   await signupLink.click()
   await page.waitForURL((url) => url.pathname === '/signup')
-  await page.getByRole('heading', { name: /Choose how you want to start/i }).waitFor()
+  await page.getByRole('heading', { name: /What brings you to Avenize?/i }).waitFor()
   await page.getByRole('button', { name: /Set up a workspace/i }).waitFor()
   await page.getByRole('button', { name: /Join my organization/i }).waitFor()
 
