@@ -8,7 +8,7 @@ const pkg = JSON.parse(await readFile(new URL('../../package.json', import.meta.
 const failures = []
 const ids = new Set()
 const domains = new Set(['functional', 'security', 'ai', 'performance', 'experience', 'integration', 'release'])
-const statuses = new Set(['implemented', 'needs-execution-proof', 'requires-explicit-live-run'])
+const statuses = new Set(['defined', 'execution-evidence-required', 'live-execution-required'])
 
 function fail(message) { failures.push(message) }
 async function exists(path) {
