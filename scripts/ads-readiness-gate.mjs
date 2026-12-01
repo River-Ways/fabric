@@ -115,8 +115,10 @@ const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-
 const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
-else fail('Full free self-hosted certification workflow wiring')
+const freeRunnerLabels = freeSelfHostedCertification?.match(/^\s*runs-on:\s*\[([^\]]+)\]/m)?.[1]?.split(',').map(label => label.trim())
+const freeRunnerWorkflowIsManualOnly = Boolean(freeSelfHostedCertification?.includes('workflow_dispatch:')) && !/^\s*pull_request(?:_target)?:/m.test(freeSelfHostedCertification ?? '')
+if (freeRunnerLabels?.includes('self-hosted') && freeRunnerLabels.includes('avenize-free') && freeRunnerWorkflowIsManualOnly) pass('Full free self-hosted certification workflow is correctly label-scoped and manual-only')
+else fail('Full free self-hosted certification workflow wiring (requires self-hosted + avenize-free labels and workflow_dispatch only)')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
 block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
 
