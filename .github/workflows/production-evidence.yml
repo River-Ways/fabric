@@ -13,6 +13,11 @@ on:
       run_auth:
         description: "Run authenticated production signup/onboarding/RLS funnel"
         required: true
+        default: false
+        type: boolean
+      run_telemetry:
+        description: "Verify production GTM/Meta Pixel consent behavior (read-only)"
+        required: true
         default: true
         type: boolean
       run_payment:
@@ -66,6 +71,36 @@ jobs:
           cache: npm
       - name: Verify Cloudflare production
         run: VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
+
+  telemetry:
+    if: inputs.run_telemetry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify production GTM and Meta Pixel consent boundaries
+        env:
+          PLAYWRIGHT_BASE_URL: https://app.avenize.com
+          PRODUCTION_E2E: '1'
+        run: npx playwright test tests/ux/production-telemetry.spec.ts --project=chromium
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-telemetry-evidence
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
   auth:
     if: inputs.run_auth
