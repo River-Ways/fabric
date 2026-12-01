@@ -97,40 +97,7 @@ jobs:
             echo '- No Worker is deployed. This artifact is not a staging or production release.'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  beam-runtime:
-    name: Erlang/OTP container build and EUnit
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout source without persisted credentials
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-
-      - name: Build and test the isolated BEAM runtime
-        run: docker build --pull --tag avenize-beam:ci runtime/beam
-
-  rust-core:
-    name: Rust shared-core format, Clippy and tests
-    runs-on: ubuntu-latest
-    container: rust:1.95.0
-    timeout-minutes: 20
-    steps:
-      - name: Checkout source without persisted credentials
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-
-      - name: Install pinned verification components
-        run: rustup component add rustfmt clippy
-
-      - name: Check formatting
-        run: cargo fmt --all -- --check
-
-      - name: Run Clippy with warnings denied
-        run: cargo clippy --workspace --all-targets -- -D warnings
-
-      - name: Run locked workspace tests
-        run: cargo test --workspace --locked
+  # Frontend/Worker preview is independent of the mobile/desktop Rust workspace
+  # and the not-yet-implemented runtime/beam tree. Rust verification is handled
+  # by rust-core.yml on its dedicated workspace branches; do not run Cargo at
+  # repository root or claim EUnit coverage without runtime/beam source.
