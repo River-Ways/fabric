@@ -12,7 +12,7 @@ on:
       - '.github/workflows/safe-npm-audit-lock-rehearsal.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   audit-lock:
@@ -21,18 +21,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
           cache: npm
       - name: Apply non-breaking lockfile-only audit remediation
+        id: remediate
         continue-on-error: true
         run: npm audit fix --package-lock-only --ignore-scripts --no-fund --no-progress
       - name: Capture post-remediation audit
+        id: audit
         run: |
           npm audit --json > npm-audit-after.json || true
-          node scripts/report-npm-audit.mjs npm-audit-after.json --fail-high > npm-audit-summary.txt 2>&1 || true
+          node scripts/report-npm-audit.mjs npm-audit-after.json --fail-high | tee npm-audit-summary.txt
       - name: Preserve lockfile and audit evidence for review
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -44,3 +48,19 @@ jobs:
             npm-audit-summary.txt
           if-no-files-found: error
           retention-days: 1
+      - name: Commit clean lockfile-only remediation to authorized branch
+        if: steps.remediate.outcome == 'success' && steps.audit.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --exit-code -- package.json
+          if git diff --quiet -- package-lock.json; then
+            echo 'No lockfile changes to commit.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package-lock.json
+          git commit -m 'fix(deps): apply non-breaking npm audit remediation'
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" push origin HEAD:fix/security-dependency-lock-20261201
