@@ -1,0 +1,163 @@
+{
+  "schema": "avenize.repair-run.v1",
+  "run_id": "automation-b-20261201T0631Z",
+  "timestamp_utc": "2026-12-01T06:41:00Z",
+  "issue": 689,
+  "issue_title": "P1 (convergence): verify_convergence_reproducible.py fails on a shallow checkout and misreports it as a provenance failure (PR #617 GAP-D)",
+  "queue_source": "automation/state .artifacts/engineering-queue.json generated 2026-12-01T06:08:29Z, rank 5, next_permitted_action: reproduce on a --depth 1 fixture of PR #617 head d0a7bc04, test the unlanded #635 patch against it, add the missing git-fixture regression control. Verification and proposal only.",
+  "mode": "REPRODUCE_VERIFY_ADD_REGRESSION_CONTROL__NO_CONTRACT_CHANGE",
+  "outcome": "REPRODUCED__CONTROL_ADDED__RED_BEFORE_FIX_GREEN_WITH_635_PATCH__DRAFT_PR_850__HUMAN_SCOPE_DECISION_ON_REPAIR",
+  "candidate_sha_main": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "candidate_tree_sha_main": "5e585da392eea10620c3b3d3c2d262a9e3d6702d",
+  "pr_under_verification": {
+    "number": 617,
+    "head": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+    "base": "release/pre-ads-combined",
+    "state": "open",
+    "draft": true,
+    "unchanged_since": "2026-11-30T06:35:35Z"
+  },
+  "branch": {
+    "name": "openhands/689-shallow-history-provenance-control",
+    "head": "ea0409ed504eba1bfc4bb6142fc2abddbaf7ea6b",
+    "tree": "7a409bc7c65af7b6cbcd6b2dec78ecbadb745f32",
+    "base": "fix/issue-614-convergence-provenance",
+    "base_reason": "The provenance chain (verify_convergence_reproducible.py, provenance_artifacts.py) exists only on PR #617's branch; it is absent from main and release/pre-ads-combined (verified with git ls-tree). A control for absent code would be untestable, so this is a deliberately stacked DRAFT PR.",
+    "files_changed": 1,
+    "insertions": 151,
+    "deletions": 0
+  },
+  "pr_created": {
+    "number": 850,
+    "draft": true,
+    "url": "https://github.com/akinsify00511-cpu/fabric/pull/850"
+  },
+  "tool_versions": {
+    "python": "3.13.15",
+    "git": "2.47.3",
+    "node": "v24.22.2",
+    "psql": "NOT PRESENT",
+    "pg_isready": "NOT PRESENT"
+  },
+  "input_hashes_sha256": {
+    "scripts/test_convergence_provenance_shallow_history.py": "a269d9e67459d0f027f363f6e7875cb45ecef7efcca188e82492b28990c562e4",
+    "supabase/contract/probe_artifact.json": "85190be179319305026ff816cc5c13fcf2233eb52f7afadb73fd69a22a3a6dc9",
+    "635_patch_from_artifact": "e7f7a2fca95ede4f283b5e2fc8a5742e67d1c246fb5b1dbaa6b1a61ee52f47af",
+    "635_patch_expected_in_prior_artifact": "e7f7a2fca95ede4f283b5e2fc8a5742e67d1c246fb5b1dbaa6b1a61ee52f47af"
+  },
+  "commits_used": {
+    "pr617_head_checked_out": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+    "control_commit_on_branch": "ea0409ed504eba1bfc4bb6142fc2abddbaf7ea6b",
+    "throwaway_patched_commit": "5a560deb",
+    "throwaway_patched_note": "Applied the unlanded #635 patch and committed it in a local clone ONLY, so the control's --depth 1 fixture (which clones committed state) would include it. NEVER pushed. Not part of PR #850."
+  },
+  "fixture": {
+    "method": "git clone --depth 1 --no-local file:///workspace/pr617 <tmp>",
+    "shallow_commits": 1,
+    "shallow_source_of_fixture": "full-history checkout of pr617 head (3635 commits, is-shallow-repository=false)"
+  },
+  "commands": [
+    {
+      "cmd": "python3 scripts/verify_convergence_reproducible.py  # full-history pr617 head d0a7bc04",
+      "exit": 0,
+      "stdout_tail": "RESULT: REPRODUCIBLE - plan and approval re-derive from committed evidence alone"
+    },
+    {
+      "cmd": "git clone --depth 1 --no-local file:///workspace/pr617 sh_test && python3 scripts/verify_convergence_reproducible.py",
+      "exit": 13,
+      "stderr": "REFUSED (provenance): probe artifact names commit 085570a8d912..., which is not in this repository's history. Re-probe the candidate before approving.",
+      "note": "Reproduces issue #689 exactly. is-shallow-repository=true, commits=1."
+    },
+    {
+      "cmd": "git fetch --unshallow && python3 scripts/verify_convergence_reproducible.py  # same checkout, 3635 commits",
+      "exit": 0,
+      "stdout_tail": "RESULT: REPRODUCIBLE - plan and approval re-derive from committed evidence alone",
+      "note": "Same checkout, same artifacts, same hashes; only history depth differs. Isolation control."
+    },
+    {
+      "cmd": "git clone --depth 1 --no-local file:///workspace/pr617 sh_patched && git apply 635.patch && python3 scripts/verify_convergence_reproducible.py",
+      "exit": 0,
+      "stdout_tail": "note: probe artifact names commit 085570a8d912..., which is not in this repository's history.\nRESULT: REPRODUCIBLE",
+      "note": "The unlanded #635 patch also removes the shallow-checkout refusal; it emits an informational note instead. NOT landed by this run."
+    },
+    {
+      "cmd": "python3 scripts/approve_convergence_plan.py --check  # patched, shallow",
+      "exit": 13,
+      "stderr": "REFUSED (provenance): probe artifact names commit 085570a8d912..., which is not in this repository's history.",
+      "note": "Fail-closed approval is preserved under the #635 patch."
+    },
+    {
+      "cmd": "python3 scripts/test_convergence_provenance_shallow_history.py  # UNPATCHED branch head ea0409ed",
+      "exit": 1,
+      "stdout_tail": "ok control A; FAIL control B rc=13; ok control C; PASS=2 FAIL=1; RESULT: FAIL - see the failing control above (issue #689)",
+      "note": "The regression control is RED before the repair. This is the required pre-fix state."
+    },
+    {
+      "cmd": "git clone --no-local file:///workspace/pr617 patchfull && git apply 635.patch && git commit -am scratch && python3 scripts/test_convergence_provenance_shallow_history.py",
+      "exit": 0,
+      "stdout_tail": "ok control A; ok control B; ok control C; PASS=3 FAIL=0; RESULT: PASS",
+      "note": "Load-bearing proof: GREEN with the unlanded #635 patch (throwaway commit 5a560deb, never pushed)."
+    },
+    {
+      "cmd": "python3 scripts/test_convergence_provenance_shallow_history.py --source /workspace/sh_patched  # shallow source",
+      "exit": 3,
+      "stdout": "BLOCKED: ... itself a shallow clone ... Re-run with --source pointing at a full-history checkout"
+    },
+    {
+      "cmd": "python3 scripts/test_convergence_provenance_shallow_history.py --source /tmp/notgit",
+      "exit": 3,
+      "stdout": "BLOCKED: /tmp/notgit is not a git checkout; the ancestry fixture cannot be built"
+    },
+    {
+      "cmd": "command -v psql pg_isready",
+      "exit": 1,
+      "result": "BLOCKED (no database in sandbox). Not retried; no database installed."
+    }
+  ],
+  "root_cause": {
+    "summary": "verify_convergence_reproducible.py runs the planner as a subprocess; plan_migration_convergence.py:426 calls assert_candidate_in_history(artifact) with the strict default allow_older=False; allow_older has no plumbing. On a depth-1 checkout the probed commit 085570a8 is unresolvable, so the read-only replay returns EXIT_ARTIFACT_STALE (13) and the message accuses the evidence.",
+    "source_confirmed": [
+      "scripts/verify_convergence_reproducible.py:1-20 docstring: 'Run it from any checkout' (the contract the shallow clone breaks)",
+      "scripts/provenance_artifacts.py:260 assert_candidate_in_history(artifact, *, allow_older=False); :275 if allow_older: return; docstring: allow_older exists for the read-only reproducibility check",
+      "scripts/plan_migration_convergence.py:426 assert_candidate_in_history(artifact)  # default False",
+      "scripts/test_convergence_provenance_controls.py:_fresh_tree() copies tracked files with no .git and symlinks scripts/ and migrations/, so no control can exercise ancestry",
+      "scripts/test_convergence_provenance_controls.py control_4_stale_candidate sets candidate_sha='0'*40 (fabricated), not a real shallow history"
+    ]
+  },
+  "why_existing_controls_miss_it": "The provenance control suite has no git repository in its fixtures. It is green while the verifier is red on the environment the charter mandates.",
+  "control_added": {
+    "path": "scripts/test_convergence_provenance_shallow_history.py",
+    "controls": {
+      "A": "fixture really is a depth-1 shallow clone (prevents a vacuous pass)",
+      "B": "verifier exits 0 and does not print 'REFUSED (provenance)' -> the regression",
+      "C": "approve_convergence_plan.py --check still exits nonzero on the same checkout -> repair cannot weaken the control"
+    },
+    "exit_codes": {"0": "all controls pass", "1": "a control failed", "3": "fixture could not be built (BLOCKED, never a pass)"}
+  },
+  "wiring_status": {
+    "wired_into_blocking_ci": false,
+    "reason": "Wiring a currently-RED control into .github/workflows/schema-drift.yml convergence-plan-guards (runs controls at line 354) would turn every path-matched PR red. Deliberate; documented in the PR body.",
+    "path_filter_gap": ".github/workflows/schema-drift.yml paths: at lines 72-76 and 117-121 enumerate individual scripts, so a new script is not covered. Whoever lands the repair must add both the path and the job step.",
+    "existing_wiring": "convergence-plan-guards runs test_convergence_guards.sh (line 345), verify_convergence_reproducible.py (353) and test_convergence_provenance_controls.py (354)."
+  },
+  "evidence_classes": {
+    "SOURCE-CONFIRMED": "root cause call sites and the ancestry blind spot in the existing fixture builder",
+    "TEST-CONFIRMED": "exit 13 on depth-1 clone vs exit 0 on the same checkout after --unshallow; control B RED unpatched (exit 1) and GREEN with the #635 patch (exit 0); approval stays exit 13 in both",
+    "BROWSER-CONFIRMED": "none",
+    "SECURITY-CONFIRMED": "none (no adversarial security execution; the fail-closed approval path was exercised read-only)",
+    "INFERRED": "every automation run following the charter's --depth 1 SETUP reaches this path",
+    "UNRESOLVED": "which of the three candidate repairs in #689 is correct (human scope decision); whether CI would now run the new control (no runner)"
+  },
+  "not_verified": [
+    "No GitHub Actions execution: runner_id=0, zero steps = infrastructure BLOCKED, never PASS.",
+    "No database-backed suite: no PostgreSQL/Supabase in sandbox (psql and pg_isready absent). tests/database/* not run.",
+    "No production probe or re-probe: not authorized; SUPABASE_DB_URL and every production credential were not read.",
+    "The #635 patch was never landed or pushed: it was applied only in a throwaway local clone to prove the control is load-bearing."
+  ],
+  "open_human_decisions": [
+    "#689: choose one of the three candidate repairs (verifier-only allow_older plumbing / distinct 'history unavailable' exit / require full history).",
+    "#635: squash-merge candidate binding (GAP-C). The same allow_older plumbing appears to settle both symptomatically, but it also makes shallow-history and squash-merge indistinguishable, so a distinct diagnostic exit is worth considering.",
+    "#850: base branch retarget after #617 merges; wiring the control into schema-drift.yml."
+  ],
+  "safety": "No production writes, no migration application, no deployment, no payment, no merge, no production credential read, no secret in this artifact. Only the GitHub token was used for read-only API reads and pushes to the new feature branch and automation/state. No file was removed or weakened to make a check pass."
+}
