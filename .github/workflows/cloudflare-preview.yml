@@ -97,7 +97,7 @@ jobs:
             echo '- No Worker is deployed. This artifact is not a staging or production release.'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Frontend/Worker preview is independent of the mobile/desktop Rust workspace
-  # and the not-yet-implemented runtime/beam tree. Rust verification is handled
-  # by rust-core.yml on its dedicated workspace branches; do not run Cargo at
-  # repository root or claim EUnit coverage without runtime/beam source.
+  # Frontend/Worker preview is intentionally independent of the mobile/desktop Rust
+  # workspace and the not-yet-implemented runtime/beam tree. Rust verification is
+  # handled by rust-core.yml on its dedicated workspace branches; do not run cargo
+  # at repository root or claim EUnit coverage without runtime/beam source.
