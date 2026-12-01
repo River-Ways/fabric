@@ -29,6 +29,10 @@ jobs:
           paths:
             - ~/.npm
       - run:
+          name: Dependency vulnerability gate
+          command: npm audit --audit-level=low
+          no_output_timeout: 10m
+      - run:
           name: TypeScript typecheck
           command: npm run typecheck
           no_output_timeout: 20m
@@ -57,6 +61,7 @@ jobs:
       - run:
           name: Repository-level governance checks
           command: |
+            python3 scripts/check_brand_constitution.py
             python3 scripts/check_schema_drift.py
             python3 scripts/check_session_lifecycle.py
             python3 scripts/check_design_constitution.py
