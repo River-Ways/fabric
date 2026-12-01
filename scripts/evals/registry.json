@@ -1,0 +1,126 @@
+{
+  "schema": "avenize.eval-registry.v1",
+  "description": "Evidence-linked evaluation inventory. A registry entry describes a real verification surface; it is not itself a PASS result.",
+  "domains": [
+    "functional",
+    "security",
+    "ai",
+    "performance",
+    "experience",
+    "integration",
+    "release"
+  ],
+  "evaluations": [
+    {
+      "id": "FUNC-CORE-001",
+      "domain": "functional",
+      "name": "Core business logic regression",
+      "verification": {
+        "kind": "script",
+        "name": "test:unit"
+      },
+      "evidence": [
+        "Vitest report"
+      ],
+      "status": "implemented"
+    },
+    {
+      "id": "SEC-TENANT-001",
+      "domain": "security",
+      "name": "Cross-tenant database isolation",
+      "verification": {
+        "kind": "workflow",
+        "name": "database-tests"
+      },
+      "evidence": [
+        "PostgreSQL RLS attack suite output"
+      ],
+      "status": "implemented"
+    },
+    {
+      "id": "SEC-APP-001",
+      "domain": "security",
+      "name": "Application security gates",
+      "verification": {
+        "kind": "script",
+        "name": "security:all"
+      },
+      "evidence": [
+        "Secret scan",
+        "ASAL5 gate",
+        "entrypoint audits"
+      ],
+      "status": "implemented"
+    },
+    {
+      "id": "AI-GOLDEN-001",
+      "domain": "ai",
+      "name": "Business intelligence golden-dataset correctness",
+      "verification": {
+        "kind": "file",
+        "path": "supabase/tests/golden_dataset_validation.sql"
+      },
+      "evidence": [
+        "Golden dataset SQL assertions",
+        "Database execution log"
+      ],
+      "status": "needs-execution-proof"
+    },
+    {
+      "id": "PERF-SMOKE-001",
+      "domain": "performance",
+      "name": "Production HTTP performance smoke",
+      "verification": {
+        "kind": "file",
+        "path": "tests/performance/production-smoke.js"
+      },
+      "evidence": [
+        "k6 summary",
+        "p95 latency",
+        "request failure rate"
+      ],
+      "status": "requires-explicit-live-run"
+    },
+    {
+      "id": "UX-A11Y-001",
+      "domain": "experience",
+      "name": "Browser accessibility regression",
+      "verification": {
+        "kind": "workflow",
+        "name": "ux-tests"
+      },
+      "evidence": [
+        "Playwright accessibility report"
+      ],
+      "status": "implemented"
+    },
+    {
+      "id": "INT-JOURNEY-001",
+      "domain": "integration",
+      "name": "End-to-end user journeys",
+      "verification": {
+        "kind": "script",
+        "name": "test:e2e"
+      },
+      "evidence": [
+        "Playwright journey report"
+      ],
+      "status": "implemented"
+    },
+    {
+      "id": "REL-ADS-001",
+      "domain": "release",
+      "name": "Ads Gate readiness and production evidence",
+      "verification": {
+        "kind": "script",
+        "name": "avenize:ads-readiness"
+      },
+      "evidence": [
+        "Ads readiness JSON",
+        "Cloudflare live verification",
+        "payment lifecycle proof"
+      ],
+      "status": "requires-explicit-live-run"
+    }
+  ]
+}
