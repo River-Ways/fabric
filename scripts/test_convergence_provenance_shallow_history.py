@@ -9,14 +9,15 @@ a shallow checkout refuses.
 
 `verify_convergence_reproducible.py` promises to "run from any checkout", and the
 automation charter's SETUP mandates `git clone --depth 1`. This control builds
-exactly that checkout and asserts three things:
+exactly that checkout and asserts six things:
 
-  A. the fixture really is a shallow clone, so the control cannot pass by
-     accident when no fixture was built;
-  B. the verifier does not accuse the evidence for a missing-history environment
-     problem: it must exit 0 and must not print "REFUSED (provenance)";
-  C. approval still fails closed on the same checkout, so a repair of B cannot
-     weaken the fail-closed control it exists to protect.
+  A. the fixture really is a shallow clone;
+  B. the read-only verifier reproduces the committed plan without accusing the
+     evidence for missing local history;
+  C. approval still fails closed on the same checkout;
+  D. the older-artifact override requires an explicit external scratch output;
+  E. the override refuses output paths inside the repository;
+  F. the override is unavailable without JSON-only output.
 
 Control B fails on the current tree: the verifier exits 13 with
 "REFUSED (provenance): probe artifact names commit ..., which is not in this
@@ -34,6 +35,7 @@ Local git plumbing only: no network, no credentials, no database.
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -141,6 +143,8 @@ def main() -> int:
 
         # The older-artifact override is a verifier-only replay facility. It must
         # never be usable with the planner's default reviewed-plan output path.
+        unscoped_env = dict(os.environ)
+        unscoped_env.pop("CONV_OUT", None)
         unscoped = _run(
             [
                 sys.executable,
@@ -149,7 +153,7 @@ def main() -> int:
                 "--allow-older-artifact",
             ],
             cwd=fixture,
-            env=dict(__import__("os").environ),
+            env=unscoped_env,
         )
         _report(
             "control D: older-artifact mode requires explicit scratch output",
@@ -166,7 +170,7 @@ def main() -> int:
                 "--allow-older-artifact",
             ],
             cwd=fixture,
-            env={**__import__("os").environ, "CONV_OUT": str(repo_output)},
+            env={**os.environ, "CONV_OUT": str(repo_output)},
         )
         _report(
             "control E: older-artifact mode rejects repository output paths",
@@ -174,6 +178,22 @@ def main() -> int:
             and "outside the repository" in in_repo.stderr
             and not repo_output.exists(),
             f"rc={in_repo.returncode} stderr={in_repo.stderr.strip()[:200]!r}",
+        )
+
+        external_output = Path(tempfile.gettempdir()) / "avenize-convergence-replay-guard.json"
+        no_json = _run(
+            [
+                sys.executable,
+                "scripts/plan_migration_convergence.py",
+                "--allow-older-artifact",
+            ],
+            cwd=fixture,
+            env={**os.environ, "CONV_OUT": str(external_output)},
+        )
+        _report(
+            "control F: older-artifact mode requires JSON-only output",
+            no_json.returncode == 2 and "--json" in no_json.stderr,
+            f"rc={no_json.returncode} stderr={no_json.stderr.strip()[:200]!r}",
         )
 
     print(f"\nPASS={PASS} FAIL={FAIL}")
