@@ -70,7 +70,8 @@
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
-    "avenize:evals:validate": "node scripts/evals/validate-eval-registry.mjs"
+    "avenize:evals:validate": "node scripts/evals/validate-eval-registry.mjs",
+    "avenize:evals:modules": "node scripts/evals/audit-module-coverage.mjs"
   },
   "homepage": "https://avenize.com",
   "overrides": {
