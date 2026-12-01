@@ -66,10 +66,23 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const recoveredSessionRef = useRef<string | null>(null)
   const reminderSentRef = useRef<string | null>(null)
+  const timerStorageWarningShownRef = useRef(false)
 
   const saveTimerSettings = (next: WorkTimerSettings) => {
     setTimerSettings(next)
-    try { window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next)) } catch { /* Settings remain usable for this view. */ }
+    try {
+      window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next))
+    } catch {
+      // The in-memory preference still applies, but users must know it will not
+      // survive navigation or a reload when this browser blocks local storage.
+      if (!timerStorageWarningShownRef.current) {
+        timerStorageWarningShownRef.current = true
+        showToast(
+          'Timer preferences are active for this session but could not be saved in this browser. Check browser storage permissions and try again.',
+          'info',
+        )
+      }
+    }
   }
 
   const load = useCallback(async () => {

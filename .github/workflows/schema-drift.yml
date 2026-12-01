@@ -95,6 +95,16 @@ jobs:
             echo "::error::Contract artifacts are stale. Run: python3 scripts/generate_contract_manifest.py and commit the result."
             exit 1
           fi
+      - name: Preserve generated contract outputs for branch reconciliation
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: generated-contract-artifacts
+          path: |
+            supabase/contract/production_contract.json
+            supabase/migrations/20260822160000_contract_integrity_seed.sql
+          if-no-files-found: error
+          retention-days: 1
 
   pricing-constitution:
     runs-on: ubuntu-latest

@@ -13,6 +13,11 @@ const read = (p: string) => readFileSync(resolve(p), 'utf8')
  */
 describe('deployment contract', () => {
   describe('Cloudflare is the production path', () => {
+    it('the Wrangler preview command is enabled by an explicit previews block', () => {
+      const wrangler = read('wrangler.jsonc')
+      expect(wrangler).toMatch(/"previews":\s*\{\s*\}/)
+    })
+
     it('wrangler routes both production custom domains', () => {
       const wrangler = read('wrangler.jsonc')
       expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
@@ -114,9 +119,30 @@ describe('deployment contract', () => {
       expect(native).toContain("from './lib/bundle-env.mjs'")
     })
 
-    it('both Cloudflare deploy workflows run the artifact verifier', () => {
+    it('both trusted Cloudflare deploy workflows run the artifact verifier', () => {
       expect(read('.github/workflows/cloudflare-production.yml')).toContain('deploy:cloudflare')
-      expect(read('.github/workflows/cloudflare-preview.yml')).toContain('verify:cloudflare-build')
+      expect(read('.github/workflows/cloudflare-trusted-preview.yml')).toContain('verify:cloudflare-build')
+    })
+
+    it('untrusted PR builds receive no credentials or deploy capability', () => {
+      const yml = read('.github/workflows/cloudflare-preview.yml')
+      expect(yml).toContain('pull_request:')
+      expect(yml).toContain('persist-credentials: false')
+      expect(yml).toContain('VITE_SUPABASE_URL: https://preview.invalid')
+      expect(yml).toContain('VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder')
+      expect(yml).not.toContain('secrets.')
+      expect(yml).not.toContain('wrangler@4.133.0 deploy')
+      expect(yml).not.toContain('wrangler@4.133.0 delete')
+    })
+
+    it('credentialed preview deployment is manual and restricted to main', () => {
+      const yml = read('.github/workflows/cloudflare-trusted-preview.yml')
+      expect(yml).toContain('workflow_dispatch:')
+      expect(yml).not.toContain('pull_request:')
+      expect(yml).toContain("if: github.ref == 'refs/heads/main'")
+      expect(yml).toContain('verify:deploy-env')
+      expect(yml).toContain('verify:cloudflare-build')
+      expect(yml).toContain('CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}')
     })
   })
 
@@ -124,7 +150,7 @@ describe('deployment contract', () => {
     it('a deploy supplies the Supabase configuration to the build', () => {
       for (const wf of [
         '.github/workflows/cloudflare-production.yml',
-        '.github/workflows/cloudflare-preview.yml',
+        '.github/workflows/cloudflare-trusted-preview.yml',
       ]) {
         const yml = read(wf)
         expect(yml, wf).toContain('VITE_SUPABASE_URL:')

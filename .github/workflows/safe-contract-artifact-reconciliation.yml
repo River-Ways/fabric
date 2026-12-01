@@ -1,0 +1,52 @@
+name: Safe contract artifact reconciliation
+
+on:
+  push:
+    branches:
+      - fix/attendance-timer-storage-feedback-20261201
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  reconcile:
+    if: github.ref == 'refs/heads/fix/attendance-timer-storage-feedback-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout trusted closeout branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Generate canonical production contract artifacts
+        run: python3 scripts/generate_contract_manifest.py
+      - name: Review generated-only scope
+        id: review
+        run: |
+          git diff --check -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql
+          git diff --stat -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql
+          if git diff --quiet -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql; then
+            echo 'Generated contract artifacts are already current.'
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Commit only generated contract artifacts to authorized branch
+        if: steps.review.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql
+          git commit -m 'fix(database): regenerate production contract artifacts'
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" push origin HEAD:fix/attendance-timer-storage-feedback-20261201
+      - name: Dispatch schema-drift verification after generated commit
+        if: steps.review.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 5
+          gh workflow run schema-drift.yml --ref fix/attendance-timer-storage-feedback-20261201
