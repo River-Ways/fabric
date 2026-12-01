@@ -13,6 +13,9 @@ on:
       - 'scripts/marketing-smoke.mjs'
       - 'tests/test_preview_workflow_safety.py'
       - '.github/workflows/launch-performance.yml'
+      - '.github/workflows/cloudflare-pr-build.yml'
+      - '.github/workflows/cloudflare-preview.yml'
+      - 'tests/frontend/lib/deployContract.test.ts'
   workflow_dispatch:
 
 concurrency:
@@ -52,6 +55,13 @@ jobs:
           VITE_GIT_SHA: ${{ github.sha }}
       - name: Build flamegraph
         run: npx vite build --config vite.flamegraph.config.mjs
+        env:
+          # The flamegraph build writes the served dist directory too; keep the
+          # same non-production config so it cannot erase the preview placeholders.
+          VITE_SUPABASE_URL: https://preview.invalid
+          VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder
+          VITE_SITE_URL: https://preview.invalid
+          VITE_GIT_SHA: ${{ github.sha }}
       - name: Marketing and Lighthouse smoke
         env:
           MARKETING_URL: http://127.0.0.1:4173/

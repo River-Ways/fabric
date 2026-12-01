@@ -11,7 +11,7 @@ PERFORMANCE_WORKFLOW = ROOT / ".github/workflows/launch-performance.yml"
 
 class PreviewWorkflowSafetyTests(unittest.TestCase):
     def test_cloudflare_pr_verification_is_secretless_and_build_only(self):
-        workflow = CLOUDFLARE_WORKFLOW.read_text(encoding="utf-8")
+        workflow = PR_BUILD_WORKFLOW.read_text(encoding="utf-8")
         lowered = workflow.lower()
 
         for forbidden in (
@@ -30,6 +30,15 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
         self.assertIn("VITE_SUPABASE_URL: https://preview.invalid", workflow)
         self.assertIn("VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder", workflow)
         self.assertIn("actions/upload-artifact@", workflow)
+
+    def test_credentialed_preview_is_manual_and_restricted_to_the_integration_branch(self):
+        workflow = TRUSTED_PREVIEW_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertNotIn("pull_request:", workflow)
+        self.assertIn("if: github.ref == 'refs/heads/fix/certification-powershell-shell'", workflow)
+        self.assertIn("verify:deploy-env", workflow)
+        self.assertIn("verify:cloudflare-build", workflow)
+        self.assertIn("CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}", workflow)
 
     def test_performance_build_uses_only_nonproduction_supabase_values(self):
         workflow = PERFORMANCE_WORKFLOW.read_text(encoding="utf-8")

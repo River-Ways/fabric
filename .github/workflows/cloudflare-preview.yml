@@ -1,44 +1,39 @@
-name: Avenize Cloudflare PR Build Verification
+name: Avenize Cloudflare Trusted Branch Preview
+
+# Credentialed preview deployments are deliberately manual and restricted to
+# the reviewed integration branch. Untrusted pull-request code is verified by
+# cloudflare-pr-build.yml, which receives no deployment or Supabase secrets.
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-    paths:
-      - 'src/**'
-      - 'public/**'
-      - 'cloudflare/**'
-      - 'index.html'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'vite.config.ts'
-      - 'wrangler.preview.jsonc'
-      - 'wrangler.jsonc'
-      - 'scripts/**'
-      - 'tests/**'
-      - '.github/workflows/cloudflare-preview.yml'
-      - '.github/workflows/launch-performance.yml'
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Deploy or remove the trusted branch preview
+        required: true
+        type: choice
+        options:
+          - deploy
+          - cleanup
+        default: deploy
 
 permissions:
   contents: read
 
 concurrency:
-  group: avenize-cloudflare-pr-build-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: avenize-cloudflare-branch-preview
+  cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build-only PR verification (no credentials, no deployment)
+  preview:
+    if: github.ref == 'refs/heads/fix/certification-powershell-shell' && inputs.operation == 'deploy'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
-      - name: Checkout untrusted PR source without persisted credentials
+      - name: Checkout trusted integration branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
-
-      - name: Verify preview workflow security and smoke-test wiring
-        run: python3 tests/test_preview_workflow_safety.py
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -46,7 +41,7 @@ jobs:
           node-version-file: '.nvmrc'
           cache: npm
 
-      - name: Install locked dependencies
+      - name: Install
         run: npm ci --no-audit --no-fund
 
       - name: Typecheck
@@ -58,40 +53,57 @@ jobs:
       - name: Unit tests
         run: npm run test:unit
 
-      - name: Build with non-production placeholders
+      - name: Deploy environment preflight
+        run: npm run verify:deploy-env
+        env:
+          REQUIRE_DEPLOY_ENV: '1'
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
+      - name: Build
         run: npm run build
         env:
-          VITE_SUPABASE_URL: https://preview.invalid
-          VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder
-          VITE_SITE_URL: https://preview.invalid
-          VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SITE_URL: https://avenize.com
+          VITE_GIT_SHA: ${{ github.sha }}
 
-      # This is deliberately structural. The protected Cloudflare staging
-      # workflow owns any credentialed preview deployment; PR code gets no
-      # Cloudflare token, Supabase value, write permission or deploy capability.
-      - name: Verify build output exists
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s dist/index.html
-          test -d dist/assets
-          find dist/assets -maxdepth 1 -type f -print -quit | grep -q .
+      - name: Verify the preview artifact
+        run: npm run verify:cloudflare-build
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: avenize-pr-build-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
-          path: dist/
-          if-no-files-found: error
-          retention-days: 7
+      - name: Deploy Cloudflare preview
+        id: deploy
+        run: npx --yes wrangler@4.133.0 deploy --config wrangler.preview.jsonc --name "avenize-branch-preview"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Publish verification boundary
+      - name: Publish preview URL
         run: |
           {
-            echo '## Cloudflare PR build verification'
-            echo ''
-            echo '- Typecheck, lint, unit tests and build run with non-production placeholders.'
-            echo '- PR code receives no Supabase or Cloudflare credentials.'
-            echo '- No Worker is deployed and no production service is contacted.'
-            echo '- This artifact is not a staging or production release.'
+            echo '## Cloudflare Preview'
+            echo 'Worker: `avenize-branch-preview`'
+            echo 'The Wrangler deployment output above contains the workers.dev URL.'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  cleanup:
+    if: github.ref == 'refs/heads/fix/certification-powershell-shell' && inputs.operation == 'cleanup'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout trusted integration branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Delete Cloudflare preview worker
+        run: npx --yes wrangler@4.133.0 delete --name "avenize-branch-preview" --force --config wrangler.preview.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
