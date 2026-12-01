@@ -38,6 +38,8 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Performance harness and current marketing smoke contract tests
+        run: npm run perf:test
       - name: Release security gate (retain result; do not suppress release blocker)
         id: security
         continue-on-error: true
