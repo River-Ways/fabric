@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - fix/security-dependency-lock-20261201
+  pull_request:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/safe-npm-audit-lock-rehearsal.yml'
 
 permissions:
   contents: read
