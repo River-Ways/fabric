@@ -38,6 +38,14 @@ export function isAllowedMainFrameNavigation(url, expectedOrigin) {
   try { return new URL(url).origin === expectedOrigin; } catch { return false; }
 }
 
+export function paintMetric(entries, name, observedValue = null) {
+  const entry = Array.isArray(entries)
+    ? entries.find(candidate => candidate?.name === name && isValidMeasurement(candidate.startTime))
+    : null;
+  if (entry) return entry.startTime;
+  return isValidMeasurement(observedValue) ? observedValue : null;
+}
+
 export function summarizeSuccessfulMeasurements(rows, key) {
   const successful = Array.isArray(rows) ? rows.filter(row => isSuccessfulNavigation(row?.status, row?.error)) : [];
   return summarize(successful.map(row => row?.[key]));
