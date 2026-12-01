@@ -1,0 +1,396 @@
+{
+  "schema": "avenize.module-evaluation-inventory.v1",
+  "rule": "Source presence and route presence are not feature-completion evidence. Every module starts as NOT_EVALUATED until its end-to-end journey has repeatable test output and independent review.",
+  "modules": [
+    {
+      "key": "finance",
+      "label": "Finance",
+      "component": "FinanceCenter",
+      "page": "src/pages/FinanceCenter.tsx",
+      "route": "finance",
+      "journey": "Create or receive a financial transaction, reconcile it against the canonical ledger, and verify totals and unavailable-data states.",
+      "checks": [
+        "canonical payments/cashflow source",
+        "date-range semantics",
+        "permission-denied path",
+        "tenant isolation",
+        "unavailable data is not rendered as zero"
+      ]
+    },
+    {
+      "key": "chat",
+      "label": "Chat",
+      "component": "Chat",
+      "page": "src/pages/Chat.tsx",
+      "route": "chat",
+      "journey": "Open an authorized conversation, send and receive a message, and verify membership-scoped visibility.",
+      "checks": [
+        "conversation membership",
+        "message persistence",
+        "realtime/reconnect",
+        "cross-tenant denial",
+        "attachment authorization"
+      ]
+    },
+    {
+      "key": "crm",
+      "label": "CRM",
+      "component": "CRM",
+      "page": "src/pages/CRM.tsx",
+      "route": "crm",
+      "journey": "Create a lead/contact, move an opportunity through its lifecycle, and verify activity history and reporting.",
+      "checks": [
+        "lead/contact CRUD",
+        "deal stage transition",
+        "business event emission",
+        "assignment scope",
+        "tenant isolation"
+      ]
+    },
+    {
+      "key": "tasks",
+      "label": "Tasks",
+      "component": "Tasks",
+      "page": "src/pages/Tasks.tsx",
+      "route": "tasks",
+      "journey": "Create, assign, update and complete a task; verify permissions, activity and notifications.",
+      "checks": [
+        "assignment and status lifecycle",
+        "role-based actions",
+        "task persistence",
+        "notifications",
+        "tenant isolation"
+      ]
+    },
+    {
+      "key": "reports",
+      "label": "Reports",
+      "component": "Reports",
+      "page": "src/pages/Reports.tsx",
+      "route": "reports",
+      "journey": "Select a reporting period, reconcile each metric to canonical records, and verify scoped drill-down.",
+      "checks": [
+        "canonical source tables",
+        "date boundaries",
+        "metric label honesty",
+        "RLS scope",
+        "error state instead of fabricated zero"
+      ]
+    },
+    {
+      "key": "hr",
+      "label": "People and HR",
+      "component": "HumanResources",
+      "page": "src/pages/HumanResources.tsx",
+      "route": "hr",
+      "journey": "Manage an authorized employee record and complete a leave/attendance or people workflow.",
+      "checks": [
+        "employee lifecycle",
+        "role and functional-role scope",
+        "leave/attendance persistence",
+        "sensitive field authorization",
+        "tenant isolation"
+      ]
+    },
+    {
+      "key": "projects",
+      "label": "Projects",
+      "component": "ProjectsNigeria",
+      "page": "src/pages/ProjectsNigeria.tsx",
+      "route": "projects",
+      "journey": "Create a project, assign work, update delivery progress and verify project/task relationships.",
+      "checks": [
+        "project CRUD",
+        "task linkage",
+        "assignment scope",
+        "progress calculations",
+        "tenant isolation"
+      ]
+    },
+    {
+      "key": "inventory",
+      "label": "Inventory",
+      "component": "InventoryNigeria",
+      "page": "src/pages/InventoryNigeria.tsx",
+      "route": "inventory",
+      "journey": "Receive stock, issue stock and verify on-hand quantities, movement history and low-stock signals.",
+      "checks": [
+        "stock movement ledger",
+        "quantity invariants",
+        "warehouse/location scope",
+        "low-stock event",
+        "tenant isolation"
+      ]
+    },
+    {
+      "key": "knowledge",
+      "label": "Knowledge",
+      "component": "Knowledge",
+      "page": "src/pages/Knowledge.tsx",
+      "route": "knowledge",
+      "journey": "Create or retrieve a knowledge item and verify its visibility follows workspace permissions.",
+      "checks": [
+        "create/read/update lifecycle",
+        "search correctness",
+        "document sharing scope",
+        "attachment authorization",
+        "tenant isolation"
+      ]
+    },
+    {
+      "key": "approvals",
+      "label": "Approvals",
+      "component": "Approvals",
+      "page": "src/pages/Approvals.tsx",
+      "route": "approvals",
+      "journey": "Submit a request and approve or reject it as an authorized approver, preserving the decision audit trail.",
+      "checks": [
+        "authorized approver only",
+        "state transition invariants",
+        "decision audit trail",
+        "duplicate/replay protection",
+        "tenant isolation"
+      ]
+    },
+    {
+      "key": "calendar",
+      "label": "Calendar",
+      "component": "Calendar",
+      "page": "src/pages/Calendar.tsx",
+      "route": "calendar",
+      "journey": "Create, update and invite participants to an event; verify visibility and timezone handling.",
+      "checks": [
+        "event persistence",
+        "participant authorization",
+        "timezone/date boundaries",
+        "calendar route module gate",
+        "tenant isolation"
+      ]
+    },
+    {
+      "key": "legal",
+      "label": "Legal",
+      "component": "Legal",
+      "page": "src/pages/Legal.tsx",
+      "route": "legal",
+      "journey": "Access and manage an authorized legal record or document through its lifecycle.",
+      "checks": [
+        "legal module entitlement",
+        "document access scope",
+        "auditability",
+        "signature/token handling",
+        "tenant isolation"
+      ]
+    },
+    {
+      "key": "procurement",
+      "label": "Procurement",
+      "component": "Procurement",
+      "page": "src/pages/Procurement.tsx",
+      "route": "procurement",
+      "journey": "Create a requisition or purchase workflow and verify approval and vendor boundaries.",
+      "checks": [
+        "requisition lifecycle",
+        "approval authority",
+        "vendor scope",
+        "purchase order linkage",
+        "tenant isolation"
+      ]
+    },
+    {
+      "key": "intelligence",
+      "label": "Business Intelligence",
+      "component": "IntelligenceHub",
+      "page": "src/pages/IntelligenceHub.tsx",
+      "route": "intelligence",
+      "journey": "Request an insight and verify its source, confidence, freshness and safe handling of insufficient data.",
+      "checks": [
+        "source provenance",
+        "confidence/sample-size guard",
+        "stale-data disclosure",
+        "tenant scope",
+        "no fabricated recommendations"
+      ]
+    },
+    {
+      "key": "market",
+      "label": "Market Intelligence",
+      "component": "MarketIndex",
+      "page": "src/pages/MarketIndex.tsx",
+      "route": "market",
+      "journey": "Load market intelligence and distinguish sourced external information from business-specific facts.",
+      "checks": [
+        "source attribution",
+        "freshness",
+        "business isolation",
+        "empty/error state",
+        "no fabricated market facts"
+      ]
+    },
+    {
+      "key": "memory",
+      "label": "Organizational Memory",
+      "component": "OrganizationalMemory",
+      "page": "src/pages/OrganizationalMemory.tsx",
+      "route": "memory",
+      "journey": "Create and retrieve an authorized organizational memory item with provenance and retention rules.",
+      "checks": [
+        "tenant-scoped CRUD",
+        "provenance",
+        "access controls",
+        "deletion/retention semantics",
+        "retrieval accuracy"
+      ]
+    },
+    {
+      "key": "reality_gap",
+      "label": "Reality Gap",
+      "component": "RealityGap",
+      "page": "src/pages/RealityGap.tsx",
+      "route": "reality-gap",
+      "journey": "Record an expected-versus-actual gap and verify evidence, ownership and resolution state.",
+      "checks": [
+        "evidence-backed claims",
+        "owner/assignee scope",
+        "state lifecycle",
+        "audit trail",
+        "tenant isolation"
+      ]
+    },
+    {
+      "key": "self_audit",
+      "label": "Governance and Self-Audit",
+      "component": "SelfAudit",
+      "page": "src/pages/SelfAudit.tsx",
+      "route": "self-audit",
+      "journey": "Run an authorized health audit and verify findings are evidence-based and do not mutate production.",
+      "checks": [
+        "read-only audit behavior",
+        "finding provenance",
+        "role authorization",
+        "no false healthy status",
+        "tenant isolation"
+      ]
+    },
+    {
+      "key": "cockpit",
+      "label": "Executive Cockpit",
+      "component": "ExecutiveCockpit",
+      "page": "src/pages/ExecutiveCockpit.tsx",
+      "route": "cockpit",
+      "journey": "Load executive indicators and drill into source records while preserving unavailable/unknown states.",
+      "checks": [
+        "canonical metric sources",
+        "UNKNOWN versus zero",
+        "date semantics",
+        "source drill-down",
+        "tenant isolation"
+      ]
+    },
+    {
+      "key": "wall",
+      "label": "Company Wall",
+      "component": "CompanyWall",
+      "page": "src/pages/CompanyWall.tsx",
+      "route": "wall",
+      "journey": "Publish and interact with an authorized company update while respecting audience and moderation rules.",
+      "checks": [
+        "audience scope",
+        "post/comment lifecycle",
+        "moderation",
+        "attachment authorization",
+        "tenant isolation"
+      ]
+    },
+    {
+      "key": "automations",
+      "label": "Automations",
+      "component": "Automations",
+      "page": "src/pages/Automations.tsx",
+      "route": "automations",
+      "journey": "Configure an automation, trigger it with a safe fixture and verify idempotent, permission-checked effects.",
+      "checks": [
+        "trigger validation",
+        "idempotency",
+        "action authorization",
+        "failure/retry handling",
+        "tenant isolation"
+      ]
+    },
+    {
+      "key": "sso",
+      "label": "Single Sign-On",
+      "component": "SSOSettings",
+      "page": "src/pages/SSOSettings.tsx",
+      "route": "sso",
+      "journey": "Verify SSO configuration and enforcement behavior without changing a live identity provider.",
+      "checks": [
+        "owner/admin configuration authority",
+        "callback validation",
+        "domain/tenant binding",
+        "MFA interaction",
+        "safe non-production test"
+      ]
+    },
+    {
+      "key": "api",
+      "label": "API and Developer Access",
+      "component": "APISettings",
+      "page": "src/pages/APISettings.tsx",
+      "route": "api",
+      "journey": "Create and revoke an appropriately scoped API credential and verify authorization and audit events.",
+      "checks": [
+        "secret never re-displayed",
+        "scope enforcement",
+        "revocation",
+        "rate limits",
+        "audit trail"
+      ]
+    },
+    {
+      "key": "multi_company",
+      "label": "Multi-Company",
+      "component": "Organization",
+      "page": "src/pages/Organization.tsx",
+      "route": "organization",
+      "journey": "Switch between explicitly authorized businesses and verify records and permissions never bleed across tenants.",
+      "checks": [
+        "membership-based switching",
+        "business context reset",
+        "cross-tenant denial",
+        "subsidiary boundaries",
+        "route entitlement gate"
+      ]
+    },
+    {
+      "key": "security",
+      "label": "Security",
+      "component": "SecuritySettings",
+      "page": "src/pages/SecuritySettings.tsx",
+      "route": "security",
+      "journey": "Review security settings and verify privileged changes require the correct authority and audit trail.",
+      "checks": [
+        "owner/admin authorization",
+        "MFA controls",
+        "session lifecycle",
+        "audit trail",
+        "no client-only security boundary"
+      ]
+    },
+    {
+      "key": "discovery",
+      "label": "Discovery Intelligence",
+      "component": "DiscoveryIntelligence",
+      "page": "src/pages/DiscoveryIntelligence.tsx",
+      "route": "discovery",
+      "journey": "Run a discovery workflow and verify recommendations are sourced, tenant-safe and clearly classified.",
+      "checks": [
+        "source provenance",
+        "confidence and evidence",
+        "tenant isolation",
+        "no fabricated outputs",
+        "safe action confirmation"
+      ]
+    }
+  ]
+}
