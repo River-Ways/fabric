@@ -44,6 +44,8 @@ jobs:
         run: node scripts/agent-harness-gate.mjs
       - name: Validate Avenize evaluation registry
         run: npm run avenize:evals:validate
+      - name: Audit Avenize module source and route coverage
+        run: npm run avenize:evals:modules
       # Fails when a schedule is added that would exhaust the GitHub Free
       # allowance again. Exhaustion blocks runner allocation for every workflow
       # (runner_id=0, zero steps), so this guard protects the whole pipeline.
