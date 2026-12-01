@@ -15,11 +15,6 @@ on:
         required: true
         default: false
         type: boolean
-      run_telemetry:
-        description: "Verify production GTM/Meta Pixel consent behavior; record evidence on this PR branch if it passes"
-        required: true
-        default: true
-        type: boolean
       run_payment:
         description: "Run real production conversion proof (requires manual payment)"
         required: true
@@ -73,7 +68,6 @@ jobs:
         run: VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
 
   telemetry:
-    if: inputs.run_telemetry
     runs-on: ubuntu-24.04
     permissions:
       contents: write
