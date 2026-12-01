@@ -91,6 +91,7 @@ const AskAvenize = lazy(() => import('./pages/AskAvenize'))
 const ObserverView = lazy(() => import('./pages/ObserverView'))
 const Simulation = lazy(() => import('./pages/Simulation'))
 const IntelligenceHub = lazy(() => import('./pages/IntelligenceHub'))
+const BusinessWorkforce = lazy(() => import('./pages/BusinessWorkforce'))
 const OperationalIntelligenceDesks = lazy(() => import('./pages/OperationalIntelligenceDesks'))
 const GovernanceHub = lazy(() => import('./pages/GovernanceHub'))
 const MigrationPipeline = lazy(() => import('./pages/MigrationPipeline'))
@@ -384,7 +385,7 @@ function AppRoutes() {
     'merit', 'cashflow', 'chat', 'knowledge', 'automations', 'tickets',
     'campaigns', 'accounting', 'branding', 'security', 'sso', 'api', 'portal',
     'calendar', 'requisitions', 'time', 'events', 'monitoring', 'organogram',
-    'meetings'
+    'meetings', 'workforce'
   ]
 
   return (
@@ -536,6 +537,7 @@ function AppRoutes() {
         <Route path="simulation" element={mg('intelligence', <Simulation />)} />
         <Route path="scenarios" element={mg('intelligence', <Simulation />)} />
         <Route path="intelligence" element={mg('intelligence', <IntelligenceHub />)} />
+        <Route path="workforce" element={mg('intelligence', <BusinessWorkforce />)} />
         <Route path="intelligence/desks" element={mg('intelligence', <OperationalIntelligenceDesks />)} />
         <Route path="governance" element={mg('self_audit', <GovernanceHub />)} />
         <Route path="migration" element={mg('inventory', <MigrationPipeline />)} />
