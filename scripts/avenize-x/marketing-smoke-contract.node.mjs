@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const smoke = readFileSync(new URL('../../marketing-smoke.mjs', import.meta.url), 'utf8')
+const smoke = readFileSync(new URL('../marketing-smoke.mjs', import.meta.url), 'utf8')
 const landing = readFileSync(new URL('../../src/pages/LandingCanonical.tsx', import.meta.url), 'utf8')
 
 test('marketing smoke targets the current canonical landing sections and headline', () => {
