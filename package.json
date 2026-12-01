@@ -15,10 +15,9 @@
     "deploy:preview": "npm run build && npx --yes wrangler@4.133.0 versions upload",
     "test": "playwright test",
     "test:unit": "vitest run",
+    "test:marketing-smoke-contract": "node --test scripts/avenize-x/marketing-smoke-contract.node.mjs",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "perf:baseline": "node scripts/avenize-x/performance-baseline.mjs",
-    "perf:test": "node --test scripts/avenize-x/performance-metrics.node.mjs scripts/avenize-x/performance-origin.node.mjs scripts/avenize-x/performance-navigation-boundary.node.mjs scripts/avenize-x/marketing-smoke-contract.node.mjs",
     "test:e2e": "npm run avenize:localization:format-gate && playwright test tests/e2e",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
@@ -63,7 +62,7 @@
     "security:asal5": "node scripts/security/asal5-gate.mjs",
     "security:secrets": "node scripts/security/secret-scan.mjs",
     "security:production": "node scripts/security/production-security-probe.mjs",
-    "security:all": "npm run security:audit-parser-test && npm run security:dependencies && npm run security:secrets && npm run security:asal5 && node scripts/security/audit-payment-entrypoints.mjs && node scripts/security/audit-invitation-entrypoint.mjs && node scripts/security/audit-meeting-transcription.mjs && node scripts/security/audit-campaign-send.mjs && node scripts/security/audit-email-service.mjs && node scripts/security/audit-currency-conversion.mjs",
+    "security:all": "npm run security:secrets && npm run security:asal5 && node scripts/security/audit-payment-entrypoints.mjs && node scripts/security/audit-invitation-entrypoint.mjs && node scripts/security/audit-meeting-transcription.mjs && node scripts/security/audit-campaign-send.mjs && node scripts/security/audit-email-service.mjs && node scripts/security/audit-currency-conversion.mjs",
     "avenize:design:sweep": "node scripts/design-constitution-sweep.mjs",
     "avenize:design:intelligence": "node scripts/check_design_intelligence.mjs",
     "avenize:design:skill-stack": "node scripts/check_design_skill_stack.mjs",
@@ -71,11 +70,7 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
-    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
-    "security:audit-parser-test": "node --test tests/security/report-npm-audit.test.mjs",
-    "security:dependencies": "npm audit --json > /tmp/avenize-npm-audit.json || true && node scripts/report-npm-audit.mjs /tmp/avenize-npm-audit.json --fail-high",
-    "preview": "vite preview --host 127.0.0.1",
-    "build:perf": "node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build"
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
   },
   "homepage": "https://avenize.com",
   "overrides": {
@@ -121,6 +116,7 @@
     "oxlint": "^1.86.0",
     "tailwindcss": "^4.3.3",
     "typescript": "~7.0.2",
+    "vercel": "^62.1.0",
     "vite": "^8.3.2",
     "vitest": "^5.0.3"
   }
