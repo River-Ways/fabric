@@ -56,7 +56,14 @@ function renderConsentAndShowBanner() {
 describe('consent — observed gtag behaviour', () => {
   beforeEach(() => {
     localStorage.clear()
-    delete (window as unknown as { gtag?: unknown }).gtag
+    // CookieConsent injects third-party scripts as document-level side effects.
+    // Testing Library unmounts React trees but does not remove those scripts, so
+    // clear the consent-scoped tags to keep each observed-behaviour test isolated.
+    document.querySelectorAll('script[data-avenize-cloudflare-analytics], script[data-avenize-gtm]').forEach((script) => script.remove())
+    const w = window as Window & { gtag?: unknown; __avenizeGtmLoaded?: boolean; __avenizeGa4Configured?: boolean }
+    delete w.gtag
+    delete w.__avenizeGtmLoaded
+    delete w.__avenizeGa4Configured
   })
 
   afterEach(() => {
