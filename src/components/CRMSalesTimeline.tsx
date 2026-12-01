@@ -1,5 +1,5 @@
 import { CalendarDays, CircleDot, Clock3 } from 'lucide-react'
-import { formatCompactCurrency, formatDate } from '../lib/format'
+import { formatCompactCurrency, formatDate, formatMonthYear } from '../lib/format'
 import { getRecentCrmDeals, type CrmSalesDeal } from '../lib/crmSalesMetrics'
 
 type Props = {
@@ -21,7 +21,7 @@ export default function CRMSalesTimeline({ deals, onSelectDeal }: Props) {
   const grouped = ordered.reduce<Array<{ key: string; label: string; deals: CrmSalesDeal[] }>>((groups, deal) => {
     const date = new Date(deal.created_at)
     const key = `${date.getFullYear()}-${date.getMonth()}`
-    const label = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(date)
+    const label = formatMonthYear(date)
     const current = groups[groups.length - 1]
     if (current?.key === key) current.deals.push(deal)
     else groups.push({ key, label, deals: [deal] })
