@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
 import { spawn, execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 
 const checks = []
 
@@ -74,6 +75,7 @@ const cookieConsent = await read('src/components/CookieConsent.tsx')
 const marketingShell = await read('index.html')
 const cloudflareConsentContract = await read('tests/frontend/lib/cloudflareConsentContract.test.ts')
 const cloudflareAnalyticsEvidence = await read('governance/external-evidence/cloudflare-web-analytics.json')
+const gtmMetaPixelEvidenceRaw = await read('governance/external-evidence/gtm-meta-pixel.json')
 if (
   workerSecurity?.includes("script-src 'self' https://www.googletagmanager.com https://connect.facebook.net https://static.cloudflareinsights.com/beacon.min.js") &&
   metaPixel?.includes("!id || !hasMarketingConsent()") &&
@@ -84,10 +86,54 @@ if (
   metaPixel?.includes("if (!ensureInit()) return")
 ) pass('Meta Pixel and Cloudflare Web Analytics script origins are allowed by Worker CSP; Meta Pixel remains marketing-consent gated')
 else fail('Ads measurement CSP origins and Meta Pixel consent gate must agree')
+let gtmMetaPixelEvidence = null
+try { gtmMetaPixelEvidence = JSON.parse(gtmMetaPixelEvidenceRaw || 'null') } catch { /* invalid evidence remains blocked */ }
+const gtmEvidenceSourcePaths = [
+  'index.html',
+  'public/boot.js',
+  'src/components/CookieConsent.tsx',
+  'src/lib/ga4.ts',
+  'src/lib/metaPixel.ts',
+  'tests/ux/production-telemetry.spec.ts',
+]
+const gtmEvidenceHash = createHash('sha256')
+let gtmEvidenceSourcesPresent = true
+for (const sourcePath of gtmEvidenceSourcePaths) {
+  const source = await read(sourcePath)
+  if (source === null) {
+    gtmEvidenceSourcesPresent = false
+    break
+  }
+  gtmEvidenceHash.update(`${sourcePath}\\0`)
+  gtmEvidenceHash.update(source)
+  gtmEvidenceHash.update('\\0')
+}
+const currentGtmSourceSha256 = gtmEvidenceSourcesPresent ? gtmEvidenceHash.digest('hex') : ''
+const gtmEvidenceVerifiedAt = Date.parse(gtmMetaPixelEvidence?.verified_at || '')
+const gtmEvidenceAgeMs = Date.now() - gtmEvidenceVerifiedAt
+const gtmEvidenceChecks = gtmMetaPixelEvidence?.checks || {}
+const gtmMetaPixelEvidenceValid =
+  gtmMetaPixelEvidence?.container_id === 'GTM-P5V9QWQX' &&
+  gtmMetaPixelEvidence?.verification_method === 'production-playwright' &&
+  typeof gtmMetaPixelEvidence?.workflow_run_id === 'string' &&
+  /^https:\\/\\/github\\.com\\//.test(gtmMetaPixelEvidence?.workflow_run_url || '') &&
+  Number.isFinite(gtmEvidenceVerifiedAt) &&
+  gtmEvidenceAgeMs >= 0 &&
+  gtmEvidenceAgeMs <= 7 * 24 * 60 * 60 * 1000 &&
+  gtmEvidenceSourcesPresent &&
+  gtmMetaPixelEvidence?.source_sha256 === currentGtmSourceSha256 &&
+  gtmEvidenceChecks.pixel_absent_before_consent === true &&
+  gtmEvidenceChecks.pixel_present_after_marketing_consent === true &&
+  gtmEvidenceChecks.pixel_absent_analytics_only === true &&
+  gtmEvidenceChecks.ad_storage_denied_analytics_only === true &&
+  gtmEvidenceChecks.ad_user_data_denied_analytics_only === true &&
+  gtmEvidenceChecks.ad_personalization_denied_analytics_only === true
 if (typeof process.env.VITE_META_PIXEL_ID === 'string' && process.env.VITE_META_PIXEL_ID.trim()) {
   pass('A direct Meta Pixel ID is configured in this build environment')
+} else if (gtmMetaPixelEvidenceValid) {
+  pass(`Published GTM Meta Pixel consent behavior verified on ${gtmMetaPixelEvidence.verified_at} (workflow ${gtmMetaPixelEvidence.workflow_run_id})`)
 } else {
-  block('No VITE_META_PIXEL_ID is configured in this build environment; verify an equivalent consent-gated Meta Pixel tag in GTM or provide the production Pixel ID before acquisition certification')
+  block('No direct VITE_META_PIXEL_ID or fresh exact-source GTM Meta Pixel evidence is available; run the manual production telemetry workflow or provide the production Pixel ID')
 }
 let cloudflareAnalyticsConfig = null
 try { cloudflareAnalyticsConfig = JSON.parse(cloudflareAnalyticsEvidence || 'null') } catch { /* invalid evidence remains blocked */ }
