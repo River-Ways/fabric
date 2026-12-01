@@ -9,5 +9,9 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[lib]
+crate-type = ["cdylib", "rlib"]
+
 [dependencies]
 avenize-core = { path = "../avenize-core" }
+uniffi = "=0.31.0"
