@@ -3,7 +3,8 @@ import {chromium as playwrightChromium} from "@playwright/test";
 import {createRequire} from "node:module";
 import {execFileSync} from "node:child_process";
 import {platform} from "node:os";
-import {summarize, isSuccessfulNavigation, isAllowedMainFrameNavigation} from "./performance-metrics.mjs";
+import {summarize, isSuccessfulNavigation} from "./performance-metrics.mjs";
+import {installMainFrameNavigationBoundary} from "./performance-navigation-boundary.mjs";
 
 const base = new URL(process.env.PERF_BASE_URL || "https://avenize.com");
 if (base.username || base.password || (base.protocol !== "https:" && !["localhost","127.0.0.1"].includes(base.hostname))) {
@@ -57,16 +58,7 @@ const serverlessContext = browserRuntime === "sparticuz"
     })
   : null;
 const serverlessPage = serverlessContext ? await serverlessContext.newPage() : null;
-const installNavigationBoundary = async page => {
-  await page.route("**/*", route => {
-    const request = route.request();
-    if (request.isNavigationRequest() && request.frame() === page.mainFrame()
-        && !isAllowedMainFrameNavigation(request.url(), base.origin)) {
-      return route.abort("blockedbyclient");
-    }
-    return route.continue();
-  });
-};
+const installNavigationBoundary = page => installMainFrameNavigationBoundary(page, base.origin);
 if (serverlessPage) await installNavigationBoundary(serverlessPage);
 if (serverlessPage) {
   serverlessPage.on("pageerror", () => { pageErrors++; });
