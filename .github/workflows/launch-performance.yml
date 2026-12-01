@@ -53,6 +53,11 @@ jobs:
           VITE_GIT_SHA: ${{ github.sha }}
       - name: Build flamegraph
         run: npx vite build --config vite.flamegraph.config.mjs
+        env:
+          VITE_SUPABASE_URL: https://preview.invalid
+          VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder
+          VITE_SITE_URL: https://preview.invalid
+          VITE_GIT_SHA: ${{ github.sha }}
       - name: Start preview server
         run: |
           mkdir -p artifacts/perf
