@@ -16,7 +16,7 @@ on:
         default: false
         type: boolean
       run_telemetry:
-        description: "Verify production GTM/Meta Pixel consent behavior (read-only)"
+        description: "Verify production GTM/Meta Pixel consent behavior; record evidence on this PR branch if it passes"
         required: true
         default: true
         type: boolean
