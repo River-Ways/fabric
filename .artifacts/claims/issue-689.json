@@ -1,0 +1,14 @@
+{
+  "issue": 689,
+  "run_id": "automation-b-20261201T0631Z",
+  "claimed_at": "2026-12-01T06:36:00Z",
+  "status": "in_progress",
+  "mode": "REPRODUCE_AND_PROPOSE__NO_LANDING",
+  "branch": "openhands/689-shallow-checkout-provenance-control",
+  "base": "release/pre-ads-combined",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "pr_under_verification": 617,
+  "pr617_head_expected": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+  "scope": "Queue rank 5 next_permitted_action: reproduce on a --depth 1 fixture of PR #617 head, test the unlanded #635 patch against it, add the missing git-fixture regression control. Verification and proposal only; the provenance contract change stays with a human.",
+  "safety": "No production writes, no migration application, no deployment, no payment, no merge, no secrets in artifacts. SUPABASE_DB_URL and production credentials not read."
+}
