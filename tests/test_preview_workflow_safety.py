@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Keep PR preview workflows secretless and their browser smoke server alive."""
+
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+CLOUDFLARE_WORKFLOW = ROOT / ".github/workflows/cloudflare-preview.yml"
+PERFORMANCE_WORKFLOW = ROOT / ".github/workflows/launch-performance.yml"
+
+
+class PreviewWorkflowSafetyTests(unittest.TestCase):
+    def test_cloudflare_pr_verification_is_secretless_and_build_only(self):
+        workflow = CLOUDFLARE_WORKFLOW.read_text(encoding="utf-8")
+        lowered = workflow.lower()
+
+        for forbidden in (
+            "secrets.",
+            "cloudflare_api_token",
+            "cloudflare_account_id",
+            "wrangler@4.133.0 deploy",
+            "wrangler@4.133.0 delete",
+            "pull-requests: write",
+        ):
+            self.assertNotIn(forbidden, lowered)
+
+        self.assertIn("permissions:\n  contents: read", workflow)
+        self.assertIn("persist-credentials: false", workflow)
+        self.assertIn("Build-only PR verification (no credentials, no deployment)", workflow)
+        self.assertIn("VITE_SUPABASE_URL: https://preview.invalid", workflow)
+        self.assertIn("VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder", workflow)
+        self.assertIn("actions/upload-artifact@", workflow)
+
+    def test_performance_build_uses_only_nonproduction_supabase_values(self):
+        workflow = PERFORMANCE_WORKFLOW.read_text(encoding="utf-8")
+        build = workflow.split("- name: Production build", 1)[1].split(
+            "- name: Build flamegraph", 1
+        )[0]
+        self.assertIn("VITE_SUPABASE_URL: https://preview.invalid", build)
+        self.assertIn("VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder", build)
+        self.assertNotIn("secrets.", workflow.lower())
+
+    def test_browser_and_lighthouse_smokes_share_the_preview_server_lifetime(self):
+        workflow = PERFORMANCE_WORKFLOW.read_text(encoding="utf-8")
+        smoke = workflow.split("- name: Marketing and Lighthouse smoke", 1)[1].split(
+            "- name: Upload performance artifacts", 1
+        )[0]
+        for required in (
+            "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+            "server_pid=$!",
+            "trap cleanup EXIT",
+            "node scripts/marketing-smoke.mjs",
+            "npx lhci collect",
+        ):
+            self.assertIn(required, smoke)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
