@@ -1,8 +1,7 @@
 version: 2.1
 
 # Avenize's zero-cost hosted CI fallback.
-# One small Linux container runs the critical checks sequentially to keep
-# CircleCI Free credit consumption predictable and avoid duplicate parallel jobs.
+# Keep one small Linux job sequential: no duplicate parallel work and predictable credits.
 jobs:
   avenize-ci:
     docker:
@@ -11,9 +10,7 @@ jobs:
     working_directory: ~/project
     environment:
       CI: "true"
-      VITE_SUPABASE_URL: "https://placeholder.supabase.co"
-      VITE_SUPABASE_ANON_KEY: "ci-test-key"
-      NODE_OPTIONS: "--max-old-space-size=4096"
+      NODE_OPTIONS: "--max-old-space-size=1536"
     steps:
       - checkout
       - restore_cache:
@@ -24,14 +21,14 @@ jobs:
           name: Install locked dependencies
           command: npm ci --prefer-offline --no-audit --no-fund
           no_output_timeout: 20m
-      - save_cache:
-          key: avenize-npm-v1-{{ checksum "package-lock.json" }}
-          paths:
-            - ~/.npm
       - run:
           name: Dependency vulnerability gate
           command: npm audit --audit-level=low
           no_output_timeout: 10m
+      - save_cache:
+          key: avenize-npm-v1-{{ checksum "package-lock.json" }}
+          paths:
+            - ~/.npm
       - run:
           name: TypeScript typecheck
           command: npm run typecheck
