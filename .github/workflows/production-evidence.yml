@@ -75,11 +75,13 @@ jobs:
   telemetry:
     if: inputs.run_telemetry
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          persist-credentials: true
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.nvmrc'
@@ -92,6 +94,65 @@ jobs:
           PLAYWRIGHT_BASE_URL: https://app.avenize.com
           PRODUCTION_E2E: '1'
         run: npx playwright test tests/ux/production-telemetry.spec.ts --project=chromium
+      - name: Record exact-source GTM Meta Pixel evidence
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          if [ "$GITHUB_REF_NAME" != "work/ads-gate-experience-acceleration-20261128" ]; then
+            echo "Refusing to record production evidence on unexpected branch: $GITHUB_REF_NAME"
+            exit 1
+          fi
+          node --input-type=module <<'NODE'
+          import { createHash } from 'node:crypto'
+          import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+          const paths = [
+            'index.html',
+            'public/boot.js',
+            'src/components/CookieConsent.tsx',
+            'src/lib/ga4.ts',
+            'src/lib/metaPixel.ts',
+            'tests/ux/production-telemetry.spec.ts',
+          ]
+          const hash = createHash('sha256')
+          for (const path of paths) {
+            hash.update(`${path}\\0`)
+            hash.update(readFileSync(path))
+            hash.update('\\0')
+          }
+          const evidence = {
+            schema_version: 1,
+            container_id: 'GTM-P5V9QWQX',
+            verification_method: 'production-playwright',
+            verified_at: new Date().toISOString(),
+            workflow_run_id: process.env.GITHUB_RUN_ID,
+            workflow_run_url: process.env.GITHUB_RUN_URL,
+            tested_commit_sha: process.env.GITHUB_SHA,
+            source_sha256: hash.digest('hex'),
+            checks: {
+              pixel_absent_before_consent: true,
+              pixel_present_after_marketing_consent: true,
+              pixel_absent_analytics_only: true,
+              ad_storage_denied_analytics_only: true,
+              ad_user_data_denied_analytics_only: true,
+              ad_personalization_denied_analytics_only: true,
+            },
+          }
+          mkdirSync('governance/external-evidence', { recursive: true })
+          writeFileSync('governance/external-evidence/gtm-meta-pixel.json', JSON.stringify(evidence, null, 2) + '\\n')
+          NODE
+      - name: Commit verified GTM evidence to this PR branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add governance/external-evidence/gtm-meta-pixel.json
+          if git diff --cached --quiet; then
+            echo "No new GTM evidence to commit."
+            exit 0
+          fi
+          git commit -m "chore(evidence): record verified GTM Meta Pixel consent"
+          git push origin "HEAD:$GITHUB_REF_NAME"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
