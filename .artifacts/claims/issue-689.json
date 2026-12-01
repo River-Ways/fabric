@@ -1,8 +1,8 @@
 {
   "issue": 689,
   "run_id": "automation-b-20261201T0631Z",
-  "claimed_at": "2026-12-01T06:36:00Z",
-  "completed_at": "2026-12-01T06:42:00Z",
+  "claimed_at": "2026-12-01T06:32:00Z",
+  "completed_at": "2026-12-01T06:36:00Z",
   "status": "completed",
   "mode": "REPRODUCE_VERIFY_ADD_REGRESSION_CONTROL__NO_CONTRACT_CHANGE",
   "branch": "openhands/689-shallow-history-provenance-control",

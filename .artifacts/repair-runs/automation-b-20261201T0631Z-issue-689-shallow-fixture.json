@@ -1,7 +1,7 @@
 {
   "schema": "avenize.repair-run.v1",
   "run_id": "automation-b-20261201T0631Z",
-  "timestamp_utc": "2026-12-01T06:41:00Z",
+  "timestamp_utc": "2026-12-01T06:36:00Z",
   "issue": 689,
   "issue_title": "P1 (convergence): verify_convergence_reproducible.py fails on a shallow checkout and misreports it as a provenance failure (PR #617 GAP-D)",
   "queue_source": "automation/state .artifacts/engineering-queue.json generated 2026-12-01T06:08:29Z, rank 5, next_permitted_action: reproduce on a --depth 1 fixture of PR #617 head d0a7bc04, test the unlanded #635 patch against it, add the missing git-fixture regression control. Verification and proposal only.",
