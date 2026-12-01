@@ -29,8 +29,9 @@
       "domain": "security",
       "name": "Cross-tenant database isolation",
       "verification": {
-        "kind": "workflow",
-        "name": "database-tests"
+        "kind": "workflow_job",
+        "workflow": "ci",
+        "job": "database-tests"
       },
       "evidence": [
         "PostgreSQL RLS attack suite output"
