@@ -51,3 +51,14 @@ PR #617 latest observed branch: `fix/issue-614-convergence-provenance`, head `d7
 
 ## Safety boundary
 No merge, production deployment, production database write/migration, billing change, paid runner allocation, secret disclosure, live payment, or user-device runner installation. PRs #853 and #854 are drafts and remain unmerged.
+
+## Consolidated PR #855 identity (2026-12-01)
+- PR: https://github.com/akinsify00511-cpu/fabric/pull/855
+- Branch: `fix/avenize-x-consolidated-rebase-20261201`
+- Code/tree before this ledger update: head `799bbae69cece4705e9a1ca6d7cf95c4e331592f`, tree `26ad25aafb17f29d254efd5a7bbd4a808719ee54`; tree is identical to previously executed #853 candidate `69f198da`.
+- Consolidation compare to #826 branch head `99339b50`: 8 ahead / 0 behind; no merge performed.
+- Workflow evidence on identical tree `26ad25a`: Brand Constitution PASS; 1,372 unit tests PASS; Ads readiness gate 12 PASS, 0 FAIL, 3 BLOCKED, 5 NOTE (exit 2 = external NO-GO); Launch Performance/Cloudflare build fail before Vite at dependency audit.
+- Corrected in consolidated tree: canonical brand and `fabric` Worker gate; preview script; CI no longer tries absent `runtime/beam` or root Cargo workspace; self-hosted workflow labels parsed accurately and still manual-only; redirect guard tests are wired into `perf:test`.
+- Latest audit blockers from exact CI: `cross-spawn` 7.0.0–7.0.6 (1 critical), `react-router` and `react-router-dom` through 7.18.4 (2 high). All reported fixable, but a safe lockfile regeneration is not available in this tool environment. Do not hand-edit integrity or disable fail-high.
+- Newly published 2026-12-01 advisories further affect React Router versions below 7.18.5; verify and upgrade to a current patched 7.x release after npm registry/package-lock generation is available. This candidate has not completed an exact-head workflow after rebase.
+- Current exact source fixes remain branch-only; #848/#853 drafts are retained pending owner integration. #855 is draft, unmerged.
