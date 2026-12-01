@@ -44,7 +44,7 @@ jobs:
           findings = report.get("results", [])
           blockers = [item for item in findings if item.get("extra", {}).get("severity") == "ERROR"]
           warnings = len(findings) - len(blockers)
-          print(f"Semgrep complete: {len(findings)} findings; {blockers.__len__()} ERROR blockers; {warnings} warnings")
+          print(f"Semgrep complete: {len(findings)} findings; {len(blockers)} ERROR blockers; {warnings} warnings")
           for item in blockers:
               print(f"BLOCKER {item.get('path')}:{item.get('start', {}).get('line')} {item.get('check_id')}")
           if blockers:
