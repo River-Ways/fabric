@@ -181,8 +181,8 @@ export default function BusinessWorkforce() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button asChild><Link to="/app/ask"><Brain size={15} /> Ask Avenize</Link></Button>
-              <Button variant="outline" asChild><Link to="/app/intelligence/desks">Operational desks <ArrowRight size={15} /></Link></Button>
+              <Link to="/app/ask" className="av-button inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--av-design-radius-md)] bg-[var(--av-primary)] px-4 text-sm font-medium text-white shadow-sm transition hover:bg-[var(--av-primary-hover)]"><Brain size={15} /> Ask Avenize</Link>
+              <Link to="/app/intelligence/desks" className="av-button inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--av-design-radius-md)] border border-[var(--av-border)] bg-[var(--av-surface)] px-4 text-sm font-medium text-[var(--av-text)] transition hover:bg-[var(--av-surface-2)]">Operational desks <ArrowRight size={15} /></Link>
             </div>
           </div>
           <div className="relative mt-6 grid gap-2 border-t border-[var(--av-border)] pt-4 sm:grid-cols-3">
@@ -288,8 +288,8 @@ export default function BusinessWorkforce() {
             <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div><h2 className="text-sm font-semibold text-[var(--av-text)]">Continue in Avenize Intelligence</h2><p className="mt-1 text-xs text-[var(--av-text-muted)]">Ask questions, inspect specialist work and manage operational exceptions using the existing governed services.</p></div>
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" asChild><Link to="/app/intelligence">Intelligence hub <ArrowRight size={14} /></Link></Button>
-                <Button asChild><Link to="/app/ask">Open Business Conductor <ArrowRight size={14} /></Link></Button>
+                <Link to="/app/intelligence" className="av-button inline-flex min-h-9 items-center justify-center gap-2 rounded-[var(--av-design-radius-md)] border border-[var(--av-border)] bg-[var(--av-surface)] px-3 text-xs font-medium text-[var(--av-text)] transition hover:bg-[var(--av-surface-2)]">Intelligence hub <ArrowRight size={14} /></Link>
+                <Link to="/app/ask" className="av-button inline-flex min-h-9 items-center justify-center gap-2 rounded-[var(--av-design-radius-md)] bg-[var(--av-primary)] px-3 text-xs font-medium text-white transition hover:bg-[var(--av-primary-hover)]">Open Business Conductor <ArrowRight size={14} /></Link>
               </div>
             </CardContent>
           </Card>
