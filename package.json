@@ -73,7 +73,8 @@
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
     "security:audit-parser-test": "node --test tests/security/report-npm-audit.test.mjs",
-    "security:dependencies": "npm audit --json > /tmp/avenize-npm-audit.json || true && node scripts/report-npm-audit.mjs /tmp/avenize-npm-audit.json --fail-high"
+    "security:dependencies": "npm audit --json > /tmp/avenize-npm-audit.json || true && node scripts/report-npm-audit.mjs /tmp/avenize-npm-audit.json --fail-high",
+    "preview": "vite preview --host 127.0.0.1"
   },
   "homepage": "https://avenize.com",
   "overrides": {
