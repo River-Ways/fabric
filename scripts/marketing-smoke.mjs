@@ -20,6 +20,8 @@ try {
     throw new Error('Expected canonical pricing navigation on the marketing page')
   }
 
+  await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
+
   const signupLink = page.getByRole('link', { name: /Start with Avenize/i }).first()
   await signupLink.waitFor()
   await signupLink.click()
@@ -28,7 +30,6 @@ try {
   await page.getByRole('button', { name: /Set up a workspace/i }).waitFor()
   await page.getByRole('button', { name: /Join my organization/i }).waitFor()
 
-  await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
   if (pageErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${pageErrors.join('\n')}`)
   console.log(`Marketing smoke passed for ${baseUrl}`)
 } finally {
