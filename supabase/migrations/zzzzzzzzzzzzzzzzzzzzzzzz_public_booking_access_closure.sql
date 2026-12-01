@@ -11,23 +11,23 @@ DROP POLICY IF EXISTS "clients_public_update" ON public.clients;
 DROP POLICY IF EXISTS "appointments_public_insert" ON public.appointments;
 DROP POLICY IF EXISTS "appointments_public_select_by_ref" ON public.appointments;
 
-REVOKE ALL ON TABLE public.clients FROM anon;
+REVOKE ALL ON TABLE public.clients FROM PUBLIC, anon;
 REVOKE INSERT ON TABLE public.clients FROM anon;
 REVOKE UPDATE ON TABLE public.clients FROM anon;
 REVOKE SELECT ON TABLE public.clients FROM anon;
 REVOKE DELETE ON TABLE public.clients FROM anon;
 
-REVOKE ALL ON TABLE public.appointments FROM anon;
+REVOKE ALL ON TABLE public.appointments FROM PUBLIC, anon;
 REVOKE SELECT ON TABLE public.appointments FROM anon;
 REVOKE INSERT ON TABLE public.appointments FROM anon;
 REVOKE UPDATE ON TABLE public.appointments FROM anon;
 REVOKE DELETE ON TABLE public.appointments FROM anon;
 
-REVOKE ALL ON TABLE public.businesses FROM anon;
+REVOKE ALL ON TABLE public.businesses FROM PUBLIC, anon;
 REVOKE SELECT ON TABLE public.businesses FROM anon;
-REVOKE ALL ON TABLE public.services FROM anon;
+REVOKE ALL ON TABLE public.services FROM PUBLIC, anon;
 REVOKE SELECT ON TABLE public.services FROM anon;
-REVOKE ALL ON TABLE public.staff FROM anon;
+REVOKE ALL ON TABLE public.staff FROM PUBLIC, anon;
 REVOKE SELECT ON TABLE public.staff FROM anon;
 
 CREATE OR REPLACE FUNCTION public.get_public_booking_page(p_business_slug text DEFAULT NULL)
