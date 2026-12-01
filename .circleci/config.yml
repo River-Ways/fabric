@@ -1,8 +1,7 @@
 version: 2.1
 
 # Avenize's zero-cost hosted CI fallback.
-# One small Linux container runs the critical checks sequentially to keep
-# CircleCI Free credit consumption predictable and avoid duplicate parallel jobs.
+# Keep one small Linux job sequential: no duplicate parallel work and predictable credits.
 jobs:
   avenize-ci:
     docker:
@@ -11,9 +10,7 @@ jobs:
     working_directory: ~/project
     environment:
       CI: "true"
-      VITE_SUPABASE_URL: "https://placeholder.supabase.co"
-      VITE_SUPABASE_ANON_KEY: "ci-test-key"
-      NODE_OPTIONS: "--max-old-space-size=4096"
+      NODE_OPTIONS: "--max-old-space-size=1536"
     steps:
       - checkout
       - restore_cache:
