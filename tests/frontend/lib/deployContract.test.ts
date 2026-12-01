@@ -13,6 +13,11 @@ const read = (p: string) => readFileSync(resolve(p), 'utf8')
  */
 describe('deployment contract', () => {
   describe('Cloudflare is the production path', () => {
+    it('the Wrangler preview command is enabled by an explicit previews block', () => {
+      const wrangler = read('wrangler.jsonc')
+      expect(wrangler).toMatch(/"previews":\s*\{\s*\}/)
+    })
+
     it('wrangler routes both production custom domains', () => {
       const wrangler = read('wrangler.jsonc')
       expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
