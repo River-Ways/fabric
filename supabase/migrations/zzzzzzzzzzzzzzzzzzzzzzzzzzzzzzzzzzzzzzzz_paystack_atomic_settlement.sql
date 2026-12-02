@@ -156,7 +156,7 @@ BEGIN
     IF v_tx.amount_cents IS NULL
        OR p_requested_amount_cents <> v_tx.amount_cents::BIGINT
        OR p_provider_amount_cents < v_tx.amount_cents::BIGINT
-       OR upper(btrim(p_currency)) <> upper(btrim(v_tx.currency)) THEN
+       OR upper(btrim(p_currency)) IS DISTINCT FROM upper(btrim(v_tx.currency)) THEN
       RETURN jsonb_build_object(
         'ok', false, 'error', 'AMOUNT_OR_CURRENCY_MISMATCH',
         'payment_transaction_id', v_tx.id
@@ -194,7 +194,7 @@ BEGIN
   IF v_tx.amount_cents IS NULL
      OR p_requested_amount_cents <> v_tx.amount_cents::BIGINT
      OR p_provider_amount_cents < v_tx.amount_cents::BIGINT
-     OR upper(btrim(p_currency)) <> upper(btrim(v_tx.currency)) THEN
+     OR upper(btrim(p_currency)) IS DISTINCT FROM upper(btrim(v_tx.currency)) THEN
     UPDATE public.payment_transactions
     SET status = 'failed',
         metadata = COALESCE(metadata, '{}'::jsonb) ||
