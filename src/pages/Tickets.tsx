@@ -32,6 +32,7 @@ import {
   fetchSupportInsights,
   fetchSupportStaff,
   fetchSupportSuggestions,
+  isConsequentialSuggestion,
   searchSupportContacts,
   sendSupportReply,
   setSupportSatisfaction,
@@ -317,6 +318,12 @@ export default function Tickets() {
 
   async function applySuggestion(suggestion: SupportSuggestion) {
     if (!selectedCase) return
+    if (
+      isConsequentialSuggestion(suggestion.action?.type)
+      && !window.confirm('This suggestion changes the case. Apply it and record your approval?')
+    ) {
+      return
+    }
     await withBusy(async () => {
       const result = await applySupportSuggestion(suggestion.id)
       if (!result.ok) {
