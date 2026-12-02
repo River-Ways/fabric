@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { buildInsights, BUSY, OVER_CAPACITY, suggestRebalance, formatKpi } from '../../lib/executiveInsights/buildInsights';
 import { makeSupabaseFetcher } from '../../lib/executiveInsights/supabaseFetcher';
 import { useInsights } from '../../lib/executiveInsights/useInsights';
-import type { Range, StatusBar } from '../../lib/executiveInsights/types';
+import type { InsightsFetcher, Range, StatusBar } from '../../lib/executiveInsights/types';
 import { VolumeChart } from './VolumeChart';
 import './executiveInsights.css';
 
@@ -42,7 +42,7 @@ function StatusCard({ bar, onOpen }: { bar: StatusBar; onOpen: (path: string) =>
 export function ExecutiveInsightsPanel({ businessId }: { businessId?: string }) {
   const navigate = useNavigate();
   const [range, setRange] = useState<Range>(14);
-  const fetcher = useMemo(
+  const fetcher = useMemo<InsightsFetcher>(
     () => businessId ? makeSupabaseFetcher(supabase, businessId) : async () => { throw new Error('An active business is required'); },
     [businessId],
   );
