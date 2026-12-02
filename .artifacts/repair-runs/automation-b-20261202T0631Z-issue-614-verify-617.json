@@ -1,0 +1,90 @@
+{
+  "stage": "dedup-verify",
+  "run_id": "automation-b-20261202T0631Z",
+  "timestamp": "2026-12-02T06:35:11Z",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "candidate_branch": "main",
+  "issue": 614,
+  "issue_title": "P0 ads gate: make convergence-plan provenance independently reproducible",
+  "mode": "DEDUP_VERIFY_PR617_NEW_HEAD__NO_COMPETING_FIX",
+  "covering_pr": 617,
+  "pr617_head": "d7b9c3feaafc28222b2a3958d4a1c54e8e5ec8cd",
+  "pr617_base": "release/pre-ads-combined",
+  "pr617_draft": true,
+  "prior_verified_head": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+  "delta_since_prior_verified": "One commit only: d7b9c3fe 'chore(governance): refresh generated schema registries' touching 4 JSON files (governance/enforcement-registry.json, supabase/constitution/{index,rpc,schema}-manifest.json). No provenance/planner/verifier/approval logic touched.",
+  "action": "Verified only. No competing fix written. No merge. No production contact. No database.",
+  "setup_note": "Charter SETUP specifies lowercase github_token; it was EMPTY in this sandbox (git auth failed). Clone/API used the injected GITHUB_TOKEN instead (repo API 200). Recorded so another agent can reproduce.",
+  "tool_versions": {"git": "2.47.3", "node": "v24.22.2", "python3": "3.13.15"},
+  "input_hashes_sha256": {
+    "probe_artifact.json": "85190be179319305026ff816cc5c13fcf2233eb52f7afadb73fd69a22a3a6dc9",
+    "convergence_plan.json": "5ae4f8630a49bfad317f2f9556239d581e712bd29a368da81c3cc65856e7908d",
+    "convergence_plan.approved.json": "3e8d47e91f417f5a667b689121955502de1c4b5bcff8fbb7d7f2e703e5be9d97",
+    "probe_artifact_declared_artifact_sha256": "917c104b738791844b511798b5058ae03205ffee916fcd308c7efb61fd36f75d",
+    "probe_artifact_candidate_sha": "085570a8d912e8736571eb35b0db75b8cf51d274",
+    "probe_artifact_candidate_tree_sha": "922a9ce454fe0a3fd0100b25a9f2ade0be675a7f",
+    "probe_artifact_project_ref": "kgsgqvatyleetyquffya",
+    "probe_artifact_captured_at": "2026-10-24T15:32:14Z",
+    "pr617_head_tree_sha": "1adab9b309fc27f47ef920ea14e63014bced3940"
+  },
+  "hash_match_prior_run_20261122": "EXACT for all three artifacts",
+  "local_verification": [
+    {"cmd": "bash scripts/test_convergence_guards.sh", "exit": 0, "result": "guards passed: 52 | failed: 0", "class": "TEST-CONFIRMED"},
+    {"cmd": "python3 scripts/test_convergence_provenance_controls.py", "exit": 0, "result": "PASS=8 FAIL=0 (positive + 7 adversarial mutations)", "class": "TEST-CONFIRMED"},
+    {"cmd": "python3 scripts/validate_convergence_plan.py", "exit": 0, "result": "32 reviewed migrations accepted", "class": "TEST-CONFIRMED"},
+    {"cmd": "python3 scripts/reconstruct_convergence_reports.py", "exit": 20, "result": "REFUSED: retired; no plan->report->plan path remains", "class": "TEST-CONFIRMED"},
+    {"cmd": "python3 scripts/verify_convergence_reproducible.py", "exit": 0, "result": "RESULT: REPRODUCIBLE - plan reproduces byte-identically (32 migrations); approval bound to artifact 917c104b... and tree 922a9ce4...", "class": "TEST-CONFIRMED"},
+    {"cmd": "python3 -m unittest discover -s tests -p 'test_*.py'", "exit": 0, "result": "Ran 83 tests OK", "class": "TEST-CONFIRMED"},
+    {"cmd": "rm -rf /tmp/sh_test && git clone --depth 1 --no-local /workspace/fabric /tmp/sh_test && cd /tmp/sh_test && python3 scripts/verify_convergence_reproducible.py", "exit": 13, "result": "REFUSED (provenance): probe artifact names commit 085570a8..., which is not in this repository's history (GAP-D / issue #689 reproduced; artifact self-hash OK)", "class": "TEST-CONFIRMED"},
+    {"cmd": "git merge-base --is-ancestor 085570a8 d7b9c3fe", "exit": 0, "result": "probe candidate IS an ancestor of PR head on full-history checkout", "class": "TEST-CONFIRMED"},
+    {"cmd": "python3 scripts/check_brand_constitution.py", "exit": 1, "result": "index.html must expose the canonical brand line: The Avenue for Business (UNRELATED to #614; fixed by stacked PR #854)", "class": "TEST-CONFIRMED"},
+    {"cmd": "node scripts/check_silent_catch.mjs [--components]", "exit": 1, "result": "ERR_MODULE_NOT_FOUND locally (npm deps absent). Not a valid reproduction of the CI dead-ui failure; see ci_execution.", "class": "BLOCKED_NO_NODE_MODULES"}
+  ],
+  "approval_binding_fields": {
+    "candidate_sha": "085570a8d912e8736571eb35b0db75b8cf51d274",
+    "candidate_tree_sha": "922a9ce454fe0a3fd0100b25a9f2ade0be675a7f",
+    "probe_artifact_sha256": "917c104b738791844b511798b5058ae03205ffee916fcd308c7efb61fd36f75d",
+    "contract_manifest_sha256": "2c3bf359de5b5b8c76fae8ce9d7462e32100df993375da0d2ec0d16b1137e6fe",
+    "project_ref": "kgsgqvatyleetyquffya",
+    "probe_captured_at": "2026-10-24T15:32:14Z",
+    "reviewed_apply_migrations": 32,
+    "migration_sha256_entries": 32,
+    "six_security_critical_repairs_present": true,
+    "probe_summary": {"missing": 18, "unknown": 10, "column_drift_tables": 16, "signature_drift": 1, "edge_functions_missing": ["maxkb-knowledge"], "edge_functions_preflight_failed": ["export-business-data"], "storage_buckets": "present as kind=bucket entries in unknown (UNREACHABLE, publishable_read_only probe)"}
+  },
+  "ci_execution": {
+    "note": "Runners WERE allocated for the two workflow runs at exact head d7b9c3fe (created 2026-12-01T12:43:15Z). The queue's blanket 'infrastructure blocked' does NOT apply to these runs. Read via GitHub Actions API (SOURCE-CONFIRMED).",
+    "schema_drift_run_46648945947": {
+      "overall_conclusion": "failure",
+      "convergence-plan-guards": {"runner_id": 1000308580, "runner_name": "GitHub Actions 1000308580", "steps": 7, "conclusion": "success", "step3_fails_closed": "success", "step4_verify_and_controls": "success", "step5_provenance_unit_tests": "success"},
+      "migration-test": {"runner_id": 1000308579, "steps": 21, "conclusion": "success", "detail": "disposable Postgres service container; Run all migrations, RLS attack suite, money-table lockdown, payment E2E contract, security event isolation all success"},
+      "schema-drift": {"runner_id": 1000308581, "steps": 5, "conclusion": "success"},
+      "dead-ui": {"runner_id": 1000308577, "steps": 11, "conclusion": "failure", "failing_step": "step 8 Verify no action handler fails silently (check_silent_catch.mjs)", "scope": "UNRELATED to #614; fixed by stacked PR #854 (AttendanceQuickAction.tsx localStorage feedback)"}
+    },
+    "brand_constitution_run_46648945782": {"runner_id": 1000308573, "steps": 7, "conclusion": "failure", "failing_step": "step 4 Enforce Avenize Brand Constitution (check_brand_constitution.py)", "scope": "UNRELATED to #614; fixed by stacked PR #854 (index.html canonical brand line)"},
+    "consequence": "The #614 provenance gate (convergence-plan-guards) is CI-EXECUTED and PASSED at the exact candidate head. The two red jobs are unrelated scope already covered by #854."
+  },
+  "criteria": {
+    "1_typed_live_probe_artifact_committed_self_hashed": {"status": "SOURCE-CONFIRMED", "note": "probe_artifact.json tracked (not gitignored); self-hash 917c104b verified; carries project_ref/target host/candidate_sha/tree/probe_version/captured_at plus typed missing(18), column_drift(16), signature_drift(1), unknown/UNREACHABLE(10), edge_functions, and storage bucket entries."},
+    "2_no_circular_fallback": {"status": "TEST-CONFIRMED", "note": "reconstruct_convergence_reports.py retired (exit 20); no plan->report->plan path."},
+    "3_approval_bound_to_exact_inputs": {"status": "TEST-CONFIRMED", "note": "approval binds candidate_sha, candidate_tree_sha, probe_artifact_sha256, contract_manifest_sha256, project_ref, 32 migration paths+hashes, reviewed set; controls 5/6/7 refuse dropped repair / changed migration hash / changed contract manifest."},
+    "4_fail_closed_on_absent_provenance": {"status": "TEST-CONFIRMED", "note": "controls: absent artifact -> nonzero; placeholder project -> rejected."},
+    "5_adversarial_regression_controls": {"status": "TEST-CONFIRMED", "note": "test_convergence_provenance_controls.py PASS=8 FAIL=0."},
+    "6_independent_reproducibility": {"status": "TEST-CONFIRMED_AND_CI_EXECUTED", "note": "local REPRODUCIBLE exit 0 byte-identical (32 migrations); convergence-plan-guards step 4 success in real CI at d7b9c3fe. Caveat: shallow depth-1 clone still exits 13 (GAP-D/#689)."},
+    "7_rerun_review_and_rehearsal": {"status": "UNRESOLVED", "note": "exact-candidate human review and post-integration rehearsal not performed; disposable-DB migration-test passed in CI but is not the production-adjacent rehearsal. No production authorization per issue #614."}
+  },
+  "gaps": {
+    "GAP-C": {"issue": 635, "status": "OPEN_HUMAN_SCOPE_DECISION", "note": "candidate binding breaks under squash-merge convention; repair touches approved-plan/provenance contract. No code change this run."},
+    "GAP-D": {"issue": 689, "status": "OPEN_HUMAN_SCOPE_DECISION", "note": "verify_convergence_reproducible.py exits 13 on a depth-1 clone (the charter's own SETUP) and misreports missing history as a provenance failure. Reproduced this run. Stacked PR #850 adds a regression control but is not wired into blocking CI; repair touches a fail-closed security control."}
+  },
+  "ci_wiring": {"status": "WIRED_BLOCKING_AND_EXECUTED", "evidence": "SOURCE-CONFIRMED: .github/workflows/schema-drift.yml job convergence-plan-guards runs test_convergence_guards.sh + verify_convergence_reproducible.py + test_convergence_provenance_controls.py + provenance unit tests with fetch-depth:0; pull_request triggers main, release/pre-ads-combined, reconcile/pre-ads-final-certification. Executed and passed at d7b9c3fe. Note: validate_convergence_plan.py is in path filters and exercised via guards fixtures but is not a standalone job step."},
+  "not_verified": [
+    "Criterion 7 exact-candidate human review and post-integration rehearsal: not performed (human/production authority).",
+    "No production probe re-run (no production authorization). Criterion 1 relies on committed artifact + source confirmation.",
+    "dead-ui silent-catch failure not reproduced locally (node_modules absent); its CI step-8 failure is SOURCE-CONFIRMED via API and covered by #854.",
+    "No merge performed; merge is human-only."
+  ],
+  "comments_posted": {"pr_617": "posted 2026-12-02"},
+  "conclusion": "PR #617 at its current head d7b9c3fe is TEST-CONFIRMED complete for issue #614's authorable criteria: guards 52/0, provenance controls 8/8, validator exit 0 (32 migrations), reconstruct retired (exit 20), reproducibility exit 0 byte-identical, 83 unit tests OK; all three input hashes reproduce the prior verified run exactly. At this head CI actually executed and the convergence-plan-guards job PASSED (runner_id 1000308580), so criterion 6 now has CI-executed evidence. GAP-C (#635) and GAP-D (#689) remain open human scope decisions (GAP-D reproduced; #850 stacked). Two unrelated red jobs (brand, dead-ui) are covered by stacked PR #854. No competing fix written; no merge.",
+  "verdict": "PR_617_COMPLETE_AND_VERIFIED_FOR_614_AUTHORABLE_CRITERIA_AT_HEAD_d7b9c3fe__CI_EXECUTED_GUARDS_PASSED__GAPS_C_D_HUMAN__TWO_UNRELATED_RED_JOBS_FIXED_BY_854__NO_COMPETING_FIX__NO_MERGE"
+}

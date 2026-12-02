@@ -1,8 +1,9 @@
 {
  "issue": 614,
- "status": "in_progress",
+ "status": "completed",
  "run_id": "automation-b-20261202T0631Z",
  "claimed_at": "2026-12-02T06:33:00Z",
+ "completed_at": "2026-12-02T06:36:00Z",
  "mode": "DEDUP_VERIFY_PR617_NEW_HEAD_NO_COMPETING_FIX",
  "branch": "fix/issue-614-convergence-provenance",
  "base": "release/pre-ads-combined",
@@ -10,6 +11,12 @@
  "pr_under_verification": 617,
  "pr617_head": "d7b9c3feaafc28222b2a3958d4a1c54e8e5ec8cd",
  "prior_verified_head": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
- "note": "Existing claim was completed 2026-11-27 (>6h). Taking over in place per charter. Verification-only; will push no competing fix.",
- "safety": "No production writes, no migration application, no deployment, no payment, no merge, no secrets."
+ "new_pr_created": false,
+ "pushed_code": false,
+ "verdict": "PR_617_COMPLETE_AND_VERIFIED_FOR_614_AUTHORABLE_CRITERIA__CI_EXECUTED_GUARDS_PASSED__GAPS_C_D_HUMAN__NO_COMPETING_FIX__NO_MERGE",
+ "summary": "Verified PR #617 at new head d7b9c3fe (only delta since d0a7bc04 is a governance-manifest refresh; no provenance logic). Local: guards 52/0, provenance controls 8/8, validator exit 0 (32 migrations), reconstruct retired exit 20, reproducibility exit 0 byte-identical, 83 unit tests OK; all 3 input hashes match the prior verified run exactly. NEW: CI actually executed at this head (runners allocated) and convergence-plan-guards PASSED (runner_id 1000308580, steps 3/4/5 success), as did the disposable-Postgres migration-test job. Overall runs are red only on two UNRELATED jobs (brand index.html + dead-ui AttendanceQuickAction), both fixed by stacked PR #854. GAP-D (#689 shallow checkout exit 13) reproduced; GAP-C (#635 squash-merge binding) open; both are human scope decisions (#850 stacked for #689).",
+ "evidence_path": ".artifacts/repair-runs/automation-b-20261202T0631Z-issue-614-verify-617.json",
+ "open_follow_ups": [635, 689],
+ "unverified": "Criterion 7 human review/post-integration rehearsal BLOCKED (no production authorization). No production probe re-run. No merge.",
+ "safety": "No production writes, no migration application, no deployment, no payment, no merge, no secrets in artifacts."
 }
