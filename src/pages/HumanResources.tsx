@@ -93,12 +93,16 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   async function loadStats() {
     setLoading(true)
     try {
-      const [staffRes, leaveRes, recruitmentRes, contractRes] = await Promise.all([
+      const [staffRes, leaveRes, recruitmentRes] = await Promise.all([
         supabase.from('staff').select('id', { count: 'exact' }).eq('business_id', businessId),
         supabase.from('leave_requests').select('id', { count: 'exact' }).eq('business_id', businessId).eq('status', 'pending'),
         supabase.from('job_postings').select('id', { count: 'exact' }).eq('status', 'open').eq('business_id', businessId),
-        supabase.from('staff_contracts').select('id', { count: 'exact' }).eq('business_id', businessId).eq('status', 'active'),
       ])
+      // staff_contracts has no business_id column; its tenant is the staff row.
+      const staffIds = (staffRes.data ?? []).map((row: { id: string }) => row.id)
+      const contractRes = staffIds.length
+        ? await supabase.from('staff_contracts').select('id', { count: 'exact' }).in('staff_id', staffIds).eq('status', 'active')
+        : { count: 0 }
       setStats({
         totalStaff: staffRes.count || 0,
         pendingLeave: leaveRes.count || 0,
