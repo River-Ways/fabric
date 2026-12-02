@@ -141,3 +141,38 @@ user's notification rows are not client-readable by design.
 After applying, the behavioural checklist in
 `PRODUCTION_REPAIR_PACKAGE_2026-12-02.md` is the acceptance test. A successful
 migration is not closure.
+
+---
+
+## 9. Addendum — harness made reproducible, and the server NOTICE captured
+
+**Pinned artifact.** The authorized file is content-addressed, so authorization
+refers to exact bytes rather than a filename:
+
+```
+848a148c322f18dfb8b4d84264a11f33a08a7acb73499882b0f236e9c933b930  supabase/migrations/20261008200000_shadowed_schema_column_repair.sql
+```
+
+Last changed by `382db54`. If the hash differs, the authorization does not cover it.
+
+**Correction: the running instance did not survive.** The previous message said
+the harness on port 55432 was "still up". That was true when written and false
+when read — the container's `/tmp` was cleared between turns, taking the data
+directory and the binaries with it. A running process is not a durable artifact.
+
+**The harness is now a script:** `scripts/db-harness.sh`
+(`start` / `chain` / `run` / `stop` / `destroy`). It downloads the static
+PostgreSQL 15.20 build if absent, initialises a socket-only instance
+(`listen_addresses=''`), applies the chain including the reproduced live shadowed
+shape, and runs a test file. Rebuild from a warm cache is seconds.
+
+**And the server NOTICE is now captured**, which §5 said was missing:
+
+```
+psql:tests/database/55_comment_mention_isolation.sql:122: NOTICE:  55_comment_mention_isolation: ALL CHECKS PASSED
+PASS tests/database/55_comment_mention_isolation.sql
+```
+
+So both records now exist: the runner's no-exception result and the server's own
+notice, from the same scripted run. The earlier caution was correct at the time
+and is now superseded by a stronger record.
