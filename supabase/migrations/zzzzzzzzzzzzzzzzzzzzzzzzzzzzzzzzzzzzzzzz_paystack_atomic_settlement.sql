@@ -143,8 +143,25 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'error', 'PAYMENT_REFERENCE_NOT_FOUND');
   END IF;
 
-  -- Idempotent terminal success. The row lock serializes webhook/browser races.
+  -- A completed retry must still match the immutable ledger amount/currency.
+  -- Otherwise a caller could receive a false idempotent success for a different
+  -- amount or currency. Never downgrade an already-completed settlement.
   IF v_tx.settlement_state = 'completed' THEN
+    IF v_tx.status IS DISTINCT FROM 'success' THEN
+      RETURN jsonb_build_object(
+        'ok', false, 'error', 'SETTLEMENT_STATE_INCONSISTENT',
+        'payment_transaction_id', v_tx.id
+      );
+    END IF;
+    IF v_tx.amount_cents IS NULL
+       OR p_requested_amount_cents <> v_tx.amount_cents::BIGINT
+       OR p_provider_amount_cents < v_tx.amount_cents::BIGINT
+       OR upper(btrim(p_currency)) <> upper(btrim(v_tx.currency)) THEN
+      RETURN jsonb_build_object(
+        'ok', false, 'error', 'AMOUNT_OR_CURRENCY_MISMATCH',
+        'payment_transaction_id', v_tx.id
+      );
+    END IF;
     RETURN jsonb_build_object(
       'ok', true, 'idempotent', true, 'status', 'completed',
       'payment_transaction_id', v_tx.id
@@ -177,7 +194,7 @@ BEGIN
   IF v_tx.amount_cents IS NULL
      OR p_requested_amount_cents <> v_tx.amount_cents::BIGINT
      OR p_provider_amount_cents < v_tx.amount_cents::BIGINT
-     OR upper(p_currency) <> upper(v_tx.currency) THEN
+     OR upper(btrim(p_currency)) <> upper(btrim(v_tx.currency)) THEN
     UPDATE public.payment_transactions
     SET status = 'failed',
         metadata = COALESCE(metadata, '{}'::jsonb) ||
