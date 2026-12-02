@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   canAdvanceStep,
@@ -43,5 +45,13 @@ describe('Journey step advancement', () => {
     expect(canAdvanceStep({ status: 'pending' })).toBe(false)
     expect(canAdvanceStep({ status: 'completed' })).toBe(false)
     expect(canAdvanceStep({ status: 'blocked' })).toBe(false)
+  })
+})
+
+describe('Support case creation boundary', () => {
+  it('routes self-audit findings through support_case_create, not a direct ticket insert', () => {
+    const source = readFileSync(resolve('src/pages/SelfAudit.tsx'), 'utf8')
+    expect(source).toContain('createSupportCase')
+    expect(source).not.toMatch(/\.from\(['"]tickets['"]\)\s*\.(insert|update|delete|upsert)/)
   })
 })

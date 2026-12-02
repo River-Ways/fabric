@@ -210,13 +210,13 @@ END
 $setup$;
 
 -- ---------------------------------------------------------------------------
--- 1. DIRECT-WRITE CROSS-TENANT LINK GUARD (authenticated member)
+-- 1. RPC LINK GUARD + DIRECT-WRITE BOUNDARY (authenticated member)
 -- ---------------------------------------------------------------------------
 DO $direct_user$ BEGIN PERFORM tests.set_user(current_setting('tests.staff_a')::uuid); END $direct_user$;
 
 SET LOCAL ROLE authenticated;
 
-DO $direct_asserts$
+DO $rpc_cross_tenant$
 DECLARE
   v_case uuid := current_setting('tests.case_a1')::uuid;
   v_contact_b uuid := current_setting('tests.contact_b')::uuid;
@@ -225,69 +225,168 @@ DECLARE
   v_task_b uuid := current_setting('tests.task_b')::uuid;
   v_project_b uuid := current_setting('tests.project_b')::uuid;
   v_conv_b uuid := current_setting('tests.conv_b')::uuid;
-  v_sla_b uuid := current_setting('tests.sla_b')::uuid;
 BEGIN
   PERFORM tests.assert_raises(
-    format('UPDATE tickets SET contact_id = %L WHERE id = %L', v_contact_b, v_case),
-    '42501', 'direct write: cross-tenant contact is rejected');
+    format('SELECT support_case_link(%L, ''contact'', %L)', v_case, v_contact_b),
+    '42501', 'rpc link: cross-tenant contact is rejected');
   PERFORM tests.assert_raises(
-    format('UPDATE tickets SET customer_id = %L WHERE id = %L', v_contact_b, v_case),
-    '42501', 'direct write: cross-tenant legacy customer_id is rejected');
+    format('SELECT support_case_link(%L, ''deal'', %L)', v_case, v_deal_b),
+    '42501', 'rpc link: cross-tenant deal is rejected');
   PERFORM tests.assert_raises(
-    format('UPDATE tickets SET assignee_id = %L WHERE id = %L', v_staff_b, v_case),
-    '42501', 'direct write: cross-tenant assignee is rejected');
+    format('SELECT support_case_link(%L, ''task'', %L)', v_case, v_task_b),
+    '42501', 'rpc link: cross-tenant task is rejected');
   PERFORM tests.assert_raises(
-    format('UPDATE tickets SET deal_id = %L WHERE id = %L', v_deal_b, v_case),
-    '42501', 'direct write: cross-tenant deal is rejected');
+    format('SELECT support_case_link(%L, ''project'', %L)', v_case, v_project_b),
+    '42501', 'rpc link: cross-tenant project is rejected');
   PERFORM tests.assert_raises(
-    format('UPDATE tickets SET task_id = %L WHERE id = %L', v_task_b, v_case),
-    '42501', 'direct write: cross-tenant task is rejected');
+    format('SELECT support_case_link(%L, ''conversation'', %L)', v_case, v_conv_b),
+    '42501', 'rpc link: cross-tenant conversation is rejected');
   PERFORM tests.assert_raises(
-    format('UPDATE tickets SET project_id = %L WHERE id = %L', v_project_b, v_case),
-    '42501', 'direct write: cross-tenant project is rejected');
-  PERFORM tests.assert_raises(
-    format('UPDATE tickets SET conversation_id = %L WHERE id = %L', v_conv_b, v_case),
-    '42501', 'direct write: cross-tenant conversation is rejected');
-  PERFORM tests.assert_raises(
-    format('UPDATE tickets SET sla_policy_id = %L WHERE id = %L', v_sla_b, v_case),
-    '42501', 'direct write: cross-tenant SLA policy is rejected');
+    format('SELECT support_case_assign(%L, %L)', v_case, v_staff_b),
+    '42501', 'rpc assign: cross-tenant assignee is rejected');
 END
-$direct_asserts$;
+$rpc_cross_tenant$;
 
-DO $direct_positive$
+DO $rpc_positive$
 DECLARE
   v_case uuid := current_setting('tests.case_a1')::uuid;
-  v_updated uuid;
+  v_contact_a uuid := current_setting('tests.contact_a')::uuid;
+  v_staff_a uuid := current_setting('tests.staff_row_a')::uuid;
+  v_deal_a uuid := current_setting('tests.deal_a')::uuid;
+  v_task_a uuid := current_setting('tests.task_a')::uuid;
+  v_project_a uuid := current_setting('tests.project_a')::uuid;
+  v_conv_a uuid := current_setting('tests.conv_a')::uuid;
 BEGIN
-  UPDATE tickets
-  SET contact_id = current_setting('tests.contact_a')::uuid,
-      assignee_id = current_setting('tests.staff_row_a')::uuid,
-      deal_id = current_setting('tests.deal_a')::uuid,
-      task_id = current_setting('tests.task_a')::uuid,
-      project_id = current_setting('tests.project_a')::uuid,
-      conversation_id = current_setting('tests.conv_a')::uuid,
-      sla_policy_id = current_setting('tests.sla_a')::uuid
-  WHERE id = v_case
-  RETURNING id INTO v_updated;
-  IF v_updated IS DISTINCT FROM v_case THEN
-    RAISE EXCEPTION 'TEST FAIL: same-business links were not accepted';
-  END IF;
-  RAISE NOTICE 'ok: same-business links are accepted';
+  PERFORM support_case_link(v_case, 'contact', v_contact_a);
+  PERFORM support_case_link(v_case, 'deal', v_deal_a);
+  PERFORM support_case_link(v_case, 'task', v_task_a);
+  PERFORM support_case_link(v_case, 'project', v_project_a);
+  PERFORM support_case_link(v_case, 'conversation', v_conv_a);
+  PERFORM support_case_assign(v_case, v_staff_a);
+
+  PERFORM tests.assert_eq(
+    format($q$
+      SELECT (contact_id = %L AND customer_id = %L AND assignee_id = %L
+          AND deal_id = %L AND task_id = %L AND project_id = %L AND conversation_id = %L)::text
+      FROM tickets WHERE id = %L
+    $q$, v_contact_a, v_contact_a, v_staff_a, v_deal_a, v_task_a, v_project_a, v_conv_a, v_case),
+    ARRAY['true'], 'rpc link: same-business links are accepted');
 END
-$direct_positive$;
+$rpc_positive$;
 
 DO $legacy_mirror$
 DECLARE
   v_case uuid := current_setting('tests.case_a1')::uuid;
   v_contact_a uuid := current_setting('tests.contact_a')::uuid;
 BEGIN
-  UPDATE tickets SET contact_id = NULL, customer_id = v_contact_a WHERE id = v_case;
+  PERFORM support_case_link(v_case, 'contact', v_contact_a);
   PERFORM tests.assert_eq(
     format($q$ SELECT (contact_id = %L AND customer_id = %L)::text FROM tickets WHERE id = %L $q$,
       v_contact_a, v_contact_a, v_case),
-    ARRAY['true'], 'legacy: customer_id mirrors into contact_id');
+    ARRAY['true'], 'legacy: contact link mirrors into customer_id');
 END
 $legacy_mirror$;
+
+DO $direct_write_boundary$
+DECLARE
+  v_biz uuid := current_setting('tests.biz_a')::uuid;
+  v_owner uuid := current_setting('tests.owner_a')::uuid;
+  v_staff uuid := current_setting('tests.staff_a')::uuid;
+  v_staff_row uuid := current_setting('tests.staff_row_a')::uuid;
+  v_sla_b uuid := current_setting('tests.sla_b')::uuid;
+  v_case uuid;
+  v_rating integer;
+BEGIN
+  PERFORM tests.set_user(v_owner);
+  v_case := (support_case_create(
+    v_biz, 'Direct-write boundary case', 'Approval-required direct-write fixture.',
+    'high', 'in_app', NULL, 'Boundary Customer', 'boundary@example.com', v_staff_row, 'billing'
+  ) ->> 'id')::uuid;
+  PERFORM support_case_advance_stage(v_case, 'triage', false);
+  PERFORM support_case_advance_stage(v_case, 'investigate', false);
+  PERFORM support_case_advance_stage(v_case, 'resolve', false);
+
+  PERFORM tests.set_user(v_staff);
+  PERFORM tests.assert_raises(
+    format('UPDATE tickets SET status = ''resolved'', resolved_at = now() WHERE id = %L', v_case),
+    '42501', 'direct write: lifecycle update is denied');
+  PERFORM tests.assert_raises(
+    format('UPDATE tickets SET subject = ''forged'' WHERE id = %L', v_case),
+    '42501', 'direct write: non-rating column update is denied');
+  PERFORM tests.assert_raises(
+    format('UPDATE tickets SET sla_policy_id = %L WHERE id = %L', v_sla_b, v_case),
+    '42501', 'direct write: SLA policy update is denied');
+  PERFORM tests.assert_raises(
+    format('DELETE FROM tickets WHERE id = %L', v_case),
+    '42501', 'direct write: delete is denied');
+  PERFORM tests.assert_raises(
+    format($q$ INSERT INTO tickets (business_id, subject, status, priority, resolved_at, first_response_at)
+      VALUES (%L, 'Forged resolved case', 'resolved', 'medium', now(), now()) $q$, v_biz),
+    '42501', 'direct write: terminal insert is denied');
+
+  PERFORM tests.assert_eq(
+    format($q$ SELECT (status = 'active' AND approved_at IS NULL)::text
+      FROM support_case_steps WHERE case_id = %L AND stage_key = 'confirm' $q$, v_case),
+    ARRAY['true'], 'direct write: approval step remains active and unapproved');
+
+  UPDATE tickets SET satisfaction_rating = 4 WHERE id = v_case;
+  SELECT satisfaction_rating INTO v_rating FROM tickets WHERE id = v_case;
+  IF v_rating IS DISTINCT FROM 4 THEN
+    RAISE EXCEPTION 'TEST FAIL: satisfaction_rating update did not persist';
+  END IF;
+  RAISE NOTICE 'ok: satisfaction rating update is allowed';
+
+  INSERT INTO ticket_replies (ticket_id, sender_type, sender_id, sender_name, content, is_internal)
+  VALUES (v_case, 'staff', v_staff_row, 'Staff A', 'reply after boundary', false);
+  PERFORM tests.assert_eq(
+    format($q$ SELECT (first_response_at IS NOT NULL)::text FROM tickets WHERE id = %L $q$, v_case),
+    ARRAY['true'], 'direct reply: trigger still records first response');
+
+  PERFORM tests.set_user(v_owner);
+  PERFORM support_case_advance_stage(v_case, 'confirm', true);
+  PERFORM tests.assert_eq(
+    format($q$ SELECT (support_case_transition(%L, 'resolved') ->> 'ok') $q$, v_case),
+    ARRAY['true'], 'authorized lifecycle: resolution succeeds after approval');
+  PERFORM tests.assert_eq(
+    format($q$ SELECT (status = 'resolved')::text FROM tickets WHERE id = %L $q$, v_case),
+    ARRAY['true'], 'authorized lifecycle: case is resolved');
+END
+$direct_write_boundary$;
+
+DO $effective_privileges$
+BEGIN
+  PERFORM tests.assert_eq(
+    $q$ SELECT has_table_privilege('authenticated', 'public.tickets', 'INSERT')::text $q$,
+    ARRAY['false'], 'privileges: authenticated has no table INSERT');
+  PERFORM tests.assert_eq(
+    $q$ SELECT has_table_privilege('authenticated', 'public.tickets', 'UPDATE')::text $q$,
+    ARRAY['false'], 'privileges: authenticated has no table UPDATE');
+  PERFORM tests.assert_eq(
+    $q$ SELECT has_table_privilege('authenticated', 'public.tickets', 'DELETE')::text $q$,
+    ARRAY['false'], 'privileges: authenticated has no table DELETE');
+  PERFORM tests.assert_eq(
+    $q$ SELECT has_column_privilege('authenticated', 'public.tickets', 'status', 'UPDATE')::text $q$,
+    ARRAY['false'], 'privileges: authenticated cannot update status');
+  PERFORM tests.assert_eq(
+    $q$ SELECT has_column_privilege('authenticated', 'public.tickets', 'subject', 'UPDATE')::text $q$,
+    ARRAY['false'], 'privileges: authenticated cannot update subject');
+  PERFORM tests.assert_eq(
+    $q$ SELECT has_column_privilege('authenticated', 'public.tickets', 'satisfaction_rating', 'UPDATE')::text $q$,
+    ARRAY['true'], 'privileges: authenticated can update satisfaction_rating');
+  PERFORM tests.assert_eq(
+    $q$ SELECT has_table_privilege('authenticated', 'public.tickets', 'SELECT')::text $q$,
+    ARRAY['true'], 'privileges: authenticated retains SELECT');
+  PERFORM tests.assert_eq(
+    $q$ SELECT has_table_privilege('service_role', 'public.tickets', 'INSERT')::text $q$,
+    ARRAY['true'], 'privileges: service_role retains INSERT');
+  PERFORM tests.assert_eq(
+    $q$ SELECT has_table_privilege('service_role', 'public.tickets', 'UPDATE')::text $q$,
+    ARRAY['true'], 'privileges: service_role retains UPDATE');
+  PERFORM tests.assert_eq(
+    $q$ SELECT has_table_privilege('anon', 'public.tickets', 'UPDATE')::text $q$,
+    ARRAY['false'], 'privileges: anon has no UPDATE');
+END
+$effective_privileges$;
 
 RESET ROLE;
 

@@ -9,9 +9,11 @@ without a second ticketing system.
 stage, escalation, close timestamps, reply clocks). There is no `support_cases` table.
 `ticket_replies` remains the conversation record. Legacy readers
 (`get_ticket_stats`, `get_ticket_with_replies`, `log_ticket_activity`) are repaired in
-place so older pages keep working. A `BEFORE INSERT OR UPDATE` trigger on `tickets`
-validates every cross-module link against the ticket's business, so a direct PostgREST
-write cannot bypass the RPC validation.
+place so older pages keep working. Direct table writes are closed at the grant
+layer: `authenticated` keeps `SELECT` and only `UPDATE (satisfaction_rating)`; every
+INSERT, UPDATE and DELETE on `tickets` goes through the SECURITY DEFINER RPCs. A
+`BEFORE INSERT OR UPDATE` trigger still validates every cross-module link against the
+ticket's business as defence in depth for owner/service-role paths.
 
 **Responsibilities**
 - Configurable taxonomy: `support_case_statuses`, `support_case_priorities`,
@@ -25,7 +27,8 @@ write cannot bypass the RPC validation.
   server verifies the target belongs to the caller's business.
 - Cross-module: a follow-up is a real `tasks` row, linked in `entity_relationships`;
   case events go through `emit_business_event` so automations can react; staff are
-  notified through the canonical `notifications` table.
+  notified through the canonical `notifications` table. Self-audit findings route
+  through `support_case_create`, never a direct ticket insert.
 - Insight: open/active/waiting/resolved, first-response and resolution medians, SLA
   compliance and breaches, per-assignee load, priority mix, trend.
 - AI assistance: proposal-only suggestions (summary, knowledge, reply, next action,
@@ -67,6 +70,12 @@ storage) are not client-callable. The grant closure
   public RPCs resolve the caller through `auth.uid()`; a service-role call with no
   user JWT is denied with `42501`. There is no internal support caller today.
 - `anon` holds no support privilege.
+- Direct writes: `zzzz..._support_ticket_write_boundary.sql` sorts after `998`'s
+  blanket grant and revokes table-level INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/
+  TRIGGER on `tickets` from PUBLIC, anon and authenticated. `authenticated` keeps
+  SELECT and column-level UPDATE on `satisfaction_rating` only. The migration's
+  audit fails closed if an inherited role reopens a table-level write or a PUBLIC
+  ACL reopens a table or column write.
 
 **AI boundary (explicit):** suggestions are deterministic, grounded in the case and
 its tenant-scoped records, and never mutate the case. There is no external model call
@@ -82,11 +91,13 @@ suggestion rather than a fabricated one.
   public RPC as the owning tenant, then a negative call for all 21 public RPCs as a
   different tenant, plus the effective grant matrix after the whole chain
   (anon 0, authenticated 21 public RPCs, service_role 32, PUBLIC 0).
-- `tests/database/67_support_p1_remediation.sql`: P1 regression coverage for
-  cross-tenant direct writes (`contact_id`, legacy `customer_id`, assignee, deal,
-  task, project, conversation, SLA policy), the legacy `customer_id` mirror,
-  privileged-reader scoping, the approval gate on resolution and journey
-  advancement, proposal idempotency, and the config key contract.
+- `tests/database/67_support_p1_remediation.sql`: P1 regression coverage for the
+  direct-write boundary (lifecycle, terminal insert, delete and non-rating/SLA
+  column writes denied; satisfaction rating allowed), the reply-trigger path, the
+  approved lifecycle RPC, effective privileges (no table write; rating column only;
+  service_role retains write), the RPC link/assign cross-tenant guards, the legacy
+  `customer_id` mirror, privileged-reader scoping, the approval gate on resolution
+  and journey advancement, proposal idempotency, and the config key contract.
 - `tests/database/67_support_p1_concurrency.sh`: two simultaneous
   `support_apply_suggestion` calls produce exactly one reply and one
   `already_applied` result.
@@ -95,8 +106,9 @@ suggestion rather than a fabricated one.
   assignment.
 - `tests/frontend/lib/supportP1Remediation.test.ts`: the selected case and the
   loaded detail must agree; a stale detail from the previous case is never used
-  for an action.
-- Full chain: 471/471 migrations apply cleanly on fresh `postgres:15` and
+  for an action; `SelfAudit` routes findings through `support_case_create` and has
+  no direct `tickets` insert/update/delete/upsert.
+- Full chain: 472/472 migrations apply cleanly on fresh `postgres:15` and
   `postgres:17`; the support database suites (65, 66, 67) and the concurrency
   probe pass on both majors; design, schema-drift, accessible-name, dead-UI and
   contract gates pass.
