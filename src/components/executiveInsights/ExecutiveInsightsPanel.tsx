@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { formatCurrency } from '../../lib/format';
 import { supabase } from '../../lib/supabase';
 import { buildInsights, BUSY, OVER_CAPACITY, suggestRebalance, formatKpi } from '../../lib/executiveInsights/buildInsights';
 import { makeSupabaseFetcher } from '../../lib/executiveInsights/supabaseFetcher';
