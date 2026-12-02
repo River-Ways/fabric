@@ -293,9 +293,12 @@ BEGIN
            v_reply_before, v_case),
     ARRAY['true'], 'applying the reply suggestion is the action that writes the reply');
 
-  PERFORM tests.assert_raises(
-    format('SELECT support_apply_suggestion(%L)', v_reply_id),
-    '22023', 'an applied suggestion cannot be applied twice');
+  PERFORM tests.assert_eq(
+    format($q$ SELECT (support_apply_suggestion(%L) ->> 'already_applied') $q$, v_reply_id),
+    ARRAY['true'], 'an applied suggestion reports already_applied');
+  PERFORM tests.assert_eq(
+    format('SELECT count(*)::text FROM ticket_replies WHERE ticket_id = %L', v_case),
+    ARRAY[v_reply_count::text], 'an applied suggestion does not write a duplicate reply');
 END
 $g4$;
 

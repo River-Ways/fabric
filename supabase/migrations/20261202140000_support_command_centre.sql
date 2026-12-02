@@ -226,6 +226,96 @@ CREATE INDEX IF NOT EXISTS idx_tickets_business_assignee
 CREATE INDEX IF NOT EXISTS idx_tickets_business_resolution_due
   ON public.tickets(business_id, resolution_due_at);
 
+-- Direct table writes are a second path into the case record. The RPCs validate
+-- links, but PostgREST can update `tickets` directly under the existing RLS
+-- policy, so the same-business invariant must be enforced on the table itself.
+CREATE OR REPLACE FUNCTION public.support_validate_ticket_links()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $fn$
+BEGIN
+  IF NEW.contact_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM contacts WHERE id = NEW.contact_id AND business_id = NEW.business_id
+  ) THEN
+    RAISE EXCEPTION 'Linked contact does not belong to this business' USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.customer_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM contacts WHERE id = NEW.customer_id AND business_id = NEW.business_id
+  ) THEN
+    RAISE EXCEPTION 'Linked customer does not belong to this business' USING ERRCODE = '42501';
+  END IF;
+
+  -- `customer_id` is the legacy alias for `contact_id`. Keep the two columns
+  -- identical so a legacy reader cannot resolve a different contact than the
+  -- support views.
+  IF NEW.contact_id IS NOT NULL AND NEW.customer_id IS NOT NULL
+     AND NEW.contact_id <> NEW.customer_id THEN
+    RAISE EXCEPTION 'contact_id and customer_id must refer to the same contact'
+      USING ERRCODE = '22023';
+  END IF;
+  IF NEW.contact_id IS NOT NULL THEN
+    NEW.customer_id := NEW.contact_id;
+  ELSIF NEW.customer_id IS NOT NULL THEN
+    NEW.contact_id := NEW.customer_id;
+  END IF;
+
+  IF NEW.assignee_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM staff WHERE id = NEW.assignee_id AND business_id = NEW.business_id
+  ) THEN
+    RAISE EXCEPTION 'Linked assignee does not belong to this business' USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.deal_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM deals WHERE id = NEW.deal_id AND business_id = NEW.business_id
+  ) THEN
+    RAISE EXCEPTION 'Linked deal does not belong to this business' USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.invoice_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM invoices WHERE id = NEW.invoice_id AND business_id = NEW.business_id
+  ) THEN
+    RAISE EXCEPTION 'Linked invoice does not belong to this business' USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.task_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM tasks WHERE id = NEW.task_id AND business_id = NEW.business_id
+  ) THEN
+    RAISE EXCEPTION 'Linked task does not belong to this business' USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.conversation_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM chat_conversations WHERE id = NEW.conversation_id AND business_id = NEW.business_id
+  ) THEN
+    RAISE EXCEPTION 'Linked conversation does not belong to this business' USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.project_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM projects WHERE id = NEW.project_id AND business_id = NEW.business_id
+  ) THEN
+    RAISE EXCEPTION 'Linked project does not belong to this business' USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.sla_policy_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM support_sla_policies WHERE id = NEW.sla_policy_id AND business_id = NEW.business_id
+  ) THEN
+    RAISE EXCEPTION 'Linked SLA policy does not belong to this business' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END
+$fn$;
+
+DROP TRIGGER IF EXISTS support_validate_ticket_links ON public.tickets;
+CREATE TRIGGER support_validate_ticket_links
+  BEFORE INSERT OR UPDATE OF business_id, contact_id, customer_id, assignee_id, deal_id, invoice_id,
+    task_id, conversation_id, project_id, sla_policy_id
+  ON public.tickets
+  FOR EACH ROW
+  EXECUTE FUNCTION public.support_validate_ticket_links();
+
 -- ---------------------------------------------------------------------------
 -- 2. Defaults, validation and SLA helpers
 -- ---------------------------------------------------------------------------
@@ -238,6 +328,12 @@ SET search_path = public
 AS $fn$
 BEGIN
   IF p_business_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  -- Seed once. Re-seeding on every case would restore a status an owner
+  -- deliberately deleted, and could leave two defaults.
+  IF EXISTS (SELECT 1 FROM support_case_statuses WHERE business_id = p_business_id) THEN
     RETURN;
   END IF;
 
@@ -544,7 +640,8 @@ AS $fn$
 BEGIN
   UPDATE tickets
   SET first_response_at = CASE
-        WHEN NEW.sender_type = 'staff' AND first_response_at IS NULL THEN NEW.created_at
+        WHEN NEW.sender_type = 'staff' AND NEW.is_internal IS NOT TRUE
+          AND first_response_at IS NULL THEN NEW.created_at
         ELSE first_response_at END,
       last_staff_reply_at = CASE
         WHEN NEW.sender_type = 'staff' THEN NEW.created_at
@@ -563,6 +660,26 @@ CREATE TRIGGER support_on_reply_trg
   AFTER INSERT ON public.ticket_replies
   FOR EACH ROW EXECUTE FUNCTION public.support_on_reply();
 
+-- The legacy trigger runs on ticket updates and would otherwise restore an
+-- internal note as the first response. Keep it aligned with support_on_reply.
+CREATE OR REPLACE FUNCTION public.set_first_response()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $fn$
+BEGIN
+  IF NEW.first_response_at IS NULL AND EXISTS (
+    SELECT 1 FROM ticket_replies
+    WHERE ticket_id = NEW.id AND sender_type = 'staff' AND is_internal IS NOT TRUE
+  ) THEN
+    NEW.first_response_at := (
+      SELECT MIN(created_at) FROM ticket_replies
+      WHERE ticket_id = NEW.id AND sender_type = 'staff' AND is_internal IS NOT TRUE
+    );
+  END IF;
+  RETURN NEW;
+END
+$fn$;
+
 -- ---------------------------------------------------------------------------
 -- 4. Case lifecycle RPCs
 -- ---------------------------------------------------------------------------
@@ -571,7 +688,7 @@ CREATE OR REPLACE FUNCTION public.support_case_create(
   p_business_id uuid,
   p_subject text,
   p_description text DEFAULT NULL,
-  p_priority text DEFAULT 'medium',
+  p_priority text DEFAULT NULL,
   p_source text DEFAULT 'in_app',
   p_contact_id uuid DEFAULT NULL,
   p_customer_name text DEFAULT NULL,
@@ -590,6 +707,8 @@ DECLARE
   v_assignee record;
   v_case tickets;
   v_status text;
+  v_priority text;
+  v_seq bigint;
   v_number text;
 BEGIN
   SELECT * INTO v_staff
@@ -618,6 +737,13 @@ BEGIN
   LIMIT 1;
   v_status := COALESCE(v_status, 'open');
 
+  SELECT priority_key INTO v_priority
+  FROM support_case_priorities
+  WHERE business_id = p_business_id AND is_default
+  ORDER BY weight DESC
+  LIMIT 1;
+  v_priority := COALESCE(p_priority, v_priority, 'medium');
+
   IF p_contact_id IS NOT NULL THEN
     SELECT * INTO v_contact
     FROM contacts
@@ -638,8 +764,10 @@ BEGIN
     END IF;
   END IF;
 
+  v_seq := nextval('public.support_case_number_seq');
   v_number := 'SUP-' || to_char(now(), 'YYYYMMDD') || '-' ||
-              lpad(nextval('public.support_case_number_seq')::text, 4, '0');
+              CASE WHEN length(v_seq::text) >= 4 THEN v_seq::text
+                   ELSE lpad(v_seq::text, 4, '0') END;
 
   INSERT INTO tickets
     (business_id, ticket_number, subject, description, status, priority, category,
@@ -647,7 +775,7 @@ BEGIN
   VALUES
     (p_business_id, v_number, btrim(p_subject),
      NULLIF(btrim(COALESCE(p_description, '')), ''),
-     v_status, COALESCE(p_priority, 'medium'), p_category,
+     v_status, v_priority, p_category,
      COALESCE(p_source, 'in_app'),
      COALESCE(NULLIF(btrim(COALESCE(p_customer_name, '')), ''), v_contact.name),
      COALESCE(NULLIF(btrim(COALESCE(p_customer_email, '')), ''), v_contact.email),
@@ -655,6 +783,10 @@ BEGIN
   RETURNING * INTO v_case;
 
   PERFORM support_apply_sla(v_case.id);
+
+  -- support_apply_sla writes the SLA deadlines back to the row; reload before
+  -- copying the due date into the journey steps.
+  SELECT * INTO v_case FROM tickets WHERE id = v_case.id;
 
   INSERT INTO support_case_steps
     (business_id, case_id, stage_key, sort_order, status, assignee_id, due_at,
@@ -819,6 +951,20 @@ BEGIN
     RETURN jsonb_build_object('ok', true, 'unchanged', true, 'status', p_status);
   END IF;
 
+  -- A consequential journey step must be approved explicitly before the case
+  -- can be resolved. Completing it as a side effect of the status change would
+  -- let a staff member bypass the manager-only approval action.
+  IF v_to_category IN ('resolved', 'closed') AND EXISTS (
+    SELECT 1 FROM support_case_steps
+    WHERE case_id = p_case_id
+      AND approval_required
+      AND status <> 'completed'
+      AND approved_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'A manager must approve the outstanding consequential journey step before this case can be resolved'
+      USING ERRCODE = '42501';
+  END IF;
+
   UPDATE tickets
   SET status = p_status,
       resolved_at = CASE WHEN v_to_category IN ('resolved', 'closed')
@@ -830,7 +976,8 @@ BEGIN
   IF v_to_category IN ('resolved', 'closed') THEN
     UPDATE support_case_steps
     SET status = 'completed', completed_at = COALESCE(completed_at, now())
-    WHERE case_id = p_case_id AND status <> 'completed';
+    WHERE case_id = p_case_id AND status <> 'completed'
+      AND (NOT approval_required OR approved_at IS NOT NULL);
   ELSIF v_from_category IN ('resolved', 'closed') THEN
     -- Reopen: reset the journey so the case has a live step again.
     UPDATE support_case_steps SET status = 'pending', started_at = NULL, completed_at = NULL
@@ -1020,8 +1167,8 @@ BEGIN
     FROM tickets t
     LEFT JOIN support_case_priorities pr
       ON pr.business_id = t.business_id AND pr.priority_key = t.priority
-    LEFT JOIN contacts ct ON ct.id = t.contact_id
-    LEFT JOIN staff st ON st.id = t.assignee_id
+    LEFT JOIN contacts ct ON ct.id = t.contact_id AND ct.business_id = t.business_id
+    LEFT JOIN staff st ON st.id = t.assignee_id AND st.business_id = t.business_id
     WHERE t.business_id = p_business_id
     ORDER BY t.updated_at DESC
     LIMIT GREATEST(1, LEAST(COALESCE(p_limit, 200), 1000))
@@ -1077,8 +1224,11 @@ BEGIN
     'case', to_jsonb(v_case),
     'contact', (SELECT jsonb_build_object('id', c.id, 'name', c.name, 'email', c.email,
                                           'phone', c.phone, 'company', c.company)
-                FROM contacts c WHERE c.id = v_case.contact_id),
-    'assignee_name', (SELECT COALESCE(st.full_name, st.name) FROM staff st WHERE st.id = v_case.assignee_id),
+                FROM contacts c WHERE c.id = v_case.contact_id
+                  AND c.business_id = v_case.business_id),
+    'assignee_name', (SELECT COALESCE(st.full_name, st.name) FROM staff st
+                      WHERE st.id = v_case.assignee_id
+                        AND st.business_id = v_case.business_id),
     'sla_state', support_sla_state(v_case.created_at, v_case.resolved_at, v_case.resolution_due_at),
     'first_response_state', support_first_response_state(v_case.created_at, v_case.first_response_at,
                                                           v_case.first_response_due_at),
@@ -1130,7 +1280,7 @@ BEGIN
         'overdue', (sp.due_at IS NOT NULL AND sp.completed_at IS NULL AND now() > sp.due_at))
         ORDER BY sp.sort_order), '[]'::jsonb)
       FROM support_case_steps sp
-      LEFT JOIN staff st ON st.id = sp.assignee_id
+      LEFT JOIN staff st ON st.id = sp.assignee_id AND st.business_id = sp.business_id
       WHERE sp.case_id = p_case_id)
   );
 END
@@ -1153,7 +1303,7 @@ DECLARE
   v_step support_case_steps;
   v_next support_case_steps;
 BEGIN
-  SELECT * INTO v_case FROM tickets WHERE id = p_case_id;
+  SELECT * INTO v_case FROM tickets WHERE id = p_case_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Case not found' USING ERRCODE = 'P0002';
   END IF;
@@ -1165,7 +1315,8 @@ BEGIN
   END IF;
 
   SELECT * INTO v_step FROM support_case_steps
-  WHERE case_id = p_case_id AND stage_key = p_stage_key;
+  WHERE case_id = p_case_id AND stage_key = p_stage_key
+  FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Journey stage "%" does not exist on this case', p_stage_key
       USING ERRCODE = 'P0002';
@@ -1173,6 +1324,11 @@ BEGIN
 
   IF v_step.status = 'completed' THEN
     RETURN jsonb_build_object('ok', true, 'already_completed', true, 'stage_key', p_stage_key);
+  END IF;
+
+  IF v_step.status <> 'active' THEN
+    RAISE EXCEPTION 'Only the active journey step can be completed'
+      USING ERRCODE = '22023';
   END IF;
 
   IF v_step.approval_required AND NOT p_approve THEN
@@ -1194,6 +1350,10 @@ BEGIN
       approved_by = CASE WHEN p_approve THEN v_staff.id ELSE approved_by END,
       approved_at = CASE WHEN p_approve THEN now() ELSE approved_at END
   WHERE id = v_step.id;
+
+  UPDATE support_case_steps
+  SET status = 'pending', started_at = NULL
+  WHERE case_id = p_case_id AND status = 'active' AND id <> v_step.id;
 
   SELECT * INTO v_next FROM support_case_steps
   WHERE case_id = p_case_id AND sort_order > v_step.sort_order AND status <> 'completed'
@@ -1310,6 +1470,7 @@ DECLARE
   v_staff record;
   v_assignee record;
   v_task tasks;
+  v_task_priority text;
 BEGIN
   SELECT * INTO v_case FROM tickets WHERE id = p_case_id;
   IF NOT FOUND THEN
@@ -1330,6 +1491,17 @@ BEGIN
     END IF;
   END IF;
 
+  SELECT CASE
+           WHEN p.weight >= 4 THEN 'urgent'
+           WHEN p.weight >= 3 THEN 'high'
+           WHEN p.weight >= 2 THEN 'medium'
+           ELSE 'low'
+         END
+    INTO v_task_priority
+  FROM support_case_priorities p
+  WHERE p.business_id = v_case.business_id AND p.priority_key = v_case.priority;
+  v_task_priority := COALESCE(v_task_priority, 'medium');
+
   INSERT INTO tasks (business_id, title, description, status, priority, assignee_id,
                      due_date, created_by)
   VALUES (v_case.business_id,
@@ -1337,7 +1509,7 @@ BEGIN
                    'Follow up: ' || v_case.subject),
           'Support case ' || COALESCE(v_case.ticket_number, v_case.id::text) ||
             E'\n\n' || COALESCE(v_case.description, ''),
-          'todo', v_case.priority,
+          'todo', v_task_priority,
           COALESCE(p_assignee_id, v_case.assignee_id, v_staff.id),
           p_due_date, v_staff.id)
   RETURNING * INTO v_task;
@@ -1380,9 +1552,13 @@ BEGIN
   END IF;
 
   RETURN jsonb_build_object(
-    'statuses', (SELECT COALESCE(jsonb_agg(to_jsonb(s) ORDER BY s.sort_order), '[]'::jsonb)
+    'statuses', (SELECT COALESCE(jsonb_agg(
+                   to_jsonb(s) || jsonb_build_object('key', s.status_key)
+                   ORDER BY s.sort_order), '[]'::jsonb)
                  FROM support_case_statuses s WHERE s.business_id = p_business_id),
-    'priorities', (SELECT COALESCE(jsonb_agg(to_jsonb(p) ORDER BY p.weight DESC), '[]'::jsonb)
+    'priorities', (SELECT COALESCE(jsonb_agg(
+                   to_jsonb(p) || jsonb_build_object('key', p.priority_key)
+                   ORDER BY p.weight DESC), '[]'::jsonb)
                    FROM support_case_priorities p WHERE p.business_id = p_business_id),
     'sla_policies', (SELECT COALESCE(jsonb_agg(to_jsonb(sl) ORDER BY sl.first_response_minutes), '[]'::jsonb)
                      FROM support_sla_policies sl WHERE sl.business_id = p_business_id),
@@ -1712,7 +1888,7 @@ BEGIN
                round((avg(EXTRACT(EPOCH FROM (t.resolved_at - t.created_at)) / 60.0)
                       FILTER (WHERE t.resolved_at IS NOT NULL))::numeric, 1) AS avg_resolution_minutes
         FROM tickets t
-        LEFT JOIN staff st ON st.id = t.assignee_id
+        LEFT JOIN staff st ON st.id = t.assignee_id AND st.business_id = t.business_id
         LEFT JOIN support_case_statuses s
           ON s.business_id = t.business_id AND s.status_key = t.status
         WHERE t.business_id = p_business_id
@@ -1896,7 +2072,8 @@ BEGIN
           AND lower(COALESCE(customer_email, '')) = lower(v_case.customer_email)));
   v_prev_count := COALESCE(v_prev_count, 0);
 
-  SELECT * INTO v_assignee FROM staff WHERE id = v_case.assignee_id;
+  SELECT * INTO v_assignee FROM staff
+  WHERE id = v_case.assignee_id AND business_id = v_case.business_id;
   SELECT * INTO v_active_stage FROM support_case_steps
   WHERE case_id = p_case_id AND status = 'active'
   ORDER BY sort_order LIMIT 1;
@@ -2049,7 +2226,7 @@ DECLARE
   v_staff_id uuid;
   v_page_id uuid;
 BEGIN
-  SELECT * INTO v_sg FROM support_ai_suggestions WHERE id = p_suggestion_id;
+  SELECT * INTO v_sg FROM support_ai_suggestions WHERE id = p_suggestion_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Suggestion not found' USING ERRCODE = 'P0002';
   END IF;
@@ -2059,6 +2236,11 @@ BEGIN
   WHERE business_id = v_case.business_id LIMIT 1;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Not a member of this business' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_sg.status = 'applied' THEN
+    RETURN jsonb_build_object('ok', true, 'already_applied', true,
+                              'suggestion_id', p_suggestion_id);
   END IF;
 
   IF v_sg.status <> 'proposed' THEN
@@ -2131,7 +2313,7 @@ BEGIN
 
   UPDATE support_ai_suggestions
   SET status = 'applied', applied_by = v_staff.id, applied_at = now()
-  WHERE id = p_suggestion_id;
+  WHERE id = p_suggestion_id AND status = 'proposed';
 
   PERFORM support_log_activity(v_case.id, v_staff.id, 'suggestion_applied',
     jsonb_build_object('suggestion_id', p_suggestion_id, 'kind', v_sg.kind, 'action', v_type));
@@ -2250,6 +2432,11 @@ GRANT USAGE, SELECT ON SEQUENCE public.support_case_number_seq TO authenticated;
 -- directly, or a member could seed/notify/write another tenant by passing its
 -- business id. The closure migration at the end of the chain re-asserts this
 -- because 998_create_all_missing_tables.sql grants EXECUTE on every function.
+-- service_role keeps EXECUTE on every support function for edge/cron use, but
+-- the public RPCs are user-context APIs: get_current_staff() resolves through
+-- auth.uid(), so a service_role call with no user JWT raises 42501. There is
+-- no internal support caller today; a future one needs an explicit authorized
+-- path rather than relying on service_role.
 DO $supportgrants$
 DECLARE
   r record;
@@ -2397,7 +2584,7 @@ BEGIN
     t.created_at,
     r.id, r.sender_type, r.sender_name, r.content, r.is_internal, r.created_at
   FROM tickets t
-  LEFT JOIN staff a ON a.id = t.assignee_id
+  LEFT JOIN staff a ON a.id = t.assignee_id AND a.business_id = t.business_id
   LEFT JOIN ticket_replies r ON r.ticket_id = t.id
   WHERE t.id = p_ticket_id
     AND t.business_id IN (SELECT business_id FROM get_current_staff())

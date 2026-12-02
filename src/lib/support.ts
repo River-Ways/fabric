@@ -320,6 +320,20 @@ export function groupCasesByStatus(cases: SupportCase[], statuses: SupportStatus
   }))
 }
 
+export function isDetailForSelection(
+  selectedId: string | null,
+  detail: SupportCaseDetail | null,
+): detail is SupportCaseDetail {
+  return Boolean(selectedId && detail && detail.case.id === selectedId)
+}
+
+export function resolveActiveCase(
+  selectedId: string | null,
+  detail: SupportCaseDetail | null,
+): SupportCase | null {
+  return isDetailForSelection(selectedId, detail) ? detail.case : null
+}
+
 export function sortBySlaRisk(cases: SupportCase[]): SupportCase[] {
   const rank: Record<SlaState, number> = { breached: 0, at_risk: 1, on_track: 2, pending: 3, met: 4 }
   return [...cases].sort((a, b) => {
@@ -389,7 +403,7 @@ export function createSupportCase(input: CreateSupportCaseInput) {
     p_business_id: input.businessId,
     p_subject: input.subject,
     p_description: input.description ?? null,
-    p_priority: input.priority ?? 'medium',
+    p_priority: input.priority ?? null,
     p_source: input.source ?? 'in_app',
     p_contact_id: input.contactId ?? null,
     p_customer_name: input.customerName ?? null,

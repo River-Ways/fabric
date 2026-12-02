@@ -2,7 +2,7 @@
   "counts": {
     "tables": 550,
     "views": 6,
-    "functions": 677,
+    "functions": 678,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -10576,7 +10576,7 @@
     {
       "kind": "function",
       "name": "set_first_response",
-      "defined_in": "008_support_tickets.sql",
+      "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10843,7 +10843,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_case_id uuid, p_kinds text[]"
       ]
@@ -10865,7 +10865,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_suggestion_id uuid"
       ]
@@ -10876,7 +10876,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_case_id uuid, p_stage_key text, p_approve boolean, p_note text"
       ]
@@ -10887,7 +10887,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_case_id uuid, p_assignee_id uuid"
       ]
@@ -10898,7 +10898,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_limit int4"
       ]
@@ -10909,7 +10909,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid"
       ]
@@ -10920,7 +10920,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_subject text, p_description text, p_priority text, p_source text, p_contact_id uuid, p_customer_name text, p_customer_email text, p_assignee_id uuid, p_category text"
       ]
@@ -10931,7 +10931,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_case_id uuid, p_title text, p_assignee_id uuid, p_due_date date"
       ]
@@ -10942,7 +10942,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_case_id uuid"
       ]
@@ -10953,7 +10953,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_case_id uuid, p_reason text"
       ]
@@ -10975,7 +10975,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_case_id uuid, p_entity_type text, p_entity_id uuid"
       ]
@@ -10986,7 +10986,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_case_id uuid, p_status text, p_note text"
       ]
@@ -10997,7 +10997,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_case_id uuid, p_subject text, p_description text, p_category text, p_priority text, p_contact_id uuid"
       ]
@@ -11008,7 +11008,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_status_key text"
       ]
@@ -11019,7 +11019,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_suggestion_id uuid"
       ]
@@ -11052,7 +11052,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_days int4"
       ]
@@ -11140,7 +11140,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_stage_key text, p_label text, p_sort_order int4, p_owner_role text, p_requires_approval boolean, p_is_terminal boolean"
       ]
@@ -11151,7 +11151,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_priority_key text, p_label text, p_weight int4, p_is_default boolean"
       ]
@@ -11162,7 +11162,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_name text, p_priority_key text, p_first_response_minutes int4, p_resolution_minutes int4, p_is_default boolean"
       ]
@@ -11173,7 +11173,7 @@
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_status_key text, p_label text, p_sort_order int4, p_category text, p_is_terminal boolean, p_is_default boolean"
       ]
@@ -11181,6 +11181,17 @@
     {
       "kind": "function",
       "name": "support_validate_case_taxonomy",
+      "defined_in": "20261202140000_support_command_centre.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "support_validate_ticket_links",
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
       "security_sensitive": true,
@@ -13865,6 +13876,9 @@
     "support_validate_case_taxonomy": [
       ""
     ],
+    "support_validate_ticket_links": [
+      ""
+    ],
     "sync_business_location_point": [
       ""
     ],
@@ -14624,6 +14638,26 @@
       "stop_time_tracking",
       "submit_requisition",
       "submit_timesheet",
+      "support_ai_suggest",
+      "support_apply_suggestion",
+      "support_case_advance_stage",
+      "support_case_assign",
+      "support_case_board",
+      "support_case_config",
+      "support_case_create",
+      "support_case_create_task",
+      "support_case_detail",
+      "support_case_escalate",
+      "support_case_link",
+      "support_case_transition",
+      "support_case_update",
+      "support_delete_status",
+      "support_dismiss_suggestion",
+      "support_insights",
+      "support_upsert_journey_stage",
+      "support_upsert_priority",
+      "support_upsert_sla_policy",
+      "support_upsert_status",
       "transition_demand",
       "transition_incident",
       "transition_operational_intelligence_case",

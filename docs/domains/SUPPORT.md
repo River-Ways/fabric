@@ -9,7 +9,9 @@ without a second ticketing system.
 stage, escalation, close timestamps, reply clocks). There is no `support_cases` table.
 `ticket_replies` remains the conversation record. Legacy readers
 (`get_ticket_stats`, `get_ticket_with_replies`, `log_ticket_activity`) are repaired in
-place so older pages keep working.
+place so older pages keep working. A `BEFORE INSERT OR UPDATE` trigger on `tickets`
+validates every cross-module link against the ticket's business, so a direct PostgREST
+write cannot bypass the RPC validation.
 
 **Responsibilities**
 - Configurable taxonomy: `support_case_statuses`, `support_case_priorities`,
@@ -56,7 +58,14 @@ storage) are not client-callable. The grant closure
 - RLS on every support table, plus the extended `tickets` and `ticket_replies`.
 - Owner/admin gate for taxonomy and SLA configuration.
 - Owner/admin/manager gate for approval-required journey stages and consequential
-  AI actions.
+  AI actions. A case cannot be resolved or closed while an approval-required
+  journey step is still unapproved; the step must be approved explicitly first.
+- `tickets.customer_id` is a legacy alias for `contact_id`. A trigger validates
+  whichever column is written against the same business and keeps both identical,
+  so a legacy reader cannot resolve a different contact than the support views.
+- `service_role` holds EXECUTE on the support functions for edge/cron use, but the
+  public RPCs resolve the caller through `auth.uid()`; a service-role call with no
+  user JWT is denied with `42501`. There is no internal support caller today.
 - `anon` holds no support privilege.
 
 **AI boundary (explicit):** suggestions are deterministic, grounded in the case and
@@ -73,12 +82,24 @@ suggestion rather than a fabricated one.
   public RPC as the owning tenant, then a negative call for all 21 public RPCs as a
   different tenant, plus the effective grant matrix after the whole chain
   (anon 0, authenticated 21 public RPCs, service_role 32, PUBLIC 0).
+- `tests/database/67_support_p1_remediation.sql`: P1 regression coverage for
+  cross-tenant direct writes (`contact_id`, legacy `customer_id`, assignee, deal,
+  task, project, conversation, SLA policy), the legacy `customer_id` mirror,
+  privileged-reader scoping, the approval gate on resolution and journey
+  advancement, proposal idempotency, and the config key contract.
+- `tests/database/67_support_p1_concurrency.sh`: two simultaneous
+  `support_apply_suggestion` calls produce exactly one reply and one
+  `already_applied` result.
 - `tests/frontend/lib/supportCommandCentre.test.ts`: SLA derivation, taxonomy
   categories, default status selection, AI proposal-only contract, server-side
   assignment.
+- `tests/frontend/lib/supportP1Remediation.test.ts`: the selected case and the
+  loaded detail must agree; a stale detail from the previous case is never used
+  for an action.
 - Full chain: 471/471 migrations apply cleanly on fresh `postgres:15` and
-  `postgres:17`; both database suites pass on both majors; design, schema-drift,
-  accessible-name, dead-UI and contract gates pass.
+  `postgres:17`; the support database suites (65, 66, 67) and the concurrency
+  probe pass on both majors; design, schema-drift, accessible-name, dead-UI and
+  contract gates pass.
 
 **Live application preflight (read-only):**
 `SUPABASE_DB_URL=... python3 scripts/preflight_support_live.py` compares the

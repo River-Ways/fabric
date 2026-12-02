@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+import {
+  isDetailForSelection,
+  resolveActiveCase,
+  type SupportCaseDetail,
+} from '../../../src/lib/support'
+
+function detailFor(id: string): SupportCaseDetail {
+  return { case: { id } } as unknown as SupportCaseDetail
+}
+
+describe('Support case detail binding', () => {
+  it('accepts detail that belongs to the selected case', () => {
+    expect(isDetailForSelection('case-a', detailFor('case-a'))).toBe(true)
+  })
+
+  it('rejects a stale detail from the previously selected case', () => {
+    expect(isDetailForSelection('case-b', detailFor('case-a'))).toBe(false)
+  })
+
+  it('rejects detail when nothing is selected', () => {
+    expect(isDetailForSelection(null, detailFor('case-a'))).toBe(false)
+  })
+
+  it('returns no active case when the detail does not match the selection', () => {
+    expect(resolveActiveCase('case-b', detailFor('case-a'))).toBeNull()
+  })
+
+  it('returns the active case only when detail and selection agree', () => {
+    const detail = detailFor('case-a')
+    expect(resolveActiveCase('case-a', detail)).toBe(detail.case)
+    expect(resolveActiveCase('case-a', null)).toBeNull()
+  })
+})

@@ -4,7 +4,7 @@
 // canonical `tickets` records — Cases, Journey, Insights and Settings are views
 // over one case lifecycle, not four products.
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { LifeBuoy, Plus, RefreshCw, Settings2, Sparkles, X } from 'lucide-react'
 import EntitlementGate from '../components/EntitlementGate'
@@ -33,6 +33,8 @@ import {
   fetchSupportStaff,
   fetchSupportSuggestions,
   isConsequentialSuggestion,
+  isDetailForSelection,
+  resolveActiveCase,
   searchSupportContacts,
   sendSupportReply,
   setSupportSatisfaction,
@@ -81,6 +83,12 @@ const EMPTY_FORM: NewCaseForm = {
   assigneeId: '',
 }
 
+function defaultPriority(config: SupportConfig | null): string {
+  return config?.priorities.find((priority) => priority.is_default)?.key
+    ?? config?.priorities[0]?.key
+    ?? 'medium'
+}
+
 export default function Tickets() {
   const { staff } = useAuth()
   const { activeBusinessId } = useBusiness()
@@ -99,6 +107,7 @@ export default function Tickets() {
   const [detail, setDetail] = useState<SupportCaseDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<string | null>(null)
+  const detailRequestRef = useRef(0)
   const [staffOptions, setStaffOptions] = useState<SupportStaffOption[]>([])
   const [config, setConfig] = useState<SupportConfig | null>(null)
   const [insights, setInsights] = useState<SupportInsights | null>(null)
@@ -128,12 +137,15 @@ export default function Tickets() {
   }, [businessId])
 
   const loadDetail = useCallback(async (caseId: string) => {
+    const requestId = ++detailRequestRef.current
     setDetailLoading(true)
     setDetailError(null)
     const next = await fetchSupportCaseDetail(caseId)
-    if (next) {
+    if (requestId !== detailRequestRef.current) return
+    if (next && next.case.id === caseId) {
       setDetail(next)
     } else {
+      setDetail(null)
       setDetailError('This case could not be loaded. It may belong to another workspace, or the support migration may not be applied yet.')
     }
     setDetailLoading(false)
@@ -189,12 +201,18 @@ export default function Tickets() {
   const statuses = board?.statuses ?? []
   const priorities = board?.priorities ?? []
 
-  const selectedCase = useMemo(
-    () => board?.cases.find((item) => item.id === selectedId) ?? detail?.case ?? null,
-    [board, selectedId, detail],
+  const activeCase = useMemo(
+    () => resolveActiveCase(selectedId, detail),
+    [selectedId, detail],
   )
+  const detailMatchesSelection = isDetailForSelection(selectedId, detail)
 
   function selectCase(caseId: string | null) {
+    if (caseId !== selectedId) {
+      setDetail(null)
+      setDetailLoading(Boolean(caseId))
+      setDetailError(null)
+    }
     setSelectedId(caseId)
     setAiError(null)
     if (caseId) {
@@ -235,42 +253,42 @@ export default function Tickets() {
   }
 
   async function changeStatus(status: string) {
-    if (!selectedCase) return
-    await moveCase(selectedCase.id, status)
+    if (!activeCase) return
+    await moveCase(activeCase.id, status)
   }
 
   async function changeAssignee(assigneeId: string | null) {
-    if (!selectedCase) return
+    if (!activeCase) return
     await withBusy(async () => {
-      const result = await assignSupportCase(selectedCase.id, assigneeId)
+      const result = await assignSupportCase(activeCase.id, assigneeId)
       if (!result.ok) {
         showToast(result.error ?? 'The case could not be reassigned.', 'error')
         return
       }
       showToast(assigneeId ? 'Case reassigned.' : 'Case unassigned.', 'success')
       await loadBoard()
-      await loadDetail(selectedCase.id)
+      await loadDetail(activeCase.id)
     })
   }
 
   async function escalate(reason: string) {
-    if (!selectedCase) return
+    if (!activeCase) return
     await withBusy(async () => {
-      const result = await escalateSupportCase(selectedCase.id, reason)
+      const result = await escalateSupportCase(activeCase.id, reason)
       if (!result.ok) {
         showToast(result.error ?? 'The case could not be escalated.', 'error')
         return
       }
       showToast('Case escalated and managers notified.', 'success')
       await loadBoard()
-      await loadDetail(selectedCase.id)
+      await loadDetail(activeCase.id)
     })
   }
 
   async function advance(step: SupportStep, approve: boolean) {
-    if (!selectedCase) return
+    if (!activeCase) return
     await withBusy(async () => {
-      const result = await advanceSupportStage(selectedCase.id, step.stage_key, approve)
+      const result = await advanceSupportStage(activeCase.id, step.stage_key, approve)
       if (!result.ok) {
         showToast(result.error ?? 'The stage could not be completed.', 'error')
         return
@@ -281,14 +299,14 @@ export default function Tickets() {
       }
       showToast(approve ? 'Stage approved and completed.' : 'Stage completed.', 'success')
       await loadBoard()
-      await loadDetail(selectedCase.id)
+      await loadDetail(activeCase.id)
     })
   }
 
   async function reply(content: string, internal: boolean): Promise<boolean> {
-    if (!selectedCase || !staff) return false
+    if (!activeCase || !staff) return false
     const result = await withBusy(() => sendSupportReply(
-      selectedCase.id,
+      activeCase.id,
       content,
       internal,
       { id: staff.id, name: staff.full_name ?? staff.name ?? 'Support' },
@@ -299,15 +317,15 @@ export default function Tickets() {
     }
     showToast(internal ? 'Internal note saved.' : 'Reply sent.', 'success')
     await loadBoard()
-    await loadDetail(selectedCase.id)
+    await loadDetail(activeCase.id)
     return true
   }
 
   async function generateSuggestions() {
-    if (!selectedCase) return
+    if (!activeCase) return
     setAiLoading(true)
     setAiError(null)
-    const suggestions = await fetchSupportSuggestions(selectedCase.id)
+    const suggestions = await fetchSupportSuggestions(activeCase.id)
     if (!suggestions) {
       setAiError('Suggestions could not be generated. The support migration may not be applied yet.')
     } else {
@@ -317,7 +335,7 @@ export default function Tickets() {
   }
 
   async function applySuggestion(suggestion: SupportSuggestion) {
-    if (!selectedCase) return
+    if (!activeCase) return
     if (
       isConsequentialSuggestion(suggestion.action?.type)
       && !window.confirm('This suggestion changes the case. Apply it and record your approval?')
@@ -336,12 +354,12 @@ export default function Tickets() {
       }
       showToast('Suggestion applied and recorded.', 'success')
       await loadBoard()
-      await loadDetail(selectedCase.id)
+      await loadDetail(activeCase.id)
     })
   }
 
   async function dismissSuggestion(suggestion: SupportSuggestion) {
-    if (!selectedCase) return
+    if (!activeCase) return
     await withBusy(async () => {
       const result = await dismissSupportSuggestion(suggestion.id)
       if (!result.ok) {
@@ -349,32 +367,32 @@ export default function Tickets() {
         return
       }
       showToast('Suggestion dismissed.', 'success')
-      await loadDetail(selectedCase.id)
+      await loadDetail(activeCase.id)
     })
   }
 
   async function createTask() {
-    if (!selectedCase) return
+    if (!activeCase) return
     await withBusy(async () => {
-      const result = await createSupportTask(selectedCase.id)
+      const result = await createSupportTask(activeCase.id)
       if (!result.ok) {
         showToast(result.error ?? 'The follow-up task could not be created.', 'error')
         return
       }
       showToast('Follow-up task created and linked.', 'success')
-      await loadDetail(selectedCase.id)
+      await loadDetail(activeCase.id)
     })
   }
 
   async function rate(rating: number | null) {
-    if (!selectedCase) return
-    const result = await setSupportSatisfaction(selectedCase.id, rating)
+    if (!activeCase) return
+    const result = await setSupportSatisfaction(activeCase.id, rating)
     if (!result.ok) {
       showToast(result.error ?? 'The rating could not be saved.', 'error')
       return
     }
     showToast('Rating saved.', 'success')
-    await loadDetail(selectedCase.id)
+    await loadDetail(activeCase.id)
   }
 
   async function createCase() {
@@ -420,7 +438,7 @@ export default function Tickets() {
 
   return (
     <EntitlementGate feature="support_tickets" modal={true}>
-      <div className="av-support-surface space-y-4 pb-10" data-avenize-surface="support">
+      <div className="space-y-4 pb-10" data-avenize-surface="support">
         <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>
             <p className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-[var(--av-text-muted)]">
@@ -482,14 +500,17 @@ export default function Tickets() {
                 onRetry={() => void loadBoard()}
                 onSelect={selectCase}
                 onMove={(id, status) => void moveCase(id, status)}
-                onNew={() => setShowNewCase(true)}
+                onNew={() => {
+                  setForm({ ...EMPTY_FORM, priority: defaultPriority(config) })
+                  setShowNewCase(true)
+                }}
               />
             </div>
             {selectedId && (
               <div className="min-h-[70vh] w-full lg:w-[460px] lg:shrink-0">
                 <CaseDetailPanel
-                  detail={detail}
-                  loading={detailLoading}
+                  detail={detailMatchesSelection ? detail : null}
+                  loading={detailLoading || (detail !== null && !detailMatchesSelection)}
                   error={detailError}
                   role={role}
                   businessId={businessId}
