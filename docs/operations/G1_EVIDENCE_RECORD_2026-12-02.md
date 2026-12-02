@@ -176,3 +176,25 @@ PASS tests/database/55_comment_mention_isolation.sql
 So both records now exist: the runner's no-exception result and the server's own
 notice, from the same scripted run. The earlier caution was correct at the time
 and is now superseded by a stronger record.
+
+---
+
+## 10. Decision record
+
+| Control | Decision |
+|---|---|
+| Migration | `20261008200000_shadowed_schema_column_repair.sql` |
+| Expected SHA-256 | `848a148c322f18dfb8b4d84264a11f33a08a7acb73499882b0f236e9c933b930` |
+| Evidence | `7b56f17`, addendum `338a5e5` |
+| Engineering recommendation | Authorize |
+| Production authorization | **Pending an authorized human approver** |
+| Execution | **Not authorized** |
+| Scope | This migration file only |
+
+Approval request routed to the production change authority in
+`G1_APPROVAL_REQUEST_2026-12-02.md`. `scripts/apply_migrations_live.sh` has not
+been run and must not be run on engineering's own initiative.
+
+**Boundary restated:** the harness run supports the migration's test evidence in
+its reproduced environment. It does not prove the production database's state,
+and a matching hash is necessary for authorization but is not the authorization.
