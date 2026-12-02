@@ -83,6 +83,7 @@ EVENT_ARGS = {
 }
 
 results: list[tuple[str, str, str]] = []
+notes: list[str] = []
 
 
 def run(sql: str) -> list[list[str]]:
@@ -253,6 +254,31 @@ def main() -> int:
         check("migration mirrors contact_id into customer_id", mirror_ok,
               "ok" if mirror_ok else "customer_id mirror missing")
 
+        # 13. The closure must not re-grant the global ticket stats RPC that
+        # 20260902094500 removed from authenticated.
+        rows = run(
+            "SELECT has_function_privilege('authenticated', p.oid, 'EXECUTE')::text"
+            " FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace"
+            " WHERE n.nspname = 'public' AND p.proname = 'get_ticket_stats';"
+        )
+        stats_ok = bool(rows) and rows[0][0] == "false"
+        check("authenticated cannot execute global get_ticket_stats", stats_ok,
+              "ok" if stats_ok else "authenticated still has EXECUTE")
+
+        # 14. log_ticket_activity accepts an arbitrary ticket id. The migration
+        # revokes it from authenticated; report the pre-apply state as a note,
+        # not a failure, because the migration is what closes it.
+        rows = run(
+            "SELECT has_function_privilege('authenticated', p.oid, 'EXECUTE')::text"
+            " FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace"
+            " WHERE n.nspname = 'public' AND p.proname = 'log_ticket_activity';"
+        )
+        if rows and rows[0][0] == "true":
+            notes.append(
+                "log_ticket_activity is currently executable by authenticated; "
+                "the migration revokes it (pre-existing cross-tenant write vector)."
+            )
+
     except Exception as exc:  # noqa: BLE001 - preflight must report, not crash
         print(f"FAIL: preflight could not complete: {exc}", file=sys.stderr)
         return 2
@@ -260,6 +286,11 @@ def main() -> int:
     width = max(len(n) for n, _, _ in results) + 2
     for name, verdict, detail in results:
         print(f"{name:<{width}} {verdict}  {detail}")
+
+    if notes:
+        print()
+        for note in notes:
+            print(f"NOTE: {note}")
 
     failed = [r for r in results if r[1] == "FAIL"]
     if failed:

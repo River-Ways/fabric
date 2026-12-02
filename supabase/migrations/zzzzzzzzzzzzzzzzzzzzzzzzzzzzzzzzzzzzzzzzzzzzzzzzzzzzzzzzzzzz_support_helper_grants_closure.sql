@@ -41,17 +41,33 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- The legacy helpers are tenant-guarded reads/writes and are intentionally
-  -- callable by signed-in members; anon and PUBLIC are not.
+  -- Legacy helpers.
+  -- `get_ticket_with_replies` is tenant-guarded by
+  -- 20260902100050_harden_remaining_cross_tenant_rpcs.sql and may stay
+  -- available to signed-in members.
+  FOR r IN
+    SELECT p.oid::regprocedure AS sig
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'get_ticket_with_replies'
+  LOOP
+    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon', r.sig);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', r.sig);
+  END LOOP;
+
+  -- `get_ticket_stats` aggregates across ALL businesses and was explicitly
+  -- revoked from authenticated by 20260902094500. `log_ticket_activity`
+  -- accepts an arbitrary ticket id without a tenant check. Both stay
+  -- server-only; re-granting them here would undo the earlier restriction.
   FOR r IN
     SELECT p.oid::regprocedure AS sig
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
-      AND p.proname IN ('get_ticket_stats', 'get_ticket_with_replies', 'log_ticket_activity')
+      AND p.proname IN ('get_ticket_stats', 'log_ticket_activity')
   LOOP
-    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon', r.sig);
-    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', r.sig);
+    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', r.sig);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
   END LOOP;
 END
 $supporthelperclosure$;

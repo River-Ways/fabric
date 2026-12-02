@@ -358,6 +358,24 @@ BEGIN
     WHERE n.nspname = 'public' AND p.proname LIKE 'support\_%' ESCAPE '\'
       AND NOT has_function_privilege('service_role', p.oid, 'EXECUTE')
   $q$, ARRAY['0'], 'grants: service_role can execute every support function');
+
+  PERFORM tests.assert_eq($q$
+    SELECT has_function_privilege('authenticated', p.oid, 'EXECUTE')::text
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'get_ticket_stats'
+  $q$, ARRAY['false'], 'grants: authenticated cannot execute global get_ticket_stats');
+
+  PERFORM tests.assert_eq($q$
+    SELECT has_function_privilege('authenticated', p.oid, 'EXECUTE')::text
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'log_ticket_activity'
+  $q$, ARRAY['false'], 'grants: authenticated cannot execute unguarded log_ticket_activity');
+
+  PERFORM tests.assert_eq($q$
+    SELECT has_function_privilege('authenticated', p.oid, 'EXECUTE')::text
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'get_ticket_with_replies'
+  $q$, ARRAY['true'], 'grants: authenticated can execute tenant-guarded get_ticket_with_replies');
 END
 $grants$;
 
