@@ -76,6 +76,7 @@ export function buildInsights(raw: RawInsights, range: Range): InsightsData {
       raw.wonInRange > 0 ||
       raw.collected > 0 ||
       raw.overdueInvoices > 0 ||
+      raw.invoiceStatus.some((item) => item.count > 0) ||
       raw.volume.some((point) => point.created + point.closed > 0),
     bars: [
       {
