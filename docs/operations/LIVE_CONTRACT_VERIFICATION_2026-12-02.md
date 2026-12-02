@@ -106,6 +106,23 @@ row records what was actually established.
   under a different name.
 - Account deletion: three of six functions absent, the core flow present.
 
+## 4a. Tenant isolation: checked, and clean
+
+Every base table in schema `public` was checked for `relrowsecurity` and for
+policy coverage.
+
+| Measure | Value |
+|---|---|
+| Base tables live | 538 |
+| RLS **disabled** | **0** |
+| RLS enabled with zero policies (deny-all) | 1 (`app_secrets`, not frontend-referenced) |
+
+No table the application reads is missing RLS. This is the one dimension where
+live is unambiguously sound, and it is worth stating because it is the failure
+this repository has feared most. It does not follow that the *policies* are
+correct — that needs a semantic diff against the repository's policy manifest,
+which this pass did not do.
+
 ## 5. Not established by this pass
 
 - **Column types, nullability, defaults, constraints and indexes** were not
