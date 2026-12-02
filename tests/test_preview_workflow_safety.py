@@ -62,7 +62,7 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
         self.assertTrue({"preview", "cleanup"}.issubset(jobs))
         for name, block in jobs.items():
             with self.subTest(job=name):
-                self.assertRegex(block, r"(?m)^    if: github\\.ref == 'refs/heads/main'")
+                self.assertRegex(block, r"(?m)^    if: github\.ref == 'refs/heads/main' && inputs\.operation == '(?:deploy|cleanup)'$")
                 self.assertIn("ref: ${{ github.sha }}", block)
                 self.assertIn("persist-credentials: false", block)
 
