@@ -1,22 +1,8 @@
-name: Avenize Mobile Native Build
+name: Avenize Mobile Native PR Build
 
-# Release-gate workflow for the current web/native source of truth.
-# Artifacts are QA-only until signed store distribution is enabled.
-
+# Untrusted pull requests compile with non-production placeholders only.
+# Real project configuration is confined to the main-only trusted workflow.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'android/**'
-      - 'ios/**'
-      - 'src/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'capacitor.config.ts'
-      - '.github/workflows/mobile-native-build.yml'
-  # Without this the native gates only ran after a merge, so a change that
-  # broke the Android/iOS build was discovered by a broken main rather than by
-  # the pull request that caused it.
   pull_request:
     branches: [main]
     paths:
@@ -27,24 +13,27 @@ on:
       - 'package-lock.json'
       - 'capacitor.config.ts'
       - '.github/workflows/mobile-native-build.yml'
-  workflow_dispatch:
+      - '.github/workflows/mobile-native-trusted-build.yml'
+
+permissions:
+  contents: read
 
 concurrency:
-  group: avenize-mobile-build
+  group: avenize-mobile-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout untrusted PR source without persisted credentials
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
       - name: Setup Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          # Match .nvmrc / the Cloudflare build image. A gate that typechecks
-          # and bundles on a different major than the one that ships cannot be
-          # trusted to predict the artifact.
           node-version-file: '.nvmrc'
           cache: npm
       - name: Setup Java
@@ -56,60 +45,48 @@ jobs:
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Build web assets
+      - name: Build web assets with non-production placeholders
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-
-      - name: Verify the build carries a real Supabase project (not the placeholder)
-        run: node scripts/verify-native-bundle-env.mjs
-
+          VITE_SUPABASE_URL: https://preview.invalid
+          VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Build Android debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
-      - name: Publish Android QA artifact
+      - name: Publish Android PR QA artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: avenize-android-debug
+          name: avenize-android-pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
   ios:
     runs-on: macos-latest
     steps:
-      - name: Checkout
+      - name: Checkout untrusted PR source without persisted credentials
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
       - name: Setup Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          # Match .nvmrc / the Cloudflare build image. A gate that typechecks
-          # and bundles on a different major than the one that ships cannot be
-          # trusted to predict the artifact.
           node-version-file: '.nvmrc'
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Build web assets
+      - name: Build web assets with non-production placeholders
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-
-      - name: Verify the build carries a real Supabase project (not the placeholder)
-        run: node scripts/verify-native-bundle-env.mjs
-
+          VITE_SUPABASE_URL: https://preview.invalid
+          VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder
       - name: Sync Capacitor
         run: npx cap sync ios
       - name: Build iOS simulator target
         run: |
-          # Capacitor 8 resolves iOS plugins over Swift Package Manager, so
-          # `cap sync ios` writes ios/App/CapApp-SPM/Package.swift and no
-          # App.xcworkspace is ever generated (there is no Podfile). Build the
-          # project directly — `-workspace` would target a path that cannot exist.
           test -d ios/App/App.xcodeproj
           xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
       - name: Publish iOS simulator artifact
@@ -118,10 +95,10 @@ jobs:
           APP_PATH="$(xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -showBuildSettings 2>/dev/null | awk -F' = ' '/TARGET_BUILD_DIR/ {print $2; exit}')/App.app"
           test -d "$APP_PATH"
           ditto "$APP_PATH" ios-artifact/Avenize.app
-      - name: Publish iOS QA artifact
+      - name: Publish iOS PR QA artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: avenize-ios-simulator
+          name: avenize-ios-pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
           path: ios-artifact/Avenize.app
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7

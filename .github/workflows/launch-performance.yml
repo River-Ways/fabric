@@ -11,8 +11,15 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'scripts/marketing-smoke.mjs'
+      - 'tests/test_preview_workflow_safety.py'
       - '.github/workflows/launch-performance.yml'
+      - '.github/workflows/cloudflare-preview.yml'
+      - '.github/workflows/cloudflare-trusted-preview.yml'
+      - 'tests/frontend/lib/deployContract.test.ts'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: avenize-launch-performance-${{ github.ref }}
@@ -21,10 +28,14 @@ concurrency:
 jobs:
   performance:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify preview workflow security and smoke-test wiring
+        run: python3 tests/test_preview_workflow_safety.py
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -40,26 +51,55 @@ jobs:
         run: npm run lint
       - name: Production build
         run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://preview.invalid
+          VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder
+          VITE_SITE_URL: https://preview.invalid
+          VITE_GIT_SHA: ${{ github.sha }}
       - name: Build flamegraph
         run: npx vite build --config vite.flamegraph.config.mjs
-      - name: Start preview server
-        run: |
-          mkdir -p artifacts/perf
-          nohup npm run preview -- --host 127.0.0.1 > /tmp/avenize-preview.log 2>&1 &
-          for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/avenize-preview.log
-          exit 1
-      - name: Marketing smoke test
+        env:
+          VITE_SUPABASE_URL: https://preview.invalid
+          VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder
+          VITE_SITE_URL: https://preview.invalid
+          VITE_GIT_SHA: ${{ github.sha }}
+      - name: Marketing and Lighthouse smoke
         env:
           MARKETING_URL: http://127.0.0.1:4173/
           PLAYWRIGHT_BROWSERS_PATH: 0
-        run: npx playwright install --with-deps chromium && node scripts/marketing-smoke.mjs
-      - name: Lighthouse smoke
-        run: npx lhci collect --url=http://127.0.0.1:4173/ --numberOfRuns=2
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/perf
+          ./node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort > /tmp/avenize-preview.log 2>&1 &
+          server_pid=$!
+          cleanup() {
+            kill "$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          ready=0
+          for i in $(seq 1 30); do
+            if curl -fsS "$MARKETING_URL" >/dev/null; then
+              ready=1
+              break
+            fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then
+              cat /tmp/avenize-preview.log
+              exit 1
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/avenize-preview.log
+            exit 1
+          fi
+
+          npx playwright install --with-deps chromium
+          node scripts/marketing-smoke.mjs
+          npx lhci collect --url="$MARKETING_URL" --numberOfRuns=2
       - name: Upload performance artifacts
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: avenize-launch-performance

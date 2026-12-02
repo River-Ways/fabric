@@ -23,7 +23,13 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
+      - name: Checkout trusted main assets without persisting credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          path: .trusted-main
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
@@ -31,8 +37,11 @@ jobs:
       - run: npm ci
       - name: Restore generated assets before source-only hardening
         run: |
-          git fetch origin main --depth=1
-          git checkout origin/main -- public/tesseract || true
+          set -euo pipefail
+          rm -rf public/tesseract
+          mkdir -p public/tesseract
+          cp -a .trusted-main/public/tesseract/. public/tesseract/
+          rm -rf .trusted-main
       - name: Apply operational hardening codemods in verification workspace
         run: node scripts/operational-hardening-codemod.mjs
       - name: Regenerate committed contract and governance artifacts

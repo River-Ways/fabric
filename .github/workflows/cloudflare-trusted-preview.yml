@@ -1,0 +1,107 @@
+name: Avenize Cloudflare Trusted Preview
+
+# Credentialed preview deployments are manual and main-only. Pull-request
+# source is handled by cloudflare-preview.yml without any deployment secrets.
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Deploy or remove the trusted main preview
+        required: true
+        type: choice
+        options:
+          - deploy
+          - cleanup
+        default: deploy
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avenize-cloudflare-trusted-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main' && inputs.operation == 'deploy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout trusted main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Deploy environment preflight
+        run: npm run verify:deploy-env
+        env:
+          REQUIRE_DEPLOY_ENV: '1'
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SITE_URL: https://avenize.com
+          VITE_GIT_SHA: ${{ github.sha }}
+
+      - name: Verify the preview artifact
+        run: npm run verify:cloudflare-build
+
+      - name: Deploy Cloudflare preview
+        run: npx --yes wrangler@4.133.0 deploy --config wrangler.preview.jsonc --name "avenize-trusted-preview"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Publish preview URL
+        run: |
+          {
+            echo '## Cloudflare Trusted Preview'
+            echo 'Worker: `avenize-trusted-preview`'
+            echo 'The Wrangler deployment output above contains the workers.dev URL.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  cleanup:
+    if: github.ref == 'refs/heads/main' && inputs.operation == 'cleanup'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout trusted main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Delete Cloudflare preview worker
+        run: npx --yes wrangler@4.133.0 delete --name "avenize-trusted-preview" --force --config wrangler.preview.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
