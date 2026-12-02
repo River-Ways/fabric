@@ -73,8 +73,8 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
         ):
             block = jobs[name]
             self.assertIn(deploy_step, block)
-            self.assertEqual(block.count("CLOUDFLARE_API_TOKEN"), 1)
-            self.assertEqual(block.count("CLOUDFLARE_ACCOUNT_ID"), 1)
+            self.assertEqual(block.count("CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}"), 1)
+            self.assertEqual(block.count("CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"), 1)
             self.assertLess(block.index(deploy_step), block.index("CLOUDFLARE_API_TOKEN"))
             self.assertLess(block.index(deploy_step), block.index("CLOUDFLARE_ACCOUNT_ID"))
 
@@ -96,7 +96,6 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
             self.assertIn("VITE_SUPABASE_URL: https://preview.invalid", section)
             self.assertIn("VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder", section)
         self.assertNotIn("secrets.", workflow.lower())
-
 
     def test_canonical_ci_does_not_expose_unused_supabase_test_secrets(self):
         workflow = CI_WORKFLOW.read_text(encoding="utf-8")
