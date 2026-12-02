@@ -86,7 +86,7 @@ export function buildInsights(raw: RawInsights, range: Range): InsightsData {
           key: item.stage,
           label: item.stage,
           count: item.count,
-          tone: 'neutral',
+          tone: 'neutral' as const,
         })),
       },
       {
