@@ -353,6 +353,28 @@ BEGIN
 END
 $direct_write_boundary$;
 
+DO $no_contact_create$
+DECLARE
+  v_biz uuid := current_setting('tests.biz_a')::uuid;
+  v_owner uuid := current_setting('tests.owner_a')::uuid;
+  v_case jsonb;
+BEGIN
+  PERFORM tests.set_user(v_owner);
+  v_case := support_case_create(
+    v_biz,
+    '[Self-audit] No contact case',
+    'SelfAudit routes findings without a contact.',
+    'medium', 'in_app', NULL, NULL, NULL, NULL, 'system'
+  );
+  PERFORM tests.assert_eq(
+    format($q$ SELECT (contact_id IS NULL AND customer_id IS NULL
+        AND customer_name IS NULL AND customer_email IS NULL
+        AND status = 'open' AND priority = 'medium' AND category = 'system')::text
+      FROM tickets WHERE id = %L $q$, (v_case ->> 'id')::uuid),
+    ARRAY['true'], 'no-contact: SelfAudit-style case creation succeeds');
+END
+$no_contact_create$;
+
 DO $effective_privileges$
 BEGIN
   PERFORM tests.assert_eq(

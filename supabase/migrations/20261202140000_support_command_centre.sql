@@ -704,6 +704,8 @@ AS $fn$
 DECLARE
   v_staff record;
   v_contact record;
+  v_customer_name text;
+  v_customer_email text;
   v_assignee record;
   v_case tickets;
   v_status text;
@@ -744,6 +746,9 @@ BEGIN
   LIMIT 1;
   v_priority := COALESCE(p_priority, v_priority, 'medium');
 
+  v_customer_name := NULLIF(btrim(COALESCE(p_customer_name, '')), '');
+  v_customer_email := NULLIF(btrim(COALESCE(p_customer_email, '')), '');
+
   IF p_contact_id IS NOT NULL THEN
     SELECT * INTO v_contact
     FROM contacts
@@ -751,6 +756,8 @@ BEGIN
     IF NOT FOUND THEN
       RAISE EXCEPTION 'Contact does not belong to this business' USING ERRCODE = '42501';
     END IF;
+    v_customer_name := COALESCE(v_customer_name, v_contact.name);
+    v_customer_email := COALESCE(v_customer_email, v_contact.email);
   END IF;
 
   IF p_assignee_id IS NOT NULL THEN
@@ -777,8 +784,8 @@ BEGIN
      NULLIF(btrim(COALESCE(p_description, '')), ''),
      v_status, v_priority, p_category,
      COALESCE(p_source, 'in_app'),
-     COALESCE(NULLIF(btrim(COALESCE(p_customer_name, '')), ''), v_contact.name),
-     COALESCE(NULLIF(btrim(COALESCE(p_customer_email, '')), ''), v_contact.email),
+     v_customer_name,
+     v_customer_email,
      p_contact_id, p_contact_id, p_assignee_id, p_assignee_id, v_staff.id)
   RETURNING * INTO v_case;
 

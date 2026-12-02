@@ -24,7 +24,9 @@ ticket's business as defence in depth for owner/service-role paths.
 - Customer journey: ordered stages, step completion, approval-required stages,
   optional materialisation into real `tasks` rows.
 - Context: link a CRM contact, deal, invoice, task, project or chat conversation; the
-  server verifies the target belongs to the caller's business.
+  server verifies the target belongs to the caller's business. A case does not
+  require a contact: self-audit findings create a case with no contact or customer
+  fields, and `support_case_create` leaves those columns null.
 - Cross-module: a follow-up is a real `tasks` row, linked in `entity_relationships`;
   case events go through `emit_business_event` so automations can react; staff are
   notified through the canonical `notifications` table. Self-audit findings route
@@ -96,8 +98,9 @@ suggestion rather than a fabricated one.
   column writes denied; satisfaction rating allowed), the reply-trigger path, the
   approved lifecycle RPC, effective privileges (no table write; rating column only;
   service_role retains write), the RPC link/assign cross-tenant guards, the legacy
-  `customer_id` mirror, privileged-reader scoping, the approval gate on resolution
-  and journey advancement, proposal idempotency, and the config key contract.
+  `customer_id` mirror, no-contact self-audit case creation, privileged-reader
+  scoping, the approval gate on resolution and journey advancement, proposal
+  idempotency, and the config key contract.
 - `tests/database/67_support_p1_concurrency.sh`: two simultaneous
   `support_apply_suggestion` calls produce exactly one reply and one
   `already_applied` result.
