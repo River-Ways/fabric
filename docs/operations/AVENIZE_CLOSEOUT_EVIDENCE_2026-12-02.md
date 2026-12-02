@@ -168,3 +168,61 @@ The rollback-only SQL regression now checks mismatched amount, mismatched curren
 - No PostgreSQL 15/17 execution of `tests/database/52_paystack_atomic_settlement.sql` is claimed.
 - No Paystack API request, live payment, production database write, migration or deployment occurred.
 - PR #725 requires independent review and reconciliation against current main before any merge.
+
+
+## 2026-12-02 — PR #852 CI security and reproducibility hardening
+
+**Candidate branch:** `fix/cloudflare-pr-secret-isolation-20261201`  
+**Base:** `main` at `ee853666ec98fde08273db0f83dad35f6829b227`  
+**Code head before this ledger update:** `b8bedd5223e25201bba87b242db7a8fec448eea1`  
+**Code tree before this ledger update:** `ef9896d5cbc24f51813cff4018ab7d94d03edefd`  
+**PR:** [#852 — isolate Cloudflare PR builds from deploy secrets](https://github.com/akinsify00511-cpu/fabric/pull/852), open, draft, unmerged.
+
+### Implemented in this run
+
+- Fixed two malformed checkout `with:` indentation blocks in `.github/workflows/ux-tests.yml`. The three UX jobs now parse as YAML and each checkout explicitly sets `persist-credentials: false`.
+- Added `scripts/check_ci_lockfile_integrity.py`. It fails if any GitHub Actions workflow regenerates `package-lock.json` with `npm install --package-lock-only`, and includes positive/negative self-test fixtures.
+- Removed 12 lockfile-regeneration steps: 8 from canonical `ci.yml`, 3 from `ux-tests.yml`, and 1 from `capability-foundation.yml`. Workflows now use `npm ci` against the committed lockfile rather than silently rewriting it first.
+- Wired the lockfile guard into the read-only Agent Harness workflow.
+- Wired `scripts/validate_convergence_plan.py --quiet` and `bash scripts/test_convergence_guards.sh` into the blocking canonical CI schema-drift job. These database-free gates now execute in CI when a runner is available.
+- Re-read all 18 workflow files on the candidate branch. Static scan found zero remaining `npm install --package-lock-only` commands, 46 checkout steps and 46 matching `persist-credentials: false` settings. No `pull_request_target` trigger was found. The only workflow files containing `secrets.` are the manual/main-only Cloudflare trusted-preview workflow and the main-only trusted mobile QA workflow; neither is a PR-triggered workflow.
+- Compared the root `dependencies`, `devDependencies`, and `optionalDependencies` maps in `package.json` with the package-lock root package: zero mismatches.
+
+### Exact implementation commits
+
+- UX workflow indentation repair: `11578fda8710f377dbc811d5234b2243877181b6`
+- Lockfile integrity guard: `c9ea2b2d1ac6c6b4809384e0da7b988d5f65c059`
+- Remove lock regeneration from capability foundation: `66a5db1c6560baf86334ec1e90527ed85d613113`
+- Remove eight lock regeneration steps from canonical CI: `bf6c5436aa60b9b08d78da25a33d4bc30d55b576`
+- Remove three lock regeneration steps from UX workflows: `c5f1c9377e5f3a2ccd0e05b2ba3997c053e4e4fd`
+- Wire lockfile guard into Agent Harness: `4b9a5af09e05b554fb7bac35a0a8385973713a5d`
+- Wire convergence validator and fail-closed suite into canonical CI: `b8bedd5223e25201bba87b242db7a8fec448eea1`
+
+### Verification actually performed
+
+- Python execution of the lockfile guard logic and its fixtures: **3/3 self-test fixtures passed**; temporary workflow fixture scan exited 0.
+- Exact candidate `ux-tests.yml` parsed with PyYAML: **PASS**; 3 jobs and 3 checkout steps parsed, all credential persistence disabled.
+- GitHub connector read-back of the exact branch files: **PASS**; all 18 workflow files were scanned as described above.
+- `package.json` versus package-lock root dependency maps: **0 mismatches**.
+- No full `npm ci`, TypeScript check, unit suite, Playwright suite, Lighthouse run, PostgreSQL replay, or full application build was executed in this run.
+
+### Exact-head CI limitation
+
+The exact code head `b8bedd5223e25201bba87b242db7a8fec448eea1` generated workflow runs including:
+
+- CI: [46900024369](https://github.com/akinsify00511-cpu/fabric/actions/runs/46900024369)
+- Agent Harness: [46900024021](https://github.com/akinsify00511-cpu/fabric/actions/runs/46900024021)
+- Cloudflare PR Build Verification: [46900024310](https://github.com/akinsify00511-cpu/fabric/actions/runs/46900024310)
+- UX Tests: [46900024614](https://github.com/akinsify00511-cpu/fabric/actions/runs/46900024614)
+
+Sampled jobs returned `steps: null`; no build, test, lint, convergence or browser step ran. CI, Agent Harness and Cloudflare PR build jobs concluded failure before steps. The UX workflow was still transitioning when sampled; its returned job records also had no steps. These are runner/pre-step infrastructure failures, not test failures and not passes.
+
+### Related database evidence — author-reported, not independently reproduced here
+
+PR [#834](https://github.com/akinsify00511-cpu/fabric/pull/834) reports a disposable PostgreSQL 15.20 rehearsal on candidate `ee853666ec98fde08273db0f83dad35f6829b227`: fresh application of 469/469 migrations passed, but replay failed 93/469. The report also records 21/0 convergence guard assertions, 11/11 independent negative controls and 13/13 approved-scope hashes. Those results are author-reported Automation C evidence; they were not independently rerun in this execution.
+
+The convergence validator and guard suite are now wired into the #852 canonical CI candidate, but exact-head GitHub execution remains blocked. The 93 replay failures are unresolved. No migration, approved snapshot, migration manifest or production database was edited.
+
+### Safety boundary
+
+No merge, deployment, production write, migration, billing change, runner allocation change, paid spend, wallet top-up, live payment, secret exposure, self-hosted runner or user-device operation occurred. PR #852 remains draft and unmerged. Ads Gate remains NO-GO.
