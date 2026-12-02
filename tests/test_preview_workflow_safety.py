@@ -170,7 +170,7 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
                         if indent < step_indent:
                             break
                     end += 1
-                blocks.append("\\n".join(lines[start:end]))
+                blocks.append("\n".join(lines[start:end]))
             return blocks
 
         checked = []
@@ -178,6 +178,11 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
             workflow = path.read_text(encoding="utf-8")
             if not re.search(r"(?m)^  pull_request(?:_target)?:", workflow):
                 continue
+            self.assertIn("contents: read", workflow)
+            self.assertNotIn("secrets.", workflow.lower())
+            self.assertNotIn("pull_request_target:", workflow)
+            self.assertNotIn("persist-credentials: true", workflow)
+            self.assertNotRegex(workflow, r"(?m)^\s+(?:contents|pull-requests|actions|checks|deployments|id-token):\s*write\s*$")
             blocks = checkout_blocks(workflow)
             checked.append((path.name, len(blocks)))
             for index, block in enumerate(blocks):
