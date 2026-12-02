@@ -14,6 +14,8 @@ MOBILE_NATIVE_WORKFLOW = ROOT / ".github/workflows/mobile-native-build.yml"
 UX_WORKFLOW = ROOT / ".github/workflows/ux-tests.yml"
 SCHEMA_DRIFT_WORKFLOW = ROOT / ".github/workflows/schema-drift.yml"
 STORE_READINESS_WORKFLOW = ROOT / ".github/workflows/store-readiness.yml"
+MOBILE_TRUSTED_WORKFLOW = ROOT / ".github/workflows/mobile-native-trusted-build.yml"
+WORKFLOW_DIR = ROOT / ".github/workflows"
 
 
 def extract_job_blocks(workflow: str) -> dict[str, str]:
@@ -138,6 +140,68 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
         ):
             self.assertIn(required, smoke)
 
+
+    def test_every_pull_request_workflow_discards_checkout_credentials(self):
+        def checkout_blocks(workflow: str):
+            lines = workflow.splitlines()
+            blocks = []
+            for index, line in enumerate(lines):
+                if "actions/checkout@" not in line:
+                    continue
+                if re.match(r"^\\s*-\\s+uses:\\s*actions/checkout@", line):
+                    step_indent = len(line) - len(line.lstrip())
+                    start = index
+                else:
+                    use_indent = len(line) - len(line.lstrip())
+                    step_indent = max(0, use_indent - 2)
+                    start = index
+                    for previous in range(index - 1, -1, -1):
+                        candidate = lines[previous]
+                        if candidate.strip() and len(candidate) - len(candidate.lstrip()) == step_indent and candidate.lstrip().startswith("- "):
+                            start = previous
+                            break
+                end = index + 1
+                while end < len(lines):
+                    candidate = lines[end]
+                    if candidate.strip():
+                        indent = len(candidate) - len(candidate.lstrip())
+                        if indent <= step_indent and candidate.lstrip().startswith("- "):
+                            break
+                        if indent < step_indent:
+                            break
+                    end += 1
+                blocks.append("\\n".join(lines[start:end]))
+            return blocks
+
+        checked = []
+        for path in sorted(WORKFLOW_DIR.glob("*.yml")):
+            workflow = path.read_text(encoding="utf-8")
+            if not re.search(r"(?m)^  pull_request(?:_target)?:", workflow):
+                continue
+            blocks = checkout_blocks(workflow)
+            checked.append((path.name, len(blocks)))
+            for index, block in enumerate(blocks):
+                with self.subTest(workflow=path.name, checkout=index):
+                    self.assertIn("persist-credentials: false", block)
+        self.assertTrue(checked, "Expected to inspect at least one pull-request workflow")
+
+    def test_mobile_pr_build_is_secretless_and_trusted_build_is_main_only(self):
+        pr = MOBILE_NATIVE_WORKFLOW.read_text(encoding="utf-8")
+        trusted = MOBILE_TRUSTED_WORKFLOW.read_text(encoding="utf-8")
+        pr_triggers = pr.split("permissions:", 1)[0]
+        trusted_triggers = trusted.split("permissions:", 1)[0]
+        self.assertIn("pull_request:", pr_triggers)
+        self.assertNotIn("secrets.", pr.lower())
+        self.assertIn("VITE_SUPABASE_URL: https://preview.invalid", pr)
+        self.assertIn("VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder", pr)
+        self.assertNotIn("pull_request:", trusted_triggers)
+        self.assertIn("workflow_dispatch:", trusted_triggers)
+        self.assertIn("branches: [main]", trusted_triggers)
+        self.assertEqual(trusted.count("if: github.ref == 'refs/heads/main'"), 2)
+        self.assertIn("secrets.VITE_SUPABASE_URL", trusted)
+        self.assertIn("secrets.VITE_SUPABASE_ANON_KEY", trusted)
+        self.assertNotIn("wrangler", trusted.lower())
+        self.assertNotIn("paystack", trusted.lower())
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
