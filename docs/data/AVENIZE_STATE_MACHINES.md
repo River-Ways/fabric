@@ -1,27 +1,37 @@
 # AVENIZE STATE MACHINES
 
-**Version:** 1.0 (2026-08-24). Every critical business object has an explicit state
+**Version:** 1.1 (2026-11-13). Every critical business object has an explicit state
 machine. Invalid transitions are REJECTED — trigger-enforced where the cost of an
 invalid transition is high (payments), RPC-validated elsewhere. Client code never
 invents transitions; it calls the transition RPC.
 
-## Payment — `payment_transactions` (trigger-enforced, `enforce_payment_transaction_transition`)
+## Paystack Payment — `payment_transactions` + `settlement_state`
 
 ```text
-pending → processing → success
-pending → processing → failed
-success → refunded
+provider status: pending → processing → success
+                 pending/processing → failed
+                 success → refunded
+
+settlement state: pending → completed
+                  legacy success + unknown side effects → needs_reconciliation
 ```
-- Actor: `paystack-webhook` edge fn (HMAC-SHA512 verified + re-verified against
-  Paystack) — NEVER the browser. `paystack-verify` is a browser-return helper;
-  the ledger stays authoritative.
-- Side effects: success settles the ledger → upserts `business_subscriptions` →
-  trigger syncs entitlements → trigger queues receipt email (email failure cannot
-  break settlement). failure → queues payment-failed email.
-- Audit: every webhook event persisted in `payment_webhook_events`
-  (unique(provider,event_id) — idempotent replay-safe).
-- Recovery: 10-minute idempotent checkout reuse; failed payments can be retried by
-  starting a new checkout (new pending row).
+- Actor: webhook, browser return, owner/admin reconciliation, and cron reconciliation
+  all call the same service-role-only `settle_paystack_payment` RPC after provider
+  verification. No caller directly marks a Paystack ledger row successful.
+- Atomicity: the RPC locks the ledger row and commits the invoice/subscription,
+  accounting receipt, and final ledger success in one database transaction. A SQL
+  error rolls all of those writes back.
+- Idempotency: `payments.idempotency_key` is unique; subscription provider payment
+  identity is unique per provider; the ledger row lock serializes webhook/browser
+  races. Duplicate calls return the completed settlement without reapplying money.
+- Legacy safety: rows marked success by the former split-write handlers are moved
+  to `needs_reconciliation`; their historical side effects are not guessed or
+  replayed automatically.
+- Audit: webhook events remain persisted in `payment_webhook_events`
+  (unique(provider,event_id)); event idempotency is separate from settlement
+  idempotency.
+- Recovery: pending/processing rows can be re-verified and passed through the same
+  atomic RPC. Ambiguous legacy successes require a reviewed reconciliation record.
 
 ## Quote — `quotes`
 

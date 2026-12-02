@@ -5,6 +5,7 @@ import {
   classifyPaystackEvent,
   constantTimeEqual,
   isAmountSufficient,
+  matchesLedgerWithCustomerFee,
   isPaymentTransitionAllowed,
   nextBillingDate,
   verifyPaystackSignature,
@@ -186,5 +187,32 @@ describe('sanitizeAttribution', () => {
     const out = sanitizeAttribution({ campaign: 'x'.repeat(500), source: '   ' })
     expect(out?.campaign).toHaveLength(200)
     expect(out && 'source' in out).toBe(false)
+  })
+})
+
+describe('customer-paid Paystack fee reconciliation', () => {
+  it('matches the exact requested amount while allowing a larger gross charge', () => {
+    expect(matchesLedgerWithCustomerFee({
+      requestedAmount: 150000,
+      chargedAmount: 153500,
+      ledgerAmountCents: 150000,
+      providerCurrency: 'NGN',
+      ledgerCurrency: 'NGN',
+    })).toBe(true)
+  })
+
+  it('rejects underpayment, requested-amount mismatch, currency mismatch, and invalid numbers', () => {
+    const base = {
+      requestedAmount: 150000,
+      chargedAmount: 153500,
+      ledgerAmountCents: 150000,
+      providerCurrency: 'NGN',
+      ledgerCurrency: 'NGN',
+    }
+    expect(matchesLedgerWithCustomerFee({ ...base, chargedAmount: 149999 })).toBe(false)
+    expect(matchesLedgerWithCustomerFee({ ...base, requestedAmount: 150001 })).toBe(false)
+    expect(matchesLedgerWithCustomerFee({ ...base, providerCurrency: 'USD' })).toBe(false)
+    expect(matchesLedgerWithCustomerFee({ ...base, ledgerAmountCents: null })).toBe(false)
+    expect(matchesLedgerWithCustomerFee({ ...base, chargedAmount: Number.NaN })).toBe(false)
   })
 })
