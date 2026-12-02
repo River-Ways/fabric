@@ -120,7 +120,7 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
             with self.subTest(workflow=path.name):
                 workflow = path.read_text(encoding="utf-8")
                 self.assertIn("pull_request:", workflow)
-                self.assertRegex(workflow, r"(?m)^permissions:\\n  contents: read$")
+                self.assertRegex(workflow, r"(?m)^permissions:\n  contents: read$")
                 self.assertEqual(workflow.count("actions/checkout@"), expected_checkouts)
                 self.assertEqual(workflow.count("persist-credentials: false"), expected_checkouts)
 
