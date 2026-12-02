@@ -1,6 +1,10 @@
 {
   "name": "avenize",
   "private": true,
+  "engines": {
+    "node": ">=24 <25",
+    "npm": ">=10"
+  },
   "version": "1.0.0",
   "type": "module",
   "scripts": {

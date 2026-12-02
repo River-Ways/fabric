@@ -1,3 +1,22 @@
+# START HERE — read this before anything else
+
+This file is a **session log**, oldest-newest appended, ~6,400 lines. It records
+history and hard-won lessons; it is not a map of the repository, and reading it
+top-to-bottom will not tell you where anything lives.
+
+Read these three first, in order:
+
+1. **`docs/architecture/REPOSITORY_MAP.md`** — where every concern lives, which
+   scripts are authoritative, which files are protected.
+2. **`docs/architecture/DUPLICATION_INVENTORY.md`** — what already exists more
+   than once (theme, entitlements, email, money, AI). Read before building.
+3. **`docs/architecture/FILE_OWNERSHIP_AND_BLAST_RADIUS.md`** — the measured
+   collision map across the open PRs. Read before opening a branch.
+
+Then search this log for a specific term rather than reading it linearly.
+
+---
+
 ## Session (2026-10-09): Cross-module journey matrix finds the graph was silently empty
 
 The remaining §15 gap was not "more tests" — it was that no test asserted a
