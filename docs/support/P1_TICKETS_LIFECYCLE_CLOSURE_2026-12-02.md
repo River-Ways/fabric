@@ -102,3 +102,64 @@ verifier's negative cases.
 
 Recorded rather than fixed: it belongs to the convergence workstream, not the
 support P1, and fixing it here would mix two review scopes.
+
+---
+
+## 8. Forged lifecycle timestamps — the status restriction did NOT cover them
+
+**The question was right, and the answer was bad.** At `13874df` an authenticated
+user could insert a ticket with `status='open'` and `resolved_at = now()`,
+`first_response_at = now()` already set. Measured:
+
+```
+insert into tickets (…, status, priority, resolved_at, first_response_at)
+  values (…, 'open', 'high', now(), now());
+→ (1 row)
+select status, resolved_at is not null, first_response_at is not null
+→ open | t | t
+```
+
+`has_column_privilege('authenticated','tickets','resolved_at','INSERT')` was
+`true`. The `open/in_progress` restriction constrains one column; it says nothing
+about the other thirteen. A forged `resolved_at` corrupts first-response time,
+resolution time and every SLA metric derived from them, while the row still looks
+like a legitimate open case.
+
+**Fix — the same shape as the UPDATE grant.** `REVOKE INSERT` on the table, then
+`GRANT INSERT (id, business_id, subject, description, status, priority, category,
+source, customer_name, customer_email, customer_id, assignee_id)`. A client
+statement that names `resolved_at` or `first_response_at` is now rejected at the
+privilege layer, before RLS is consulted, and the column list is the boundary
+rather than a list of forbidden values.
+
+After: `has_table_privilege(…,'INSERT') = false`,
+`has_column_privilege(…,'resolved_at','INSERT') = false`.
+
+**Two assertions added to the suite** (now seven):
+
+| # | Assertion | Result |
+|---|---|---|
+| 6 | insert with forged `resolved_at` refused | PASS (`insufficient_privilege`) |
+| 7 | insert with forged `first_response_at` refused | PASS (`insufficient_privilege`) |
+
+```
+NOTICE:  56_support_tickets_lifecycle: ALL CHECKS PASSED
+```
+
+**Negative control** — restoring table-level `INSERT` (leaving the UPDATE lockdown
+in place, so the failure cannot be attributed to it):
+
+```
+TEST FAIL: a client forged resolved_at on insert
+```
+
+restoring the lockdown: `ALL CHECKS PASSED`.
+
+## 9. Verdict at this head
+
+Privilege layer: **closed** for UPDATE (lifecycle columns) and INSERT (all
+lifecycle and derived-timestamp columns), with negative controls for both.
+
+Still open, unchanged from §5: RPC execution, PostgreSQL 17, full chain,
+concurrency, browser smoke. The P1 is **not** closed and this branch is **not**
+ready to merge.

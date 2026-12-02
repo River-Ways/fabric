@@ -64,6 +64,23 @@ BEGIN
   VALUES ('fa000000-0000-7000-8000-00000000000b','fa000000-0000-7000-8000-000000000002',
           'Legitimate new case','open','high');
 
+  -- 6. forged lifecycle timestamps are refused
+  BEGIN
+    INSERT INTO public.tickets (id, business_id, subject, status, priority, resolved_at)
+    VALUES ('fa000000-0000-7000-8000-00000000000c','fa000000-0000-7000-8000-000000000002',
+            'Forged resolved_at','open','high', now());
+    RAISE EXCEPTION 'TEST FAIL: a client forged resolved_at on insert';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  BEGIN
+    INSERT INTO public.tickets (id, business_id, subject, status, priority, first_response_at)
+    VALUES ('fa000000-0000-7000-8000-00000000000d','fa000000-0000-7000-8000-000000000002',
+            'Forged first_response_at','open','high', now());
+    RAISE EXCEPTION 'TEST FAIL: a client forged first_response_at on insert';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
   -- 5. tenant isolation holds
   IF EXISTS (SELECT 1 FROM public.tickets WHERE id = 'fa000000-0000-7000-8000-000000000009') THEN
     RAISE EXCEPTION 'TEST FAIL: foreign business ticket visible';

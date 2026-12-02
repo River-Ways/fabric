@@ -24,6 +24,17 @@ BEGIN;
 REVOKE UPDATE ON public.tickets FROM PUBLIC, anon, authenticated;
 GRANT  UPDATE (satisfaction_rating) ON public.tickets TO authenticated;
 
+-- 1b. Same treatment for INSERT. Restricting status to open/in_progress stops a
+--     forged terminal STATUS, but it does not stop a forged lifecycle TIMESTAMP:
+--     measured at 13874df, an authenticated user could insert an open ticket with
+--     resolved_at and first_response_at already set, corrupting first-response
+--     and resolution reporting. Column-level INSERT makes those columns
+--     unreachable from a client statement at all.
+REVOKE INSERT ON public.tickets FROM PUBLIC, anon, authenticated;
+GRANT  INSERT (id, business_id, subject, description, status, priority, category,
+               source, customer_name, customer_email, customer_id, assignee_id)
+  ON public.tickets TO authenticated;
+
 -- 2. The row predicate stays; a WITH CHECK stops a row being moved out of the
 --    caller's business by an update that passes the USING clause.
 DROP POLICY IF EXISTS "Tickets update" ON public.tickets;
