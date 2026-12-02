@@ -31,6 +31,7 @@ import {
 } from 'lucide-react'
 import { ClaimTag, ClaimNote, EvidencePanel } from '../components/Evidence'
 import { RepresentationEngine, type RepresentableData } from '../components/RepresentationEngine'
+import { ExecutiveInsightsPanel } from '../components/executiveInsights/ExecutiveInsightsPanel'
 
 type Lens = 'ceo' | 'cfo' | 'coo'
 
@@ -212,6 +213,9 @@ export default function ExecutiveCockpit() {
           <p className="text-xs text-[var(--av-text-muted)] mb-3">
             {LENSES.find(l => l.key === lens)?.blurb}
           </p>
+
+          {/* Executive Insights is an additive, tenant-scoped summary. Existing cockpit cards remain intact. */}
+          <ExecutiveInsightsPanel businessId={bid} />
 
           {/* THE AVENIZE BUSINESS BRAIN — the intelligence-first surface.
               State + Next Best Action + Diagnosis + Value Ledger, before the
