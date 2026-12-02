@@ -6,7 +6,7 @@ import {
 import { formatDateTime } from '../../lib/format'
 import SupportAiPanel from './SupportAiPanel'
 import {
-  canTransition, linkSupportCase, searchSupportContacts, slaTone, SLA_STATE_LABEL,
+  canTransition, canAdvanceStep, linkSupportCase, searchSupportContacts, slaTone, SLA_STATE_LABEL,
   type SupportCaseDetail, type SupportContactOption, type SupportPriority,
   type SupportStaffOption, type SupportStatus, type SupportStep, type SupportSuggestion,
   type Tone,
@@ -402,7 +402,7 @@ export default function CaseDetailPanel({
                             <Lock size={9} aria-hidden="true" /> Needs approval
                           </span>
                         )}
-                        {step.status !== 'completed' && (
+                        {canAdvanceStep(step) && (
                           step.approval_required ? (
                             <button
                               type="button"

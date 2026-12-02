@@ -334,6 +334,10 @@ export function resolveActiveCase(
   return isDetailForSelection(selectedId, detail) ? detail.case : null
 }
 
+export function canAdvanceStep(step: Pick<SupportStep, 'status'>): boolean {
+  return step.status === 'active'
+}
+
 export function sortBySlaRisk(cases: SupportCase[]): SupportCase[] {
   const rank: Record<SlaState, number> = { breached: 0, at_risk: 1, on_track: 2, pending: 3, met: 4 }
   return [...cases].sort((a, b) => {

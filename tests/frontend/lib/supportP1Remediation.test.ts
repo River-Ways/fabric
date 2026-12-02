@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  canAdvanceStep,
   isDetailForSelection,
   resolveActiveCase,
   type SupportCaseDetail,
@@ -30,5 +31,17 @@ describe('Support case detail binding', () => {
     const detail = detailFor('case-a')
     expect(resolveActiveCase('case-a', detail)).toBe(detail.case)
     expect(resolveActiveCase('case-a', null)).toBeNull()
+  })
+})
+
+describe('Journey step advancement', () => {
+  it('allows only the active step to advance', () => {
+    expect(canAdvanceStep({ status: 'active' })).toBe(true)
+  })
+
+  it('does not advance a pending, completed or blocked step', () => {
+    expect(canAdvanceStep({ status: 'pending' })).toBe(false)
+    expect(canAdvanceStep({ status: 'completed' })).toBe(false)
+    expect(canAdvanceStep({ status: 'blocked' })).toBe(false)
   })
 })
