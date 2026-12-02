@@ -185,10 +185,20 @@ def main() -> int:
         if set_ != approved_set:
             added = [x for x in set_ if x not in approved_set]
             removed = [x for x in approved_set if x not in set_]
+            if not added and not removed:
+                first = next(
+                    i for i, (a, b) in enumerate(zip(set_, approved_set)) if a != b
+                )
+                detail = (
+                    f"same {len(set_)} entries in a different order: position {first} "
+                    f"is {set_[first]!r}, approved has {approved_set[first]!r}"
+                )
+            else:
+                detail = f"added={added} removed={removed}"
             raise Fail(
                 5,
                 "reviewed set differs from the approved snapshot — the plan changed "
-                f"after review (added={added} removed={removed}). Re-review and "
+                f"after review ({detail}). Re-review and "
                 "regenerate convergence_plan.approved.json.",
             )
 
