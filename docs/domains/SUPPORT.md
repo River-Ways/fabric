@@ -69,11 +69,25 @@ suggestion rather than a fabricated one.
 - `tests/database/65_support_command_centre.sql`: creation, SUP numbering, SLA clocks,
   tenant isolation (42501), journey completion, task creation + graph link, project
   link, transition rules, insights, legacy helpers, and the grant boundary.
+- `tests/database/66_support_tenant_isolation_matrix.sql`: positive controls for every
+  public RPC as the owning tenant, then a negative call for all 21 public RPCs as a
+  different tenant, plus the effective grant matrix after the whole chain
+  (anon 0, authenticated 21 public RPCs, service_role 32, PUBLIC 0).
 - `tests/frontend/lib/supportCommandCentre.test.ts`: SLA derivation, taxonomy
   categories, default status selection, AI proposal-only contract, server-side
   assignment.
-- Full chain: 471/471 migrations apply cleanly on a fresh `postgres:15`; design,
-  schema-drift, accessible-name, dead-UI and contract gates pass.
+- Full chain: 471/471 migrations apply cleanly on fresh `postgres:15` and
+  `postgres:17`; both database suites pass on both majors; design, schema-drift,
+  accessible-name, dead-UI and contract gates pass.
+
+**Live application preflight (read-only):**
+`SUPABASE_DB_URL=... python3 scripts/preflight_support_live.py` compares the
+migration's expected dependencies against the actual database, not migration
+history: no pre-existing support objects, the `tickets` columns and legacy
+status/priority CHECKs, the source CHECK, the event-bus argument names, the graph
+origin vocabulary, knowledge scoping through `kb_spaces.business_id`, the task
+CHECK values, `staff.active`, and the number sequence. Every statement runs in
+`BEGIN READ ONLY`; it prints `READY TO APPLY` or a blocking mismatch list.
 
 **Non-goals:** no separate support application, no duplicate customer or case table,
 no client-side permission decision, no auto-applied consequential action, no mock data.

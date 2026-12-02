@@ -35,7 +35,7 @@ BEGIN
   LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', r.sig);
     IF r.name = ANY(v_public) THEN
-      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated', r.sig);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', r.sig);
     ELSE
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
     END IF;
@@ -51,7 +51,7 @@ BEGIN
       AND p.proname IN ('get_ticket_stats', 'get_ticket_with_replies', 'log_ticket_activity')
   LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon', r.sig);
-    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated', r.sig);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', r.sig);
   END LOOP;
 END
 $supporthelperclosure$;

@@ -189,11 +189,22 @@ DECLARE
   c record;
 BEGIN
   FOR c IN
-    SELECT conname
-    FROM pg_constraint
-    WHERE conrelid = 'public.tickets'::regclass
-      AND contype = 'c'
-      AND (pg_get_constraintdef(oid) ILIKE '%status%' OR pg_get_constraintdef(oid) ILIKE '%priority%')
+    SELECT con.conname
+    FROM pg_constraint con
+    WHERE con.conrelid = 'public.tickets'::regclass
+      AND con.contype = 'c'
+      AND EXISTS (
+        SELECT 1 FROM pg_attribute a
+        WHERE a.attrelid = con.conrelid
+          AND a.attnum = ANY (con.conkey)
+          AND a.attname IN ('status', 'priority')
+      )
+      AND (
+        pg_get_constraintdef(con.oid) ILIKE '%''open''%'
+        OR pg_get_constraintdef(con.oid) ILIKE '%''in_progress''%'
+        OR pg_get_constraintdef(con.oid) ILIKE '%''low''%'
+        OR pg_get_constraintdef(con.oid) ILIKE '%''medium''%'
+      )
   LOOP
     EXECUTE format('ALTER TABLE public.tickets DROP CONSTRAINT IF EXISTS %I', c.conname);
   END LOOP;
@@ -594,6 +605,10 @@ BEGIN
     RAISE EXCEPTION 'A case subject is required' USING ERRCODE = '22023';
   END IF;
 
+  IF COALESCE(p_source, 'in_app') NOT IN ('in_app', 'email', 'chat', 'phone', 'social') THEN
+    RAISE EXCEPTION 'Unsupported case source "%"', p_source USING ERRCODE = '22023';
+  END IF;
+
   PERFORM support_seed_defaults(p_business_id);
 
   SELECT status_key INTO v_status
@@ -628,7 +643,7 @@ BEGIN
 
   INSERT INTO tickets
     (business_id, ticket_number, subject, description, status, priority, category,
-     source, customer_name, customer_email, contact_id, assignee_id, assigned_to, created_by)
+     source, customer_name, customer_email, contact_id, customer_id, assignee_id, assigned_to, created_by)
   VALUES
     (p_business_id, v_number, btrim(p_subject),
      NULLIF(btrim(COALESCE(p_description, '')), ''),
@@ -636,7 +651,7 @@ BEGIN
      COALESCE(p_source, 'in_app'),
      COALESCE(NULLIF(btrim(COALESCE(p_customer_name, '')), ''), v_contact.name),
      COALESCE(NULLIF(btrim(COALESCE(p_customer_email, '')), ''), v_contact.email),
-     p_contact_id, p_assignee_id, p_assignee_id, v_staff.id)
+     p_contact_id, p_contact_id, p_assignee_id, p_assignee_id, v_staff.id)
   RETURNING * INTO v_case;
 
   PERFORM support_apply_sla(v_case.id);
@@ -725,7 +740,8 @@ BEGIN
       description = COALESCE(p_description, description),
       category = COALESCE(p_category, category),
       priority = COALESCE(p_priority, priority),
-      contact_id = COALESCE(p_contact_id, contact_id)
+      contact_id = COALESCE(p_contact_id, contact_id),
+      customer_id = COALESCE(p_contact_id, customer_id)
   WHERE id = p_case_id;
 
   IF p_priority IS NOT NULL AND p_priority IS DISTINCT FROM v_case.priority THEN
@@ -1238,7 +1254,7 @@ BEGIN
 
   IF p_entity_type = 'contact' THEN
     SELECT EXISTS (SELECT 1 FROM contacts WHERE id = p_entity_id AND business_id = v_case.business_id) INTO v_exists;
-    IF v_exists THEN UPDATE tickets SET contact_id = p_entity_id WHERE id = p_case_id; END IF;
+    IF v_exists THEN UPDATE tickets SET contact_id = p_entity_id, customer_id = p_entity_id WHERE id = p_case_id; END IF;
   ELSIF p_entity_type = 'deal' THEN
     SELECT EXISTS (SELECT 1 FROM deals WHERE id = p_entity_id AND business_id = v_case.business_id) INTO v_exists;
     IF v_exists THEN UPDATE tickets SET deal_id = p_entity_id WHERE id = p_case_id; END IF;
@@ -1858,7 +1874,7 @@ BEGIN
     SELECT p.id, p.title, p.slug, ks.name AS space_name
     FROM kb_pages p
     JOIN kb_spaces ks ON ks.id = p.space_id
-    WHERE p.business_id = v_case.business_id
+    WHERE ks.business_id = v_case.business_id
       AND p.is_published AND NOT p.is_archived
       AND cardinality(v_patterns) > 0
       AND (p.title ILIKE ANY(v_patterns) OR p.content::text ILIKE ANY(v_patterns))
@@ -2092,7 +2108,11 @@ BEGIN
 
   ELSIF v_type = 'link_kb' THEN
     v_page_id := (v_sg.action ->> 'page_id')::uuid;
-    IF NOT EXISTS (SELECT 1 FROM kb_pages WHERE id = v_page_id AND business_id = v_case.business_id) THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM kb_pages p
+      JOIN kb_spaces ks ON ks.id = p.space_id
+      WHERE p.id = v_page_id AND ks.business_id = v_case.business_id
+    ) THEN
       RAISE EXCEPTION 'That knowledge page does not belong to this business' USING ERRCODE = '42501';
     END IF;
     INSERT INTO entity_relationships
@@ -2251,7 +2271,7 @@ BEGIN
   LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', r.sig);
     IF r.name = ANY(v_public) THEN
-      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated', r.sig);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', r.sig);
     ELSE
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
     END IF;
@@ -2269,6 +2289,21 @@ BEGIN
   FOR r IN SELECT id FROM public.businesses LOOP
     PERFORM public.support_seed_defaults(r.id);
   END LOOP;
+
+  -- Legacy rows keep the customer on `customer_id` and may have a NULL status
+  -- or priority. Mirror the canonical contact link (only when the contact is
+  -- real and belongs to the same business, so the new FK cannot be violated)
+  -- and give every row a valid taxonomy value before the trigger is exercised.
+  UPDATE public.tickets t
+  SET contact_id = t.customer_id
+  FROM public.contacts c
+  WHERE t.contact_id IS NULL
+    AND t.customer_id IS NOT NULL
+    AND c.id = t.customer_id
+    AND c.business_id = t.business_id;
+
+  UPDATE public.tickets SET status = 'open' WHERE status IS NULL;
+  UPDATE public.tickets SET priority = 'medium' WHERE priority IS NULL;
 
   FOR r IN SELECT id FROM public.tickets LOOP
     PERFORM public.support_apply_sla(r.id);
@@ -2410,7 +2445,7 @@ BEGIN
       AND p.proname IN ('get_ticket_stats', 'get_ticket_with_replies', 'log_ticket_activity')
   LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon', r.sig);
-    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated', r.sig);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', r.sig);
   END LOOP;
 END
 $legacygrants$;

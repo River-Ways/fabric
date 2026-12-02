@@ -151,6 +151,9 @@ BEGIN
   PERFORM tests.assert_eq(
     format($q$ SELECT status FROM tickets WHERE id = %L $q$, v_id),
     ARRAY['open'], 'case starts in the default status');
+  PERFORM tests.assert_eq(
+    format($q$ SELECT (customer_id = contact_id)::text FROM tickets WHERE id = %L $q$, v_id),
+    ARRAY['true'], 'legacy customer_id mirrors the canonical contact');
 END
 $g1$;
 
