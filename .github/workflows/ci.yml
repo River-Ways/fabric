@@ -336,6 +336,15 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
+      # Support Command Centre: creation, tenant isolation, the consequential
+      # approval gate, proposal-only AI and the legacy helper boundary. Negative
+      # control: removing a guard makes the corresponding tenant assertion fail.
+      - name: Support command centre lifecycle
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/65_support_command_centre.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04

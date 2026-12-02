@@ -270,3 +270,8 @@ jobs:
         run: |
           pip install --quiet psycopg2-binary
           python3 scripts/check_rpc_authorization.py
+      - name: Support command centre lifecycle
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/65_support_command_centre.sql

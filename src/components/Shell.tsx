@@ -24,6 +24,7 @@ import { useWorkspaceSelection } from '../lib/useWorkspaceSelection'
 import { useUsageTracking } from '../lib/useUsageTracking'
 import { useBusinessPulse } from '../lib/useBusinessPulse'
 import { useDbState } from '../lib/useDbState'
+import { useAppearance } from '../lib/appearance'
 import { AvenizeMark } from './AvenizeMark'
 import NotificationBell from './NotificationBell'
 import { SubsidiarySwitcher } from './SubsidiarySwitcher'
@@ -159,6 +160,7 @@ const SHELL_LABEL_KEYS: Record<string, string> = {
 
 export default function Shell() {
   const { staff, signOut } = useAuth()
+  useAppearance(staff?.user_id ?? staff?.user?.id ?? null)
   const { t } = useLocale()
   const shellLabel = (label: string) => {
     const key = SHELL_LABEL_KEYS[label]
