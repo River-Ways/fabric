@@ -71,6 +71,9 @@ on:
       - 'scripts/verify-production.sh'
       - 'supabase/functions/**'
 
+permissions:
+  contents: read
+
 concurrency:
   group: avenize-schema-drift-${{ github.ref }}
   cancel-in-progress: true
@@ -80,6 +83,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - name: Run schema drift check
         run: bash scripts/schema-drift-check.sh
 
