@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { InsightsFetcher, Range, RawInsights } from './types';
 
 interface State {
@@ -12,10 +12,12 @@ interface State {
 export function useInsights(range: Range, fetcher: InsightsFetcher, scopeKey: string) {
   const [state, setState] = useState<State>({ loading: true });
   const [nonce, setNonce] = useState(0);
+  const lastScopeRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     const controller = new AbortController();
-    const sameScope = state.scopeKey === scopeKey;
+    const sameScope = lastScopeRef.current === scopeKey;
+    lastScopeRef.current = scopeKey;
 
     setState((current) => ({
       ...(sameScope ? { raw: current.raw, dataRange: current.dataRange } : {}),
@@ -42,8 +44,6 @@ export function useInsights(range: Range, fetcher: InsightsFetcher, scopeKey: st
       });
 
     return () => controller.abort();
-    // state is intentionally excluded: changing fetch state must not restart the request.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [range, fetcher, scopeKey, nonce]);
 
   const reload = useCallback(() => setNonce((value) => value + 1), []);
