@@ -54,7 +54,7 @@ export function useInsights(range: Range, fetcher: InsightsFetcher, scopeKey: st
     dataRange: sameScope ? state.dataRange : undefined,
     loading: state.loading || !sameScope,
     error: sameScope ? state.error : undefined,
-    isStale: sameScope && state.dataRange !== undefined && state.dataRange !== range,
+    isStale: sameScope && state.raw !== undefined && (state.dataRange !== range || state.error !== undefined),
     reload,
   };
 }
