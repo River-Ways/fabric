@@ -115,7 +115,11 @@ policy coverage.
 |---|---|
 | Base tables live | 538 |
 | RLS **disabled** | **0** |
-| RLS enabled with zero policies (deny-all) | 1 (`app_secrets`, not frontend-referenced) |
+| RLS enabled with zero policies (deny-all) | 1 (`security_audit_log`, not frontend-referenced) |
+
+`security_audit_log` is deny-all to every client, which matches the repository's
+stated intent — audit rows are written by triggers and read by the service role,
+never by a browser. It is recorded here as an observation, not a defect.
 
 No table the application reads is missing RLS. This is the one dimension where
 live is unambiguously sound, and it is worth stating because it is the failure
