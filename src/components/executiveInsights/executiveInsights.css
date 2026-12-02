@@ -44,6 +44,8 @@
 .eci__person-role { display:block; color:var(--av-text-muted); font-size:.68rem; }
 .eci__track { height:.4rem; overflow:hidden; border-radius:999px; background:var(--av-surface-3); }
 .eci__track i { display:block; height:100%; border-radius:inherit; background:var(--av-primary); transform-origin:left; }
+.eci__track i[data-tone='warn'] { background:var(--av-warning,#a66a00); }
+.eci__track i[data-tone='bad'] { background:var(--av-danger,#c23b45); }
 .eci__count { color:var(--av-text); font-size:.78rem; font-variant-numeric:tabular-nums; }
 .eci__notice { margin-top:.75rem; padding:.65rem .8rem; border:1px solid var(--av-border); border-radius:var(--av-radius-md); color:var(--av-text-secondary); font-size:.78rem; }
 .eci__empty { padding:1rem; color:var(--av-text-muted); font-size:.8rem; }
