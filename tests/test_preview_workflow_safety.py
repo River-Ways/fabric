@@ -10,6 +10,10 @@ PR_WORKFLOW = ROOT / ".github/workflows/cloudflare-preview.yml"
 TRUSTED_WORKFLOW = ROOT / ".github/workflows/cloudflare-trusted-preview.yml"
 PERFORMANCE_WORKFLOW = ROOT / ".github/workflows/launch-performance.yml"
 CI_WORKFLOW = ROOT / ".github/workflows/ci.yml"
+MOBILE_NATIVE_WORKFLOW = ROOT / ".github/workflows/mobile-native-build.yml"
+UX_WORKFLOW = ROOT / ".github/workflows/ux-tests.yml"
+SCHEMA_DRIFT_WORKFLOW = ROOT / ".github/workflows/schema-drift.yml"
+STORE_READINESS_WORKFLOW = ROOT / ".github/workflows/store-readiness.yml"
 
 
 def extract_job_blocks(workflow: str) -> dict[str, str]:
@@ -102,6 +106,22 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
         for credential_name in ("SUPABASE_TEST_URL", "SUPABASE_TEST_KEY"):
             with self.subTest(credential=credential_name):
                 self.assertNotIn(credential_name, workflow)
+
+
+    def test_additional_pr_workflows_are_read_only_and_do_not_persist_tokens(self):
+        expected_checkout_counts = {
+            PERFORMANCE_WORKFLOW: 1,
+            MOBILE_NATIVE_WORKFLOW: 2,
+            UX_WORKFLOW: 3,
+            SCHEMA_DRIFT_WORKFLOW: 8,
+            STORE_READINESS_WORKFLOW: 1,
+        }
+        for path, expected_checkouts in expected_checkout_counts.items():
+            with self.subTest(workflow=path.name):
+                workflow = path.read_text(encoding="utf-8")
+                self.assertIn("pull_request:", workflow)
+                self.assertIn("permissions:\\n  contents: read", workflow)
+                self.assertEqual(workflow.count("persist-credentials: false"), expected_checkouts)
 
     def test_browser_and_lighthouse_smokes_share_the_preview_server_lifetime(self):
         workflow = PERFORMANCE_WORKFLOW.read_text(encoding="utf-8")
