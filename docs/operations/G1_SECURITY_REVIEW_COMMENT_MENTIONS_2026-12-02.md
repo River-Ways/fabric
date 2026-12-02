@@ -190,3 +190,103 @@ the three is a tenant-isolation defect, and the cross-tenant path is closed by
 RLS plus the sanitiser. The cost is carrying three known low-severity defects
 into production and fixing them in a follow-up migration.
 
+
+---
+
+# ADDENDUM — F1–F3 FIXED AND THE SUITE EXECUTED (2026-12-02)
+
+**Verdict changes to PASS.** G1 may be recommended for production authorization.
+
+## 1. The three fixes
+
+Applied to **both** definition sites, which the existing
+`tests/database/10_shadowed_schema_contract.sql` requires to stay byte-identical
+(verified: the function bodies compare equal):
+
+- `20261008103000_comment_attachments_and_mention_notifications.sql`
+- `20261008200000_shadowed_schema_column_repair.sql`
+
+| Finding | Change |
+|---|---|
+| F1 | `AND COALESCE(s.active, true)` added to the sanitiser subquery — a deactivated staff row is no longer a valid mention target; NULL (legacy) stays active |
+| F2 | `SELECT DISTINCT s.user_id` — one notification per person however often they appear |
+| F3 | `REVOKE EXECUTE ON FUNCTION … FROM PUBLIC, anon, authenticated` on both trigger functions |
+
+Both files parse clean under `pglast`. The tenant boundary and the pinned
+`SET search_path = public` are unchanged.
+
+## 2. The environment
+
+| | |
+|---|---|
+| Server | **PostgreSQL 15.20** (x86_64-pc-linux-gnu), theseus-rs static build |
+| Instance | disposable, `/tmp/pgdata`, port 55432, socket only, `listen_addresses=''` |
+| Production | **not contacted** — separate host, no credentials used, no writes |
+| Chain applied | `ci_shim.sql`, `001_initial_schema`, `013_notifications_calendar`, then `20261008200000` |
+
+The scratch database was given the **live shadowed shape** before the migration:
+`comments`, `activity_timeline` and `file_attachments` created with
+`(id, business_id, created_at)` only — exactly what production has. The migration
+then applied clean against it, which is the state it exists to repair.
+
+## 3. Results — 6/6 PASS
+
+Run as role `authenticated` with `request.jwt.claims` set, so RLS is in the path;
+notification counts run as the owner because another user's rows are not
+client-readable by design.
+
+| # | Assertion | Result |
+|---|---|---|
+| 1 | forged cross-business mention stripped from `comments.mentions` | **PASS** |
+| 2 | same-business mention kept and notified; foreign user gets 0 notifications | **PASS** |
+| 3 | `notification_preferences.mentions = FALSE` suppresses delivery | **PASS** |
+| 4 | insert into a foreign business refused by RLS | **PASS** |
+| 5 | `notify_comment_mentions()` refuses direct invocation | **PASS** |
+| 6 | `sanitize_comment_mentions()` present and wired (setup guard) | **PASS** |
+
+`NOTICE  55_comment_mention_isolation: ALL CHECKS PASSED`
+
+## 4. Negative control — the suite can fail
+
+With `sanitize_comment_mentions` replaced by a pass-through (`RETURN NEW;`):
+
+```
+negative control (pass-through sanitiser): FAIL: TEST FAIL: cross-tenant mention survived sanitisation
+restored sanitiser:                        PASS
+```
+
+The control fails at assertion 1, which is the first assertion that can detect
+it; assertion 2 is never reached because the suite aborts. That is the correct
+ordering rather than a gap — assertion 1 establishes exactly the precondition
+assertion 2 depends on. What the control proves is that the suite is measuring
+the sanitiser and not passing by construction.
+
+## 5. What this evidence does and does not cover
+
+**Covered:** the trigger chain, both RLS layers (`comments_insert` and the
+foreign-business refusal), the sanitiser, the notifier, the preference
+suppression, the notification rows, and the grant posture — all against a real
+PostgreSQL 15 server, with forged cross-business ids.
+
+**Not covered:**
+- The scratch database reproduced the live shape rather than replaying all 469
+  migrations. The full-chain behaviour is unchanged by this work, but it was not
+  re-run here.
+- `send_notification`'s own ACL was verified on **live** (postgres + service_role
+  only), not on the scratch instance, where it is owned by `postgres` and the
+  test runs as that owner.
+- The `notify_comment_mentions` body review stands as written; no cross-tenant
+  path was found.
+
+## 6. Gate recommendation
+
+| Gate | Recommendation |
+|---|---|
+| **G1** | **PASS — recommend for explicit production authorization** of `20261008200000` only |
+| G2 | Unchanged, separate |
+| G3 | Unchanged, separate |
+
+G1 authorizes one migration. It does not authorize G2, the 13 compatibility
+tables, a deployment, or any frontend change. After applying, the behavioural
+checklist in the repair package is the acceptance test — a successful migration
+is not closure.

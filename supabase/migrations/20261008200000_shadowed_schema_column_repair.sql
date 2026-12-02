@@ -334,11 +334,15 @@ USING (bucket_id = 'files' AND EXISTS (
 CREATE OR REPLACE FUNCTION public.sanitize_comment_mentions()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
+  -- DISTINCT: one notification per mentioned person, however often they appear.
+  -- COALESCE(active, true): a deactivated staff row must not keep receiving
+  -- mention notifications; NULL (legacy rows) stays treated as active.
   NEW.mentions := ARRAY(
-    SELECT s.user_id FROM public.staff s
+    SELECT DISTINCT s.user_id FROM public.staff s
     WHERE s.business_id = NEW.business_id
       AND s.user_id = ANY(COALESCE(NEW.mentions, '{}'::uuid[]))
       AND s.user_id <> NEW.user_id
+      AND COALESCE(s.active, true)
   );
   RETURN NEW;
 END;
@@ -369,6 +373,11 @@ $$;
 DROP TRIGGER IF EXISTS trg_notify_comment_mentions ON public.comments;
 CREATE TRIGGER trg_notify_comment_mentions AFTER INSERT ON public.comments
 FOR EACH ROW EXECUTE FUNCTION public.notify_comment_mentions();
+
+-- Trigger functions only. PostgreSQL refuses to invoke a trigger-returning
+-- function outside a trigger, so this is defence in depth, not the boundary.
+REVOKE EXECUTE ON FUNCTION public.sanitize_comment_mentions() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.notify_comment_mentions() FROM PUBLIC, anon, authenticated;
 
 -- ============================================================
 -- 7. Assert the canonical shape was actually reached
