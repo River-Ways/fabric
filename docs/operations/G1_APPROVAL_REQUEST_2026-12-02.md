@@ -87,16 +87,31 @@ restoring the real definition passes.
 
 ## 7. Separation of duties
 
-The engineering side that prepared, tested and recommends this change does not
-also authorize it, and should not be the only party to verify it afterwards. The
-independent approval is the control that makes the gate meaningful.
+Three distinct roles, none of which may be the same person:
+
+| Responsibility | Owner | May not be |
+|---|---|---|
+| Approval | authorized change approver | the executor |
+| Execution | designated executor | the approver |
+| Post-application verification | **independent verifier** | **the executor** |
+| Closure | approver, on the verifier's evidence | the executor |
+
+The verifier receives `G1_VERIFICATION_PROTOCOL_2026-12-02.md` **before** the
+migration — pre-registered expected outcomes, not a judgement made after seeing
+the result.
+
+**If no independent verifier is available, the outcome is `APPLIED — VERIFICATION
+PENDING`, which is not closed.** A clean `psql` exit code is not a PASS.
 
 ## 8. Sign-off
 
 | Field | Value |
 |---|---|
 | Approver | ______________________ |
+| Executor | ______________________ |
+| **Independent verifier** | ______________________ |
 | Date | ______________________ |
 | Hash confirmed equal to `848a148c…c933b930` | ☐ |
 | Scope understood as this file only | ☐ |
 | Decision | ☐ Approve  ☐ Reject  ☐ Defer |
+| Verifier named and independent | ☐ |
