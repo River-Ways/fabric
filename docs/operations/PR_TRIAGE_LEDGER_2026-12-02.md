@@ -7,6 +7,22 @@ These are the figures *after* today's 13 closures; before them the repository he
 249 open PRs (241 non-Dependabot). The appendix lists the 228 that remain open.
 **Baseline:** `main` @ `ee85366`.
 
+### Collection record
+
+| Item | Value |
+|---|---|
+| Query | `GET /pulls?state=open&per_page=100` paginated to exhaustion |
+| Pages fetched | 3 (100 + 100 + 36) |
+| Records retrieved | 236 |
+| Cross-check | `search/issues?q=repo:…+is:pr+is:open` → `total_count` 236 |
+| Reconciliation | 236 retrieved = 236 reported — 0 unreachable, 0 truncated |
+| Exclusions | 8 Dependabot branches (automated, out of scope) → 228 analysed |
+| Collection time | 2026-12-02, during this session |
+| Completeness | **complete for the open set at collection time** |
+
+Any future inventory must repeat this reconciliation. A first page is not a
+population; a partial inventory must be labelled partial.
+
 ---
 
 ## 0. Correction to the first pass
@@ -112,9 +128,12 @@ Generated artifacts are regenerated, never merged.
   the guards block rather than report.
 - **11 closed on 2026-12-02** under owner authorisation: #732, #736, #739, #757,
   #774, #779, #802, #811, #818, #820, #822.
-- **9 more of the same class remain open and are awaiting authorisation**:
-  #642, #653, #658, #661, #673, #680, #690, #706, #710. Each touches only
-  `.artifacts/**` and a dated `MIGRATION_REHEARSAL_*.md`.
+- **9 more of the same class were closed on 2026-12-02** after individual
+  verification that each touched only `.artifacts/**` and/or a dated
+  `MIGRATION_REHEARSAL_*.md`: #642, #653, #658, #661, #673, #680, #690, #706,
+  #710. Each comment records its specific date and notes that the branch and
+  commit remain, so the dated run is still retrievable — only the merge request
+  is closed.
 
 The first pass classified #808 as stale on the strength of its branch name. Its
 file list disproved that. Classify by content, never by branch name.
@@ -168,9 +187,10 @@ does not exist on `main` and four existing tests already read `cloudflare/worker
 
 **Order: P4 → P1 → P2 → P3 → P5.**
 
-P4 first because 9 of its 28 are artifact-only rehearsals awaiting closure —
-mechanical, no judgement, no risk. That alone takes 228 to 219 before any
-engineering review begins.
+P4 first because its artifact-only rehearsals need no engineering judgement.
+That step is done: 9 were closed on 2026-12-02, taking 228 to 219 before any
+review began. What remains in P4 is CI wiring (#808) and the rehearsal harness
+(#748), both of which need reading.
 
 ---
 
@@ -184,15 +204,18 @@ engineering review begins.
 | Close 11 stale rehearsal PRs | closed, each with the policy rationale |
 | Harvest #846's still-needed fixes | `fix/windows-portability-harvest-846` @ `402c835`, verified |
 | Close #846 | closed, pointing at the harvest commit |
+| Close 9 further artifact-only rehearsals | verified individually, closed |
 
-Open non-Dependabot count: **241 → 228**.
+Open non-Dependabot count: **241 → 219**.
 
-### 5.2 Awaiting authorisation
+### 5.2 Awaiting decision
 
-1. Close the 9 artifact-only rehearsal PRs: #642, #653, #658, #661, #673, #680,
-   #690, #706, #710. Same class as §5.1, same rationale, zero loss.
-2. Confirm the brand harvest order: #842 first, then #845 → #810 → #840 as
-   source material, with #783/#784 scoped as marketing.
+1. The brand cluster inspection is complete — see
+   `docs/operations/BRAND_CONSOLIDATION_LEDGER_2026-12-02.md`. Its decisive
+   finding: **no branch implements a user appearance provider**, so the brand
+   decision selects a palette, not an architecture. No brand PR was closed.
+2. Confirm the canonical lime value: `#C9FA00` (#842, #784, #783) versus
+   `#C6F36A` (#751, #705). They are not interchangeable.
 
 ### 5.3 Then, in order
 
