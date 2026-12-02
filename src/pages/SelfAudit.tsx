@@ -117,15 +117,21 @@ export default function SelfAudit() {
   async function routeToOwner(idx: number) {
     const f = findings[idx]
     // Create a remediation ticket in the existing tickets table (if present)
-    const { error } = await supabase.from('tickets').insert({
-      business_id: bid, subject: `[Self-audit] ${f.title}`, description: f.detail || f.category,
-      priority: f.severity === 'critical' || f.severity === 'high' ? 'high' : 'normal',
-      status: 'open', category: 'system', created_by: staff?.id,
+    // Route through the case RPC: the table is no longer client-writable for
+    // lifecycle columns, and 'normal' was never a valid priority (the CHECK
+    // allows low/medium/high/urgent), so the direct insert failed every time
+    // and reported success anyway.
+    const { error } = await supabase.rpc('support_case_create', {
+      p_business_id: bid,
+      p_subject: `[Self-audit] ${f.title}`,
+      p_description: f.detail || f.category,
+      p_priority: f.severity === 'critical' || f.severity === 'high' ? 'high' : 'medium',
+      p_source: 'in_app',
+      p_category: 'system',
     })
     if (error) {
-      // Fallback: just mark the finding as routed locally
-      setFindings(prev => prev.map((x, i) => i === idx ? { ...x, status: 'routed' } : x))
-      showToast('Finding routed (ticket table unavailable)', 'info'); return
+      showToast('Could not route this finding to a case. Nothing was created.', 'error')
+      return
     }
     setFindings(prev => prev.map((x, i) => i === idx ? { ...x, status: 'routed' } : x))
     showToast('Routed to support queue as a ticket', 'success')
