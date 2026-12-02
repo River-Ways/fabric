@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { writeFileSync, readFileSync, mkdirSync } from 'node:fs'
+import { writeFileSync, readFileSync, mkdirSync, rmSync } from 'node:fs'
 import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -66,11 +66,7 @@ describe('accessible button name gate', () => {
       expect(code).toBe(1)
       expect(out).toMatch(/GROWTH|accessible name|buttons without/)
     } finally {
-      try {
-        execFileSync('rm', ['-rf', dir])
-      } catch {
-        /* best effort */
-      }
+      rmSync(dir, { recursive: true, force: true })
     }
   })
 })

@@ -24,7 +24,9 @@ APPROVED = ROOT / "supabase" / "contract" / "convergence_plan.approved.json"
 
 
 def sha256(p: Path) -> str:
-    return hashlib.sha256(p.read_bytes()).hexdigest()
+    # Normalise CRLF so a checkout with Windows line endings hashes identically.
+    content = p.read_bytes().replace(b'\r\n', b'\n')
+    return hashlib.sha256(content).hexdigest()
 
 
 def build() -> dict:
