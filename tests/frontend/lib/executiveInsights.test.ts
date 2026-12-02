@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { buildInsights, suggestRebalance } from '../../../src/lib/executiveInsights/buildInsights';
+import type { RawInsights, StaffLoad } from '../../../src/lib/executiveInsights/types';
+
+const empty: RawInsights = {
+  openDeals: 0,
+  wonInRange: 0,
+  overdueInvoices: 0,
+  overdueAmount: 0,
+  collected: 0,
+  collectedPrev: 0,
+  volume: [],
+  load: [],
+  pipeline: [],
+  invoiceStatus: [
+    { status: 'paid', count: 0 },
+    { status: 'due', count: 0 },
+    { status: 'overdue', count: 0 },
+  ],
+};
+
+describe('Executive Insights calculations', () => {
+  it('labels the workload metric as a deal-workload proxy, not measured capacity', () => {
+    const raw = {
+      ...empty,
+      load: [{ id: 'a', name: 'A', role: 'Sales', team: 'Sales', open: 5 }],
+    };
+    const result = buildInsights(raw, 14);
+    expect(result.kpis[3].label).toBe('People with high deal workload');
+    expect(result.kpis[3].value).toBe(1);
+    expect(result.kpis[3].note).toContain('A has the most open deals');
+  });
+
+  it('includes financial activity in the activity decision', () => {
+    const result = buildInsights({ ...empty, collected: 1200 }, 7);
+    expect(result.hasActivity).toBe(true);
+  });
+
+  it('compares collected payments only when the preceding period has a baseline', () => {
+    const result = buildInsights({ ...empty, collected: 75, collectedPrev: 100 }, 30);
+    expect(result.kpis[1].note).toContain('Down 25%');
+    const noBaseline = buildInsights({ ...empty, collected: 75, collectedPrev: 0 }, 30);
+    expect(noBaseline.kpis[1].note).toContain('No invoice-linked payments');
+  });
+
+  it('creates draft suggestions only for named departments with an imbalance', () => {
+    const load: StaffLoad[] = [
+      { id: 'a', name: 'A', role: 'Sales', team: 'Sales', open: 9 },
+      { id: 'b', name: 'B', role: 'Sales', team: 'Sales', open: 2 },
+      { id: 'c', name: 'C', role: 'Sales', team: 'Unassigned', open: 12 },
+      { id: 'd', name: 'D', role: 'Sales', team: 'Unassigned', open: 0 },
+    ];
+    const suggestions = suggestRebalance(load);
+    expect(suggestions).toHaveLength(1);
+    expect(suggestions[0].count).toBe(3);
+    expect(suggestions[0].team).toBe('Sales');
+  });
+
+  it('returns no suggestions when no department meets the review threshold', () => {
+    expect(suggestRebalance([
+      { id: 'a', name: 'A', role: 'Sales', team: 'Sales', open: 4 },
+      { id: 'b', name: 'B', role: 'Sales', team: 'Sales', open: 1 },
+    ])).toEqual([]);
+  });
+});
