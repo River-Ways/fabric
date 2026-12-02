@@ -23,7 +23,6 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
-      - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
