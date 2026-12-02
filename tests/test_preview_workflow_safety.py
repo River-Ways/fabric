@@ -2,12 +2,33 @@
 """Keep PR builds secretless and credentialed previews owner-controlled."""
 
 from pathlib import Path
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 PR_WORKFLOW = ROOT / ".github/workflows/cloudflare-preview.yml"
 TRUSTED_WORKFLOW = ROOT / ".github/workflows/cloudflare-trusted-preview.yml"
 PERFORMANCE_WORKFLOW = ROOT / ".github/workflows/launch-performance.yml"
+
+
+def extract_job_blocks(workflow: str) -> dict[str, str]:
+    """Return top-level GitHub Actions job blocks without a YAML dependency."""
+    lines = workflow.splitlines()
+    jobs_index = lines.index("jobs:")
+    starts = []
+    for index in range(jobs_index + 1, len(lines)):
+        line = lines[index]
+        if line and not line.startswith(" "):
+            break
+        match = re.fullmatch(r"  ([A-Za-z0-9_-]+):", line)
+        if match:
+            starts.append((index, match.group(1)))
+
+    blocks = {}
+    for offset, (start, name) in enumerate(starts):
+        end = starts[offset + 1][0] if offset + 1 < len(starts) else len(lines)
+        blocks[name] = "\n".join(lines[start:end])
+    return blocks
 
 
 class PreviewWorkflowSafetyTests(unittest.TestCase):
@@ -32,12 +53,35 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
 
     def test_credentialed_preview_is_manual_and_main_only(self):
         workflow = TRUSTED_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("workflow_dispatch:", workflow)
-        self.assertNotIn("pull_request:", workflow)
-        self.assertIn("if: github.ref == 'refs/heads/main'", workflow)
+        trigger_section = workflow.split("permissions:", 1)[0]
+        self.assertIn("workflow_dispatch:", trigger_section)
+        for forbidden in ("pull_request:", "pull_request_target:", "push:", "workflow_run:"):
+            self.assertNotIn(forbidden, trigger_section)
+
+        jobs = extract_job_blocks(workflow)
+        self.assertTrue({"preview", "cleanup"}.issubset(jobs))
+        for name, block in jobs.items():
+            with self.subTest(job=name):
+                self.assertRegex(block, r"(?m)^    if: github\\.ref == 'refs/heads/main'")
+                self.assertIn("ref: ${{ github.sha }}", block)
+                self.assertIn("persist-credentials: false", block)
+
+        for name, deploy_step in (
+            ("preview", "- name: Deploy Cloudflare preview"),
+            ("cleanup", "- name: Delete Cloudflare preview worker"),
+        ):
+            block = jobs[name]
+            self.assertIn(deploy_step, block)
+            self.assertEqual(block.count("CLOUDFLARE_API_TOKEN"), 1)
+            self.assertEqual(block.count("CLOUDFLARE_ACCOUNT_ID"), 1)
+            self.assertLess(block.index(deploy_step), block.index("CLOUDFLARE_API_TOKEN"))
+            self.assertLess(block.index(deploy_step), block.index("CLOUDFLARE_ACCOUNT_ID"))
+
+        self.assertNotIn("github.event.pull_request", workflow)
+        self.assertNotIn("inputs.ref", workflow)
+        self.assertNotIn("inputs.branch", workflow)
         self.assertIn("verify:deploy-env", workflow)
         self.assertIn("verify:cloudflare-build", workflow)
-        self.assertIn("CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}", workflow)
 
     def test_performance_builds_use_nonproduction_supabase_values(self):
         workflow = PERFORMANCE_WORKFLOW.read_text(encoding="utf-8")
