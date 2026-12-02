@@ -113,7 +113,7 @@
       "name": "missing-object baseline rehearsal",
       "result": "PASS (runtime rehearsal on a disposable database)",
       "evidence_class": "TEST-CONFIRMED",
-      "static_detail": "business_branding is declared three times with CREATE TABLE IF NOT EXISTS (012_custom_branding.sql, 022_business_branding.sql, 041_business_insert_policy.sql). 022 declares 20 columns absent from 012 (address, brand_name, brand_pattern, brand_story, brand_video_url, button_style, email, heading_font, headquarters, industry, is_published, og_image_url, phone, published_at, secondary_color, social_links, tagline, team_size, website, year_founded). Postgres honours the first CREATE, so 022 is a silent no-op and adds no column. The reviewed repair migration 20261008200500_shadowed_column_repair.sql guards on to_regclass (True) and adds each column with ADD COLUMN IF NOT EXISTS; statically it covers 20/20 of the columns absent from 012. Shadowed-table checker: 74 tables declared more than once, 0 shadowed columns, exit 0. A second independent regex in this run counted 72 re-declared tables; the two parsers disagree by a small margin and the difference is UNRESOLVED (INFERRED: identifier/quoted-name handling), not a defect claim. Runtime success of the ALTERs is NOT tested here.",
+      "static_detail": "business_branding is declared three times with CREATE TABLE IF NOT EXISTS (012_custom_branding.sql, 022_business_branding.sql, 041_business_insert_policy.sql). 022 declares 20 columns absent from 012 (address, brand_name, brand_pattern, brand_story, brand_video_url, button_style, email, heading_font, headquarters, industry, is_published, og_image_url, phone, published_at, secondary_color, social_links, tagline, team_size, website, year_founded). Postgres honours the first CREATE, so 022 is a silent no-op and adds no column. The reviewed repair migration 20261008200500_shadowed_column_repair.sql guards on to_regclass (True) and adds each column with ADD COLUMN IF NOT EXISTS; statically it covers 20/20 of the columns absent from 012. Shadowed-table checker: 74 tables declared more than once, 0 shadowed columns, exit 0. A second independent regex in this run counted 72 re-declared tables; the two parsers disagree by a small margin and the difference is UNRESOLVED (INFERRED: identifier/quoted-name handling), not a defect claim. Runtime success of the ALTERs is confirmed in .artifacts/logs/missing_object_runtime.log (20/20 columns present after repair).",
       "detail": "Scratch db avenize_missing_object with a minimal businesses stub. 012_custom_branding.sql created business_branding with 27 columns. 022_business_branding.sql's CREATE TABLE IF NOT EXISTS was a silent no-op: column count stayed 27 and 0 of its 20 extra columns existed. 20261008200500_shadowed_column_repair.sql applied (exit 0) and all 20 columns then existed (20/20). Caveat: 012 exited 3 at its line 81 (missing auth schema) and 022 exited 3 at its line 135 (missing staff table) because the fixture is minimal; the business_branding statements executed before those errors, which is what the rehearsal measures.",
       "log": ".artifacts/logs/missing_object_runtime.log"
     },
@@ -1403,13 +1403,10 @@
     "TEST-CONFIRMED": "scope match 13/13 (order + sha256), guard suite 21/0, independent negative controls 11/11, verifier negatives 8/8, fresh chain apply 469/469 on disposable PG15, replay 376/469 (93 failures), missing-object runtime 27 -> 27 (0/20) -> 20/20",
     "BROWSER-CONFIRMED": [],
     "SECURITY-CONFIRMED": [],
-    "INFERRED": [
-      "replay non-idempotency from static DDL indicators"
-    ],
+    "INFERRED": [],
     "UNRESOLVED": [
-      "all live database behaviour (apply, idempotency, missing-object runtime repair, privilege ordering)",
-      "tests/database/*.sql suites",
-      "GitHub Actions runner allocation (runner_id=0)"
+      "explicit per-object GRANT/privilege assertions",
+      "tests/database/*.sql suites (environment contract forbids running them here)"
     ]
   },
   "safety": "No production contact, no production credential read, no production write, no migration or contract edit, no check weakened/deleted/shrunk, no unexecuted check reported as a pass, no previous run's GO carried forward.",
