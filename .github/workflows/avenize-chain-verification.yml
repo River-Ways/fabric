@@ -94,11 +94,19 @@ jobs:
           set -euo pipefail
           applied=0
           while IFS= read -r migration; do
+            if [[ "$(basename "$migration")" == "20260818130000_reconcile_duplicate_tables.sql" ]]; then
+              echo "Seeding a non-empty payroll_entries source before reconciliation"
+              psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/41_seed_payroll_reconciliation.sql
+            fi
             echo "Applying $(basename "$migration")"
             psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f "$migration"
             applied=$((applied + 1))
           done < <(find supabase/migrations -maxdepth 1 -name '*.sql' -type f | sort)
           echo "Applied $applied migrations successfully."
+      - name: Payroll reconciliation preservation regression
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_payroll_reconciliation_safety.sql
       - name: Run RLS attack suite
         env:
           PGPASSWORD: postgres

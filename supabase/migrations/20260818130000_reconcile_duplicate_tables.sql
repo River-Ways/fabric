@@ -16,145 +16,335 @@
 -- than just dropping the duplicate, we bring that design INTO the canonical
 -- table (payroll_items) so the §0.4 + data-integrity properties survive.
 --
--- Idempotent throughout. All drops are guarded so re-running is safe.
+-- Payroll reconciliation is fail-closed and runs atomically inside one DO block.
+-- Conflicts abort before source removal; verified source rows are archived.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 1. recurring_costs → drop (canonical = recurring_expenses)
---    No frontend consumer, no data to migrate. Drop policies/triggers first.
--- ----------------------------------------------------------------------------
-DO $$ BEGIN
-  EXECUTE 'DROP POLICY IF EXISTS recurring_costs_all ON public.recurring_costs';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP POLICY IF EXISTS recurring_costs_select ON public.recurring_costs';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP POLICY IF EXISTS recurring_costs_insert ON public.recurring_costs';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP POLICY IF EXISTS recurring_costs_update ON public.recurring_costs';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP POLICY IF EXISTS recurring_costs_delete ON public.recurring_costs';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
--- Drop any audit triggers on the table before dropping it.
-DO $$ BEGIN
-  EXECUTE 'DROP TRIGGER IF EXISTS recurring_costs_audit ON public.recurring_costs';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP TRIGGER IF EXISTS recurring_costs_updated_at ON public.recurring_costs';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP TABLE IF EXISTS public.recurring_costs CASCADE';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
+-- 1. recurring_costs → drop only after proving it is empty.
+--    If any rows exist, abort and preserve the source for a separate
+--    reconciliation; never infer that no frontend consumer means no data.
+DO $recurring_costs_reconciliation$
+DECLARE
+  v_exists boolean := to_regclass('public.recurring_costs') IS NOT NULL;
+  v_rows bigint := 0;
+BEGIN
+  IF v_exists THEN
+    LOCK TABLE public.recurring_costs IN ACCESS EXCLUSIVE MODE;
+    SELECT count(*) INTO v_rows FROM public.recurring_costs;
+    IF v_rows > 0 THEN
+      RAISE EXCEPTION
+        'Recurring-cost reconciliation stopped: recurring_costs contains % rows. Preserve and reconcile this data before removing the table.',
+        v_rows;
+    END IF;
+    -- No CASCADE: dependent objects abort the migration instead of vanishing.
+    DROP TABLE public.recurring_costs;
+  END IF;
+END
+$recurring_costs_reconciliation$;
 
 COMMENT ON TABLE public.recurring_expenses IS 'Canonical recurring-cost table (Section 1 reconciliation). recurring_costs was a duplicate with zero frontend consumers — dropped; this is the one BusinessInfrastructure.tsx uses.';
 
 -- ----------------------------------------------------------------------------
 -- 2. payroll: canonical = payroll_items (Payroll.tsx uses it).
---    Bring the payroll_entries design into payroll_items:
---      (a) GENERATED gross_salary / total_deductions / net_salary so totals
---          are server-derived (§0.4 — never client-supplied money totals).
---      (b) UNIQUE(payroll_run_id, staff_id) guard against duplicate pay items.
---      (c) status state-machine (pending/approved/paid).
---    payroll_entries is unused by the frontend; migrate any rows into
---    payroll_items (best-effort, column-mapped), then drop it.
+--    Reconcile payroll_entries without ever discarding the source table.
+--    Any ambiguous duplicate or financial-total mismatch aborts this DO block.
+--    On success, the source is renamed to a locked-down archive table.
 -- ----------------------------------------------------------------------------
 
--- (a) Add the status column if missing (matches payroll_entries' state machine).
-ALTER TABLE public.payroll_items
-  ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'pending'
+DO $payroll_reconciliation$
+DECLARE
+  v_source_exists boolean := to_regclass('public.payroll_entries') IS NOT NULL;
+  v_archive_exists boolean := to_regclass('public.payroll_entries_legacy_archive') IS NOT NULL;
+  v_duplicates bigint := 0;
+  v_conflicts bigint := 0;
+  v_mismatches bigint := 0;
+  v_generation text;
+  v_constraint text;
+  v_bad boolean;
+BEGIN
+  LOCK TABLE public.payroll_items IN ACCESS EXCLUSIVE MODE;
+
+  IF v_source_exists THEN
+    IF v_archive_exists THEN
+      RAISE EXCEPTION
+        'Payroll reconciliation stopped: both payroll_entries and payroll_entries_legacy_archive exist. Manual reconciliation is required; neither table was dropped.';
+    END IF;
+
+    LOCK TABLE public.payroll_entries IN ACCESS EXCLUSIVE MODE;
+
+    -- Do not silently collapse duplicate payees in either table.
+    SELECT count(*) INTO v_duplicates
+    FROM (
+      SELECT payroll_run_id, staff_id
+      FROM public.payroll_items
+      GROUP BY payroll_run_id, staff_id
+      HAVING count(*) > 1
+    ) d;
+    IF v_duplicates > 0 THEN
+      RAISE EXCEPTION
+        'Payroll reconciliation stopped: payroll_items contains % duplicate (payroll_run_id, staff_id) groups.',
+        v_duplicates;
+    END IF;
+
+    SELECT count(*) INTO v_duplicates
+    FROM (
+      SELECT payroll_run_id, staff_id
+      FROM public.payroll_entries
+      GROUP BY payroll_run_id, staff_id
+      HAVING count(*) > 1
+    ) d;
+    IF v_duplicates > 0 THEN
+      RAISE EXCEPTION
+        'Payroll reconciliation stopped: payroll_entries contains % duplicate (payroll_run_id, staff_id) groups.',
+        v_duplicates;
+    END IF;
+
+    -- A natural-key collision with a different row ID is ambiguous: never
+    -- discard either pay item by using ON CONFLICT DO NOTHING.
+    SELECT count(*) INTO v_conflicts
+    FROM public.payroll_entries pe
+    JOIN public.payroll_items pi
+      ON pi.payroll_run_id = pe.payroll_run_id
+     AND pi.staff_id = pe.staff_id
+     AND pi.id <> pe.id;
+    IF v_conflicts > 0 THEN
+      RAISE EXCEPTION
+        'Payroll reconciliation stopped: % source rows collide with a different canonical row for the same run/staff pair. Manual reconciliation is required.',
+        v_conflicts;
+    END IF;
+
+    -- If an ID already exists, every source business field and derived amount
+    -- must match. Same ID alone is not proof that the rows are equivalent.
+    SELECT count(*) INTO v_conflicts
+    FROM public.payroll_entries pe
+    JOIN public.payroll_items pi ON pi.id = pe.id
+    WHERE pi.payroll_run_id IS DISTINCT FROM pe.payroll_run_id
+       OR pi.staff_id IS DISTINCT FROM pe.staff_id
+       OR pi.basic_salary IS DISTINCT FROM pe.basic_salary
+       OR pi.allowances IS DISTINCT FROM pe.allowances
+       OR pi.bonuses IS DISTINCT FROM pe.bonuses
+       OR pi.pension IS DISTINCT FROM pe.pension
+       OR pi.paye IS DISTINCT FROM pe.paye
+       OR pi.nhf IS DISTINCT FROM pe.nhf
+       OR pi.nsitf IS DISTINCT FROM pe.nsitf
+       OR pi.other_deductions IS DISTINCT FROM pe.other_deductions
+       OR pi.status IS DISTINCT FROM COALESCE(pe.status, 'pending')
+       OR pi.created_at IS DISTINCT FROM pe.created_at;
+    IF v_conflicts > 0 THEN
+      RAISE EXCEPTION
+        'Payroll reconciliation stopped: % source rows share an ID with non-equivalent canonical rows.',
+        v_conflicts;
+    END IF;
+  END IF;
+
+  -- Preserve the original lifecycle semantics and make invalid states fail.
+  ALTER TABLE public.payroll_items
+    ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'pending';
+  ALTER TABLE public.payroll_items
+    ALTER COLUMN status SET DEFAULT 'pending';
+  ALTER TABLE public.payroll_items
+    ALTER COLUMN status SET NOT NULL;
+
+  -- Recreate this named check deterministically. Invalid existing rows abort
+  -- the migration; a stale constraint definition is never silently retained.
+  ALTER TABLE public.payroll_items
+    DROP CONSTRAINT IF EXISTS payroll_items_status_check;
+  ALTER TABLE public.payroll_items
+    ADD CONSTRAINT payroll_items_status_check
     CHECK (status IN ('pending', 'approved', 'paid'));
 
--- (b) UNIQUE guard: one pay item per staff per run.
--- Drop first so re-running is safe regardless of prior state.
-DO $$ BEGIN
-  EXECUTE 'ALTER TABLE public.payroll_items DROP CONSTRAINT IF EXISTS payroll_items_run_staff_uniq';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'ALTER TABLE public.payroll_items ADD CONSTRAINT payroll_items_run_staff_uniq UNIQUE (payroll_run_id, staff_id)';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
+  -- Existing non-generated totals are only replaced when they agree with the
+  -- server formula. A discrepancy stops the migration before those values
+  -- can be overwritten.
+  SELECT is_generated INTO v_generation
+  FROM information_schema.columns
+  WHERE table_schema = 'public' AND table_name = 'payroll_items'
+    AND column_name = 'gross_salary';
 
--- (c) Migrate any payroll_entries rows into payroll_items (best-effort).
---     payroll_entries is unused by the frontend, so this is almost always a
---     no-op, but we do it so no data is lost on the drop. Do NOT supply the
---     GENERATED columns (gross_salary/total_deductions/net_salary) — Postgres
---     computes them from the base columns; inserting into a GENERATED ALWAYS
---     column is forbidden.
-DO $$
-BEGIN
-  INSERT INTO public.payroll_items
-    (id, payroll_run_id, staff_id, basic_salary, allowances, bonuses,
-     pension, paye, nhf, nsitf, other_deductions,
-     bank_name, account_number, status, created_at)
-  SELECT
-    pe.id, pe.payroll_run_id, pe.staff_id, pe.basic_salary, pe.allowances, pe.bonuses,
-    pe.pension, pe.paye, pe.nhf, pe.nsitf, pe.other_deductions,
-    NULL, NULL, pe.status, pe.created_at
-  FROM public.payroll_entries pe
-  WHERE NOT EXISTS (
-    SELECT 1 FROM public.payroll_items pi WHERE pi.id = pe.id
-  )
-  ON CONFLICT (payroll_run_id, staff_id) DO NOTHING;
-EXCEPTION WHEN OTHERS THEN
-  RAISE NOTICE 'payroll_entries migration skipped: %', SQLERRM;
-END $$;
+  IF v_generation IS NOT NULL AND v_generation <> 'ALWAYS' THEN
+    EXECUTE $q$
+      SELECT EXISTS (
+        SELECT 1 FROM public.payroll_items
+        WHERE gross_salary IS NOT NULL
+          AND gross_salary IS DISTINCT FROM (basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0))
+      )
+    $q$ INTO v_bad;
+    IF v_bad THEN
+      RAISE EXCEPTION 'Payroll reconciliation stopped: existing gross_salary values disagree with the server formula.';
+    END IF;
+  END IF;
 
--- (d) Replace the nullable gross_salary / total_deductions / net_salary
---     columns with GENERATED columns so they are server-derived (§0.4).
---     payroll_items.gross_salary must include overtime (a column payroll_items
---     has that payroll_entries lacked). net = gross - total_deductions.
---     Drop + re-add because you cannot ALTER a plain column into GENERATED;
---     the column must not exist first. Preserve position by re-adding after.
-DO $$ BEGIN
-  EXECUTE 'ALTER TABLE public.payroll_items DROP COLUMN IF EXISTS gross_salary';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'ALTER TABLE public.payroll_items DROP COLUMN IF EXISTS total_deductions';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'ALTER TABLE public.payroll_items DROP COLUMN IF EXISTS net_salary';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-ALTER TABLE public.payroll_items
-  ADD COLUMN IF NOT EXISTS gross_salary NUMERIC(15,2) GENERATED ALWAYS AS
-    (basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0)) STORED;
-ALTER TABLE public.payroll_items
-  ADD COLUMN IF NOT EXISTS total_deductions NUMERIC(15,2) GENERATED ALWAYS AS
-    (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0)) STORED;
-ALTER TABLE public.payroll_items
-  ADD COLUMN IF NOT EXISTS net_salary NUMERIC(15,2) GENERATED ALWAYS AS
-    ((basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0))
-     - (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0))) STORED;
+  -- Rebuild even a generated column so its expression is canonical. A
+  -- dependent view/constraint that prevents the drop aborts this migration.
+  IF v_generation IS NOT NULL THEN
+    ALTER TABLE public.payroll_items DROP COLUMN gross_salary;
+  END IF;
+  ALTER TABLE public.payroll_items
+    ADD COLUMN gross_salary numeric(15,2) GENERATED ALWAYS AS
+      (basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0)) STORED;
 
-COMMENT ON COLUMN public.payroll_items.gross_salary IS 'Server-derived (§0.4): basic + allowances + overtime + bonuses. GENERATED — never trust a client-supplied money total.';
-COMMENT ON COLUMN public.payroll_items.total_deductions IS 'Server-derived (§0.4): sum of all deduction columns. GENERATED.';
-COMMENT ON COLUMN public.payroll_items.net_salary IS 'Server-derived (§0.4): gross - total_deductions. GENERATED.';
+  SELECT is_generated INTO v_generation
+  FROM information_schema.columns
+  WHERE table_schema = 'public' AND table_name = 'payroll_items'
+    AND column_name = 'total_deductions';
 
--- (e) Drop payroll_entries (the duplicate). Policies/triggers first.
-DO $$ BEGIN
-  EXECUTE 'DROP POLICY IF EXISTS payroll_entries_all ON public.payroll_entries';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP POLICY IF EXISTS payroll_entries_select ON public.payroll_entries';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP POLICY IF EXISTS payroll_entries_insert ON public.payroll_entries';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP POLICY IF EXISTS payroll_entries_update ON public.payroll_entries';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP POLICY IF EXISTS payroll_entries_delete ON public.payroll_entries';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP TRIGGER IF EXISTS payroll_entries_audit ON public.payroll_entries';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP TRIGGER IF EXISTS payroll_entries_updated_at ON public.payroll_entries';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP TABLE IF EXISTS public.payroll_entries CASCADE';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
+  IF v_generation IS NOT NULL AND v_generation <> 'ALWAYS' THEN
+    EXECUTE $q$
+      SELECT EXISTS (
+        SELECT 1 FROM public.payroll_items
+        WHERE total_deductions IS NOT NULL
+          AND total_deductions IS DISTINCT FROM (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0))
+      )
+    $q$ INTO v_bad;
+    IF v_bad THEN
+      RAISE EXCEPTION 'Payroll reconciliation stopped: existing total_deductions values disagree with the server formula.';
+    END IF;
+  END IF;
 
-COMMENT ON TABLE public.payroll_items IS 'Canonical payroll line-item table (Section 1 reconciliation). payroll_entries was a duplicate with zero frontend consumers — its better design (GENERATED totals, UNIQUE guard, status machine) was merged INTO this table, then payroll_entries was dropped. Payroll.tsx reads/writes this table.';
+  -- Rebuild even a generated column so its expression is canonical. A
+  -- dependent view/constraint that prevents the drop aborts this migration.
+  IF v_generation IS NOT NULL THEN
+    ALTER TABLE public.payroll_items DROP COLUMN total_deductions;
+  END IF;
+  ALTER TABLE public.payroll_items
+    ADD COLUMN total_deductions numeric(15,2) GENERATED ALWAYS AS
+      (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0)) STORED;
+
+  SELECT is_generated INTO v_generation
+  FROM information_schema.columns
+  WHERE table_schema = 'public' AND table_name = 'payroll_items'
+    AND column_name = 'net_salary';
+
+  IF v_generation IS NOT NULL AND v_generation <> 'ALWAYS' THEN
+    EXECUTE $q$
+      SELECT EXISTS (
+        SELECT 1 FROM public.payroll_items
+        WHERE net_salary IS NOT NULL
+          AND net_salary IS DISTINCT FROM ((basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0)) - (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0)))
+      )
+    $q$ INTO v_bad;
+    IF v_bad THEN
+      RAISE EXCEPTION 'Payroll reconciliation stopped: existing net_salary values disagree with the server formula.';
+    END IF;
+  END IF;
+
+  -- Rebuild even a generated column so its expression is canonical. A
+  -- dependent view/constraint that prevents the drop aborts this migration.
+  IF v_generation IS NOT NULL THEN
+    ALTER TABLE public.payroll_items DROP COLUMN net_salary;
+  END IF;
+  ALTER TABLE public.payroll_items
+    ADD COLUMN net_salary numeric(15,2) GENERATED ALWAYS AS
+      ((basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0)) - (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0))) STORED;
+
+  -- Add the natural-key guard only after proving the current canonical table
+  -- has no duplicates. Never drop/recreate an existing constraint.
+  SELECT pg_get_constraintdef(oid) INTO v_constraint
+  FROM pg_constraint
+  WHERE conrelid = 'public.payroll_items'::regclass
+    AND conname = 'payroll_items_run_staff_uniq';
+
+  IF v_constraint IS NULL THEN
+    ALTER TABLE public.payroll_items
+      ADD CONSTRAINT payroll_items_run_staff_uniq UNIQUE (payroll_run_id, staff_id);
+  ELSIF v_constraint <> 'UNIQUE (payroll_run_id, staff_id)' THEN
+    RAISE EXCEPTION
+      'Payroll reconciliation stopped: payroll_items_run_staff_uniq exists with unexpected definition: %',
+      v_constraint;
+  END IF;
+
+  IF v_source_exists THEN
+    -- Copy only genuinely new rows. Conflicting natural keys and same-ID
+    -- mismatches were rejected above; no ON CONFLICT clause can hide loss.
+    INSERT INTO public.payroll_items
+      (id, payroll_run_id, staff_id, basic_salary, allowances, overtime, bonuses,
+       pension, paye, nhf, nsitf, other_deductions,
+       bank_name, account_number, status, created_at)
+    SELECT
+      pe.id, pe.payroll_run_id, pe.staff_id, pe.basic_salary,
+      pe.allowances, 0, pe.bonuses,
+      pe.pension, pe.paye, pe.nhf, pe.nsitf, pe.other_deductions,
+      NULL, NULL, COALESCE(pe.status, 'pending'), pe.created_at
+    FROM public.payroll_entries pe
+    WHERE NOT EXISTS (
+      SELECT 1 FROM public.payroll_items pi WHERE pi.id = pe.id
+    );
+
+    -- Reconcile row count, every stored source field, and the derived totals
+    -- before retaining the source as an inaccessible archive.
+    SELECT count(*) INTO v_mismatches
+    FROM public.payroll_entries pe
+    LEFT JOIN public.payroll_items pi ON pi.id = pe.id
+    WHERE pi.id IS NULL
+       OR pi.payroll_run_id IS DISTINCT FROM pe.payroll_run_id
+       OR pi.staff_id IS DISTINCT FROM pe.staff_id
+       OR pi.basic_salary IS DISTINCT FROM pe.basic_salary
+       OR pi.allowances IS DISTINCT FROM pe.allowances
+       OR pi.bonuses IS DISTINCT FROM pe.bonuses
+       OR pi.pension IS DISTINCT FROM pe.pension
+       OR pi.paye IS DISTINCT FROM pe.paye
+       OR pi.nhf IS DISTINCT FROM pe.nhf
+       OR pi.nsitf IS DISTINCT FROM pe.nsitf
+       OR pi.other_deductions IS DISTINCT FROM pe.other_deductions
+       OR pi.status IS DISTINCT FROM COALESCE(pe.status, 'pending')
+       OR pi.created_at IS DISTINCT FROM pe.created_at
+       OR pi.gross_salary IS DISTINCT FROM pe.gross_salary
+       OR pi.total_deductions IS DISTINCT FROM pe.total_deductions
+       OR pi.net_salary IS DISTINCT FROM pe.net_salary;
+
+    IF v_mismatches > 0 THEN
+      RAISE EXCEPTION
+        'Payroll reconciliation stopped after copy: % source rows do not exactly match canonical rows. The transaction has been rolled back and payroll_entries remains intact.',
+        v_mismatches;
+    END IF;
+
+    -- Snapshot every source column, including the source's generated totals,
+    -- into a plain immutable-value archive. CTAS is intentional: the archive
+    -- retains the exact stored values rather than re-evaluating old generated
+    -- expressions after the canonical formula changes.
+    EXECUTE 'CREATE TABLE public.payroll_entries_legacy_archive AS
+             SELECT * FROM public.payroll_entries WITH NO DATA';
+    EXECUTE 'INSERT INTO public.payroll_entries_legacy_archive
+             SELECT * FROM public.payroll_entries';
+
+    EXECUTE $verify$
+      SELECT EXISTS (
+        (SELECT * FROM public.payroll_entries
+         EXCEPT ALL
+         SELECT * FROM public.payroll_entries_legacy_archive)
+        UNION ALL
+        (SELECT * FROM public.payroll_entries_legacy_archive
+         EXCEPT ALL
+         SELECT * FROM public.payroll_entries)
+      )
+    $verify$ INTO v_bad;
+    IF v_bad THEN
+      RAISE EXCEPTION
+        'Payroll reconciliation stopped: archive snapshot differs from payroll_entries. The transaction has been rolled back.';
+    END IF;
+
+    -- Drop the source only after the canonical copy and archive are verified.
+    -- No CASCADE: dependent objects abort the transaction instead of vanishing.
+    DROP TABLE public.payroll_entries;
+
+    -- The archive has no application use. No policies + forced RLS + revoked
+    -- grants make it inaccessible to anon, authenticated and service_role.
+    ALTER TABLE public.payroll_entries_legacy_archive ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE public.payroll_entries_legacy_archive FORCE ROW LEVEL SECURITY;
+    REVOKE ALL ON TABLE public.payroll_entries_legacy_archive
+      FROM PUBLIC, anon, authenticated, service_role;
+    COMMENT ON TABLE public.payroll_entries_legacy_archive IS
+      'Read/write restricted preservation archive created by payroll reconciliation. Do not drop until independent payroll data reconciliation and retention approval.';
+  END IF;
+END
+$payroll_reconciliation$;
+
+COMMENT ON COLUMN public.payroll_items.gross_salary IS
+  'Server-derived: basic + allowances + overtime + bonuses. GENERATED ALWAYS.';
+COMMENT ON COLUMN public.payroll_items.total_deductions IS
+  'Server-derived: sum of all deduction columns. GENERATED ALWAYS.';
+COMMENT ON COLUMN public.payroll_items.net_salary IS
+  'Server-derived: gross - total_deductions. GENERATED ALWAYS.';
+COMMENT ON TABLE public.payroll_items IS
+  'Canonical payroll line-item table. Legacy payroll_entries rows are copied only after conflict checks and retained in payroll_entries_legacy_archive for independent reconciliation.';

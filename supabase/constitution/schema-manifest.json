@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 541,
+    "tables": 544,
     "views": 6
   },
   "tables": [
@@ -785,7 +785,7 @@
       "name": "clients"
     },
     {
-      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "comment_attachments"
@@ -2063,6 +2063,12 @@
       "name": "payments"
     },
     {
+      "defined_in": "20260818130000_reconcile_duplicate_tables.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "payroll_entries_legacy_archive"
+    },
+    {
       "defined_in": "031_business_infrastructure.sql",
       "frontend_referenced": true,
       "kind": "table",
@@ -2151,6 +2157,18 @@
       "frontend_referenced": false,
       "kind": "table",
       "name": "platform_error_events"
+    },
+    {
+      "defined_in": "20261014152000_platform_error_ingest_reconciliation.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "platform_error_ingest_limits"
+    },
+    {
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "platform_feature_catalog"
     },
     {
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
@@ -3066,7 +3084,7 @@
     },
     {
       "defined_in": "037_analytics_events_system.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "kind": "table",
       "name": "user_activity_daily"
     },
