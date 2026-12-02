@@ -148,7 +148,7 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
             for index, line in enumerate(lines):
                 if "actions/checkout@" not in line:
                     continue
-                if re.match(r"^\\s*-\\s+uses:\\s*actions/checkout@", line):
+                if re.match(r"^\s*-\s+uses:\s*actions/checkout@", line):
                     step_indent = len(line) - len(line.lstrip())
                     start = index
                 else:
