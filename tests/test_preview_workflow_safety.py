@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PR_WORKFLOW = ROOT / ".github/workflows/cloudflare-preview.yml"
 TRUSTED_WORKFLOW = ROOT / ".github/workflows/cloudflare-trusted-preview.yml"
 PERFORMANCE_WORKFLOW = ROOT / ".github/workflows/launch-performance.yml"
+CI_WORKFLOW = ROOT / ".github/workflows/ci.yml"
 
 
 def extract_job_blocks(workflow: str) -> dict[str, str]:
@@ -95,6 +96,13 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
             self.assertIn("VITE_SUPABASE_URL: https://preview.invalid", section)
             self.assertIn("VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder", section)
         self.assertNotIn("secrets.", workflow.lower())
+
+
+    def test_canonical_ci_does_not_expose_unused_supabase_test_secrets(self):
+        workflow = CI_WORKFLOW.read_text(encoding="utf-8")
+        for credential_name in ("SUPABASE_TEST_URL", "SUPABASE_TEST_KEY"):
+            with self.subTest(credential=credential_name):
+                self.assertNotIn(credential_name, workflow)
 
     def test_browser_and_lighthouse_smokes_share_the_preview_server_lifetime(self):
         workflow = PERFORMANCE_WORKFLOW.read_text(encoding="utf-8")
