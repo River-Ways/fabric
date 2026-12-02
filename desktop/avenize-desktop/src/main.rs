@@ -8,6 +8,11 @@ use gpui::{
     actions, App, Bounds, Context, FocusHandle, KeyBinding, Render, Role, SharedString, Window,
     WindowBounds, WindowOptions, div, prelude::*, px, rgb, size,
 };
+mod design_tokens;
+use design_tokens::{
+    BRAND_ACCENT, NAV_SELECTED, NAV_SURFACE, NAV_TEXT, PAGE_BACKGROUND, SURFACE_HOVER,
+    SURFACE_PANEL, TEXT_MUTED, TEXT_ON_SURFACE, TEXT_PRIMARY, TEXT_SECONDARY,
+};
 use gpui_platform::application;
 
 actions!(avenize_desktop, [Tab, TabPrev]);
@@ -58,8 +63,8 @@ impl Render for AvenizeDesktop {
             .flex()
             .flex_row()
             .size_full()
-            .bg(rgb(0x101512))
-            .text_color(rgb(0xF1F5F1))
+            .bg(rgb(PAGE_BACKGROUND))
+            .text_color(rgb(TEXT_PRIMARY))
             .child(
                 div()
                     .id("primary-navigation")
@@ -71,24 +76,24 @@ impl Render for AvenizeDesktop {
                     .w(px(244.0))
                     .gap_3()
                     .p_5()
-                    .bg(rgb(0x171F1A))
+                    .bg(rgb(NAV_SURFACE))
                     .child(
                         div()
                             .text_xl()
-                            .text_color(rgb(0xD7FB69))
+                            .text_color(rgb(BRAND_ACCENT))
                             .child("AVENIZE"),
                     )
                     .child(
                         div()
                             .text_sm()
-                            .text_color(rgb(0x9AA79E))
+                            .text_color(rgb(TEXT_SECONDARY))
                             .child("BUSINESS OS"),
                     )
                     .child(
                         div()
                             .mt_6()
                             .text_sm()
-                            .text_color(rgb(0xD7FB69))
+                            .text_color(rgb(BRAND_ACCENT))
                             .child("WORKSPACE"),
                     )
                     .children(DesktopSection::ALL.into_iter().map(|section| {
@@ -98,7 +103,7 @@ impl Render for AvenizeDesktop {
                         div()
                             .mt_6()
                             .text_xs()
-                            .text_color(rgb(0x7F8D83))
+                            .text_color(rgb(TEXT_MUTED))
                             .child("NATIVE DESKTOP PREVIEW"),
                     ),
             )
@@ -125,7 +130,7 @@ impl Render for AvenizeDesktop {
                                     .child(
                                         div()
                                             .text_sm()
-                                            .text_color(rgb(0x9AA79E))
+                                            .text_color(rgb(TEXT_SECONDARY))
                                             .child(format!(
                                                 "{}  /  {}",
                                                 self.workspace_name,
@@ -143,18 +148,18 @@ impl Render for AvenizeDesktop {
                             )
                             .child(
                                 div()
-                                    .bg(rgb(0x253229))
+                                    .bg(rgb(SURFACE_HOVER))
                                     .rounded_lg()
                                     .p_3()
                                     .text_sm()
-                                    .text_color(rgb(0xD7FB69))
+                                    .text_color(rgb(BRAND_ACCENT))
                                     .child("PREVIEW · NOT CONNECTED"),
                             ),
                     )
                     .child(
                         div()
                             .text_sm()
-                            .text_color(rgb(0x9AA79E))
+                            .text_color(rgb(TEXT_SECONDARY))
                             .child(section_description(selected_section)),
                     )
                     .child(
@@ -177,7 +182,7 @@ impl Render for AvenizeDesktop {
                             .flex()
                             .flex_col()
                             .gap_3()
-                            .bg(rgb(0x19221C))
+                            .bg(rgb(SURFACE_PANEL))
                             .rounded_lg()
                             .p_5()
                             .child(
@@ -190,7 +195,7 @@ impl Render for AvenizeDesktop {
                             .child(
                                 div()
                                     .text_sm()
-                                    .text_color(rgb(0x9AA79E))
+                                    .text_color(rgb(TEXT_SECONDARY))
                                     .child(section_attention_copy(selected_section)),
                             )
                             .child(attention_list(selected_section)),
@@ -199,7 +204,7 @@ impl Render for AvenizeDesktop {
                     .child(
                         div()
                             .text_xs()
-                            .text_color(rgb(0x748178))
+                            .text_color(rgb(TEXT_MUTED))
                             .child("Illustrative interface · No live business records · No write operations"),
                     ),
             )
@@ -211,8 +216,8 @@ fn sidebar_item(
     selected: bool,
     cx: &mut Context<AvenizeDesktop>,
 ) -> impl IntoElement {
-    let background = if selected { 0x29372B } else { 0x171F1A };
-    let foreground = if selected { 0xD7FB69 } else { 0xB6C0B8 };
+    let background = if selected { NAV_SELECTED } else { NAV_SURFACE };
+    let foreground = if selected { BRAND_ACCENT } else { NAV_TEXT };
 
     div()
         .id(section.key())
@@ -221,8 +226,8 @@ fn sidebar_item(
         .aria_description(if selected { "Current section" } else { "Opens this section" })
         .focusable()
         .tab_stop(true)
-        .focus_visible(|style| style.border_color(rgb(0xD7FB69)))
-        .hover(|style| style.bg(rgb(0x253229)))
+        .focus_visible(|style| style.border_color(rgb(BRAND_ACCENT)))
+        .hover(|style| style.bg(rgb(SURFACE_HOVER)))
         .cursor_pointer()
         .w_full()
         .px_3()
@@ -327,8 +332,8 @@ fn attention_row(label: &'static str) -> impl IntoElement {
         .items_center()
         .gap_3()
         .py_2()
-        .child(div().size(px(6.0)).rounded_full().bg(rgb(0xD7FB69)))
-        .child(div().text_sm().text_color(rgb(0xD5DDD7)).child(label))
+        .child(div().size(px(6.0)).rounded_full().bg(rgb(BRAND_ACCENT)))
+        .child(div().text_sm().text_color(rgb(TEXT_ON_SURFACE)).child(label))
 }
 
 fn workspace_detail_panel(section: DesktopSection) -> impl IntoElement {
@@ -341,7 +346,7 @@ fn workspace_detail_panel(section: DesktopSection) -> impl IntoElement {
         .flex()
         .flex_col()
         .gap_3()
-        .bg(rgb(0x19221C))
+        .bg(rgb(SURFACE_PANEL))
         .rounded_lg()
         .p_5()
         .child(
@@ -349,13 +354,13 @@ fn workspace_detail_panel(section: DesktopSection) -> impl IntoElement {
                 .role(Role::Heading)
                 .aria_level(2)
                 .text_lg()
-                .text_color(rgb(0xF1F5F1))
+                .text_color(rgb(TEXT_PRIMARY))
                 .child(title),
         )
         .child(
             div()
                 .text_sm()
-                .text_color(rgb(0x9AA79E))
+                .text_color(rgb(TEXT_SECONDARY))
                 .child(description),
         )
         .child(
@@ -373,8 +378,8 @@ fn workspace_detail_panel(section: DesktopSection) -> impl IntoElement {
                         .flex_col()
                         .gap_1()
                         .py_2()
-                        .child(div().text_sm().text_color(rgb(0xD7FB69)).child(label))
-                        .child(div().text_xs().text_color(rgb(0x9AA79E)).child(detail))
+                        .child(div().text_sm().text_color(rgb(BRAND_ACCENT)).child(label))
+                        .child(div().text_xs().text_color(rgb(TEXT_SECONDARY)).child(detail))
                 })),
         )
 }
@@ -475,20 +480,20 @@ fn metric_card(label: &'static str, value: &'static str, detail: &'static str) -
         .flex_col()
         .flex_1()
         .gap_3()
-        .bg(rgb(0x19221C))
+        .bg(rgb(SURFACE_PANEL))
         .rounded_lg()
         .p_4()
         .child(
             div()
                 .text_xs()
-                .text_color(rgb(0x9AA79E))
+                .text_color(rgb(TEXT_SECONDARY))
                 .child(label),
         )
         .child(div().text_2xl().child(value))
         .child(
             div()
                 .text_xs()
-                .text_color(rgb(0x748178))
+                .text_color(rgb(TEXT_MUTED))
                 .child(detail),
         )
 }
