@@ -136,3 +136,35 @@ Not certified complete:
 - No self-hosted runner, user device, paid infrastructure, billing change, or secret request.
 - No merge, production deployment, production write, migration, migration-manifest change, live payment, or release certification.
 - Owner-controlled remaining items include runner availability, owner-authorized read-only database probe and report reapproval, independent human review, Cloudflare account assurance and final release authorization. Apple/Google enrolment, identity/legal/payment acceptance, signing credentials and store submission remain later owner-only handoff items.
+
+
+## Financial settlement hardening — PR #725
+
+A separate high-risk payment workstream was advanced without initiating any payment or production operation.
+
+- PR: [#725 — invoice authorization and atomic Paystack settlement](https://github.com/akinsify00511-cpu/fabric/pull/725)
+- Branch: `fix/p0-financial-authorization-settlement-2026-11-13`
+- Base: `ac47415d0a2173cb35f27fc6c0da735d28c5ee85`
+- Current main observed: `ee853666ec98fde08273db0f83dad35f6829b227`
+- Candidate head after the fix: `70466f14dd9f97d3d99d3770948eaf6920d5798f`
+- PR state: open, draft, mergeable; compare against current main is diverged, 41 ahead / 11 behind. No merge.
+- Migration blob: `3b1ac47027b0ac5e04fec56b2c050586088cec3d`
+- SQL regression blob: `23723345be03931828a5e23db9adf86d174d9cb5`
+- Implementation commits: `5e51e592c1b9d5e20d77bbc60cb6dcd11ace39d4`, `eac379164f6555fd043f583e04555c905ef2346d`, `70466f14dd9f97d3d99d3770948eaf6920d5798f`.
+
+### Defect corrected
+
+The completed-settlement branch previously returned `idempotent: true` before checking the retry's requested amount and currency. It did not mutate the completed ledger, but it could acknowledge a mismatched retry as successful.
+
+The branch now requires a consistent `success/completed` row and revalidates requested amount, provider gross amount, and null-safe trimmed case-insensitive currency before returning idempotent success. Mismatches return `AMOUNT_OR_CURRENCY_MISMATCH` without downgrading or mutating a completed settlement. The pending-settlement comparison uses the same null-safe currency normalization.
+
+The rollback-only SQL regression now checks mismatched amount, mismatched currency, a valid normalized currency retry, and preservation of the completed ledger state.
+
+### Verification boundary
+
+- Exact-source static contract checks: **8/8**.
+- Exact-head GitHub runs sampled: CI `46890693459`, chain verification `46890693487`, schema drift `46890693210`, Cloudflare preview `46890693423`, mobile native `46890693670`.
+- Sampled migration-apply, fresh-chain, schema-drift, Cloudflare preview, Android and iOS job step arrays were empty. No PostgreSQL or native build step executed.
+- No PostgreSQL 15/17 execution of `tests/database/52_paystack_atomic_settlement.sql` is claimed.
+- No Paystack API request, live payment, production database write, migration or deployment occurred.
+- PR #725 requires independent review and reconciliation against current main before any merge.
