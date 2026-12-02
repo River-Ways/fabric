@@ -89,3 +89,16 @@ satisfy a fixture would have hidden real behaviour.
 
 **P1 partially closed — grant and RLS layer proven, RPC and browser layers
 unverified.** §5 defines what remains before this merges.
+
+## 7. Unit suite — one pre-existing failure, not caused by this change
+
+`npx vitest run`: **1399 passed, 1 failed (1400)**.
+
+The failure is `tests/frontend/lib/convergenceGuards.test.ts > the verifier
+negative suite passes (fail-closed on absent/lies/network)`. Verified **pre-existing**:
+with this change stashed, the same file fails the same way at base `b483f62`
+(1 failed / 13 passed). It is unrelated to tickets — it exercises the contract
+verifier's negative cases.
+
+Recorded rather than fixed: it belongs to the convergence workstream, not the
+support P1, and fixing it here would mix two review scopes.
