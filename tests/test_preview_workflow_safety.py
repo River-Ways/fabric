@@ -2,6 +2,7 @@
 """Keep PR builds secretless and credentialed previews owner-controlled."""
 
 from pathlib import Path
+import json
 import re
 import unittest
 
@@ -15,6 +16,7 @@ UX_WORKFLOW = ROOT / ".github/workflows/ux-tests.yml"
 SCHEMA_DRIFT_WORKFLOW = ROOT / ".github/workflows/schema-drift.yml"
 STORE_READINESS_WORKFLOW = ROOT / ".github/workflows/store-readiness.yml"
 MOBILE_TRUSTED_WORKFLOW = ROOT / ".github/workflows/mobile-native-trusted-build.yml"
+WRANGLER_CONFIG = ROOT / "wrangler.jsonc"
 WORKFLOW_DIR = ROOT / ".github/workflows"
 
 
@@ -207,6 +209,11 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
         self.assertIn("secrets.VITE_SUPABASE_ANON_KEY", trusted)
         self.assertNotIn("wrangler", trusted.lower())
         self.assertNotIn("paystack", trusted.lower())
+
+    def test_cloudflare_worker_preview_configuration_is_explicit(self):
+        config = json.loads(WRANGLER_CONFIG.read_text(encoding="utf-8"))
+        self.assertEqual(config.get("previews"), {})
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
