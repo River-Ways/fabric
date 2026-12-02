@@ -1,0 +1,2003 @@
+{
+ "account_deletion_requests": {
+  "class": "COMPATIBILITY_REQUIRED",
+  "expected": 13,
+  "expected_missing_count": 8,
+  "frontend_missing": [],
+  "live": 8,
+  "live_only_count": 3
+ },
+ "accounts": {
+  "class": "MATCH",
+  "expected": 17,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 17,
+  "live_only_count": 0
+ },
+ "activity_timeline": {
+  "class": "MIGRATION_CANONICAL",
+  "expected": 16,
+  "expected_missing_count": 13,
+  "frontend_missing": [
+   "entity_type"
+  ],
+  "live": 3,
+  "live_only_count": 0
+ },
+ "ai_agents": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "ai_memory_entries": {
+  "class": "MATCH",
+  "expected": 9,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 17,
+  "live_only_count": 8
+ },
+ "ai_skill_definitions": {
+  "class": "MATCH",
+  "expected": 11,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 17,
+  "live_only_count": 6
+ },
+ "analytics_events": {
+  "class": "COMPATIBILITY_REQUIRED",
+  "expected": 23,
+  "expected_missing_count": 9,
+  "frontend_missing": [],
+  "live": 15,
+  "live_only_count": 1
+ },
+ "announcement_views": {
+  "class": "COMPATIBILITY_REQUIRED",
+  "expected": 5,
+  "expected_missing_count": 2,
+  "frontend_missing": [],
+  "live": 4,
+  "live_only_count": 1
+ },
+ "announcements": {
+  "class": "LIVE_CANONICAL",
+  "expected": 27,
+  "expected_missing_count": 13,
+  "frontend_missing": [],
+  "live": 14,
+  "live_only_count": 0
+ },
+ "anomaly_events": {
+  "class": "MATCH",
+  "expected": 9,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "api_keys": {
+  "class": "LIVE_CANONICAL",
+  "expected": 19,
+  "expected_missing_count": 2,
+  "frontend_missing": [],
+  "live": 17,
+  "live_only_count": 0
+ },
+ "appointments": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "approval_requests": {
+  "class": "VIEW_UNPARSED",
+  "frontend": [
+   "business_id",
+   "id"
+  ],
+  "live": 13,
+  "reason": "no CREATE TABLE parsed from the chain"
+ },
+ "approval_rules": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "approvals": {
+  "class": "LIVE_CANONICAL",
+  "expected": 13,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "asset_categories": {
+  "class": "LIVE_CANONICAL",
+  "expected": 10,
+  "expected_missing_count": 4,
+  "frontend_missing": [],
+  "live": 6,
+  "live_only_count": 0
+ },
+ "assets": {
+  "class": "LIVE_CANONICAL",
+  "expected": 30,
+  "expected_missing_count": 13,
+  "frontend_missing": [],
+  "live": 17,
+  "live_only_count": 0
+ },
+ "attendance_policies": {
+  "class": "MATCH",
+  "expected": 9,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "attendance_records": {
+  "class": "COMPATIBILITY_REQUIRED",
+  "expected": 24,
+  "expected_missing_count": 3,
+  "frontend_missing": [],
+  "live": 36,
+  "live_only_count": 15
+ },
+ "attention_exceptions": {
+  "class": "MATCH",
+  "expected": 14,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 14,
+  "live_only_count": 0
+ },
+ "audit_logs": {
+  "class": "LIVE_CANONICAL",
+  "expected": 21,
+  "expected_missing_count": 9,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "authority_graph": {
+  "class": "MATCH",
+  "expected": 17,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 17,
+  "live_only_count": 0
+ },
+ "automation_proposals": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "automation_runs": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "automations": {
+  "class": "MATCH",
+  "expected": 17,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 17,
+  "live_only_count": 0
+ },
+ "avenize_workflow_executions": {
+  "class": "MATCH",
+  "expected": 3,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 15,
+  "live_only_count": 12
+ },
+ "avenize_workflow_steps": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "bank_accounts": {
+  "class": "LIVE_CANONICAL",
+  "expected": 12,
+  "expected_missing_count": 2,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "board_committee_members": {
+  "class": "MATCH",
+  "expected": 5,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 5,
+  "live_only_count": 0
+ },
+ "board_committees": {
+  "class": "MATCH",
+  "expected": 8,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 8,
+  "live_only_count": 0
+ },
+ "board_conflicts": {
+  "class": "MATCH",
+  "expected": 11,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 0
+ },
+ "board_members": {
+  "class": "MATCH",
+  "expected": 14,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 14,
+  "live_only_count": 0
+ },
+ "branches": {
+  "class": "LIVE_CANONICAL",
+  "expected": 11,
+  "expected_missing_count": 3,
+  "frontend_missing": [],
+  "live": 8,
+  "live_only_count": 0
+ },
+ "brand_assets": {
+  "class": "MATCH",
+  "expected": 16,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 16,
+  "live_only_count": 0
+ },
+ "budgets": {
+  "class": "LIVE_CANONICAL",
+  "expected": 16,
+  "expected_missing_count": 13,
+  "frontend_missing": [],
+  "live": 3,
+  "live_only_count": 0
+ },
+ "business_approval_config": {
+  "class": "MATCH",
+  "expected": 7,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "business_branding": {
+  "class": "MIGRATION_CANONICAL",
+  "expected": 47,
+  "expected_missing_count": 20,
+  "frontend_missing": [
+   "custom_name",
+   "custom_tagline"
+  ],
+  "live": 29,
+  "live_only_count": 2
+ },
+ "business_entitlements": {
+  "class": "MATCH",
+  "expected": 14,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 14,
+  "live_only_count": 0
+ },
+ "business_events": {
+  "class": "MATCH",
+  "expected": 17,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 17,
+  "live_only_count": 0
+ },
+ "business_feature_overrides": {
+  "class": "MATCH",
+  "expected": 4,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 4,
+  "live_only_count": 0
+ },
+ "business_locations": {
+  "class": "MATCH",
+  "expected": 13,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 18,
+  "live_only_count": 5
+ },
+ "business_object_fields": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 16,
+  "live_only_count": 6
+ },
+ "business_object_relations": {
+  "class": "MATCH",
+  "expected": 9,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 2
+ },
+ "business_object_views": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 16,
+  "live_only_count": 6
+ },
+ "business_objects": {
+  "class": "MATCH",
+  "expected": 8,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 14,
+  "live_only_count": 6
+ },
+ "business_risks": {
+  "class": "MATCH",
+  "expected": 18,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 18,
+  "live_only_count": 0
+ },
+ "business_subscriptions": {
+  "class": "MATCH",
+  "expected": 23,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 26,
+  "live_only_count": 3
+ },
+ "businesses": {
+  "class": "MATCH",
+  "expected": 20,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 30,
+  "live_only_count": 10
+ },
+ "cashflow": {
+  "class": "MATCH",
+  "expected": 11,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 0
+ },
+ "channels": {
+  "class": "MATCH",
+  "expected": 11,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 0
+ },
+ "chat_conversations": {
+  "class": "MATCH",
+  "expected": 13,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 13,
+  "live_only_count": 0
+ },
+ "chat_messages": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "comment_attachments": {
+  "class": "ABSENT_LIVE",
+  "frontend": [
+   "comment_id",
+   "id"
+  ],
+  "reason": "table absent live"
+ },
+ "comments": {
+  "class": "MIGRATION_CANONICAL",
+  "expected": 16,
+  "expected_missing_count": 13,
+  "frontend_missing": [
+   "entity_type"
+  ],
+  "live": 3,
+  "live_only_count": 0
+ },
+ "commercial_prices": {
+  "class": "MATCH",
+  "expected": 14,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 14,
+  "live_only_count": 0
+ },
+ "commission_rules": {
+  "class": "LIVE_CANONICAL",
+  "expected": 9,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 8,
+  "live_only_count": 0
+ },
+ "commissions": {
+  "class": "LIVE_CANONICAL",
+  "expected": 13,
+  "expected_missing_count": 6,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "company_documents": {
+  "class": "LIVE_CANONICAL",
+  "expected": 16,
+  "expected_missing_count": 9,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "compliance_items": {
+  "class": "LIVE_CANONICAL",
+  "expected": 14,
+  "expected_missing_count": 6,
+  "frontend_missing": [],
+  "live": 8,
+  "live_only_count": 0
+ },
+ "contacts": {
+  "class": "MATCH",
+  "expected": 13,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 13,
+  "live_only_count": 0
+ },
+ "content_opportunities": {
+  "class": "MATCH",
+  "expected": 20,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 20,
+  "live_only_count": 0
+ },
+ "copilot_messages": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "cost_centers": {
+  "class": "MIGRATION_CANONICAL",
+  "expected": 10,
+  "expected_missing_count": 4,
+  "frontend_missing": [
+   "name"
+  ],
+  "live": 6,
+  "live_only_count": 0
+ },
+ "creditors": {
+  "class": "LIVE_CANONICAL",
+  "expected": 11,
+  "expected_missing_count": 2,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "crm_configurations": {
+  "class": "MATCH",
+  "expected": 9,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "crm_pipeline_stages": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "customer_success_accounts": {
+  "class": "MATCH",
+  "expected": 16,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 16,
+  "live_only_count": 0
+ },
+ "customer_success_actions": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "daily_time_summaries": {
+  "class": "MATCH",
+  "expected": 18,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 18,
+  "live_only_count": 0
+ },
+ "data_exports": {
+  "class": "MATCH",
+  "expected": 20,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 23,
+  "live_only_count": 3
+ },
+ "deal_analytics": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "deals": {
+  "class": "MATCH",
+  "expected": 15,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 27,
+  "live_only_count": 12
+ },
+ "debtors": {
+  "class": "LIVE_CANONICAL",
+  "expected": 12,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 0
+ },
+ "decisions": {
+  "class": "MATCH",
+  "expected": 21,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 21,
+  "live_only_count": 0
+ },
+ "delivery_orders": {
+  "class": "MATCH",
+  "expected": 11,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 0
+ },
+ "demand_activity": {
+  "class": "MIGRATION_CANONICAL",
+  "expected": 9,
+  "expected_missing_count": 6,
+  "frontend_missing": [
+   "action",
+   "details",
+   "entity_id",
+   "entity_type",
+   "lead_id"
+  ],
+  "live": 3,
+  "live_only_count": 0
+ },
+ "departments": {
+  "class": "LIVE_CANONICAL",
+  "expected": 21,
+  "expected_missing_count": 9,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "discovery_targets": {
+  "class": "MATCH",
+  "expected": 9,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "document_folders": {
+  "class": "LIVE_CANONICAL",
+  "expected": 8,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "documents": {
+  "class": "LIVE_CANONICAL",
+  "expected": 28,
+  "expected_missing_count": 16,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "email_campaigns": {
+  "class": "MATCH",
+  "expected": 34,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 34,
+  "live_only_count": 0
+ },
+ "email_contacts": {
+  "class": "MATCH",
+  "expected": 15,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 15,
+  "live_only_count": 0
+ },
+ "entity_freshness": {
+  "class": "MATCH",
+  "expected": 8,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 1
+ },
+ "entity_freshness_status": {
+  "class": "VIEW_UNPARSED",
+  "frontend": [
+   "business_id"
+  ],
+  "live": 9,
+  "reason": "no CREATE TABLE parsed from the chain"
+ },
+ "equipment": {
+  "class": "LIVE_CANONICAL",
+  "expected": 10,
+  "expected_missing_count": 3,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "events": {
+  "class": "LIVE_CANONICAL",
+  "expected": 53,
+  "expected_missing_count": 9,
+  "frontend_missing": [],
+  "live": 44,
+  "live_only_count": 0
+ },
+ "exchange_rates": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "expense_categories": {
+  "class": "LIVE_CANONICAL",
+  "expected": 11,
+  "expected_missing_count": 5,
+  "frontend_missing": [],
+  "live": 6,
+  "live_only_count": 0
+ },
+ "expense_claims": {
+  "class": "COMPATIBILITY_REQUIRED",
+  "expected": 17,
+  "expected_missing_count": 9,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 1
+ },
+ "feature_flags": {
+  "class": "LIVE_CANONICAL",
+  "expected": 15,
+  "expected_missing_count": 2,
+  "frontend_missing": [],
+  "live": 13,
+  "live_only_count": 0
+ },
+ "field_visits": {
+  "class": "MATCH",
+  "expected": 15,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 33,
+  "live_only_count": 18
+ },
+ "file_attachments": {
+  "class": "MATCH",
+  "expected": 19,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 19,
+  "live_only_count": 0
+ },
+ "forecast_integrity": {
+  "class": "VIEW_UNPARSED",
+  "frontend": [
+   "business_id",
+   "deal_id",
+   "deal_title",
+   "discrepancy_reason",
+   "discrepancy_type"
+  ],
+  "live": 12,
+  "reason": "no CREATE TABLE parsed from the chain"
+ },
+ "functional_role_tools": {
+  "class": "LIVE_CANONICAL",
+  "expected": 4,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 3,
+  "live_only_count": 0
+ },
+ "functional_roles": {
+  "class": "LIVE_CANONICAL",
+  "expected": 7,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 6,
+  "live_only_count": 0
+ },
+ "goods_receipts": {
+  "class": "MATCH",
+  "expected": 7,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "heartbeats": {
+  "class": "MATCH",
+  "expected": 13,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 13,
+  "live_only_count": 0
+ },
+ "incidents": {
+  "class": "MATCH",
+  "expected": 34,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 34,
+  "live_only_count": 0
+ },
+ "invites": {
+  "class": "LIVE_CANONICAL",
+  "expected": 12,
+  "expected_missing_count": 2,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "invoices": {
+  "class": "MATCH",
+  "expected": 28,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 32,
+  "live_only_count": 4
+ },
+ "issues": {
+  "class": "LIVE_CANONICAL",
+  "expected": 20,
+  "expected_missing_count": 12,
+  "frontend_missing": [],
+  "live": 8,
+  "live_only_count": 0
+ },
+ "job_applications": {
+  "class": "LIVE_CANONICAL",
+  "expected": 13,
+  "expected_missing_count": 6,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "job_postings": {
+  "class": "LIVE_CANONICAL",
+  "expected": 12,
+  "expected_missing_count": 3,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "job_types": {
+  "class": "MATCH",
+  "expected": 8,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 8,
+  "live_only_count": 0
+ },
+ "jobs": {
+  "class": "LIVE_CANONICAL",
+  "expected": 19,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 18,
+  "live_only_count": 0
+ },
+ "journal_entries": {
+  "class": "MATCH",
+  "expected": 17,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 17,
+  "live_only_count": 0
+ },
+ "journal_lines": {
+  "class": "MATCH",
+  "expected": 11,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 0
+ },
+ "kb_page_versions": {
+  "class": "MATCH",
+  "expected": 7,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "kb_pages": {
+  "class": "LIVE_CANONICAL",
+  "expected": 19,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 18,
+  "live_only_count": 0
+ },
+ "kb_spaces": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "key_results": {
+  "class": "MATCH",
+  "expected": 17,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 17,
+  "live_only_count": 0
+ },
+ "kpi_metrics": {
+  "class": "COMPATIBILITY_REQUIRED",
+  "expected": 23,
+  "expected_missing_count": 8,
+  "frontend_missing": [],
+  "live": 16,
+  "live_only_count": 1
+ },
+ "lab_samples": {
+  "class": "MATCH",
+  "expected": 7,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "lead_requests": {
+  "class": "MATCH",
+  "expected": 19,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 19,
+  "live_only_count": 0
+ },
+ "leads": {
+  "class": "LIVE_CANONICAL",
+  "expected": 20,
+  "expected_missing_count": 5,
+  "frontend_missing": [],
+  "live": 15,
+  "live_only_count": 0
+ },
+ "lease_agreements": {
+  "class": "LIVE_CANONICAL",
+  "expected": 22,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 21,
+  "live_only_count": 0
+ },
+ "leave_balances": {
+  "class": "LIVE_CANONICAL",
+  "expected": 10,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "leave_requests": {
+  "class": "LIVE_CANONICAL",
+  "expected": 20,
+  "expected_missing_count": 5,
+  "frontend_missing": [],
+  "live": 15,
+  "live_only_count": 0
+ },
+ "leave_types": {
+  "class": "LIVE_CANONICAL",
+  "expected": 15,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 14,
+  "live_only_count": 0
+ },
+ "legal_cases": {
+  "class": "MATCH",
+  "expected": 15,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 15,
+  "live_only_count": 0
+ },
+ "legal_contracts": {
+  "class": "MATCH",
+  "expected": 19,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 19,
+  "live_only_count": 0
+ },
+ "legal_entities": {
+  "class": "MATCH",
+  "expected": 15,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 17,
+  "live_only_count": 2
+ },
+ "legal_obligations": {
+  "class": "MATCH",
+  "expected": 11,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 0
+ },
+ "liabilities": {
+  "class": "LIVE_CANONICAL",
+  "expected": 14,
+  "expected_missing_count": 6,
+  "frontend_missing": [],
+  "live": 8,
+  "live_only_count": 0
+ },
+ "loans": {
+  "class": "LIVE_CANONICAL",
+  "expected": 22,
+  "expected_missing_count": 10,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "maintenance_requests": {
+  "class": "LIVE_CANONICAL",
+  "expected": 17,
+  "expected_missing_count": 14,
+  "frontend_missing": [],
+  "live": 3,
+  "live_only_count": 0
+ },
+ "market_intelligence_signals": {
+  "class": "MATCH",
+  "expected": 18,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 18,
+  "live_only_count": 0
+ },
+ "meeting_actions": {
+  "class": "MATCH",
+  "expected": 13,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 13,
+  "live_only_count": 0
+ },
+ "meeting_captures": {
+  "class": "MIGRATION_CANONICAL",
+  "expected": 19,
+  "expected_missing_count": 7,
+  "frontend_missing": [
+   "deleted_at"
+  ],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "meeting_chat_messages": {
+  "class": "MATCH",
+  "expected": 9,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "meeting_decisions": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "meeting_media": {
+  "class": "MATCH",
+  "expected": 11,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 0
+ },
+ "meeting_participant_events": {
+  "class": "MATCH",
+  "expected": 6,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 6,
+  "live_only_count": 0
+ },
+ "meeting_participants": {
+  "class": "MATCH",
+  "expected": 15,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 15,
+  "live_only_count": 0
+ },
+ "meeting_transcripts": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "meetings": {
+  "class": "COMPATIBILITY_REQUIRED",
+  "expected": 27,
+  "expected_missing_count": 5,
+  "frontend_missing": [],
+  "live": 31,
+  "live_only_count": 9
+ },
+ "merit_entries": {
+  "class": "MATCH",
+  "expected": 7,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "messages": {
+  "class": "MATCH",
+  "expected": 11,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 13,
+  "live_only_count": 2
+ },
+ "migration_jobs": {
+  "class": "MATCH",
+  "expected": 19,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 19,
+  "live_only_count": 0
+ },
+ "monitors": {
+  "class": "MATCH",
+  "expected": 27,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 27,
+  "live_only_count": 0
+ },
+ "notification_preferences": {
+  "class": "LIVE_CANONICAL",
+  "expected": 47,
+  "expected_missing_count": 18,
+  "frontend_missing": [],
+  "live": 29,
+  "live_only_count": 0
+ },
+ "notifications": {
+  "class": "LIVE_CANONICAL",
+  "expected": 36,
+  "expected_missing_count": 6,
+  "frontend_missing": [],
+  "live": 30,
+  "live_only_count": 0
+ },
+ "operating_units": {
+  "class": "MATCH",
+  "expected": 13,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 13,
+  "live_only_count": 0
+ },
+ "operational_intelligence_case_actions": {
+  "class": "MATCH",
+  "expected": 13,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 13,
+  "live_only_count": 0
+ },
+ "operational_intelligence_cases": {
+  "class": "MATCH",
+  "expected": 19,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 26,
+  "live_only_count": 7
+ },
+ "organization_data_retention_policies": {
+  "class": "MATCH",
+  "expected": 11,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 0
+ },
+ "organization_legal_holds": {
+  "class": "MATCH",
+  "expected": 11,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 0
+ },
+ "organization_memberships": {
+  "class": "MATCH",
+  "expected": 7,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "organizational_memory": {
+  "class": "MATCH",
+  "expected": 16,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 16,
+  "live_only_count": 0
+ },
+ "organizations": {
+  "class": "MATCH",
+  "expected": 5,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 5
+ },
+ "payments": {
+  "class": "COMPATIBILITY_REQUIRED",
+  "expected": 46,
+  "expected_missing_count": 3,
+  "frontend_missing": [],
+  "live": 47,
+  "live_only_count": 4
+ },
+ "payroll_items": {
+  "class": "MATCH",
+  "expected": 19,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 19,
+  "live_only_count": 0
+ },
+ "payroll_records": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "payroll_runs": {
+  "class": "COMPATIBILITY_REQUIRED",
+  "expected": 13,
+  "expected_missing_count": 2,
+  "frontend_missing": [],
+  "live": 13,
+  "live_only_count": 2
+ },
+ "performance_reviews": {
+  "class": "LIVE_CANONICAL",
+  "expected": 35,
+  "expected_missing_count": 22,
+  "frontend_missing": [],
+  "live": 13,
+  "live_only_count": 0
+ },
+ "persona_discovery_iterations": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "persona_journeys": {
+  "class": "MATCH",
+  "expected": 15,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 15,
+  "live_only_count": 0
+ },
+ "persona_need_signals": {
+  "class": "MATCH",
+  "expected": 9,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "persona_profiles": {
+  "class": "MATCH",
+  "expected": 29,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 29,
+  "live_only_count": 0
+ },
+ "plan_pricing": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "platform_incident_investigations": {
+  "class": "MATCH",
+  "expected": 7,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "polls": {
+  "class": "MATCH",
+  "expected": 8,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 13,
+  "live_only_count": 5
+ },
+ "portal_accounts": {
+  "class": "MATCH",
+  "expected": 11,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 0
+ },
+ "portal_invitations": {
+  "class": "MATCH",
+  "expected": 16,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 16,
+  "live_only_count": 0
+ },
+ "pre_call_briefing": {
+  "class": "VIEW_UNPARSED",
+  "frontend": [
+   "business_id"
+  ],
+  "live": 19,
+  "reason": "no CREATE TABLE parsed from the chain"
+ },
+ "privacy_processing_runs": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "process_drift_findings": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "process_workflows": {
+  "class": "LIVE_CANONICAL",
+  "expected": 8,
+  "expected_missing_count": 2,
+  "frontend_missing": [],
+  "live": 6,
+  "live_only_count": 0
+ },
+ "products": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "project_templates": {
+  "class": "MATCH",
+  "expected": 8,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 8,
+  "live_only_count": 0
+ },
+ "projects": {
+  "class": "MATCH",
+  "expected": 9,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "properties": {
+  "class": "LIVE_CANONICAL",
+  "expected": 35,
+  "expected_missing_count": 13,
+  "frontend_missing": [],
+  "live": 22,
+  "live_only_count": 0
+ },
+ "property_commissions": {
+  "class": "MATCH",
+  "expected": 16,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 16,
+  "live_only_count": 0
+ },
+ "property_owners": {
+  "class": "MATCH",
+  "expected": 11,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 0
+ },
+ "property_sales": {
+  "class": "MATCH",
+  "expected": 13,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 13,
+  "live_only_count": 0
+ },
+ "purchase_order_items": {
+  "class": "MATCH",
+  "expected": 8,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 8,
+  "live_only_count": 0
+ },
+ "purchase_orders": {
+  "class": "MATCH",
+  "expected": 14,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 14,
+  "live_only_count": 0
+ },
+ "purchase_requests": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "quotes": {
+  "class": "MATCH",
+  "expected": 22,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 22,
+  "live_only_count": 0
+ },
+ "reality_gaps": {
+  "class": "MATCH",
+  "expected": 16,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 16,
+  "live_only_count": 0
+ },
+ "receipt_documents": {
+  "class": "MATCH",
+  "expected": 26,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 26,
+  "live_only_count": 0
+ },
+ "recognition": {
+  "class": "MATCH",
+  "expected": 7,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "reconciliation_runs": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "recruitment_stages": {
+  "class": "LIVE_CANONICAL",
+  "expected": 5,
+  "expected_missing_count": 2,
+  "frontend_missing": [],
+  "live": 3,
+  "live_only_count": 0
+ },
+ "recurring_expenses": {
+  "class": "LIVE_CANONICAL",
+  "expected": 12,
+  "expected_missing_count": 3,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "rent_payments": {
+  "class": "LIVE_CANONICAL",
+  "expected": 17,
+  "expected_missing_count": 6,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 0
+ },
+ "reporting_channels": {
+  "class": "LIVE_CANONICAL",
+  "expected": 25,
+  "expected_missing_count": 22,
+  "frontend_missing": [],
+  "live": 3,
+  "live_only_count": 0
+ },
+ "requisition_categories": {
+  "class": "MATCH",
+  "expected": 15,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 15,
+  "live_only_count": 0
+ },
+ "requisitions": {
+  "class": "MATCH",
+  "expected": 30,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 30,
+  "live_only_count": 0
+ },
+ "resource_allocations": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "resource_bookings": {
+  "class": "LIVE_CANONICAL",
+  "expected": 19,
+  "expected_missing_count": 12,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "resource_capacity_profiles": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "resources": {
+  "class": "LIVE_CANONICAL",
+  "expected": 20,
+  "expected_missing_count": 12,
+  "frontend_missing": [],
+  "live": 8,
+  "live_only_count": 0
+ },
+ "rfqs": {
+  "class": "MATCH",
+  "expected": 14,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 14,
+  "live_only_count": 0
+ },
+ "sales_orders": {
+  "class": "MATCH",
+  "expected": 17,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 17,
+  "live_only_count": 0
+ },
+ "sales_targets": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "sarah_action_runs": {
+  "class": "MATCH",
+  "expected": 17,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 17,
+  "live_only_count": 0
+ },
+ "saved_searches": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "search_indexes": {
+  "class": "MATCH",
+  "expected": 14,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 14,
+  "live_only_count": 0
+ },
+ "self_audit_findings": {
+  "class": "MATCH",
+  "expected": 15,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 15,
+  "live_only_count": 0
+ },
+ "services": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "signature_requests": {
+  "class": "MATCH",
+  "expected": 13,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 13,
+  "live_only_count": 0
+ },
+ "smart_call_list": {
+  "class": "VIEW_UNPARSED",
+  "frontend": [
+   "business_id",
+   "call_score",
+   "cold_flag",
+   "cold_reason",
+   "contact_name",
+   "days_since_activity",
+   "deal_id",
+   "deal_title",
+   "stage",
+   "value"
+  ],
+  "live": 20,
+  "reason": "no CREATE TABLE parsed from the chain"
+ },
+ "social_metrics": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "social_posts": {
+  "class": "MATCH",
+  "expected": 16,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 16,
+  "live_only_count": 0
+ },
+ "sso_connections": {
+  "class": "MATCH",
+  "expected": 16,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 16,
+  "live_only_count": 0
+ },
+ "sso_providers": {
+  "class": "MATCH",
+  "expected": 36,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 36,
+  "live_only_count": 0
+ },
+ "staff": {
+  "class": "COMPATIBILITY_REQUIRED",
+  "expected": 28,
+  "expected_missing_count": 2,
+  "frontend_missing": [],
+  "live": 28,
+  "live_only_count": 2
+ },
+ "staff_assignments": {
+  "class": "COMPATIBILITY_REQUIRED",
+  "expected": 12,
+  "expected_missing_count": 7,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 6
+ },
+ "staff_benefits": {
+  "class": "MIGRATION_CANONICAL",
+  "expected": 8,
+  "expected_missing_count": 6,
+  "frontend_missing": [
+   "staff_id"
+  ],
+  "live": 3,
+  "live_only_count": 1
+ },
+ "staff_commissions": {
+  "class": "LIVE_CANONICAL",
+  "expected": 14,
+  "expected_missing_count": 7,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "staff_contracts": {
+  "class": "LIVE_CANONICAL",
+  "expected": 12,
+  "expected_missing_count": 3,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "staff_functional_roles": {
+  "class": "LIVE_CANONICAL",
+  "expected": 4,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 3,
+  "live_only_count": 0
+ },
+ "standard_procedures": {
+  "class": "LIVE_CANONICAL",
+  "expected": 19,
+  "expected_missing_count": 10,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "stock_movements": {
+  "class": "LIVE_CANONICAL",
+  "expected": 14,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 13,
+  "live_only_count": 0
+ },
+ "strategic_objectives": {
+  "class": "MATCH",
+  "expected": 21,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 21,
+  "live_only_count": 0
+ },
+ "subscription_invoices": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "subscription_payments": {
+  "class": "MATCH",
+  "expected": 11,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 11,
+  "live_only_count": 0
+ },
+ "subsidiary_profiles": {
+  "class": "MATCH",
+  "expected": 23,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 23,
+  "live_only_count": 0
+ },
+ "task_comments": {
+  "class": "MATCH",
+  "expected": 6,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 6,
+  "live_only_count": 0
+ },
+ "task_time_logs": {
+  "class": "MATCH",
+  "expected": 7,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "tasks": {
+  "class": "LIVE_CANONICAL",
+  "expected": 26,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 25,
+  "live_only_count": 0
+ },
+ "teams": {
+  "class": "LIVE_CANONICAL",
+  "expected": 11,
+  "expected_missing_count": 4,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "ticket_replies": {
+  "class": "MATCH",
+  "expected": 8,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 8,
+  "live_only_count": 0
+ },
+ "tickets": {
+  "class": "LIVE_CANONICAL",
+  "expected": 21,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 20,
+  "live_only_count": 0
+ },
+ "time_entries": {
+  "class": "LIVE_CANONICAL",
+  "expected": 23,
+  "expected_missing_count": 3,
+  "frontend_missing": [],
+  "live": 20,
+  "live_only_count": 0
+ },
+ "timesheets": {
+  "class": "MATCH",
+  "expected": 16,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 16,
+  "live_only_count": 0
+ },
+ "training_records": {
+  "class": "MATCH",
+  "expected": 14,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 14,
+  "live_only_count": 0
+ },
+ "transactions": {
+  "class": "MATCH",
+  "expected": 6,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 6,
+  "live_only_count": 0
+ },
+ "user_achievements": {
+  "class": "LIVE_CANONICAL",
+  "expected": 19,
+  "expected_missing_count": 2,
+  "frontend_missing": [],
+  "live": 17,
+  "live_only_count": 0
+ },
+ "user_ai_memory": {
+  "class": "MATCH",
+  "expected": 9,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "user_goals": {
+  "class": "MATCH",
+  "expected": 16,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 16,
+  "live_only_count": 0
+ },
+ "user_learning": {
+  "class": "LIVE_CANONICAL",
+  "expected": 27,
+  "expected_missing_count": 15,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "user_mfa": {
+  "class": "LIVE_CANONICAL",
+  "expected": 13,
+  "expected_missing_count": 4,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "user_pinned_items": {
+  "class": "MATCH",
+  "expected": 9,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 9,
+  "live_only_count": 0
+ },
+ "user_workspace_selections": {
+  "class": "MATCH",
+  "expected": 7,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 7,
+  "live_only_count": 0
+ },
+ "user_xp": {
+  "class": "COMPATIBILITY_REQUIRED",
+  "expected": 14,
+  "expected_missing_count": 4,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 2
+ },
+ "vat_records": {
+  "class": "COMPATIBILITY_REQUIRED",
+  "expected": 12,
+  "expected_missing_count": 1,
+  "frontend_missing": [],
+  "live": 16,
+  "live_only_count": 5
+ },
+ "vendors": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "webauthn_credentials": {
+  "class": "MATCH",
+  "expected": 12,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 12,
+  "live_only_count": 0
+ },
+ "webhook_logs": {
+  "class": "MATCH",
+  "expected": 8,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 8,
+  "live_only_count": 0
+ },
+ "webhooks": {
+  "class": "MATCH",
+  "expected": 20,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 20,
+  "live_only_count": 0
+ },
+ "wht_records": {
+  "class": "MATCH",
+  "expected": 10,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 10,
+  "live_only_count": 0
+ },
+ "work_dependencies": {
+  "class": "MATCH",
+  "expected": 8,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 8,
+  "live_only_count": 0
+ },
+ "workflow_runs": {
+  "class": "MATCH",
+  "expected": 9,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 13,
+  "live_only_count": 4
+ },
+ "workflows": {
+  "class": "MATCH",
+  "expected": 14,
+  "expected_missing_count": 0,
+  "frontend_missing": [],
+  "live": 23,
+  "live_only_count": 9
+ }
+}
