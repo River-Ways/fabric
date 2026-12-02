@@ -11,6 +11,8 @@ on:
       - 'crates/**'
       - 'desktop/**'
       - '.github/workflows/rust-core.yml'
+      - 'tests/test_rust_core_workflow_concurrency.py'
+      - 'tests/test_rust_workspace_members.py'
   pull_request:
     branches:
       - experiment/rust-gpui-desktop-foundation
@@ -22,6 +24,8 @@ on:
       - 'crates/**'
       - 'desktop/**'
       - '.github/workflows/rust-core.yml'
+      - 'tests/test_rust_core_workflow_concurrency.py'
+      - 'tests/test_rust_workspace_members.py'
   workflow_dispatch:
 
 permissions:
@@ -39,8 +43,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: Validate Rust workflow concurrency isolation
         run: python3 tests/test_rust_core_workflow_concurrency.py
+      - name: Validate Cargo workspace members and lockfile
+        run: python3 tests/test_rust_workspace_members.py
       - name: Install pinned Rust toolchain
         run: |
           rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
@@ -51,6 +59,8 @@ jobs:
           cargo --version
           rustfmt --version
           cargo clippy --version
+      - name: Validate locked Cargo workspace metadata
+        run: cargo metadata --format-version 1 --locked --no-deps
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Run Clippy
@@ -69,6 +79,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: Install pinned Rust toolchain
         run: |
           rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
