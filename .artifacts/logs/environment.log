@@ -1,18 +1,18 @@
-run_started_epoch: 1796108687
-date_utc: Tue Dec  1 07:04:47 UTC 2026
-candidate_sha: cc8593c76b6dc2768841368f2a508867695aa022
-evidence_branch_tip: cc8593c76b6dc2768841368f2a508867695aa022
---- psql ---
-ABSENT
+run_started_epoch: 1796195020
+date_utc: Wed Dec  2 07:14:15 UTC 2026
+candidate_sha: ee853666ec98fde08273db0f83dad35f6829b227
+evidence_branch_tip: b6750cbbc0e0e358eaa8717513ff7d6f60adceef
+--- host psql ---
+ABSENT on host; /tmp/pgshim/psql is a wrapper that forwards to docker exec in the container
 --- pg_isready ---
-ABSENT
---- postgres ---
-ABSENT
+ABSENT on host
 --- docker cli ---
 /usr/bin/docker
---- docker daemon ---
-
-failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory
+--- docker daemon (started this run) ---
+server=29.10.1 driver=overlayfs
+--- disposable postgres ---
+image=postgres:15 id=3a475e86db835908d912c107c8c2a7c46a718b4367351277a620636b8af74634 started=2026-12-02T07:04:41.68239078Z status=running
+PostgreSQL 15.20 (Debian 15.20-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
 --- production credential ---
 SUPABASE_DB_URL not read and not used (safety boundary)
 --- versions ---

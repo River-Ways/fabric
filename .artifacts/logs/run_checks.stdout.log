@@ -1,7 +1,8 @@
 ### environment probe (see .artifacts/logs/environment.log)
-run_started_epoch: 1795936161
-date_utc: Sun Nov 29 07:09:21 UTC 2026
-candidate_sha: c26b05880fb29c799298596494f38c0636c9098a
+run_started_epoch: 1796195020
+date_utc: Wed Dec  2 07:03:40 UTC 2026
+candidate_sha: ee853666ec98fde08273db0f83dad35f6829b227
+evidence_branch_tip: b6750cbbc0e0e358eaa8717513ff7d6f60adceef
 --- psql ---
 ABSENT
 --- pg_isready ---
