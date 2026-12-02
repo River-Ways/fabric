@@ -19,6 +19,15 @@ function localDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+function localBoundary(date: Date, endOfDay = false): string {
+  const offset = -date.getTimezoneOffset();
+  const sign = offset >= 0 ? '+' : '-';
+  const absolute = Math.abs(offset);
+  const hours = String(Math.floor(absolute / 60)).padStart(2, '0');
+  const minutes = String(absolute % 60).padStart(2, '0');
+  return `${localDate(date)}T${endOfDay ? '23:59:59.999' : '00:00:00'}${sign}${hours}:${minutes}`;
+}
+
 function addDays(date: Date, amount: number): Date {
   const next = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   next.setDate(next.getDate() + amount);
@@ -72,8 +81,8 @@ export function makeSupabaseFetcher(
     const currentStartKey = localDate(currentStart);
     const previousStartKey = localDate(previousStart);
     const todayKey = localDate(today);
-    const currentStartTime = `${currentStartKey}T00:00:00`;
-    const endTime = `${todayKey}T23:59:59.999`;
+    const currentStartTime = localBoundary(currentStart);
+    const endTime = localBoundary(today, true);
 
     const [deals, staffRows, invoices, payments, wonEvents] = await Promise.all([
       readPages<Row>(
@@ -181,9 +190,11 @@ export function makeSupabaseFetcher(
         paidCount += 1;
       } else if (status === 'overdue' || (status === 'sent' && typeof invoice.due_date === 'string' && invoice.due_date.slice(0, 10) < todayDate)) {
         overdueInvoices += 1;
-        const balance = invoice.balance == null
-          ? Math.max(0, finite(invoice.total) - finite(invoice.amount_paid))
-          : Math.max(0, finite(invoice.balance));
+        const balance = Math.max(
+          0,
+          finite(invoice.balance),
+          finite(invoice.total) - finite(invoice.amount_paid),
+        );
         overdueAmount += balance;
       } else if (status === 'sent') {
         dueCount += 1;
