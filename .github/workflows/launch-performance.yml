@@ -18,6 +18,9 @@ on:
       - 'tests/frontend/lib/deployContract.test.ts'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: avenize-launch-performance-${{ github.ref }}
   cancel-in-progress: true
@@ -29,6 +32,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - name: Verify preview workflow security and smoke-test wiring
         run: python3 tests/test_preview_workflow_safety.py
       - name: Setup Node
