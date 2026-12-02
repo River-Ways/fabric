@@ -6455,3 +6455,137 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+---
+
+## Session (2026-12-02): CI execution diagnosis — two providers, one real defect behind the outage
+
+Task: diagnose and repair CI execution failures without touching application
+code or weakening release gates.
+
+### The methodological rule that decided everything
+
+A job that fails **before its runner is allocated** reports `failure` exactly
+like a job that ran and failed. Never read a run conclusion as a test signal.
+Read the allocation field instead:
+
+- **GitHub Actions** — `runner_id`. `0` + `runner_name=""` + `steps=[]` +
+  job log `HTTP 404 BlobNotFound` = nothing executed. The missing log blob is
+  the decisive artefact: a job that ran always has one.
+- **CircleCI** — elapsed time and `started_at`. Fourteen container jobs
+  flipping `pending` → `failure` in **one second** never started.
+
+### Corrected onset (the prior note was wrong)
+
+`CI_RUNNER_OUTAGE*.md` and earlier session logs said "no runner since
+2026-10-02". Measured on allocation evidence, allocation was healthy until
+**2026-12-01T17:04:59Z** (`runner_id=1000310xxx`, 7–24 steps, successes).
+First starved run: **2026-12-01T17:06:43Z**. A run at 17:04:18 allocated
+**11 of 16** jobs — partial allocation inside one workflow is the signature of
+an allowance running out mid-pipeline, not a config error.
+
+Corollary: the allowance had been restored at some point and was exhausted
+again. A stale onset makes the cause look permanent/account-wide when it is
+actually burn-driven.
+
+### Why the allowance ran out (measured, not estimated)
+
+- One push to a PR branch = **18 workflow runs / 54 jobs**.
+- Mean job duration **1.01 min** (n=42 allocated jobs).
+- ≈ **55 job-minutes per push**. 2,000-minute allowance ⇒ ~36 pushes/month.
+- **1,261 runs in 30 hours** (~63 pushes, three branches dominating) ⇒
+  ≈ **3,400 job-minutes**.
+
+`concurrency` + `cancel-in-progress` is already present on **20/20**
+pull-request workflows, so cancellation is not the missing control. Fan-out is
+the binding constraint. Reducing it means removing jobs, which risks leaving a
+**required** check permanently `Expected` and deadlocking every PR — and branch
+protection is unreadable with the available token (HTTP 403). Do not do that
+blind.
+
+### CircleCI: connected, unconfigured in-repo, and pure duplication
+
+This repository had **zero** CircleCI awareness in code or docs, yet CircleCI
+posts 14 `ci/circleci: <job>` statuses on every PR.
+
+- **No config exists in the repo** — proven three ways: `.circleci/` absent
+  from the tree, `git log --all -- .circleci` empty across the **full**
+  (unshallowed) history, and GitHub code search for `circleci` returns 0.
+  The pipeline definition lives in CircleCI project settings, outside version
+  control, and cannot be corrected from code.
+- **Its 14 job names are a strict subset of `ci.yml`** (agent-harness, anti-slop,
+  database-tests, design-constitution, edge-functions, lint, localization-gate,
+  schema-drift, session-lifecycle, typecheck, ui-constitution, ui-contract,
+  unit-tests, ux-tests). It adds **no coverage** and consumes a second
+  provider's allowance for the same work. Disabling it loses nothing.
+- The 1-second all-jobs failure is consistent with a plan/credit/quota
+  rejection but that is a **hypothesis** — no `CIRCLE_TOKEN` exists here. The
+  one command that settles it is
+  `CIRCLE_TOKEN=... node scripts/diagnose-ci-execution.mjs`, which prints the
+  **compiled config source**, resolving both *where the config lives* and *why
+  jobs fail*.
+
+LESSON: an unexamined provider can duplicate every gate you think you are
+running, and its red checks look identical to your own.
+
+### The real defect found behind the outage (this is the valuable part)
+
+With no runner executing, no gate reports — so real defects accumulate
+invisibly. One was live on `main`:
+
+`supabase.contract.deterministic` (severity **P1, blocking**) regenerates
+`production_contract.json` and fails if the result differs from the committed
+file. On `main` (`ee85366`) it failed, so **every commit on `main` and every
+open PR reported `RELEASE BLOCKED`**.
+
+Cause: `54d587b2` added
+`supabase/migrations/20261117210000_sarah_atomic_daily_quota.sql` without
+regenerating the generated artifacts. The committed manifest omitted
+`sarah_daily_usage` (table) and `consume_sarah_daily_quota` (function). Seven
+artifacts had drifted: `production_contract.json`, the
+`contract_integrity_seed.sql` it emits, and five
+`supabase/constitution/*` manifests.
+
+Fixed by regeneration → **80.0% RELEASE BLOCKED → 90.0% RELEASE APPROVED**,
+blocking failures none. Determinism re-verified (second run = no change, both
+generators). The gate was right; the committed artefact was stale.
+
+**Reusable rule:** a migration that adds a table/function must be followed by
+`python3 scripts/generate_contract_manifest.py` **and**
+`python3 scripts/generate_supabase_manifests.py`, committed in the same PR.
+`check_contract_manifest_deterministic` diffs against **git HEAD**, so it only
+passes once the regenerated artefact is committed — regenerating without
+committing still FAILS.
+
+### Verification discipline
+
+CI could not produce evidence, so verification used
+`scripts/verify-local-ci.sh` (runs the exact `ci.yml` commands):
+**20 PASS / 0 FAIL / 1 BLOCKED** (Deno absent locally; CI installs it).
+
+PR #862 (Executive Insights) verified at head `d0192dc`: typecheck, lint,
+build pass; **unit 1377/1377 (148 files)**; local route 20 PASS / 1 FAIL /
+1 BLOCKED. The FAIL was the stale-artefact defect above, **reproduced
+identically on `main` as a control** — proving pre-existing rather than
+PR-introduced. That control is what makes the claim trustworthy.
+
+A "FAIL: accessible-name debt GREW" line appeared inside a green vitest run —
+it is the **negative-control test's own output**, not a failure. Read the test
+summary, and run the guard standalone (`node
+scripts/check-accessible-button-names.mjs` → PASS) before believing a log line.
+
+### Delivered
+
+- `fix/ci-execution-recovery` → PR #863: regenerated artifacts (the fix) +
+  `scripts/diagnose-ci-execution.mjs` + `docs/operations/CI_EXECUTION_RECOVERY_2026-12-02.md`.
+- Comment on #862 with the verification, stating the red checks are not code failures.
+
+### Standing blockers (owner action, not repo-fixable)
+
+1. Restore GitHub Actions allocation — Settings → Billing and plans → confirm
+   the spending limit is not `$0`; then re-run `runner-probe.yml`
+   (`PROBE COMPLETED SUCCESSFULLY` = recovered).
+2. Decide the CircleCI project — confirm with `CIRCLE_TOKEN`, then disable it
+   (zero coverage loss) or move its config into `.circleci/config.yml`.
+3. `CIRCLE_TOKEN`, branch-protection read, and a local Deno binary are absent
+   from this environment.
