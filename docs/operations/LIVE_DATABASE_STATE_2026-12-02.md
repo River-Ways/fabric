@@ -84,9 +84,24 @@ Missing functions include `can_access_channel`, `can_export_business_data`,
 `comment_attachments`, `department_members`, `organogram_nodes`,
 `email_bounces`, `email_clicks`, `cost_allocations`.
 
-`can_access_channel` is the SECURITY DEFINER helper that replaced the recursive
-channel RLS policies. If it is genuinely absent, channel messaging cannot work on
-live — that is a release-blocking question, not a backlog item.
+### Follow-up: `can_access_channel` is absent but *not* missing functionality
+
+I checked whether the absence breaks anything, because the obvious reading — a
+missing authorization helper means dead channel messaging — is wrong here.
+
+- `can_access_channel` does not exist live.
+- **No live policy references it** (0 rows in `pg_policies`).
+- Live instead uses `is_channel_member(p_channel_id uuid)`, which **is**
+  `SECURITY DEFINER`, so the policy cycle the repository fixed with
+  `can_access_channel` is broken a different way, on a different function name.
+  `messages` visibility reads `channel_members`, which resolves through
+  `is_channel_member` and terminates.
+
+So live and the repository implement the same behaviour under different names.
+That is the general lesson: **"missing by name" is not "missing functionality"**
+in this database, because live has a parallel implementation history. The 119
+should be triaged by behaviour, not by name, and the count is an upper bound on
+what is actually absent.
 
 ---
 
@@ -94,6 +109,12 @@ live — that is a release-blocking question, not a backlog item.
 
 **Proves:** these 119 objects do not exist under these names in schema `public`
 (or `storage.buckets` for the bucket). 1,086 do.
+
+**And a strong caveat, established by the follow-up below:** absence by name does
+not imply absence of behaviour. `can_access_channel` is absent and the feature
+still works, because live uses `is_channel_member` instead. The 119 is therefore
+an **upper bound** on genuinely missing capability, not a count of broken
+features.
 
 **Does not prove:**
 - That the 1,086 are *correct*. Existence is not shape: a table can exist with
