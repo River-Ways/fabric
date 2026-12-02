@@ -1,0 +1,432 @@
+{
+  "schema": "avenize.engineering-queue.v1",
+  "stage": "Automation A - daily engineering queue",
+  "generated_utc": "2026-12-02T06:00:00Z",
+  "repository": "akinsify00511-cpu/fabric",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "candidate_tree_sha": "5e585da392eea10620c3b3d3c2d262a9e3d6702d",
+  "candidate_commit": "revert: remove unintended staging helper from main (2026-11-26T16:55:49-05:00)",
+  "authority": "Automation A is read + investigate only. No code branch, no code commit, no pull request, no merge, no production contact. The only write is this queue artifact under .artifacts/ on the existing automation/state branch (additive commit, never force-push), because the durable-state contract requires the next stage to be able to read it. No credential other than the GitHub token was used; SUPABASE_DB_URL and every production credential were not read.",
+  "ordering_note": "Severity (P0 -> P1 -> P2 -> P3), then customer/revenue impact, then dependency order. All P0/P1 items already have a covering PR or require human/production/database authority; the queue is verification-bound, not authoring-bound.",
+  "deltas_since_previous_queue": {
+    "previous_queue": "2026-12-01T06:08:29Z, same candidate SHA",
+    "main_unchanged": "HEAD is still ee853666ec98fde08273db0f83dad35f6829b227; no commit landed on main in the last 24h.",
+    "open_pull_requests": "241 -> 249 (new: #850 from yesterday's #689 handoff, plus #851-#857 closeout/feature PRs)",
+    "new_pull_requests": [
+      "#850",
+      "#851",
+      "#852",
+      "#853",
+      "#854",
+      "#855",
+      "#856",
+      "#857"
+    ],
+    "draft_pull_requests": "234 of 249 open",
+    "open_issues_non_pr": "48 (unchanged; only #819 received a comment)",
+    "dependency_audit": "`npm audit --omit=dev` still reports total=3 (2 high react-router, 1 low dompurify) against package-lock sha256 75a961a3...; unchanged since 2026-12-01.",
+    "new_dedupe_decision": "PR #856 (new, draft, stacked) now competes with PR #678 for the same two HIGH react-router advisories. Neither is verified.",
+    "issue_689": "was yesterday's recommended handoff; now covered by PR #850 (draft, stacked on #617) with a completed claim. No longer an open repair target."
+  },
+  "infrastructure_truth": {
+    "verdict": "INFRASTRUCTURE-BLOCKED",
+    "github_api_available": true,
+    "root_cause_source": "docs/operations/CI_RUNNER_OUTAGE.md (status CONFIRMED: account Actions spending limit $0) and docs/release/FREE_SELF_HOSTED_CERTIFICATION.md (included minutes exhausted, usage stopping enabled)",
+    "root_cause_evidence_class": "SOURCE-CONFIRMED (documents) + INFERRED (causal link to runner_id=0; no billing/quota API was queried and none may be changed)",
+    "this_run_sample": {
+      "window": "100 most recent workflow runs, 2026-12-01T17:13Z to 2026-12-01T22:50Z",
+      "runs_inspected": 100,
+      "conclusion_counts": "99 failure, 1 still pending",
+      "failed_runs_classified": 99,
+      "runs_fully_infrastructure_blocked": 99,
+      "runs_with_any_runner_allocated": 0,
+      "classification": "all 99 failed runs: every non-skipped job has runner_id=0, empty runner_name, 0 steps",
+      "method": "for each failed run id: GET /repos/{repo}/actions/runs/{id}/jobs and classify INFRA_BLOCKED if no non-skipped job has runner_id!=0 and steps>0"
+    },
+    "main_branch_sample": {
+      "inspected_failures": "Platform Ops Cron run 46762592259 (runner_id=0, 0 steps) and Avenize Control Plane run 46747236499 (runner_id=0, 0 steps)",
+      "inspected_success": "Standalone Feature Completeness Gate run 46691954038 executed on runner_id=1000309504 with 7 steps - proof runners are occasionally available but repository workflows overwhelmingly fail before allocation",
+      "note": "Why some Dependabot dynamic runs and this one scheduled run execute is UNRESOLVED; it is not evidence that repository workflows can run."
+    },
+    "self_hosted_runner_inventory": "UNRESOLVED - GET /repos/.../actions/runners returns HTTP 403 for this token",
+    "consequence": "No workflow may be reported as PASS. A red check is non-execution, not a failing test. Every CI-dependent certification claim stays BLOCKED."
+  },
+  "backlog_shape": {
+    "open_issues_non_pr": 48,
+    "open_pull_requests": 249,
+    "draft_pull_requests": 234,
+    "non_draft_pull_requests": 15,
+    "stale_over_7_days_by_updated_at": 209,
+    "conflicting_verified": "#846 mergeable=false / mergeable_state=dirty; GitHub returns mergeable=null for most others (not computed), so a full conflict count is UNRESOLVED",
+    "dependabot_open": 8,
+    "note": "Verification capacity, not authoring capacity, is the constraint: 234 drafts among 249 open PRs. Adding a PR adds to the bottleneck."
+  },
+  "evidence_standard": {
+    "SOURCE-CONFIRMED": [
+      "ci.yml pull_request trigger is branches:[main] only (sha256 c2452a1c25033380f59d303f42b7f0a4dce998b43afe1b9fecd8ab844878d0e2)",
+      "package-lock.json on candidate ee85366 pins react-router/react-router-dom 7.18.4, dompurify 3.4.16, cross-spawn 7.0.6 (sha256 75a961a3f3c952b58fd2ef0bf3ed45f163153260ab8a761e6987c76f8b939c0f)",
+      "PR #678 head fff2f1ef lockfile: react-router 7.18.7, dompurify 3.4.16; PR #856 head c5e6f0e5 lockfile: react-router 7.18.7, dompurify 3.5.0, cross-spawn 7.1.2",
+      "LAUNCH_GATE.md live rows 11 (real Paystack checkout) and 10 (live auth matrix) remain open [live] (sha256 e0216171...)",
+      "CI runner outage cause documented as $0 Actions spending limit / exhausted minutes"
+    ],
+    "TEST-CONFIRMED": [
+      "`npm audit --omit=dev` exit 1, total=3 (2 high, 1 low): react-router 7.0.0-7.18.4 HIGH (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj), dompurify <=3.4.16 LOW (3 advisories)"
+    ],
+    "BROWSER-CONFIRMED": [],
+    "SECURITY-CONFIRMED": [],
+    "INFERRED": [
+      "runner_id=0 / zero steps is caused by the documented $0 Actions budget (no billing API was queried)",
+      "react-router HIGH exploitability is low for this SPA (no SSR/RSC entrypoint found); the audit gate is nevertheless red"
+    ],
+    "UNRESOLVED": [
+      "self-hosted runner registration/online state (403)",
+      "full PR conflict count (mergeable=null for most PRs)",
+      "exact CI outcomes (no runner allocated, so no check executed)"
+    ]
+  },
+  "reproduction": {
+    "commands": [
+      {
+        "cmd": "git clone --depth 1 https://x-access-token:***@github.com/akinsify00511-cpu/fabric.git /workspace/fabric",
+        "exit": 0
+      },
+      {
+        "cmd": "git rev-parse HEAD",
+        "exit": 0,
+        "output": "ee853666ec98fde08273db0f83dad35f6829b227"
+      },
+      {
+        "cmd": "GET /repos/akinsify00511-cpu/fabric/actions/runs?per_page=100",
+        "exit": 0,
+        "note": "99 failure, 1 pending; total_count=40000"
+      },
+      {
+        "cmd": "GET /repos/akinsify00511-cpu/fabric/actions/runs/{id}/jobs for all 99 failed runs",
+        "exit": 0,
+        "output": "99/99 INFRA_BLOCKED (runner_id=0, 0 steps)"
+      },
+      {
+        "cmd": "npm audit --omit=dev --json",
+        "exit": 1,
+        "output": "total=3 high=2 low=1"
+      },
+      {
+        "cmd": "pg_isready / psql",
+        "exit": 127,
+        "output": "not present - no database in sandbox"
+      }
+    ],
+    "tool_versions": {
+      "python": "3.13.15",
+      "git": "2.47.3",
+      "node": "v24.22.2",
+      "npm": "12.2.2",
+      "jq": "1.7",
+      "psql": "NOT PRESENT",
+      "pg_isready": "NOT PRESENT"
+    },
+    "input_hashes_sha256": {
+      "package-lock.json": "75a961a3f3c952b58fd2ef0bf3ed45f163153260ab8a761e6987c76f8b939c0f",
+      ".github/workflows/ci.yml": "c2452a1c25033380f59d303f42b7f0a4dce998b43afe1b9fecd8ab844878d0e2",
+      "LAUNCH_GATE.md": "e021617105b028e9e5b0e55e67737a1f2d786c01a9884a96b03f16853b91d8d3",
+      "docs/operations/CI_RUNNER_OUTAGE.md": "e64514116bc50420c6ac61cfabfcf8507e498dedeec978851cfe022331768de5"
+    }
+  },
+  "queue": [
+    {
+      "rank": 1,
+      "id": "INFRA-ACTIONS-QUOTA",
+      "title": "No GitHub Actions runner is ever allocated for repository workflows",
+      "severity": "P0",
+      "why": "Every inspected failed workflow job in the most recent 100-run window failed BEFORE runner allocation (runner_id=0, runner_name='', steps=0). No PR can produce CI evidence, so no CI-dependent gate can be certified. This is non-execution, not a code failure.",
+      "next": "Owner/infrastructure action only: restore runner allocation (fund the hosted-minute budget, or register/online the self-hosted 'avenize-free' runner). Automations must not change billing or buy minutes. Until then every CI-dependent claim stays BLOCKED.",
+      "dedupe": "Root cause documented at docs/operations/CI_RUNNER_OUTAGE.md and docs/release/FREE_SELF_HOSTED_CERTIFICATION.md ($0 Actions budget / exhausted included minutes). No covering PR is possible.",
+      "class": "infrastructure-blocked"
+    },
+    {
+      "rank": 2,
+      "id": "#816",
+      "title": "P0 gate integrity: ci.yml runs only on PRs into main, so the CI suite is absent on the pre-ads release branches",
+      "severity": "P0",
+      "why": "SOURCE-CONFIRMED: .github/workflows/ci.yml (sha256 c2452a1c...) declares `pull_request: branches: [main]` only. Ads Gate integration happens on release/pre-ads-combined and reconcile/pre-ads-final-certification, which therefore never run the canonical suite. A check that cannot run certifies nothing.",
+      "next": "Verify PR #823's trigger diff and guard locally (YAML parse + trigger assertions, no runner). Human must pick ONE of the two competing PRs and close the other.",
+      "dedupe": "DEDUPE HIT: PR #817 (openhands/ci-pull-request-trigger-release-branches; verified 2026-11-24, minimal wiring commit pushed) AND PR #823 (fix/ci-pre-ads-release-triggers) both implement #816. Do not open a third.",
+      "class": "code-defect"
+    },
+    {
+      "rank": 3,
+      "id": "#614",
+      "title": "P0 ads gate: make convergence-plan provenance independently reproducible",
+      "severity": "P0",
+      "why": "Closure criterion: another party must reproduce the approved migration plan byte-identically. Until it holds, the plan is not reviewed evidence.",
+      "next": "Verify PR #617 head d0a7bc04 in a clean checkout (git+python only). Any change to which candidates are accepted needs human review first.",
+      "dedupe": "DEDUPE HIT: PR #617 (fix/issue-614-convergence-provenance, draft, base release/pre-ads-combined). Prior verification 2026-11-22. #850 is a stacked control, not a competing fix.",
+      "class": "scope-change"
+    },
+    {
+      "rank": 4,
+      "id": "#635",
+      "title": "P0 ads gate: convergence provenance candidate binding breaks under the repo's squash-merge convention (PR #617 GAP-C)",
+      "severity": "P0",
+      "why": "The candidate-binding control cannot bind a squash-merged candidate, so approved evidence can silently stop matching. Same defect class as #689 but a different mechanism (squash vs shallow).",
+      "next": "Proposal already produced. Human scope decision on the allow_older plumbing. Do not re-run the reproduction (no new evidence).",
+      "dedupe": "Proposal stored at .artifacts/repair-runs/automation-b-20261130T0631Z-issue-635-gap-c-reproduce.json (patch sha256 e7f7a2fc...). No competing PR.",
+      "class": "code-defect"
+    },
+    {
+      "rank": 5,
+      "id": "#622",
+      "title": "P0 ads gate: convergence guards do not run on release/pre-ads-* or reconcile/pre-ads-* branches",
+      "severity": "P0",
+      "why": "The fail-closed convergence guards are wired only for main-targeted PRs, so the exact branches that carry the Ads Gate candidate skip them (same class as #816, one workflow over).",
+      "next": "Verify PR #656 (non-draft) locally: parse workflow triggers and assert branch patterns match release/pre-ads-* and reconcile/pre-ads-*. Human picks between #656 and #770.",
+      "dedupe": "DEDUPE HIT: PR #656 (ci/wire-convergence-guards, non-draft) and PR #770 (fix/ci-run-convergence-guards-20261117, draft) both cover #622.",
+      "class": "code-defect"
+    },
+    {
+      "rank": 6,
+      "id": "#626",
+      "title": "P0 (security): upgrade transitive dompurify - XSS advisory GHSA-cg2g-xh64-v4q7",
+      "severity": "P0",
+      "why": "package-lock pins dompurify 3.4.16 (SOURCE-CONFIRMED) and package.json override pins ^3.4.16, so the vulnerable range is satisfied. Sanitizer bypass in a product that renders user content is a real exposure class. Severity conflict: issue says critical; executed `npm audit --omit=dev` reports LOW (TEST-CONFIRMED).",
+      "next": "Verify PR #759 locally with `npm audit --omit=dev` + sanitizer regression; note PR #856 bumps dompurify to 3.5.0 (closes all dompurify advisories) while PR #678 leaves 3.4.16. Human decides. Do not open a third PR.",
+      "dedupe": "DEDUPE HIT: PR #759 (fix/security-dompurify-3.4.17) and PR #856 both move dompurify; PR #627 is a duplicate. No new PR.",
+      "class": "security"
+    },
+    {
+      "rank": 7,
+      "id": "#596",
+      "title": "P0 ads gate: bootstrap missing security_audit_log in reviewed production convergence",
+      "severity": "P0",
+      "why": "The convergence plan cannot be applied while a required audit table is missing; the Ads Gate stays NO-GO.",
+      "next": "Verify PR #599's bootstrap migration locally with plan/guard scripts only. Applying it is a production action and stays unauthorized.",
+      "dedupe": "DEDUPE HIT: PR #599 (fix/pre-ads-audit-storage-closure-20261023). DB apply BLOCKED (no PostgreSQL; production apply unauthorized).",
+      "class": "security"
+    },
+    {
+      "rank": 8,
+      "id": "#645",
+      "title": "P0 (security): first migration replay mutates the RLS surface and re-opens public.user_xp to anon",
+      "severity": "P0",
+      "why": "A replay of the migration chain re-opens a table to anon. This is a security regression that only manifests on the second apply, so a single-apply CI cannot see it.",
+      "next": "Verify PR #769 statically. The second-apply replay is BLOCKED (no database in sandbox).",
+      "dedupe": "DEDUPE HIT: PR #769 (fix/convergence-order-check-fail-closed-20261117).",
+      "class": "security"
+    },
+    {
+      "rank": 9,
+      "id": "#636",
+      "title": "P0: migration chain is not idempotent - tenant RPC authorization closure does not hold on replay (intelligence_capacity left unguarded)",
+      "severity": "P0",
+      "why": "The chain is not idempotent; a replay restores an unguarded SECURITY DEFINER RPC. No CI step replays the chain, so the defect is invisible to a green single-apply job.",
+      "next": "Human scope decision + a disposable PostgreSQL replay. Both BLOCKED here (no database; scope decision pending).",
+      "dedupe": "No covering PR. Static scanner exists (.artifacts/proposed/check_migration_replay_guards.py). DB verification BLOCKED.",
+      "class": "security"
+    },
+    {
+      "rank": 10,
+      "id": "#730",
+      "title": "P0 (dead control): a security migration is committed at the repository root, outside supabase/migrations/, so no tooling applies it",
+      "severity": "P0",
+      "why": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql sits at the repo root, so it is never applied or reviewed: a control that silently does nothing.",
+      "next": "Verify PR #731's fail-closed guard (must refuse any *.sql outside supabase/migrations/) and PR #743's relocation. Human picks one.",
+      "dedupe": "DEDUPE HIT: PR #731 (openhands/730-migration-location-guard) and PR #743 (fix/approval-business-scope-and-migration-ci).",
+      "class": "security"
+    },
+    {
+      "rank": 11,
+      "id": "#651",
+      "title": "P0 (CI): MobSFscan StrandHogg findings are a false positive - manifest omits <uses-sdk> (target is 36, scanner assumes 26)",
+      "severity": "P0",
+      "why": "A security gate reports a StrandHogg exposure that does not exist because the merged manifest has no targetSdk declaration. Left alone it is either a permanently red gate or a gate that gets ignored.",
+      "next": "Verify PR #652 locally: parse android/app/src/main/AndroidManifest.xml and assert the added <uses-sdk> does not weaken any existing permission. Android build itself BLOCKED (no SDK/runner).",
+      "dedupe": "DEDUPE HIT: PR #652 (openhands/mobsfscan-strandhogg-false-positive).",
+      "class": "code-defect"
+    },
+    {
+      "rank": 12,
+      "id": "#695",
+      "title": "Owner decision: release authorization for the security branch (Ads Gate stays NO-GO until then)",
+      "severity": "P0",
+      "why": "No automation can authorize a release. This is a genuine human authority boundary.",
+      "next": "Owner action only. Record the decision on the issue; do not simulate it.",
+      "dedupe": "Paired with #694 (independent review) and #693 (Cloudflare account assurance).",
+      "class": "external-evidence-required"
+    },
+    {
+      "rank": 13,
+      "id": "#437",
+      "title": "P0: Certify Avenize paid-acquisition readiness end-to-end",
+      "severity": "P0",
+      "why": "Umbrella certification. Requires live payment, live auth matrix, reachable production delivery - all external.",
+      "next": "Owner/external action after LAUNCH_GATE live rows close. Not actionable in this sandbox.",
+      "dedupe": "LAUNCH_GATE.md rows 11 (live Paystack), 10 (live auth matrix) remain open [live].",
+      "class": "external-evidence-required"
+    },
+    {
+      "rank": 14,
+      "id": "DEPENDENCY-HIGH-ADVISORIES (#678 / #856)",
+      "title": "Two HIGH react-router advisories are open in the production tree; two candidate remediations exist and neither is verified",
+      "severity": "P1",
+      "why": "TEST-CONFIRMED this run: `npm audit --omit=dev` reports total=3 (2 high, 1 low) on candidate ee85366. HIGH: GHSA-2rq8-3rm6-2w8f (unauthenticated DoS via route-manifest expansion during SSR) and GHSA-qhgm-jj2j-75wj (prototype pollution in vendored turbo-stream deserializer) against react-router/react-router-dom 7.18.4. LOW: 3 dompurify advisories at 3.4.16. The audit gate is red at release time.",
+      "next": "Verify both candidates in isolation and report which is non-breaking: PR #678 (non-draft, base main, 15 production updates including 2 majors - @sentry/react 10->11, @simplewebauthn/browser 13->14; react-router 7.18.7; dompurify stays 3.4.16) vs PR #856 (draft, stacked on fix/avenize-x-consolidated-rebase; lockfile-only react-router 7.18.7 + dompurify 3.5.0 + cross-spawn 7.1.2; claims 0 vulns). Run npm ci, npm audit --omit=dev, typecheck, unit tests, build on each. Hand the merge choice to a human. Do not open a competing PR.",
+      "dedupe": "DEDUPE HIT: PR #678 and PR #856 both remediate the same advisories. No prior claim/repair-run exists for either. PR #856 is stacked and adds a workflow that cannot execute while runners are blocked.",
+      "class": "security"
+    },
+    {
+      "rank": 15,
+      "id": "#640",
+      "title": "P1 (security): systemic replay hazard - last definition of 6 tenant SECURITY DEFINER RPCs is unguarded (follow-up to #636)",
+      "severity": "P1",
+      "why": "Same replay class as #636 for six RPCs; fixing it is a prerequisite for any rehearsal to pass.",
+      "next": "Verify PR #767 statically; do not claim the database half.",
+      "dedupe": "DEDUPE HIT: PR #767 (fix/tenant-rpc-last-definition-guards-20261117). DB half BLOCKED.",
+      "class": "security"
+    },
+    {
+      "rank": 16,
+      "id": "#807",
+      "title": "P1 (security): restore the reverted billing-read active-membership guard",
+      "severity": "P1",
+      "why": "Deactivated staff can still read subscription, payment and invoice records; the control was committed to main then reverted and never restored.",
+      "next": "PR #806 was SOURCE-verified 2026-11-28. Remaining: DB proof (BLOCKED) and the human must add the migration to convergence_plan.approved.json before the gated path can apply it.",
+      "dedupe": "DEDUPE HIT: PR #806 (openhands/billing-read-membership-guard). Claim .artifacts/claims/issue-807.json completed.",
+      "class": "security"
+    },
+    {
+      "rank": 17,
+      "id": "#798",
+      "title": "P1 (security): enforce tenant ownership on beta feedback and analytics events",
+      "severity": "P1",
+      "why": "Authenticated callers could insert rows with caller-supplied business/staff IDs and read NULL-business rows; the analytics SECURITY DEFINER RPC trusted a caller-supplied staff ID.",
+      "next": "PR #800 was SOURCE-verified 2026-11-25. Remaining: runtime RLS matrix (BLOCKED, no database) and independent review.",
+      "dedupe": "DEDUPE HIT: PR #800 (fix/beta-feedback-analytics-tenant-isolation-final). Claim completed.",
+      "class": "security"
+    },
+    {
+      "rank": 18,
+      "id": "#618",
+      "title": "P1 gate integrity: check_reviewed_set_table_coverage defaults to the UNAPPROVED plan and fails open on an empty set",
+      "severity": "P1",
+      "why": "The coverage checker inspects the wrong plan by default: it fails correct work and would pass the wrong artifact if flipped carelessly.",
+      "next": "Verify PR #619 against the two plan files with a fixture; human picks between #619 and #712.",
+      "dedupe": "DEDUPE HIT: PR #619 and PR #712 both touch #618.",
+      "class": "code-defect"
+    },
+    {
+      "rank": 19,
+      "id": "#709",
+      "title": "P1 gate integrity: check_convergence_order_dependencies fails open on an empty/unbuilt plan (sibling of #618)",
+      "severity": "P1",
+      "why": "A fail-open checker on an empty plan is a dead control: it looks green and certifies nothing.",
+      "next": "Verify PR #712's fail-closed behaviour on an empty fixture (exit nonzero, explicit message).",
+      "dedupe": "DEDUPE HIT: PR #712.",
+      "class": "code-defect"
+    },
+    {
+      "rank": 20,
+      "id": "#689",
+      "title": "P1 (convergence): verify_convergence_reproducible.py fails on a shallow checkout and misreports it as a provenance failure (PR #617 GAP-D)",
+      "severity": "P1",
+      "why": "The charter's SETUP mandates `git clone --depth 1`, so this failure mode degrades the reproducibility evidence of every automation in the pipeline.",
+      "next": "Already reproduced and controlled by yesterday's run (PR #850). Human chooses among the three candidate repairs; retarget #850 after #617 merges and wire the control into schema-drift.yml when it can be green.",
+      "dedupe": "COVERED NOW: PR #850 (openhands/689-shallow-history-provenance-control, draft, stacked on #617). Claim completed 2026-12-01. Do not re-run.",
+      "class": "code-defect"
+    },
+    {
+      "rank": 21,
+      "id": "#694",
+      "title": "Owner decision: independent human review of the security branch (blind LLM review is not a substitute)",
+      "severity": "P1",
+      "why": "Independent review is a required gate; AI output is never proof.",
+      "next": "Owner/human reviewer action only.",
+      "dedupe": "Paired with #695 and #693.",
+      "class": "external-evidence-required"
+    },
+    {
+      "rank": 22,
+      "id": "#693",
+      "title": "Owner decision: Cloudflare account assurance (read-only audit blocked on account access)",
+      "severity": "P1",
+      "why": "Production delivery path (app.avenize.com) has returned Cloudflare 403 challenges; live certification cannot complete until resolved.",
+      "next": "Owner action: provide account access / confirm delivery path. No automation may touch production.",
+      "dedupe": "Blocks LAUNCH_GATE live rows and #437.",
+      "class": "external-evidence-required"
+    },
+    {
+      "rank": 23,
+      "id": "#837",
+      "title": "Ads Gate priority: deliver launch-compatible Avenize experience improvements",
+      "severity": "P0/P1",
+      "why": "Launch-journey UX defects (signup/login/onboarding/entitlement/consent/measurement) affect paid-ads trust and eligibility.",
+      "next": "Reconcile with #436/#437 and open PRs; implement smallest coherent fixes; mark BLOCKED/NOT-RUN where verification is unavailable.",
+      "dedupe": "Programme issue; overlaps #436/#437 and the ads-gate stacked PR chain.",
+      "class": "scope-change"
+    },
+    {
+      "rank": 24,
+      "id": "Automation C rehearsals (#819,#812,#809,#803,#780,#775,#758,#740,#714,#711,#707,#691,#681,#674,#662)",
+      "title": "Migration-safety rehearsals: fifteen NOT CERTIFIED records, one blocked environment",
+      "severity": "P1",
+      "why": "Every rehearsal records the same database block; none certifies the migration chain.",
+      "next": "Requires a disposable PostgreSQL (or the production-DB convergence runbook prerequisites). BLOCKED here by design. Do not re-run as a pass.",
+      "dedupe": "No competing fix; all share the no-database blocker and the #636/#645 idempotency defects.",
+      "class": "infrastructure-blocked"
+    },
+    {
+      "rank": 25,
+      "id": "Ads-gate stacked PR chain (#840,#842,#843,#845,#846,#847,#848,#849,#851,#852,#853,#854,#855,#856)",
+      "title": "Ads-gate/closeout PR chain: many drafts stacked on each other, not on main",
+      "severity": "P1",
+      "why": "Stacked drafts cannot be verified independently; PR #846 is mergeable=false / mergeable_state=dirty (conflicting). New this run: #851-#856 added to the chain.",
+      "next": "Human rebase/consolidation decision; verify leaf PRs in isolation only.",
+      "dedupe": "Overlaps #837. PR #856 is also the dependency candidate in rank 14.",
+      "class": "code-defect"
+    },
+    {
+      "rank": 26,
+      "id": "Dependabot duplicates (#536 vs #814, #537 vs #813, #629/#464)",
+      "title": "Dependabot action bumps: duplicate open PRs for setup-java and scorecard-action",
+      "severity": "low",
+      "why": "Duplicate PRs waste review capacity and create merge conflicts.",
+      "next": "Human closes the superseded PR in each pair. Do not merge automatically.",
+      "dedupe": "#536/#814 (setup-java), #537/#813 (scorecard-action).",
+      "class": "code-defect"
+    },
+    {
+      "rank": 27,
+      "id": "#544 / #546 / #580 / #432",
+      "title": "Security intake, platform adminship, broad audit and compliance closeout",
+      "severity": "P2",
+      "why": "Programme-level governance work; does not block the Ads Gate directly.",
+      "next": "Scope decision; continue after release blockers.",
+      "dedupe": "No covering PR.",
+      "class": "scope-change"
+    },
+    {
+      "rank": 28,
+      "id": "#831 / #835 / #788 / #794 / #754 / #493 / #462 / #436 / #857",
+      "title": "Programme-level work that does not block the Ads Gate (agent workforce, collaboration, Godmode, PentAGI, design excellence, new Business Workforce hub)",
+      "severity": "P3",
+      "why": "Large programmes; #857 (Business Workforce hub, +304 lines) is a brand-new unverified draft targeting main.",
+      "next": "Independent of the release gate. Verify #857 only if capacity remains.",
+      "dedupe": "#857 created 2026-12-01, no claim, no review. #788 has PR #789; #831 has PR #832.",
+      "class": "scope-change"
+    }
+  ],
+  "recommended_handoff": {
+    "task": "DEPENDENCY-HIGH-ADVISORIES (rank 14): verify the react-router HIGH-advisory remediation across PR #678 and PR #856, and report which is safe and non-breaking",
+    "rank_in_queue": 14,
+    "why_this_one": "Every P0 is already covered by an open PR or requires owner/production/database authority. This is the highest-severity item with NO prior claim, NO repair run and NO verification of either candidate, and it is executable with npm/git only - no database, no production, no credential. It closes two HIGH advisories plus the dompurify low advisories, which keeps a red audit gate red at release time. A new competing candidate (#856) appeared on 2026-12-01, so a dedup decision is now required.",
+    "concrete_steps": [
+      "Check out PR #678 head fff2f1ef and PR #856 head c5e6f0e5 in separate disposable worktrees.",
+      "For each: `npm ci --ignore-scripts`, `npm audit --omit=dev --json` (record exit code and counts), `npm run typecheck` (or tsc --noEmit), targeted vitest unit tests, and a non-deploying `npm run build`.",
+      "Confirm #856's lockfile actually installs cleanly (it is stacked on fix/avenize-x-consolidated-rebase and adds a workflow that cannot execute while runners are blocked).",
+      "Report per-PR: advisories closed, any new advisories, typecheck/test/build results, and whether the 2 major bumps in #678 (@sentry/react 10->11, @simplewebauthn/browser 13->14) are behaviour-preserving.",
+      "Hand the merge choice to a human. Do not open a competing PR; do not merge."
+    ],
+    "scope_boundary": "Verify and report only. Do not merge, do not push to main, do not retarget a stacked base without human direction. A lockfile-only change is acceptable only on an existing candidate branch, never as a third competing PR.",
+    "runner_up": "#651 (rank 11, P0): verify PR #652's AndroidManifest <uses-sdk> change locally (XML parse + permission diff). Android build stays BLOCKED (no SDK/runner).",
+    "not_recommended": "#689 (rank 20) is now covered by PR #850 from yesterday's run - re-running burns the run. #635's proposal is already produced. Any database-dependent item (#636/#645/#640/#596/Automation C) is blocked by design."
+  }
+}
