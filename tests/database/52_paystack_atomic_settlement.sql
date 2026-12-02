@@ -67,6 +67,10 @@ DECLARE
   v_invoice_id uuid;
   v_first jsonb;
   v_retry jsonb;
+  v_normalized_retry jsonb;
+  v_mismatch jsonb;
+  v_currency_mismatch jsonb;
+  v_status text;
   v_legacy jsonb;
   v_subscription_first jsonb;
   v_subscription_retry jsonb;
@@ -139,6 +143,40 @@ BEGIN
   IF COALESCE((v_retry->>'ok')::boolean, false) IS NOT TRUE
      OR COALESCE((v_retry->>'idempotent')::boolean, false) IS NOT TRUE THEN
     RAISE EXCEPTION 'TEST FAIL: browser retry was not idempotent: %', v_retry;
+  END IF;
+
+  -- Completed retries must not turn a mismatched provider response into a
+  -- successful idempotent acknowledgement, and must never downgrade success.
+  v_mismatch := public.settle_paystack_payment(
+    'avz-atomic-invoice-probe', 2501, 2501, 'NGN', NOW(),
+    '{"channel":"card"}'::jsonb, 'reconciliation'
+  );
+  IF COALESCE(v_mismatch->>'error', '') <> 'AMOUNT_OR_CURRENCY_MISMATCH' THEN
+    RAISE EXCEPTION 'TEST FAIL: completed retry accepted a different amount: %', v_mismatch;
+  END IF;
+
+  v_currency_mismatch := public.settle_paystack_payment(
+    'avz-atomic-invoice-probe', 2500, 2500, 'USD', NOW(),
+    '{"channel":"card"}'::jsonb, 'reconciliation'
+  );
+  IF COALESCE(v_currency_mismatch->>'error', '') <> 'AMOUNT_OR_CURRENCY_MISMATCH' THEN
+    RAISE EXCEPTION 'TEST FAIL: completed retry accepted a different currency: %', v_currency_mismatch;
+  END IF;
+
+  v_normalized_retry := public.settle_paystack_payment(
+    'avz-atomic-invoice-probe', 2500, 2500, ' ngn ', NOW(),
+    '{"channel":"card"}'::jsonb, 'reconciliation'
+  );
+  IF COALESCE((v_normalized_retry->>'ok')::boolean, false) IS NOT TRUE
+     OR COALESCE((v_normalized_retry->>'idempotent')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: normalized matching currency was not idempotent: %', v_normalized_retry;
+  END IF;
+
+  SELECT status, settlement_state INTO v_status, v_state
+  FROM public.payment_transactions
+  WHERE provider_reference = 'avz-atomic-invoice-probe';
+  IF v_status IS DISTINCT FROM 'success' OR v_state IS DISTINCT FROM 'completed' THEN
+    RAISE EXCEPTION 'TEST FAIL: mismatched completed retry changed ledger state (%, %)', v_status, v_state;
   END IF;
 
   SELECT amount_paid, balance INTO v_paid, v_balance
