@@ -128,7 +128,7 @@ COMMENT ON FUNCTION public.get_public_booking_availability(TEXT, UUID, TIMESTAMP
 -- Remove anonymous table privileges explicitly; authenticated staff grants
 -- and tenant RLS policies are deliberately untouched. Dynamic statements keep
 -- this migration compatible with bare PostgreSQL installs without Supabase roles.
-DO $
+DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
     EXECUTE 'REVOKE SELECT ON TABLE public.appointments FROM anon';
@@ -145,7 +145,7 @@ BEGIN
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_data_by_slug(TEXT) TO authenticated';
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(TEXT, UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) TO authenticated';
   END IF;
-END $;
+END $$;
 
 REVOKE ALL ON FUNCTION public.get_public_booking_data_by_slug(TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_public_booking_availability(TEXT, UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) FROM PUBLIC;
