@@ -69,11 +69,6 @@
       "table": "ai_skill_definitions"
     },
     {
-      "defined_in": "20261203190000_onboarding_inherit_organization_locale_defaults.sql",
-      "index": "business_entitlements_business_id_key",
-      "table": "business_entitlements"
-    },
-    {
       "defined_in": "998_create_all_missing_tables.sql",
       "index": "idx_analytics_events_business",
       "table": "analytics_events"
@@ -542,6 +537,11 @@
       "defined_in": "20260818150000_proactive_digest_alerts.sql",
       "index": "idx_digest_log_business",
       "table": "business_digest_log"
+    },
+    {
+      "defined_in": "20261203190000_onboarding_inherit_organization_locale_defaults.sql",
+      "index": "business_entitlements_business_id_key",
+      "table": "business_entitlements"
     },
     {
       "defined_in": "998_create_all_missing_tables.sql",
