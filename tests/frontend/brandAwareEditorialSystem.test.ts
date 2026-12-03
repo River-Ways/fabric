@@ -90,6 +90,7 @@ describe('Avenize brand-aware editorial system', () => {
   it('publishes the canonical brand line and product category in document metadata', () => {
     expect(indexHtml).toContain('The Avenue for Business')
     expect(indexHtml).toContain('The Business Operating System')
+    expect(indexHtml).toContain('<meta name="theme-color" content="#08070C" />')
   })
 
   it('keeps personal appearance separate from workspace branding', () => {
