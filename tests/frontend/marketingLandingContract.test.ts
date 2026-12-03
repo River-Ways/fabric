@@ -16,10 +16,11 @@ describe('marketing landing excellence contract', () => {
   })
 
   it('owns the Business Operating System category above the fold', () => {
+    expect(landing).toContain('The Avenue for Business')
     expect(landing).toContain('The Business Operating System')
     expect(landing).toContain('Your business is connected.')
-    expect(landing).toContain('One operating picture.')
-    expect(landing).toContain('The business in motion')
+    expect(landing).toContain('one operating picture')
+    expect(landing).toContain('See the business in motion')
   })
 
   it('implements the perspective loop as an interactive surface', () => {
