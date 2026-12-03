@@ -253,10 +253,6 @@ export default function Shell() {
     () => adaptNavigationGroups(adaptiveSourceGroups, businessFunction),
     [adaptiveSourceGroups, businessFunction],
   )
-  const mobileNavItems = [
-    ...(MOBILE_NAV_PROFILES[businessFunction] ?? MOBILE_NAV_ITEMS.slice(0, 3)).filter(itemVisible).slice(0, 3),
-    MOBILE_NAV_ITEMS[3],
-  ]
 
   const itemVisible = (item: NavItem) => {
     if (item.ownerOnly && !(staff?.role === 'owner' || staff?.role === 'admin')) return false
@@ -270,6 +266,10 @@ export default function Shell() {
     return isPrivileged || accessibleModules.has(mod)
   }
 
+  const mobileNavItems = [
+    ...(MOBILE_NAV_PROFILES[businessFunction] ?? MOBILE_NAV_ITEMS.slice(0, 3)).filter(itemVisible).slice(0, 3),
+    MOBILE_NAV_ITEMS[3],
+  ]
   const groupHasActive = (group: NavGroup) => group.items.some(i => location.pathname === i.to || (i.to !== '/app' && location.pathname.startsWith(i.to)))
   const effectiveOpen = (g: NavGroup) => openGroups[g.id] ?? g.defaultOpen ?? groupHasActive(g)
   const companyName = branding.custom_name || staff?.business_name || 'My Company'
