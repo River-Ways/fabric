@@ -16,6 +16,12 @@
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
   ON public.tickets FROM PUBLIC, anon, authenticated;
 
+-- Replies are created only through support_case_reply, which derives the
+-- sender identity from get_current_staff(). The 998 blanket grant runs later
+-- than timestamped migrations, so this final migration reasserts the boundary.
+REVOKE INSERT ON TABLE public.ticket_replies FROM PUBLIC, anon, authenticated;
+DROP POLICY IF EXISTS "Replies create" ON public.ticket_replies;
+
 DO $support_ticket_columns$
 DECLARE
   r record;
@@ -60,6 +66,19 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'support ticket write boundary failed: browser roles or PUBLIC can consume ticket numbers directly';
   END IF;
+  IF has_table_privilege('authenticated', 'public.ticket_replies', 'INSERT')
+     OR has_table_privilege('anon', 'public.ticket_replies', 'INSERT')
+     OR EXISTS (
+       SELECT 1
+       FROM pg_class c
+       CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) a
+       WHERE c.oid = 'public.ticket_replies'::regclass
+         AND a.grantee = 0
+         AND a.privilege_type = 'INSERT'
+     ) THEN
+    RAISE EXCEPTION 'support reply write boundary failed: browser roles or PUBLIC retain direct INSERT';
+  END IF;
+
   IF has_table_privilege('authenticated', 'public.tickets', 'INSERT')
      OR has_table_privilege('authenticated', 'public.tickets', 'UPDATE')
      OR has_table_privilege('authenticated', 'public.tickets', 'DELETE')
