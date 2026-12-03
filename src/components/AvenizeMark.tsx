@@ -21,7 +21,7 @@ export function AvenizeMark({
   ...props
 }: AvenizeMarkProps) {
   const mono = variant === 'mono'
-  const markFill = mono ? 'currentColor' : 'var(--av-mark-lime, #C9FA00)'
+  const markFill = mono ? 'currentColor' : 'var(--av-mark-lime)'
 
   return (
     <svg
@@ -37,7 +37,7 @@ export function AvenizeMark({
     >
       {props['aria-label'] ? <title>{props['aria-label']}</title> : null}
       {variant === 'brand' ? (
-        <rect width="100" height="100" rx="24" fill="var(--av-mark-obsidian, #08070C)" />
+        <rect width="100" height="100" rx="24" fill="var(--av-mark-obsidian)" />
       ) : null}
       <g transform="translate(0 0)">
         {BRAND_PATHS.map((d) => <path key={d} d={d} fill={markFill} />)}
