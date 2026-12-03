@@ -20,6 +20,10 @@ DECLARE
   v_business_name TEXT;
   v_services JSONB;
 BEGIN
+  IF p_business_slug IS NULL OR btrim(p_business_slug) = '' THEN
+    RETURN NULL;
+  END IF;
+
   SELECT b.id, b.slug, b.business_name
     INTO v_business_id, v_slug, v_business_name
   FROM public.businesses b
@@ -52,7 +56,6 @@ BEGIN
 
   RETURN jsonb_build_object(
     'business', jsonb_build_object(
-      'id', v_business_id,
       'slug', v_slug,
       'business_name', v_business_name
     ),
