@@ -73,7 +73,7 @@ export default function StaffProfile() {
 
   
 
-  // Quick links  // Quick links
+  // Quick links
   const quickLinks = profile ? [
     { icon: Target, label: 'View deals', href: `/app/crm?owner=${profile.id}` },
     { icon: CheckCircle, label: 'View tasks', href: `/app/tasks?assignee=${profile.id}` },
