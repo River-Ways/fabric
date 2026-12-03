@@ -18,6 +18,7 @@ describe('executive cashflow source', () => {
     expect(cockpit).toContain("claim: dealsAvailable ? 'FACT' : 'UNKNOWN'")
     expect(cockpit).toContain("claim: staffAvailable ? 'FACT' : 'UNKNOWN'")
     expect(cockpit).toContain("capacityAvailable ? 'INFERENCE' : 'UNKNOWN'")
+    expect(cockpit).toContain('No active business workspace is available for this account.')
     expect(cashFlowPage).toContain("from('cashflow_entries')")
     expect(cashFlowPage).toContain(".eq('business_id', businessId)")
     expect(cashFlowPage).not.toContain("from('cashflow')")
