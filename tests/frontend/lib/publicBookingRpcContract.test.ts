@@ -20,6 +20,8 @@ describe('public appointment access boundary', () => {
     expect(page).toContain(".from('appointments')")
     expect(page).not.toContain('booking_reference')
     expect(page).not.toContain(".select('*')")
+    expect(page).toContain('selectedDate.getFullYear()')
+    expect(page).not.toContain("selectedDate.toISOString().split('T')[0]")
     expect(page).toContain('slotStart > now')
     expect(page).toContain(".gt('end_time', dayStart.toISOString())")
   })
