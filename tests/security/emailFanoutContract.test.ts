@@ -27,7 +27,7 @@ describe('customer welcome email production contract', () => {
     expect(executableSql).not.toContain('app.avenize_service_key')
     expect(executableSql).not.toMatch(/current_setting\(['"]app\.avenize_edge_url/)
     expect(executableSql).toContain("v_edge_url := 'https://kgsgqvatyleetyquffya.supabase.co/functions/v1/email-service'")
-    expect(executableSql).toMatch(/REVOKE ALL ON FUNCTION public\\.fanout_email_event\\(\\) FROM PUBLIC, anon, authenticated/i)
+    expect(executableSql).toMatch(/REVOKE ALL ON FUNCTION public\.fanout_email_event\(\) FROM PUBLIC, anon, authenticated/i)
   })
 
   it('queues welcome email from the canonical business-creation path', () => {
