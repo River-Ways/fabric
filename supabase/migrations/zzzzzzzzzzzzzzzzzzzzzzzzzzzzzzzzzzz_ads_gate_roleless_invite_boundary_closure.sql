@@ -22,6 +22,10 @@ GRANT EXECUTE ON FUNCTION public.accept_invite(text, text) TO authenticated;
 DROP POLICY IF EXISTS "Invites viewable by token or business" ON public.invites;
 DROP POLICY IF EXISTS invites_select_tenant_scoped ON public.invites;
 DROP POLICY IF EXISTS "Owners/managers manage invites" ON public.invites;
+-- Recreate this policy safely on a second migration pass. Without this DROP,
+-- the earlier SELECT policy is removed and the duplicate CREATE aborts before
+-- invites_select_tenant_scoped is restored.
+DROP POLICY IF EXISTS "Owners/managers delete invites" ON public.invites;
 
 -- Keep the broad manager policy out of SELECT: permissive policies are
 -- OR-combined, so an ALL policy would bypass the pending-only read predicate.
