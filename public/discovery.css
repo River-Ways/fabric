@@ -514,8 +514,11 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
   color: #C9FA00;
 }
 .avenize-home :is(a,button,summary):focus-visible {
-  outline: 2px solid #C9FA00;
+  outline: 2px solid #08070C;
   outline-offset: 3px;
+}
+.avenize-home .home-roles :is(a,button,summary):focus-visible {
+  outline-color: #C9FA00;
 }
 
 /* Static feature pages share the same public brand and accessible focus treatment. */
@@ -543,5 +546,5 @@ body:has(> .site-header) {
   color: #08070C;
 }
 body:has(> .site-header) :is(a,button,summary):focus-visible {
-  outline-color: #C9FA00;
+  outline-color: #08070C;
 }
