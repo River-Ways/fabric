@@ -1,5 +1,5 @@
 // Public Appointments Page
-// Unauthenticated customer booking
+// Public service/availability discovery; writes require an authenticated staff session
 
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
