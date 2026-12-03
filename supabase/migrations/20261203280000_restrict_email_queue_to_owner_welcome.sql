@@ -22,6 +22,7 @@ DECLARE
   v_business_name_html text;
   v_subject text;
   v_event_id uuid;
+  v_existing_event_id uuid;
 BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Authentication required'
@@ -61,6 +62,25 @@ BEGIN
 
   IF v_subject IS NULL THEN
     RETURN NULL;
+  END IF;
+
+  -- Prevent repeated browser calls and concurrent retries from generating
+  -- multiple welcome emails for the same owner/workspace.
+  PERFORM pg_advisory_xact_lock(
+    hashtextextended(v_business_id::text || ':' || v_user_id::text || ':welcome', 0)
+  );
+
+  SELECT e.id
+    INTO v_existing_event_id
+    FROM public.email_events AS e
+   WHERE e.business_id = v_business_id
+     AND e.user_id = v_user_id
+     AND e.template = 'welcome'
+   ORDER BY e.created_at ASC
+   LIMIT 1;
+
+  IF v_existing_event_id IS NOT NULL THEN
+    RETURN v_existing_event_id;
   END IF;
 
   v_name_html := replace(replace(replace(replace(replace(v_name, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;'), '''', '&#39;');
