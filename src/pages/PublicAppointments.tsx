@@ -92,19 +92,39 @@ async function loadBusinessData() {
         setError('This booking page is unavailable. Please use the business booking link.')
         return
       }
-      const { data, error: pageError } = await supabase.rpc('get_public_booking_page', {
-        p_business_slug: slug,
-      })
-      if (pageError || !data?.business) {
+
+      // The database exposes only the public booking columns through grants
+      // and RLS. Never fetch a full business, client, or staff row here.
+      const { data: businessData, error: businessError } = await supabase
+        .from('businesses')
+        .select('id, name, slug')
+        .eq('slug', slug)
+        .maybeSingle()
+
+      if (businessError || !businessData) {
         setBusiness(null)
         setServices([])
         setError('We could not load this booking page right now. Please try again shortly.')
         return
       }
-      setBusiness(data.business)
-      setServices(Array.isArray(data.services) ? data.services : [])
+
+      const { data: servicesData, error: servicesError } = await supabase
+        .from('services')
+        .select('id, business_id, name, description, duration_minutes, price, color')
+        .eq('business_id', businessData.id)
+        .order('name')
+
+      if (servicesError) {
+        setBusiness(null)
+        setServices([])
+        setError('We could not load this booking page right now. Please try again shortly.')
+        return
+      }
+
+      setBusiness(businessData)
+      setServices(servicesData || [])
       const serviceId = searchParams.get('service')
-      if (serviceId && data.services?.some((service: Service) => service.id === serviceId)) {
+      if (serviceId && servicesData?.some((service: Service) => service.id === serviceId)) {
         setForm(prev => ({ ...prev, service_id: serviceId }))
       }
     } catch (err) {
@@ -117,7 +137,7 @@ async function loadBusinessData() {
     }
   }
 
-    async function loadAvailableSlots() {
+      async function loadAvailableSlots() {
     if (!selectedDate || !form.service_id || !business) return
 
     const dateStr = selectedDate.toISOString().split('T')[0]
