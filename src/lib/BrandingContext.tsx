@@ -236,6 +236,16 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     saveTimeoutRef.current = null
     businessIdRef.current = businessId
 
+    // Clear the previous tenant's branding immediately. Waiting for the next
+    // tenant's network read would leave the old workspace palette visible while
+    // the provider is loading, even though writes are already tenant-guarded.
+    brandingRef.current = DEFAULT_BRANDING
+    setBranding(DEFAULT_BRANDING)
+    setError(null)
+    if (typeof window !== 'undefined') {
+      setThemeVariables(DEFAULT_BRANDING, DEFAULT_USER_APPEARANCE)
+    }
+
     const loadBranding = async () => {
       if (!businessId) {
         brandingRef.current = DEFAULT_BRANDING
