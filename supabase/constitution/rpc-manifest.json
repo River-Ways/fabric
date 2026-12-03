@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 645
+    "functions": 647
   },
   "functions": [
     {
@@ -1981,6 +1981,20 @@
       "defined_in": "20260924215000_align_usd_pricing_catalog_rpc.sql",
       "frontend_referenced": true,
       "name": "get_pricing_tiers",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261203180000_public_booking_read_boundary.sql",
+      "frontend_referenced": true,
+      "name": "get_public_booking_availability",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261203180000_public_booking_read_boundary.sql",
+      "frontend_referenced": true,
+      "name": "get_public_booking_data_by_slug",
       "security_sensitive": true,
       "signature": ""
     },
