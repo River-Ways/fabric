@@ -6,7 +6,6 @@
 CREATE OR REPLACE FUNCTION public.prevent_staff_self_lifecycle_update()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-SECURITY DEFINER
 SET search_path TO 'pg_catalog', 'public', 'auth', 'pg_temp'
 AS $function$
 DECLARE
@@ -16,7 +15,8 @@ DECLARE
 BEGIN
   -- Direct database administration and trusted service_role workflows remain
   -- available. Browser roles must have an active management membership.
-  IF auth.role() IS NULL OR auth.role() = 'service_role' THEN
+  IF auth.role() IS NULL OR auth.role() = 'service_role'
+     OR current_user IN ('postgres', 'supabase_admin') THEN
     RETURN NEW;
   END IF;
 
