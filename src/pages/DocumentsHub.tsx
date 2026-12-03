@@ -859,7 +859,7 @@ export default function DocumentsHub() {
           <label className="block border-2 border-dashed border-[var(--av-primary)]/30 rounded-xl p-8 text-center hover:border-[var(--av-primary)]/50 transition cursor-pointer">
             <Upload size={48} className="mx-auto text-[var(--av-primary)] mb-4" />
             <p className="font-medium text-black mb-2">Choose files to upload</p>
-            <p className="text-sm text-black/60">PDF, Office, ODF, text and image files up to 25MB each</p>
+            <p className="text-sm text-black/60">PDF, JPEG, PNG and WebP files up to 10 MiB each</p>
             <input type="file" multiple className="sr-only" accept={DOCUMENT_UPLOAD_ACCEPT} onChange={(e) => handleUpload(e.target.files)} />
           </label>
           <button
