@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PR_BUILD_WORKFLOW = ROOT / ".github/workflows/cloudflare-pr-build.yml"
 TRUSTED_PREVIEW_WORKFLOW = ROOT / ".github/workflows/cloudflare-preview.yml"
 PERFORMANCE_WORKFLOW = ROOT / ".github/workflows/launch-performance.yml"
+PRODUCTION_EVIDENCE_WORKFLOW = ROOT / ".github/workflows/production-evidence.yml"
 
 
 class PreviewWorkflowSafetyTests(unittest.TestCase):
@@ -40,6 +41,23 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
         self.assertIn("verify:deploy-env", workflow)
         self.assertIn("verify:cloudflare-build", workflow)
         self.assertIn("CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}", workflow)
+
+
+    def test_production_evidence_jobs_are_branch_restricted_and_do_not_persist_write_credentials(self):
+        workflow = PRODUCTION_EVIDENCE_WORKFLOW.read_text(encoding="utf-8")
+        trusted_ref = "github.ref == 'refs/heads/work/ads-gate-experience-acceleration-20261128'"
+
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertNotIn("push:", workflow)
+        self.assertIn(f"if: inputs.run_cloudflare && {trusted_ref}", workflow)
+        self.assertIn(f"if: {trusted_ref}", workflow)
+        self.assertIn(f"if: inputs.run_auth && {trusted_ref}", workflow)
+        self.assertIn(f"if: inputs.run_payment && {trusted_ref}", workflow)
+        self.assertIn("persist-credentials: false", workflow)
+        self.assertNotIn("persist-credentials: true", workflow)
+        self.assertIn("GH_TOKEN: ${{ github.token }}", workflow)
+        self.assertIn('git -c http.extraheader="AUTHORIZATION: basic', workflow)
+        self.assertIn("permissions:\n      contents: write", workflow)
 
     def test_performance_builds_use_nonproduction_supabase_values(self):
         workflow = PERFORMANCE_WORKFLOW.read_text(encoding="utf-8")
