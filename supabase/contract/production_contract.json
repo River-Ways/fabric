@@ -8931,7 +8931,10 @@
       "defined_in": "20261203230000_tenant_business_id_immutability.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
     },
     {
       "kind": "function",
@@ -8939,7 +8942,10 @@
       "defined_in": "20261203250000_business_organization_immutability.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
     },
     {
       "kind": "function",
@@ -8947,7 +8953,10 @@
       "defined_in": "20261203220000_staff_tenant_identity_immutability.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
     },
     {
       "kind": "function",
@@ -8955,7 +8964,10 @@
       "defined_in": "20261203240000_staff_lifecycle_self_update_guard.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
     },
     {
       "kind": "function",
@@ -9095,7 +9107,10 @@
       "defined_in": "20261203280000_restrict_email_queue_to_owner_welcome.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": true
+      "frontend_referenced": true,
+      "signatures": [
+        ""
+      ]
     },
     {
       "kind": "function",
