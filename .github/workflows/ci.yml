@@ -227,6 +227,8 @@ jobs:
             echo "apt-get update attempt $attempt timed out; retrying"
           done
           sudo apt-get install -y --no-install-recommends postgresql-client
+      - name: HTTP-only governance transport tests
+        run: python3 scripts/test_safe_http.py
       - name: Apply Supabase compatibility shim
         env:
           PGPASSWORD: postgres
