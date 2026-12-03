@@ -2,6 +2,11 @@ import { createContext, useContext, useState, useEffect, useCallback, ReactNode,
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
 
+export type UserAppearance = { theme: 'workspace' | 'light' | 'dark' | 'system'; accentColor: string | null }
+
+const DEFAULT_USER_APPEARANCE: UserAppearance = { theme: 'workspace', accentColor: null }
+const APPEARANCE_STORAGE_KEY = (userId: string) => `avenize.appearance.${userId}`
+
 export type Branding = {
   brand_name: string | null
   tagline: string | null
@@ -42,7 +47,7 @@ const DEFAULT_BRANDING: Branding = {
   website: null, phone: null, email: null, address: null, social_links: {},
 }
 
-type BrandingContextType = { branding: Branding; loading: boolean; saving: boolean; error: string | null; updateBranding: (updates: Partial<Branding>) => Promise<void>; uploadLogo: (file: File, type: 'logo' | 'logo_dark' | 'favicon') => Promise<string | null>; resetBranding: () => Promise<void>; saveBranding: () => Promise<void> }
+type BrandingContextType = { branding: Branding; loading: boolean; saving: boolean; error: string | null; appearance: UserAppearance; updateAppearance: (updates: Partial<UserAppearance>) => void; updateBranding: (updates: Partial<Branding>) => Promise<void>; uploadLogo: (file: File, type: 'logo' | 'logo_dark' | 'favicon') => Promise<string | null>; resetBranding: () => Promise<void>; saveBranding: () => Promise<void> }
 type Timeout = ReturnType<typeof setTimeout>
 const BrandingContext = createContext<BrandingContextType | undefined>(undefined)
 
@@ -94,10 +99,12 @@ function readableTextColor(background: string): string {
   return luminance > 0.179 ? '#08070C' : '#FFFFFF'
 }
 
-function setThemeVariables(branding: Branding) {
+function setThemeVariables(branding: Branding, appearance: UserAppearance) {
   const root = document.documentElement
-  const dark = branding.theme_mode === 'dark' || (branding.theme_mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-  const primary = safeColor(dark ? branding.dark_primary_color : branding.primary_color, dark ? '#C9FA00' : '#08070C')
+  const selectedMode = appearance.theme === 'workspace' ? branding.theme_mode : appearance.theme
+  const dark = selectedMode === 'dark' || (selectedMode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+  const workspacePrimary = safeColor(dark ? branding.dark_primary_color : branding.primary_color, dark ? '#C9FA00' : '#08070C')
+  const primary = safeColor(appearance.accentColor, workspacePrimary)
   const accent = safeColor(dark ? branding.dark_accent_color : branding.accent_color, '#C9FA00')
   const bg = safeColor(dark ? branding.dark_background_color : branding.background_color, dark ? '#0D0B12' : '#F5F5F0')
   const surface = safeColor(dark ? branding.dark_surface_color : branding.surface_color, dark ? '#1B1920' : '#FFFFFF')
@@ -108,9 +115,11 @@ function setThemeVariables(branding: Branding) {
   // separate semantic layer used by controls, highlights, charts and exports.
   root.style.setProperty('--av-product-obsidian', '#08070C')
   root.style.setProperty('--av-product-lime', '#C9FA00')
-  root.style.setProperty('--av-tenant-primary', primary)
+  root.style.setProperty('--av-tenant-primary', workspacePrimary)
   root.style.setProperty('--av-tenant-accent', accent)
-  root.style.setProperty('--av-brand-primary', primary)
+  if (appearance.accentColor) root.style.setProperty('--av-user-accent', primary)
+  else root.style.removeProperty('--av-user-accent')
+  root.style.setProperty('--av-brand-primary', workspacePrimary)
   root.style.setProperty('--av-brand-accent', accent)
 
   // Workspace colours flow through semantic tokens, never component-specific
@@ -156,6 +165,7 @@ function setThemeVariables(branding: Branding) {
   if (branding.font_family && branding.font_family !== 'default') root.style.setProperty('--av-font-family', branding.font_family)
   else root.style.removeProperty('--av-font-family')
   root.dataset.brandTheme = branding.theme_mode
+  root.dataset.userAppearanceTheme = appearance.theme
   root.dataset.avenizeTheme = dark ? 'dark' : 'light'
   root.classList.toggle('dark', dark)
 }
@@ -166,9 +176,57 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [appearance, setAppearance] = useState<UserAppearance>(DEFAULT_USER_APPEARANCE)
+  const [appearanceReady, setAppearanceReady] = useState(false)
   const saveTimeoutRef = useRef<Timeout | null>(null)
   const businessIdRef = useRef<string | null>(null)
   const brandingRef = useRef<Branding>(DEFAULT_BRANDING)
+
+  useEffect(() => {
+    const userId = staff?.user_id
+    setAppearanceReady(false)
+    if (!userId) {
+      setAppearance(DEFAULT_USER_APPEARANCE)
+      setAppearanceReady(true)
+      return
+    }
+    try {
+      const stored = window.localStorage.getItem(APPEARANCE_STORAGE_KEY(userId))
+      if (!stored) {
+        setAppearance(DEFAULT_USER_APPEARANCE)
+      } else {
+        const parsed = JSON.parse(stored) as Partial<UserAppearance>
+        const theme = ['workspace', 'light', 'dark', 'system'].includes(parsed.theme || '')
+          ? parsed.theme as UserAppearance['theme']
+          : 'workspace'
+        const accentColor = typeof parsed.accentColor === 'string'
+          && parsed.accentColor.length <= 64
+          && typeof CSS !== 'undefined'
+          && CSS.supports('color', parsed.accentColor)
+          ? parsed.accentColor
+          : null
+        setAppearance({ theme, accentColor })
+      }
+    } catch {
+      setAppearance(DEFAULT_USER_APPEARANCE)
+    } finally {
+      setAppearanceReady(true)
+    }
+  }, [staff?.user_id])
+
+  const updateAppearance = useCallback((updates: Partial<UserAppearance>) => {
+    setAppearance((previous) => {
+      const next = { ...previous, ...updates }
+      if (next.accentColor && (next.accentColor.length > 64 || (typeof CSS !== 'undefined' && !CSS.supports('color', next.accentColor)))) {
+        next.accentColor = previous.accentColor
+      }
+      const userId = staff?.user_id
+      if (userId) {
+        try { window.localStorage.setItem(APPEARANCE_STORAGE_KEY(userId), JSON.stringify(next)) } catch { /* browser storage may be unavailable */ }
+      }
+      return next
+    })
+  }, [staff?.user_id])
 
   useEffect(() => {
     let mounted = true
@@ -220,11 +278,11 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   }, [staff?.business_id])
 
   useEffect(() => {
-    if (loading || typeof window === 'undefined') return
-    setThemeVariables(branding)
+    if (loading || !appearanceReady || typeof window === 'undefined') return
+    setThemeVariables(branding, appearance)
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     const onChange = () => {
-      if (branding.theme_mode === 'system') setThemeVariables(branding)
+      if ((appearance.theme === 'system') || (appearance.theme === 'workspace' && branding.theme_mode === 'system')) setThemeVariables(branding, appearance)
     }
     media.addEventListener?.('change', onChange)
     if (branding.favicon_url) {
@@ -237,7 +295,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       favicon.href = branding.favicon_url
     }
     return () => media.removeEventListener?.('change', onChange)
-  }, [branding, loading])
+  }, [branding, loading, appearance, appearanceReady])
 
   const persistBranding = useCallback(async (snapshot: Branding, businessId: string) => {
     if (!businessId || businessIdRef.current !== businessId) return
@@ -326,7 +384,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <BrandingContext.Provider value={{ branding, loading, saving, error, updateBranding, uploadLogo, resetBranding, saveBranding }}>
+    <BrandingContext.Provider value={{ branding, loading, saving, error, appearance, updateAppearance, updateBranding, uploadLogo, resetBranding, saveBranding }}>
       {children}
     </BrandingContext.Provider>
   )
