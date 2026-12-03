@@ -50,7 +50,7 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(os.environ.get("REPO_ROOT", str(Path(__file__).resolve().parent.parent))).resolve()
+ROOT = Path(__file__).resolve().parent.parent
 MIGRATIONS = ROOT / "supabase" / "migrations"
 PLAN = Path(os.environ.get("PLAN_FILE", str(ROOT / "supabase" / "contract" / "convergence_plan.json")))
 APPROVED = Path(os.environ.get("APPROVED_FILE", str(ROOT / "supabase" / "contract" / "convergence_plan.approved.json")))
