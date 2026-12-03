@@ -105,6 +105,8 @@ describe('Avenize brand-aware editorial system', () => {
     expect(brandingContext).toContain('appearanceUserId !== (staff?.user_id ?? null)')
     expect(brandingContext).toContain("'--av-tenant-primary', workspacePrimary")
     expect(brandingContext).toContain("'--av-user-accent', primary")
+    expect(brandingContext).toContain('function accessibleAccent')
+    expect(brandingContext).toContain('contrastRatio(candidate, surface) >= 4.5')
     expect(appearancePreferences).toContain("theme: 'workspace' | 'light' | 'dark' | 'system'")
     expect(appearancePreferences).toContain("borderRadius: 'workspace' | 'sm' | 'md' | 'lg' | 'xl'")
     expect(settings).toContain('Your appearance')
@@ -113,6 +115,7 @@ describe('Avenize brand-aware editorial system', () => {
     expect(settings).toContain('Interface density')
     expect(settings).toContain('Corner radius')
     expect(settings).toContain('Reduce motion')
+    expect(settings).toContain('text contrast is adjusted automatically')
   })
 
 })
