@@ -131,7 +131,7 @@ export default function Join() {
         <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-5">
           <h1 className="text-2xl font-bold">Check your email</h1>
           <p className="text-sm text-black/70">We sent a confirmation link to <strong>{email.trim()}</strong>. Open it on this device to finish joining the workspace.</p>
-          <p className="text-sm text-black/60">The invitation is accepted only after you confirm this account using the invited email address.</p>
+          <p className="text-sm text-black/60">After confirming, you'll return here. Review the invitation and press Accept invitation to join.</p>
           <Link to="/login" className="text-sm text-[var(--av-primary,#08070C)] font-medium hover:underline">Back to sign in</Link>
         </div>
       </div>
