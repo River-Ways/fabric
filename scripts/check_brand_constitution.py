@@ -170,6 +170,14 @@ def main() -> int:
     for fragment in required_brand_tokens:
         if fragment not in brand_css:
             fail(f"canonical brand CSS missing Avenize identity token: {fragment}", failures)
+    for fragment in (
+        "--av-theme-primary: #111111",
+        "--av-theme-accent: #5A6E00",
+        "--av-theme-accent-fill: #C9FA00",
+        ".dark {",
+    ):
+        if fragment not in brand_css:
+            fail(f"canonical CSS theme source is missing token: {fragment}", failures)
 
     app_surface_match = re.search(r'\[data-avenize-surface="app"\]\s*\{([^}]*)\}', brand_css)
     if app_surface_match and any(
@@ -179,6 +187,10 @@ def main() -> int:
         fail("the app shell must inherit runtime theme tokens instead of forcing a light-only palette", failures)
 
     for fragment in (
+        "const themeTokenMap: Record<string, string>",
+        "root.classList.toggle('dark', dark)",
+        "window.getComputedStyle(root)",
+        "token('--av-theme-primary')",
         "root.style.setProperty('--av-tenant-primary', tenantPrimary)",
         "root.style.setProperty('--av-tenant-accent', tenantAccent)",
         "root.style.setProperty('--av-primary', palette.primary)",
