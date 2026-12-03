@@ -451,11 +451,11 @@ def main() -> int:
     # Keep the canonical mark geometry, implementation and exported assets in lockstep.
     if "four-part geometric mark" not in mark_doc.lower():
         fail("brand mark system must document the approved four-part geometric mark", failures)
-    if len(re.findall(r"^\\s*'M", mark_component, re.MULTILINE)) != 4:
+    if len(re.findall(r"^\s*'M", mark_component, re.MULTILINE)) != 4:
         fail("AvenizeMark must retain exactly four canonical geometric paths", failures)
-    if len(re.findall(r"<path\\b", mark_asset)) != 4:
+    if len(re.findall(r"<path\b", mark_asset)) != 4:
         fail("standalone Avenize mark SVG must contain the same four-part geometry", failures)
-    if len(re.findall(r"<path\\b", app_icon)) != 4:
+    if len(re.findall(r"<path\b", app_icon)) != 4:
         fail("Avenize app icon must contain the same four-part geometry", failures)
     if 'fill="#08070C"' not in app_icon or 'fill="#C9FA00"' not in app_icon:
         fail("Avenize app icon must use the canonical Obsidian and Electric Lime palette", failures)
