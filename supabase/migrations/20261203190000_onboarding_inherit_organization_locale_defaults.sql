@@ -18,6 +18,16 @@ ALTER TABLE public.businesses
 ALTER TABLE public.business_entitlements
   ALTER COLUMN feature DROP NOT NULL;
 
+-- The canonical entitlement model is one aggregate row per business;
+-- payment synchronization and onboarding both use ON CONFLICT (business_id).
+-- The historical bootstrap migration left only UNIQUE(business_id, feature),
+-- which is incompatible with the live schema and canonical writers.
+ALTER TABLE public.business_entitlements
+  DROP CONSTRAINT IF EXISTS business_entitlements_business_id_feature_key;
+
+CREATE UNIQUE INDEX IF NOT EXISTS business_entitlements_business_id_key
+  ON public.business_entitlements (business_id);
+
 COMMENT ON COLUMN public.businesses.country_source IS
   'Records whether the operating country was owner-confirmed or inherited from organization defaults.';
 
