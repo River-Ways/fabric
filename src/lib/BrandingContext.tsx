@@ -111,48 +111,36 @@ function setThemeVariables(branding: Branding, appearance: AppearancePreferences
   root.style.setProperty('--av-tenant-dark-surface', branding.dark_surface_color)
   root.style.setProperty('--av-tenant-dark-text', branding.dark_text_color)
 
-  // Canonical product tokens are invariant across tenant branding choices.
-  const palette = dark ? {
-    primary: '#C9FA00', primaryHover: '#D7FF4A', primaryActive: '#B5E000',
-    actionText: '#08070C', primarySoft: 'rgba(201,250,0,.14)',
-    surface: '#08070C', surface2: '#20282B', surface3: '#2A3437',
-    surfaceElevated: '#20282B', background: '#111719',
-    text: '#F4F6F1', textSecondary: '#D2D9D2', textMuted: '#A7B1AA',
-    textDisabled: '#77827B', border: '#354044', borderStrong: '#52605A',
-  } : {
-    primary: '#08070C', primaryHover: '#101416', primaryActive: '#101416',
-    actionText: '#FFFFFF', primarySoft: 'rgba(23,29,32,.08)',
-    surface: '#FFFFFF', surface2: '#F4F6F1', surface3: '#E7EBE2',
-    surfaceElevated: '#FFFFFF', background: '#F4F6F1',
-    text: '#08070C', textSecondary: '#454D4D', textMuted: '#68716C',
-    textDisabled: '#A1A1AA', border: '#E7EBE2', borderStrong: '#C7D0C3',
-  }
+  // Canonical product palette is owned by the CSS token foundation.
+  root.classList.toggle('dark', dark)
+  const palette = getComputedStyle(root)
+  const token = (name: string) => palette.getPropertyValue(name).trim()
 
-  root.style.setProperty('--av-primary', palette.primary)
-  root.style.setProperty('--av-primary-hover', palette.primaryHover)
-  root.style.setProperty('--av-primary-active', palette.primaryActive)
-  root.style.setProperty('--av-primary-soft', palette.primarySoft)
-  root.style.setProperty('--av-primary-soft-hover', dark ? 'rgba(201,250,0,.12)' : 'rgba(23,29,32,.12)')
-  root.style.setProperty('--av-primary-subtle', dark ? 'rgba(201,250,0,.08)' : 'rgba(23,29,32,.04)')
-  root.style.setProperty('--av-action-text', palette.actionText)
+  root.style.setProperty('--av-primary', token('--av-theme-primary'))
+  root.style.setProperty('--av-primary-hover', token('--av-theme-primary-hover'))
+  root.style.setProperty('--av-primary-active', token('--av-theme-primary-active'))
+  root.style.setProperty('--av-primary-soft', token('--av-theme-primary-soft'))
+  root.style.setProperty('--av-primary-soft-hover', token('--av-theme-primary-soft-hover'))
+  root.style.setProperty('--av-primary-subtle', token('--av-theme-primary-subtle'))
+  root.style.setProperty('--av-action-text', token('--av-theme-action-text'))
   root.style.setProperty('--av-accent', accent)
   root.style.setProperty('--av-user-accent', appearance.accent_color)
   root.style.setProperty('--av-accent-soft', `${appearance.accent_color}2E`)
-  root.style.setProperty('--av-surface', palette.surface)
-  root.style.setProperty('--av-surface-2', palette.surface2)
-  root.style.setProperty('--av-surface-3', palette.surface3)
-  root.style.setProperty('--av-surface-muted', palette.surface2)
-  root.style.setProperty('--av-surface-elevated', palette.surfaceElevated)
-  root.style.setProperty('--av-home-bg', palette.background)
-  root.style.setProperty('--av-bg', palette.background)
-  root.style.setProperty('--av-background', palette.background)
-  root.style.setProperty('--av-text', palette.text)
-  root.style.setProperty('--av-text-primary', palette.text)
-  root.style.setProperty('--av-text-secondary', palette.textSecondary)
-  root.style.setProperty('--av-text-muted', palette.textMuted)
-  root.style.setProperty('--av-text-disabled', palette.textDisabled)
-  root.style.setProperty('--av-border', palette.border)
-  root.style.setProperty('--av-border-strong', palette.borderStrong)
+  root.style.setProperty('--av-surface', token('--av-theme-surface'))
+  root.style.setProperty('--av-surface-2', token('--av-theme-surface-2'))
+  root.style.setProperty('--av-surface-3', token('--av-theme-surface-3'))
+  root.style.setProperty('--av-surface-muted', token('--av-theme-surface-2'))
+  root.style.setProperty('--av-surface-elevated', token('--av-theme-surface-elevated'))
+  root.style.setProperty('--av-home-bg', token('--av-theme-background'))
+  root.style.setProperty('--av-bg', token('--av-theme-background'))
+  root.style.setProperty('--av-background', token('--av-theme-background'))
+  root.style.setProperty('--av-text', token('--av-theme-text'))
+  root.style.setProperty('--av-text-primary', token('--av-theme-text'))
+  root.style.setProperty('--av-text-secondary', token('--av-theme-text-secondary'))
+  root.style.setProperty('--av-text-muted', token('--av-theme-text-muted'))
+  root.style.setProperty('--av-text-disabled', token('--av-theme-text-disabled'))
+  root.style.setProperty('--av-border', token('--av-theme-border'))
+  root.style.setProperty('--av-border-strong', token('--av-theme-border-strong'))
   root.style.setProperty('--av-gradient', 'none')
   root.style.setProperty('--av-atmosphere', 'none')
   root.style.setProperty('--av-font-sans', '"Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif')
