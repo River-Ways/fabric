@@ -14,6 +14,13 @@ const PRESET_THEMES = [
   { name: 'Slate Dark', primary: '#27272A', accent: '#A1A1AA', label: 'Slate' },
 ]
 
+function colorPickerValue(value: string): string {
+  if (/^#[0-9a-f]{6}$/i.test(value)) return value
+  const rgb = value.match(/^rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/i)
+  if (!rgb) return '#08070C'
+  return `#${rgb.slice(1, 4).map((part) => Math.max(0, Math.min(255, Math.round(Number(part)))).toString(16).padStart(2, '0')).join('')}`
+}
+
 const RADIUS_OPTIONS = [
   { value: 'none', label: 'None' },
   { value: 'sm', label: 'Small' },
@@ -139,14 +146,15 @@ export default function BrandingSettings() {
 
           {/* Custom Colors */}
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-            <h2 className="text-sm font-medium mb-4">Custom Colors</h2>
+            <h2 className="text-sm font-medium mb-2">Workspace Brand Colours</h2>
+            <p className="mb-4 text-xs text-[var(--av-text-secondary)]">Set the colours used in your workspace brand preview and branded assets. Avenize's product identity remains consistent across businesses.</p>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs text-black block mb-1">Primary Color</label>
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.primary_color}
+                    value={colorPickerValue(branding.primary_color)}
                     onChange={(e) => updateBranding({ primary_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
@@ -165,7 +173,7 @@ export default function BrandingSettings() {
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.accent_color}
+                    value={colorPickerValue(branding.accent_color)}
                     onChange={(e) => updateBranding({ accent_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
@@ -184,7 +192,7 @@ export default function BrandingSettings() {
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.background_color}
+                    value={colorPickerValue(branding.background_color)}
                     onChange={(e) => updateBranding({ background_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
@@ -202,7 +210,7 @@ export default function BrandingSettings() {
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.surface_color}
+                    value={colorPickerValue(branding.surface_color)}
                     onChange={(e) => updateBranding({ surface_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
@@ -226,7 +234,7 @@ export default function BrandingSettings() {
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.dark_primary_color}
+                    value={colorPickerValue(branding.dark_primary_color)}
                     onChange={(e) => updateBranding({ dark_primary_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
@@ -244,7 +252,7 @@ export default function BrandingSettings() {
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.dark_background_color}
+                    value={colorPickerValue(branding.dark_background_color)}
                     onChange={(e) => updateBranding({ dark_background_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
