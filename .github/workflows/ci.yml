@@ -316,6 +316,19 @@ jobs:
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/63_sarah_quota_limit_boundary.sql
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/64_seed_ai_roles_tenant_admin_guard.sql
 
+      # These tests are sourced from the stacked Support Command Centre PR.
+      # Keep them isolated from the design/branding closeout PR that owns this base.
+      - name: Support Command Centre lifecycle and preflight credentials
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/support-command-centre'
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/65_support_command_centre.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/66_support_tenant_isolation_matrix.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/67_support_p1_remediation.sql
+          bash tests/database/67_support_p1_concurrency.sh "postgresql://postgres:postgres@localhost:5432/test_avenize"
+          python3 tests/test_preflight_support_live.py
+
       - name: Pre-auth account lockout RPC grant and side-effect regression
         env:
           PGPASSWORD: postgres
