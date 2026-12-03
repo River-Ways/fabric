@@ -50,6 +50,7 @@ type BrandingContextType = {
   saving: boolean
   error: string | null
   appearance: UserAppearance
+  appearanceReady: boolean
   appearanceSaving: boolean
   appearanceError: string | null
   updateAppearance: (updates: Partial<UserAppearance>) => void
@@ -535,7 +536,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <BrandingContext.Provider value={{ branding, loading, saving, error, appearance, appearanceSaving, appearanceError, updateAppearance, updateBranding, uploadLogo, resetBranding, saveBranding }}>
+    <BrandingContext.Provider value={{ branding, loading, saving, error, appearance, appearanceReady, appearanceSaving, appearanceError, updateAppearance, updateBranding, uploadLogo, resetBranding, saveBranding }}>
       {children}
     </BrandingContext.Provider>
   )
