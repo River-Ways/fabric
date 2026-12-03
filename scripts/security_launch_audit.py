@@ -32,8 +32,8 @@ SECRET_PATTERNS = [
     re.compile(r'gh[pousr]_[A-Za-z0-9_]{30,}'),
     re.compile(r'sk_live_[A-Za-z0-9]{20,}'),
     AWS_ACCESS_KEY_PATTERN,
-    re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
-    re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
+    re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example|process\.env\.|Deno\.env\.get\()[A-Za-z0-9._-]{20,}', re.I),
+    re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example|process\.env\.|Deno\.env\.get\()[A-Za-z0-9._-]{20,}', re.I),
 ]
 
 
@@ -55,9 +55,50 @@ def source_files(files: list[Path]) -> list[Path]:
 
 
 def secret_scan_content(path: str, content: str) -> str:
-    """Remove only exact, documented non-secret literals for their known paths."""
+    """Suppress only reviewed, context-proven test fixtures and binary false positives."""
     for literal in SECRET_LITERAL_EXCEPTIONS.get(path, set()):
         content = content.replace(literal, '')
+
+    # Historical redaction tests intentionally contain one fake GitHub-token-shaped
+    # fixture. It is safe only in the exact test assertion context; the same value
+    # remains detectable in every application/configuration path.
+    if path == 'scripts/critical-excellence/redact-evidence.test.mjs':
+        content = re.sub(
+            r'(token=)gh[pousr]_[A-Za-z0-9_]{30,}(?=\s+Bearer)',
+            r'\1[REDACTION_TEST_FIXTURE]',
+            content,
+        )
+
+    # This documentation line is a negative control proving that a fake live-key
+    # shape still fails redaction. Do not allowlist live-key-shaped values elsewhere.
+    if path == 'AGENTS.md':
+        content = re.sub(
+            r'(Negative control:\s*\x60)sk_live_[A-Za-z0-9]{20,}(\x60\s*still fails)',
+            r'\1[REDACTION_TEST_FIXTURE]\2',
+            content,
+        )
+
+    # AVZ-29 evidence records the already-investigated AWS-pattern false positive
+    # from the vendored Tesseract WASM base64 payload. Suppress only an AWS-shaped
+    # match on the explanatory line when adjacent evidence names both WASM and base64.
+    if path.startswith('docs/operations/'):
+        lines = content.splitlines()
+        for index, line in enumerate(lines):
+            context = '\n'.join(lines[max(0, index - 1):min(len(lines), index + 3)]).lower()
+            if 'reported match' in context and 'base64' in context and 'wasm' in context:
+                lines[index] = AWS_ACCESS_KEY_PATTERN.sub('[VERIFIED_WASM_FALSE_POSITIVE]', line)
+            if '**the match.**' in line.lower() and 'base64' in context and 'wasm' in context:
+                lines[index] = AWS_ACCESS_KEY_PATTERN.sub('[VERIFIED_WASM_FALSE_POSITIVE]', line)
+        content = '\n'.join(lines)
+
+    # Mirror the infrastructure audit's exact reserved-example exception; no
+    # arbitrary AWS-shaped values are ignored.
+    if path == 'scripts/security/audit-infrastructure.mjs':
+        content = re.sub(
+            r"(knownBenignTokens\s*=\s*new Set\(\s*\[)'AKIA[0-9A-Z]{16}'(\s*\]\))",
+            r"\1'[VERIFIED_BENIGN_AWS_EXAMPLE]'\2",
+            content,
+        )
     return content
 
 
