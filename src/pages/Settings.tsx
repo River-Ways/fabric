@@ -8,7 +8,7 @@ import { useBranding } from '../lib/BrandingContext'
 
 export default function Settings() {
   const { staff } = useAuth()
-  const { branding, appearance, appearanceSaving, appearanceError, updateAppearance } = useBranding()
+  const { branding, appearance, appearanceReady, appearanceSaving, appearanceError, updateAppearance } = useBranding()
   const workspaceAccent = /^#[0-9a-f]{6}$/i.test(branding.accent_color) ? branding.accent_color : '#C9FA00'
   const { locale, currency, setCurrency, setLanguage, translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
@@ -56,7 +56,8 @@ export default function Settings() {
             <span className="mb-1 block text-sm font-medium">Theme</span>
             <select
               value={appearance.theme}
-              onChange={(event) => updateAppearance({ theme: event.target.value as typeof appearance.theme })}
+              onChange={(event) =
+              disabled={!appearanceReady}> updateAppearance({ theme: event.target.value as typeof appearance.theme })}
               className="w-full rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
               aria-label="Personal appearance theme"
             >
@@ -70,7 +71,8 @@ export default function Settings() {
             <span className="mb-1 block text-sm font-medium">Corner radius</span>
             <select
               value={appearance.borderRadius}
-              onChange={(event) => updateAppearance({ borderRadius: event.target.value as typeof appearance.borderRadius })}
+              onChange={(event) =
+              disabled={!appearanceReady}> updateAppearance({ borderRadius: event.target.value as typeof appearance.borderRadius })}
               className="w-full rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
               aria-label="Personal corner radius"
             >
@@ -87,7 +89,8 @@ export default function Settings() {
               <input
                 type="color"
                 value={appearance.accentColor ?? workspaceAccent}
-                onChange={(event) => updateAppearance({ accentColor: event.target.value })}
+                onChange={(event) =
+              disabled={!appearanceReady}> updateAppearance({ accentColor: event.target.value })}
                 aria-label="Personal accent colour"
                 className="h-10 w-12 cursor-pointer rounded-lg border border-[var(--av-border-strong)] bg-transparent p-1"
               />
@@ -105,7 +108,8 @@ export default function Settings() {
             <span className="mb-1 block text-sm font-medium">Interface density</span>
             <select
               value={appearance.density}
-              onChange={(event) => updateAppearance({ density: event.target.value as typeof appearance.density })}
+              onChange={(event) =
+              disabled={!appearanceReady}> updateAppearance({ density: event.target.value as typeof appearance.density })}
               className="w-full rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
               aria-label="Personal interface density"
             >
@@ -117,6 +121,7 @@ export default function Settings() {
             <input
               type="checkbox"
               checked={appearance.reducedMotion}
+              disabled={!appearanceReady}
               onChange={(event) => updateAppearance({ reducedMotion: event.target.checked })}
               className="h-4 w-4 accent-[var(--av-primary)]"
             />
