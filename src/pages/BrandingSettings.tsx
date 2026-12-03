@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { useBranding } from '../lib/BrandingContext'
 import { useToast } from '../components/Toast'
-import {
-  Palette, Upload, Image, Globe, RotateCcw, Layout, Moon, Sun, Monitor
-} from 'lucide-react'
+import { Palette, Upload, Image, Globe, RotateCcw } from 'lucide-react'
 
 const PRESET_THEMES = [
   { name: 'Avenize Default', primary: 'var(--av-primary)', accent: 'var(--av-accent)', label: 'Signature' },
@@ -31,7 +29,7 @@ export default function BrandingSettings() {
   const { branding, loading, updateBranding, uploadLogo, resetBranding } = useBranding()
   const { showToast } = useToast()
   const [uploading, setUploading] = useState(false)
-  const [activeTab, setActiveTab] = useState<'colors' | 'logo' | 'theme' | 'social'>('colors')
+  const [activeTab, setActiveTab] = useState<'colors' | 'logo' | 'social'>('colors')
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'logo' | 'logo_dark' | 'favicon' = 'logo') => {
     const file = e.target.files?.[0]
@@ -77,7 +75,7 @@ export default function BrandingSettings() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-medium text-black">Branding</h1>
-          <p className="text-sm text-black mt-0.5">Customize how your business appears</p>
+          <p className="text-sm text-black mt-0.5">Manage your workspace identity and branded assets</p>
         </div>
         <button
           onClick={handleReset}
@@ -93,7 +91,7 @@ export default function BrandingSettings() {
         {[
           { id: 'colors', label: 'Colors', icon: Palette },
           { id: 'logo', label: 'Logo', icon: Image },
-          { id: 'theme', label: 'Theme', icon: Layout },
+          
           { id: 'social', label: 'Social Links', icon: Globe },
         ].map((tab) => {
           const Icon = tab.icon
@@ -119,7 +117,8 @@ export default function BrandingSettings() {
         <div className="space-y-6">
           {/* Preset Themes */}
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-            <h2 className="text-sm font-medium mb-4">Quick Themes</h2>
+            <h2 className="text-sm font-medium mb-1">Workspace brand presets</h2>
+            <p className="mb-4 text-xs text-[var(--av-text-muted)]">These colours are for workspace-branded materials. They do not change your personal Avenize appearance.</p>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {PRESET_THEMES.map((theme) => (
                 <button
@@ -143,7 +142,8 @@ export default function BrandingSettings() {
 
           {/* Custom Colors */}
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-            <h2 className="text-sm font-medium mb-4">Custom Colors</h2>
+            <h2 className="text-sm font-medium mb-1">Workspace brand colours</h2>
+            <p className="mb-4 text-xs text-[var(--av-text-muted)]">Used on branded assets and customer-facing materials, separately from your personal theme.</p>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs text-black block mb-1">Primary Color</label>
@@ -383,77 +383,6 @@ export default function BrandingSettings() {
                 />
               </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* THEME TAB */}
-      {activeTab === 'theme' && (
-        <div className="space-y-6">
-          {/* Theme Mode */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-            <h2 className="text-sm font-medium mb-4">Appearance</h2>
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                { value: 'light', label: 'Light', icon: Sun },
-                { value: 'dark', label: 'Dark', icon: Moon },
-                { value: 'system', label: 'System', icon: Monitor },
-              ].map((option) => {
-                const Icon = option.icon
-                return (
-                  <button
-                    key={option.value}
-                    onClick={() => updateBranding({ theme_mode: option.value as any })}
-                    className={`p-4 rounded-xl border-2 transition flex flex-col items-center gap-2 ${
-                      branding.theme_mode === option.value
-                        ? 'border-[var(--av-primary)] avenize-gradient bg-opacity-10'
-                        : 'border-transparent bg-black/[0.02]'
-                    }`}
-                  >
-                    <Icon size={24} className={branding.theme_mode === option.value ? 'text-[var(--av-primary)]' : ''} />
-                    <span className="text-sm font-medium">{option.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Border Radius */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-            <h2 className="text-sm font-medium mb-4">Corner Radius</h2>
-            <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
-              {RADIUS_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  onClick={() => updateBranding({ border_radius: option.value as any })}
-                  className={`p-3 rounded-xl border-2 transition ${
-                    branding.border_radius === option.value
-                      ? 'border-[var(--av-primary)]'
-                      : 'border-transparent bg-black/[0.02]'
-                  }`}
-                >
-                  <div
-                    className="w-8 h-8 mx-auto mb-2 border-2"
-                    style={{ borderRadius: option.value === 'none' ? '0' : option.value === 'sm' ? '2px' : option.value === 'md' ? '6px' : option.value === 'lg' ? '8px' : option.value === 'xl' ? '12px' : '16px' }}
-                  />
-                  <span className="text-xs">{option.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Font */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-            <h2 className="text-sm font-medium mb-4">Font</h2>
-            <select
-              value={branding.font_family}
-              onChange={(e) => updateBranding({ font_family: e.target.value as any })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10"
-            >
-              {FONT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
-              ))}
-            </select>
           </div>
         </div>
       )}
