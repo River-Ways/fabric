@@ -1446,7 +1446,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260819080000_businesses_structural_immutability.sql",
+      "defined_in": "20261203210000_business_organization_transfer_guard.sql",
       "frontend_referenced": false,
       "name": "enforce_business_structural_immutability",
       "security_sensitive": true,
