@@ -376,6 +376,16 @@ BEGIN
     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND p.proname = 'get_ticket_with_replies'
   $q$, ARRAY['true'], 'grants: authenticated can execute tenant-guarded get_ticket_with_replies');
+
+  PERFORM tests.assert_eq($q$
+    SELECT (has_sequence_privilege('anon', 'public.support_case_number_seq', 'USAGE')
+         OR has_sequence_privilege('anon', 'public.support_case_number_seq', 'SELECT'))::text
+  $q$, ARRAY['false'], 'grants: anon cannot consume support case numbers directly');
+
+  PERFORM tests.assert_eq($q$
+    SELECT (has_sequence_privilege('authenticated', 'public.support_case_number_seq', 'USAGE')
+         OR has_sequence_privilege('authenticated', 'public.support_case_number_seq', 'SELECT'))::text
+  $q$, ARRAY['false'], 'grants: authenticated cannot consume support case numbers directly');
 END
 $grants$;
 
