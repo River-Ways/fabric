@@ -191,7 +191,7 @@ holds: only responsibility-relevant, never spammy, never duplicated per event.
 
 ## Personal appearance preferences
 
-Theme mode, accent colour, corner radius, interface density and reduced-motion preference are stored on the existing `user_locale` row keyed by `auth.uid()`. Enabling reduced motion forces the reduced-motion treatment; otherwise the operating system preference is respected. These values belong to the person and follow them across business workspaces. `business_branding` remains the source for workspace identity, logos and brand assets; its legacy `theme_mode` and styling fields must not control the authenticated user's product appearance.
+Theme mode, accent colour, corner radius (applied across the shared Avenize and utility radius tokens), interface density and reduced-motion preference are stored on the existing `user_locale` row keyed by `auth.uid()`. Enabling reduced motion forces the reduced-motion treatment; otherwise the operating system preference is respected. These values belong to the person and follow them across business workspaces. `business_branding` remains the source for workspace identity, logos and brand assets; its legacy `theme_mode` and styling fields must not control the authenticated user's product appearance.
 
 ## Security boundaries
 
