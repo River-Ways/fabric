@@ -33,8 +33,11 @@ describe('public booking security boundary', () => {
     }
   })
 
-  it('grants anonymous booking only through the validated booking RPC', () => {
-    expect(boundaryMigration).toContain('GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT, UUID) TO anon')
+  it('keeps anonymous booking writes disabled until abuse controls exist', () => {
+    expect(boundaryMigration).not.toContain('GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT, UUID) TO anon')
+    expect(boundaryMigration).toContain('GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT, UUID) TO authenticated')
+    expect(bookingPage).toContain('supabase.auth.getSession()')
+    expect(bookingPage).toContain('Online booking is not yet available to public visitors.')
     expect(boundaryMigration).toContain('REVOKE ALL ON FUNCTION public.book_appointment_by_slug(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT, UUID) FROM PUBLIC')
     expect(boundaryMigration).toContain('s.business_id = v_business_id')
     expect(boundaryMigration).toContain('COALESCE(s.is_active, s.active, true) IS TRUE')
