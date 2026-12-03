@@ -11,14 +11,14 @@ describe('customer onboarding browser-storage boundary', () => {
     const join = readFileSync(resolve(root, 'src/pages/Join.tsx'), 'utf8')
     expect(join).toContain('emailRedirectTo:')
     expect(join).toContain('/auth/callback?token=')
-    expect(join).not.toMatch(/localStorage\.(?:setItem|getItem|removeItem)\s*\\(\s*['"]avenize_pending_invite['"]/)
+    expect(join).not.toMatch(/localStorage\.(?:setItem|getItem|removeItem)\s*\(\s*['"]avenize_pending_invite['"]/)
   })
 
   it('keeps OAuth onboarding context scoped to the current browser tab', () => {
     const onboarding = readFileSync(resolve(root, 'src/pages/Onboarding.tsx'), 'utf8')
     expect(onboarding).toContain("sessionStorage.getItem('avenize_oauth_pending')")
     expect(onboarding).toContain("sessionStorage.removeItem('avenize_oauth_pending')")
-    expect(onboarding).not.toMatch(/localStorage\.(?:setItem|getItem|removeItem)\s*\\(\s*['"]avenize_oauth_pending['"]/)
+    expect(onboarding).not.toMatch(/localStorage\.(?:setItem|getItem|removeItem)\s*\(\s*['"]avenize_oauth_pending['"]/)
   })
 
   it('passes the repository browser-storage security audit', () => {
