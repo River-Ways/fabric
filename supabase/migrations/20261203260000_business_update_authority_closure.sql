@@ -5,6 +5,8 @@
 -- Replace the broad policy with role-scoped management and column grants.
 -- Billing/plan/identity/structure fields remain server-managed; owners and
 -- managers may edit business profile and locale fields.
+-- Narrow the existing policies in place: policy-manifest records each policy
+-- at its original CREATE POLICY migration, not at this ALTER POLICY migration.
 
 ALTER POLICY businesses_own_update
 ON public.businesses
