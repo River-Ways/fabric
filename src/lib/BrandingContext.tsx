@@ -32,12 +32,20 @@ export type Branding = {
   social_links: { linkedin?: string; twitter?: string; facebook?: string; instagram?: string; youtube?: string }
 }
 
+const BRAND_OBSIDIAN = '#08070C'
+const BRAND_ELECTRIC_LIME = '#C9FA00'
+const BRAND_LIGHT_CANVAS = '#F5F5F0'
+const BRAND_WHITE = '#FFFFFF'
+const BRAND_DARK_BACKGROUND = '#0D0B12'
+const BRAND_DARK_SURFACE = '#1B1920'
+
 const DEFAULT_BRANDING: Branding = {
   brand_name: null, tagline: null, custom_name: null, custom_tagline: null,
   logo_url: null, logo_dark_url: null, favicon_url: null, og_image_url: null,
-  primary_color: '#08070C', accent_color: '#C9FA00',
-  background_color: '#F5F5F0', surface_color: '#FFFFFF', text_color: '#08070C',
-  dark_primary_color: '#C9FA00', dark_accent_color: '#C9FA00', dark_background_color: '#0D0B12', dark_surface_color: '#1B1920', dark_text_color: '#F5F5F0',
+  primary_color: BRAND_OBSIDIAN, accent_color: BRAND_ELECTRIC_LIME,
+  background_color: BRAND_LIGHT_CANVAS, surface_color: BRAND_WHITE, text_color: BRAND_OBSIDIAN,
+  dark_primary_color: BRAND_ELECTRIC_LIME, dark_accent_color: BRAND_ELECTRIC_LIME,
+  dark_background_color: BRAND_DARK_BACKGROUND, dark_surface_color: BRAND_DARK_SURFACE, dark_text_color: BRAND_LIGHT_CANVAS,
   theme_mode: 'system', border_radius: 'lg', font_family: 'default', button_style: 'rounded',
   website: null, phone: null, email: null, address: null, social_links: {},
 }
