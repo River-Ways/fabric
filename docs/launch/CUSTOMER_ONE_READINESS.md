@@ -137,3 +137,12 @@ The live `staff_self_update` policy also permits an inactive member to update th
 Candidate migration `supabase/migrations/20261203240000_staff_lifecycle_self_update_guard.sql` adds a dedicated lifecycle trigger. Browser sessions may change access-status fields only when the actor is a different, active owner/admin/manager in the same business; service-role and direct database administration remain available. The regression test now deactivates a normal member through the canonical RPC, switches to that member's authenticated identity, attempts direct self-reactivation, and asserts that the write is rejected and the account remains inactive. Existing profile edits remain covered as an allowed path.
 
 This is candidate-only source hardening. It has not been applied to production and is not certified until the exact-head migration, database and application test suites pass.
+
+### Shared-record tenant reassignment sweep — 2026-12-03
+
+A further read-only catalog sweep found additional permissive self/creator update policies where a caller could keep their own `created_by`, `staff_id`, or `user_id` predicate true while changing a shared row's `business_id`. The affected production tables are `channels`, `kb_spaces`, `events`, `meeting_chat_messages`, `notifications`, `time_blocks`, `time_entries`, `time_off_requests`, and `timesheets`. Their normal application update paths change record fields, read state or approval state—not tenant ownership.
+
+Candidate migration `supabase/migrations/20261203230000_tenant_business_id_immutability.sql` adds a shared `BEFORE UPDATE OF business_id` trigger to those nine tables. `tests/database/23_tenant_business_id_immutability.sql` asserts all nine triggers are installed and verifies that the shared guard rejects a tenant reassignment. CI runs this regression after the RLS attack suite. The staff identity migration separately freezes `staff.id`, `staff.business_id`, and `staff.user_id`.
+
+These are candidate-only database controls. No production mutation or migration has been performed. Exact-head fresh migration replay, trigger assertions, CI and independent review are still required before any approval to apply them.
+
