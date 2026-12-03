@@ -146,6 +146,7 @@ def main() -> int:
     signup_entry = read("src/components/SignupEntryChoice.tsx")
     signup_page = read("src/pages/Signup.tsx")
     branding_context = read("src/lib/BrandingContext.tsx")
+    appearance_color = read("src/lib/appearanceColor.ts")
     foundation_brand_tokens = read("src/styles/avenize-brand.css")
     branding_settings = read("src/pages/BrandingSettings.tsx")
     personal_settings = read("src/pages/Settings.tsx")
@@ -281,19 +282,33 @@ def main() -> int:
             fail(f"generated avatar palette is missing the canonical neutral palette entry: {fragment}", failures)
 
     for fragment in (
-        "primary: '#08070C'",
-        "actionText: '#FFFFFF'",
-        "primary: '#C9FA00'",
-        "actionText: '#08070C'",
         "root.dataset.theme = appearance.theme_mode",
         "root.classList.toggle('dark', dark)",
         "--av-tenant-primary",
-        "function accessibleAccent",
+        "accessibleAccent, DEFAULT_PERSONAL_ACCENT",
+        "getComputedStyle(root)",
+        "token('--av-theme-primary')",
         "dataset.reducedMotion",
         "root.style.setProperty('--av-accent', accent)",
     ):
         if fragment not in branding_context:
             fail(f"branding provider is not enforcing canonical theme behavior: {fragment}", failures)
+    for fragment in (
+        "--av-theme-primary: #08070C;",
+        "--av-theme-primary: #C9FA00;",
+        "--av-theme-action-text: #FFFFFF;",
+        "--av-theme-action-text: #08070C;",
+        ":root.dark",
+    ):
+        if fragment not in foundation_brand_tokens:
+            fail(f"canonical light/dark product palette is missing CSS token: {fragment}", failures)
+    for fragment in (
+        "export const DEFAULT_PERSONAL_ACCENT",
+        "export function accessibleAccent",
+        "contrastRatio(hex, background) >= 4.5",
+    ):
+        if fragment not in appearance_color:
+            fail(f"personal accent contrast utility is missing required behavior: {fragment}", failures)
     if "rgba(11,31,68,.12)" in foundation_brand_tokens:
         fail("retired navy remains in the shared primary hover token", failures)
     if "root.style.setProperty('--av-primary-soft-hover'" not in branding_context:
