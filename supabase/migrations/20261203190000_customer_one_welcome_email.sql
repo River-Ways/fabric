@@ -44,10 +44,8 @@ BEGIN
       RETURN NEW;
     END IF;
 
-    v_edge_url := COALESCE(
-      NULLIF(current_setting('app.avenize_edge_url', true), ''),
-      'https://kgsgqvatyleetyquffya.supabase.co/functions/v1/email-service'
-    );
+    -- Never accept a caller-controlled URL in a SECURITY DEFINER function.
+    v_edge_url := 'https://kgsgqvatyleetyquffya.supabase.co/functions/v1/email-service';
 
     PERFORM net.http_post(
       url := v_edge_url,
