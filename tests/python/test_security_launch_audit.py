@@ -54,7 +54,8 @@ class SecurityLaunchAuditTests(unittest.TestCase):
             first_hit = next(hit for hit in hits if 'config.txt@' in hit)
             blob_sha = first_hit.split('@', 1)[1].split(' ', 1)[0]
             self.assertEqual(len(blob_sha), 40)
-            self.assertRegex(first_hit, r'line \\d+')
+            line_part = first_hit.split(' line ', 1)[1].split(' ', 1)[0]
+            self.assertTrue(line_part.isdigit())
 
 
 if __name__ == '__main__':
