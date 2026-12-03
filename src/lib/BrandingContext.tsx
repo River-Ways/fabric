@@ -141,14 +141,98 @@ function setThemeVariables(branding: Branding, appearance: AppearancePreferences
 }
 
 export function BrandingProvider({ children }: { children: ReactNode }) {
-  const { staff, session } = useAuth(); const [appearance, setAppearance] = useState<AppearancePreferences>(DEFAULT_APPEARANCE); const [appearanceSaving, setAppearanceSaving] = useState(false); const [appearanceError, setAppearanceError] = useState<string | null>(null); const appearanceTimeoutRef = useRef<Timeout | null>(null); const appearanceRef = useRef<AppearancePreferences>(DEFAULT_APPEARANCE); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null)
-  useEffect(() => { let mounted = true; const loadBranding = async () => { if (!staff?.business_id) { if (mounted) setLoading(false); return }; businessIdRef.current = staff.business_id; setLoading(true); try { const { data, error } = await supabase.from('business_branding').select('*').eq('business_id', staff.business_id).maybeSingle(); if (error && !['PGRST116','404','406'].includes(error.code || '')) console.warn('Branding not available:', error.message); if (!mounted) return; if (data) { let socialLinks = data.social_links; if (typeof socialLinks === 'string') { try { socialLinks = JSON.parse(socialLinks) } catch { socialLinks = {} } }; setBranding({ ...DEFAULT_BRANDING, ...data, font_family: 'Hanken Grotesk Variable', social_links: socialLinks || {} }) } else setBranding(DEFAULT_BRANDING) } catch (err) { if (mounted) setError('Failed to load branding'); console.error('Error loading branding:', err) } finally { if (mounted) setLoading(false) } }; void loadBranding(); return () => { mounted = false } }, [staff?.business_id])
+  const { staff, session } = useAuth(); const [appearance, setAppearance] = useState<AppearancePreferences>(DEFAULT_APPEARANCE); const [appearanceSaving, setAppearanceSaving] = useState(false); const [appearanceError, setAppearanceError] = useState<string | null>(null); const appearanceTimeoutRef = useRef<Timeout | null>(null); const appearanceRef = useRef<AppearancePreferences>(DEFAULT_APPEARANCE); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const brandingRef = useRef<Branding>(DEFAULT_BRANDING); const [loading, setLoading = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null)
+  useEffect(() => {
+    let mounted = true
+    const loadBranding = async () => {
+      if (!staff?.business_id) {
+        businessIdRef.current = null
+        brandingRef.current = DEFAULT_BRANDING
+        if (mounted) {
+          setBranding(DEFAULT_BRANDING)
+          setLoading(false)
+        }
+        return
+      }
+
+      businessIdRef.current = staff.business_id
+      setLoading(true)
+      try {
+        const { data, error } = await supabase
+          .from('business_branding')
+          .select('*')
+          .eq('business_id', staff.business_id)
+          .maybeSingle()
+        if (error && !['PGRST116', '404', '406'].includes(error.code || '')) {
+          console.warn('Branding not available:', error.message)
+        }
+        if (!mounted) return
+
+        let next = DEFAULT_BRANDING
+        if (data) {
+          let socialLinks = data.social_links
+          if (typeof socialLinks === 'string') {
+            try { socialLinks = JSON.parse(socialLinks) } catch { socialLinks = {} }
+          }
+          next = {
+            ...DEFAULT_BRANDING,
+            ...data,
+            font_family: 'Hanken Grotesk Variable',
+            social_links: socialLinks || {},
+          }
+        }
+        brandingRef.current = next
+        setBranding(next)
+      } catch (err) {
+        if (mounted) setError('Failed to load branding')
+        console.error('Error loading branding:', err)
+      } finally {
+        if (mounted) setLoading(false)
+      }
+    }
+
+    void loadBranding()
+    return () => { mounted = false }
+  }, [staff?.business_id])
   useEffect(() => { let mounted = true; const loadAppearance = async () => { if (appearanceTimeoutRef.current) { clearTimeout(appearanceTimeoutRef.current); appearanceTimeoutRef.current = null }; const userId = session?.user?.id; if (!userId) { if (mounted) { appearanceRef.current = DEFAULT_APPEARANCE; setAppearance(DEFAULT_APPEARANCE) }; return }; appearanceRef.current = DEFAULT_APPEARANCE; setAppearance(DEFAULT_APPEARANCE); try { const { data, error } = await supabase.from('user_locale').select('appearance_theme_mode,appearance_accent_color,appearance_border_radius,reduced_motion,appearance_density').eq('user_id', userId).maybeSingle(); if (error) throw error; if (mounted) { const next: AppearancePreferences = { ...DEFAULT_APPEARANCE, theme_mode: data?.appearance_theme_mode || 'system', accent_color: data?.appearance_accent_color || DEFAULT_PERSONAL_ACCENT, border_radius: data?.appearance_border_radius || 'lg', reduced_motion: data?.reduced_motion === true, density: data?.appearance_density === 'compact' ? 'compact' : 'comfortable' }; appearanceRef.current = next; setAppearance(next) } } catch (err) { console.warn('Personal appearance preferences unavailable; using defaults:', err) } }; void loadAppearance(); return () => { mounted = false; if (appearanceTimeoutRef.current) { clearTimeout(appearanceTimeoutRef.current); appearanceTimeoutRef.current = null } } }, [session?.user?.id])
   useEffect(() => { if (loading || typeof window === 'undefined') return; setThemeVariables(branding, appearance); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => { if (appearance.theme_mode === 'system') setThemeVariables(branding, appearance) }; media.addEventListener?.('change', onChange); if (branding.favicon_url) { let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']"); if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }; favicon.href = branding.favicon_url }; return () => media.removeEventListener?.('change', onChange) }, [branding, appearance, loading])
   const saveAppearance = useCallback(async (next: AppearancePreferences) => { const userId = session?.user?.id; if (!userId) return; setAppearanceSaving(true); setAppearanceError(null); try { const { error } = await supabase.from('user_locale').upsert({ user_id: userId, appearance_theme_mode: next.theme_mode, appearance_accent_color: next.accent_color, appearance_border_radius: next.border_radius, reduced_motion: next.reduced_motion, appearance_density: next.density, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); if (error) throw error } catch (err) { console.error('Failed to save personal appearance:', err); setAppearanceError('Could not save appearance preferences. Your current selection remains active on this device.') } finally { setAppearanceSaving(false) } }, [session?.user?.id])
   const updateAppearance = useCallback(async (updates: Partial<AppearancePreferences>) => { const next = { ...appearanceRef.current, ...updates }; appearanceRef.current = next; setAppearance(next); if (appearanceTimeoutRef.current) clearTimeout(appearanceTimeoutRef.current); appearanceTimeoutRef.current = setTimeout(() => { void saveAppearance(next) }, 350) }, [saveAppearance])
-  const saveBranding = useCallback(async () => { if (!businessIdRef.current) return; setSaving(true); setError(null); try { const { error } = await supabase.from('business_branding').upsert({ business_id: businessIdRef.current, ...branding, updated_at: new Date().toISOString() }); if (error) { console.error('Error saving branding:', error); setError('Failed to save branding') } } catch (err) { console.error('Error saving branding:', err); setError('Failed to save branding') } finally { setSaving(false) } }, [branding])
-  const updateBranding = useCallback(async (updates: Partial<Branding>) => { setBranding(prev => ({ ...prev, ...updates })); if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = setTimeout(() => { void saveBranding() }, 500) }, [saveBranding])
+  const persistBranding = useCallback(async (snapshot: Branding, businessId: string) => {
+    setSaving(true)
+    setError(null)
+    try {
+      const { error } = await supabase.from('business_branding').upsert({
+        business_id: businessId,
+        ...snapshot,
+        updated_at: new Date().toISOString(),
+      })
+      if (error) throw error
+    } catch (err) {
+      console.error('Error saving branding:', err)
+      if (businessIdRef.current === businessId) setError('Failed to save branding')
+    } finally {
+      if (businessIdRef.current === businessId) setSaving(false)
+    }
+  }, [])
+
+  const saveBranding = useCallback(async () => {
+    const businessId = businessIdRef.current
+    if (!businessId) return
+    await persistBranding(brandingRef.current, businessId)
+  }, [persistBranding])
+
+  const updateBranding = useCallback(async (updates: Partial<Branding>) => {
+    const next = { ...brandingRef.current, ...updates }
+    brandingRef.current = next
+    setBranding(next)
+    const businessId = businessIdRef.current
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current)
+    saveTimeoutRef.current = setTimeout(() => {
+      saveTimeoutRef.current = null
+      if (businessId) void persistBranding(next, businessId)
+    }, 500)
+  }, [persistBranding])
   const uploadLogo = useCallback(async (file: File, type: 'logo' | 'logo_dark' | 'favicon'): Promise<string | null> => {
     if (!businessIdRef.current) return null
     const rules = type === 'favicon' ? { maxBytes: 1 * 1024 * 1024, mimes: new Set(['image/png','image/x-icon','image/vnd.microsoft.icon']) } : { maxBytes: 5 * 1024 * 1024, mimes: new Set(['image/png','image/jpeg','image/webp']) }
@@ -161,13 +245,22 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       const { data: urlData } = supabase.storage.from('brand-assets').getPublicUrl(fileName); const fieldMap = { logo: 'logo_url', logo_dark: 'logo_dark_url', favicon: 'favicon_url' } as const; await updateBranding({ [fieldMap[type]]: urlData.publicUrl }); return urlData.publicUrl
     } catch (err) { console.error('Error uploading logo:', err); return null }
   }, [updateBranding])
-  const resetBranding = useCallback(async () => { setBranding(DEFAULT_BRANDING); if (businessIdRef.current) {
-    // Supabase resolves with { error }; the try/catch that used to be here could
-    // never fire, so a failed delete left the stored branding in place while the
-    // UI showed the defaults — it reappeared on the next load.
-    const { error: resetError } = await supabase.from('business_branding').delete().eq('business_id', businessIdRef.current)
-    if (resetError) { console.error('Error resetting branding:', resetError); throw resetError }
-  } }, [])
+  const resetBranding = useCallback(async () => {
+    const businessId = businessIdRef.current
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current)
+      saveTimeoutRef.current = null
+    }
+    brandingRef.current = DEFAULT_BRANDING
+    setBranding(DEFAULT_BRANDING)
+    if (!businessId) return
+    const { error: resetError } = await supabase.from('business_branding').delete().eq('business_id', businessId)
+    if (resetError) {
+      console.error('Error resetting branding:', resetError)
+      setError('Failed to reset branding')
+      throw resetError
+    }
+  }, [])
   return <BrandingContext.Provider value={{ branding, loading, saving, error, updateBranding, uploadLogo, resetBranding, saveBranding, appearance, appearanceSaving, appearanceError, updateAppearance }}>{children}</BrandingContext.Provider>
 }
 export function useBranding() { const context = useContext(BrandingContext); if (!context) throw new Error('useBranding must be used within BrandingProvider'); return context }
