@@ -92,7 +92,7 @@ interface UseToolAccessResult {
 
 // Helper type for Supabase nested query
 export type RoleToolAssignment = {
-  functional_role_id: string
+  functional_role_id?: string
   functional_roles?: Array<{
     functional_role_tools?: Array<{ tool_key: string }>
   }>
