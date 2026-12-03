@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
+import { getUserMfa, getUserMfaStrict, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
@@ -157,7 +157,13 @@ export default function AuthCallback() {
     }
 
     if (activeSession) {
-      const mfa = await getUserMfa(activeSession)
+      let mfa
+      try {
+        mfa = inviteToken ? await getUserMfaStrict(activeSession) : await getUserMfa(activeSession)
+      } catch {
+        setError('We could not verify your sign-in security state. Please retry before accepting this invitation.')
+        return
+      }
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
         const redirect = inviteToken ? `&redirect=${encodeURIComponent(`/join/${inviteToken}`)}` : ''
         navigate(`/login?mfa=1${redirect}`, { replace: true })
