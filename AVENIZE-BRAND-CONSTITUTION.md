@@ -95,9 +95,19 @@ The symbol does not need to literally depict an avenue or the letter A. Its reco
 
 ### Logo behaviour
 
-Static usage is simple and confident: primarily Avenize Black on light surfaces or white on dark surfaces.
+Static usage is simple and confident: primarily Avenize Black on light surfaces or white on dark surfaces. The app/signature icon may use the Electric Lime mark on an Obsidian tile.
 
 In motion, the mark may express separation → connection → direction, but logo animation must remain restrained and purposeful.
+
+### Approved symbol construction
+
+The approved Avenize symbol is a **four-part geometric mark**. Its connected panels express connection, direction, continuity, and progress.
+
+- **Brand tile:** Electric Lime `#C9FA00` mark on Obsidian `#08070C`.
+- **Inverse:** Electric Lime mark without a tile, used only on a sufficiently dark surface.
+- **Monochrome:** `currentColor` mark for contexts requiring a single-color logo.
+- Keep the four-part geometry and proportions identical across the React component, app icon, favicon, and standalone SVG assets.
+- Do not add a blue, cyan, purple, or decorative gradient to the mark.
 
 ## 6. Colour
 
