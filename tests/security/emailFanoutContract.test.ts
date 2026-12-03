@@ -33,8 +33,8 @@ describe('customer welcome email production contract', () => {
   it('queues welcome email from the canonical business-creation path', () => {
     const onboarding = readFileSync(onboardingPath, 'utf8')
     expect(onboarding).toMatch(/from ['"]\.\/onboardingEmail['"]/)
-    expect(onboarding).toMatch(/supabase\.auth\.getUser\(\)/)
-    expect(onboarding).toMatch(/email_confirmed_at \|\| owner\.confirmed_at/)
+    expect(onboarding).not.toMatch(/supabase\.auth\.getUser\(\)/)
+    expect(onboarding).not.toMatch(/email_confirmed_at|owner\.confirmed_at/)
     expect(onboarding).toMatch(/supabase\.rpc\(['"]queue_owner_welcome_email['"]/)
     expect(onboarding).not.toMatch(/supabase\.rpc\(['"]queue_email['"]/)
     expect(onboarding).toMatch(/queueWelcomeEmail\(/)
