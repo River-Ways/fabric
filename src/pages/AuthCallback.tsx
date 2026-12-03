@@ -194,17 +194,6 @@ export default function AuthCallback() {
     // All new accounts complete the same guided workspace setup after auth.
     // Workspace creation remains inside the authenticated onboarding RPC path.
     navigate(onboardingDestination, { replace: true })
-          return
-        }
-        setError(result.message || 'Your email was confirmed, but we could not finish setting up your business. Please try again.')
-        return
-      }
-      await refreshStaff()
-      navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
-      return
-    }
-
-    navigate(onboardingDestination, { replace: true })
   }
 
   if (error) {
