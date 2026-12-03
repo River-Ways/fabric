@@ -125,7 +125,7 @@ def historical_secret_hits() -> tuple[list[str], int | None]:
                 for pattern in secret_patterns_for_path(relative):
                     match = pattern.search(candidate)
                     if match:
-                        line_number = candidate.count('\\n', 0, match.start()) + 1
+                        line_number = candidate.count(chr(10), 0, match.start()) + 1
                         hits.append(f'{relative}@{oid} line {line_number} ({pattern.pattern})')
                         break
                 if hits and hits[-1].startswith(relative + '@'):
