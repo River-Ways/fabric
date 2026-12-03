@@ -238,6 +238,10 @@ jobs:
           PGPASSWORD: postgres
           PGDATABASE: test_avenize
         run: python3 scripts/check_migration_apply.py
+      - name: Customer One onboarding locale + default Chat channel
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_customer_one_onboarding.sql
       - name: Assert schema is queryable
         env:
           PGPASSWORD: postgres
