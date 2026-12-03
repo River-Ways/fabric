@@ -39,6 +39,7 @@ describe('public appointment access boundary', () => {
     expect(migration).toContain('REVOKE SELECT ON TABLE public.services FROM anon')
     expect(migration).toContain('REVOKE SELECT ON TABLE public.clients FROM anon')
     expect(migration).toContain('REVOKE SELECT ON TABLE public.staff FROM anon')
+    expect(migration).toContain('REVOKE SELECT (%s) ON TABLE public.%I FROM anon')
     expect(migration).toContain('GRANT SELECT (id, name, slug) ON TABLE public.businesses TO anon')
     expect(migration).toContain('GRANT SELECT (business_id, start_time, end_time, staff_id, status)')
   })
