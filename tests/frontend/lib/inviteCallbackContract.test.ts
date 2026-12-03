@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 describe('email-confirmed invitation acceptance contract', () => {
   const join = readFileSync('src/pages/Join.tsx', 'utf8')
   const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
+  const login = readFileSync('src/pages/Login.tsx', 'utf8')
   const onboarding = readFileSync('src/pages/Onboarding.tsx', 'utf8')
 
   it('carries the invite token through the confirmation callback without browser storage', () => {
