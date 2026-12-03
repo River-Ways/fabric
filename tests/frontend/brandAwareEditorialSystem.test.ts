@@ -99,10 +99,11 @@ describe('Avenize brand-aware editorial system', () => {
 
   it('keeps invite tokens out of persistent browser storage and accepts them after auth', () => {
     expect(join).not.toContain("localStorage.setItem('avenize_pending_invite'")
+    expect(join).toContain("supabase.rpc('accept_invite'")
+    expect(join).toContain('await refreshStaff()')
     expect(authCallback).toContain("const inviteToken = searchParams.get('token')")
-    expect(authCallback).toContain("supabase.rpc('accept_invite'")
+    expect(authCallback).toContain("navigate(`/join/${encodeURIComponent(inviteToken)}`")
     expect(authCallback).toContain("membership === 'anonymous' && !activeSession")
-    expect(authCallback).toContain('await refreshStaff()')
   })
 
   it('publishes the canonical brand line consistently in search, social and structured metadata', () => {
