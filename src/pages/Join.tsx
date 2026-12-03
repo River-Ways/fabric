@@ -17,6 +17,7 @@ export default function Join() {
   const [submitting, setSubmitting] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
   const acceptStartedRef = useRef(false)
+  const signupInProgressRef = useRef(false)
 
   useEffect(() => {
     if (authLoading) return
@@ -24,7 +25,7 @@ export default function Join() {
       setError('This invitation link is invalid. Ask the workspace owner to send a new invitation.')
       return
     }
-    if (!session || acceptStartedRef.current) return
+    if (!session || acceptStartedRef.current || signupInProgressRef.current) return
 
     acceptStartedRef.current = true
     let cancelled = false
@@ -82,6 +83,7 @@ export default function Join() {
 
     setSubmitting(true)
     setError(null)
+    signupInProgressRef.current = true
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -92,17 +94,21 @@ export default function Join() {
     })
 
     if (signUpError) {
+      signupInProgressRef.current = false
       setError(signUpError.message || 'We could not create your account. If you already have an account, sign in and reopen this invitation.')
       setSubmitting(false)
       return
     }
 
     if (!data.session) {
+      signupInProgressRef.current = false
       setEmailSent(true)
       setSubmitting(false)
       return
     }
 
+    signupInProgressRef.current = false
+    acceptStartedRef.current = true
     let mfa: UserMfaRow | null
     try {
       mfa = await getUserMfa(data.session)
