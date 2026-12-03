@@ -1,4 +1,7 @@
 {
+  "counts": {
+    "triggers": 315
+  },
   "triggers": [
     {
       "defined_in": "20260917090000_account_deletion_requests.sql",
@@ -1575,8 +1578,5 @@
       "table": "workflows",
       "trigger": "update_workflows_updated_at"
     }
-  ],
-  "counts": {
-    "triggers": 315
-  }
+  ]
 }
