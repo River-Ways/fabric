@@ -24,7 +24,7 @@ DECLARE
     'support_case_link','support_case_create_task','support_case_config',
     'support_upsert_status','support_delete_status','support_upsert_priority',
     'support_upsert_sla_policy','support_upsert_journey_stage','support_insights',
-    'support_ai_suggest','support_apply_suggestion','support_dismiss_suggestion'
+    'support_ai_suggest','support_apply_suggestion','support_dismiss_suggestion','support_case_reply'
   ];
 BEGIN
   FOR r IN
