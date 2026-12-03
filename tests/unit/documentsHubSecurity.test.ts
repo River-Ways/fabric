@@ -26,6 +26,7 @@ describe('private tenant-scoped document journeys', () => {
     expect(documentsHub).toContain('Could not load documents. Please try again.')
     expect(documentsHub).toContain('Could not load document folders. Please try again.')
     expect(documentsHub).toContain('Documents are unavailable')
+    expect(documentsHub).toContain('No active business workspace is available for this account.')
     expect(documentsHub).toContain('action={{ label: \'Try again\', onClick: retryLoad }}')
   })
 
