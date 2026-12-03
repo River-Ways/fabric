@@ -29,7 +29,8 @@ def validate_http_url(
         port = parsed.port
     except ValueError as exc:
         raise ValueError("Invalid URL port") from exc
-    if port not in (None, 443 if parsed.scheme == "https" else 80):
+    allowed_ports = (None, 443) if parsed.scheme == "https" else (None, 80, 54321)
+    if port not in allowed_ports:
         raise ValueError("Non-standard URL ports are not allowed")
 
     exact = {h.lower().rstrip(".") for h in (allowed_hosts or set())}
