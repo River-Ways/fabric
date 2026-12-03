@@ -152,6 +152,13 @@ def main() -> int:
         if fragment not in brand_css:
             fail(f"canonical brand CSS missing Avenize identity token: {fragment}", failures)
 
+    app_surface_match = re.search(r'\[data-avenize-surface="app"\]\s*\{([^}]*)\}', brand_css)
+    if app_surface_match and any(
+        token in app_surface_match.group(1)
+        for token in ("--av-primary:", "--av-accent:", "--av-text:", "--av-surface:", "--av-home-bg:")
+    ):
+        fail("the app shell must inherit runtime theme tokens instead of forcing a light-only palette", failures)
+
     for fragment in (
         "root.style.setProperty('--av-tenant-primary', tenantPrimary)",
         "root.style.setProperty('--av-tenant-accent', tenantAccent)",
