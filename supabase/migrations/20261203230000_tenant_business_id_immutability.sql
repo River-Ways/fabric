@@ -46,7 +46,7 @@ BEGIN
     'user_goals',
     'user_learning',
     'user_pinned_items',
-    'user_xp',
+    'user_xp'
   ] LOOP
     -- Production has some legacy tenant keys that are not present in every
     -- clean migration-built schema. Install the guard only where the table
