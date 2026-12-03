@@ -1,6 +1,6 @@
 {
   "counts": {
-    "indexes": 683
+    "indexes": 684
   },
   "indexes": [
     {
@@ -67,6 +67,11 @@
       "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
       "index": "ai_skill_definitions_business_idx",
       "table": "ai_skill_definitions"
+    },
+    {
+      "defined_in": "20261203190000_onboarding_inherit_organization_locale_defaults.sql",
+      "index": "business_entitlements_business_id_key",
+      "table": "business_entitlements"
     },
     {
       "defined_in": "998_create_all_missing_tables.sql",
