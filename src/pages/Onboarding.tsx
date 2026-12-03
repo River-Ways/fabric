@@ -165,15 +165,13 @@ export default function Onboarding() {
   const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
 
   const metadataBusinessName = String(session?.user.user_metadata?.business_name ?? '')
+  const metadataFullName = String(session?.user.user_metadata?.full_name || session?.user.user_metadata?.name || '')
   const [businessName, setBusinessName] = useState(() => metadataBusinessName)
+  const [fullName, setFullName] = useState(() => metadataFullName)
   useEffect(() => {
-    if (!businessName.trim() && metadataBusinessName) setBusinessName(metadataBusinessName)
-  }, [businessName, metadataBusinessName])
-
-  const [fullName, setFullName] = useState(() => {
-    const metadata = session?.user.user_metadata
-    return String(metadata?.full_name || metadata?.name || '')
-  })
+    if (metadataBusinessName) setBusinessName((current) => current.trim() ? current : metadataBusinessName)
+    if (metadataFullName) setFullName((current) => current.trim() ? current : metadataFullName)
+  }, [metadataBusinessName, metadataFullName])
   const [jobTitle, setJobTitle] = useState('')
   const [industry, setIndustry] = useState(initialIndustry)
   const [teamSize] = useState(initialTeamSize)
