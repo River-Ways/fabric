@@ -487,6 +487,12 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
   background: #08070C;
   color: #C9FA00;
 }
+.avenize-home .brand-symbol img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 .avenize-home .eyebrow-dot,
 .avenize-home .product-live i {
   background: #C9FA00;
