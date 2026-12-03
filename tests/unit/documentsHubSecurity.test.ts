@@ -1,0 +1,36 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
+const documentsHub = read('../../src/pages/DocumentsHub.tsx')
+const uploadPolicy = read('../../src/lib/documentUploadPolicy.ts')
+const privateStorageMigration = read('../../supabase/migrations/20260914175438_20260914190000_harden_storage_object_boundaries.sql')
+const uploadConstraintMigration = read('../../supabase/migrations/20260918090000_harden_documents_storage_type_size.sql')
+
+describe('private tenant-scoped document journeys', () => {
+  it('uses short-lived signed URLs for open and download, never public URLs', () => {
+    expect(documentsHub).toContain("createSignedUrl(doc.url, 300)")
+    expect(documentsHub).toContain("createSignedUrl(doc.url, 300, { download: doc.name })")
+    expect(documentsHub).not.toContain('getPublicUrl')
+  })
+
+  it('scopes document records and starred updates to the active business', () => {
+    expect(documentsHub).toContain(".eq('business_id', staff.business_id)")
+    expect(documentsHub).toContain(".eq('business_id', staff?.business_id)")
+  })
+
+  it('validates uploads against the same 25MB and MIME policy used by storage', () => {
+    expect(uploadPolicy).toContain('25 * 1024 * 1024')
+    expect(documentsHub).toContain('validateDocumentUpload(file)')
+    expect(documentsHub).toContain('contentType: mimeType')
+    expect(uploadConstraintMigration).toContain("metadata->>'size')::bigint BETWEEN 0 AND 26214400")
+    expect(uploadConstraintMigration).toContain("'application/pdf'")
+    expect(uploadConstraintMigration).toContain("'image/png'")
+  })
+
+  it('keeps the storage bucket private and restricts object paths to current staff tenants', () => {
+    expect(privateStorageMigration).toContain('SET public = false')
+    expect(privateStorageMigration).toContain("split_part(name, '/', 1)")
+    expect(privateStorageMigration).toContain('SELECT business_id::text FROM public.get_current_staff()')
+  })
+})
