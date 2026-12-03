@@ -58,7 +58,7 @@ BEGIN
     WHERE table_schema = 'public' AND table_name = 'businesses'
       AND column_name = 'billing_country_code'
   ) THEN
-    GRANT UPDATE (billing_country_code) ON TABLE public.businesses TO authenticated;
+    EXECUTE 'GRANT UPDATE (billing_country_code) ON TABLE public.businesses TO authenticated';
   END IF;
 
   IF EXISTS (
@@ -66,7 +66,7 @@ BEGIN
     WHERE table_schema = 'public' AND table_name = 'businesses'
       AND column_name = 'country_confirmed_at'
   ) THEN
-    GRANT UPDATE (country_confirmed_at) ON TABLE public.businesses TO authenticated;
+    EXECUTE 'GRANT UPDATE (country_confirmed_at) ON TABLE public.businesses TO authenticated';
   END IF;
 END;
 $optional_profile_columns$;
