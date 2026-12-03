@@ -51,6 +51,7 @@ DECLARE
   v_country text;
   v_timezone text;
   v_country_source text;
+  v_locale text;
   v_channel_id uuid;
   v_organization_id uuid;
 BEGIN
@@ -72,8 +73,8 @@ BEGIN
     RAISE EXCEPTION 'Customer One owner staff membership is missing or mis-scoped';
   END IF;
 
-  SELECT organization_id, base_currency, operating_country_code, timezone, country_source
-    INTO v_organization_id, v_currency, v_country, v_timezone, v_country_source
+  SELECT organization_id, base_currency, operating_country_code, timezone, country_source, locale
+    INTO v_organization_id, v_currency, v_country, v_timezone, v_country_source, v_locale
   FROM public.businesses
   WHERE id = v_business_id;
 
@@ -106,10 +107,11 @@ BEGIN
   IF v_currency IS DISTINCT FROM 'NGN'
      OR v_country IS DISTINCT FROM 'NG'
      OR v_timezone IS DISTINCT FROM 'Africa/Lagos'
-     OR v_country_source IS DISTINCT FROM 'organization_default' THEN
+     OR v_country_source IS DISTINCT FROM 'organization_default'
+     OR v_locale IS DISTINCT FROM 'en-NG' THEN
     RAISE EXCEPTION
-      'Customer One locale defaults are incorrect: currency %, country %, timezone %, source %',
-      v_currency, v_country, v_timezone, v_country_source;
+      'Customer One locale defaults are incorrect: currency %, country %, timezone %, source %, locale %',
+      v_currency, v_country, v_timezone, v_country_source, v_locale;
   END IF;
 
   SELECT id INTO v_channel_id
