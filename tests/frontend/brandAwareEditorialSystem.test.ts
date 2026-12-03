@@ -6,6 +6,7 @@ const brandingContext = read('../../src/lib/BrandingContext.tsx')
 const brandingSettings = read('../../src/pages/BrandingSettings.tsx')
 const editorialStyles = read('../../src/styles/avenize-editorial-system.css')
 const dashboard = read('../../src/pages/Dashboard.tsx')
+const indexHtml = read('../../index.html')
 
 describe('Avenize brand-aware editorial system', () => {
   it('keeps the approved Avenize Obsidian and Electric Lime defaults', () => {
@@ -62,6 +63,11 @@ describe('Avenize brand-aware editorial system', () => {
     expect(brandingContext).toContain('if (!mounted || businessIdRef.current !== businessId) return')
     expect(brandingContext).toContain('brandingRef.current = DEFAULT_BRANDING')
     expect(brandingContext).toContain('Failed to reset branding')
+  })
+
+  it('publishes the canonical brand line and product category in document metadata', () => {
+    expect(indexHtml).toContain('The Avenue for Business')
+    expect(indexHtml).toContain('The Business Operating System')
   })
 
 })
