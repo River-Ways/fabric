@@ -91,24 +91,9 @@
 [data-avenize-surface="app"] .border-brand,
 [data-avenize-surface="app"] .border-avenize-primary { border-color: var(--av-primary) !important; }
 
-/* ---------------------------------------------------------------------------
-   User appearance (per person, never workspace branding).
-   The default stays Obsidian. Electric Lime is an opt-in accent for a user who
-   wants a stronger highlight; it changes emphasis only, never semantic state
-   (success / warning / danger keep their own tokens).
-   --------------------------------------------------------------------------- */
+/* Support list density reads the signed-in user account-level preference. */
 [data-avenize-surface="app"] {
-  --av-accent-lime: #C7F464;
-  --av-accent-lime-soft: rgba(199, 244, 100, 0.22);
-  --av-accent-ink: var(--av-primary);
   --av-support-row-pad: 0.875rem;
-}
-
-html[data-av-accent="lime"] [data-avenize-surface="app"] {
-  --av-accent: var(--av-accent-lime);
-  --av-accent-soft: var(--av-accent-lime-soft);
-  /* Lime is a background accent; its ink stays dark enough to read. */
-  --av-accent-ink: #3F5B00;
 }
 
 html[data-av-density="compact"] [data-avenize-surface="app"] {
