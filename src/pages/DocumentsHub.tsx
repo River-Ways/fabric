@@ -117,6 +117,7 @@ const formatDate = (date: string) => {
 export default function DocumentsHub() {
   const { staff } = useAuth()
   const { showToast } = useToast()
+  const canManageDocuments = ['owner', 'admin', 'manager'].includes(String(staff?.role ?? '').toLowerCase())
   const [documents, setDocuments] = useState<Document[]>([])
   const [folders, setFolders] = useState<FolderItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -177,6 +178,10 @@ export default function DocumentsHub() {
 
   const handleCreateFolder = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!canManageDocuments) {
+      showToast('Only workspace owners, admins or managers can organize documents.', 'error')
+      return
+    }
     if (!staff?.business_id || !newFolderName.trim()) return
 
     try {
@@ -202,6 +207,10 @@ export default function DocumentsHub() {
   }
 
   const toggleStar = async (docId: string) => {
+    if (!canManageDocuments) {
+      showToast('Only workspace owners, admins or managers can change document stars.', 'error')
+      return
+    }
     const doc = documents.find(d => d.id === docId)
     if (!doc) return
     const next = !doc.is_starred
@@ -215,6 +224,10 @@ export default function DocumentsHub() {
   }
 
   const handleUpload = async (files: FileList | null) => {
+    if (!canManageDocuments) {
+      showToast('Only workspace owners, admins or managers can upload documents.', 'error')
+      return
+    }
     if (!staff?.business_id || !files?.length) return
 
     const validFiles: Array<{ file: File; mimeType: string }> = []
@@ -326,6 +339,10 @@ export default function DocumentsHub() {
    * would leave a row pointing at nothing.
    */
   const deleteDocument = async (doc: Document) => {
+    if (!canManageDocuments) {
+      showToast('Only workspace owners, admins or managers can delete documents.', 'error')
+      return
+    }
     if (!staff?.business_id) return
     if (!window.confirm(`Delete "${doc.name}"? This cannot be undone.`)) return
     const { error } = await supabase
@@ -353,6 +370,10 @@ export default function DocumentsHub() {
 
   /** Rename a document in place; the name is the only editable field. */
   const renameDocument = async (doc: Document) => {
+    if (!canManageDocuments) {
+      showToast('Only workspace owners, admins or managers can rename documents.', 'error')
+      return
+    }
     if (!staff?.business_id) return
     const next = window.prompt('Rename document', doc.name)
     if (next === null) return
@@ -378,6 +399,10 @@ export default function DocumentsHub() {
    * destroyed along with the folder.
    */
   const deleteFolder = async (folder: FolderItem) => {
+    if (!canManageDocuments) {
+      showToast('Only workspace owners, admins or managers can delete folders.', 'error')
+      return
+    }
     if (!staff?.business_id) return
     if (!window.confirm(`Delete folder "${folder.name}"? Its subfolders are removed; documents inside are kept.`)) return
     const { error } = await supabase
@@ -396,6 +421,10 @@ export default function DocumentsHub() {
 
   /** Rename a folder in place. */
   const renameFolder = async (folder: FolderItem) => {
+    if (!canManageDocuments) {
+      showToast('Only workspace owners, admins or managers can rename folders.', 'error')
+      return
+    }
     if (!staff?.business_id) return
     const next = window.prompt('Rename folder', folder.name)
     if (next === null) return
@@ -448,20 +477,24 @@ export default function DocumentsHub() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => setShowNewFolderModal(true)}
-            className="flex items-center gap-2 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition"
-          >
-            <FolderPlus size={18} />
-            New Folder
-          </button>
-          <button
-            onClick={() => setShowUploadModal(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
-          >
-            <Upload size={18} />
-            Upload
-          </button>
+          {canManageDocuments && (
+            <>
+              <button
+                onClick={() => setShowNewFolderModal(true)}
+                className="flex items-center gap-2 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition"
+              >
+                <FolderPlus size={18} />
+                New Folder
+              </button>
+              <button
+                onClick={() => setShowUploadModal(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
+              >
+                <Upload size={18} />
+                Upload
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -563,13 +596,13 @@ export default function DocumentsHub() {
           icon={File}
           title="No documents"
           description={searchQuery ? "Try a different search" : "Upload your first document or create a folder"}
-          action={{
+          action={canManageDocuments ? {
             label: "Upload Document",
             onClick: () => setShowUploadModal(true)
-          }}
+          } : undefined}
           gamified={!searchQuery}
-          hint={!searchQuery ? "Your documents hub is the single source of truth for contracts, invoices, and records — your first upload builds the searchable library." : undefined}
-          tip={!searchQuery ? "Drag a file in or create a folder — you can organize and share from here anytime." : undefined}
+          hint={!searchQuery && canManageDocuments ? "Your documents hub is the single source of truth for contracts, invoices, and records — your first upload builds the searchable library." : undefined}
+          tip={!searchQuery && canManageDocuments ? "Drag a file in or create a folder — you can organize and share from here anytime." : undefined}
         />
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-4 gap-4">
