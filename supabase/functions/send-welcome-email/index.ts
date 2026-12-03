@@ -71,9 +71,9 @@ Deno.serve(async (req: Request) => {
 
   const fullName = typeof body.fullName === "string" ? body.fullName.trim().slice(0, 120) : "";
   const businessName = typeof body.businessName === "string" ? body.businessName.trim().slice(0, 160) : "";
-  const firstName = escapeHtml(fullName.split(/\\s+/)[0] || "there");
+  const firstName = escapeHtml(fullName.split(/\s+/)[0] || "there");
   const safeBusinessName = escapeHtml(businessName);
-  const appUrl = APP_URL.replace(/\\/$/, "");
+  const appUrl = APP_URL.replace(/\/$/, "");
 
   try {
     const { data, error } = await resend.emails.send({
