@@ -6685,7 +6685,7 @@
     {
       "kind": "function",
       "name": "enforce_business_structural_immutability",
-      "defined_in": "20260819080000_businesses_structural_immutability.sql",
+      "defined_in": "20261203210000_business_organization_transfer_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
