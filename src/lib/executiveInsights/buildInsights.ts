@@ -21,7 +21,7 @@ export function buildInsights(raw: RawInsights, range: Range): InsightsData {
   const otherCurrencyTotals = Object.entries(raw.collectedByCurrency)
     .filter(([currency, amount]) => currency !== raw.baseCurrency && amount > 0)
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([currency, amount]) => formatCurrency(amount, currency));
+    .map(([currency, amount]) => `${currency} ${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(amount)}`);
   const collectionNote = [
     change === null
       ? `No ${raw.baseCurrency} invoice-linked payments in the preceding period`
