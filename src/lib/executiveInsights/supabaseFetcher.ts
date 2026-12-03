@@ -20,6 +20,17 @@ export function outstandingInvoiceBalance(invoice: Pick<Row, 'balance' | 'total'
   return Math.max(0, finite(invoice.total) - finite(invoice.amount_paid));
 }
 
+export function invoiceStatusBucket(
+  invoice: Pick<Row, 'status' | 'due_date'>,
+  today: string,
+): 'paid' | 'due' | 'overdue' | null {
+  const status = String(invoice.status ?? '').toLowerCase();
+  if (status === 'paid') return 'paid';
+  if (status !== 'sent' && status !== 'partially_paid' && status !== 'overdue') return null;
+  const dueDate = typeof invoice.due_date === 'string' ? invoice.due_date.slice(0, 10) : '';
+  return status === 'overdue' || (dueDate !== '' && dueDate < today) ? 'overdue' : 'due';
+}
+
 function localDate(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -200,13 +211,13 @@ export function makeSupabaseFetcher(
     let paidCount = 0;
     let dueCount = 0;
     for (const invoice of invoices) {
-      const status = String(invoice.status ?? '').toLowerCase();
-      if (status === 'paid') {
+      const bucket = invoiceStatusBucket(invoice, todayDate);
+      if (bucket === 'paid') {
         paidCount += 1;
-      } else if (status === 'overdue' || (status === 'sent' && typeof invoice.due_date === 'string' && invoice.due_date.slice(0, 10) < todayDate)) {
+      } else if (bucket === 'overdue') {
         overdueInvoices += 1;
         overdueAmount += outstandingInvoiceBalance(invoice);
-      } else if (status === 'sent') {
+      } else if (bucket === 'due') {
         dueCount += 1;
       }
     }
