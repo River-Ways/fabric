@@ -222,6 +222,9 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        65_support_command_centre
+        66_support_tenant_isolation_matrix
+        67_support_p1_remediation
         45_user_xp_replay_lockdown
         49_user_xp_replay_lockdown
         51_ads_gate_roleless_invite_boundary
@@ -252,6 +255,9 @@ if [ "$WITH_DB" = "1" ]; then
         run_gate "db:$spec" "db-$spec" \
           psql -v ON_ERROR_STOP=1 -q -f "tests/database/$spec.sql"
       done
+
+      run_gate "db:67_support_p1_concurrency" "db-67_support_p1_concurrency" \
+        bash tests/database/67_support_p1_concurrency.sh "postgresql://postgres:postgres@localhost:${PGPORT}/test_avenize"
 
       # Keep focused regressions in the same zero-cost local database gate.
       run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \
