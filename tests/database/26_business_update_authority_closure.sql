@@ -29,6 +29,8 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 DO $catalog$
+DECLARE
+  v_column text;
 BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_policies
@@ -46,10 +48,7 @@ BEGIN
 
   -- Some billing and hierarchy fields are optional across supported schema
   -- histories. Assert protection for every protected field that is present.
-  DECLARE
-    v_column text;
-  BEGIN
-    FOREACH v_column IN ARRAY ARRAY[
+  FOREACH v_column IN ARRAY ARRAY[
       'plan',
       'subscription_tier',
       'plan_expires_at',
@@ -70,8 +69,7 @@ BEGIN
       ) AND has_column_privilege('authenticated', 'public.businesses', v_column, 'UPDATE') THEN
         RAISE EXCEPTION 'Authenticated clients retain UPDATE on protected business column %', v_column;
       END IF;
-    END LOOP;
-  END;
+  END LOOP;
 END;
 $catalog$;
 
