@@ -308,7 +308,6 @@ export default function Tickets() {
       activeCase.id,
       content,
       internal,
-      { id: staff.id, name: staff.full_name ?? staff.name ?? 'Support' },
     ))
     if (!result?.ok) {
       showToast(result?.error ?? 'The reply could not be saved.', 'error')
