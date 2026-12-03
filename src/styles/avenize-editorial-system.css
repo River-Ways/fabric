@@ -100,6 +100,10 @@
   box-shadow: var(--av-editorial-shadow);
 }
 
+[data-avenize-surface="app"] .av-editorial-card :is(.av-card-base, .av-visual-card, .av-surface-card) {
+  border-radius: var(--av-editorial-inner-radius);
+}
+
 .av-editorial-pill,
 .av-editorial-schedule-block {
   display: inline-flex;
