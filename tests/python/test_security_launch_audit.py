@@ -7,8 +7,8 @@ from scripts import security_launch_audit as audit
 
 
 class SecurityLaunchAuditTests(unittest.TestCase):
-    def test_documented_exception_paths_skip_only_the_aws_false_positive_pattern(self):
-        for path in audit.AWS_PATTERN_EXCEPTION_PATHS:
+    def test_tesseract_wasm_assets_skip_only_the_aws_false_positive_pattern(self):
+        for path in audit.TESSERACT_AWS_FALSE_POSITIVE_PATHS:
             patterns = audit.secret_patterns_for_path(path)
             self.assertNotIn(audit.AWS_ACCESS_KEY_PATTERN, patterns)
             self.assertEqual(len(patterns), len(audit.SECRET_PATTERNS) - 1)
