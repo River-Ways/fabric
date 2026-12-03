@@ -44,6 +44,7 @@ DECLARE
   v_visible integer;
   v_business_id uuid;
   v_user_id uuid;
+  v_name text;
   v_updated integer;
   v_rejected boolean;
 BEGIN
@@ -96,13 +97,22 @@ BEGIN
     RAISE EXCEPTION 'Authenticated self-update changed or was allowed to change staff.user_id';
   END IF;
 
-  SELECT business_id, user_id INTO v_business_id, v_user_id
+  -- Ordinary self-service profile edits must remain available.
+  UPDATE public.staff
+  SET name = 'Identity Test Owner Updated'
+  WHERE id = 'd2770000-0000-4000-8000-000000000001';
+
+  SELECT business_id, user_id, name INTO v_business_id, v_user_id, v_name
   FROM public.staff
   WHERE id = 'd2770000-0000-4000-8000-000000000001';
 
   IF v_business_id <> 'b2770000-0000-4000-8000-000000000001'
      OR v_user_id <> 'c2770000-0000-4000-8000-000000000001' THEN
     RAISE EXCEPTION 'Tenant or auth identity changed through self-update';
+  END IF;
+
+  IF v_name <> 'Identity Test Owner Updated' THEN
+    RAISE EXCEPTION 'Ordinary profile update was unexpectedly blocked';
   END IF;
 END;
 $test$;
