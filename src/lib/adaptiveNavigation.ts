@@ -1,4 +1,4 @@
-import type { BusinessFunction } from './functionHome'
+import type { BusinessFunction, Seniority } from './functionHome'
 
 export interface AdaptiveNavigationItem {
   to: string
@@ -73,6 +73,7 @@ const PROFILES: Partial<Record<BusinessFunction, ProfileGroup[]>> = {
 export function adaptNavigationGroups<T extends AdaptiveNavigationItem, G extends AdaptiveNavigationGroup<T>>(
   groups: G[],
   businessFunction: BusinessFunction,
+  context: { seniority?: Seniority; industry?: string | null } = {},
 ): G[] {
   const profile = PROFILES[businessFunction]
   if (!profile) return groups
@@ -108,5 +109,38 @@ export function adaptNavigationGroups<T extends AdaptiveNavigationItem, G extend
     if (remaining.length) composed.push({ ...group, items: remaining })
   }
 
+  const industry = (context.industry ?? '').toLowerCase()
+  const industryKeys =
+    /retail|e-commerce|ecommerce|wholesale|distribution/.test(industry)
+      ? ['inventory', 'crm', 'finance']
+      : /manufactur|construction|logistics|transport|supply chain/.test(industry)
+        ? ['inventory', 'projects', 'requisitions', 'tasks']
+        : /professional services|consult|agency|software|technology|creative/.test(industry)
+          ? ['projects', 'time-tracking', 'crm', 'tasks']
+          : /health|medical|clinic|hospital/.test(industry)
+            ? ['people', 'calendar', 'tasks', 'inventory']
+            : []
+
+  const seniorityKeys =
+    context.seniority === 'executive'
+      ? ['dashboard', 'reports']
+      : context.seniority === 'manager'
+        ? ['projects', 'tasks', 'people']
+        : context.seniority === 'lead' || context.seniority === 'individual'
+          ? ['tasks', 'calendar', 'time-tracking']
+          : []
+
+  // Context changes prominence, never availability: access filtering remains in Shell.
   return composed
+    .map((group, index) => ({ group, index }))
+    .sort((a, b) => {
+      const rank = (entry: typeof a) => {
+        const keys = entry.group.items.map((item) => item.toolKey).filter(Boolean)
+        if (seniorityKeys.some((key) => keys.includes(key))) return 0
+        if (industryKeys.some((key) => keys.includes(key))) return 1
+        return 2 + entry.index
+      }
+      return rank(a) - rank(b) || a.index - b.index
+    })
+    .map(({ group }) => group)
 }
