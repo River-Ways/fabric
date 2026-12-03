@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { getUserMfa, getUserMfaStrict, mfaRequired, isMfaVerified } from '../lib/mfa'
+import { getUserMfa, getUserMfaStrict, mfaRequired, isMfaVerified, type UserMfaRow } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
@@ -157,7 +157,7 @@ export default function AuthCallback() {
     }
 
     if (activeSession) {
-      let mfa
+      let mfa: UserMfaRow | null
       try {
         mfa = inviteToken ? await getUserMfaStrict(activeSession) : await getUserMfa(activeSession)
       } catch {
