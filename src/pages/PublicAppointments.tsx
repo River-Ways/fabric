@@ -130,13 +130,13 @@ async function loadBusinessData() {
     const dayStart = new Date(dateStr + 'T00:00:00')
     const dayEnd = new Date(dateStr + 'T23:59:59')
 
-    const { data: booked, error: availabilityError } = await supabase.rpc('get_public_booking_availability', {
-      p_business_slug: business.slug,
-      p_service_id: form.service_id,
-      p_day_start: dayStart.toISOString(),
-      p_day_end: dayEnd.toISOString(),
-      p_staff_id: form.staff_id || null,
-    })
+    const { data: booked, error: availabilityError } = await supabase
+      .from('appointments')
+      .select('start_time, end_time, staff_id, status')
+      .eq('business_id', business.id)
+      .gte('start_time', dayStart.toISOString())
+      .lte('start_time', dayEnd.toISOString())
+      .in('status', ['confirmed', 'pending'])
 
     if (availabilityError) {
       setAvailableSlots([])
@@ -293,7 +293,7 @@ async function loadBusinessData() {
       <div className="bg-white border-b border-[var(--av-border)] px-6 py-4">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-xl font-semibold text-[var(--av-text)]">
-            {business?.business_name || 'Book an Appointment'}
+            {business?.name || 'Book an Appointment'}
           </h1>
           <p className="text-sm text-[var(--av-text-muted)] mt-0.5">Schedule your appointment online</p>
         </div>
