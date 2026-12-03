@@ -12,19 +12,6 @@ const PRESET_THEMES = [
   { name: 'Slate Dark', primary: '#111111', accent: '#52525B', label: 'Dark Mode' },
 ]
 
-const FONT_OPTIONS = [
-  { value: 'Hanken Grotesk Variable', label: 'Hanken Grotesk Variable — Avenize brand font' },
-]
-
-const RADIUS_OPTIONS = [
-  { value: 'none', label: 'None' },
-  { value: 'sm', label: 'Small' },
-  { value: 'md', label: 'Medium' },
-  { value: 'lg', label: 'Large' },
-  { value: 'xl', label: 'Extra Large' },
-  { value: '2xl', label: 'Round' },
-]
-
 export default function BrandingSettings() {
   const { branding, loading, updateBranding, uploadLogo, resetBranding } = useBranding()
   const { showToast } = useToast()
