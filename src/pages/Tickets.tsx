@@ -1,513 +1,672 @@
-import { formatDate, formatDateTime } from '../lib/format'
-import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
-import { useToast } from '../components/Toast'
+// Support Command Centre
+//
+// This replaces the old two-pane ticket list. It is the same module and the same
+// canonical `tickets` records — Cases, Journey, Insights and Settings are views
+// over one case lifecycle, not four products.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { LifeBuoy, Plus, RefreshCw, Settings2, Sparkles, X } from 'lucide-react'
 import EntitlementGate from '../components/EntitlementGate'
+import { useToast } from '../components/Toast'
+import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
+import CaseBoard from '../components/support/CaseBoard'
+import CaseDetailPanel from '../components/support/CaseDetailPanel'
+import JourneyPanel from '../components/support/JourneyPanel'
+import SupportInsightsPanel from '../components/support/SupportInsightsPanel'
+import SupportSettingsPanel from '../components/support/SupportSettingsPanel'
 import {
-  Ticket, Plus, Search, Clock, AlertTriangle, CheckCircle2,
-  ArrowLeft, Send, Lock, Inbox,
-  RefreshCw, X
-} from 'lucide-react'
+  advanceSupportStage,
+  applySupportSuggestion,
+  assignSupportCase,
+  canTransition,
+  createSupportCase,
+  createSupportTask,
+  dismissSupportSuggestion,
+  escalateSupportCase,
+  fetchSupportBoard,
+  fetchSupportCaseDetail,
+  fetchSupportConfig,
+  fetchSupportInsights,
+  fetchSupportStaff,
+  fetchSupportSuggestions,
+  isConsequentialSuggestion,
+  isDetailForSelection,
+  resolveActiveCase,
+  searchSupportContacts,
+  sendSupportReply,
+  setSupportSatisfaction,
+  transitionSupportCase,
+  type CreateSupportCaseInput,
+  type SupportBoard,
+  type SupportCaseDetail,
+  type SupportConfig,
+  type SupportContactOption,
+  type SupportInsights,
+  type SupportStaffOption,
+  type SupportStep,
+  type SupportSuggestion,
+} from '../lib/support'
 
-type TicketType = {
-  id: string
+type Tab = 'cases' | 'journey' | 'insights' | 'settings'
+
+const TABS: Array<{ key: Tab; label: string }> = [
+  { key: 'cases', label: 'Cases' },
+  { key: 'journey', label: 'Journey' },
+  { key: 'insights', label: 'Insights' },
+  { key: 'settings', label: 'Settings' },
+]
+
+interface NewCaseForm {
   subject: string
-  description: string | null
-  status: 'open' | 'in_progress' | 'waiting' | 'resolved' | 'closed'
-  priority: 'low' | 'medium' | 'high' | 'urgent'
-  category: string | null
+  description: string
+  priority: string
   source: string
-  customer_name: string | null
-  customer_email: string | null
-  assignee_id: string | null
-  assignee_name?: string
-  first_response_at: string | null
-  created_at: string
-  updated_at: string
+  category: string
+  contactId: string
+  customerName: string
+  customerEmail: string
+  assigneeId: string
 }
 
-type Reply = {
-  id: string
-  ticket_id: string
-  sender_type: 'staff' | 'customer'
-  sender_name: string
-  content: string
-  is_internal: boolean
-  created_at: string
+const EMPTY_FORM: NewCaseForm = {
+  subject: '',
+  description: '',
+  priority: 'medium',
+  source: 'in_app',
+  category: '',
+  contactId: '',
+  customerName: '',
+  customerEmail: '',
+  assigneeId: '',
 }
 
-type StaffMember = {
-  id: string
-  full_name: string | null
-  name: string
-}
-
-const STATUS_CONFIG = {
-  open: { label: 'Open', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]', icon: Inbox },
-  in_progress: { label: 'In Progress', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]', icon: RefreshCw },
-  waiting: { label: 'Waiting', color: 'bg-orange-100 text-orange-700', icon: Clock },
-  resolved: { label: 'Resolved', color: 'bg-[var(--av-success-soft)] text-[var(--av-success)]', icon: CheckCircle2 },
-  closed: { label: 'Closed', color: 'bg-[var(--av-surface)] text-[var(--av-text)]', icon: CheckCircle2 },
-}
-
-const PRIORITY_CONFIG = {
-  low: { label: 'Low', color: 'text-[var(--av-text)]' },
-  medium: { label: 'Medium', color: 'text-[var(--av-primary)]' },
-  high: { label: 'High', color: 'text-orange-500' },
-  urgent: { label: 'Urgent', color: 'text-[var(--av-danger)]' },
+function defaultPriority(config: SupportConfig | null): string {
+  return config?.priorities.find((priority) => priority.is_default)?.key
+    ?? config?.priorities[0]?.key
+    ?? 'medium'
 }
 
 export default function Tickets() {
-  const { staff, session } = useAuth()
+  const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
   const { showToast } = useToast()
-  const [tickets, setTickets] = useState<TicketType[]>([])
-  const [,setTeamMembers] = useState<StaffMember[]>([])
-  const [selectedTicket, setSelectedTicket] = useState<TicketType | null>(null)
-  const [replies, setReplies] = useState<Reply[]>([])
-  const [newReply, setNewReply] = useState('')
-  const [isInternal, setIsInternal] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState<string>('all')
-  const [showNewTicket, setShowNewTicket] = useState(false)
-  const [newSubject, setNewSubject] = useState('')
-  const [newDescription, setNewDescription] = useState('')
-  const [newPriority, setNewPriority] = useState<TicketType['priority']>('medium')
-  const [newCategory, setNewCategory] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
 
-  const loadTickets = async () => {
-    setLoading(true)
-    
-    try {
-      const { data } = await supabase
-        .from('tickets')
-        .select('*')
-        .order('created_at', { ascending: false })
+  const businessId = activeBusinessId ?? staff?.business_id ?? null
+  const role = staff?.role ?? null
+  const userId = staff?.user_id ?? staff?.user?.id ?? null
 
-      // Enrich with assignee names
-      const { data: staffData } = await supabase.from('staff').select('id, full_name, name')
-      const staffMap = new Map((staffData ?? []).map((s: StaffMember) => [s.id, s.full_name ?? s.name]))
+  const [tab, setTab] = useState<Tab>('cases')
+  const [board, setBoard] = useState<SupportBoard | null>(null)
+  const [boardLoading, setBoardLoading] = useState(true)
+  const [boardError, setBoardError] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(searchParams.get('case'))
+  const [detail, setDetail] = useState<SupportCaseDetail | null>(null)
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [detailError, setDetailError] = useState<string | null>(null)
+  const detailRequestRef = useRef(0)
+  const [staffOptions, setStaffOptions] = useState<SupportStaffOption[]>([])
+  const [config, setConfig] = useState<SupportConfig | null>(null)
+  const [insights, setInsights] = useState<SupportInsights | null>(null)
+  const [insightsLoading, setInsightsLoading] = useState(false)
+  const [insightsError, setInsightsError] = useState<string | null>(null)
+  const [days, setDays] = useState(30)
+  const [busy, setBusy] = useState(false)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiError, setAiError] = useState<string | null>(null)
+  const [showNewCase, setShowNewCase] = useState(false)
+  const [form, setForm] = useState<NewCaseForm>(EMPTY_FORM)
+  const [contactQuery, setContactQuery] = useState('')
+  const [contactResults, setContactResults] = useState<SupportContactOption[]>([])
+  const [creating, setCreating] = useState(false)
 
-      if (data && data.length > 0) {
-        const enriched = (data as TicketType[]).map((t) => ({
-          ...t,
-          assignee_name: t.assignee_id ? staffMap.get(t.assignee_id) : undefined,
-        }))
-        setTickets(enriched)
-      } else {
-        setTickets([])
-      }
-      setTeamMembers((staffData ?? []) as StaffMember[])
-    } catch {
-      setTickets([])
-      setTeamMembers([])
+  const loadBoard = useCallback(async () => {
+    if (!businessId) return
+    setBoardLoading(true)
+    setBoardError(null)
+    const next = await fetchSupportBoard(businessId)
+    if (next) {
+      setBoard(next)
+    } else {
+      setBoardError('The board request did not return data. The support migration may not be applied yet, or the session may have expired.')
     }
-    setLoading(false)
-  }
+    setBoardLoading(false)
+  }, [businessId])
 
-  useEffect(() => {
-    loadTickets()
+  const loadDetail = useCallback(async (caseId: string) => {
+    const requestId = ++detailRequestRef.current
+    setDetailLoading(true)
+    setDetailError(null)
+    const next = await fetchSupportCaseDetail(caseId)
+    if (requestId !== detailRequestRef.current) return
+    if (next && next.case.id === caseId) {
+      setDetail(next)
+    } else {
+      setDetail(null)
+      setDetailError('This case could not be loaded. It may belong to another workspace, or the support migration may not be applied yet.')
+    }
+    setDetailLoading(false)
   }, [])
 
-  const loadTicketDetails = async (ticket: TicketType) => {
-    setSelectedTicket(ticket)
-    const { data } = await supabase
-      .from('ticket_replies')
-      .select('*')
-      .eq('ticket_id', ticket.id)
-      .order('created_at', { ascending: true })
-    setReplies((data as Reply[]) ?? [])
-  }
+  const loadConfig = useCallback(async () => {
+    if (!businessId) return
+    const next = await fetchSupportConfig(businessId)
+    setConfig(next)
+  }, [businessId])
 
-  const createTicket = async () => {
-    if (!newSubject.trim()) {
-      showToast('Enter a subject', 'error')
+  const loadInsights = useCallback(async () => {
+    if (!businessId) return
+    setInsightsLoading(true)
+    setInsightsError(null)
+    const next = await fetchSupportInsights(businessId, days)
+    if (next) setInsights(next)
+    else setInsightsError('Insights could not be loaded. The support migration may not be applied yet.')
+    setInsightsLoading(false)
+  }, [businessId, days])
+
+  useEffect(() => {
+    void loadBoard()
+  }, [loadBoard])
+
+  useEffect(() => {
+    if (!businessId) return
+    void fetchSupportStaff(businessId).then(setStaffOptions)
+    void loadConfig()
+  }, [businessId, loadConfig])
+
+  useEffect(() => {
+    if (selectedId) void loadDetail(selectedId)
+  }, [selectedId, loadDetail])
+
+  useEffect(() => {
+    if (tab === 'insights') void loadInsights()
+  }, [tab, loadInsights])
+
+  useEffect(() => {
+    if (!showNewCase || !businessId || !contactQuery.trim()) {
+      setContactResults([])
       return
     }
-    const { error } = await supabase.from('tickets').insert({
-      subject: newSubject,
-      description: newDescription,
-      priority: newPriority,
-      category: newCategory || null,
-      customer_name: staff?.full_name ?? staff?.name ?? 'Staff',
-      customer_email: session?.user?.email ?? '',
-      assignee_id: staff?.id,
-    })
-    if (error) {
-      showToast('Failed to create ticket', 'error')
+    let active = true
+    const timer = window.setTimeout(async () => {
+      const results = await searchSupportContacts(businessId, contactQuery)
+      if (active) setContactResults(results)
+    }, 250)
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [contactQuery, showNewCase, businessId])
+
+  const statuses = board?.statuses ?? []
+  const priorities = board?.priorities ?? []
+
+  const activeCase = useMemo(
+    () => resolveActiveCase(selectedId, detail),
+    [selectedId, detail],
+  )
+  const detailMatchesSelection = isDetailForSelection(selectedId, detail)
+
+  function selectCase(caseId: string | null) {
+    if (caseId !== selectedId) {
+      setDetail(null)
+      setDetailLoading(Boolean(caseId))
+      setDetailError(null)
+    }
+    setSelectedId(caseId)
+    setAiError(null)
+    if (caseId) {
+      setSearchParams({ case: caseId }, { replace: true })
     } else {
-      showToast('Ticket created!', 'success')
-      setShowNewTicket(false)
-      setNewSubject('')
-      setNewDescription('')
-      setNewPriority('medium')
-      setNewCategory('')
-      loadTickets()
+      setSearchParams({}, { replace: true })
     }
   }
 
-  const sendReply = async () => {
-    if (!newReply.trim() || !selectedTicket) return
-    const { error } = await supabase.from('ticket_replies').insert({
-      ticket_id: selectedTicket.id,
-      sender_type: 'staff',
-      sender_id: staff?.id,
-      sender_name: staff?.full_name ?? staff?.name ?? 'Staff',
-      content: newReply,
-      is_internal: isInternal,
-    })
-    if (error) {
-      showToast('Failed to send reply', 'error')
-    } else {
-      setNewReply('')
-      setIsInternal(false)
-      loadTicketDetails(selectedTicket)
-      // Update ticket status to in_progress if open
-      if (selectedTicket.status === 'open') {
-        const { error: statusErr } = await supabase.from('tickets').update({ status: 'in_progress' }).eq('id', selectedTicket.id)
-        if (statusErr) {
-          showToast('Reply sent, but ticket status could not be updated', 'error')
-        } else {
-          setSelectedTicket({ ...selectedTicket, status: 'in_progress' })
-          loadTickets()
-        }
+  async function withBusy<T>(action: () => Promise<T>): Promise<T | null> {
+    setBusy(true)
+    try {
+      return await action()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function moveCase(caseId: string, status: string) {
+    const item = board?.cases.find((entry) => entry.id === caseId)
+    const from = statuses.find((entry) => entry.key === item?.status)?.category ?? null
+    const to = statuses.find((entry) => entry.key === status)?.category ?? null
+    const guard = canTransition(from, to, role)
+    if (!guard.allowed) {
+      showToast(guard.reason ?? 'That move is not allowed.', 'error')
+      return
+    }
+    await withBusy(async () => {
+      const result = await transitionSupportCase(caseId, status)
+      if (!result.ok) {
+        showToast(result.error ?? 'The status could not be changed.', 'error')
+        return
       }
-    }
+      showToast('Case moved.', 'success')
+      await loadBoard()
+      if (selectedId === caseId) await loadDetail(caseId)
+    })
   }
 
-  const updateStatus = async (ticketId: string, status: TicketType['status']) => {
-    const { error } = await supabase.from('tickets').update({ status, resolved_at: status === 'resolved' ? new Date().toISOString() : null }).eq('id', ticketId)
-    if (error) {
-      showToast('Failed to update status', 'error')
+  async function changeStatus(status: string) {
+    if (!activeCase) return
+    await moveCase(activeCase.id, status)
+  }
+
+  async function changeAssignee(assigneeId: string | null) {
+    if (!activeCase) return
+    await withBusy(async () => {
+      const result = await assignSupportCase(activeCase.id, assigneeId)
+      if (!result.ok) {
+        showToast(result.error ?? 'The case could not be reassigned.', 'error')
+        return
+      }
+      showToast(assigneeId ? 'Case reassigned.' : 'Case unassigned.', 'success')
+      await loadBoard()
+      await loadDetail(activeCase.id)
+    })
+  }
+
+  async function escalate(reason: string) {
+    if (!activeCase) return
+    await withBusy(async () => {
+      const result = await escalateSupportCase(activeCase.id, reason)
+      if (!result.ok) {
+        showToast(result.error ?? 'The case could not be escalated.', 'error')
+        return
+      }
+      showToast('Case escalated and managers notified.', 'success')
+      await loadBoard()
+      await loadDetail(activeCase.id)
+    })
+  }
+
+  async function advance(step: SupportStep, approve: boolean) {
+    if (!activeCase) return
+    await withBusy(async () => {
+      const result = await advanceSupportStage(activeCase.id, step.stage_key, approve)
+      if (!result.ok) {
+        showToast(result.error ?? 'The stage could not be completed.', 'error')
+        return
+      }
+      if (result.data?.approval_required) {
+        showToast(result.data.message ?? 'This stage needs a manager to approve it.', 'info')
+        return
+      }
+      showToast(approve ? 'Stage approved and completed.' : 'Stage completed.', 'success')
+      await loadBoard()
+      await loadDetail(activeCase.id)
+    })
+  }
+
+  async function reply(content: string, internal: boolean): Promise<boolean> {
+    if (!activeCase || !staff) return false
+    const result = await withBusy(() => sendSupportReply(
+      activeCase.id,
+      content,
+      internal,
+    ))
+    if (!result?.ok) {
+      showToast(result?.error ?? 'The reply could not be saved.', 'error')
+      return false
+    }
+    showToast(internal ? 'Internal note saved.' : 'Reply sent.', 'success')
+    await loadBoard()
+    await loadDetail(activeCase.id)
+    return true
+  }
+
+  async function generateSuggestions() {
+    if (!activeCase) return
+    setAiLoading(true)
+    setAiError(null)
+    const suggestions = await fetchSupportSuggestions(activeCase.id)
+    if (!suggestions) {
+      setAiError('Suggestions could not be generated. The support migration may not be applied yet.')
+    } else {
+      setDetail((current) => (current ? { ...current, suggestions } : current))
+    }
+    setAiLoading(false)
+  }
+
+  async function applySuggestion(suggestion: SupportSuggestion) {
+    if (!activeCase) return
+    if (
+      isConsequentialSuggestion(suggestion.action?.type)
+      && !window.confirm('This suggestion changes the case. Apply it and record your approval?')
+    ) {
       return
     }
-    showToast(`Status updated to ${STATUS_CONFIG[status].label}`, 'success')
-    if (selectedTicket?.id === ticketId) {
-      setSelectedTicket({ ...selectedTicket, status })
-    }
-    loadTickets()
+    await withBusy(async () => {
+      const result = await applySupportSuggestion(suggestion.id)
+      if (!result.ok) {
+        showToast(result.error ?? 'The suggestion could not be applied.', 'error')
+        return
+      }
+      if (result.data?.approval_required) {
+        showToast(result.data.message ?? 'This suggestion needs a manager to approve it.', 'info')
+        return
+      }
+      showToast('Suggestion applied and recorded.', 'success')
+      await loadBoard()
+      await loadDetail(activeCase.id)
+    })
   }
 
-  
+  async function dismissSuggestion(suggestion: SupportSuggestion) {
+    if (!activeCase) return
+    await withBusy(async () => {
+      const result = await dismissSupportSuggestion(suggestion.id)
+      if (!result.ok) {
+        showToast(result.error ?? 'The suggestion could not be dismissed.', 'error')
+        return
+      }
+      showToast('Suggestion dismissed.', 'success')
+      await loadDetail(activeCase.id)
+    })
+  }
 
-  const filteredTickets = tickets.filter((t) => {
-    if (statusFilter !== 'all' && t.status !== statusFilter) return false
-    if (searchQuery && !t.subject.toLowerCase().includes(searchQuery.toLowerCase())) return false
-    return true
-  })
+  async function createTask() {
+    if (!activeCase) return
+    await withBusy(async () => {
+      const result = await createSupportTask(activeCase.id)
+      if (!result.ok) {
+        showToast(result.error ?? 'The follow-up task could not be created.', 'error')
+        return
+      }
+      showToast('Follow-up task created and linked.', 'success')
+      await loadDetail(activeCase.id)
+    })
+  }
 
-  const stats = {
-    open: tickets.filter((t) => t.status === 'open').length,
-    inProgress: tickets.filter((t) => t.status === 'in_progress').length,
-    resolved: tickets.filter((t) => t.status === 'resolved' || t.status === 'closed').length,
-    urgent: tickets.filter((t) => t.priority === 'urgent' && !['resolved', 'closed'].includes(t.status)).length,
+  async function rate(rating: number | null) {
+    if (!activeCase) return
+    const result = await setSupportSatisfaction(activeCase.id, rating)
+    if (!result.ok) {
+      showToast(result.error ?? 'The rating could not be saved.', 'error')
+      return
+    }
+    showToast('Rating saved.', 'success')
+    await loadDetail(activeCase.id)
+  }
+
+  async function createCase() {
+    if (!businessId) return
+    if (!form.subject.trim()) {
+      showToast('A case subject is required.', 'error')
+      return
+    }
+    setCreating(true)
+    const input: CreateSupportCaseInput = {
+      businessId,
+      subject: form.subject.trim(),
+      description: form.description.trim() || undefined,
+      priority: form.priority,
+      source: form.source,
+      category: form.category || null,
+      contactId: form.contactId || null,
+      customerName: form.customerName.trim() || null,
+      customerEmail: form.customerEmail.trim() || null,
+      assigneeId: form.assigneeId || null,
+    }
+    const result = await createSupportCase(input)
+    setCreating(false)
+    if (!result.ok || !result.data) {
+      showToast(result.error ?? 'The case could not be created.', 'error')
+      return
+    }
+    showToast('Case created.', 'success')
+    setShowNewCase(false)
+    setForm(EMPTY_FORM)
+    setContactQuery('')
+    await loadBoard()
+    selectCase((result.data as { id: string }).id)
+  }
+
+  if (!businessId) {
+    return (
+      <div className="p-6 text-sm text-[var(--av-text-secondary)]" role="status">
+        Loading your workspace…
+      </div>
+    )
   }
 
   return (
     <EntitlementGate feature="support_tickets" modal={true}>
-    <div className="av-full-height av-full-height-app flex">
-      {/* Ticket List */}
-      <div className={`${selectedTicket ? 'hidden md:flex' : 'flex'} w-full md:w-80 bg-[var(--av-surface)] border-r border-[var(--av-border-strong)]/[0.06] flex-col`}>
-        {/* Header */}
-        <div className="p-4 border-b border-[var(--av-border-strong)]/[0.06]">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-semibold text-[var(--av-text)]">Tickets</h2>
+      <div className="space-y-4 pb-10" data-avenize-surface="support">
+        <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <p className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-[var(--av-text-muted)]">
+              <LifeBuoy size={14} aria-hidden="true" /> Support
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold text-[var(--av-text)]">Support Command Centre</h1>
+            <p className="mt-1 max-w-2xl text-sm text-[var(--av-text-secondary)]">
+              Cases, the customer journey and support performance in one place. A case is the same record across every view — no duplicate ticket, no second customer.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={() => setShowNewTicket(true)}
-              className="p-2 rounded-lg avenize-gradient text-white"
+              type="button"
+              onClick={() => { void loadBoard(); void loadConfig(); if (tab === 'insights') void loadInsights() }}
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-sm text-[var(--av-text)]"
             >
-              <Plus size={16} />
+              <RefreshCw size={15} aria-hidden="true" /> Refresh
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowNewCase(true)}
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--av-primary)] px-4 py-2 text-sm font-medium text-white"
+            >
+              <Plus size={16} aria-hidden="true" /> New case
             </button>
           </div>
-          <div className="relative mb-3">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text)]" />
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search tickets..."
-              className="w-full pl-8 pr-3 py-2 text-sm rounded-lg border border-[var(--av-border)]"
-            />
-          </div>
-          {/* Status Filters */}
-          <div className="flex gap-1 flex-wrap">
-            {[
-              { id: 'all', label: 'All', count: tickets.length },
-              { id: 'open', label: 'Open', count: stats.open },
-              { id: 'in_progress', label: 'Active', count: stats.inProgress },
-              { id: 'resolved', label: 'Done', count: stats.resolved },
-            ].map((f) => (
-              <button
-                key={f.id}
-                onClick={() => setStatusFilter(f.id)}
-                className={`px-2 py-1 rounded text-xs font-medium transition ${
-                  statusFilter === f.id
-                    ? 'avenize-gradient text-white'
-                    : 'bg-black/[0.04] text-[var(--av-text)]/60'
-                }`}
-              >
-                {f.label} {f.count}
-              </button>
-            ))}
-          </div>
-        </div>
+        </header>
 
-        {/* Ticket List */}
-        <div className="flex-1 overflow-y-auto">
-          {loading ? (
-            <div className="p-4 space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-20 bg-[var(--av-surface-3)] rounded-xl animate-pulse" />
-              ))}
-            </div>
-          ) : filteredTickets.length === 0 ? (
-            <div className="p-8 text-center text-[var(--av-text)]">
-              <Ticket size={32} className="mx-auto mb-2 opacity-30" />
-              <p className="text-sm">No tickets found</p>
-            </div>
-          ) : (
-            filteredTickets.map((ticket) => {
-              
-              return (
-                <button
-                  key={ticket.id}
-                  onClick={() => loadTicketDetails(ticket)}
-                  className={`w-full p-4 text-left border-b border-[var(--av-border-strong)]/[0.04] transition ${
-                    selectedTicket?.id === ticket.id
-                      ? 'bg-[var(--av-primary-subtle)]'
-                      : 'hover:bg-[var(--av-surface-3)]'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2 mb-1">
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CONFIG[ticket.status].color}`}>
-                      {STATUS_CONFIG[ticket.status].label}
-                    </span>
-                    {ticket.priority === 'urgent' && (
-                      <AlertTriangle size={14} className="text-[var(--av-danger)]" />
-                    )}
-                  </div>
-                  <p className="text-sm font-medium text-[var(--av-text)] line-clamp-1">{ticket.subject}</p>
-                  <p className="text-xs text-[var(--av-text)] mt-1">
-                    {ticket.customer_name ?? 'Unknown'} · {formatDate(new Date(ticket.created_at))}
-                  </p>
-                </button>
-              )
-            })
-          )}
-        </div>
-      </div>
-
-      {/* Ticket Detail */}
-      {selectedTicket ? (
-        <div className="flex-1 flex flex-col min-w-0 bg-[#F8F9FA]">
-          {/* Header */}
-          <div className="px-4 py-3 bg-[var(--av-surface)] border-b border-[var(--av-border-strong)]/[0.06] flex items-center gap-3">
+        <nav aria-label="Support sections" className="flex gap-1 overflow-x-auto rounded-2xl bg-[var(--av-surface)] p-1 shadow-[var(--av-shadow-sm)]">
+          {TABS.map((entry) => (
             <button
-              onClick={() => setSelectedTicket(null)}
-              className="md:hidden p-2 hover:bg-black/[0.05] rounded-lg"
+              key={entry.key}
+              type="button"
+              onClick={() => setTab(entry.key)}
+              aria-current={tab === entry.key ? 'page' : undefined}
+              className={`inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium ${
+                tab === entry.key
+                  ? 'bg-[var(--av-primary)] text-white'
+                  : 'text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)]'
+              }`}
             >
-              <ArrowLeft size={20} />
+              {entry.key === 'settings' && <Settings2 size={14} aria-hidden="true" />}
+              {entry.key === 'insights' && <Sparkles size={14} aria-hidden="true" />}
+              {entry.label}
             </button>
-            <div className="flex-1 min-w-0">
-              <h2 className="font-medium text-[var(--av-text)] truncate">{selectedTicket.subject}</h2>
-              <p className="text-xs text-[var(--av-text)]">
-                #{selectedTicket.id.slice(0, 8)} · {selectedTicket.customer_name ?? 'Unknown customer'}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <select
-                value={selectedTicket.status}
-                onChange={(e) => updateStatus(selectedTicket.id, e.target.value as TicketType['status'])}
-                className="text-xs rounded-lg border border-[var(--av-border)] px-2 py-1.5"
-              >
-                {Object.entries(STATUS_CONFIG).map(([key, val]) => (
-                  <option key={key} value={key}>{val.label}</option>
-                ))}
-              </select>
-            </div>
-          </div>
+          ))}
+        </nav>
 
-          {/* Replies */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {/* Original Ticket */}
-            <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-4 border border-[var(--av-border-strong)]/[0.06]">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-8 h-8 rounded-full bg-[var(--av-surface-3)] flex items-center justify-center text-sm font-medium">
-                  {selectedTicket.customer_name?.charAt(0) ?? '?'}
-                </div>
-                <div>
-                  <p className="text-sm font-medium">{selectedTicket.customer_name ?? 'Customer'}</p>
-                  <p className="text-xs text-[var(--av-text)]">{formatDateTime(new Date(selectedTicket.created_at))}</p>
-                </div>
-                <div className="ml-auto flex items-center gap-2">
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${PRIORITY_CONFIG[selectedTicket.priority].color} bg-current/10`}>
-                    {PRIORITY_CONFIG[selectedTicket.priority].label}
-                  </span>
-                </div>
-              </div>
-              <p className="text-sm text-[var(--av-text)] whitespace-pre-wrap">{selectedTicket.description}</p>
-            </div>
-
-            {/* Replies */}
-            {replies.map((reply) => (
-              <div
-                key={reply.id}
-                className={`rounded-2xl p-4 border ${
-                  reply.is_internal
-                    ? 'bg-[var(--av-warning-soft)] border-[var(--av-warning-soft)]'
-                    : 'bg-[var(--av-surface)] border-[var(--av-border-strong)]/[0.06]'
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-2">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                    reply.sender_type === 'staff' ? 'avenize-gradient text-white' : 'bg-[var(--av-surface-3)]'
-                  }`}>
-                    {reply.sender_name?.charAt(0) ?? '?'}
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium">
-                      {reply.sender_name}
-                      {reply.is_internal && (
-                        <span className="ml-2 text-xs bg-[var(--av-warning-soft)] text-[var(--av-warning)] px-1.5 py-0.5 rounded">Internal</span>
-                      )}
-                    </p>
-                    <p className="text-xs text-[var(--av-text)]">{formatDateTime(new Date(reply.created_at))}</p>
-                  </div>
-                </div>
-                <p className="text-sm text-[var(--av-text)] whitespace-pre-wrap">{reply.content}</p>
-              </div>
-            ))}
-          </div>
-
-          {/* Reply Composer */}
-          <div className="p-4 bg-[var(--av-surface)] border-t border-[var(--av-border-strong)]/[0.06]">
-            <div className="flex items-center gap-2 mb-2">
-              <textarea
-                value={newReply}
-                onChange={(e) => setNewReply(e.target.value)}
-                placeholder="Type your reply..."
-                className="flex-1 resize-none rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
-                rows={2}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && e.ctrlKey) sendReply()
+        {tab === 'cases' && (
+          <div className="flex flex-col gap-4 lg:flex-row">
+            <div className={`min-w-0 flex-1 ${selectedId ? 'hidden lg:block' : ''}`}>
+              <CaseBoard
+                board={board}
+                loading={boardLoading}
+                error={boardError}
+                role={role}
+                selectedId={selectedId}
+                onRetry={() => void loadBoard()}
+                onSelect={selectCase}
+                onMove={(id, status) => void moveCase(id, status)}
+                onNew={() => {
+                  setForm({ ...EMPTY_FORM, priority: defaultPriority(config) })
+                  setShowNewCase(true)
                 }}
               />
             </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <label className="flex items-center gap-1.5 text-xs text-[var(--av-text)] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isInternal}
-                    onChange={(e) => setIsInternal(e.target.checked)}
-                    className="rounded"
-                  />
-                  <Lock size={12} />
-                  Internal note
-                </label>
+            {selectedId && (
+              <div className="min-h-[70vh] w-full lg:w-[460px] lg:shrink-0">
+                <CaseDetailPanel
+                  detail={detailMatchesSelection ? detail : null}
+                  loading={detailLoading || (detail !== null && !detailMatchesSelection)}
+                  error={detailError}
+                  role={role}
+                  businessId={businessId}
+                  staffOptions={staffOptions}
+                  statuses={statuses}
+                  priorities={priorities}
+                  busy={busy}
+                  aiLoading={aiLoading}
+                  aiError={aiError}
+                  onClose={() => selectCase(null)}
+                  onRetry={() => selectedId && void loadDetail(selectedId)}
+                  onStatus={(status) => void changeStatus(status)}
+                  onAssign={(assignee) => void changeAssignee(assignee)}
+                  onEscalate={(reason) => void escalate(reason)}
+                  onReply={reply}
+                  onAdvance={(step, approve) => void advance(step, approve)}
+                  onSuggestionApply={(suggestion) => void applySuggestion(suggestion)}
+                  onSuggestionDismiss={(suggestion) => void dismissSuggestion(suggestion)}
+                  onGenerateSuggestions={() => void generateSuggestions()}
+                  onCreateTask={() => void createTask()}
+                  onSatisfaction={(rating) => void rate(rating)}
+                />
               </div>
-              <button
-                onClick={sendReply}
-                disabled={!newReply.trim()}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium disabled:opacity-50"
-              >
-                <Send size={14} />
-                Send
-              </button>
-            </div>
+            )}
           </div>
-        </div>
-      ) : (
-        /* Empty State */
-        <div className="hidden md:flex flex-1 items-center justify-center bg-[#F8F9FA]">
-          <div className="text-center">
-            <Ticket size={64} className="mx-auto mb-4 text-[var(--av-text)]/40" />
-            <h2 className="text-lg font-medium text-[var(--av-text)]">Select a ticket</h2>
-            <p className="text-sm text-[var(--av-text)] mt-1">Choose a ticket from the list to view details</p>
-          </div>
-        </div>
-      )}
+        )}
 
-      {/* New Ticket Modal */}
-      {showNewTicket && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-lg shadow-xl">
-            <div className="px-6 py-4 border-b border-[var(--av-border-strong)]/[0.06] flex items-center justify-between">
-              <h2 className="text-lg font-semibold">New Ticket</h2>
-              <button onClick={() => setShowNewTicket(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">
-                <X size={20} />
-              </button>
-            </div>
-            <div className="p-6 space-y-4">
-              <div>
-                <label className="text-sm font-medium block mb-1">Subject</label>
-                <input
-                  value={newSubject}
-                  onChange={(e) => setNewSubject(e.target.value)}
-                  placeholder="Brief description of the issue"
-                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium block mb-1">Description</label>
-                <textarea
-                  value={newDescription}
-                  onChange={(e) => setNewDescription(e.target.value)}
-                  placeholder="Detailed description..."
-                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
-                  rows={4}
-                />
-              </div>
-              <div className="flex gap-4">
-                <div className="flex-1">
-                  <label className="text-sm font-medium block mb-1">Priority</label>
-                  <select
-                    value={newPriority}
-                    onChange={(e) => setNewPriority(e.target.value as TicketType['priority'])}
-                    className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)]"
-                  >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
-                  </select>
+        {tab === 'journey' && (
+          <JourneyPanel
+            businessId={businessId}
+            config={config}
+            cases={board?.cases ?? []}
+            role={role}
+            busy={busy}
+            onRefresh={() => { void loadConfig(); void loadBoard() }}
+            onError={(message) => showToast(message, 'error')}
+          />
+        )}
+
+        {tab === 'insights' && (
+          <SupportInsightsPanel
+            insights={insights}
+            loading={insightsLoading}
+            error={insightsError}
+            days={days}
+            onDaysChange={setDays}
+            onRetry={() => void loadInsights()}
+          />
+        )}
+
+        {tab === 'settings' && (
+          <SupportSettingsPanel
+            businessId={businessId}
+            config={config}
+            role={role}
+            busy={busy}
+            onRefresh={() => { void loadConfig(); void loadBoard() }}
+            onError={(message) => showToast(message, 'error')}
+            onSuccess={(message) => showToast(message, 'success')}
+          />
+        )}
+
+        {showNewCase && (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" role="presentation">
+            <div role="dialog" aria-modal="true" aria-label="Open a support case" className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-[var(--av-surface)] p-5 shadow-[var(--av-shadow-lg)] sm:rounded-2xl">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold text-[var(--av-text)]">Open a case</h2>
+                  <p className="text-sm text-[var(--av-text-secondary)]">The customer, owner and SLA clock are captured at creation.</p>
                 </div>
-                <div className="flex-1">
-                  <label className="text-sm font-medium block mb-1">Category</label>
-                  <select
-                    value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)]"
-                  >
-                    <option value="">Select...</option>
-                    <option value="bug">Bug</option>
-                    <option value="feature">Feature Request</option>
-                    <option value="billing">Billing</option>
-                    <option value="support">Support</option>
-                    <option value="other">Other</option>
-                  </select>
+                <button type="button" onClick={() => setShowNewCase(false)} className="rounded-lg p-1 text-[var(--av-text-muted)]" aria-label="Close">
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-3">
+                <label className="block text-xs text-[var(--av-text-muted)]">
+                  Subject
+                  <input value={form.subject} onChange={(event) => setForm({ ...form, subject: event.target.value })} className="mt-1 w-full rounded-xl border border-[var(--av-border)] px-3 py-2 text-sm" placeholder="What does the customer need?" />
+                </label>
+                <label className="block text-xs text-[var(--av-text-muted)]">
+                  Description
+                  <textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} rows={3} className="mt-1 w-full rounded-xl border border-[var(--av-border)] px-3 py-2 text-sm" placeholder="What happened, and what has been tried?" />
+                </label>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block text-xs text-[var(--av-text-muted)]">
+                    Priority
+                    <select value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value })} className="mt-1 w-full rounded-xl border border-[var(--av-border)] px-3 py-2 text-sm">
+                      {priorities.map((priority) => <option key={priority.key} value={priority.key}>{priority.label}</option>)}
+                    </select>
+                  </label>
+                  <label className="block text-xs text-[var(--av-text-muted)]">
+                    Channel
+                    <select value={form.source} onChange={(event) => setForm({ ...form, source: event.target.value })} className="mt-1 w-full rounded-xl border border-[var(--av-border)] px-3 py-2 text-sm">
+                      {['in_app', 'email', 'chat', 'phone', 'social'].map((value) => <option key={value} value={value}>{value.replace('_', ' ')}</option>)}
+                    </select>
+                  </label>
+                  <label className="block text-xs text-[var(--av-text-muted)]">
+                    Owner
+                    <select value={form.assigneeId} onChange={(event) => setForm({ ...form, assigneeId: event.target.value })} className="mt-1 w-full rounded-xl border border-[var(--av-border)] px-3 py-2 text-sm">
+                      <option value="">Unassigned</option>
+                      {staffOptions.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="block text-xs text-[var(--av-text-muted)]">
+                    Category
+                    <input value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} className="mt-1 w-full rounded-xl border border-[var(--av-border)] px-3 py-2 text-sm" placeholder="billing, bug, support…" />
+                  </label>
+                </div>
+
+                <div className="rounded-xl border border-[var(--av-border)] p-3">
+                  <p className="text-xs font-medium text-[var(--av-text-muted)]">Customer</p>
+                  <input
+                    value={contactQuery}
+                    onChange={(event) => setContactQuery(event.target.value)}
+                    placeholder="Search an existing contact"
+                    className="mt-2 w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
+                  />
+                  {contactResults.length > 0 && (
+                    <ul className="mt-2 divide-y divide-[var(--av-border)]">
+                      {contactResults.map((contact) => (
+                        <li key={contact.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setForm({ ...form, contactId: contact.id, customerName: contact.name, customerEmail: contact.email ?? '' })
+                              setContactQuery(contact.name)
+                              setContactResults([])
+                            }}
+                            className="flex w-full items-center justify-between gap-2 py-2 text-left text-xs"
+                          >
+                            <span className="font-medium text-[var(--av-text)]">{contact.name}</span>
+                            <span className="text-[var(--av-text-muted)]">{contact.email ?? contact.company ?? ''}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    <input value={form.customerName} onChange={(event) => setForm({ ...form, customerName: event.target.value })} placeholder="Customer name" className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" />
+                    <input value={form.customerEmail} onChange={(event) => setForm({ ...form, customerEmail: event.target.value })} placeholder="Customer email" className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" />
+                  </div>
+                  <p className="mt-2 text-[11px] text-[var(--av-text-muted)]">
+                    Selecting an existing contact keeps one customer identity instead of creating a duplicate.
+                  </p>
                 </div>
               </div>
-            </div>
-            <div className="px-6 py-4 border-t border-[var(--av-border-strong)]/[0.06] flex justify-end gap-3">
-              <button
-                onClick={() => setShowNewTicket(false)}
-                className="px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm hover:bg-[var(--av-surface-3)]"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={createTicket}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
-              >
-                <Plus size={16} />
-                Create Ticket
-              </button>
+
+              <div className="mt-4 flex justify-end gap-2">
+                <button type="button" onClick={() => setShowNewCase(false)} className="rounded-xl border border-[var(--av-border)] px-4 py-2 text-sm">Cancel</button>
+                <button type="button" onClick={() => void createCase()} disabled={creating} className="rounded-xl bg-[var(--av-primary)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+                  {creating ? 'Opening…' : 'Open case'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
     </EntitlementGate>
   )
 }
