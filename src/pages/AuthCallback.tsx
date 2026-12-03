@@ -206,7 +206,7 @@ export default function AuthCallback() {
     }
 
     // All new owners complete the same authenticated six-step workspace wizard.
-    // Business creation remains inside createBusinessAndOwner after setup confirmation.
+    // Business creation remains in the guided wizard after setup confirmation.
     navigate(onboardingDestination, { replace: true })
   }
 
