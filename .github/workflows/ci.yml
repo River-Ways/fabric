@@ -264,6 +264,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/24_staff_lifecycle_self_update_guard.sql
 
+      - name: Business organization ownership immutability
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/25_business_organization_immutability.sql
+
       - name: Shared-record tenant scope immutability
         env:
           PGPASSWORD: postgres
