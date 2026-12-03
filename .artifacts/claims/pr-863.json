@@ -3,12 +3,21 @@
   "work_item": "PR #863 - stale generated contract artifacts break supabase.contract.deterministic on main (no issue exists)",
   "run_id": "automation-b-20261203T0631Z",
   "claimed_at": "2026-12-03T06:33:00Z",
-  "status": "in_progress",
+  "status": "completed",
   "mode": "DEDUP_VERIFY_PR863",
   "branch": "fix/ci-execution-recovery",
   "base": "main",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
   "pr_under_verification": 863,
   "pr863_head": "f15414f08cd52282e91e1ac979e36859e3e2f160",
-  "note": "Issue #614 (rank 4) is NOT taken this run: the queue of 2026-12-03 records 'No new work' and PR #617 was verified complete on 2026-12-02 with an open human decision on #635/#689. No competing fix will be written for either."
+  "note": "Issue #614 (rank 4) is NOT taken this run: the queue of 2026-12-03 records 'No new work' and PR #617 was verified complete on 2026-12-02 with an open human decision on #635/#689. No competing fix will be written for either.",
+  "completed_at": "2026-12-03T06:44:00Z",
+  "verdict": "PR_863_IS_CORRECT_AND_SUFFICIENT__FULLY_REPRODUCED_LOCALLY__NO_NEW_CODE_NEEDED__CI_BLOCKED_NOT_MERGED",
+  "evidence_path": ".artifacts/repair-runs/automation-b-20261203T0631Z-pr863-verify.json",
+  "follow_up_issue": 864,
+  "new_branch_created": false,
+  "pushed_code_to_pr": false,
+  "summary": "Candidate ee85366 fails supabase.contract.deterministic (80.0%, RELEASE BLOCKED). PR #863 head f15414f0 is a no-op on regeneration and passes (90.0%, RELEASE APPROVED). Both contract artifacts in the PR are byte-identical to an independent regeneration, and the five constitution manifests are exact generate_supabase_manifests.py output. 0 check runs exist at the head, so CI is BLOCKED, never PASS. GAP: supabase.manifests passes while its five inputs are stale (640+/44-) - no freshness gate; opened #864. Issue #614 not taken (queue: no new work; PR #617 verified 2026-12-02).",
+  "unverified": "No CI execution, no Deno (edge.functions UNKNOWN), no database rehearsal, PR's diagnostic script/docs unverified, no merge.",
+  "safety": "No production writes, no migration application, no deployment, no payment, no merge, no secrets."
 }
