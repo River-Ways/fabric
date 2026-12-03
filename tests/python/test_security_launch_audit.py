@@ -58,5 +58,41 @@ class SecurityLaunchAuditTests(unittest.TestCase):
             self.assertTrue(line_part.isdigit())
 
 
+    def test_redaction_fixture_is_ignored_only_in_its_test_file(self):
+        token = 'ghp_' + 'A' * 36
+        fixture = f'const source = "token={token} Bearer abc.def.ghi"'
+        test_path = 'scripts/critical-excellence/redact-evidence.test.mjs'
+        cleaned = audit.secret_scan_content(test_path, fixture)
+        self.assertIsNone(audit.SECRET_PATTERNS[1].search(cleaned))
+        self.assertIsNotNone(audit.SECRET_PATTERNS[1].search(audit.secret_scan_content('src/app.ts', fixture)))
+
+    def test_documented_negative_control_is_narrowly_ignored(self):
+        token = 'sk_live_' + 'A' * 24
+        fixture = f'Negative control: \x60{token}\x60 still fails'
+        cleaned = audit.secret_scan_content('AGENTS.md', fixture)
+        self.assertIsNone(audit.SECRET_PATTERNS[2].search(cleaned))
+        self.assertIsNotNone(audit.SECRET_PATTERNS[2].search(audit.secret_scan_content('src/app.ts', fixture)))
+
+    def test_aws_false_positive_requires_wasm_base64_context(self):
+        token = 'AKIA' + 'A' * 16
+        fixture = f'The reported match {token} sits inside a base64 run of the vendored WASM payload.'
+        cleaned = audit.secret_scan_content('docs/operations/AVZ-29_RELEASE_EVIDENCE.md', fixture)
+        self.assertIsNone(audit.AWS_ACCESS_KEY_PATTERN.search(cleaned))
+        self.assertIsNotNone(audit.AWS_ACCESS_KEY_PATTERN.search(audit.secret_scan_content('docs/other.md', fixture)))
+
+    def test_reserved_aws_example_is_ignored_only_in_its_allowlist(self):
+        token = 'AKIA' + '123456789' + 'EXAMPLE'
+        fixture = f"const knownBenignTokens=new Set(['{token}'])"
+        cleaned = audit.secret_scan_content('scripts/security/audit-infrastructure.mjs', fixture)
+        self.assertIsNone(audit.AWS_ACCESS_KEY_PATTERN.search(cleaned))
+        self.assertIsNotNone(audit.AWS_ACCESS_KEY_PATTERN.search(audit.secret_scan_content('src/app.ts', fixture)))
+
+    def test_environment_variable_references_are_not_hardcoded_provider_secrets(self):
+        pattern = audit.SECRET_PATTERNS[-1]
+        self.assertIsNone(pattern.search("const PAYSTACK_SECRET_KEY=process.env.PAYSTACK_SECRET_KEY||''"))
+        self.assertIsNone(pattern.search("const RESEND_API_KEY=Deno.env.get('RESEND_API_KEY')"))
+        self.assertIsNotNone(pattern.search("const PAYSTACK_SECRET_KEY='sk_live_" + "A" * 24 + "'"))
+
+
 if __name__ == '__main__':
     unittest.main()
