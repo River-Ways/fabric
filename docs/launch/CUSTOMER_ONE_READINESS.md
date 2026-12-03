@@ -112,3 +112,11 @@ The following source-level corrections were committed to the Customer One integr
 | SECURITY DEFINER email fan-out read a caller-overridable custom setting for its outbound URL while attaching the Vault cron secret | Removed the caller-controlled URL; the function now uses the fixed reviewed Supabase email-service endpoint. | Migration commit `924f38f9aaa1d215a7589bdceb5ef95321c804e3`; contract test `17c7c8adf585f28b01fe3b4f708aac1fc3e75d09`. Verify migration on a disposable database and inspect trigger ownership/grants before any production application. |
 
 No production migration, secret, deployment, customer record, or billing state was changed. GitHub returned no workflow runs or combined status entries for the latest source commit at the time of this update. The PR remains **NO-GO** until exact-head CI, disposable migration replay, independent security review, and the applicable Customer One acceptance evidence are complete.
+
+
+## Email trigger privilege tightening — 2026-12-03
+
+- The welcome-email migration now explicitly revokes EXECUTE on `public.fanout_email_event()` from `PUBLIC`, `anon`, and `authenticated`. The existing database trigger remains the invocation path; browser roles receive no direct function privilege. This complements the fixed outbound endpoint and Vault-secret fail-closed behavior.
+- Added a contract assertion in `tests/security/emailFanoutContract.test.ts` for the revoke statement.
+- Source commits: migration `68fb78d4880de7ac51e78853db77e86bbd7f7912`; contract test `2eaefdfb1d16e4c5dab9cc4db159873c6301ef23`.
+- **Verification:** source changes committed; test has not been executed and migration has not been replayed against a disposable database. Before any production application, verify the existing trigger remains attached and fires under its owner after the revoke. No production database, secret, Edge Function, or customer data was changed.
