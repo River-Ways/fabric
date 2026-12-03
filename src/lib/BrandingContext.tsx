@@ -262,16 +262,20 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   }, [updateBranding])
   const resetBranding = useCallback(async () => {
     const businessId = businessIdRef.current
+    const previous = brandingRef.current
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current)
       saveTimeoutRef.current = null
     }
+    setError(null)
     brandingRef.current = DEFAULT_BRANDING
     setBranding(DEFAULT_BRANDING)
     if (!businessId) return
     const { error: resetError } = await supabase.from('business_branding').delete().eq('business_id', businessId)
     if (resetError) {
       console.error('Error resetting branding:', resetError)
+      brandingRef.current = previous
+      setBranding(previous)
       setError('Failed to reset branding')
       throw resetError
     }
