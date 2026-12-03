@@ -46,6 +46,20 @@ Read-back verification:
 - The existing `staff_role_immutability` trigger and `public.enforce_staff_role_immutability()` are present; role/member-kind changes remain owner/admin-controlled.
 - Staff profile fields remain editable under the existing self-update policy, while membership identity and tenant reassignment are blocked.
 
+## Core module role-policy closure
+
+Applied `customer_one_core_module_role_authority.sql` to production.
+
+Legacy permissive policies were OR-combined with stricter role-specific policies, making manager/owner restrictions ineffective on some core modules.
+
+Read-back verification:
+
+- Clients: removed the broad same-business ALL policy; the manager/admin DELETE policy is now effective.
+- Projects: removed the broad same-business ALL policy; the manager/admin DELETE policy is now effective.
+- Tasks: removed the duplicate PUBLIC ALL policy; dedicated authenticated same-business CRUD policies remain.
+- Branding: removed broad same-business write access; all authenticated business members retain SELECT, while owner/manager roles retain ALL management access.
+- Business feature overrides: removed duplicate PUBLIC policies; authenticated owner/admin management and business-member SELECT policies remain.
+
 ## Secondary-role self-escalation closure
 
 Applied `customer_one_staff_secondary_role_authority.sql` to production.
@@ -88,7 +102,7 @@ The queue and its trigger callers are owned by `postgres` and remain SECURITY DE
 
 ## Execution and migration-history handling
 
-The six idempotent SQL migrations were executed directly through the connected Supabase SQL interface in this order:
+The seven idempotent SQL migrations were executed directly through the connected Supabase SQL interface in this order:
 
 1. `20261203260000_business_update_authority_closure.sql`
 2. `customer_one_business_profile_update_authority.sql`
@@ -96,6 +110,7 @@ The six idempotent SQL migrations were executed directly through the connected S
 4. `20261203230000_tenant_business_id_immutability.sql`
 5. `20261203220000_staff_tenant_identity_immutability.sql`
 6. `customer_one_staff_secondary_role_authority.sql`
+7. `customer_one_core_module_role_authority.sql`
 
 They were applied directly to close the live exposure without advancing migration history out of order. The checked-in migration files remain the canonical release record and will re-run idempotently when the complete migration sequence is deployed. The production migration ledger was not manually advanced.
 
