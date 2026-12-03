@@ -113,6 +113,9 @@ export default function AuthCallback() {
           return
         }
         if (data.session) setExchangedSession(data.session)
+        if (inviteToken) {
+          window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
+        }
       }
 
       setCallbackReady(true)
