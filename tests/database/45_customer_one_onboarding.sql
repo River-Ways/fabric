@@ -42,6 +42,7 @@ DECLARE
   v_country_source text;
   v_locale text;
   v_channel_id uuid;
+  v_channel_creator uuid;
   v_organization_id uuid;
 BEGIN
   SELECT business_id, staff_id
@@ -95,7 +96,7 @@ BEGIN
       v_currency, v_country, v_timezone, v_country_source, v_locale;
   END IF;
 
-  SELECT id INTO v_channel_id
+  SELECT id, created_by INTO v_channel_id, v_channel_creator
   FROM public.channels
   WHERE business_id = v_business_id
     AND name = 'general'
@@ -103,6 +104,10 @@ BEGIN
 
   IF v_channel_id IS NULL THEN
     RAISE EXCEPTION 'Customer One default public #general channel was not created';
+  END IF;
+
+  IF v_channel_creator IS DISTINCT FROM v_staff_id THEN
+    RAISE EXCEPTION 'Customer One #general channel creator is not the new owner';
   END IF;
 
   IF NOT EXISTS (
