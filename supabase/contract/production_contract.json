@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 550,
+    "tables": 544,
     "views": 6,
-    "functions": 679,
+    "functions": 649,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -3482,7 +3482,7 @@
     {
       "kind": "table",
       "name": "sarah_daily_usage",
-      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_sarah_daily_quota_limit_closure.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -3889,54 +3889,6 @@
     },
     {
       "kind": "table",
-      "name": "support_ai_suggestions",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": true,
-      "security_sensitive": false,
-      "frontend_referenced": false
-    },
-    {
-      "kind": "table",
-      "name": "support_case_priorities",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": true,
-      "security_sensitive": false,
-      "frontend_referenced": false
-    },
-    {
-      "kind": "table",
-      "name": "support_case_statuses",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": true,
-      "security_sensitive": false,
-      "frontend_referenced": false
-    },
-    {
-      "kind": "table",
-      "name": "support_case_steps",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": true,
-      "security_sensitive": false,
-      "frontend_referenced": false
-    },
-    {
-      "kind": "table",
-      "name": "support_journey_stages",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": true,
-      "security_sensitive": false,
-      "frontend_referenced": false
-    },
-    {
-      "kind": "table",
-      "name": "support_sla_policies",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": true,
-      "security_sensitive": false,
-      "frontend_referenced": false
-    },
-    {
-      "kind": "table",
       "name": "system_dependencies",
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
       "repairable": true,
@@ -4205,7 +4157,7 @@
       "defined_in": "012_custom_branding.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -4559,7 +4511,7 @@
     {
       "kind": "function",
       "name": "add_manual_time_entry",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -4580,6 +4532,17 @@
     },
     {
       "kind": "function",
+      "name": "ads_gate_require_business",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_roleless_invite_boundary_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "advance_action_step",
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "repairable": false,
@@ -4592,7 +4555,7 @@
     {
       "kind": "function",
       "name": "advance_incident",
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_roleless_invite_boundary_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -4603,7 +4566,7 @@
     {
       "kind": "function",
       "name": "advance_migration",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_roleless_invite_boundary_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -4636,7 +4599,7 @@
     {
       "kind": "function",
       "name": "approve_expense_claim",
-      "defined_in": "20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4647,10 +4610,10 @@
     {
       "kind": "function",
       "name": "approve_leave_request",
-      "defined_in": "20260914174507_security_harden_untrusted_internal_sinks_v1.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_request_id uuid, p_approved_by uuid, p_comments text"
       ]
@@ -4680,7 +4643,7 @@
     {
       "kind": "function",
       "name": "approve_time_off",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_roleless_invite_boundary_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5495,7 +5458,7 @@
     {
       "kind": "function",
       "name": "clear_active_role",
-      "defined_in": "20260818250000_multi_role_switching.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_roleless_invite_boundary_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5693,7 +5656,7 @@
     {
       "kind": "function",
       "name": "consume_sarah_daily_quota",
-      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_sarah_daily_quota_limit_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5880,7 +5843,7 @@
     {
       "kind": "function",
       "name": "create_capture",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6071,7 +6034,7 @@
     {
       "kind": "function",
       "name": "create_portal_session",
-      "defined_in": "20261008211000_requisition_and_portal_tenant_guards.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_roleless_invite_boundary_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6182,7 +6145,7 @@
     {
       "kind": "function",
       "name": "current_metrics",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_rls_user_xp_replay_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6293,7 +6256,7 @@
     {
       "kind": "function",
       "name": "decide_timesheet",
-      "defined_in": "20261008212000_timesheet_decision_guard_and_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6403,7 +6366,7 @@
     {
       "kind": "function",
       "name": "deny_time_off",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7042,7 +7005,7 @@
     {
       "kind": "function",
       "name": "finalize_recording",
-      "defined_in": "20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7185,7 +7148,7 @@
     {
       "kind": "function",
       "name": "get_active_time_entry",
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7696,7 +7659,7 @@
     {
       "kind": "function",
       "name": "get_ticket_stats",
-      "defined_in": "20261202140000_support_command_centre.sql",
+      "defined_in": "008_support_tickets.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7707,7 +7670,7 @@
     {
       "kind": "function",
       "name": "get_ticket_with_replies",
-      "defined_in": "20261202140000_support_command_centre.sql",
+      "defined_in": "20260902100050_harden_remaining_cross_tenant_rpcs.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7896,7 +7859,7 @@
     {
       "kind": "function",
       "name": "has_business_role",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_roleless_invite_boundary_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8039,7 +8002,7 @@
     {
       "kind": "function",
       "name": "intelligence_capacity",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_rls_user_xp_replay_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8149,7 +8112,7 @@
     {
       "kind": "function",
       "name": "is_business_member",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_roleless_invite_boundary_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8243,6 +8206,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_meeting_id uuid, p_guest_token text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "jwt_is_server_side_session",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_roleless_invite_boundary_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -8457,7 +8431,7 @@
     {
       "kind": "function",
       "name": "log_ticket_activity",
-      "defined_in": "20261202140000_support_command_centre.sql",
+      "defined_in": "008_support_tickets.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9174,7 +9148,7 @@
     {
       "kind": "function",
       "name": "recompute_timesheet_totals",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9518,6 +9492,17 @@
     },
     {
       "kind": "function",
+      "name": "reject_leave_request",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_request_id uuid, p_rejected_by uuid, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "reject_receipt",
       "defined_in": "20260819025000_receipt_ocr.sql",
       "repairable": false,
@@ -9585,7 +9570,7 @@
     {
       "kind": "function",
       "name": "request_time_off",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9718,7 +9703,7 @@
     {
       "kind": "function",
       "name": "resubmit_requisition",
-      "defined_in": "017_requisitions_approvals.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_roleless_invite_boundary_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10301,7 +10286,7 @@
     {
       "kind": "function",
       "name": "save_meeting_decisions",
-      "defined_in": "zzzzzzzz_internal_writer_reachability_guards.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_roleless_invite_boundary_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10576,7 +10561,7 @@
     {
       "kind": "function",
       "name": "set_first_response",
-      "defined_in": "20261202140000_support_command_centre.sql",
+      "defined_in": "008_support_tickets.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10642,7 +10627,7 @@
     {
       "kind": "function",
       "name": "set_reporting_manager",
-      "defined_in": "20261008210000_reporting_manager_tenant_guard.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_roleless_invite_boundary_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10763,7 +10748,7 @@
     {
       "kind": "function",
       "name": "start_time_tracking",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10785,7 +10770,7 @@
     {
       "kind": "function",
       "name": "stop_time_tracking",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10807,7 +10792,7 @@
     {
       "kind": "function",
       "name": "submit_requisition",
-      "defined_in": "017_requisitions_approvals.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_roleless_invite_boundary_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10818,12 +10803,13 @@
     {
       "kind": "function",
       "name": "submit_timesheet",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        "p_timesheet_id uuid, p_submitter_id uuid"
+        "p_timesheet_id uuid, p_submitter_id uuid",
+        "p_timesheet_id uuid, p_submitter_id uuid, p_start_at timestamptz, p_end_at timestamptz"
       ]
     },
     {
@@ -10839,149 +10825,6 @@
     },
     {
       "kind": "function",
-      "name": "support_ai_suggest",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_case_id uuid, p_kinds text[]"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_apply_sla",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        "p_case_id uuid"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_apply_suggestion",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_suggestion_id uuid"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_case_advance_stage",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_case_id uuid, p_stage_key text, p_approve boolean, p_note text"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_case_assign",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_case_id uuid, p_assignee_id uuid"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_case_board",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_business_id uuid, p_limit int4"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_case_config",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_business_id uuid"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_case_create",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_business_id uuid, p_subject text, p_description text, p_priority text, p_source text, p_contact_id uuid, p_customer_name text, p_customer_email text, p_assignee_id uuid, p_category text"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_case_create_task",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_case_id uuid, p_title text, p_assignee_id uuid, p_due_date date"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_case_detail",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_case_id uuid"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_case_escalate",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_case_id uuid, p_reason text"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_case_journey",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        "p_case_id uuid"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_case_link",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_case_id uuid, p_entity_type text, p_entity_id uuid"
-      ]
-    },
-    {
-      "kind": "function",
       "name": "support_case_reply",
       "defined_in": "20261203180000_support_reply_author_binding.sql",
       "repairable": false,
@@ -10989,226 +10832,6 @@
       "frontend_referenced": true,
       "signatures": [
         "p_case_id uuid, p_content text, p_is_internal boolean"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_case_transition",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_case_id uuid, p_status text, p_note text"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_case_update",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_case_id uuid, p_subject text, p_description text, p_category text, p_priority text, p_contact_id uuid"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_delete_status",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_business_id uuid, p_status_key text"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_dismiss_suggestion",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_suggestion_id uuid"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_emit_event",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        "p_business_id uuid, p_event_type text, p_case_id uuid, p_actor_id uuid, p_payload jsonb"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_first_response_state",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        "p_created_at timestamptz, p_first_response_at timestamptz, p_first_response_due_at timestamptz"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_insights",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_business_id uuid, p_days int4"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_log_activity",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        "p_case_id uuid, p_staff_id uuid, p_action text, p_details jsonb"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_notify_roles",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        "p_business_id uuid, p_roles text[], p_title text, p_message text, p_case_id uuid, p_priority text"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_notify_staff",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        "p_business_id uuid, p_staff_id uuid, p_title text, p_message text, p_case_id uuid, p_priority text"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_on_reply",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_seed_defaults",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        "p_business_id uuid"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_sla_state",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        "p_created_at timestamptz, p_resolved_at timestamptz, p_resolution_due_at timestamptz"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_store_suggestion",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        "p_business_id uuid, p_case_id uuid, p_kind text, p_title text, p_body text, p_evidence jsonb, p_action jsonb, p_confidence numeric, p_actor uuid"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_upsert_journey_stage",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_business_id uuid, p_stage_key text, p_label text, p_sort_order int4, p_owner_role text, p_requires_approval boolean, p_is_terminal boolean"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_upsert_priority",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_business_id uuid, p_priority_key text, p_label text, p_weight int4, p_is_default boolean"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_upsert_sla_policy",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_business_id uuid, p_name text, p_priority_key text, p_first_response_minutes int4, p_resolution_minutes int4, p_is_default boolean"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_upsert_status",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        "p_business_id uuid, p_status_key text, p_label text, p_sort_order int4, p_category text, p_is_terminal boolean, p_is_default boolean"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_validate_case_taxonomy",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "support_validate_ticket_links",
-      "defined_in": "20261202140000_support_command_centre.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        ""
       ]
     },
     {
@@ -11335,7 +10958,7 @@
     {
       "kind": "function",
       "name": "timesheet_recompute_on_entry_change",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11614,7 +11237,7 @@
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "signatures": [
         "p_staff_id uuid, p_leave_type_id uuid, p_days numeric, p_type text"
       ]
@@ -11732,7 +11355,7 @@
     {
       "kind": "function",
       "name": "update_user_engagement",
-      "defined_in": "20260902084834_fix_update_user_engagement_rpc_call.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_roleless_invite_boundary_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -12067,6 +11690,9 @@
     ],
     "adjust_inventory_stock": [
       "p_business_id uuid, p_product_id uuid, p_change int4, p_reason text"
+    ],
+    "ads_gate_require_business": [
+      "p_business_id uuid"
     ],
     "advance_action_step": [
       "p_run_id uuid, p_step text, p_note text, p_result jsonb"
@@ -13079,6 +12705,9 @@
     "join_meeting": [
       "p_meeting_id uuid, p_guest_token text"
     ],
+    "jwt_is_server_side_session": [
+      ""
+    ],
     "knowledge_concentration": [
       "p_business_id uuid"
     ],
@@ -13429,6 +13058,9 @@
     ],
     "register_for_event": [
       "p_event_id uuid, p_email text, p_full_name text, p_phone text, p_company text, p_custom_answers jsonb"
+    ],
+    "reject_leave_request": [
+      "p_request_id uuid, p_rejected_by uuid, p_reason text"
     ],
     "reject_receipt": [
       "p_receipt_id uuid"
@@ -13786,112 +13418,14 @@
       "p_requisition_id uuid"
     ],
     "submit_timesheet": [
-      "p_timesheet_id uuid, p_submitter_id uuid"
+      "p_timesheet_id uuid, p_submitter_id uuid",
+      "p_timesheet_id uuid, p_submitter_id uuid, p_start_at timestamptz, p_end_at timestamptz"
     ],
     "supersede_abandoned_attendance_sessions": [
       "p_staff_id uuid, p_except_record_id uuid"
     ],
-    "support_ai_suggest": [
-      "p_case_id uuid, p_kinds text[]"
-    ],
-    "support_apply_sla": [
-      "p_case_id uuid"
-    ],
-    "support_apply_suggestion": [
-      "p_suggestion_id uuid"
-    ],
-    "support_case_advance_stage": [
-      "p_case_id uuid, p_stage_key text, p_approve boolean, p_note text"
-    ],
-    "support_case_assign": [
-      "p_case_id uuid, p_assignee_id uuid"
-    ],
-    "support_case_board": [
-      "p_business_id uuid, p_limit int4"
-    ],
-    "support_case_config": [
-      "p_business_id uuid"
-    ],
-    "support_case_create": [
-      "p_business_id uuid, p_subject text, p_description text, p_priority text, p_source text, p_contact_id uuid, p_customer_name text, p_customer_email text, p_assignee_id uuid, p_category text"
-    ],
-    "support_case_create_task": [
-      "p_case_id uuid, p_title text, p_assignee_id uuid, p_due_date date"
-    ],
-    "support_case_detail": [
-      "p_case_id uuid"
-    ],
-    "support_case_escalate": [
-      "p_case_id uuid, p_reason text"
-    ],
-    "support_case_journey": [
-      "p_case_id uuid"
-    ],
-    "support_case_link": [
-      "p_case_id uuid, p_entity_type text, p_entity_id uuid"
-    ],
     "support_case_reply": [
       "p_case_id uuid, p_content text, p_is_internal boolean"
-    ],
-    "support_case_transition": [
-      "p_case_id uuid, p_status text, p_note text"
-    ],
-    "support_case_update": [
-      "p_case_id uuid, p_subject text, p_description text, p_category text, p_priority text, p_contact_id uuid"
-    ],
-    "support_delete_status": [
-      "p_business_id uuid, p_status_key text"
-    ],
-    "support_dismiss_suggestion": [
-      "p_suggestion_id uuid"
-    ],
-    "support_emit_event": [
-      "p_business_id uuid, p_event_type text, p_case_id uuid, p_actor_id uuid, p_payload jsonb"
-    ],
-    "support_first_response_state": [
-      "p_created_at timestamptz, p_first_response_at timestamptz, p_first_response_due_at timestamptz"
-    ],
-    "support_insights": [
-      "p_business_id uuid, p_days int4"
-    ],
-    "support_log_activity": [
-      "p_case_id uuid, p_staff_id uuid, p_action text, p_details jsonb"
-    ],
-    "support_notify_roles": [
-      "p_business_id uuid, p_roles text[], p_title text, p_message text, p_case_id uuid, p_priority text"
-    ],
-    "support_notify_staff": [
-      "p_business_id uuid, p_staff_id uuid, p_title text, p_message text, p_case_id uuid, p_priority text"
-    ],
-    "support_on_reply": [
-      ""
-    ],
-    "support_seed_defaults": [
-      "p_business_id uuid"
-    ],
-    "support_sla_state": [
-      "p_created_at timestamptz, p_resolved_at timestamptz, p_resolution_due_at timestamptz"
-    ],
-    "support_store_suggestion": [
-      "p_business_id uuid, p_case_id uuid, p_kind text, p_title text, p_body text, p_evidence jsonb, p_action jsonb, p_confidence numeric, p_actor uuid"
-    ],
-    "support_upsert_journey_stage": [
-      "p_business_id uuid, p_stage_key text, p_label text, p_sort_order int4, p_owner_role text, p_requires_approval boolean, p_is_terminal boolean"
-    ],
-    "support_upsert_priority": [
-      "p_business_id uuid, p_priority_key text, p_label text, p_weight int4, p_is_default boolean"
-    ],
-    "support_upsert_sla_policy": [
-      "p_business_id uuid, p_name text, p_priority_key text, p_first_response_minutes int4, p_resolution_minutes int4, p_is_default boolean"
-    ],
-    "support_upsert_status": [
-      "p_business_id uuid, p_status_key text, p_label text, p_sort_order int4, p_category text, p_is_terminal boolean, p_is_default boolean"
-    ],
-    "support_validate_case_taxonomy": [
-      ""
-    ],
-    "support_validate_ticket_links": [
-      ""
     ],
     "sync_business_location_point": [
       ""
@@ -14386,6 +13920,7 @@
       "user_ai_memory",
       "user_goals",
       "user_learning",
+      "user_locale",
       "user_mfa",
       "user_pinned_items",
       "user_workspace_selections",
@@ -14407,6 +13942,7 @@
       "adjust_inventory_stock",
       "advance_incident",
       "advance_migration",
+      "approve_leave_request",
       "approve_requisition",
       "attribution_revenue",
       "automation_health",
@@ -14586,6 +14122,7 @@
       "record_signature",
       "refresh_business_metrics",
       "register_for_event",
+      "reject_leave_request",
       "reject_receipt",
       "release_organization_legal_hold",
       "request_account_deletion",
@@ -14652,33 +14189,12 @@
       "stop_time_tracking",
       "submit_requisition",
       "submit_timesheet",
-      "support_ai_suggest",
-      "support_apply_suggestion",
-      "support_case_advance_stage",
-      "support_case_assign",
-      "support_case_board",
-      "support_case_config",
-      "support_case_create",
-      "support_case_create_task",
-      "support_case_detail",
-      "support_case_escalate",
-      "support_case_link",
       "support_case_reply",
-      "support_case_transition",
-      "support_case_update",
-      "support_delete_status",
-      "support_dismiss_suggestion",
-      "support_insights",
-      "support_upsert_journey_stage",
-      "support_upsert_priority",
-      "support_upsert_sla_policy",
-      "support_upsert_status",
       "transition_demand",
       "transition_incident",
       "transition_operational_intelligence_case",
       "trial_assistance",
       "trust_health",
-      "update_leave_balance",
       "update_platform_incident",
       "update_platform_threshold",
       "update_user_engagement",
