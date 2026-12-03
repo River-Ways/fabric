@@ -18,7 +18,7 @@ try {
   await page.locator('#experience').waitFor()
   if (await page.getByRole('link', { name: /pricing/i }).count() < 1) throw new Error('Expected canonical /pricing navigation link on the marketing page')
   await page.getByRole('link', { name: /start with avenize/i }).first().click()
-  await page.waitForURL(/\\/signup(?:[?#].*)?$/)
+  await page.waitForURL('**/signup')
   await page.getByRole('heading', { name: /set up your business/i }).waitFor()
   await page.getByRole('textbox', { name: /business name/i }).waitFor()
   await page.getByRole('textbox', { name: /full name/i }).waitFor()
