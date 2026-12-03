@@ -53,11 +53,15 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
         self.assertIn(f"if: {trusted_ref}", workflow)
         self.assertIn(f"if: inputs.run_auth && {trusted_ref}", workflow)
         self.assertIn(f"if: inputs.run_payment && {trusted_ref}", workflow)
-        self.assertIn("persist-credentials: false", workflow)
-        self.assertNotIn("persist-credentials: true", workflow)
-        self.assertIn("GH_TOKEN: ${{ github.token }}", workflow)
-        self.assertIn('git -c http.extraheader="AUTHORIZATION: basic', workflow)
-        self.assertIn("permissions:\n      contents: write", workflow)
+        telemetry = workflow.split("  telemetry:", 1)[1].split("  record-evidence:", 1)[0]
+        recorder = workflow.split("  record-evidence:", 1)[1].split("  auth:", 1)[0]
+        self.assertIn("persist-credentials: false", telemetry)
+        self.assertNotIn("contents: write", telemetry)
+        self.assertIn("needs: telemetry", recorder)
+        self.assertIn("needs.telemetry.result == 'success'", recorder)
+        self.assertIn("permissions:\\n      contents: write", recorder)
+        self.assertIn("GH_TOKEN: ${{ github.token }}", recorder)
+        self.assertIn('git -c http.extraheader="AUTHORIZATION: basic', recorder)
 
     def test_performance_builds_use_nonproduction_supabase_values(self):
         workflow = PERFORMANCE_WORKFLOW.read_text(encoding="utf-8")
