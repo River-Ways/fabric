@@ -283,6 +283,8 @@ def main() -> int:
 
     for fragment in (
         "root.dataset.theme = appearance.theme_mode",
+        "root.dataset.avRadius = appearance.border_radius",
+        "root.style.setProperty('--radius-4xl', radii['2xl'])",
         "root.classList.toggle('dark', dark)",
         "--av-tenant-primary",
         "accessibleAccent, DEFAULT_PERSONAL_ACCENT",
