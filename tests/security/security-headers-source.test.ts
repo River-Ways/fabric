@@ -30,4 +30,29 @@ describe('production security headers are owned by the Cloudflare Worker', () =>
     // A second, contradictory header block is what this guard exists to prevent.
     expect(vercel).not.toContain('Strict-Transport-Security')
   })
+  it('allows the Cloudflare Web Analytics beacon without weakening the script policy', () => {
+    const csp = worker.match(/Content-Security-Policy', "([^"]+)"/)?.[1] ?? ''
+    expect(csp).toContain("script-src 'self' https://www.googletagmanager.com https://static.cloudflareinsights.com")
+    expect(csp).not.toContain("script-src 'self' https:")
+    expect(csp).toContain("connect-src 'self' https: wss:")
+  })
+
+})
+
+
+describe('static HTML is compatible with the production script-src policy', () => {
+  it('keeps executable marketing and download scripts external', () => {
+    for (const path of ['public/marketing/index.html', 'public/download/index.html']) {
+      const html = read(path)
+      const executableInline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+        .filter((match) => !/\bsrc\s*=/.test(match[1]))
+        .filter((match) => !/\btype\s*=\s*["']application\/ld\+json["']/i.test(match[1]))
+      expect(executableInline, path).toHaveLength(0)
+    }
+  })
+
+  it('loads the extracted behavior from same-origin assets', () => {
+    expect(read('public/marketing/index.html')).toContain('src="/marketing/relationships.js"')
+    expect(read('public/download/index.html')).toContain('src="/download/install.js"')
+  })
 })
