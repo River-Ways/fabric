@@ -7,8 +7,8 @@ Outputs:
   supabase/security/RPC_ATTACK_MATRIX.md — the prioritized adversarial list.
 
 Definitions:
-  - SECURITY DEFINER is detected in the function OPTION TAIL (after the body):
-      AS $$ ... $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path ...
+  - SECURITY DEFINER is detected in the function OPTION TAIL (after the body).
+  - A later ALTER FUNCTION ... SET search_path is also authoritative.
   - GUARDED: the body references the caller's identity/tenant membership
     (get_current_staff / auth.uid() / is_platform_admin / raw staff check /
     a *_id = auth.uid() comparison / token-based public access by design).
@@ -60,7 +60,140 @@ def split_functions(sql):
                       'migration': ''})
     return funcs
 
-def classify(f):
+def normalize_param_types(params):
+    """Normalize named CREATE FUNCTION parameters to their SQL type signature."""
+    result = []
+    for param in params.split(','):
+        tokens = param.strip().split()
+        if not tokens:
+            continue
+        if tokens[0].upper() in {'IN', 'OUT', 'INOUT', 'VARIADIC'}:
+            tokens = tokens[1:]
+        if len(tokens) > 1 and re.match(r'^[a-zA-Z_][\\w]*    secdef = bool(re.search(r'SECURITY\s+DEFINER', f['tail'], re.IGNORECASE))
+    guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS)
+    has_bizid = 'business_id' in f['params'].lower()
+    sp_safe = (bool(re.search(r'search_path', f['tail'], re.IGNORECASE))
+               if altered_search_path is None else altered_search_path)
+    public_ok = f['name'] in PUBLIC_BY_DESIGN
+    flags = []
+    if secdef and not guarded and not public_ok:
+        flags.append('NO_CALLER_GUARD')
+    if secdef and has_bizid and not guarded and not public_ok:
+        flags.append('BIZID_UNGUARDED')
+    if secdef and not sp_safe:
+        flags.append('NO_SEARCH_PATH')
+    return {'secdef': secdef, 'guarded': guarded, 'has_bizid': has_bizid,
+            'sp_safe': sp_safe, 'public_ok': public_ok, 'flags': flags}
+
+def main():
+    latest = {}
+    search_path_overrides = {}
+    filelist = sorted(glob.glob('supabase/migrations/*.sql'))
+    for migration_index, path in enumerate(filelist):
+        sql = open(path, encoding='utf-8', errors='replace').read()
+        for f in split_functions(sql):
+            key = (f['name'], f['params'])
+            f['migration'] = path.split('/')[-1]
+            f['migration_index'] = migration_index
+            latest[key] = f  # later migrations redefine -> keep the last def
+
+        for alter in re.finditer(
+            r'ALTER\\s+FUNCTION\\s+(?:public\\.)?([a-zA-Z_][\\w]*)\\s*\\(([^)]*)\\)\\s+'
+            r'SET\\s+search_path\\s*(?:=|TO)\\s*([^;]+);',
+            sql, re.IGNORECASE,
+        ):
+            path_value = alter.group(3)
+            is_safe = bool(re.search(
+                r'pg_catalog\\s*,\\s*public\\s*,\\s*pg_temp',
+                path_value, re.IGNORECASE,
+            ))
+            override_key = (alter.group(1).lower(), normalize_signature(alter.group(2)))
+            search_path_overrides[override_key] = (migration_index, is_safe)
+
+    funcs = list(latest.values())
+    for f in funcs:
+        override = search_path_overrides.get(
+            (f['name'].lower(), normalize_param_types(f['params']))
+        )
+        altered_search_path = None
+        if override and override[0] >= f['migration_index']:
+            altered_search_path = override[1]
+        f.update(classify(f, altered_search_path))
+
+    grants = {}
+    revokes = {}
+    for path in filelist:
+        sql = open(path, encoding='utf-8', errors='replace').read()
+        for gm in re.finditer(r'GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+TO\s+([^;]+);', sql, re.IGNORECASE):
+            grants.setdefault(gm.group(1), set()).update(r.strip() for r in gm.group(2).split(','))
+        for rm in re.finditer(r'REVOKE\s+EXECUTE\s+ON\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+FROM\s+([^;]+);', sql, re.IGNORECASE):
+            revokes.setdefault(rm.group(1), set()).update(r.strip() for r in rm.group(2).split(','))
+
+    secdef = [f for f in funcs if f['secdef']]
+    flagged = [f for f in funcs if f['flags']]
+    bizid_unguarded = [f for f in funcs if 'BIZID_UNGUARDED' in f['flags']]
+
+    lines = ['# SECURITY DEFINER Inventory (generated — scripts/security_inventory.py)', '']
+    lines.append(f'- Functions scanned (latest definition): **{len(funcs)}**')
+    lines.append(f'- SECURITY DEFINER: **{len(secdef)}**')
+    lines.append(f'- Public/token-gated by design: **{len(PUBLIC_BY_DESIGN & {f["name"] for f in funcs})}**')
+    lines.append(f'- Flagged: **{len(flagged)}** (BIZID_UNGUARDED: **{len(bizid_unguarded)}**)')
+    lines.append('')
+    lines.append('| Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Flags |')
+    lines.append('|---|---|---|---|---|---|---|---|')
+    for f in sorted(funcs, key=lambda x: (x['name'], x['params'])):
+        g = sorted(grants.get(f['name'], set()))
+        lines.append(
+            f"| `{f['name']}` | {f['params'].strip()[:60]} | "
+            f"{'YES' if f['secdef'] else ''} | {'yes' if f['guarded'] else 'no'} | "
+            f"{'yes' if f['has_bizid'] else ''} | {'yes' if f['sp_safe'] else 'NO'} | "
+            f"{', '.join(g) or 'default'} | {', '.join(f['flags']) if f['flags'] else ''} |"
+        )
+    open('supabase/security/SECURITY_DEFINER_INVENTORY.md', 'w').write('\n'.join(lines) + '\n')
+
+    m = ['# RPC Attack Matrix (generated — scripts/security_inventory.py)', '']
+    m.append('Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant / '
+             'correct-tenant-wrong-role / removed member / sibling business / null params / '
+             'duplicate calls / replay / extreme input. P0 = SECURITY DEFINER + business_id param + '
+             'no caller guard (real cross-tenant leak class). P1 = SECURITY DEFINER + no guard.')
+    m.append('')
+    m.append('| RPC | biz_id param | caller guard | grants | class | priority |')
+    m.append('|---|---|---|---|---|---|')
+    for f in sorted(secdef, key=lambda x: (x['guarded'], x['name'])):
+        g = sorted(grants.get(f['name'], set()))
+        if f['public_ok']:
+            cls, pri = 'PUBLIC_BY_DESIGN', 'documented'
+        elif not f['guarded'] and f['has_bizid']:
+            cls, pri = 'BIZID_UNGUARDED', 'P0'
+        elif not f['guarded']:
+            cls, pri = 'NO_CALLER_GUARD', 'P1'
+        else:
+            cls, pri = 'guarded', 'P2'
+        m.append(f"| `{f['name']}` | {'yes' if f['has_bizid'] else ''} | "
+                 f"{'yes' if f['guarded'] else '**NO**'} | {', '.join(g) or 'default'} | {cls} | {pri} |")
+    open('supabase/security/RPC_ATTACK_MATRIX.md', 'w').write('\n'.join(m) + '\n')
+
+    print(f'scanned={len(funcs)} secdef={len(secdef)} flagged={len(flagged)} bizid_unguarded={len(bizid_unguarded)}')
+    for f in sorted(flagged, key=lambda x: x['name'])[:40]:
+        if f['flags'] != ['NO_SEARCH_PATH']:
+            print(f"  {','.join(f['flags'])}: {f['name']}")
+
+if __name__ == '__main__':
+    main()
+, tokens[0]):
+            tokens = tokens[1:]
+        type_part = re.split(r'\\s+DEFAULT\\s+', ' '.join(tokens), flags=re.IGNORECASE)[0]
+        result.append(re.sub(r'\\s+', ' ', type_part).strip().lower())
+    return ','.join(result)
+
+
+def normalize_signature(signature):
+    """Normalize the type-only signature used by ALTER FUNCTION."""
+    return ','.join(re.sub(r'\\s+', ' ', part).strip().lower()
+                    for part in signature.split(',') if part.strip())
+
+
+def classify(f, altered_search_path=None):
     secdef = bool(re.search(r'SECURITY\s+DEFINER', f['tail'], re.IGNORECASE))
     guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS)
     has_bizid = 'business_id' in f['params'].lower()
