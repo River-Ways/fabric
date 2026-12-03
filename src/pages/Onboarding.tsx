@@ -274,6 +274,19 @@ export default function Onboarding() {
 
       const businessId = result.businessId
 
+      // Transactional welcome email is best-effort: account/workspace creation
+      // remains authoritative and must not be rolled back by an email outage.
+      // The Edge Function derives the recipient from the verified JWT, never
+      // from client-supplied email data.
+      if (session.user.email) {
+        const { error: welcomeEmailError } = await supabase.functions.invoke('send-welcome-email', {
+          body: { fullName, businessName },
+        })
+        if (welcomeEmailError) {
+          console.warn('Workspace created, but the welcome email could not be sent:', welcomeEmailError.message)
+        }
+      }
+
       logPlatformActivity('onboarding.completed', {
         feature: 'onboarding',
         businessId,
