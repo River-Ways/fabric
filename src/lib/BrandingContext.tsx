@@ -90,31 +90,29 @@ function colorToRgb(value: string): [number, number, number] | null {
 
 function readableTextColor(background: string): string {
   const rgb = colorToRgb(background)
-  if (!rgb) return '#08070C'
+  if (!rgb) return 'var(--av-product-obsidian)'
   const channels = rgb.map((channel) => {
     const value = channel / 255
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
   })
   const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
-  return luminance > 0.179 ? '#08070C' : '#FFFFFF'
+  return luminance > 0.179 ? 'var(--av-product-obsidian)' : 'var(--av-editorial-surface)'
 }
 
 function setThemeVariables(branding: Branding, appearance: UserAppearance) {
   const root = document.documentElement
   const selectedMode = appearance.theme === 'workspace' ? branding.theme_mode : appearance.theme
   const dark = selectedMode === 'dark' || (selectedMode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-  const workspacePrimary = safeColor(dark ? branding.dark_primary_color : branding.primary_color, dark ? '#C9FA00' : '#08070C')
+  const workspacePrimary = safeColor(dark ? branding.dark_primary_color : branding.primary_color, dark ? 'var(--av-product-lime)' : 'var(--av-product-obsidian)')
   const primary = safeColor(appearance.accentColor, workspacePrimary)
-  const accent = safeColor(dark ? branding.dark_accent_color : branding.accent_color, '#C9FA00')
-  const bg = safeColor(dark ? branding.dark_background_color : branding.background_color, dark ? '#0D0B12' : '#F5F5F0')
-  const surface = safeColor(dark ? branding.dark_surface_color : branding.surface_color, dark ? '#1B1920' : '#FFFFFF')
-  const text = safeColor(dark ? branding.dark_text_color : branding.text_color, dark ? '#F5F5F0' : '#08070C')
+  const accent = safeColor(dark ? branding.dark_accent_color : branding.accent_color, 'var(--av-product-lime)')
+  const bg = safeColor(dark ? branding.dark_background_color : branding.background_color, dark ? 'var(--av-editorial-dark-canvas)' : 'var(--av-editorial-canvas)')
+  const surface = safeColor(dark ? branding.dark_surface_color : branding.surface_color, dark ? 'var(--av-editorial-dark-surface)' : 'var(--av-editorial-surface)')
+  const text = safeColor(dark ? branding.dark_text_color : branding.text_color, dark ? 'var(--av-editorial-canvas)' : 'var(--av-product-obsidian)')
   const actionText = readableTextColor(primary)
 
   // Avenize's own identity remains invariant; workspace brand colours are a
   // separate semantic layer used by controls, highlights, charts and exports.
-  root.style.setProperty('--av-product-obsidian', '#08070C')
-  root.style.setProperty('--av-product-lime', '#C9FA00')
   root.style.setProperty('--av-tenant-primary', workspacePrimary)
   root.style.setProperty('--av-tenant-accent', accent)
   if (appearance.accentColor) root.style.setProperty('--av-user-accent', primary)
