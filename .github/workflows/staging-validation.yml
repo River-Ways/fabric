@@ -72,7 +72,7 @@ jobs:
           echo "Staging project target verified; key value was not printed."
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version-file: '.nvmrc'
           cache: npm
