@@ -136,7 +136,7 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
+    if (membership === 'anonymous' && !activeSession) {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
       return
@@ -161,6 +161,27 @@ export default function AuthCallback() {
     const onboardingDestination = pendingRedirect
       ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
       : '/onboarding'
+
+    const inviteToken = searchParams.get('token')
+    if (inviteToken && activeSession) {
+      setMessage('Accepting your invitation…')
+      const userMetadata = activeSession.user.user_metadata || {}
+      const inviteName = userMetadata.full_name || userMetadata.name || ''
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: inviteName,
+      })
+      // Remove the one-time token from browser history after the server has
+      // evaluated it, regardless of success, so it is not retained in URLs.
+      window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
+      if (inviteError) {
+        setError('We could not accept this invitation. Please ask the workspace administrator to send a new invitation.')
+        return
+      }
+      await refreshStaff()
+      navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
+      return
+    }
 
     if (membership === 'member' || membership === 'deactivated') {
       if (exchangedSession) {
