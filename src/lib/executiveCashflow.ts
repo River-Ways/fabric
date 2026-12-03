@@ -61,6 +61,7 @@ export function summarizeCashflow(entries: readonly CashflowEntry[] | null | und
   let totalExpenses = 0
 
   for (const entry of entries) {
+    if (entry.amount == null) continue
     const amount = Number(entry.amount)
     if (!Number.isFinite(amount) || amount < 0) continue
 
