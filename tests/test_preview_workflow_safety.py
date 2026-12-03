@@ -59,7 +59,7 @@ class PreviewWorkflowSafetyTests(unittest.TestCase):
         self.assertNotIn("contents: write", telemetry)
         self.assertIn("needs: telemetry", recorder)
         self.assertIn("needs.telemetry.result == 'success'", recorder)
-        self.assertIn("permissions:\\n      contents: write", recorder)
+        self.assertIn("permissions:\n      contents: write", recorder)
         self.assertIn("GH_TOKEN: ${{ github.token }}", recorder)
         self.assertIn('git -c http.extraheader="AUTHORIZATION: basic', recorder)
 
