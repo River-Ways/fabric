@@ -7,26 +7,26 @@
   --av-font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --av-font-numeric: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --av-primary: #111111;
-  --av-primary-hover: #000000;
-  --av-primary-active: #000000;
-  --av-primary-soft: rgba(17, 17, 17, 0.08);
-  --av-primary-subtle: rgba(17, 17, 17, 0.04);
+  --av-primary: #171D20;
+  --av-primary-hover: #101416;
+  --av-primary-active: #101416;
+  --av-primary-soft: rgba(23, 29, 32, 0.08);
+  --av-primary-subtle: rgba(23, 29, 32, 0.04);
 
   --av-surface: #FFFFFF;
-  --av-surface-2: #F5F5F5;
-  --av-surface-3: #E7E7E7;
+  --av-surface-2: #F4F6F1;
+  --av-surface-3: #E7EBE2;
   --av-surface-muted: #FAFAFA;
   --av-surface-elevated: #FFFFFF;
-  --av-home-bg: #F5F5F5;
+  --av-home-bg: #F4F6F1;
 
-  --av-text: #111111;
-  --av-text-secondary: #3F3F46;
-  --av-text-muted: #71717A;
+  --av-text: #171D20;
+  --av-text-secondary: #454D4D;
+  --av-text-muted: #68716C;
   --av-text-disabled: #A1A1AA;
 
-  --av-border: #E7E7E7;
-  --av-border-strong: #D4D4D8;
+  --av-border: #E1E7DE;
+  --av-border-strong: #C7D0C3;
 
   --av-success: #157342;
   --av-success-soft: rgba(21, 115, 66, 0.08);
@@ -37,22 +37,22 @@
   --av-info: #3F3F46;
   --av-info-soft: rgba(63, 63, 70, 0.08);
 
-  --av-accent: #52525B;
-  --av-accent-soft: rgba(82, 82, 91, 0.08);
+  --av-accent: #C6F36A;
+  --av-accent-soft: rgba(198, 243, 106, 0.18);
   --av-gradient: none;
   --av-atmosphere: none;
 
   --av-glass-bg: rgba(255, 255, 255, 0.98);
   --av-glass-bg-strong: #FFFFFF;
-  --av-glass-border: rgba(17, 17, 17, 0.08);
+  --av-glass-border: rgba(23, 29, 32, 0.08);
   --av-glass-blur: 0px;
 
-  --av-shadow-float: 0 8px 28px rgba(17, 17, 17, 0.06), 0 2px 8px rgba(17, 17, 17, 0.04);
-  --av-shadow-sm: 0 1px 2px rgba(17, 17, 17, 0.05), 0 1px 3px rgba(17, 17, 17, 0.03);
-  --av-shadow-md: 0 4px 12px rgba(17, 17, 17, 0.06);
-  --av-shadow-lg: 0 10px 28px rgba(17, 17, 17, 0.08);
+  --av-shadow-float: 0 8px 28px rgba(23, 29, 32, 0.06), 0 2px 8px rgba(23, 29, 32, 0.04);
+  --av-shadow-sm: 0 1px 2px rgba(23, 29, 32, 0.05), 0 1px 3px rgba(23, 29, 32, 0.03);
+  --av-shadow-md: 0 4px 12px rgba(23, 29, 32, 0.06);
+  --av-shadow-lg: 0 10px 28px rgba(23, 29, 32, 0.08);
 
-  --av-primary-soft: rgba(17, 17, 17, 0.08);
+  --av-primary-soft: rgba(23, 29, 32, 0.08);
 }
 
 html,
@@ -118,14 +118,14 @@ body {
   --av-glass-bg-strong: #FFFFFF;
   --av-glass-blur: 0px;
   --av-atmosphere: none;
-  --av-primary: #111111;
-  --av-primary-hover: #000000;
-  --av-primary-active: #000000;
-  --av-text: #111111;
-  --av-text-secondary: #3F3F46;
-  --av-text-muted: #71717A;
-  --av-border: #E7E7E7;
-  --av-home-bg: #F5F5F5;
+  --av-primary: #171D20;
+  --av-primary-hover: #101416;
+  --av-primary-active: #101416;
+  --av-text: #171D20;
+  --av-text-secondary: #454D4D;
+  --av-text-muted: #68716C;
+  --av-border: #E1E7DE;
+  --av-home-bg: #F4F6F1;
 }
 
 [data-avenize-surface="app"] .av-card,
@@ -147,8 +147,8 @@ body {
 }
 
 ::selection {
-  background: rgba(17, 17, 17, 0.12);
-  color: #111111;
+  background: rgba(23, 29, 32, 0.12);
+  color: #171D20;
 }
 
 @media (prefers-reduced-motion: reduce) {

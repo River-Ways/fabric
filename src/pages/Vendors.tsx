@@ -4,6 +4,8 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
+import { AvenizeState } from '../components/AvenizeState'
 
 interface Vendor {
   id: string
@@ -19,6 +21,7 @@ export default function Vendors() {
   const { staff } = useAuth()
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Vendor | null>(null)
@@ -35,14 +38,24 @@ export default function Vendors() {
   useEffect(() => { fetchVendors() }, [staff])
 
   async function fetchVendors() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      setLoadError('Choose a business workspace to view its vendors.')
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setLoadError(null)
     const { data, error } = await supabase
       .from('vendors')
       .select('*')
       .eq('business_id', staff.business_id)
       .order('name')
-    if (error) { console.error('Error loading vendors:', error); setVendors([]) }
-    else setVendors(data || [])
+    if (error) {
+      console.error('Error loading vendors:', error)
+      setLoadError('Vendor records could not be loaded. Your existing records have not been changed.')
+    } else {
+      setVendors(data || [])
+    }
     setLoading(false)
   }
 
@@ -105,29 +118,24 @@ export default function Vendors() {
     (v.email ?? '').toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="w-8 h-8 border-2 border-[var(--av-primary)] border-t-transparent rounded-full animate-spin" />
-      </div>
-    )
+  if (loading) return <div className="p-6"><AvenizeState kind="loading" title="Loading vendors" description="Getting your supplier records ready." /></div>
+
+  if (loadError && vendors.length === 0) {
+    return <div className="p-6"><AvenizeState kind="error" title="Vendors are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void fetchVendors() }} /></div>
   }
 
   return (
     <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-black">Vendors</h1>
-          <p className="text-sm text-black/60 mt-1">Suppliers you purchase goods from</p>
-        </div>
+      {loadError && <AvenizeState kind="partial" compact title="Vendor list may be out of date" description={loadError} action={{ label: 'Retry', onClick: () => void fetchVendors() }} />}
+      <AvenizePageHeader title="Vendors" description="Suppliers you purchase goods from">
         <button
           onClick={openCreate}
-          className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
+          className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-[var(--av-on-primary)] rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
         >
           <Plus size={18} />
           New Vendor
         </button>
-      </div>
+      </AvenizePageHeader>
 
       {vendors.length === 0 ? (
         <EmptyState
@@ -154,6 +162,9 @@ export default function Vendors() {
             </div>
           </div>
 
+          {filtered.length === 0 ? (
+            <AvenizeState kind="no-results" title="No matching vendors" description="Try another name or email address, or clear your search." />
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map(v => (
               <div key={v.id} className="bg-white rounded-xl shadow-sm p-5 hover:shadow-md transition">
@@ -185,6 +196,7 @@ export default function Vendors() {
               </div>
             ))}
           </div>
+          )}
         </>
       )}
 

@@ -1,21 +1,21 @@
 /* Avenize application visual correction layer. Scoped to the authenticated app. */
 [data-avenize-surface="app"] {
   /* Canonical product palette: neutral-first, semantic colour only. */
-  --av-primary: #111111;
-  --av-primary-hover: #000000;
-  --av-primary-active: #000000;
-  --av-primary-soft: rgba(17,17,17,.08);
-  --av-primary-subtle: rgba(17,17,17,.04);
-  --av-text: #111111;
-  --av-text-secondary: #3F3F46;
-  --av-text-muted: #71717A;
+  --av-primary: #171D20;
+  --av-primary-hover: #101416;
+  --av-primary-active: #101416;
+  --av-primary-soft: rgba(23,29,32,.08);
+  --av-primary-subtle: rgba(23,29,32,.04);
+  --av-text: #171D20;
+  --av-text-secondary: #454D4D;
+  --av-text-muted: #68716C;
   --av-text-disabled: #A1A1AA;
-  --av-border: #E7E7E7;
-  --av-border-strong: #D4D4D8;
+  --av-border: #E1E7DE;
+  --av-border-strong: #C7D0C3;
   --av-surface: #FFFFFF;
-  --av-surface-2: #F5F5F5;
-  --av-surface-3: #E7E7E7;
-  --av-home-bg: #F5F5F5;
+  --av-surface-2: #F4F6F1;
+  --av-surface-3: #E7EBE2;
+  --av-home-bg: #F4F6F1;
   --av-gradient: none;
   --av-glass-bg: #FFFFFF;
   --av-glass-bg-strong: #FFFFFF;

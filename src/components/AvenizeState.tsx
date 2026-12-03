@@ -74,11 +74,11 @@ export function AvenizeState({
   const renderAction = (item?: StateAction, primary = true) => {
     if (!item) return null
     const className = primary
-      ? 'inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium text-white transition hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+      ? 'inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium text-[var(--av-on-primary)] transition hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
       : 'inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium transition hover:bg-[var(--av-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
 
     const style = primary
-      ? { backgroundColor: 'var(--av-primary)' }
+      ? { backgroundColor: 'var(--av-primary)', color: 'var(--av-on-primary)' }
       : { color: 'var(--av-text)', border: '1px solid var(--av-border)' }
 
     if (item.href) {

@@ -29,14 +29,7 @@ window.addEventListener('unhandledrejection', function (event) {
 function bootAvenizeShell() {
   var host = window.location.hostname;
   var isAppHost = host === 'app.avenize.com' || host === 'localhost' || host === '127.0.0.1';
-  if (!isAppHost) {
-    var link = document.createElement('a');
-    link.id = 'avenize-download-link';
-    link.href = '/download/';
-    link.textContent = 'Get the Avenize app';
-    document.body.appendChild(link);
-    return;
-  }
+  if (!isAppHost) return;
   var manifest = document.createElement('link');
   manifest.rel = 'manifest';
   manifest.href = '/manifest.json';

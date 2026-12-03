@@ -265,11 +265,16 @@ export async function fetchRequests(businessId: string): Promise<LeadRequest[]> 
   return (data ?? []) as LeadRequest[]
 }
 
-export async function fetchOrders(businessId: string): Promise<SalesOrder[]> {
+export async function fetchOrdersResult(businessId: string): Promise<{ data: SalesOrder[]; error: unknown | null }> {
   const { data, error } = await supabase.from('sales_orders').select('*')
     .eq('business_id', businessId).order('created_at', { ascending: false })
-  if (error) { console.warn('[demand] orders read failed', error); return [] }
-  return (data ?? []) as SalesOrder[]
+  return { data: (data ?? []) as SalesOrder[], error }
+}
+
+export async function fetchOrders(businessId: string): Promise<SalesOrder[]> {
+  const result = await fetchOrdersResult(businessId)
+  if (result.error) { console.warn('[demand] orders read failed', result.error); return [] }
+  return result.data
 }
 
 export async function fetchDemandFunnel(businessId: string): Promise<DemandFunnel | null> {

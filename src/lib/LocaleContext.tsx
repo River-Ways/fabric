@@ -9,7 +9,8 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
 import { GLOBAL_LANGUAGE_REGISTRY, LIVE_LANGUAGE_CODES, REGIONAL_LOCALES } from './languageRegistry'
-import { setActiveCurrency, setActiveLocale } from './localizationRuntime'
+import { setActiveCurrency, setActiveLocale, setActiveTimeZone } from './localizationRuntime'
+import { CURRENCY_CATALOG } from './currencyCatalog'
 
 export type Language = {
   code: string
@@ -59,6 +60,22 @@ const DEFAULT_LOCALE: Locale = {
 
 const LOCALE_STORAGE_KEY = 'avenize.locale'
 const CURRENCY_STORAGE_KEY = 'avenize.currency'
+
+function getBrowserDefaultLocale(): Locale {
+  if (typeof navigator === 'undefined') return DEFAULT_LOCALE
+  try {
+    const browserLocale = navigator.language || 'en-NG'
+    const requestedLanguage = browserLocale.split('-')[0].toLowerCase()
+    const language = LANGUAGES.some((item) => item.code === requestedLanguage) ? requestedLanguage : 'en'
+    const regionalLocale = browserLocale.toLowerCase().startsWith(language + '-')
+      ? browserLocale
+      : REGIONAL_LOCALES.find((item) => item.language === language)?.locale ?? language
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_LOCALE.timezone
+    return { ...DEFAULT_LOCALE, language, regional_locale: regionalLocale, timezone }
+  } catch {
+    return DEFAULT_LOCALE
+  }
+}
 
 // Translation strings scaffold
 type TranslationKeys = {
@@ -119,6 +136,10 @@ type TranslationKeys = {
   more: string
   upgradeToPro: string
   signOut: string
+  timezone: string
+  timezoneDescription: string
+  workspaceTimezone: string
+  timezoneHint: string
 }
 
 export const TRANSLATION_KEYS: readonly (keyof TranslationKeys)[] = [
@@ -141,6 +162,10 @@ export const TRANSLATION_KEYS: readonly (keyof TranslationKeys)[] = [
   'more',
   'upgradeToPro',
   'signOut',
+  'timezone',
+  'timezoneDescription',
+  'workspaceTimezone',
+  'timezoneHint',
 ]
 
 const translations: Record<string, Partial<TranslationKeys>> = {
@@ -197,6 +222,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "More",
     upgradeToPro: "Upgrade to Pro",
     signOut: "Sign out",
+    timezone: "Time zone",
+    timezoneDescription: "Dates and times across your workspace use this IANA time zone.",
+    workspaceTimezone: "Workspace time zone",
+    timezoneHint: "New workspaces start with your browser time zone. You can change it independently of your language and business currency.",
   },
   yo: {
     dashboard: 'Ẹ̀bù ilé',
@@ -251,6 +280,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "Síi",
     upgradeToPro: "Gbélárugẹ sí Pro",
     signOut: "Jáde",
+    timezone: "Agbègbè àkókò",
+    timezoneDescription: "Àwọn ọjọ́ àti àkókò inú ààyè iṣẹ́ rẹ lo agbègbè àkókò IANA yìí.",
+    workspaceTimezone: "Agbègbè àkókò ààyè iṣẹ́",
+    timezoneHint: "Àwọn ààyè iṣẹ́ tuntun bẹ̀rẹ̀ pẹ̀lú agbègbè àkókò aṣàwákiri rẹ. O lè yí i padà lọ́tọ̀ sí èdè àti owó iṣẹ́ rẹ.",
   },
   ha: {
     dashboard: 'Dashboard',
@@ -305,6 +338,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "Ƙari",
     upgradeToPro: "Haɓaka zuwa Pro",
     signOut: "Fita",
+    timezone: "Yankin lokaci",
+    timezoneDescription: "Kwanaki da lokuta a wurin aikinku suna amfani da wannan yankin lokacin IANA.",
+    workspaceTimezone: "Yankin lokacin wurin aiki",
+    timezoneHint: "Sabbin wuraren aiki suna farawa da yankin lokacin burauzarku. Kuna iya canza shi ba tare da canza harshe ko kuɗin kasuwancinku ba.",
   },
   ig: {
     dashboard: 'Ncheta',
@@ -359,6 +396,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "Ọzọ",
     upgradeToPro: "Bulite na Pro",
     signOut: "Pụọ",
+    timezone: "Mpaghara oge",
+    timezoneDescription: "Ụbọchị na oge dị na ebe ọrụ gị na-eji mpaghara oge IANA a.",
+    workspaceTimezone: "Mpaghara oge ebe ọrụ",
+    timezoneHint: "Ebe ọrụ ọhụrụ na-amalite na mpaghara oge ihe nchọgharị gị. Ị nwere ike ịgbanwe ya iche na asụsụ na ego azụmahịa gị.",
   },
   fr: {
     dashboard: 'Tableau de bord',
@@ -413,6 +454,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "Plus",
     upgradeToPro: "Passer à Pro",
     signOut: "Se déconnecter",
+    timezone: "Fuseau horaire",
+    timezoneDescription: "Les dates et heures de votre espace de travail utilisent ce fuseau horaire IANA.",
+    workspaceTimezone: "Fuseau horaire de l’espace de travail",
+    timezoneHint: "Les nouveaux espaces de travail utilisent le fuseau horaire de votre navigateur. Vous pouvez le modifier indépendamment de la langue et de la devise de votre entreprise.",
   },
   es: {
     dashboard: 'Panel',
@@ -467,6 +512,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "Más",
     upgradeToPro: "Actualizar a Pro",
     signOut: "Cerrar sesión",
+    timezone: "Zona horaria",
+    timezoneDescription: "Las fechas y horas de tu espacio de trabajo usan esta zona horaria IANA.",
+    workspaceTimezone: "Zona horaria del espacio de trabajo",
+    timezoneHint: "Los nuevos espacios de trabajo comienzan con la zona horaria de tu navegador. Puedes cambiarla independientemente del idioma y la moneda de tu empresa.",
   },
   ar: {
     dashboard: 'لوحة القيادة',
@@ -521,6 +570,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "المزيد",
     upgradeToPro: "الترقية إلى Pro",
     signOut: "تسجيل الخروج",
+    timezone: "المنطقة الزمنية",
+    timezoneDescription: "تستخدم التواريخ والأوقات في مساحة العمل هذه المنطقة الزمنية من IANA.",
+    workspaceTimezone: "المنطقة الزمنية لمساحة العمل",
+    timezoneHint: "تبدأ مساحات العمل الجديدة بالمنطقة الزمنية لمتصفحك. يمكنك تغييرها بشكل مستقل عن اللغة وعملة النشاط التجاري.",
   },
   pt: {
     dashboard: 'Painel',
@@ -575,6 +628,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "Mais",
     upgradeToPro: "Atualizar para Pro",
     signOut: "Sair",
+    timezone: "Fuso horário",
+    timezoneDescription: "As datas e horas do espaço de trabalho usam este fuso horário IANA.",
+    workspaceTimezone: "Fuso horário do espaço de trabalho",
+    timezoneHint: "Novos espaços de trabalho começam com o fuso horário do seu navegador. Pode alterá-lo independentemente do idioma e da moeda da empresa.",
   },
   zh: {
     dashboard: '仪表板',
@@ -629,6 +686,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "更多",
     upgradeToPro: "升级到 Pro",
     signOut: "退出",
+    timezone: "时区",
+    timezoneDescription: "工作区中的日期和时间使用此 IANA 时区。",
+    workspaceTimezone: "工作区时区",
+    timezoneHint: "新工作区默认使用浏览器时区。你可以独立于语言和业务货币更改它。",
   },
   hi: {
     dashboard: 'डैशबोर्ड',
@@ -683,6 +744,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "अधिक",
     upgradeToPro: "Pro में अपग्रेड करें",
     signOut: "लॉग आउट",
+    timezone: "समय क्षेत्र",
+    timezoneDescription: "आपके कार्यक्षेत्र की तारीखें और समय इस IANA समय क्षेत्र का उपयोग करते हैं।",
+    workspaceTimezone: "कार्यस्थल का समय क्षेत्र",
+    timezoneHint: "नए कार्यक्षेत्र आपके ब्राउज़र के समय क्षेत्र से शुरू होते हैं। आप इसे भाषा और व्यवसाय की मुद्रा से अलग बदल सकते हैं.",
   },
 }
 
@@ -692,6 +757,7 @@ type LocaleContextType = {
   currency: string
   setCurrency: (code: string) => void
   setLanguage: (code: string) => void
+  setTimezone: (timezone: string) => void
   t: (key: keyof TranslationKeys, fallback?: string) => string
   translations: Partial<TranslationKeys>
 }
@@ -700,25 +766,54 @@ const LocaleContext = createContext<LocaleContextType | undefined>(undefined)
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [currency, setCurrencyState] = useState(() => {
-    if (typeof window === 'undefined') return 'NGN'
-    try { return window.localStorage.getItem(CURRENCY_STORAGE_KEY) || 'NGN' } catch { return 'NGN' }
+    let selected = 'NGN'
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = (window.localStorage.getItem(CURRENCY_STORAGE_KEY) || 'NGN').toUpperCase()
+        selected = CURRENCY_CATALOG.some((option) => option.code === stored) ? stored : 'NGN'
+      } catch {
+        selected = 'NGN'
+      }
+    }
+    setActiveCurrency(selected)
+    return selected
   })
 
   const [locale, setLocale] = useState<Locale>(() => {
-    if (typeof window === 'undefined') return DEFAULT_LOCALE
+    let initial = DEFAULT_LOCALE
+    if (typeof window === 'undefined') {
+      setActiveLocale(initial.regional_locale)
+      setActiveTimeZone(initial.timezone)
+      return initial
+    }
     try {
       const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY)
-      if (!stored) return DEFAULT_LOCALE
-      const parsed = JSON.parse(stored) as Partial<Locale>
-      const code = typeof parsed.language === 'string' ? parsed.language : DEFAULT_LOCALE.language
-      if (!LANGUAGES.some((item) => item.code === code)) return DEFAULT_LOCALE
-      const regional = typeof parsed.regional_locale === 'string' && parsed.regional_locale.startsWith(code + '-')
-        ? parsed.regional_locale
-        : REGIONAL_LOCALES.find((item) => item.language === code)?.locale ?? code
-      return { ...DEFAULT_LOCALE, ...parsed, language: code, regional_locale: regional }
+      const browserDefaults = getBrowserDefaultLocale()
+      if (!stored) initial = browserDefaults
+      else {
+        const parsed = JSON.parse(stored) as Partial<Locale>
+        const code = typeof parsed.language === 'string' ? parsed.language : browserDefaults.language
+        if (!LANGUAGES.some((item) => item.code === code)) initial = browserDefaults
+        else {
+          const regional = typeof parsed.regional_locale === 'string' && parsed.regional_locale.startsWith(code + '-')
+            ? parsed.regional_locale
+            : REGIONAL_LOCALES.find((item) => item.language === code)?.locale ?? code
+          const requestedTimeZone = typeof parsed.timezone === 'string' ? parsed.timezone : browserDefaults.timezone
+          let timezone = browserDefaults.timezone
+          try {
+            timezone = new Intl.DateTimeFormat('en', { timeZone: requestedTimeZone }).resolvedOptions().timeZone
+          } catch {
+            // Ignore invalid persisted IANA identifiers and fall back to the browser zone.
+          }
+          initial = { ...DEFAULT_LOCALE, ...parsed, language: code, regional_locale: regional, timezone }
+        }
+      }
     } catch {
-      return DEFAULT_LOCALE
+      initial = getBrowserDefaultLocale()
     }
+    setActiveLocale(initial.regional_locale || initial.language)
+    setActiveTimeZone(initial.timezone)
+    return initial
   })
   const [loading] = useState(false)
 
@@ -729,9 +824,22 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = locale.regional_locale || language.code
     setActiveLocale(locale.regional_locale || language.code)
     setActiveCurrency(currency)
-  }, [language, locale.regional_locale, currency])
+    setActiveTimeZone(locale.timezone)
+  }, [language, locale.regional_locale, locale.timezone, currency])
 
-  const setCurrency = useCallback((code: string) => { setCurrencyState(code.toUpperCase()) }, [])
+  const setTimezone = useCallback((timezone: string) => {
+    try {
+      const normalized = new Intl.DateTimeFormat('en', { timeZone: timezone }).resolvedOptions().timeZone
+      setLocale((current) => ({ ...current, timezone: normalized }))
+    } catch {
+      // Ignore unsupported time-zone identifiers and keep the last valid selection.
+    }
+  }, [])
+
+  const setCurrency = useCallback((code: string) => {
+    const normalized = code.trim().toUpperCase()
+    if (CURRENCY_CATALOG.some((option) => option.code === normalized)) setCurrencyState(normalized)
+  }, [])
 
   const setLanguage = useCallback((code: string) => {
     if (!LANGUAGES.some((item) => item.code === code)) return
@@ -764,7 +872,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const currentTranslations = translations[locale.language] || translations.en
 
   return (
-    <LocaleContext.Provider value={{ locale, loading, currency, setCurrency, setLanguage, t, translations: currentTranslations }}>
+    <LocaleContext.Provider value={{ locale, loading, currency, setCurrency, setLanguage, setTimezone, t, translations: currentTranslations }}>
       {children}
     </LocaleContext.Provider>
   )

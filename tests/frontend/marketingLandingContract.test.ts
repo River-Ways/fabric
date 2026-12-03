@@ -16,10 +16,14 @@ describe('marketing landing excellence contract', () => {
   })
 
   it('owns the Business Operating System category above the fold', () => {
-    expect(landing).toContain('The Business Operating System')
+    expect(landing).toContain('The Avenue for Business')
+    expect(landing).toContain('Avenize is the Business Operating System')
     expect(landing).toContain('Your business is connected.')
     expect(landing).toContain('One operating picture.')
     expect(landing).toContain('The business in motion')
+    expect(landing).toContain('Connected business system')
+    expect(landing).toContain('Context stays with the work')
+    expect(landing).not.toContain('Workspace data stays separate')
   })
 
   it('implements the perspective loop as an interactive surface', () => {
@@ -88,5 +92,27 @@ describe('calm homepage design refinement', () => {
     expect(landing).toContain('to="/signup"')
     expect(landing).toContain('to="/pricing"')
     expect(landing).toContain('to="/login"')
+  })
+})
+
+
+describe('marketing consent and CSP contract', () => {
+  const cookie = readFileSync(resolve(process.cwd(), 'src/components/CookieConsent.tsx'), 'utf8')
+  const globalStyles = readFileSync(resolve(process.cwd(), 'src/styles/avenize.css'), 'utf8')
+  const bootstrap = readFileSync(resolve(process.cwd(), 'public/avenize-bootstrap.css'), 'utf8')
+  const boot = readFileSync(resolve(process.cwd(), 'public/boot.js'), 'utf8')
+
+  it('keeps cookie consent on the Avenize palette without inline style blocks', () => {
+    expect(cookie).toContain('bg-[var(--av-accent)]')
+    expect(cookie).toContain('text-[var(--av-primary)]')
+    expect(cookie).not.toContain('#155BB4')
+    expect(cookie).not.toContain('<style>')
+    expect(cookie).toContain('av-cookie-slide-up')
+    expect(globalStyles).toContain('@keyframes av-cookie-slide-up')
+  })
+
+  it('does not inject a floating download overlay over marketing content', () => {
+    expect(boot).not.toContain('avenize-download-link')
+    expect(bootstrap).not.toContain('#avenize-download-link')
   })
 })

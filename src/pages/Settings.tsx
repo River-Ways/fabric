@@ -1,13 +1,20 @@
 import { Avatar } from '../components/ImageComponents'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
-import { Shield, Palette, Globe, Key, ChevronRight, User, Zap, Users, CreditCard, KeyRound, LayoutGrid } from 'lucide-react'
+import { Shield, Palette, Globe, Key, ChevronRight, User, Zap, Users, CreditCard, KeyRound, LayoutGrid, Clock } from 'lucide-react'
 import { LANGUAGES, useLocale } from '../lib/LocaleContext'
 import { CURRENCY_CATALOG } from '../lib/currencyCatalog'
+import { formatTimeZoneLabel, getSupportedTimeZones, groupTimeZones } from '../lib/timezoneCatalog'
 
 export default function Settings() {
   const { staff } = useAuth()
-  const { locale, currency, setCurrency, setLanguage, translations } = useLocale()
+  const { locale, currency, setCurrency, setLanguage, setTimezone, translations } = useLocale()
+  const timeZoneGroups = groupTimeZones(getSupportedTimeZones())
+  const currentTimeZoneRegion = locale.timezone.includes('/') ? locale.timezone.split('/')[0] : 'Other'
+  if (!timeZoneGroups[currentTimeZoneRegion]?.includes(locale.timezone)) {
+    timeZoneGroups[currentTimeZoneRegion] = [...(timeZoneGroups[currentTimeZoneRegion] ?? []), locale.timezone].sort((a, b) => a.localeCompare(b))
+  }
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
 
   const SETTINGS_ITEMS = [
@@ -24,7 +31,7 @@ export default function Settings() {
 
   return (
     <div className="pb-20" data-avenize-surface="settings" data-avenize-perspective="see-understand-decide-act-learn-improve">
-      <h1 className="text-xl font-medium text-[var(--av-text)] mb-6">{tr('settings', 'Settings')}</h1>
+      <AvenizePageHeader title={tr('settings', 'Settings')} />
 
       {/* User Info */}
       <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-6 mb-6">
@@ -109,6 +116,31 @@ export default function Settings() {
             ))}
           </select>
         </div>
+      </div>
+
+      <div className="mt-6 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center bg-[var(--av-primary-soft)] text-[var(--av-primary)]">
+            <Clock size={18} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="font-medium">{tr('timezone', 'Time zone')}</p>
+            <p className="text-xs text-[var(--av-text)]">{tr('timezoneDescription', 'Dates and times across your workspace use this IANA time zone.')}</p>
+          </div>
+          <select
+            value={locale.timezone}
+            onChange={(event) => setTimezone(event.target.value)}
+            aria-label={tr('workspaceTimezone', 'Workspace time zone')}
+            className="w-full sm:max-w-[320px] rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
+          >
+            {Object.entries(timeZoneGroups).map(([region, zones]) => (
+              <optgroup key={region} label={region}>
+                {zones.map((zone) => <option key={zone} value={zone}>{formatTimeZoneLabel(zone)}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+        <p className="mt-3 text-xs text-[var(--av-text-muted)]">{tr('timezoneHint', 'New workspaces start with your browser time zone. You can change this independently of your language and business currency.')}</p>
       </div>
     </div>
   )

@@ -173,12 +173,13 @@ export default function Pricing() {
   ]
   return (
     <div data-avenize-surface="public" data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-pricing-page min-h-screen bg-[var(--av-surface-muted)] text-[var(--av-text)]">
+      <a href="#avenize-public-main" className="av-skip-link">Skip to main content</a>
       <PricingNavbar />
-      <main>
+      <main id="avenize-public-main" tabIndex={-1}>
         <section className="relative overflow-hidden border-b border-black/5 bg-white px-4 pb-10 pt-28 sm:pb-14 sm:pt-32">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className="absolute -right-24 -top-36 h-96 w-96 rounded-full bg-[var(--av-primary)]/8 blur-3xl"/>
-            <div className="absolute -left-32 top-24 h-72 w-72 rounded-full bg-sky-400/5 blur-3xl"/>
+            <div className="absolute -left-32 top-24 h-72 w-72 rounded-full bg-[var(--av-accent)]/5 blur-3xl"/>
           </div>
           <div className="relative mx-auto max-w-4xl text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-black/8 bg-white px-3.5 py-1.5 text-xs font-semibold text-black/60 shadow-sm"><span className="h-1.5 w-1.5 rounded-full bg-[var(--av-primary)]"/> Straightforward plans. No surprises.</span>

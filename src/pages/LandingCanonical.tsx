@@ -81,7 +81,8 @@ export default function LandingCanonical() {
   }
 
   return (
-    <main data-avenize-surface="public" className="av-home-excellence min-h-screen">
+    <main id="avenize-public-main" tabIndex={-1} data-avenize-surface="public" className="av-home-excellence min-h-screen">
+      <a href="#avenize-public-main" className="av-skip-link">Skip to main content</a>
       <header className="av-home-nav" aria-label="Main navigation">
         <div className="av-home-nav__inner">
           <Link to="/" className="av-home-nav__brand" aria-label="Avenize home">
@@ -96,7 +97,7 @@ export default function LandingCanonical() {
             <Link to="/pricing"><b>04</b> Pricing</Link>
           </nav>
           <div className="av-home-nav__actions">
-            <span className="av-home-nav__status"><i /> Live operating system</span>
+            <span className="av-home-nav__status"><i /> Connected business system</span>
             <Link to="/login" className="av-home-nav__login">Sign in</Link>
             <Link to="/signup" className="av-home-nav__cta">Enter Avenize <ArrowRight size={16} /></Link>
             <button type="button" className="av-home-nav__menu" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} onClick={() => setOpen(v => !v)}>
@@ -121,7 +122,7 @@ export default function LandingCanonical() {
       <section className="av-home-hero">
         <div className="mx-auto grid w-full max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[.92fr_1.08fr] lg:gap-4">
           <div className="av-home-hero__grid" data-home-reveal>
-            <p className="av-home-kicker">The Business Operating System</p>
+            <p className="av-home-kicker">The Avenue for Business</p>
             <h1 className="av-home-title">Your business is connected.<br /><em>Now make it clear.</em></h1>
             <p className="av-home-copy">Avenize brings customers, money, people and work into one operating picture — so you can see what matters, understand why, decide faster and move the business forward.</p>
             <div className="av-home-actions">
@@ -130,7 +131,7 @@ export default function LandingCanonical() {
             </div>
             <div className="av-home-proof" aria-label="Avenize benefits">
               <span><Check size={14} />Built for doers who want better results</span>
-              <span><ShieldCheck size={14} />Workspace data stays separate</span>
+              <span><ShieldCheck size={14} />Context stays with the work</span>
             </div>
           </div>
 
@@ -203,8 +204,8 @@ export default function LandingCanonical() {
             <svg className="av-map-svg" viewBox="0 0 1000 580" preserveAspectRatio="none" aria-hidden="true">
               <path className="av-map-path" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
               <path className="av-map-path" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />
-              <path className="av-map-path av-map-path--gold" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
-              <path className="av-map-path av-map-path--gold" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />
+              <path className="av-map-path av-map-path--accent" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
+              <path className="av-map-path av-map-path--accent" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />
             </svg>
             {mapNodes.map((node) => <button key={node.key} type="button" aria-pressed={selectedMapNode === node.key} onClick={() => setSelectedMapNode(node.key)} className={`av-map-node av-map-node--${node.key}`} data-selected={selectedMapNode === node.key}>
               <small>{node.label}<span className="av-map-node__hint">{selectedMapNode === node.key ? 'Selected' : 'Explore'}</span></small><strong>{node.title}</strong><span>{node.detail}</span>

@@ -9,6 +9,8 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
+import { AvenizeState } from '../components/AvenizeState'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { generateInvoicePDF } from '../lib/PDFGenerator'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import {
@@ -98,6 +100,7 @@ export default function FinanceNigeria() {
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'all'>('all')
   const [showNewInvoice, setShowNewInvoice] = useState(false)
@@ -128,9 +131,13 @@ export default function FinanceNigeria() {
   })
 
   const loadFinance = useCallback(async () => {
-    if (!staff?.business_id) return
-    
+    if (!staff?.business_id) {
+      setLoadError('Choose a business workspace to view invoices and payments.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadError(null)
     try {
       const { data: invData, error: invError } = await supabase
         .from('invoices')
@@ -152,6 +159,7 @@ export default function FinanceNigeria() {
       setPayments((payData as Payment[]) ?? [])
     } catch (err) {
       console.error('Failed to load finance:', err)
+      setLoadError('Invoices, payments or supporting financial records could not be loaded. Existing data has been preserved.')
       showToast('Failed to load finance data', 'error')
     } finally {
       setLoading(false)
@@ -326,22 +334,20 @@ export default function FinanceNigeria() {
 
   const totals = calculateTotals(newInvoice.items, newInvoice.vat_rate, newInvoice.apply_wht)
 
+  if (loading) return <div className="pb-20"><AvenizePageHeader title="Finance & Invoicing" description="Track invoices, payments, and cash flow" /><AvenizeState kind="loading" title="Loading financial records" description="Checking invoices, payments and customer balances." /></div>
+  if (loadError) return <div className="pb-20"><AvenizePageHeader title="Finance & Invoicing" description="Track invoices, payments, and cash flow" /><AvenizeState kind="error" title="Financial records are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadFinance() }} /></div>
+
   return (
     <div className="pb-20">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-medium">Finance & Invoicing</h1>
-          <p className="text-sm text-black">Track invoices, payments, and cash flow</p>
-        </div>
+      <AvenizePageHeader title="Finance & Invoicing" description="Track invoices, payments, and cash flow">
         <button
           onClick={() => setShowNewInvoice(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
+          className="min-h-11 flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
         >
           <Plus size={16} />
           New Invoice
         </button>
-      </div>
+      </AvenizePageHeader>
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
@@ -420,21 +426,10 @@ export default function FinanceNigeria() {
               </div>
             ))}
           </div>
-        ) : filteredInvoices.length === 0 ? (
-          <div className="text-center py-12">
-            <div className="w-16 h-16 rounded-2xl bg-[var(--av-primary)]/10 flex items-center justify-center mx-auto mb-4">
-              <Receipt size={24} className="text-[var(--av-primary)]" />
-            </div>
-            <h3 className="font-semibold mb-2">No invoices found</h3>
-            <p className="text-sm text-black mb-4">Create your first invoice to get started</p>
-            <button
-              onClick={() => setShowNewInvoice(true)}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl avenize-gradient text-white font-medium"
-            >
-              <Plus size={16} />
-              Create Invoice
-            </button>
-          </div>
+        ) : filteredInvoices.length === 0 ? invoices.length === 0 ? (
+          <AvenizeState kind="first-use" title="No invoices yet" description="Create an invoice to begin tracking customer billing." action={{ label: 'New invoice', onClick: () => setShowNewInvoice(true) }} />
+        ) : (
+          <AvenizeState kind="no-results" title="No matching invoices" description="Change the search or status filter to see more invoices." />
         ) : (
           <div className="space-y-3">
             {filteredInvoices.map((inv) => {

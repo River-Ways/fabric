@@ -1,4 +1,7 @@
 // Executive Cockpit — role-segregated decision view for CEO/CFO/COO.
+import AvenizeState from '../components/AvenizeState'
+import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 // Master Build Guide §10: revenue, cash, pipeline, people, operational
 // health, exceptions, goals — with drill-down. Distinct from the
 // personal Dashboard: this is the whole-business mirror for leaders.
@@ -25,11 +28,11 @@ import {
 } from '../lib/businessOS'
 import {
   TrendingUp, DollarSign, Users, Activity, AlertTriangle, Target,
-  ArrowRight, Loader2, Banknote, Receipt, Briefcase, ShieldAlert,
+  ArrowRight, Banknote, Receipt, Briefcase, ShieldAlert,
   CalendarClock, Gauge, Sparkles, Check, X, Lightbulb, HeartPulse, HelpCircle, ListTodo,
   History, ChevronDown, Network, Wallet, Tag, BarChart3, CheckCircle2,
 } from 'lucide-react'
-import { ClaimTag, ClaimNote, EvidencePanel } from '../components/Evidence'
+import { ClaimTag, EvidencePanel } from '../components/Evidence'
 import { RepresentationEngine, type RepresentableData } from '../components/RepresentationEngine'
 
 type Lens = 'ceo' | 'cfo' | 'coo'
@@ -178,35 +181,20 @@ export default function ExecutiveCockpit() {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <DbStateBanner state={dbState} />
-      <div className="mb-6 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--av-text)] flex items-center gap-2">
-            <Target size={24} className="text-[var(--av-primary)]" /> Executive Cockpit
-          </h1>
-          <p className="text-sm text-[var(--av-text-secondary)] mt-1">
-            The whole business on one screen. Drill into any metric. Every number is tagged by what it is — fact, inference or estimate.
-          </p>
-        </div>
-        <div className="flex gap-1 p-1 rounded-xl bg-[var(--av-surface-3)]">
-          {LENSES.map(l => {
-            const Icon = l.icon
-            return (
-              <button key={l.key} onClick={() => setLens(l.key)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-colors ${
-                  lens === l.key ? 'bg-white text-[var(--av-primary)] shadow-[var(--av-shadow-sm)]'
-                  : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}
-                title={l.blurb}>
-                <Icon size={15} /> {l.label}
-              </button>
-            )
-          })}
-        </div>
-      </div>
+<AvenizePageHeader title={<><Target size={22} className="text-[var(--av-primary)]" /> Executive Cockpit</>} description="The whole business on one screen. Drill into any metric. Every number is tagged by what it is — fact, inference or estimate.">
+        <AvenizeSegmentedControl
+          label="Executive lens"
+          items={LENSES.map((item) => ({ id: item.key, label: item.label, icon: item.icon }))}
+          value={lens}
+          onChange={(value) => setLens(value as Lens)}
+        />
+
+      </AvenizePageHeader>
 
       {loading ? (
-        <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
+        <AvenizeState kind="loading" title="Preparing executive intelligence" description="Bringing the business state, decisions and value signals together." />
       ) : error ? (
-        <ClaimNote tone="warn">{error}</ClaimNote>
+        <AvenizeState kind="error" title="Executive intelligence is unavailable" description={error} />
       ) : (
         <>
           <p className="text-xs text-[var(--av-text-muted)] mb-3">

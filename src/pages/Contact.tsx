@@ -6,6 +6,7 @@ import { AvenizeMark } from '../components/AvenizeMark'
 export default function Contact() {
   return (
     <div className="min-h-screen bg-[#F8F9FA]">
+      <a href="#avenize-public-main" className="av-skip-link">Skip to main content</a>
       <header className="bg-white border-b border-black/5 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 text-black hover:text-[var(--av-primary)] transition">
@@ -17,7 +18,7 @@ export default function Contact() {
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 py-12">
+      <main id="avenize-public-main" tabIndex={-1} className="max-w-3xl mx-auto px-4 py-12">
         <section className="bg-white rounded-2xl border border-black/5 p-8 sm:p-12 text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[var(--av-primary-soft)] mb-6">
             <AvenizeMark size={38} aria-label="Avenize" className="text-[var(--av-primary)]" />
@@ -31,7 +32,7 @@ export default function Contact() {
           </p>
           <Link
             to="/knowledge"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--av-text)] text-white rounded-xl font-medium hover:bg-black/90 transition"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--av-primary)] text-[var(--av-on-primary)] rounded-xl font-medium hover:bg-black/90 transition"
           >
             <HelpCircle size={18} />
             Visit Help Center

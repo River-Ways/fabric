@@ -5,14 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:cloudflare": "npm run build && npx --yes wrangler@4.133.0 dev",
+    "dev:cloudflare": "npm run build && npx --yes wrangler@4.135.0 dev",
     "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs && node scripts/ensure-social-metadata.mjs && node scripts/normalize-marketing-shells.mjs",
     "build:cloudflare": "npm run build",
-    "lint": "oxlint",
+    "lint": "oxlint --quiet",
     "typecheck": "tsc -b --force",
     "deploy": "npm run deploy:cloudflare",
-    "deploy:cloudflare": "npm run build && npm run verify:cloudflare-build && npm run verify:cloudflare-config && npx --yes wrangler@4.133.0 deploy --config wrangler.jsonc",
-    "deploy:preview": "npm run build && npx --yes wrangler@4.133.0 versions upload",
+    "deploy:cloudflare": "npm run build && npm run verify:cloudflare-build && npm run verify:cloudflare-config && npx --yes wrangler@4.135.0 deploy --config wrangler.jsonc",
+    "deploy:preview": "npm run build && npx --yes wrangler@4.135.0 versions upload",
     "test": "playwright test",
     "test:unit": "vitest run",
     "test:watch": "vitest",
@@ -69,7 +69,8 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
-    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
+    "lint:diagnostic": "oxlint"
   },
   "homepage": "https://avenize.com",
   "overrides": {
@@ -99,6 +100,7 @@
     "@axe-core/playwright": "^4.13.0",
     "@capacitor/cli": "^8.5.2",
     "@playwright/test": "^1.63.0",
+    "playwright-core": "1.63.0",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",

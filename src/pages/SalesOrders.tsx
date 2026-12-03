@@ -5,10 +5,12 @@ import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
-import { fetchOrders, transitionDemand, ORDER_STATUS, type SalesOrder } from '../lib/demand'
+import { fetchOrdersResult, transitionDemand, ORDER_STATUS, type SalesOrder } from '../lib/demand'
 import EmptyState from '../components/EmptyState'
 import { PackageOpen } from 'lucide-react'
 import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
+import { AvenizeState } from '../components/AvenizeState'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 
 const FILTERS = ['all', 'confirmed', 'in_fulfilment', 'fulfilled', 'completed', 'cancelled'] as const
 
@@ -17,13 +19,30 @@ export default function SalesOrders() {
   const { showToast } = useToast()
   const [orders, setOrders] = useState<SalesOrder[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [filter, setFilter] = useState<string>('all')
 
-  useEffect(() => {
-    if (!staff?.business_id) return
+  const loadOrders = async () => {
+    if (!staff?.business_id) {
+      setLoadError('Choose a business workspace to view sales orders.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    fetchOrders(staff.business_id).then((o) => { setOrders(o); setLoading(false) })
-  }, [staff?.business_id])
+    setLoadError(null)
+    try {
+      const { data, error } = await fetchOrdersResult(staff.business_id)
+      if (error) throw error
+      setOrders(data)
+    } catch (error) {
+      console.error('Sales orders could not be loaded:', error)
+      setLoadError('Sales orders could not be loaded. The current order list has been preserved.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { void loadOrders() }, [staff?.business_id])
 
   const shown = filter === 'all' ? orders : orders.filter((o) => o.status === filter)
   const revenue = orders.filter((o) => o.status !== 'cancelled').reduce((s, o) => s + Number(o.total), 0)
@@ -32,10 +51,7 @@ export default function SalesOrders() {
   return (
     <div className="min-h-screen bg-[var(--av-surface-2)]">
       <div className="border-b border-[var(--av-border)] bg-[var(--av-surface)] px-6 py-4">
-        <h1 className="text-xl font-semibold text-[var(--av-text)]">Orders</h1>
-        <p className="mt-0.5 text-sm text-[var(--av-text-muted)]">
-          Committed demand — every order keeps the chain back to its lead, request and quote.
-        </p>
+        <AvenizePageHeader title="Orders" description="Committed demand — every order keeps the chain back to its lead, request and quote." />
         <div className="mt-2 flex gap-4 text-xs">
           <span className="text-[var(--av-text)]"><strong>{formatCurrency(revenue)}</strong> order value</span>
           <span className="text-[var(--av-text-muted)]">{inFlight} in fulfilment</span>
@@ -58,8 +74,10 @@ export default function SalesOrders() {
         </div>
 
         {loading ? (
-          <AvenizeVisualCard kind="story" className="p-6"><p className="text-sm text-[var(--av-text-muted)]">Loading orders…</p></AvenizeVisualCard>
-        ) : shown.length === 0 ? (
+          <AvenizeState kind="loading" title="Loading orders" description="Retrieving confirmed sales and fulfilment status." />
+        ) : loadError ? (
+          <AvenizeState kind="error" title="Sales orders are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadOrders() }} />
+        ) : shown.length === 0 ? orders.length === 0 ? (
           <EmptyState
             gamified
             milestone="Your first order"
@@ -67,7 +85,7 @@ export default function SalesOrders() {
             description="Orders are the moment demand becomes revenue. Convert an accepted quote, or take a direct order from a lead that's ready to buy."
             tip="Every order remembers its full chain: Lead → Request → Quote → Order — so revenue intelligence knows exactly where the money came from."
           />
-        ) : (
+        ) : <AvenizeState kind="no-results" title="No matching orders" description="Change the status filter to see more orders." /> : (
           <div className="space-y-2">
             {shown.map((o) => {
               const st = ORDER_STATUS[o.status]
@@ -96,7 +114,7 @@ export default function SalesOrders() {
                           onClick={async () => {
                             const ok = await transitionDemand('order', o.id, s)
                             showToast(ok ? `Moved to ${s.replace('_', ' ')}` : 'Transition failed', ok ? 'success' : 'error')
-                            if (ok && staff?.business_id) fetchOrders(staff.business_id).then(setOrders)
+                            if (ok) void loadOrders()
                           }}
                           className="rounded-md bg-[var(--av-surface-2)] px-2 py-1 text-[11px] font-medium text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-3)]"
                         >

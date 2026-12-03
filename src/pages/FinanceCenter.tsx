@@ -1,4 +1,6 @@
 import { formatCurrency, formatDate, formatCompactCurrency } from '../lib/format'
+import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -28,30 +30,9 @@ export default function FinanceCenter() {
 
   return (
     <div className="pb-20" data-avenize-surface="finance" data-avenize-perspective="see-understand-decide-act-learn-improve">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-semibold text-[var(--av-text)]">Finance Center</h1>
-          <p className="text-sm text-[var(--av-text)]">Tax, Banking & Receivables</p>
-        </div>
-      </div>
+      <AvenizePageHeader title="Finance Center" description="Tax, Banking & Receivables" />
 
-      {/* Tabs */}
-      <div className="flex gap-1 overflow-x-auto pb-2 mb-6 scrollbar-hide">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as FinanceTab)}
-            className={`av-direct-manipulation flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${
-              activeTab === tab.id
-                ? 'bg-[var(--av-primary)] text-white'
-                : 'bg-[var(--av-surface-elevated)] text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]'
-            }`}
-          >
-            <tab.icon size={16} />
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <AvenizeSegmentedControl label="Finance sections" items={tabs} value={activeTab} onChange={(value) => setActiveTab(value as FinanceTab)} className="mb-6" />
 
       {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
       {activeTab === 'banking' && <BankingTab businessId={businessId} />}
@@ -77,6 +58,10 @@ function OverviewTab({ businessId }: { businessId?: string }) {
 
   useEffect(() => {
     if (businessId) void loadStats()
+    else {
+      setLoadError('Choose a business workspace to view the finance overview.')
+      setLoading(false)
+    }
   }, [businessId])
 
   async function loadStats() {
@@ -169,6 +154,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
 function BankingTab({ businessId }: { businessId?: string }) {
   const [accounts, setAccounts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const { showToast } = useToast()
 
@@ -181,14 +167,27 @@ function BankingTab({ businessId }: { businessId?: string }) {
   })
 
   useEffect(() => {
-    loadAccounts()
-  }, [])
+    void loadAccounts()
+  }, [businessId])
 
   async function loadAccounts() {
+    if (!businessId) {
+      setLoadError('Choose a business workspace to view bank accounts.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    const { data } = await supabase.from('bank_accounts').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
-    setAccounts(data || [])
-    setLoading(false)
+    setLoadError(null)
+    try {
+      const { data, error } = await supabase.from('bank_accounts').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
+      if (error) throw error
+      setAccounts(data ?? [])
+    } catch (error) {
+      console.error('Bank accounts could not be loaded:', error)
+      setLoadError('Bank account data could not be loaded. Existing balances have been preserved.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -203,6 +202,9 @@ function BankingTab({ businessId }: { businessId?: string }) {
     setShowForm(false)
     loadAccounts()
   }
+
+  if (loading) return <AvenizeState kind="loading" title="Loading bank accounts" description="Checking bank account balances and details." />
+  if (loadError) return <AvenizeState kind="error" title="Bank accounts unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadAccounts() }} />
 
   const totalBalance = accounts.reduce((sum, a) => sum + (a.balance || 0), 0)
 
@@ -272,6 +274,7 @@ function BankingTab({ businessId }: { businessId?: string }) {
 function VATTab({ businessId }: { businessId?: string }) {
   const [records, setRecords] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const { showToast } = useToast()
 
@@ -285,14 +288,27 @@ function VATTab({ businessId }: { businessId?: string }) {
   })
 
   useEffect(() => {
-    loadRecords()
-  }, [])
+    void loadRecords()
+  }, [businessId])
 
   async function loadRecords() {
+    if (!businessId) {
+      setLoadError('Choose a business workspace to view vat records.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    const { data } = await supabase.from('vat_records').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
-    setRecords(data || [])
-    setLoading(false)
+    setLoadError(null)
+    try {
+      const { data, error } = await supabase.from('vat_records').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
+      if (error) throw error
+      setRecords(data ?? [])
+    } catch (error) {
+      console.error('VAT records could not be loaded:', error)
+      setLoadError('VAT records could not be loaded. Existing tax data has been preserved.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -309,6 +325,9 @@ function VATTab({ businessId }: { businessId?: string }) {
     setShowForm(false)
     loadRecords()
   }
+
+  if (loading) return <AvenizeState kind="loading" title="Loading vat records" description="Checking VAT records and filing status." />
+  if (loadError) return <AvenizeState kind="error" title="VAT records unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadRecords() }} />
 
   const totalVAT = records.reduce((sum, r) => sum + (r.vat_amount || 0), 0)
 
@@ -389,6 +408,7 @@ function VATTab({ businessId }: { businessId?: string }) {
 function WHTTab({ businessId }: { businessId?: string }) {
   const [records, setRecords] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const { showToast } = useToast()
 
@@ -401,14 +421,27 @@ function WHTTab({ businessId }: { businessId?: string }) {
   })
 
   useEffect(() => {
-    loadRecords()
-  }, [])
+    void loadRecords()
+  }, [businessId])
 
   async function loadRecords() {
+    if (!businessId) {
+      setLoadError('Choose a business workspace to view withholding tax records.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    const { data } = await supabase.from('wht_records').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
-    setRecords(data || [])
-    setLoading(false)
+    setLoadError(null)
+    try {
+      const { data, error } = await supabase.from('wht_records').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
+      if (error) throw error
+      setRecords(data ?? [])
+    } catch (error) {
+      console.error('Withholding tax records could not be loaded:', error)
+      setLoadError('Withholding tax records could not be loaded. Existing tax data has been preserved.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -426,6 +459,9 @@ function WHTTab({ businessId }: { businessId?: string }) {
     setShowForm(false)
     loadRecords()
   }
+
+  if (loading) return <AvenizeState kind="loading" title="Loading withholding tax records" description="Checking withholding tax records." />
+  if (loadError) return <AvenizeState kind="error" title="Withholding tax records unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadRecords() }} />
 
   const totalWHT = records.reduce((sum, r) => sum + (r.withholding_amount || 0), 0)
 
@@ -498,6 +534,7 @@ function WHTTab({ businessId }: { businessId?: string }) {
 function DebtorsTab({ businessId }: { businessId?: string }) {
   const [debtors, setDebtors] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const { showToast } = useToast()
 
@@ -512,14 +549,27 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
   })
 
   useEffect(() => {
-    loadDebtors()
-  }, [])
+    void loadDebtors()
+  }, [businessId])
 
   async function loadDebtors() {
+    if (!businessId) {
+      setLoadError('Choose a business workspace to view debtors.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    const { data } = await supabase.from('debtors').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
-    setDebtors(data || [])
-    setLoading(false)
+    setLoadError(null)
+    try {
+      const { data, error } = await supabase.from('debtors').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
+      if (error) throw error
+      setDebtors(data ?? [])
+    } catch (error) {
+      console.error('Debtors could not be loaded:', error)
+      setLoadError('Debtor records could not be loaded. Existing receivable data has been preserved.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -535,6 +585,9 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
     setShowForm(false)
     loadDebtors()
   }
+
+  if (loading) return <AvenizeState kind="loading" title="Loading debtors" description="Checking receivables and due dates." />
+  if (loadError) return <AvenizeState kind="error" title="Debtors unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadDebtors() }} />
 
   const totalOutstanding = debtors.reduce((sum, d) => sum + (d.outstanding_amount || 0), 0)
   const overdueCount = debtors.filter(d => d.days_overdue > 0).length
@@ -614,6 +667,7 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
 function CreditorsTab({ businessId }: { businessId?: string }) {
   const [creditors, setCreditors] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const { showToast } = useToast()
 
@@ -627,14 +681,27 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
   })
 
   useEffect(() => {
-    loadCreditors()
-  }, [])
+    void loadCreditors()
+  }, [businessId])
 
   async function loadCreditors() {
+    if (!businessId) {
+      setLoadError('Choose a business workspace to view creditors.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    const { data } = await supabase.from('creditors').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
-    setCreditors(data || [])
-    setLoading(false)
+    setLoadError(null)
+    try {
+      const { data, error } = await supabase.from('creditors').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
+      if (error) throw error
+      setCreditors(data ?? [])
+    } catch (error) {
+      console.error('Creditors could not be loaded:', error)
+      setLoadError('Creditor records could not be loaded. Existing payable data has been preserved.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -650,6 +717,9 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
     setShowForm(false)
     loadCreditors()
   }
+
+  if (loading) return <AvenizeState kind="loading" title="Loading creditors" description="Checking payables and due dates." />
+  if (loadError) return <AvenizeState kind="error" title="Creditors unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadCreditors() }} />
 
   const totalOutstanding = creditors.reduce((sum, c) => sum + (c.outstanding_amount || 0), 0)
 

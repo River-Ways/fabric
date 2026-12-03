@@ -1,9 +1,9 @@
 /* Avenize public marketing surfaces — shared polish, no runtime dependencies. */
 .av-marketing-nav {
   padding: 10px 0 !important;
-  background: rgba(251,251,250,.88) !important;
-  border-bottom: 1px solid rgba(17,24,39,.08);
-  box-shadow: 0 4px 20px rgba(17,24,39,.035);
+  background: color-mix(in srgb, var(--av-surface) 92%, transparent) !important;
+  border-bottom: 1px solid var(--av-border);
+  box-shadow: var(--av-shadow-sm);
   backdrop-filter: blur(18px) saturate(130%);
   -webkit-backdrop-filter: blur(18px) saturate(130%);
 }
@@ -13,21 +13,21 @@
   padding: 0 12px; border-radius: 9px; font-size: 13px;
   transition: color .2s ease, background .2s ease, transform .2s ease;
 }
-.av-marketing-nav__link:hover { background: #f0f2ef; transform: translateY(-1px); }
+.av-marketing-nav__link:hover { background: var(--av-surface-2); transform: translateY(-1px); }
 .av-marketing-nav__cta {
   min-height: 42px; display: inline-flex; align-items: center; gap: 8px;
   padding: 0 16px; border-radius: 10px; font-size: 12px; font-weight: 700;
   box-shadow: none !important;
   transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
 }
-.av-marketing-nav__cta:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(17,24,39,.12) !important; }
-.av-marketing-mobile-menu { margin-top: 8px; padding: 8px; border: 1px solid rgba(17,24,39,.09); border-radius: 14px; background: #fff; box-shadow: 0 12px 32px rgba(17,24,39,.08); }
+.av-marketing-nav__cta:hover { transform: translateY(-2px); box-shadow: var(--av-shadow-md) !important; }
+.av-marketing-mobile-menu { margin-top: 8px; padding: 8px; border: 1px solid var(--av-border); border-radius: 14px; background: var(--av-surface); box-shadow: var(--av-shadow-lg); }
 .av-marketing-mobile-menu > * { min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; transition: background .18s ease; }
-.av-marketing-mobile-menu > *:hover { background: #f4f5f3; }
-.av-pricing-page { background: #fbfbfa !important; }
+.av-marketing-mobile-menu > *:hover { background: var(--av-surface-2); }
+.av-pricing-page { background: var(--av-home-bg) !important; }
 .av-pricing-page main > section:first-child {
-  border-bottom-color: rgba(17,24,39,.09) !important;
-  background: linear-gradient(180deg,#fbfbfa 0%,#f4f5f3 100%) !important;
+  border-bottom-color: var(--av-border) !important;
+  background: linear-gradient(180deg,var(--av-surface) 0%,var(--av-home-bg) 100%) !important;
 }
 .av-pricing-page main > section:first-child > div[aria-hidden="true"] { display: none; }
 .av-pricing-page main > section:first-child h1 {
@@ -35,17 +35,17 @@
   line-height: 1.02; letter-spacing: -.06em; font-weight: 680;
 }
 .av-pricing-page main > section:first-child p { line-height: 1.75; }
-.av-pricing-page main > section:nth-child(2) { background: #fbfbfa; }
+.av-pricing-page main > section:nth-child(2) { background: var(--av-home-bg); }
 .av-pricing-page main > section:nth-child(2) article {
   position: relative; overflow: hidden;
-  border-radius: 18px !important; box-shadow: 0 4px 18px rgba(17,24,39,.035) !important;
+  border-radius: 18px !important; box-shadow: var(--av-shadow-sm) !important;
   transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease !important;
   animation: av-marketing-card-arrive .55s cubic-bezier(.2,.7,.2,1) both;
 }
 .av-pricing-page main > section:nth-child(2) article:nth-child(2) { animation-delay: 70ms; }
 .av-pricing-page main > section:nth-child(2) article:nth-child(3) { animation-delay: 140ms; }
 .av-pricing-page main > section:nth-child(2) article:hover {
-  transform: translateY(-3px) !important; box-shadow: 0 12px 30px rgba(17,24,39,.075) !important;
+  transform: translateY(-3px) !important; box-shadow: var(--av-shadow-md) !important;
 }
 .av-pricing-page main > section:nth-child(2) article h3 { font-size: 20px; letter-spacing: -.035em; }
 .av-pricing-page main > section:nth-child(2) article .text-3xl { letter-spacing: -.055em; }
@@ -56,20 +56,20 @@
 .av-pricing-page main > section:nth-child(2) article a:hover,
 .av-pricing-page main > section:nth-child(2) article button:hover { transform: translateY(-1px); }
 .av-pricing-page main > section:nth-child(2) > div > div:last-child {
-  border-radius: 14px; border-color: rgba(17,24,39,.09);
+  border-radius: 14px; border-color: var(--av-border);
 }
-.av-pricing-page main > section:nth-child(3) { background: #fff; border-color: rgba(17,24,39,.08); }
+.av-pricing-page main > section:nth-child(3) { background: var(--av-surface); border-color: var(--av-border); }
 .av-pricing-page main > section:nth-child(3) h2 { letter-spacing: -.045em; font-weight: 670; }
-.av-pricing-page main > section:nth-child(3) .divide-y { border-color: rgba(17,24,39,.09); }
+.av-pricing-page main > section:nth-child(3) .divide-y { border-color: var(--av-border); }
 .av-pricing-page main > section:nth-child(3) .divide-y > div { padding-block: 5px; }
 .av-pricing-page main > section:nth-child(3) .divide-y button {
   min-height: 56px; transition: color .18s ease, background .18s ease;
 }
-.av-pricing-page main > section:nth-child(3) .divide-y button:hover { color: #171a19; background: rgba(17,24,39,.018); }
-.av-pricing-page footer { background: #fbfbfa !important; border-color: rgba(17,24,39,.09) !important; }
-.av-pricing-page footer > div { border-color: rgba(17,24,39,.07) !important; }
+.av-pricing-page main > section:nth-child(3) .divide-y button:hover { color: var(--av-text); background: var(--av-surface-2); }
+.av-pricing-page footer { background: var(--av-home-bg) !important; border-color: var(--av-border) !important; }
+.av-pricing-page footer > div { border-color: var(--av-border) !important; }
 [data-avenize-surface="public"] :is(a,button):focus-visible {
-  outline: 2px solid var(--av-primary, #111214); outline-offset: 3px;
+  outline: 2px solid var(--av-primary); outline-offset: 3px;
 }
 @keyframes av-marketing-card-arrive {
   from { opacity: .65; transform: translateY(9px); }
@@ -88,8 +88,8 @@
 }
 [data-avenize-surface="public"] :is(input,select,textarea):focus-visible {
   outline: none;
-  border-color: rgba(36,55,43,.58);
-  box-shadow: 0 0 0 3px rgba(115,145,121,.15);
+  border-color: var(--av-primary);
+  box-shadow: 0 0 0 3px var(--av-primary-soft);
 }
 @media (max-width: 767px) {
   .av-marketing-nav { padding-block: 6px !important; }

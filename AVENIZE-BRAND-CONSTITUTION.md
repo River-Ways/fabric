@@ -1,8 +1,8 @@
 # AVENIZE BRAND CONSTITUTION
 
 **Status:** Governing brand law
-**Version:** 3.0
-**Effective:** 2026-09-17
+**Version:** 4.0
+**Effective:** 2026-11-06
 
 This document is the single source of truth for the Avenize brand identity. It governs the public website, product application, onboarding, Sarah, native surfaces, documents, campaigns, social creative, and brand assets.
 
@@ -103,13 +103,14 @@ In motion, the mark may express separation → connection → direction, but log
 
 ### Primary identity
 
-**Avenize Black** — `#111111`
+**Obsidian** — `#171D20` (primary structural colour)
+**Electric Lime** — `#C6F36A` (signature accent)
 **Avenize White** — `#FFFFFF`
-**Avenize Mist** — `#F5F5F5`
-**Avenize Stone** — `#E7E7E7`
-**Avenize Slate** — `#71717A`
+**Avenize Mist** — `#F4F6F1`
+**Avenize Stone** — `#E7EBE2`
+**Avenize Slate** — `#68716C`
 
-The visual identity is neutral-first.
+The visual identity remains neutral-first: Obsidian and quiet neutral surfaces carry the interface; Electric Lime is reserved for purposeful emphasis, selected states, and meaningful interaction. Lime must not become a blanket background or decorative effect.
 
 ### Semantic colour
 
@@ -256,7 +257,7 @@ Real people, real business situations, and real product interfaces are preferred
 
 1. **Avenize means The Avenue for Business.**
 2. **Hanken Grotesk Variable is the single brand typeface.**
-3. **Neutral-first colour is the identity.**
+3. **Obsidian + Electric Lime is the signature identity, applied with neutral-first restraint.**
 4. **AI is not the visual identity.**
 5. **Real people are preferred over synthetic people.**
 6. **Motion communicates direction or state.**

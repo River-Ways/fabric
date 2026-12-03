@@ -1,4 +1,5 @@
 import { formatCurrency as formatCurrencyLocale, formatDate } from '../lib/format'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 // ============================================
 // PROJECTS PAGE - NIGERIAN CONSTRUCTION/REAL ESTATE/MANUFACTURING
 // Based on client spec: Three-Thing Philosophy
@@ -337,35 +338,29 @@ export default function ProjectsNigeria() {
 
   return (
     <div className="pb-20">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-medium">Jobs & Projects</h1>
-          <p className="text-sm text-black">Track projects, restoration, real estate, and paint production</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            to="/app/projects/templates"
-            className="flex items-center gap-2 px-3 py-2 rounded-lg border border-black/10 text-sm font-medium hover:bg-black/[0.03]"
-          >
-            Templates
-          </Link>
-          <Link
-            to="/app/settings/projects"
-            className="p-2 hover:bg-black/[0.05] rounded-lg text-black"
-            title="Project Settings"
-          >
-            <Settings size={18} />
-          </Link>
-          <button
-            onClick={() => setShowNewJob(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
-          >
-            <Plus size={16} />
-            New Job
-          </button>
-        </div>
-      </div>
+      <AvenizePageHeader title="Jobs & Projects" description="Track projects, restoration, real estate, and paint production">
+        <Link
+          to="/app/projects/templates"
+          className="flex items-center gap-2 px-3 py-2 rounded-lg border border-black/10 text-sm font-medium hover:bg-black/[0.03]"
+        >
+          Templates
+        </Link>
+        <Link
+          to="/app/settings/projects"
+          className="p-2 hover:bg-black/[0.05] rounded-lg text-black"
+          title="Project Settings"
+          aria-label="Project Settings"
+        >
+          <Settings size={18} />
+        </Link>
+        <button
+          onClick={() => setShowNewJob(true)}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
+        >
+          <Plus size={16} />
+          New Job
+        </button>
+      </AvenizePageHeader>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">

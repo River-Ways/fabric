@@ -6,6 +6,8 @@ import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
+import { AvenizeState } from '../components/AvenizeState'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 
 interface Vendor { id: string; name: string; payment_terms: string | null }
 interface Product { id: string; name: string; sku: string | null; cost: number }
@@ -51,6 +53,7 @@ export default function PurchaseOrders() {
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [showModal, setShowModal] = useState(false)
@@ -70,7 +73,13 @@ export default function PurchaseOrders() {
   useEffect(() => { fetchAll() }, [staff])
 
   async function fetchAll() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      setLoadError('Choose a business workspace to view purchase orders.')
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setLoadError(null)
     const [poRes, venRes, prodRes] = await Promise.all([
       supabase
         .from('purchase_orders')
@@ -84,7 +93,17 @@ export default function PurchaseOrders() {
       supabase.from('vendors').select('id, name, payment_terms').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
       supabase.from('products').select('id, name, sku, cost').eq('business_id', staff.business_id).order('name'),
     ])
-    if (poRes.error) console.error('Error loading POs:', poRes.error)
+    const sourceErrors = [
+      poRes.error && 'purchase orders',
+      venRes.error && 'vendors',
+      prodRes.error && 'products',
+    ].filter(Boolean)
+    if (sourceErrors.length) {
+      console.error('Error loading purchase-order workspace:', { purchaseOrders: poRes.error, vendors: venRes.error, products: prodRes.error })
+      setLoadError(`Could not load ${sourceErrors.join(', ')}. Existing purchase-order data has been preserved.`)
+      setLoading(false)
+      return
+    }
     setOrders((poRes.data || []).map((po: any) => ({
       id: po.id,
       po_number: po.po_number,
@@ -288,29 +307,21 @@ export default function PurchaseOrders() {
      po.vendor_name?.toLowerCase().includes(searchQuery.toLowerCase()))
   )
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="w-8 h-8 border-2 border-[var(--av-primary)] border-t-transparent rounded-full animate-spin" />
-      </div>
-    )
-  }
+  if (loading) return <div className="p-6"><AvenizeState kind="loading" title="Loading purchase orders" description="Checking orders, suppliers and product records." /></div>
+  if (loadError && orders.length === 0) return <div className="p-6"><AvenizeState kind="error" title="Purchase orders are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void fetchAll() }} /></div>
 
   return (
     <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-black">Purchase Orders</h1>
-          <p className="text-sm text-black/60 mt-1">Create POs, send to vendors, and record goods received</p>
-        </div>
+      {loadError && <AvenizeState kind="partial" compact title="Purchase-order data may be out of date" description={loadError} action={{ label: 'Retry', onClick: () => void fetchAll() }} />}
+      <AvenizePageHeader title="Purchase Orders" description="Create POs, send to vendors, and record goods received">
         <button
           onClick={openCreate}
-          className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
+          className="min-h-11 flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-[var(--av-on-primary)] rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
         >
           <Plus size={18} />
           New PO
         </button>
-      </div>
+      </AvenizePageHeader>
 
       {orders.length === 0 ? (
         <EmptyState

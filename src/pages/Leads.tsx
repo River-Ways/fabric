@@ -1,4 +1,5 @@
 // Leads Management Page
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 // Internal page for sales team to manage leads
 
 import { formatDate, formatDateTime } from '../lib/format'
@@ -255,11 +256,7 @@ export default function LeadsPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-semibold text-[var(--av-text)]">Leads</h1>
-            <p className="text-sm text-[var(--av-text-muted)] mt-0.5">Manage and convert your sales leads</p>
-          </div>
+        <AvenizePageHeader className="av-page-header--flush" title="Leads" description="Manage and convert your sales leads">
           <div className="flex flex-wrap items-center gap-2">
             <input ref={importInputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={e => { const file = e.target.files?.[0]; if (file) importLeads(file) }} />
             <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface-elevated)] text-sm font-medium text-[var(--av-text)] hover:bg-[var(--av-surface-2)]" title="Download CSV template">
@@ -272,7 +269,7 @@ export default function LeadsPage() {
               <Download className="w-4 h-4" /> Export Leads
             </button>
           </div>
-        </div>
+        </AvenizePageHeader>
       </div>
 
       <div className="p-6">

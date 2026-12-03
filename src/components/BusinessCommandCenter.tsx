@@ -91,9 +91,9 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
   }, [actions, recommendations])
 
   const score = health?.overall_score ?? null
-  const stateLabel = score == null ? 'building the picture' : score >= 80 ? 'healthy' : score >= 60 ? 'needs attention' : 'at risk'
-  const stateVariant = score == null || score >= 80 ? 'secondary' : 'destructive'
-  const needsTargets = score == null
+  const stateLabel = health == null ? 'data unavailable' : score == null ? 'building the picture' : score >= 80 ? 'healthy' : score >= 60 ? 'needs attention' : 'at risk'
+  const stateVariant = health == null ? 'outline' : score == null || score >= 80 ? 'secondary' : 'destructive'
+  const needsTargets = health != null && score == null
 
   // Level 1 — the single most useful next action. The only element on the page
   // allowed to be visually dominant.
@@ -101,7 +101,9 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
   const focusDetail = focus?.detail
     ?? (recommendations.length > 0
       ? 'Review the evidence before committing to the next move.'
-      : 'Nothing needs your attention right now.')
+      : health != null
+        ? 'Nothing needs your attention right now.'
+        : 'Avenize could not confirm that everything is clear because the business health snapshot is unavailable.')
 
   const supporting = signals.slice(1)
   const visibleSupporting = supporting.slice(0, VISIBLE_SIGNALS)
@@ -152,7 +154,7 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
                 Take action <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
-          ) : (
+          ) : health != null ? (
             <div className="mt-3 flex items-start gap-3">
               <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-[var(--av-success)]" aria-hidden="true" />
               <div>
@@ -160,6 +162,16 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
                 <p className="mt-1 text-sm leading-6 text-[var(--av-text-muted)]">
                   When something needs you, Avenize will bring it here.
                 </p>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-3 flex items-start gap-3">
+              <CircleDot size={17} className="mt-0.5 shrink-0 text-[var(--av-text-muted)]" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-medium text-[var(--av-text)]">{focusDetail}</p>
+                <Link to="/app/cockpit" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-[var(--av-primary)] underline-offset-4 hover:underline">
+                  Review business health <ArrowRight size={14} className="ml-1" aria-hidden="true" />
+                </Link>
               </div>
             </div>
           )}

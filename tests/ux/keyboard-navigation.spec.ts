@@ -99,6 +99,17 @@ test.describe('Keyboard Navigation (authenticated)', () => {
     await page.waitForURL(/\/app(?:\/|$)/, { timeout: 30000 })
   })
 
+  test('[Keyboard] Skip link moves focus directly to the main workspace', async ({ page }) => {
+    await page.goto('/app')
+    await page.waitForLoadState('networkidle')
+
+    await page.keyboard.press('Tab')
+    const skipLink = page.getByRole('link', { name: /skip to main content/i })
+    await expect(skipLink).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#avenize-main-content')).toBeFocused()
+  })
+
   test('[Keyboard] Dashboard navigation works with Tab key', async ({ page }) => {
     await page.goto('/app')
     await page.waitForLoadState('networkidle')

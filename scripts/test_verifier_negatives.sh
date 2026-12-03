@@ -54,10 +54,19 @@ else
   [ "$rc" -ne 0 ] && ok "lying 404 server -> nonzero (exit $rc)" || bad "lying 404 server passed"
   printf '%s' "$out" | grep -q "FAIL" && ok "PGRST205 reported as FAIL" || bad "PGRST205 not reported"
 
-  out=$(APP_URL="http://127.0.0.1:$PORT" bash scripts/verify-production.sh 2>&1); rc=$?
+  # The build environment may contain real VITE_SUPABASE_* and service-role
+  # values. Unset every database credential so this negative-control stays
+  # strictly on the local fake server and can never probe production.
+  run_fake_production_verifier() {
+    env -u SUPABASE_URL -u SUPABASE_DB_URL -u SUPABASE_KEY \
+        -u SUPABASE_ANON_KEY -u SUPABASE_SERVICE_ROLE_KEY \
+        -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY \
+        APP_URL="http://127.0.0.1:$PORT" bash scripts/verify-production.sh "$@"
+  }
+  out=$(run_fake_production_verifier 2>&1); rc=$?
   [ "$rc" -ne 0 ] && ok "non-SPA app host -> nonzero (exit $rc)" || bad "non-SPA host returned 0"
 
-  out=$(APP_URL="http://127.0.0.1:$PORT" bash scripts/verify-production.sh --allow-unconfirmed 2>&1); rc=$?
+  out=$(run_fake_production_verifier --allow-unconfirmed 2>&1); rc=$?
   [ "$rc" -ne 0 ] && ok "--allow-unconfirmed still fails real failures (exit $rc)" || bad "--allow-unconfirmed masked a real failure"
 fi
 

@@ -5,48 +5,112 @@
     "empty-state": {
       "owner": "src/components/EmptyState.tsx",
       "summary": "The one empty/first-use surface. Gamified milestone+hint+tip variant per constitution §AC.",
-      "forbidden_names": ["EmptyStates", "EmptyInvoices", "EmptyExpenses", "EmptyClients", "EmptyLeads", "EmptyTasks", "EmptyStaff", "EmptyInventory", "EmptyMeetings", "EmptyPurchases", "EmptyLeave", "EmptyReports", "EmptyProjects", "EmptyDocuments", "EmptyApprovals", "EmptyNotifications"]
+      "forbidden_names": [
+        "EmptyStates",
+        "EmptyInvoices",
+        "EmptyExpenses",
+        "EmptyClients",
+        "EmptyLeads",
+        "EmptyTasks",
+        "EmptyStaff",
+        "EmptyInventory",
+        "EmptyMeetings",
+        "EmptyPurchases",
+        "EmptyLeave",
+        "EmptyReports",
+        "EmptyProjects",
+        "EmptyDocuments",
+        "EmptyApprovals",
+        "EmptyNotifications"
+      ]
     },
     "async-state": {
       "owner": "src/components/AvenizeState.tsx",
       "summary": "The one loading/success/error/empty/offline/permission state primitive. §10 four required UI states.",
-      "forbidden_names": ["StateNotice", "StatePanel", "LoadingState", "ErrorPanel"]
+      "forbidden_names": [
+        "StateNotice",
+        "StatePanel",
+        "LoadingState",
+        "ErrorPanel"
+      ]
     },
     "modal": {
       "owner": "src/components/ui/avenize-primitives.tsx",
       "summary": "AvenizeOverlay is the one overlay engine (modal/sheet/drawer/popover/menu). Modal.tsx and AvenizeDialog.tsx are sanctioned adapters OVER it, not parallel systems. §5.",
-      "adapters": ["src/components/Modal.tsx", "src/components/AvenizeDialog.tsx", "src/components/ui/dialog.tsx"],
-      "forbidden_names": ["ModalV2", "DialogV2", "SheetV2"]
+      "adapters": [
+        "src/components/Modal.tsx",
+        "src/components/AvenizeDialog.tsx",
+        "src/components/ui/dialog.tsx"
+      ],
+      "forbidden_names": [
+        "ModalV2",
+        "DialogV2",
+        "SheetV2"
+      ]
     },
     "card": {
       "owner": "src/components/ui/avenize-primitives.tsx",
       "summary": "AvenizeCard + the .av-card / .av-card-base CSS primitives.",
-      "forbidden_names": ["CardV2", "PanelCard", "SurfaceCard"]
+      "forbidden_names": [
+        "CardV2",
+        "PanelCard",
+        "SurfaceCard"
+      ]
     },
     "toast": {
       "owner": "src/components/Toast.tsx",
       "summary": "The one notification/feedback system. §17.",
-      "forbidden_names": ["Toaster", "ToastV2", "snackbar"]
+      "forbidden_names": [
+        "Toaster",
+        "ToastV2",
+        "snackbar"
+      ]
     },
     "skeleton": {
       "owner": "src/components/Skeleton.tsx",
       "summary": "The one loading placeholder family.",
-      "forbidden_names": ["SkeletonV2", "Shimmer", "Placeholder"]
+      "forbidden_names": [
+        "SkeletonV2",
+        "Shimmer",
+        "Placeholder"
+      ]
     },
     "command-surface": {
       "owner": "src/components/CommandPalette.tsx",
       "summary": "The one command/action surface (Cmd/Ctrl+K).",
-      "forbidden_names": ["CommandMenu", "QuickActions"]
+      "forbidden_names": [
+        "CommandMenu",
+        "QuickActions"
+      ]
+    },
+    "page-header": {
+      "owner": "src/components/AvenizePageHeader.tsx",
+      "summary": "The canonical page identity and primary-action header for business modules.",
+      "forbidden_names": [
+        "PageHeaderV2",
+        "ModulePageHeaderV2",
+        "BusinessPageHeaderV2"
+      ]
+    },
+    "segmented-control": {
+      "owner": "src/components/AvenizeSegmentedControl.tsx",
+      "summary": "The canonical compact toggle group for module view and filter selection.",
+      "forbidden_names": [
+        "ModuleTabsV2",
+        "AvenizeTabsV2",
+        "SegmentedTabsV2"
+      ]
     }
   },
   "tokens": {
-    "$comment": "The token foundation. Components must consume these, never re-declare. `foundation`/`brand`/`runtime_override` are the precedence order for a token redeclared across them; `runtime_layers` names further sheets that legitimately re-declare foundation tokens at :root. A conflict involving a sheet NOT named here is drift and fails the gate.",
+    "$comment": "The token foundation. Components must consume these, never re-declare. `foundation`/`brand`/`runtime_override` are the precedence order; `runtime_layers` names explicit theme/visual layers allowed to refine tokens. A conflict involving a sheet NOT named here is drift and fails the gate.",
     "foundation": "src/styles/avenize-design-constitution.css",
     "brand": "src/styles/avenize-brand.css",
     "runtime_override": "src/styles/avenize-brand-final.css",
     "runtime_layers": [
       "src/styles/avenize-visual-system.css",
-      "src/styles/organism.css"
+      "src/styles/organism.css",
+      "src/styles/dark-theme-overrides.css"
     ]
   },
   "baseline": {
