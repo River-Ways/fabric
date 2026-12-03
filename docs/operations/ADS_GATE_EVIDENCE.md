@@ -33,3 +33,9 @@ The gate validates manifest structure, SHA binding, timestamps, verifier metadat
 - `2`: external evidence missing, blocked, stale or invalid.
 
 A GO from this script is necessary but does not authorise production spend or deployment.
+
+## Consent measurement configuration
+
+The manual Cloudflare Web Analytics loader reads `VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN`. This is a public site-measurement token, not a privileged API secret. It must be configured in the trusted production build environment; if it is absent or malformed, the beacon remains disabled. Never place Cloudflare API tokens or other privileged credentials in a `VITE_*` variable.
+
+The production Worker CSP explicitly allows the Cloudflare beacon and Meta Pixel script origins. This source change only makes the scripts CSP-compatible; browser network captures are still required to prove consent behaviour and successful measurement.
