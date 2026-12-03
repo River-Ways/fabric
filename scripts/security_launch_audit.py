@@ -15,16 +15,11 @@ TEXT_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs','.json','.sql','.md','.yml'
 SOURCE_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs'}
 AWS_ACCESS_KEY_PATTERN = re.compile(r'AKIA[0-9A-Z]{16}')
 # Tesseract's two checked-in WASM glue files embed compressed base64 payloads
-# containing AKIA-like sequences. The history-scanner regression fixture also
-# constructs a synthetic key in a temporary Git repo; an earlier fixture
-# revision contained that literal. Skip only the AWS-key regex for these exact
-# paths. All other secret patterns remain enabled for every file.
+# containing AKIA-like sequences. Skip only the AWS-key regex for these exact
+# vendor assets; all other secret patterns remain enabled for every file.
 TESSERACT_AWS_FALSE_POSITIVE_PATHS = {
     'public/tesseract/tesseract-core-lstm.wasm.js',
     'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js',
-}
-AWS_PATTERN_EXCEPTION_PATHS = TESSERACT_AWS_FALSE_POSITIVE_PATHS | {
-    'tests/python/test_security_launch_audit.py',
 }
 SECRET_PATTERNS = [
     re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----'),
@@ -55,7 +50,7 @@ def source_files(files: list[Path]) -> list[Path]:
 
 def secret_patterns_for_path(path: str):
     """Skip only the known AWS-key false positive in the two Tesseract WASM assets."""
-    return [rx for rx in SECRET_PATTERNS if not (path in AWS_PATTERN_EXCEPTION_PATHS and rx is AWS_ACCESS_KEY_PATTERN)]
+    return [rx for rx in SECRET_PATTERNS if not (path in TESSERACT_AWS_FALSE_POSITIVE_PATHS and rx is AWS_ACCESS_KEY_PATTERN)]
 
 
 def current_secret_hits(files: list[Path]) -> list[str]:
