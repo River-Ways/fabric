@@ -1,4 +1,4 @@
-import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts'
+import { assertEquals } from './test_assert.ts'
 import { executeSarahNode } from './sarah-execution.ts'
 import type { SarahPlan } from './sarah-orchestrator.ts'
 import { createSarahDelegationPacket } from './sarah-specialists.ts'
