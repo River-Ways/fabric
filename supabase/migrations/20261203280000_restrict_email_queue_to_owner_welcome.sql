@@ -45,15 +45,16 @@ BEGIN
     RETURN NULL;
   END IF;
 
-  SELECT s.business_id,
+  SELECT current_membership.business_id,
          b.name,
-         COALESCE(NULLIF(btrim(s.full_name), ''), NULLIF(btrim(s.name), ''), split_part(v_email, '@', 1))
+         COALESCE(NULLIF(btrim(staff.full_name), ''), NULLIF(btrim(staff.name), ''), split_part(v_email, '@', 1))
     INTO v_business_id, v_business_name, v_name
-    FROM public.get_current_staff() AS s
-    JOIN public.businesses AS b ON b.id = s.business_id
-   WHERE s.user_id = v_user_id
-     AND lower(s.role) = 'owner'
-   ORDER BY s.created_at ASC
+    FROM public.get_current_staff() AS current_membership
+    JOIN public.staff AS staff ON staff.id = current_membership.id
+    JOIN public.businesses AS b ON b.id = current_membership.business_id
+   WHERE staff.user_id = v_user_id
+     AND lower(current_membership.role) = 'owner'
+   ORDER BY staff.created_at ASC
    LIMIT 1;
 
   IF v_business_id IS NULL OR v_business_name IS NULL THEN
