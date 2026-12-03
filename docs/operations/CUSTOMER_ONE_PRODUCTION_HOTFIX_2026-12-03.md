@@ -35,6 +35,17 @@ Read-back verification:
 | Business UPDATE policy predicate | Owner, admin or manager membership |
 | `USING` and `WITH CHECK` | Both enforce the same role/business boundary |
 
+## Staff membership identity immutability
+
+Applied `20261203220000_staff_tenant_identity_immutability.sql` to production.
+
+Read-back verification:
+
+- `public.prevent_staff_identity_transfer()` exists.
+- `staff_identity_immutability` is installed as a BEFORE UPDATE trigger on `public.staff` for `id`, `business_id` and `user_id`.
+- The existing `staff_role_immutability` trigger and `public.enforce_staff_role_immutability()` are present; role/member-kind changes remain owner/admin-controlled.
+- Staff profile fields remain editable under the existing self-update policy, while membership identity and tenant reassignment are blocked.
+
 ## Tenant business-ID immutability
 
 Applied `20261203230000_tenant_business_id_immutability.sql` to the production database.
@@ -64,12 +75,13 @@ The queue and its trigger callers are owned by `postgres` and remain SECURITY DE
 
 ## Execution and migration-history handling
 
-The four idempotent SQL migrations were executed directly through the connected Supabase SQL interface in this order:
+The five idempotent SQL migrations were executed directly through the connected Supabase SQL interface in this order:
 
-1. `20261203230000_tenant_business_id_immutability.sql`
-2. `20261203260000_business_update_authority_closure.sql`
-3. `customer_one_business_profile_update_authority.sql`
-4. `customer_one_email_queue_authority.sql`
+1. `20261203220000_staff_tenant_identity_immutability.sql`
+2. `20261203230000_tenant_business_id_immutability.sql`
+3. `20261203260000_business_update_authority_closure.sql`
+4. `customer_one_business_profile_update_authority.sql`
+5. `customer_one_email_queue_authority.sql`
 
 They were applied directly to close the live exposure without advancing migration history out of order. The checked-in migration files remain the canonical release record and will re-run idempotently when the complete migration sequence is deployed. The production migration ledger was not manually advanced.
 
