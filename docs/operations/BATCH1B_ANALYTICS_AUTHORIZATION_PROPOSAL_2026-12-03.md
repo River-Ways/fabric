@@ -1,6 +1,10 @@
 # Batch 1b proposal — analytics authorization model
 
-**Status: PROPOSAL ONLY.** No migration written, nothing applied.
+**Status: SUPERSEDED by `BATCH1B_APPROVAL_RECORD_2026-12-03.md`.**
+
+The proposal below was written before the audit. The audit changed the design:
+no column is added, and the two client INSERT policies are removed rather than
+rewritten. Read the record for the implemented, verified state.
 
 The original Batch 1 bundled an `analytics_events` policy rewrite with the
 beta-feedback fix. That bundle could not apply (missing `staff_id`) and, on
