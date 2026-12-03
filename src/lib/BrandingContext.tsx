@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { accessibleAccent, DEFAULT_PERSONAL_ACCENT } from './appearanceColor'
 
 export type AppearancePreferences = {
   theme_mode: 'light' | 'dark' | 'system'
@@ -11,7 +12,7 @@ export type AppearancePreferences = {
 }
 
 export const DEFAULT_APPEARANCE: AppearancePreferences = {
-  theme_mode: 'system', accent_color: '#C9FA00', border_radius: 'lg', reduced_motion: false, density: 'comfortable',
+  theme_mode: 'system', accent_color: DEFAULT_PERSONAL_ACCENT, border_radius: 'lg', reduced_motion: false, density: 'comfortable',
 }
 
 export type Branding = {
@@ -59,44 +60,16 @@ type BrandingContextType = { branding: Branding; loading: boolean; saving: boole
 type Timeout = ReturnType<typeof setTimeout>
 const BrandingContext = createContext<BrandingContextType | undefined>(undefined)
 
-function contrastRatio(foreground: string, background: string): number {
-  const luminance = (hex: string) => {
-    const channels = hex.slice(1).match(/.{2}/g)?.map((part) => parseInt(part, 16) / 255) || [0, 0, 0]
-    const linear = channels.map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
-    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
-  }
-  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a)
-  return (values[0] + 0.05) / (values[1] + 0.05)
-}
-
-function accessibleAccent(hex: string, background: string): string {
-  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return '#C9FA00'
-  if (contrastRatio(hex, background) >= 3) return hex
-  const target = background === '#FFFFFF' ? 0 : 255
-  const source = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16))
-  let low = 0
-  let high = 1
-  let best = source.map((channel) => Math.round(channel))
-  for (let iteration = 0; iteration < 18; iteration += 1) {
-    const amount = (low + high) / 2
-    const candidate = source.map((channel) => Math.round(channel + (target - channel) * amount))
-    const candidateHex = '#' + candidate.map((channel) => channel.toString(16).padStart(2, '0')).join('')
-    if (contrastRatio(candidateHex, background) >= 3) {
-      best = candidate
-      high = amount
-    } else {
-      low = amount
-    }
-  }
-  return '#' + best.map((channel) => channel.toString(16).padStart(2, '0')).join('')
-}
 
 function setThemeVariables(branding: Branding, appearance: AppearancePreferences) {
   const root = document.documentElement
   const dark = appearance.theme_mode === 'dark' ||
     (appearance.theme_mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
 
-  const accent = accessibleAccent(appearance.accent_color, dark ? '#08070C' : '#FFFFFF')
+  root.classList.toggle('dark', dark)
+  const palette = getComputedStyle(root)
+  const token = (name: string) => palette.getPropertyValue(name).trim()
+  const accent = accessibleAccent(appearance.accent_color, token('--av-theme-surface'), DEFAULT_PERSONAL_ACCENT)
 
   // Tenant colours remain available for explicitly branded exports and
   // customer-facing assets; they must never replace Avenize's product identity.
@@ -112,10 +85,6 @@ function setThemeVariables(branding: Branding, appearance: AppearancePreferences
   root.style.setProperty('--av-tenant-dark-text', branding.dark_text_color)
 
   // Canonical product palette is owned by the CSS token foundation.
-  root.classList.toggle('dark', dark)
-  const palette = getComputedStyle(root)
-  const token = (name: string) => palette.getPropertyValue(name).trim()
-
   root.style.setProperty('--av-primary', token('--av-theme-primary'))
   root.style.setProperty('--av-primary-hover', token('--av-theme-primary-hover'))
   root.style.setProperty('--av-primary-active', token('--av-theme-primary-active'))
@@ -159,7 +128,7 @@ function setThemeVariables(branding: Branding, appearance: AppearancePreferences
 export function BrandingProvider({ children }: { children: ReactNode }) {
   const { staff, session } = useAuth(); const [appearance, setAppearance] = useState<AppearancePreferences>(DEFAULT_APPEARANCE); const [appearanceSaving, setAppearanceSaving] = useState(false); const [appearanceError, setAppearanceError] = useState<string | null>(null); const appearanceTimeoutRef = useRef<Timeout | null>(null); const appearanceRef = useRef<AppearancePreferences>(DEFAULT_APPEARANCE); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null)
   useEffect(() => { let mounted = true; const loadBranding = async () => { if (!staff?.business_id) { if (mounted) setLoading(false); return }; businessIdRef.current = staff.business_id; setLoading(true); try { const { data, error } = await supabase.from('business_branding').select('*').eq('business_id', staff.business_id).maybeSingle(); if (error && !['PGRST116','404','406'].includes(error.code || '')) console.warn('Branding not available:', error.message); if (!mounted) return; if (data) { let socialLinks = data.social_links; if (typeof socialLinks === 'string') { try { socialLinks = JSON.parse(socialLinks) } catch { socialLinks = {} } }; setBranding({ ...DEFAULT_BRANDING, ...data, font_family: 'Hanken Grotesk Variable', social_links: socialLinks || {} }) } else setBranding(DEFAULT_BRANDING) } catch (err) { if (mounted) setError('Failed to load branding'); console.error('Error loading branding:', err) } finally { if (mounted) setLoading(false) } }; void loadBranding(); return () => { mounted = false } }, [staff?.business_id])
-  useEffect(() => { let mounted = true; const loadAppearance = async () => { if (appearanceTimeoutRef.current) { clearTimeout(appearanceTimeoutRef.current); appearanceTimeoutRef.current = null }; const userId = session?.user?.id; if (!userId) { if (mounted) { appearanceRef.current = DEFAULT_APPEARANCE; setAppearance(DEFAULT_APPEARANCE) }; return }; appearanceRef.current = DEFAULT_APPEARANCE; setAppearance(DEFAULT_APPEARANCE); try { const { data, error } = await supabase.from('user_locale').select('appearance_theme_mode,appearance_accent_color,appearance_border_radius,reduced_motion,appearance_density').eq('user_id', userId).maybeSingle(); if (error) throw error; if (mounted) { const next: AppearancePreferences = { ...DEFAULT_APPEARANCE, theme_mode: data?.appearance_theme_mode || 'system', accent_color: data?.appearance_accent_color || '#C9FA00', border_radius: data?.appearance_border_radius || 'lg', reduced_motion: data?.reduced_motion === true, density: data?.appearance_density === 'compact' ? 'compact' : 'comfortable' }; appearanceRef.current = next; setAppearance(next) } } catch (err) { console.warn('Personal appearance preferences unavailable; using defaults:', err) } }; void loadAppearance(); return () => { mounted = false; if (appearanceTimeoutRef.current) { clearTimeout(appearanceTimeoutRef.current); appearanceTimeoutRef.current = null } } }, [session?.user?.id])
+  useEffect(() => { let mounted = true; const loadAppearance = async () => { if (appearanceTimeoutRef.current) { clearTimeout(appearanceTimeoutRef.current); appearanceTimeoutRef.current = null }; const userId = session?.user?.id; if (!userId) { if (mounted) { appearanceRef.current = DEFAULT_APPEARANCE; setAppearance(DEFAULT_APPEARANCE) }; return }; appearanceRef.current = DEFAULT_APPEARANCE; setAppearance(DEFAULT_APPEARANCE); try { const { data, error } = await supabase.from('user_locale').select('appearance_theme_mode,appearance_accent_color,appearance_border_radius,reduced_motion,appearance_density').eq('user_id', userId).maybeSingle(); if (error) throw error; if (mounted) { const next: AppearancePreferences = { ...DEFAULT_APPEARANCE, theme_mode: data?.appearance_theme_mode || 'system', accent_color: data?.appearance_accent_color || DEFAULT_PERSONAL_ACCENT, border_radius: data?.appearance_border_radius || 'lg', reduced_motion: data?.reduced_motion === true, density: data?.appearance_density === 'compact' ? 'compact' : 'comfortable' }; appearanceRef.current = next; setAppearance(next) } } catch (err) { console.warn('Personal appearance preferences unavailable; using defaults:', err) } }; void loadAppearance(); return () => { mounted = false; if (appearanceTimeoutRef.current) { clearTimeout(appearanceTimeoutRef.current); appearanceTimeoutRef.current = null } } }, [session?.user?.id])
   useEffect(() => { if (loading || typeof window === 'undefined') return; setThemeVariables(branding, appearance); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => { if (appearance.theme_mode === 'system') setThemeVariables(branding, appearance) }; media.addEventListener?.('change', onChange); if (branding.favicon_url) { let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']"); if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }; favicon.href = branding.favicon_url }; return () => media.removeEventListener?.('change', onChange) }, [branding, appearance, loading])
   const saveAppearance = useCallback(async (next: AppearancePreferences) => { const userId = session?.user?.id; if (!userId) return; setAppearanceSaving(true); setAppearanceError(null); try { const { error } = await supabase.from('user_locale').upsert({ user_id: userId, appearance_theme_mode: next.theme_mode, appearance_accent_color: next.accent_color, appearance_border_radius: next.border_radius, reduced_motion: next.reduced_motion, appearance_density: next.density, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); if (error) throw error } catch (err) { console.error('Failed to save personal appearance:', err); setAppearanceError('Could not save appearance preferences. Your current selection remains active on this device.') } finally { setAppearanceSaving(false) } }, [session?.user?.id])
   const updateAppearance = useCallback(async (updates: Partial<AppearancePreferences>) => { const next = { ...appearanceRef.current, ...updates }; appearanceRef.current = next; setAppearance(next); if (appearanceTimeoutRef.current) clearTimeout(appearanceTimeoutRef.current); appearanceTimeoutRef.current = setTimeout(() => { void saveAppearance(next) }, 350) }, [saveAppearance])
