@@ -65,6 +65,16 @@ describe('Avenize brand-aware editorial system', () => {
     expect(brandingContext).toContain('businessIdRef.current !== businessId')
   })
 
+  it('clears the previous tenant brand before loading the next business', () => {
+    const tenantLoadEffect = brandingContext.slice(
+      brandingContext.indexOf('const businessId = staff?.business_id ?? null'),
+      brandingContext.indexOf('const loadBranding = async () =>'),
+    )
+    expect(tenantLoadEffect).toContain('brandingRef.current = DEFAULT_BRANDING')
+    expect(tenantLoadEffect).toContain('setBranding(DEFAULT_BRANDING)')
+    expect(tenantLoadEffect).toContain('setThemeVariables(DEFAULT_BRANDING, DEFAULT_USER_APPEARANCE)')
+  })
+
   it('prevents stale tenant loads and reset operations from restoring old branding', () => {
     expect(brandingContext).toContain('if (!mounted || businessIdRef.current !== businessId) return')
     expect(brandingContext).toContain('brandingRef.current = DEFAULT_BRANDING')
