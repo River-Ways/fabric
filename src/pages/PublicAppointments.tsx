@@ -180,6 +180,14 @@ export default function PublicAppointmentsPage() {
       return
     }
 
+    // Public read-only booking discovery is enabled, but anonymous writes remain
+    // disabled until a trusted rate-limit / abuse-control boundary is deployed.
+    const { data: authData, error: authError } = await supabase.auth.getSession()
+    if (authError || !authData.session) {
+      setError('Online booking is not yet available to public visitors. Please contact the business directly.')
+      return
+    }
+
     setSubmitting(true)
     setError(null)
 
