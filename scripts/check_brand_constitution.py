@@ -148,6 +148,7 @@ def main() -> int:
     branding_context = read("src/lib/BrandingContext.tsx")
     foundation_brand_tokens = read("src/styles/avenize-brand.css")
     branding_settings = read("src/pages/BrandingSettings.tsx")
+    personal_settings = read("src/pages/Settings.tsx")
     discovery_css = read("public/discovery.css")
     design_refinement_css = read("src/styles/avenize-design-refinement.css")
     homepage_css = read("src/styles/avenize-homepage-excellence.css")
@@ -283,10 +284,10 @@ def main() -> int:
         "actionText: '#FFFFFF'",
         "primary: '#C9FA00'",
         "actionText: '#08070C'",
-        "root.dataset.theme = branding.theme_mode",
+        "root.dataset.theme = appearance.theme_mode",
         "root.classList.toggle('dark', dark)",
         "--av-tenant-primary",
-        "root.style.setProperty('--av-accent', '#C9FA00')",
+        "root.style.setProperty('--av-accent', appearance.accent_color)",
     ):
         if fragment not in branding_context:
             fail(f"branding provider is not enforcing canonical theme behavior: {fragment}", failures)
@@ -297,8 +298,13 @@ def main() -> int:
     if "Inter'" in branding_settings or "Poppins" in branding_settings or "Roboto" in branding_settings:
         fail("branding settings must not offer non-canonical product typefaces", failures)
     for mode in ("value: 'light'", "value: 'dark'", "value: 'system'"):
-        if mode not in branding_settings:
-            fail(f"branding settings must expose explicit and system theme mode: {mode}", failures)
+        if mode not in personal_settings:
+            fail(f"personal settings must expose theme mode: {mode}", failures)
+    for fragment in ("useAppearance", "appearance.accent_color", "appearance.border_radius", "appearance.reduced_motion"):
+        if fragment not in personal_settings:
+            fail(f"personal settings missing appearance control: {fragment}", failures)
+    if "branding.theme_mode" in branding_settings:
+        fail("workspace branding must not control personal theme", failures)
     if 'name="theme-color" content="#08070C"' not in index_html:
         fail("index.html theme-color must use canonical Obsidian", failures)
     if '<p className="av-home-kicker">The Avenue for Business</p>' not in landing:
