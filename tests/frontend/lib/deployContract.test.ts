@@ -179,7 +179,7 @@ describe('deployment contract', () => {
     it('the env preflight fails on missing and on placeholder values', () => {
       const script = read('scripts/verify-deploy-env.mjs')
       expect(script).toContain('REQUIRE_DEPLOY_ENV')
-      expect(script).toContain(String.raw`placeholder\\.supabase\\.co`)
+      expect(script).toContain(String.raw`placeholder\.supabase\.co`)
       expect(script).toMatch(/YOUR_|REPLACE_/)
     })
 
