@@ -108,28 +108,63 @@ BEGIN
     RAISE EXCEPTION 'FAIL: legitimate write in own tenant did not persist (% rows)', v_rows;
   END IF;
 
-  -- --------------------------- server-side context stays authorized (no JWT)
-  -- Use an explicit empty claims object; it is portable across PostgREST/CI GUC settings.
-  PERFORM set_config('request.jwt.claims', '{}', true);
-  PERFORM set_config('request.jwt.claim.sub', '', true);
-  IF current_setting('request.jwt.claims', true) <> '{}' THEN
-    RAISE EXCEPTION 'TEST SETUP ERROR: server-side JWT claims were not cleared (%)',
-      current_setting('request.jwt.claims', true);
-  END IF;
-  PERFORM public.set_reporting_manager(v_a_staff, NULL, 'CEO (server)', 'Exec');
-  SELECT count(*) INTO v_rows FROM public.reporting_structure
-    WHERE staff_id = v_a_staff AND position_title = 'CEO (server)';
-  IF v_rows <> 1 THEN
-    RAISE EXCEPTION 'FAIL: server-side caller was blocked (triggers/cron would break)';
-  END IF;
-
-  -- ------------------------------------------------------------- teardown
-  DELETE FROM public.reporting_structure WHERE staff_id IN (v_a_staff, v_b_staff);
-  DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff);
-  DELETE FROM public.businesses WHERE id IN (v_a_business, v_b_business);
-  DELETE FROM auth.users WHERE id IN (v_a_user, v_b_user);
-  DELETE FROM public.organizations WHERE id IN (v_a_org, v_b_org);
-
-  RAISE NOTICE 'REPORTING STRUCTURE TENANT GUARD SUITE PASS';
+  -- Keep the fixtures alive for the separate server-side transaction below.
+  PERFORM set_config('test.reporting_staff_a', v_a_staff::text, false);
+  PERFORM set_config('test.reporting_staff_b', v_b_staff::text, false);
+  RAISE NOTICE 'REPORTING STRUCTURE TENANT GUARD BROWSER SUITE PASS';
 END
 $suite$;
+
+-- Server-side callers (triggers, cron and service role) have no JWT claims.
+-- Run this in a fresh transaction after explicitly resetting session GUCs.
+RESET ROLE;
+RESET request.jwt.claims;
+RESET request.jwt.claim.sub;
+SELECT public.set_reporting_manager(
+  'aaaa0000-0000-0000-0000-0000000000a1'::uuid, NULL, 'CEO (server)', 'Exec'
+);
+
+DO $verify_server$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.reporting_structure
+    WHERE staff_id = 'aaaa0000-0000-0000-0000-0000000000a1'::uuid
+      AND position_title = 'CEO (server)'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: server-side caller was blocked (triggers/cron would break)';
+  END IF;
+END
+$verify_server$;
+
+-- ------------------------------------------------------------- teardown
+DELETE FROM public.reporting_structure
+WHERE staff_id IN (
+  'aaaa0000-0000-0000-0000-0000000000a1'::uuid,
+  'bbbb0000-0000-0000-0000-0000000000b1'::uuid
+);
+DELETE FROM public.staff
+WHERE id IN (
+  'aaaa0000-0000-0000-0000-0000000000a1'::uuid,
+  'bbbb0000-0000-0000-0000-0000000000b1'::uuid
+);
+DELETE FROM public.businesses
+WHERE id IN (
+  '11111111-1111-1111-1111-111111111111'::uuid,
+  '22222222-2222-2222-2222-222222222222'::uuid
+);
+DELETE FROM auth.users
+WHERE id IN (
+  'aaaaaaaa-0000-0000-0000-00000000000a'::uuid,
+  'bbbbbbbb-0000-0000-0000-00000000000b'::uuid
+);
+DELETE FROM public.organizations
+WHERE id IN (
+  '33333333-3333-3333-3333-333333333333'::uuid,
+  '44444444-4444-4444-4444-444444444444'::uuid
+);
+
+DO $finish$
+BEGIN
+  RAISE NOTICE 'REPORTING STRUCTURE TENANT GUARD SUITE PASS';
+END
+$finish$;
