@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 372
+    "policies": 373
   },
   "policies": [
     {
@@ -467,6 +467,11 @@
       "defined_in": "095_risk_register.sql",
       "policy": "business_risks_update",
       "table": "business_risks"
+    },
+    {
+      "defined_in": "20261203260000_business_update_authority_closure.sql",
+      "policy": "businesses_owner_manager_update",
+      "table": "businesses"
     },
     {
       "defined_in": "20260819050000_quick_capture_multimodal.sql",
