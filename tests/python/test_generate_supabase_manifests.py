@@ -1,6 +1,7 @@
 import unittest
 
 from scripts import generate_supabase_manifests as manifests
+from scripts import generate_contract_manifest as contract
 
 
 class SupabaseManifestTriggerTests(unittest.TestCase):
@@ -25,6 +26,16 @@ class SupabaseManifestTriggerTests(unittest.TestCase):
             manifests.RE_TRIGGER.findall(manifests.strip_comments(sql)),
             [("staff_tenant_identity_guard", "staff")],
         )
+
+    def test_tenant_transfer_guards_are_security_sensitive_contract_objects(self):
+        for name in (
+            "prevent_business_id_transfer",
+            "prevent_business_organization_transfer",
+            "prevent_staff_identity_transfer",
+            "prevent_staff_self_lifecycle_update",
+        ):
+            self.assertTrue(contract.is_security_sensitive(name, "function", ""))
+
 
     def test_dynamic_business_id_trigger_array_is_expanded(self):
         sql = """
