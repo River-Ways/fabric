@@ -29,6 +29,7 @@ import NotificationBell from './NotificationBell'
 import { SubsidiarySwitcher } from './SubsidiarySwitcher'
 import ToolOnboardingPopup from './ToolOnboardingPopup'
 import { RoleSwitcher } from './RoleSwitcher'
+import { adaptNavigationGroups } from '../lib/adaptiveNavigation'
 
 const TOOL_KEY_MAP: Record<string, string> = {
   '/app': 'dashboard',
@@ -207,6 +208,10 @@ export default function Shell() {
     const order = FUNCTION_GROUP_PRIORITY[businessFunction] ?? FUNCTION_GROUP_PRIORITY.general
     return [...NAV_GROUPS].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
   }, [businessFunction])
+  const adaptiveGroups = useMemo(
+    () => adaptNavigationGroups(orderedGroups, businessFunction),
+    [orderedGroups, businessFunction],
+  )
 
   const itemVisible = (item: NavItem) => {
     if (item.ownerOnly && !(staff?.role === 'owner' || staff?.role === 'admin')) return false
@@ -214,7 +219,7 @@ export default function Shell() {
     if (!item.toolKey || item.toolKey === 'settings' || item.toolKey === 'dashboard') return true
     const roleOk = isToolAuthorized(item.toolKey as any)
     if (!roleOk) return false
-    if (!isPrivileged && !isToolActive(item.toolKey as any)) return false
+    if (!isToolActive(item.toolKey as any)) return false
     const mod = ROUTE_MODULE[item.to]
     if (!mod) return true
     return isPrivileged || accessibleModules.has(mod)
@@ -233,7 +238,7 @@ export default function Shell() {
         </div>
         <div className={`${sidebarCollapsed ? 'px-2' : 'px-3'} pt-3`}><button onClick={() => navigate('/app/capture')} className={`${sidebarCollapsed ? 'w-10 h-10 mx-auto' : 'w-full py-2.5'} flex items-center justify-center gap-2 rounded-[var(--av-radius-md)] bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)] transition shadow-[var(--av-shadow-sm)]`} title={sidebarCollapsed ? shellLabel('Quick Capture') : undefined} aria-label={shellLabel('Quick Capture')}><Sparkles size={16} />{!sidebarCollapsed && shellLabel('Quick Capture')}</button></div>
         <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5">
-          {orderedGroups.map((group) => { const GIcon = group.icon; const open = effectiveOpen(group); const active = groupHasActive(group); const visibleItems = group.items.filter(itemVisible); if (visibleItems.length === 0) return null; return (<div key={group.id}>
+          {adaptiveGroups.map((group) => { const GIcon = group.icon; const open = effectiveOpen(group); const active = groupHasActive(group); const visibleItems = group.items.filter(itemVisible); if (visibleItems.length === 0) return null; return (<div key={group.id}>
             <button onClick={() => setOpenGroups(s => ({ ...s, [group.id]: !open }))} className={`av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} w-full flex items-center gap-2 rounded-lg py-2 text-xs font-semibold uppercase tracking-wide transition ${active ? 'text-[var(--av-text)]' : 'text-[var(--av-text-muted)] hover:text-[var(--av-text-secondary)]'}`} title={sidebarCollapsed ? shellLabel(group.label) : undefined}><GIcon size={15} strokeWidth={2.2} />{!sidebarCollapsed && <><span className="flex-1 text-left">{shellLabel(group.label)}</span><ChevronDown size={14} className={`transition-transform ${open ? '' : '-rotate-90'}`} /></>}</button>
             {open && <div className="ml-1 mt-0.5 space-y-0.5">{visibleItems.map((item) => { const Icon = item.icon; return (<NavLink key={item.to} to={item.to} end={item.end} title={sidebarCollapsed ? shellLabel(item.label) : undefined} className={({ isActive }) => `av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} flex items-center gap-2.5 rounded-lg py-1.5 text-sm transition ${isActive ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)] font-medium' : 'text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]'}`}><Icon size={16} strokeWidth={2} />{!sidebarCollapsed && shellLabel(item.label)}</NavLink>) })}</div>}
           </div>) })}
