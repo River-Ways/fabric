@@ -55,6 +55,8 @@ describe('Avenize brand-aware editorial system', () => {
     expect(editorialStyles).toContain('--av-editorial-canvas: #F5F5F0')
     expect(editorialStyles).toContain('.av-editorial-bento')
     expect(editorialStyles).toContain('.av-editorial-schedule-block')
+    expect(editorialStyles).toContain('border-radius: var(--av-editorial-inner-radius)')
+    expect(editorialStyles).toContain(':root[data-appearance-density="compact"]')
     expect(editorialStyles).toContain('@media (prefers-reduced-motion: reduce)')
   })
 
