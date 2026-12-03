@@ -1881,7 +1881,7 @@
     },
     {
       "defined_in": "20260914171401_security_harden_invite_token_entrypoints_v1.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "name": "get_invite_info",
       "security_sensitive": true,
       "signature": ""
