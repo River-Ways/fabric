@@ -75,6 +75,7 @@ SELECT set_config('request.jwt.claims', '{"sub":"c2880000-0000-4000-8000-0000000
 DO $owner$
 DECLARE
   v_event_id uuid;
+  v_retry_event_id uuid;
   v_count integer;
   v_recipient text;
   v_business_id uuid;
@@ -85,9 +86,18 @@ BEGIN
     RAISE EXCEPTION 'Verified business owner did not receive a welcome queue event';
   END IF;
 
+  -- Repeated calls must return the original event rather than fan out
+  -- duplicate welcome messages or create an email-spam primitive.
+  v_retry_event_id := public.queue_owner_welcome_email();
+  IF v_retry_event_id IS DISTINCT FROM v_event_id THEN
+    RAISE EXCEPTION 'Repeated owner welcome call created a second email event';
+  END IF;
+
   SELECT count(*) INTO v_count
   FROM public.email_events
-  WHERE id = v_event_id AND template = 'welcome';
+  WHERE business_id = 'b2880000-0000-4000-8000-000000000001'
+    AND user_id = 'c2880000-0000-4000-8000-000000000001'
+    AND template = 'welcome';
 
   SELECT recipient, business_id, user_id
     INTO v_recipient, v_business_id, v_user_id
