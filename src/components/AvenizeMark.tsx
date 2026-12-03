@@ -28,6 +28,7 @@ export function AvenizeMark({
       width={size}
       height={size}
       fill="none"
+      focusable="false"
       role={props['aria-label'] ? 'img' : undefined}
       aria-hidden={props['aria-label'] ? undefined : true}
       className={`avenize-brand-mark ${className}`.trim()}
