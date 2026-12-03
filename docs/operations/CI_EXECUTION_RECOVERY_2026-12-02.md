@@ -195,13 +195,66 @@ Same gate, same machine, before and after committing the regenerated artifacts:
 | State | Compliance | Verdict | Blocking |
 | --- | --- | --- | --- |
 | Before (artifacts stale) | 80.0% (8/10) | RELEASE BLOCKED | `supabase.contract.deterministic` |
-| After (artifacts regenerated + committed) | 90.0% (9/10) | **RELEASE APPROVED** | none |
+| After (regenerated + committed) | **100.0% (10/10)** | **RELEASE APPROVED** | none |
 
-`edge.functions` remains `UNKNOWN` because Deno is not installed locally; CI
-installs it via `denoland/setup-deno@v2`. It is not a failure.
+With Deno present the last gate resolves too: `edge.functions` moves
+`UNKNOWN` → `PASS` and compliance reaches **100.0%**, P0–P4 all zero. Without a
+Deno binary the same run reports 90.0% (9/10) with `edge.functions` `UNKNOWN`;
+that is a missing local prerequisite, not a defect. CI installs Deno via
+`denoland/setup-deno@v2`.
 
-Determinism was verified: a second regeneration produced no change, for both
-`generate_contract_manifest.py` and `generate_supabase_manifests.py`.
+Deno is free to install locally, so the gate does not have to stay blocked:
+
+```
+npm i deno --prefix /tmp/deno-install
+DENO_BIN=/tmp/deno-install/node_modules/.bin/deno bash scripts/check_edge_functions.sh
+```
+
+Result: `PASS` for every edge function, `21 passed | 0 failed` on the Deno test
+suites.
+
+### The regeneration is additive only — independently checked
+
+Determinism alone does not prove correctness: a generator could be stable and
+still drop objects. The object sets were therefore diffed between `origin/main`
+and this branch directly from the committed JSON:
+
+| | before | after |
+| --- | --- | --- |
+| tables | 543 | 544 |
+| views | 6 | 6 |
+| functions | 644 | 645 |
+| buckets | 10 | 10 |
+| `objects[]` | 1203 | 1205 |
+
+- **Added (2):** `table sarah_daily_usage`, `function consume_sarah_daily_quota`
+- **Removed (0)** — no object disappeared, so there is no silent regression
+
+Both added objects carry `defined_in = 20261117210000_sarah_atomic_daily_quota.sql`,
+which is the migration identified in §3, and that migration's `CREATE` statements
+are exactly `public.sarah_daily_usage` and
+`public.consume_sarah_daily_quota`. Source and artefact agree.
+
+Determinism was verified separately: a second regeneration produced no change
+for both `generate_contract_manifest.py` and `generate_supabase_manifests.py`.
+
+### This defect has now happened twice
+
+`docs/operations/ADS_GATE_RECONCILIATION_2026-10-14.md` §4 already recorded the
+contract manifest as "stale on `main` (real defect, fixed)" and listed it as
+fixed. It regressed on 2026-11-17 when `54d587b2` added a migration without
+regenerating.
+
+The gates that should catch this (`contract-manifest` in CI, and
+`supabase.contract.deterministic` in governance) are both correct and both
+blocking. They did not run, because no runner was allocated. So the guard
+exists but was not reachable at the moment it was needed.
+
+The durable fix is at authoring time, not at gate time: a migration that adds a
+table or function must be followed by both generators in the same commit. That
+rule is now recorded in `AGENTS.md`. A pre-commit hook would enforce it
+mechanically; that is deliberately **not** added here because it changes every
+contributor's local workflow and should be an explicit team decision.
 
 ### PR #862 (Executive Insights) — verified independently
 
@@ -283,8 +336,12 @@ configured from this repository.
 
 ### B3. Credentials not available in this environment
 
-`CIRCLE_TOKEN` (B2), branch-protection read (needed before any required-check
-change), and a Deno binary locally for the `edge.functions` gate (CI installs it).
+`CIRCLE_TOKEN` (B2) and branch-protection read (needed before any required-check
+change).
+
+Deno is **no longer** a blocker — it is free and installs locally in seconds
+(`npm i deno --prefix /tmp/deno-install`), which takes the `edge.functions` gate
+from `BLOCKED` to `PASS` and governance from 90.0% to 100.0%. See §4.
 
 ---
 
