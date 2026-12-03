@@ -82,6 +82,7 @@ def main() -> int:
     app_css = read("src/styles/app-brand-overrides.css")
     branding_context = read("src/lib/BrandingContext.tsx")
     branding_settings = read("src/pages/BrandingSettings.tsx")
+    brand_constitution = read("AVENIZE-BRAND-CONSTITUTION.md")
     index_html = read("index.html")
     marketing_html = read("public/marketing/index.html")
     manifest = json.loads(read("public/manifest.json"))
@@ -111,6 +112,9 @@ def main() -> int:
         fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
+    for palette_token in ("Avenize Obsidian", "#08070C", "Avenize Electric Lime", "#C9FA00"):
+        if palette_token not in brand_constitution:
+            fail(f"brand constitution is missing canonical palette token: {palette_token}", failures)
 
     public_brand_surfaces = {
         "public/marketing/index.html": marketing_html,
