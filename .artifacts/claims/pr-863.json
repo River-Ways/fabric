@@ -1,0 +1,14 @@
+{
+  "issue": null,
+  "work_item": "PR #863 - stale generated contract artifacts break supabase.contract.deterministic on main (no issue exists)",
+  "run_id": "automation-b-20261203T0631Z",
+  "claimed_at": "2026-12-03T06:33:00Z",
+  "status": "in_progress",
+  "mode": "DEDUP_VERIFY_PR863",
+  "branch": "fix/ci-execution-recovery",
+  "base": "main",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "pr_under_verification": 863,
+  "pr863_head": "f15414f08cd52282e91e1ac979e36859e3e2f160",
+  "note": "Issue #614 (rank 4) is NOT taken this run: the queue of 2026-12-03 records 'No new work' and PR #617 was verified complete on 2026-12-02 with an open human decision on #635/#689. No competing fix will be written for either."
+}
