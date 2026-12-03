@@ -16,6 +16,10 @@
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
   ON public.tickets FROM PUBLIC, anon, authenticated;
 
+-- The trusted server role retains the full table boundary needed by backend
+-- workflows; browser roles remain limited to SELECT and satisfaction rating.
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.tickets TO service_role;
+
 -- Replies are created only through support_case_reply, which derives the
 -- sender identity from get_current_staff(). The 998 blanket grant runs later
 -- than timestamped migrations, so this final migration reasserts the boundary.
