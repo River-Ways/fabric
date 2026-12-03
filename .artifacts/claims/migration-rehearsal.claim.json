@@ -1,15 +1,15 @@
 {
   "schema": "avenize.automation-claim.v1",
   "automation": "C - Database and migration safety rehearsal",
-  "run_id": "automation-c-20261202T0703Z",
-  "claim_status": "completed",
-  "status": "completed",
-  "claimed_at": "2026-12-02T07:03:40Z",
-  "released_at": "2026-12-02T07:15:00Z",
+  "run_id": "automation-c-20261203T0701Z",
+  "claim_status": "in_progress",
+  "status": "in_progress",
+  "claimed_at": "2026-12-03T07:01:43Z",
+  "released_at": null,
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
   "owner": "openhands-automation-C",
-  "result": "REHEARSAL_EXECUTED_NOT_CERTIFIED",
-  "verdict": "NOT_CERTIFIED",
+  "result": "RUNNING",
+  "verdict": "PENDING",
   "evidence_path": ".artifacts/migration-rehearsal.json",
   "logs": [
     ".artifacts/logs/environment.log",
@@ -57,5 +57,5 @@
   "next_run_guidance": "Replay safety needs per-file repairs (policy/trigger/type guards, guarded CREATE TABLE) and a re-run of .artifacts/replay harness. Grant assertions can use the same container. tests/database/*.sql remain contract-blocked here.",
   "production_contact": false,
   "production_credential_read": false,
-  "note": "No migration or approved plan edited; no plan->report->plan reconstruction; no check weakened; tracked tree clean before and after; disposable database destroyed."
+  "note": "Claim taken by the 2026-12-03 run. Released at the end of this run; never left in_progress."
 }
