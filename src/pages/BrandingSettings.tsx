@@ -148,7 +148,7 @@ export default function BrandingSettings() {
                     className="flex-1 px-3 rounded-lg border text-sm font-mono"
                   />
                 </div>
-                <p className="text-xs text-black mt-1">Used for buttons, links, highlights</p>
+                <p className="text-xs text-black mt-1">Primary colour for your workspace brand identity and branded assets</p>
               </div>
 
               <div>
@@ -167,7 +167,7 @@ export default function BrandingSettings() {
                     className="flex-1 px-3 rounded-lg border text-sm font-mono"
                   />
                 </div>
-                <p className="text-xs text-black mt-1">Used for secondary actions, badges</p>
+                <p className="text-xs text-black mt-1">Secondary accent for workspace-branded previews and materials</p>
               </div>
 
               <div>
