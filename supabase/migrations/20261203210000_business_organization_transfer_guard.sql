@@ -7,7 +7,7 @@ CREATE OR REPLACE FUNCTION public.enforce_business_structural_immutability()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+SET search_path TO 'pg_catalog', 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$
 DECLARE
   v_parent_organization_id uuid;
