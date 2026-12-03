@@ -1,5 +1,5 @@
 import { AvenizeMark } from '../components/AvenizeMark'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -164,7 +164,12 @@ export default function Onboarding() {
   const initialTeamSize = metadataTeamSize || preSignupContext?.teamSize || null
   const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
 
-  const [businessName, setBusinessName] = useState('')
+  const metadataBusinessName = String(session?.user.user_metadata?.business_name ?? '')
+  const [businessName, setBusinessName] = useState(() => metadataBusinessName)
+  useEffect(() => {
+    if (!businessName.trim() && metadataBusinessName) setBusinessName(metadataBusinessName)
+  }, [businessName, metadataBusinessName])
+
   const [fullName, setFullName] = useState(() => {
     const metadata = session?.user.user_metadata
     return String(metadata?.full_name || metadata?.name || '')
