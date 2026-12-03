@@ -122,7 +122,6 @@ function setThemeVariables(branding: Branding, appearance: AppearancePreferences
   root.dataset.theme = appearance.theme_mode
   root.dataset.reducedMotion = appearance.reduced_motion ? 'true' : 'false'
   root.dataset.avDensity = appearance.density
-  root.classList.toggle('dark', dark)
 }
 
 export function BrandingProvider({ children }: { children: ReactNode }) {
