@@ -288,6 +288,8 @@ def main() -> int:
         "root.dataset.theme = appearance.theme_mode",
         "root.classList.toggle('dark', dark)",
         "--av-tenant-primary",
+        "function accessibleAccent",
+        "dataset.reducedMotion",
         "root.style.setProperty('--av-accent', accent)",
     ):
         if fragment not in branding_context:
