@@ -36,4 +36,14 @@ describe('email-confirmed invitation acceptance contract', () => {
     expect(rpcIndex).toBeGreaterThan(-1)
     expect(historyIndex).toBeGreaterThan(rpcIndex)
   })
+  it('preserves an invitation across MFA without persistent browser storage', () => {
+    expect(callback).toContain("const inviteToken = searchParams.get('token')")
+    expect(callback).toContain("invite_token=${encodeURIComponent(inviteToken)}")
+    expect(login).toContain("searchParams.get('invite_token')")
+    expect(login).toContain("navigate(`/auth/callback?token=${encodeURIComponent(pendingInviteToken)}`")
+    expect(login).toContain("window.history.replaceState")
+    expect(login).not.toContain('localStorage.setItem(')
+    expect(login).not.toContain('sessionStorage.setItem(')
+  })
+
 })
