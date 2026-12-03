@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 255
+    "triggers": 256
   },
   "triggers": [
     {
@@ -184,7 +184,7 @@
       "trigger": "update_business_subscriptions_updated_at"
     },
     {
-      "defined_in": "20260819080000_businesses_structural_immutability.sql",
+      "defined_in": "20261203210000_business_organization_transfer_guard.sql",
       "table": "businesses",
       "trigger": "businesses_structural_immutability"
     },
@@ -202,6 +202,11 @@
       "defined_in": "20260825200000_onboarding_chain_repair.sql",
       "table": "businesses",
       "trigger": "on_business_created"
+    },
+    {
+      "defined_in": "20261203190000_onboarding_inherit_organization_locale_defaults.sql",
+      "table": "businesses",
+      "trigger": "on_business_created_defaults"
     },
     {
       "defined_in": "006_knowledge_base.sql",
