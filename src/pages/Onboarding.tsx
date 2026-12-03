@@ -279,11 +279,17 @@ export default function Onboarding() {
       // The Edge Function derives the recipient from the verified JWT, never
       // from client-supplied email data.
       if (session.user.email) {
-        const { error: welcomeEmailError } = await supabase.functions.invoke('send-welcome-email', {
-          body: { fullName, businessName },
-        })
-        if (welcomeEmailError) {
-          console.warn('Workspace created, but the welcome email could not be sent:', welcomeEmailError.message)
+        try {
+          const { error: welcomeEmailError } = await supabase.functions.invoke('send-welcome-email', {
+            body: { fullName, businessName },
+          })
+          if (welcomeEmailError) {
+            console.warn('Workspace created, but the welcome email could not be sent:', welcomeEmailError.message)
+          }
+        } catch (welcomeEmailFailure) {
+          // A network/runtime failure here must not strand the owner after the
+          // workspace has already been created successfully.
+          console.warn('Workspace created, but the welcome email request failed:', welcomeEmailFailure)
         }
       }
 
