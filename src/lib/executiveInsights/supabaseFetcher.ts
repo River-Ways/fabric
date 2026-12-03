@@ -76,8 +76,16 @@ function isLost(stage: unknown): boolean {
   return LOST_STAGES.has(String(stage ?? '').toLowerCase());
 }
 
-function dayKey(value: unknown): string | null {
+export function dayKey(value: unknown): string | null {
   if (typeof value !== 'string' || !value) return null;
+  // Database DATE values represent calendar days, not UTC instants. Preserve
+  // their literal day so users west of UTC do not see them shifted backwards.
+  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+    const parsedDate = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === value
+      ? value
+      : null;
+  }
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : localDate(parsed);
 }
