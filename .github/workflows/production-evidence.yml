@@ -70,8 +70,6 @@ jobs:
   telemetry:
     if: github.ref == 'refs/heads/work/ads-gate-experience-acceleration-20261128'
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -137,8 +135,45 @@ jobs:
           mkdirSync('governance/external-evidence', { recursive: true })
           writeFileSync('governance/external-evidence/gtm-meta-pixel.json', JSON.stringify(evidence, null, 2) + '\n')
           NODE
+      - name: Upload verified evidence payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-gtm-evidence
+          path: governance/external-evidence/gtm-meta-pixel.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Upload telemetry test diagnostics
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-telemetry-diagnostics
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+
+  record-evidence:
+    needs: telemetry
+    if: needs.telemetry.result == 'success' && github.ref == 'refs/heads/work/ads-gate-experience-acceleration-20261128'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-gtm-evidence
+          path: evidence-payload
       - name: Commit verified GTM evidence to this PR branch
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          install -D evidence-payload/governance/external-evidence/gtm-meta-pixel.json governance/external-evidence/gtm-meta-pixel.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add governance/external-evidence/gtm-meta-pixel.json
@@ -148,17 +183,6 @@ jobs:
           fi
           git commit -m "chore(evidence): record verified GTM Meta Pixel consent"
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin "HEAD:$GITHUB_REF_NAME"
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: production-telemetry-evidence
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: ignore
-          retention-days: 7
 
   auth:
     if: inputs.run_auth && github.ref == 'refs/heads/work/ads-gate-experience-acceleration-20261128'
