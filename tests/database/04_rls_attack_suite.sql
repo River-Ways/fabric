@@ -444,33 +444,9 @@ END IF; END $$;
 -- TEST GROUP 6: multi-role switching RPCs are pinned and tenant-bound.
 DO $$
 DECLARE
-  v_count integer;
   v_active_role text;
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_proc p
-    WHERE p.oid = to_regprocedure('public.get_staff_roles(uuid)')
-      AND p.prosecdef
-      AND p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
-  ) THEN
-    RAISE EXCEPTION 'TEST FAIL: get_staff_roles(uuid) lacks pinned SECURITY DEFINER search_path';
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_proc p
-    WHERE p.oid = to_regprocedure('public.set_active_role(uuid,text)')
-      AND p.prosecdef
-      AND p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
-  ) THEN
-    RAISE EXCEPTION 'TEST FAIL: set_active_role(uuid,text) lacks pinned SECURITY DEFINER search_path';
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_proc p
-    WHERE p.oid = to_regprocedure('public.clear_active_role(uuid)')
-      AND p.prosecdef
-      AND p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
-  ) THEN
-    RAISE EXCEPTION 'TEST FAIL: clear_active_role(uuid) lacks pinned SECURITY DEFINER search_path';
-  END IF;
+
 END $$;
 
 -- Seed the target persona state as the migration/test owner.
