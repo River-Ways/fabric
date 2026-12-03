@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_USER_APPEARANCE, normalizeUserAppearance } from '../../../src/lib/appearancePreferences'
+import { DEFAULT_USER_APPEARANCE, isDefaultUserAppearance, normalizeUserAppearance } from '../../../src/lib/appearancePreferences'
 
 describe('personal appearance preferences', () => {
   it('defaults to the workspace appearance without overriding workspace choices', () => {
@@ -10,6 +10,12 @@ describe('personal appearance preferences', () => {
       density: 'comfortable',
       reducedMotion: false,
     })
+  })
+
+  it('recognizes the migration default so legacy local preferences can be restored', () => {
+    expect(isDefaultUserAppearance(DEFAULT_USER_APPEARANCE)).toBe(true)
+    expect(isDefaultUserAppearance({ ...DEFAULT_USER_APPEARANCE, theme: 'dark' })).toBe(false)
+    expect(isDefaultUserAppearance({ ...DEFAULT_USER_APPEARANCE, accentColor: '#123456' })).toBe(false)
   })
 
   it('normalizes the database row into a validated user preference object', () => {
