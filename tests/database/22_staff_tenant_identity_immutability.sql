@@ -44,6 +44,8 @@ DECLARE
   v_visible integer;
   v_business_id uuid;
   v_user_id uuid;
+  v_updated integer;
+  v_rejected boolean;
 BEGIN
   SELECT count(*) INTO v_visible
   FROM public.staff
@@ -54,23 +56,45 @@ BEGIN
     RAISE EXCEPTION 'Test precondition failed: authenticated owner cannot see their own staff row';
   END IF;
 
-  -- These mutations must be rejected by the immutable-identity trigger (or
-  -- by a stricter column grant if one is added later).
+  -- Prove this is the self-update path, not a row hidden by RLS.
+  UPDATE public.staff
+  SET name = 'Identity Test Owner Updated'
+  WHERE id = 'd2770000-0000-4000-8000-000000000001';
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  IF v_updated <> 1 THEN
+    RAISE EXCEPTION 'Test precondition failed: owner profile self-update was not allowed';
+  END IF;
+
+  -- Production currently grants these two column updates. Keep the test
+  -- explicit so a future grant-level hardening can intentionally revise it.
+  IF NOT has_column_privilege('authenticated', 'public.staff', 'business_id', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.staff', 'user_id', 'UPDATE') THEN
+    RAISE EXCEPTION 'Test precondition changed: staff identity columns are no longer directly updateable by grants';
+  END IF;
+
+  v_rejected := false;
   BEGIN
     UPDATE public.staff
     SET business_id = 'b2770000-0000-4000-8000-000000000002'
     WHERE id = 'd2770000-0000-4000-8000-000000000001';
   EXCEPTION WHEN insufficient_privilege THEN
-    NULL;
+    v_rejected := true;
   END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Authenticated self-update changed or was allowed to change staff.business_id';
+  END IF;
 
+  v_rejected := false;
   BEGIN
     UPDATE public.staff
     SET user_id = 'c2770000-0000-4000-8000-000000000002'
     WHERE id = 'd2770000-0000-4000-8000-000000000001';
   EXCEPTION WHEN insufficient_privilege THEN
-    NULL;
+    v_rejected := true;
   END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Authenticated self-update changed or was allowed to change staff.user_id';
+  END IF;
 
   SELECT business_id, user_id INTO v_business_id, v_user_id
   FROM public.staff
