@@ -1,5 +1,6 @@
 import { formatCurrency as formatCurrencyI18n, formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
+import { fetchPaginatedCashflowEntries } from '../lib/executiveCashflow'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { TrendingUp, TrendingDown, DollarSign } from 'lucide-react'
@@ -8,47 +9,59 @@ import AvenizeState from '../components/AvenizeState'
 
 type CashFlowEntry = {
   id: string
-  description: string
+  description: string | null
   amount: number
   type: 'income' | 'expense'
-  category: string
+  category: string | null
   date: string
   created_at: string
 }
 
 export default function CashFlow() {
-  const { staff } = useAuth()
+  const { staff, loading: authLoading } = useAuth()
   const [entries, setEntries] = useState<CashFlowEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
-    const loadData = async () => {
-      if (!staff?.business_id) {
-        setLoading(false)
-        return
-      }
+    let active = true
 
+    if (authLoading) {
       setLoading(true)
-      setLoadError(null)
-      try {
-        const { data, error } = await supabase
-          .from('cashflow')
-          .select('*')
-          .eq('business_id', staff.business_id)
-          .order('date', { ascending: false })
+      return () => { active = false }
+    }
 
-        if (error) throw error
-        setEntries(data || [])
-      } catch (error) {
+    const businessId = staff?.business_id
+    if (!businessId) {
+      setEntries([])
+      setLoadError(null)
+      setLoading(false)
+      return () => { active = false }
+    }
+
+    setLoading(true)
+    setLoadError(null)
+    setEntries([])
+    void fetchPaginatedCashflowEntries(async (from, to) => await supabase
+      .from('cashflow_entries')
+      .select('id, description, amount, type, category, date, created_at')
+      .eq('business_id', businessId)
+      .order('date', { ascending: false })
+      .range(from, to))
+      .then(data => {
+        if (active) setEntries(data as CashFlowEntry[])
+      })
+      .catch(error => {
+        if (!active) return
         console.error('Failed to load cashflow:', error)
         setLoadError(error instanceof Error ? error.message : 'Cash flow data could not be loaded.')
-      } finally {
-        setLoading(false)
-      }
-    }
-    loadData()
-  }, [staff?.business_id])
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => { active = false }
+  }, [staff?.business_id, authLoading])
 
   const totalIncome = entries.filter(e => e.type === 'income').reduce((sum, e) => sum + (e.amount || 0), 0)
   const totalExpenses = entries.filter(e => e.type === 'expense').reduce((sum, e) => sum + (e.amount || 0), 0)
@@ -114,8 +127,8 @@ export default function CashFlow() {
             {entries.map(entry => (
               <div key={entry.id} className="px-4 py-3 flex items-center justify-between">
                 <div>
-                  <div className="font-medium text-sm">{entry.description}</div>
-                  <div className="text-xs text-[var(--av-text)]">{entry.category} • {formatDate(entry.date)}</div>
+                  <div className="font-medium text-sm">{entry.description || 'Cashflow entry'}</div>
+                  <div className="text-xs text-[var(--av-text)]">{entry.category || 'Uncategorized'} • {formatDate(entry.date)}</div>
                 </div>
                 <div className={`font-semibold ${entry.type === 'income' ? 'text-[var(--av-success)]' : 'text-[var(--av-danger)]'}`}>
                   {entry.type === 'income' ? '+' : '-'}{formatCurrency(entry.amount)}
