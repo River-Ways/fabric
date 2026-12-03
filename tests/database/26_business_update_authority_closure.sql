@@ -32,13 +32,21 @@ DO $catalog$
 DECLARE
   v_column text;
 BEGIN
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
+  IF (
+    SELECT count(*)
+    FROM pg_policies
     WHERE schemaname = 'public'
       AND tablename = 'businesses'
-      AND policyname = 'businesses_own_update'
-  ) THEN
-    RAISE EXCEPTION 'Broad businesses_own_update policy still exists';
+      AND policyname IN ('businesses_own_update', 'businesses_owner_manager_update')
+      AND array_to_string(roles, ',') = 'authenticated'
+      AND coalesce(qual, '') ILIKE '%owner%'
+      AND coalesce(qual, '') ILIKE '%admin%'
+      AND coalesce(qual, '') ILIKE '%manager%'
+      AND coalesce(with_check, '') ILIKE '%owner%'
+      AND coalesce(with_check, '') ILIKE '%admin%'
+      AND coalesce(with_check, '') ILIKE '%manager%'
+  ) <> 2 THEN
+    RAISE EXCEPTION 'Business UPDATE policies are not both restricted to authenticated owner/admin/manager roles';
   END IF;
 
   IF NOT has_column_privilege('authenticated', 'public.businesses', 'name', 'UPDATE')
