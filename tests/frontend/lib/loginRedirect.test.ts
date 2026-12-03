@@ -22,6 +22,21 @@ describe('post-login destination', () => {
     expect(resolvePostLoginDestination('/join/not-a-token', 'member')).toBe('/app')
   })
 
+  it('keeps invitation details private until authenticated acceptance', () => {
+    const join = readFileSync('src/pages/Join.tsx', 'utf8')
+    const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
+    const supabase = readFileSync('src/lib/supabase.ts', 'utf8')
+
+    expect(join).not.toContain("rpc('get_invite_info'")
+    expect(join).toContain("rpc('accept_invite'")
+    expect(join).toContain('emailRedirectTo:')
+    expect(callback).toContain("searchParams.get('token')")
+    expect(callback).toContain("rpc('accept_invite'")
+    expect(callback).toContain('await refreshStaff()')
+    expect(supabase).toContain('getAvenizeSignupRedirect')
+    expect(supabase).toContain('redirect.searchParams.set(\'token\', token)')
+  })
+
   it('preserves a safe in-app destination', () => {
     expect(resolvePostLoginDestination('/app/finance?tab=reports', 'member'))
       .toBe('/app/finance?tab=reports')
