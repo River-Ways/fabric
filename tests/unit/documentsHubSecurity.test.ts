@@ -28,6 +28,13 @@ describe('private tenant-scoped document journeys', () => {
     expect(uploadConstraintMigration).toContain("'image/png'")
   })
 
+  it('shows management actions only to roles permitted by document and folder RLS', () => {
+    expect(documentsHub).toContain("const canManageDocuments = ['owner', 'admin', 'manager']")
+    expect(documentsHub).toContain('Only workspace owners, admins or managers can upload documents.')
+    expect(documentsHub).toContain('{canManageDocuments &&')
+    expect(documentsHub).toContain('You can view and download business documents.')
+  })
+
   it('keeps the storage bucket private and restricts object paths to current staff tenants', () => {
     expect(privateStorageMigration).toContain('SET public = false')
     expect(privateStorageMigration).toContain("split_part(name, '/', 1)")
