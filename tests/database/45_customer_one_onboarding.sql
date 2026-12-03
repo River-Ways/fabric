@@ -19,7 +19,7 @@ CREATE TEMP TABLE customer_one_onboarding_result (
   business_id uuid NOT NULL,
   staff_id uuid NOT NULL
 );
-GRANT INSERT ON customer_one_onboarding_result TO authenticated;
+GRANT INSERT, SELECT ON customer_one_onboarding_result TO authenticated;
 
 SELECT set_config(
   'request.jwt.claims',
@@ -145,5 +145,60 @@ BEGIN
   RAISE NOTICE 'PASS: Customer One business locale, owner membership, default Chat channel, and Nigeria tax defaults';
 END
 $assertions$;
+
+-- A signed-in user may edit their own profile, but must never move their
+-- membership into another tenant or rebind it to another auth identity.
+SET LOCAL ROLE authenticated;
+
+DO $identity_assertions$
+DECLARE
+  v_staff_id uuid;
+BEGIN
+  SELECT staff_id INTO v_staff_id
+  FROM customer_one_onboarding_result;
+
+  BEGIN
+    UPDATE public.staff
+    SET business_id = gen_random_uuid()
+    WHERE id = v_staff_id;
+    RAISE EXCEPTION 'Expected staff business_id mutation to be rejected';
+  EXCEPTION
+    WHEN SQLSTATE '42501' THEN NULL;
+  END;
+
+  BEGIN
+    UPDATE public.staff
+    SET user_id = gen_random_uuid()
+    WHERE id = v_staff_id;
+    RAISE EXCEPTION 'Expected staff user_id mutation to be rejected';
+  EXCEPTION
+    WHEN SQLSTATE '42501' THEN NULL;
+  END;
+END
+$identity_assertions$;
+
+RESET ROLE;
+
+DO $identity_postconditions$
+DECLARE
+  v_business_id uuid;
+  v_staff_id uuid;
+BEGIN
+  SELECT business_id, staff_id
+    INTO v_business_id, v_staff_id
+  FROM customer_one_onboarding_result;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff
+    WHERE id = v_staff_id
+      AND business_id = v_business_id
+      AND user_id = '45000000-0000-4000-8000-000000000001'
+  ) THEN
+    RAISE EXCEPTION 'Staff identity or tenant binding changed after rejected update';
+  END IF;
+
+  RAISE NOTICE 'PASS: authenticated owner cannot mutate staff user_id or business_id';
+END
+$identity_postconditions$;
 
 ROLLBACK;
