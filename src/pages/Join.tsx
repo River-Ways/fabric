@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -15,6 +15,7 @@ export default function Join() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
+  const acceptStartedRef = useRef(false)
 
   useEffect(() => {
     if (authLoading) return
@@ -22,8 +23,9 @@ export default function Join() {
       setError('This invitation link is invalid. Ask the workspace owner to send a new invitation.')
       return
     }
-    if (!session) return
+    if (!session || acceptStartedRef.current) return
 
+    acceptStartedRef.current = true
     let cancelled = false
     const acceptInvitation = async () => {
       setSubmitting(true)
@@ -88,6 +90,7 @@ export default function Join() {
       return
     }
 
+    acceptStartedRef.current = true
     const { error: acceptError } = await supabase.rpc('accept_invite', {
       p_token: inviteId,
       p_staff_name: fullName.trim(),
