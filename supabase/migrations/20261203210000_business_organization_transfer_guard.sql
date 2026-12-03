@@ -31,8 +31,19 @@ BEGIN
       USING ERRCODE = '23502';
   END IF;
 
-  IF NEW.organization_id IS DISTINCT FROM OLD.organization_id
-     OR NEW.parent_business_id IS DISTINCT FROM OLD.parent_business_id THEN
+  IF NEW.organization_id IS DISTINCT FROM OLD.organization_id THEN
+    IF NOT EXISTS (
+      SELECT 1
+      FROM public.organization_memberships om
+      WHERE om.organization_id = OLD.organization_id
+        AND om.user_id = auth.uid()
+        AND om.is_active = true
+        AND om.role IN ('group_owner', 'group_admin')
+    ) THEN
+      RAISE EXCEPTION 'Organization transfers require group owner/admin membership in the source organization.'
+        USING ERRCODE = '42501';
+    END IF;
+
     IF NOT EXISTS (
       SELECT 1
       FROM public.organization_memberships om
@@ -41,7 +52,19 @@ BEGIN
         AND om.is_active = true
         AND om.role IN ('group_owner', 'group_admin')
     ) THEN
-      RAISE EXCEPTION 'Organization structure changes require group owner/admin membership in the destination organization.'
+      RAISE EXCEPTION 'Organization transfers require group owner/admin membership in the destination organization.'
+        USING ERRCODE = '42501';
+    END IF;
+  ELSIF NEW.parent_business_id IS DISTINCT FROM OLD.parent_business_id THEN
+    IF NOT EXISTS (
+      SELECT 1
+      FROM public.organization_memberships om
+      WHERE om.organization_id = NEW.organization_id
+        AND om.user_id = auth.uid()
+        AND om.is_active = true
+        AND om.role IN ('group_owner', 'group_admin')
+    ) THEN
+      RAISE EXCEPTION 'Parent changes require group owner/admin membership in the organization.'
         USING ERRCODE = '42501';
     END IF;
   END IF;
