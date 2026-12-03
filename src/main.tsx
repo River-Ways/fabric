@@ -10,7 +10,7 @@ import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
-import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
+import { isNativeHandoffReturn, nativeCheckoutReturnUrl, parseCheckoutReturn } from './lib/nativeCheckoutReturn'
 
 // Mark the authenticated browser surface so the app-only visual system never
 // changes the public Avenize marketing site.
@@ -54,7 +54,15 @@ if (Capacitor.isNativePlatform()) {
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
-  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+  if (reference) {
+    // The only permitted navigation target is our fixed native app scheme,
+    // checkout host and return path. The opaque provider reference is encoded
+    // by URLSearchParams/encodeURIComponent and never selects the destination.
+    const returnUrl = nativeCheckoutReturnUrl(reference)
+    if (parseCheckoutReturn(returnUrl) === reference.trim()) {
+      window.location.replace(returnUrl)
+    }
+  }
 }
 
 createRoot(document.getElementById('root')!).render(
