@@ -433,10 +433,12 @@ def main() -> int:
         if fragment not in app_css:
             fail(f"authenticated app palette missing v4 token: {fragment}", failures)
     required_foundation_fragments = [
-        "--av-brand-navy: #08070C",
-        "--av-brand-gold: #C9FA00",
-        "--av-mark-navy: #08070C",
-        "--av-mark-cyan: #C9FA00",
+        "--av-brand-obsidian: #08070C",
+        "--av-brand-electric-lime: #C9FA00",
+        "--av-brand-navy: var(--av-brand-obsidian)",
+        "--av-brand-gold: var(--av-brand-electric-lime)",
+        "--av-mark-obsidian: #08070C",
+        "--av-mark-lime: #C9FA00",
     ]
     for fragment in required_foundation_fragments:
         if fragment not in foundation_css:
