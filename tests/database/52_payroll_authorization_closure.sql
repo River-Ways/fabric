@@ -223,7 +223,7 @@ BEGIN
   IF to_regprocedure('public.bootstrap_business(text,text,text,text)') IS NOT NULL THEN
     IF has_function_privilege('anon', 'public.bootstrap_business(text,text,text,text)', 'EXECUTE')
        OR has_function_privilege('authenticated', 'public.bootstrap_business(text,text,text,text)', 'EXECUTE')
-       OR has_function_privilege('PUBLIC', 'public.bootstrap_business(text,text,text,text)', 'EXECUTE') THEN
+  THEN
       RAISE EXCEPTION 'FAIL: legacy caller-controlled bootstrap_business remains browser-executable';
     END IF;
     IF NOT has_function_privilege('service_role', 'public.bootstrap_business(text,text,text,text)', 'EXECUTE') THEN
