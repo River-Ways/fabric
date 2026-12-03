@@ -23,6 +23,6 @@ describe('accessible personal accent', () => {
   it('adjusts a low-contrast accent to meet the minimum contrast ratio', () => {
     const adjusted = accessibleAccent('#C9FA00', '#FFFFFF', DEFAULT_PERSONAL_ACCENT)
     expect(adjusted).not.toBe('#C9FA00')
-    expect(contrastRatio(adjusted, '#FFFFFF')).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(adjusted, '#FFFFFF')).toBeGreaterThanOrEqual(4.5)
   })
 })
