@@ -190,7 +190,6 @@ def main() -> int:
         "const themeTokenMap: Record<string, string>",
         "root.classList.toggle('dark', dark)",
         "window.getComputedStyle(root)",
-        "token('--av-theme-primary')",
         "root.style.setProperty('--av-tenant-primary', tenantPrimary)",
         "root.style.setProperty('--av-tenant-accent', tenantAccent)",
         "'--av-primary': '--av-theme-primary'",
