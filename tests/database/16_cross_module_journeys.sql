@@ -394,7 +394,14 @@ begin
   end if;
 
   delete from public.entity_relationships where business_id = v_other_biz;
-  perform set_config('request.jwt.claims', '', false);
+
+  -- Restore the real workspace owner context before the reporting read.
+  -- The negative test above intentionally leaves a non-member/no-JWT context.
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_user, 'role', 'authenticated')::text,
+    false
+  );
 
   ---------------------------------------------------------------------------
   -- JOURNEY 7: REPORTING SURFACE reads the consequences
