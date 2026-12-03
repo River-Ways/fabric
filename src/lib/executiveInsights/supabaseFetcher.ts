@@ -106,6 +106,7 @@ export function makeSupabaseFetcher(
           .select('id,full_name,name,role,job_title,department,active')
           .eq('business_id', businessId)
           .eq('active', true)
+          .order('id', { ascending: true })
           .range(from, to),
         signal,
       ),
@@ -113,6 +114,7 @@ export function makeSupabaseFetcher(
         (from, to) => db.from('invoices')
           .select('id,status,total,balance,amount_paid,due_date')
           .eq('business_id', businessId)
+          .order('id', { ascending: true })
           .range(from, to),
         signal,
       ),
