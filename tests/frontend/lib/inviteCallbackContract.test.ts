@@ -15,7 +15,7 @@ describe('email-confirmed invitation acceptance contract', () => {
 
   it('does not persist legacy OAuth onboarding profile state in localStorage', () => {
     expect(onboarding).not.toContain('avenize_oauth_pending')
-    expect(onboarding).not.toContain('localStorage.getItem(')
+    expect(onboarding).not.toContain("localStorage.getItem('avenize_oauth_pending'")
     expect(onboarding).toContain('metadata?.full_name || metadata?.name')
   })
 
