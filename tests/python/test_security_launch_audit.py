@@ -95,5 +95,45 @@ class SecurityLaunchAuditTests(unittest.TestCase):
         self.assertIsNotNone(pattern.search("const PAYSTACK_SECRET_KEY='sk_live_" + "A" * 24 + "'"))
 
 
+    def test_tesseract_wasm_false_positive_in_operating_guide_is_narrowly_ignored(self):
+        token = 'AKIA' + 'A' * 16
+        fixture = (
+            f'\x60{token}\x60 (a byte sequence in the vendored Tesseract WASM payload) is\n'
+            'allowlisted in the scanner.'
+        )
+        cleaned = audit.secret_scan_content('AGENTS.md', fixture)
+        self.assertIsNone(audit.AWS_ACCESS_KEY_PATTERN.search(cleaned))
+        self.assertIsNotNone(audit.AWS_ACCESS_KEY_PATTERN.search(audit.secret_scan_content('src/app.ts', fixture)))
+
+    def test_wasm_false_positive_in_reviewer_evidence_is_narrowly_ignored(self):
+        token = 'AKIA' + 'A' * 16
+        fixture = (
+            f'A flagged string (\x60{token}\x60) is an AWS-key-pattern match inside a\n'
+            '3,807,148-character base64 run that decodes to a WASM binary.'
+        )
+        cleaned = audit.secret_scan_content('docs/operations/AVZ-29_REVIEWER_PACKAGE.md', fixture)
+        self.assertIsNone(audit.AWS_ACCESS_KEY_PATTERN.search(cleaned))
+
+    def test_documented_negative_aws_probe_is_narrowly_ignored(self):
+        token = 'AKIA' + 'A' * 16
+        fixture = (
+            f'**Negative-tested.** Placing \x60{token}\x60 in a new src file makes\n'
+            'control 2 return FAIL with src/__secret_probe__.ts named.'
+        )
+        cleaned = audit.secret_scan_content('docs/operations/CLOSURE_LEDGER_2026-10-16.md', fixture)
+        self.assertIsNone(audit.AWS_ACCESS_KEY_PATTERN.search(cleaned))
+
+    def test_split_live_key_negative_control_is_narrowly_ignored(self):
+        token = 'sk_live_' + 'A' * 24
+        fixture = f'a file containing \x60{token}\x60 still fails.'
+        cleaned = audit.secret_scan_content('docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md', fixture)
+        self.assertIsNone(audit.SECRET_PATTERNS[2].search(cleaned))
+
+    def test_sms_readme_your_placeholder_is_not_a_secret(self):
+        fixture = 'SUPABASE_SERVICE_ROLE_KEY=your-service-role-key'
+        self.assertIsNone(audit.SECRET_PATTERNS[4].search(fixture))
+        self.assertIsNotNone(audit.SECRET_PATTERNS[4].search('SUPABASE_SERVICE_ROLE_KEY=sk_live_' + 'A' * 24))
+
+
 if __name__ == '__main__':
     unittest.main()
