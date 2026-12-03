@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildInsights, suggestRebalance } from '../../../src/lib/executiveInsights/buildInsights';
 import { outstandingInvoiceBalance } from '../../../src/lib/executiveInsights/supabaseFetcher';
 import type { RawInsights, StaffLoad } from '../../../src/lib/executiveInsights/types';
+
+const fetcherSource = readFileSync(new URL('../../../src/lib/executiveInsights/supabaseFetcher.ts', import.meta.url), 'utf8');
 
 const empty: RawInsights = {
   openDeals: 0,
@@ -70,6 +73,13 @@ describe('Executive Insights calculations', () => {
   it('falls back to total less paid only when the canonical balance is unavailable', () => {
     expect(outstandingInvoiceBalance({ balance: null, total: 100, amount_paid: 80 })).toBe(20);
     expect(outstandingInvoiceBalance({ balance: undefined, total: 100, amount_paid: 120 })).toBe(0);
+  });
+
+  it('keeps every paginated insight read tenant-filtered and deterministically ordered', () => {
+    expect(fetcherSource.match(/\.eq\('business_id', businessId\)/g)).toHaveLength(5);
+    expect(fetcherSource.match(/\.order\(/g)?.length).toBeGreaterThanOrEqual(7);
+    expect(fetcherSource).toContain(".order('date', { ascending: true })");
+    expect(fetcherSource).toContain(".order('occurred_at', { ascending: true })");
   });
 
 });
