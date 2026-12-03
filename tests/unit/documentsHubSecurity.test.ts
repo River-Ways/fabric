@@ -30,11 +30,14 @@ describe('private tenant-scoped document journeys', () => {
     expect(documentsHub).toContain('action={{ label: \'Try again\', onClick: retryLoad }}')
   })
 
-  it('validates uploads against the same 25MB and MIME policy used by storage', () => {
-    expect(uploadPolicy).toContain('25 * 1024 * 1024')
+  it('validates uploads against the production 10 MiB and four-MIME storage contract', () => {
+    expect(uploadPolicy).toContain('10 * 1024 * 1024')
+    expect(uploadPolicy).toContain("'image/jpeg'")
+    expect(uploadPolicy).toContain("'image/webp'")
+    expect(uploadPolicy).not.toContain("'image/svg+xml'")
     expect(documentsHub).toContain('validateDocumentUpload(file)')
     expect(documentsHub).toContain('contentType: mimeType')
-    expect(uploadConstraintMigration).toContain("metadata->>'size')::bigint BETWEEN 0 AND 26214400")
+    expect(uploadConstraintMigration).toContain("metadata->>'size')::bigint BETWEEN 0 AND 10485760")
     expect(uploadConstraintMigration).toContain("'application/pdf'")
     expect(uploadConstraintMigration).toContain("'image/png'")
   })
