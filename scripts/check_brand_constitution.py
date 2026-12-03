@@ -149,6 +149,7 @@ def main() -> int:
     foundation_brand_tokens = read("src/styles/avenize-brand.css")
     branding_settings = read("src/pages/BrandingSettings.tsx")
     personal_settings = read("src/pages/Settings.tsx")
+    appearance_migration = read("supabase/migrations/20261203120000_personal_appearance_preferences.sql")
     discovery_css = read("public/discovery.css")
     design_refinement_css = read("src/styles/avenize-design-refinement.css")
     homepage_css = read("src/styles/avenize-homepage-excellence.css")
@@ -287,7 +288,7 @@ def main() -> int:
         "root.dataset.theme = appearance.theme_mode",
         "root.classList.toggle('dark', dark)",
         "--av-tenant-primary",
-        "root.style.setProperty('--av-accent', appearance.accent_color)",
+        "root.style.setProperty('--av-accent', accent)",
     ):
         if fragment not in branding_context:
             fail(f"branding provider is not enforcing canonical theme behavior: {fragment}", failures)
@@ -305,6 +306,11 @@ def main() -> int:
             fail(f"personal settings missing appearance control: {fragment}", failures)
     if "branding.theme_mode" in branding_settings:
         fail("workspace branding must not control personal theme", failures)
+    for fragment in ("appearance_theme_mode", "appearance_accent_color", "appearance_border_radius", "reduced_motion", "auth.uid()"):
+        if fragment not in appearance_migration:
+            fail(f"personal appearance migration is missing user-scoped preference: {fragment}", failures)
+    if 'data-reduced-motion="true"' not in foundation_brand_tokens:
+        fail("shared styles must respect the explicit reduced-motion preference", failures)
     if 'name="theme-color" content="#08070C"' not in index_html:
         fail("index.html theme-color must use canonical Obsidian", failures)
     if '<p className="av-home-kicker">The Avenue for Business</p>' not in landing:
