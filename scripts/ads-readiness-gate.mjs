@@ -117,11 +117,19 @@ let evidenceManifest = null
 try { if (evidenceRaw) evidenceManifest = JSON.parse(evidenceRaw) } catch { /* invalid manifest remains blocked */ }
 const releaseSha = await readGitHead()
 const evidence = validateAdsGateEvidence(evidenceManifest, releaseSha)
-if (evidence.payment_lifecycle.valid) pass('Production payment lifecycle and revenue attribution evidence is current and matches this commit')
-else block('Production payment lifecycle and revenue attribution evidence is missing or invalid: ' + evidence.payment_lifecycle.reason)
-if (evidence.ci_execution.valid) pass('Successful GitHub Actions evidence is current and matches this commit')
-else block('Successful GitHub Actions evidence is missing or invalid: ' + evidence.ci_execution.reason)
-note('Evidence manifest is checked at ' + evidencePath + '; evidence must be independently reviewed before release approval')
+for (const [key, label] of [
+  ['cloudflare_production', 'Cloudflare production release provenance'],
+  ['signup_funnel', 'Real signup-to-authenticated-app journey'],
+  ['consent_measurement', 'Consent and ad-measurement browser/network proof'],
+  ['payment_lifecycle', 'Paystack test payment lifecycle'],
+  ['ci_execution', 'Successful GitHub Actions execution'],
+  ['security_rls', 'Production security configuration and tenant/RLS proof'],
+  ['revenue_attribution', 'Payment-to-ledger-to-entitlement revenue attribution'],
+]) {
+  if (evidence[key].valid) pass(label + ' evidence is current and matches this commit')
+  else block(label + ' evidence is missing or invalid: ' + evidence[key].reason)
+}
+note('Evidence manifest metadata is validated at ' + evidencePath + '; reviewers must independently open and verify every linked artifact before release approval')
 note('Android/iOS signed artifacts and real-device acceptance are explicitly deferred from the 2026-10-05 web paid-acquisition closeout gate')
 if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecurity?.includes('Only the first 5 characters') && passwordSecurityTest?.includes('fails closed')) {
   pass('Compensating compromised-password control is implemented with HIBP k-anonymity and fail-closed tests')
