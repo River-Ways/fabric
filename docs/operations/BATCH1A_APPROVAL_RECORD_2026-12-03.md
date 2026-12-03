@@ -1,7 +1,12 @@
 # Batch 1a approval record — beta feedback INSERT policy
 
-**Status: PREPARED AND VERIFIED, NOT APPLIED TO PRODUCTION.**
-Execution requires one explicit authorization; the exact command is in §6.
+**Status: APPLIED TO PRODUCTION AND VERIFIED (2026-12-03).**
+
+Applied by `akinsify00511@gmail.com` at 11:07:34 as migration version
+`20261203110734`, name `20261203120000_beta_feedback_insert_policy`. The applied
+statement text was compared against the committed file and is identical
+(ignoring comments and whitespace; 1178 normalised characters each). No further
+apply was performed — re-running would only add a duplicate history row.
 
 | | |
 | --- | --- |
@@ -9,7 +14,7 @@ Execution requires one explicit authorization; the exact command is in §6.
 | **Migration** | `supabase/migrations/20261203120000_beta_feedback_insert_policy.sql` |
 | **Target** | Production `kgsgqvatyleetyquffya`, PostgreSQL 17.6 |
 | **Scope excluded** | `analytics_events`, `track_analytics_event` — separate change (1b) |
-| **Data touched** | None. Policy-only; no DDL on tables or columns |
+| **Data touched** | None. Policy-only; `beta_feedback` still holds 0 rows |
 
 ## 1. Why this is the first change
 
@@ -139,3 +144,67 @@ data is involved, so rollback is safe at any time.
 
 Not applied. One approval of the §6 command authorizes 1a and nothing else —
 not 1b, not Batch 2.
+
+---
+
+## 10. Production execution and verification (2026-12-03)
+
+### Execution
+
+| | |
+| --- | --- |
+| Version recorded | `20261203110734` |
+| Name recorded | `20261203120000_beta_feedback_insert_policy` |
+| Applied by | `akinsify00511@gmail.com` |
+| Applied SQL vs committed file | identical (1178 normalised chars each) |
+| Re-applied by this session | **no** — would duplicate the history row for no change |
+
+### Post-apply policy state
+
+```
+Beta feedback admin only [SELECT] roles={public}
+  USING: ((business_id IS NULL) OR (EXISTS ( SELECT 1 FROM get_current_staff() cs
+         WHERE cs.business_id = beta_feedback.business_id
+           AND cs.role = ANY (ARRAY['owner','admin']))))
+
+beta_feedback_insert_own_staff_business [INSERT] roles={authenticated}
+  CHECK: ((business_id IS NOT NULL) AND (staff_id IS NOT NULL) AND (EXISTS (
+         SELECT 1 FROM get_current_staff() cs
+          WHERE cs.business_id = beta_feedback.business_id
+            AND cs.id = beta_feedback.staff_id)))
+```
+
+The SELECT policy's `USING` expression is unchanged from the pre-apply capture.
+
+### Behavioural verification against production
+
+Executed as the real `authenticated` role with a real user's JWT subject, each
+statement inside a savepoint that was rolled back. **No test row persisted**
+(`beta_feedback` row count 0 before and after).
+
+| # | Case | Expected | Observed |
+| --- | --- | --- | --- |
+| T1 | own business + own `staff_id` | allowed | ALLOWED |
+| T2 | another business | denied | RLS violation |
+| T4 | `NULL` `business_id` | denied | RLS violation |
+| T5 | `NULL` `staff_id` | denied | RLS violation |
+| T6 | authenticated SELECT | permitted | 0 rows, no error |
+| T7 | `anon` insert | denied | `permission denied for table beta_feedback` |
+
+`auth.uid()` resolved correctly inside the role context, so the policy was
+evaluated against a genuine identity rather than a null.
+
+**T3 (same business, a different `staff_id`) could not be exercised on live
+data:** no business currently has two staff rows. It is covered on the
+production-shaped fixture, where it denies, and the live policy expression
+requires `cs.id = beta_feedback.staff_id`, so the same denial applies by
+construction. Recorded as a gap in live coverage, not as a pass.
+
+### Rollback readiness
+
+```sql
+DROP POLICY IF EXISTS "beta_feedback_insert_own_staff_business" ON public.beta_feedback;
+```
+
+Verified on the fixture to restore the byte-identical pre-change state. Safe at
+any time: no data is involved.

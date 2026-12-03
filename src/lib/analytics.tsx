@@ -31,6 +31,53 @@ async function getAuthenticatedUserId(): Promise<string | null> {
   }
 }
 
+export interface AnalyticsRpcPayloadInput {
+  businessId: string
+  userId: string
+  eventName: string
+  category?: string | null
+  page?: string | null
+  component?: string | null
+  action?: string | null
+  metadata?: Record<string, unknown> | null
+  durationMs?: number | null
+  sessionId?: string | null
+}
+
+/**
+ * The ten-argument `record_analytics_event` overload is the only one granted to
+ * `authenticated`. The five-argument overload is service_role-only, so calling
+ * it as a user fails with "permission denied for function". Always send the
+ * full argument set: the parameter names disambiguate the overload, and unused
+ * optional arguments are passed as explicit nulls.
+ */
+export function buildAnalyticsRpcPayload(input: AnalyticsRpcPayloadInput) {
+  return {
+    p_business_id: input.businessId,
+    p_user_id: input.userId,
+    p_event_name: input.eventName,
+    p_category: input.category ?? null,
+    p_page: input.page ?? null,
+    p_component: input.component ?? null,
+    p_action: input.action ?? null,
+    p_metadata: input.metadata ?? {},
+    p_duration_ms: input.durationMs ?? null,
+    p_session_id: input.sessionId ?? null,
+  }
+}
+
+let analyticsFailureWarned = false
+
+/**
+ * Telemetry stays best-effort, but a rejection must not be invisible: a
+ * silently swallowed failure is how the five-argument call went unnoticed.
+ */
+function reportAnalyticsFailure(error: unknown): void {
+  if (analyticsFailureWarned) return
+  analyticsFailureWarned = true
+  console.warn('[analytics] event rejected by the analytics RPC; further occurrences suppressed', error)
+}
+
 /** Track an event. Never throws into product flows. */
 export async function trackEvent(
   eventName: string,
@@ -73,15 +120,21 @@ async function flushEvent(event: AnalyticsEvent): Promise<void> {
   if (!userId) return
 
   try {
-    await supabase.rpc('record_analytics_event', {
-      p_business_id: event.business_id,
-      p_user_id: userId,
-      p_event_name: event.event_name,
-      p_category: 'user_action',
-      p_metadata: event.meta || {},
-    })
-  } catch {
-    // Telemetry is best-effort. Never surface or retry permanently-invalid RPCs.
+    const { error } = await supabase.rpc(
+      'record_analytics_event',
+      buildAnalyticsRpcPayload({
+        businessId: event.business_id,
+        userId,
+        eventName: event.event_name,
+        category: 'user_action',
+        metadata: event.meta,
+      }),
+    )
+    if (error) reportAnalyticsFailure(error)
+  } catch (error) {
+    // Telemetry is best-effort: never surface or retry into product flows, but
+    // do not hide the rejection either.
+    reportAnalyticsFailure(error)
   }
 }
 
@@ -105,19 +158,25 @@ async function flushPending(): Promise<void> {
   if (!validEvents.length) return
 
   try {
-    await Promise.all(
+    const results = await Promise.all(
       validEvents.map((event) =>
-        supabase.rpc('record_analytics_event', {
-          p_business_id: event.business_id,
-          p_user_id: userId,
-          p_event_name: event.event_name,
-          p_category: 'user_action',
-          p_metadata: event.meta || {},
-        }),
+        supabase.rpc(
+          'record_analytics_event',
+          buildAnalyticsRpcPayload({
+            businessId: event.business_id as string,
+            userId,
+            eventName: event.event_name,
+            category: 'user_action',
+            metadata: event.meta,
+          }),
+        ),
       ),
     )
-  } catch {
+    const failed = results.find((result) => result.error)
+    if (failed?.error) reportAnalyticsFailure(failed.error)
+  } catch (error) {
     // Analytics must not become an infinite retry loop or affect onboarding.
+    reportAnalyticsFailure(error)
   }
 }
 
