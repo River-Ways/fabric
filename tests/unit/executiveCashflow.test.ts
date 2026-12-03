@@ -21,6 +21,8 @@ describe('executive cashflow source', () => {
     expect(cashFlowPage).toContain("from('cashflow_entries')")
     expect(cashFlowPage).toContain(".eq('business_id', businessId)")
     expect(cashFlowPage).not.toContain("from('cashflow')")
+    expect(cashFlowPage).toContain('No active business workspace is available for this account.')
+    expect(cashFlowPage).toContain('Cash flow is unavailable')
   })
 
   it('summarizes income, expenses and month-by-month cash history', () => {
