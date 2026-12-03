@@ -303,12 +303,12 @@ def main() -> int:
     for mode in ("value: 'light'", "value: 'dark'", "value: 'system'"):
         if mode not in personal_settings:
             fail(f"personal settings must expose theme mode: {mode}", failures)
-    for fragment in ("useAppearance", "appearance.accent_color", "appearance.border_radius", "appearance.reduced_motion"):
+    for fragment in ("useAppearance", "appearance.accent_color", "appearance.border_radius", "appearance.reduced_motion", "appearance.density"):
         if fragment not in personal_settings:
             fail(f"personal settings missing appearance control: {fragment}", failures)
     if "branding.theme_mode" in branding_settings:
         fail("workspace branding must not control personal theme", failures)
-    for fragment in ("appearance_theme_mode", "appearance_accent_color", "appearance_border_radius", "reduced_motion", "auth.uid()"):
+    for fragment in ("appearance_theme_mode", "appearance_accent_color", "appearance_border_radius", "reduced_motion", "appearance_density", "auth.uid()"):
         if fragment not in appearance_migration:
             fail(f"personal appearance migration is missing user-scoped preference: {fragment}", failures)
     if 'data-reduced-motion="true"' not in foundation_brand_tokens:
