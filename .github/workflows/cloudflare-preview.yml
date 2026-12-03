@@ -48,23 +48,23 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Unit tests
-        run: npm run test:unit
-
       - name: Deploy environment preflight
         run: npm run verify:deploy-env
         env:
           REQUIRE_DEPLOY_ENV: '1'
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://dirvyyngmsmphtgvkjoh.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_yc3JfnKb9G73jncy5Mzn1A_8fUINe-O
+
+      - name: Unit tests
+        run: npm run test:unit
 
       - name: Build
         run: npm run build
         env:
           # Same build-time contract as production. A preview built without these
           # is a dead artifact, so fail here rather than publishing one.
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://dirvyyngmsmphtgvkjoh.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_yc3JfnKb9G73jncy5Mzn1A_8fUINe-O
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
 
@@ -76,7 +76,7 @@ jobs:
         run: npx --yes wrangler@4.133.0 deploy --config wrangler.preview.jsonc --name "avenize-pr-${{ github.event.pull_request.number }}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: 176c48525a48ecc8a3c35c4a22308353
 
       - name: Publish preview URL
         run: |
@@ -92,4 +92,4 @@ jobs:
         run: npx --yes wrangler@4.133.0 delete --name "avenize-pr-${{ github.event.pull_request.number }}" --force --config wrangler.preview.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: 176c48525a48ecc8a3c35c4a22308353
