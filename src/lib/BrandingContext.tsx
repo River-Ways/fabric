@@ -2,9 +2,21 @@ import { createContext, useContext, useState, useEffect, useCallback, ReactNode,
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
 
-export type UserAppearance = { theme: 'workspace' | 'light' | 'dark' | 'system'; accentColor: string | null }
+export type UserAppearance = {
+  theme: 'workspace' | 'light' | 'dark' | 'system'
+  accentColor: string | null
+  borderRadius: 'workspace' | 'sm' | 'md' | 'lg' | 'xl'
+  density: 'comfortable' | 'compact'
+  reducedMotion: boolean
+}
 
-const DEFAULT_USER_APPEARANCE: UserAppearance = { theme: 'workspace', accentColor: null }
+const DEFAULT_USER_APPEARANCE: UserAppearance = {
+  theme: 'workspace',
+  accentColor: null,
+  borderRadius: 'workspace',
+  density: 'comfortable',
+  reducedMotion: false,
+}
 const APPEARANCE_STORAGE_KEY = (userId: string) => `avenize.appearance.${userId}`
 
 export type Branding = {
@@ -47,7 +59,20 @@ const DEFAULT_BRANDING: Branding = {
   website: null, phone: null, email: null, address: null, social_links: {},
 }
 
-type BrandingContextType = { branding: Branding; loading: boolean; saving: boolean; error: string | null; appearance: UserAppearance; updateAppearance: (updates: Partial<UserAppearance>) => void; updateBranding: (updates: Partial<Branding>) => Promise<void>; uploadLogo: (file: File, type: 'logo' | 'logo_dark' | 'favicon') => Promise<string | null>; resetBranding: () => Promise<void>; saveBranding: () => Promise<void> }
+type BrandingContextType = {
+  branding: Branding
+  loading: boolean
+  saving: boolean
+  error: string | null
+  appearance: UserAppearance
+  appearanceSaving: boolean
+  appearanceError: string | null
+  updateAppearance: (updates: Partial<UserAppearance>) => void
+  updateBranding: (updates: Partial<Branding>) => Promise<void>
+  uploadLogo: (file: File, type: 'logo' | 'logo_dark' | 'favicon') => Promise<string | null>
+  resetBranding: () => Promise<void>
+  saveBranding: () => Promise<void>
+}
 type Timeout = ReturnType<typeof setTimeout>
 const BrandingContext = createContext<BrandingContextType | undefined>(undefined)
 
@@ -159,11 +184,17 @@ function setThemeVariables(branding: Branding, appearance: UserAppearance) {
   root.style.setProperty('--avenize-accent-end', accent)
   root.style.setProperty('--avenize-text', text)
 
-  if (branding.border_radius) root.style.setProperty('--av-radius-md', { none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem' }[branding.border_radius])
+  const radiusPreference = appearance.borderRadius === 'workspace' ? branding.border_radius : appearance.borderRadius
+  if (radiusPreference) root.style.setProperty('--av-radius-md', { none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem' }[radiusPreference])
   if (branding.font_family && branding.font_family !== 'default') root.style.setProperty('--av-font-family', branding.font_family)
   else root.style.removeProperty('--av-font-family')
   root.dataset.brandTheme = branding.theme_mode
   root.dataset.userAppearanceTheme = appearance.theme
+  root.dataset.appearanceDensity = appearance.density
+  root.dataset.appearanceRadius = appearance.borderRadius
+  root.dataset.reducedMotion = String(appearance.reducedMotion)
+  root.style.setProperty('--av-density-card-padding', appearance.density === 'compact' ? '0.75rem' : '1rem')
+  root.style.setProperty('--av-density-control-height', appearance.density === 'compact' ? '2.25rem' : '2.75rem')
   root.dataset.avenizeTheme = dark ? 'dark' : 'light'
   root.classList.toggle('dark', dark)
 }
