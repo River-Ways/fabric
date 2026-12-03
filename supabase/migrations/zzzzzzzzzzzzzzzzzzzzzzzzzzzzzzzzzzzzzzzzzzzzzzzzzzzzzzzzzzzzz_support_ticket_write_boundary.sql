@@ -50,9 +50,15 @@ BEGIN
      OR has_sequence_privilege('anon', 'public.support_case_number_seq', 'SELECT')
      OR has_sequence_privilege('authenticated', 'public.support_case_number_seq', 'USAGE')
      OR has_sequence_privilege('authenticated', 'public.support_case_number_seq', 'SELECT')
-     OR has_sequence_privilege('PUBLIC', 'public.support_case_number_seq', 'USAGE')
-     OR has_sequence_privilege('PUBLIC', 'public.support_case_number_seq', 'SELECT') THEN
-    RAISE EXCEPTION 'support ticket write boundary failed: browser roles can consume ticket numbers directly';
+     OR EXISTS (
+       SELECT 1
+       FROM pg_class c
+       CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('S', c.relowner))) a
+       WHERE c.oid = 'public.support_case_number_seq'::regclass
+         AND a.grantee = 0
+         AND a.privilege_type IN ('USAGE', 'SELECT')
+     ) THEN
+    RAISE EXCEPTION 'support ticket write boundary failed: browser roles or PUBLIC can consume ticket numbers directly';
   END IF;
   IF has_table_privilege('authenticated', 'public.tickets', 'INSERT')
      OR has_table_privilege('authenticated', 'public.tickets', 'UPDATE')
