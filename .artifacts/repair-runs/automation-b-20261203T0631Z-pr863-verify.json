@@ -94,7 +94,8 @@
   "source_confirmed": [
     ".github/workflows/schema-drift.yml:91 runs `python3 scripts/generate_contract_manifest.py` and :94-97 fails with 'Contract artifacts are stale' when either generated file differs - the gate is wired into blocking CI",
     "scripts/generate_contract_manifest.py regenerates supabase/contract/production_contract.json and supabase/migrations/20260822160000_contract_integrity_seed.sql",
-    "supabase/contract/convergence_plan.approved.json pins 13 migrations in migration_sha256; 20260822160000_contract_integrity_seed.sql is NOT among them, so the PR's regeneration does not widen or alter the approved apply set"
+    "supabase/contract/convergence_plan.approved.json pins 13 migrations in migration_sha256; 20260822160000_contract_integrity_seed.sql is NOT among them, so the PR's regeneration does not widen or alter the approved apply set",
+    "scripts/governance/checks.py:330-351 check_supabase_manifests() only asserts the existence and JSON validity of the six supabase/constitution manifests; it never compares them to generate_supabase_manifests.py output, which is why the freshness gap in G2 is invisible to the gate"
   ],
   "test_confirmed": [
     "Gate fails on the candidate (80.0%, RELEASE BLOCKED) and passes at the PR head (90.0%, RELEASE APPROVED)",
