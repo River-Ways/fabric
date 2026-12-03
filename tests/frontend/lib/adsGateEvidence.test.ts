@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { validateAdsGateEvidence } from '../../../scripts/ads-gate-evidence.mjs'
+import { validateAdsGateEvidence, workflowHasRunnerLabels } from '../../../scripts/ads-gate-evidence.mjs'
 
 const sha = 'a'.repeat(40)
 const now = Date.parse('2026-12-03T12:00:00.000Z')
@@ -51,5 +51,19 @@ describe('Ads Gate evidence validation', () => {
   it('blocks future-dated evidence', () => {
     const result = validateAdsGateEvidence(manifest({ evidence: { payment_lifecycle: entry({ verified_at: '2026-12-04T00:00:00.000Z' }), ci_execution: entry() } }), sha, now)
     expect(result.payment_lifecycle.reason).toBe('evidence timestamp is in the future')
+  })
+})
+
+describe('Ads Gate runner-label parsing', () => {
+  it('accepts required self-hosted labels with additional Windows and X64 labels', () => {
+    expect(workflowHasRunnerLabels('runs-on: [self-hosted, Windows, X64, avenize-free]', ['self-hosted', 'avenize-free'])).toBe(true)
+  })
+
+  it('matches labels case-insensitively and independent of order', () => {
+    expect(workflowHasRunnerLabels("  runs-on: ['AVENIZE-FREE', 'Self-Hosted', 'X64']", ['self-hosted', 'avenize-free'])).toBe(true)
+  })
+
+  it('rejects a runner missing a required label', () => {
+    expect(workflowHasRunnerLabels('runs-on: [self-hosted, Windows, X64]', ['self-hosted', 'avenize-free'])).toBe(false)
   })
 })
