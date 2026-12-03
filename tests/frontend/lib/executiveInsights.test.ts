@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildInsights, suggestRebalance } from '../../../src/lib/executiveInsights/buildInsights';
-import { dayKey, invoiceStatusBucket, outstandingInvoiceBalance } from '../../../src/lib/executiveInsights/supabaseFetcher';
+import { dayKey, invoiceStatusBucket, outstandingInvoiceBalance, summarizePaymentCollections } from '../../../src/lib/executiveInsights/supabaseFetcher';
 import type { RawInsights, StaffLoad } from '../../../src/lib/executiveInsights/types';
 
 // Vitest may expose a non-file import.meta.url in transformed test modules.
@@ -61,6 +61,27 @@ describe('Executive Insights calculations', () => {
     expect(result.kpis[1].note).toContain('EUR');
     const noBaseline = buildInsights({ ...empty, collected: 75, collectedPrev: 0 }, 30);
     expect(noBaseline.kpis[1].note).toContain('No NGN invoice-linked payments');
+  });
+
+  it('aggregates payments only within matching currencies and nets recorded refunds', () => {
+    const totals = summarizePaymentCollections([
+      { amount: 500, refunded_amount: 50, currency: 'NGN', date: '2026-12-03' },
+      { amount: 100, refunded_amount: 0, currency: 'USD', date: '2026-12-03' },
+      { amount: 300, refunded_amount: 0, currency: 'NGN', date: '2026-11-20' },
+      { amount: 50, refunded_amount: 0, currency: 'EUR', date: '2026-11-20' },
+    ], 'NGN', '2026-11-27', '2026-11-20', '2026-12-03');
+
+    expect(totals.collected).toBe(450);
+    expect(totals.collectedPrev).toBe(300);
+    expect(totals.collectedByCurrency).toEqual({ NGN: 450, USD: 100 });
+    expect(totals.collectedPrevByCurrency).toEqual({ NGN: 300, EUR: 50 });
+  });
+
+  it('fails closed when a payment currency code is malformed', () => {
+    expect(() => summarizePaymentCollections([
+      { amount: 100, currency: 'Naira', date: '2026-12-03' },
+    ], 'NGN', '2026-11-27', '2026-11-20', '2026-12-03'))
+      .toThrow('invalid currency code');
   });
 
   it('creates draft suggestions only for named departments with an imbalance', () => {
