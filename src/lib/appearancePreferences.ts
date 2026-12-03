@@ -14,6 +14,14 @@ export const DEFAULT_USER_APPEARANCE: UserAppearance = {
   reducedMotion: false,
 }
 
+export function isDefaultUserAppearance(value: UserAppearance): boolean {
+  return value.theme === 'workspace' &&
+    value.accentColor === null &&
+    value.borderRadius === 'workspace' &&
+    value.density === 'comfortable' &&
+    value.reducedMotion === false
+}
+
 export function normalizeUserAppearance(value: unknown): UserAppearance {
   const raw = value && typeof value === 'object' ? value as Record<string, unknown> : {}
   const themeValue = raw.appearance_theme_mode ?? raw.theme
