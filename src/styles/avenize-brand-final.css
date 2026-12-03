@@ -117,18 +117,10 @@ body {
 /* App-specific identity reinforcement. */
 [data-avenize-surface="app"] {
   --av-gradient: none;
-  --av-glass-bg: #FFFFFF;
-  --av-glass-bg-strong: #FFFFFF;
+  --av-glass-bg: var(--av-surface-elevated);
+  --av-glass-bg-strong: var(--av-surface-elevated);
   --av-glass-blur: 0px;
   --av-atmosphere: none;
-  --av-primary: #111111;
-  --av-primary-hover: #000000;
-  --av-primary-active: #000000;
-  --av-text: #08070C;
-  --av-text-secondary: #3F3F46;
-  --av-text-muted: #71717A;
-  --av-border: #E7E7E7;
-  --av-home-bg: #F5F5F5;
 }
 
 [data-avenize-surface="app"] .av-card,
@@ -144,7 +136,7 @@ body {
 
 [data-avenize-surface="app"] .glass-card,
 [data-avenize-surface="app"] .av-glass-card {
-  background: #FFFFFF !important;
+  background: var(--av-surface-elevated) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
