@@ -42,6 +42,14 @@ describe('adaptNavigationGroups', () => {
     expect(new Set(routes).size).toBe(routes.length)
   })
 
+  it('builds distinct work-first groupings for every supported specialist function', () => {
+    expect(adaptNavigationGroups(groups, 'marketing')[0].label).toBe('Growth & audience')
+    expect(adaptNavigationGroups(groups, 'finance')[0].label).toBe('Finance & reporting')
+    expect(adaptNavigationGroups(groups, 'hr')[0].label).toBe('People & culture')
+    expect(adaptNavigationGroups(groups, 'operations')[0].label).toBe('Delivery & workflow')
+    expect(adaptNavigationGroups(groups, 'projects')[0].label).toBe('Projects & delivery')
+  })
+
   it('preserves the default grouping when the function is general', () => {
     expect(adaptNavigationGroups(groups, 'general')).toEqual(groups)
   })
