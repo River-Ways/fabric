@@ -26,6 +26,8 @@ describe('public booking security boundary', () => {
     expect(boundaryMigration).toContain('s.is_active IS TRUE')
     expect(boundaryMigration).toContain('a.start_time < p_end_time')
     expect(boundaryMigration).toContain('a.end_time > p_start_time')
+    expect(boundaryMigration).not.toContain('staff_id UUID,')
+    expect(boundaryMigration).toContain('SELECT a.start_time, a.end_time, a.status')
   })
 
   it('removes legacy anonymous table policies and direct privileges', () => {
