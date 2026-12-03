@@ -72,6 +72,7 @@ function setThemeVariables(branding: Branding) {
     primaryHover: '#D7FF4A',
     primarySoft: 'rgba(201, 250, 0, 0.14)',
     accent: '#C9FA00',
+    accentFill: '#C9FA00',
     accentSoft: 'rgba(201, 250, 0, 0.14)',
     actionText: '#08070C',
     background: '#0D0B12',
@@ -86,7 +87,8 @@ function setThemeVariables(branding: Branding) {
     primary: '#111111',
     primaryHover: '#000000',
     primarySoft: 'rgba(17, 17, 17, 0.08)',
-    accent: '#C9FA00',
+    accent: '#687F00',
+    accentFill: '#C9FA00',
     accentSoft: 'rgba(201, 250, 0, 0.14)',
     actionText: '#FFFFFF',
     background: '#F5F5F0',
@@ -105,6 +107,7 @@ function setThemeVariables(branding: Branding) {
   root.style.setProperty('--av-primary-soft', palette.primarySoft)
   root.style.setProperty('--av-primary-subtle', palette.primarySoft)
   root.style.setProperty('--av-accent', palette.accent)
+  root.style.setProperty('--av-accent-fill', palette.accentFill)
   root.style.setProperty('--av-accent-soft', palette.accentSoft)
   root.style.setProperty('--av-accent-ink', '#08070C')
   root.style.setProperty('--av-on-primary', palette.actionText)
