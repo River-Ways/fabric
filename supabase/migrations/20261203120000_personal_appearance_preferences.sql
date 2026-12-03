@@ -19,3 +19,11 @@ COMMENT ON COLUMN public.user_locale.appearance_border_radius IS
   'Personal component corner preference.';
 COMMENT ON COLUMN public.user_locale.reduced_motion IS
   'User preference to suppress non-essential interface motion.';
+
+-- Keep appearance fields behind the existing user-owned locale row.
+ALTER TABLE public.user_locale ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Locale own" ON public.user_locale;
+CREATE POLICY "Locale own"
+  ON public.user_locale FOR ALL
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid());
