@@ -4,7 +4,7 @@
  * Combines: plan entitlements + functional role access
  */
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
 import { hasResolvedToolAccess, resolveAccessibleTools, type RoleToolAssignment } from './toolAccessResolution'
@@ -99,21 +99,27 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
   const [hasAccess, setHasAccess] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [resolvedKey, setResolvedKey] = useState('')
+  const requestId = useRef(0)
+  const accessKey = staff ? `${staff.business_id ?? ''}:${staff.id}:${staff.role ?? ''}:${tool}` : ''
 
-  const checkAccess = useCallback(async (isActive: () => boolean) => {
-    if (!isActive()) return
+  const checkAccess = useCallback(async () => {
+    const request = ++requestId.current
+    setResolvedKey('')
     setLoading(true)
     setError(null)
 
     if (!staff) {
       setHasAccess(false)
       setLoading(false)
+      setResolvedKey('')
       return
     }
 
     // Owners and admins see everything.
     if (PRIVILEGED_ROLES.includes(staff.role || '')) {
       setHasAccess(true)
+      setResolvedKey(accessKey)
       setLoading(false)
       return
     }
@@ -124,10 +130,11 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
         .select('features')
         .eq('business_id', staff.business_id)
         .maybeSingle()
-      if (!isActive()) return
-      if (entitlementError) {
+      if (request !== requestId.current) return
+      if (entitlementError || !ent) {
         setHasAccess(false)
         setError('Failed to check plan entitlements')
+        setResolvedKey(accessKey)
         return
       }
 
@@ -146,31 +153,37 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
           )
         `)
         .eq('staff_id', staff.id)
-      if (!isActive()) return
+      if (request !== requestId.current) return
       if (roleError) {
         setHasAccess(false)
         setError('Failed to check functional role access')
+        setResolvedKey(accessKey)
         return
       }
 
       setHasAccess(hasResolvedToolAccess(tool, planTools, (roleData || []) as RoleToolAssignment[]))
     } catch (err) {
-      if (!isActive()) return
+      if (request !== requestId.current) return
       console.error('Error checking tool access:', err)
       setHasAccess(false)
       setError('Failed to check tool access')
+      setResolvedKey(accessKey)
     } finally {
-      if (isActive()) setLoading(false)
+      if (request === requestId.current) setLoading(false)
     }
-  }, [staff, tool])
+  }, [staff, tool, accessKey])
 
   useEffect(() => {
-    let active = true
-    void checkAccess(() => active)
-    return () => { active = false }
+    void checkAccess()
+    return () => { requestId.current += 1 }
   }, [checkAccess])
 
-  return { hasAccess, loading, error }
+  const contextMatches = resolvedKey === accessKey
+  return {
+    hasAccess: contextMatches && hasAccess,
+    loading: contextMatches ? loading : Boolean(staff),
+    error: contextMatches ? error : null,
+  }
 }
 
 // Hook to get all tools the current user can access
@@ -205,7 +218,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
           .eq('business_id', businessId)
           .maybeSingle()
         if (!active) return
-        if (entitlementError) {
+        if (entitlementError || !ent) {
           setTools([])
           return
         }
