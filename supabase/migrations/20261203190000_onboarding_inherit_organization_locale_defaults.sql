@@ -105,12 +105,24 @@ BEGIN
   )
   RETURNING id INTO v_staff_id;
 
+  -- The business-created trigger runs before the owner staff row exists.
+  -- Join the new owner to the default general channel after staff creation.
+  INSERT INTO public.channel_members (channel_id, staff_id, role)
+  SELECT c.id, v_staff_id, 'owner'
+  FROM public.channels c
+  WHERE c.business_id = v_business_id
+    AND c.name = 'general'
+  ON CONFLICT DO NOTHING;
+
   RETURN QUERY SELECT v_business_id, v_staff_id;
 END;
 $function$;
 
+REVOKE EXECUTE ON FUNCTION public.create_business_and_owner(text, text, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_business_and_owner(text, text, text, text) TO authenticated;
+
 COMMENT ON FUNCTION public.create_business_and_owner(text, text, text, text)
-IS 'Atomically creates an organization, locale-aligned business, organization owner membership, and owner staff record from auth.uid().';
+IS 'Atomically creates an organization, locale-aligned business, organization owner membership, owner staff record, and default general-channel membership from auth.uid().';
 
 
 -- Do not seed Nigeria VAT for a business whose operating country is not NG.
