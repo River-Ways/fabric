@@ -177,7 +177,7 @@ BEGIN
   INSERT INTO public.tax_configurations (
     business_id, tax_type, name, rate_percentage, is_active
   )
-  SELECT NEW.id, 'vat', 'Nigeria VAT', 7.5, true
+  SELECT NEW.id, 'vat', 'Nigeria VAT', 7.5, false
   WHERE NEW.operating_country_code = 'NG'
     AND NOT EXISTS (
       SELECT 1
