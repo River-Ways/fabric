@@ -33,6 +33,7 @@ describe('invitation and owner onboarding security contract', () => {
     expect(redirect).toContain('32,256')
     expect(redirect).toContain('return redirect')
     expect(callback).toContain('isInviteRedirect')
+    expect(callback).toContain('inviteRedirect')
     expect(callback).toContain('navigate(onboardingDestination')
   })
 
