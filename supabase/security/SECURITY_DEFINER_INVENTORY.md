@@ -3,7 +3,7 @@
 - Functions scanned (latest definition): **417**
 - SECURITY DEFINER: **271**
 - Public/token-gated by design: **12**
-- Flagged: **270** (BIZID_UNGUARDED: **76**)
+- Flagged: **269** (BIZID_UNGUARDED: **76**)
 
 | Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Flags |
 |---|---|---|---|---|---|---|---|
@@ -89,7 +89,7 @@
 | `classify_business_state` | p_business_id UUID |  | no | yes | NO | authenticated |  |
 | `cleanup_expired_rate_limits` |  | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `cleanup_golden_datasets` |  | YES | no |  | NO | authenticated, service_role | NO_CALLER_GUARD, NO_SEARCH_PATH |
-| `clear_active_role` | p_staff_id UUID | YES | yes |  | NO | authenticated | NO_SEARCH_PATH |
+| `clear_active_role` | p_staff_id UUID | YES | yes |  | yes | authenticated |  |
 | `clock_in_staff` | p_lat numeric default null,p_lng numeric default null,p_accu |  | yes |  | NO | authenticated |  |
 | `clock_out_staff` | p_lat numeric default null,p_lng numeric default null,p_accu |  | yes |  | NO | authenticated |  |
 | `col_text` | r RECORD, c TEXT |  | no |  | NO | default |  |
