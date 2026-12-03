@@ -17,6 +17,9 @@ describe('invitation and owner onboarding security contract', () => {
   it('requires explicit acceptance and a fail-closed MFA lookup', () => {
     expect(join).toContain('Accept invitation')
     expect(join).toContain('getUserMfaStrict(activeSession)')
+    expect(callback).toContain('getUserMfaStrict(activeSession)')
+    expect(callback).toContain('We could not verify your security settings.')
+    expect(callback).not.toContain('getUserMfa(activeSession)')
     expect(join).toContain("supabase.rpc('accept_invite'")
     expect(mfa).toContain('export async function getUserMfaStrict')
     expect(mfa).toContain('if (error) throw error')
