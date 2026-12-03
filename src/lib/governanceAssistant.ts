@@ -35,6 +35,8 @@ export interface AssistantAnswer {
 interface RouteRule {
   id: string
   pattern: RegExp
+  /** Static registry routes do not need to fetch live governance feeds. */
+  requiresContext?: boolean
   run: (ctx: Context, q: string) => Promise<{ answer: string; matches: unknown[] }>
 }
 
@@ -124,6 +126,7 @@ const ROUTES: RouteRule[] = [
   {
     id: 'index.registry',
     pattern: /rule|constitution|enforce|index|count|how many|registry|all registers/i,
+    requiresContext: false,
     run: async () => {
       const counts = [
         `constitution layers ${constitutionRegistry.layers.length}`,
@@ -137,10 +140,9 @@ const ROUTES: RouteRule[] = [
 ]
 
 export async function askGovernance(query: string): Promise<AssistantAnswer> {
-  // Resolve intent before loading live feeds. Unknown questions and registry
-  // lookups are fully local and must not make unnecessary Supabase requests.
+  // Resolve intent before loading any live data. Unknown questions and the
+  // static registry route must remain fast and side-effect free.
   const route = ROUTES.find((candidate) => candidate.pattern.test(query))
-
   if (!route) {
     return {
       query,
@@ -151,18 +153,11 @@ export async function askGovernance(query: string): Promise<AssistantAnswer> {
     }
   }
 
-  const ctx: Context = route.id === 'index.registry'
+  const ctx: Context = route.requiresContext === false
     ? { incidents: [], autonomy: [], decisions: [], audit: [], health: null }
     : await loadContext()
   const result = await route.run(ctx, query)
-
-  return {
-    query,
-    answer: result.answer,
-    fired: [route.id],
-    matches: result.matches,
-    confidence: 'grounded',
-  }
+  return { query, answer: result.answer, fired: [route.id], matches: result.matches, confidence: 'grounded' }
 }
 
 // Compact one-line previews for matches (client display).

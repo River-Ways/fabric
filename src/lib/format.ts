@@ -28,6 +28,12 @@ export function formatMonth(date: string | Date): string {
   return new Intl.DateTimeFormat(currentIntlLocale(), { month: 'long' }).format(d)
 }
 
+export function formatMonthYear(date: string | Date): string {
+  const d = typeof date === 'string' ? new Date(date) : date
+  if (Number.isNaN(d.getTime())) return '—'
+  return new Intl.DateTimeFormat(currentIntlLocale(), { month: 'long', year: 'numeric' }).format(d)
+}
+
 export function formatNumber(value: number, opts: Intl.NumberFormatOptions = {}): string {
   return new Intl.NumberFormat(currentIntlLocale(), opts).format(value)
 }

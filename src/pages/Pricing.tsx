@@ -113,7 +113,7 @@ function Card({ tier, yearly, currency }: { tier: PricingTier; yearly: boolean; 
   const featured = tier.is_popular
   return (
     <article className={`relative flex h-full flex-col rounded-3xl border p-6 sm:p-7 transition-all duration-200 hover:-translate-y-1 hover:shadow-xl ${featured ? 'border-[var(--av-primary)] bg-white shadow-lg ring-1 ring-[var(--av-primary)]/15' : 'border-black/10 bg-white shadow-sm hover:border-black/20'}`}>
-      {featured && <span className="absolute -top-3 left-6 rounded-full bg-[var(--av-primary)] px-3 py-1 text-xs font-semibold text-white shadow-sm">Recommended for growing teams</span>}
+      {featured && <span className="absolute -top-3 left-6 rounded-full bg-[var(--av-accent)] px-3 py-1 text-xs font-semibold text-[var(--av-brand-obsidian)] shadow-sm">Recommended for growing teams</span>}
       <div className="mb-5">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-black/45">{tier.plan_code === 'starter' ? 'Get organised' : tier.plan_code === 'team' ? 'Work together' : tier.plan_code === 'business' ? 'Run your business' : tier.plan_code === 'pro' ? 'Scale with control' : 'Operate at scale'}</p>
         <h3 className="mt-2 text-xl font-semibold tracking-tight text-[var(--av-text)]">{tier.display_name}</h3>

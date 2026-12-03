@@ -1,0 +1,99 @@
+name: Avenize Cloudflare PR Build Verification
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'cloudflare/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'wrangler.preview.jsonc'
+      - 'wrangler.jsonc'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/cloudflare-pr-build.yml'
+      - '.github/workflows/cloudflare-preview.yml'
+      - '.github/workflows/launch-performance.yml'
+      - 'tests/frontend/lib/deployContract.test.ts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avenize-cloudflare-pr-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build-only PR verification (no credentials, no deployment)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout untrusted PR source without persisted credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Verify preview workflow security and smoke-test wiring
+        run: python3 tests/test_preview_workflow_safety.py
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Build with non-production placeholders
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://preview.invalid
+          VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder
+          VITE_SITE_URL: https://preview.invalid
+          VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
+
+      # This is deliberately structural. The manual trusted-branch preview
+      # workflow owns any credentialed deployment; PR code gets no Cloudflare
+      # token, Supabase value, write permission or deploy capability.
+      - name: Verify build output exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          test -d dist/assets
+          find dist/assets -maxdepth 1 -type f -print -quit | grep -q .
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-pr-build-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Publish verification boundary
+        run: |
+          {
+            echo '## Cloudflare PR build verification'
+            echo ''
+            echo '- Typecheck, lint, unit tests and build run with non-production placeholders.'
+            echo '- PR code receives no Supabase or Cloudflare credentials.'
+            echo '- No Worker is deployed and no production service is contacted.'
+            echo '- This artifact is not a staging or production release.'
+          } >> "$GITHUB_STEP_SUMMARY"

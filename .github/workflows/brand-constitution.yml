@@ -28,4 +28,15 @@ jobs:
         with:
           python-version: '3.12'
       - name: Enforce Avenize Brand Constitution
-        run: python3 scripts/check_brand_constitution.py
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 scripts/check_brand_constitution.py 2>&1 | tee brand-constitution.log
+      - name: Preserve brand gate evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-brand-constitution-${{ github.run_id }}
+          path: brand-constitution.log
+          if-no-files-found: warn
+          retention-days: 7

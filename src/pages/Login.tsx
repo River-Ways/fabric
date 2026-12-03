@@ -169,7 +169,7 @@ export default function Login() {
   }
 
   return (
-    <div data-avenize-surface="auth-login" data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-direct-manipulation av-auth-page min-h-screen flex items-center justify-center" style={{ backgroundColor: BRAND.surface }}>
+    <div data-avenize-surface="auth-login" data-avenize-mode="signin" data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-direct-manipulation av-auth-page min-h-screen flex items-center justify-center" style={{ backgroundColor: BRAND.surface }}>
       <div className="w-full max-w-sm p-8 rounded-2xl" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04), 0 8px 16px rgba(0,0,0,0.04)', border: 'none' }}>
         <div className="flex items-center gap-2 mb-6">
           <AvenizeMark size={26} />
@@ -226,6 +226,12 @@ export default function Login() {
           </>
         )}
       </div>
+      <aside className="av-auth-welcome hidden lg:flex flex-col justify-center max-w-lg text-white" aria-label="Welcome to Avenize">
+        <span className="text-xs font-semibold tracking-[0.28em] uppercase mb-5" style={{ color: 'var(--av-accent, #c7f36b)' }}>AVENIZE · BUSINESS, IN FOCUS</span>
+        <h1 className="text-5xl font-semibold tracking-tight leading-[1.08]">Welcome <span style={{ color: 'var(--av-accent, #c7f36b)' }}>back.</span></h1>
+        <p className="mt-5 text-lg leading-relaxed text-white/75">Your people, priorities and business picture are right where you left them. Pick up with clarity.</p>
+        <div className="mt-10 flex items-center gap-3 text-sm text-white/60"><span className="h-px w-10" style={{ background: 'var(--av-accent, #c7f36b)' }} />One connected workspace. A clearer next move.</div>
+      </aside>
     </div>
   )
 }

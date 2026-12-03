@@ -12,6 +12,7 @@ async function loadModule() {
 }
 
 function cleanup() {
+  window.dispatchEvent(new CustomEvent('avenize:consent-updated', { detail: { marketing: false } }))
   vi.unstubAllEnvs()
   // @ts-expect-error test cleanup
   delete window.fbq
@@ -33,6 +34,7 @@ describe('metaPixel gating', () => {
     mod.trackViewContent('pricing')
     mod.trackInitiateCheckout(15000, 'NGN')
     mod.trackPurchase(15000, 'NGN', 'avz_x')
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_x')).toBeNull()
     expect(window.fbq).toBeUndefined()
     expect(document.head.querySelector('script[src*="fbevents"]')).toBeNull()
   })
@@ -59,6 +61,28 @@ describe('metaPixel gating', () => {
     expect(document.head.querySelector('script[src*="fbevents"]')).not.toBeNull()
   })
 
+  it('flushes queued init and PageView calls through the vendor callMethod dispatcher', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    const mod = await loadModule()
+
+    // Do not pre-seed window.fbq: exercise the real bootstrap stub.
+    mod.trackPageView()
+    const script = document.head.querySelector<HTMLScriptElement>('script[src*="fbevents"]')
+    expect(script).not.toBeNull()
+    expect(window.fbq).toBeTypeOf('function')
+    expect(window.fbq?.push).toBe(window.fbq)
+
+    const dispatched: unknown[][] = []
+    window.fbq!.callMethod = (...args: unknown[]) => dispatched.push(args)
+    script!.dispatchEvent(new Event('load'))
+
+    expect(dispatched).toEqual([
+      ['init', 'px_123'],
+      ['track', 'PageView', undefined],
+    ])
+  })
+
   it('ViewContent and InitiateCheckout carry the funnel payload', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
@@ -74,17 +98,54 @@ describe('metaPixel gating', () => {
 })
 
 describe('Purchase consent boundary', () => {
+  it('flushes a server-verified purchase when marketing consent is granted later', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+
+    mod.trackPurchase(15000, 'NGN', 'avz_ref_late_consent')
+    expect(fbq).not.toHaveBeenCalled()
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_late_consent')).toBeNull()
+
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    window.dispatchEvent(new CustomEvent('avenize:consent-updated', { detail: { marketing: true } }))
+
+    expect(fbq).toHaveBeenCalledWith('track', 'Purchase', { value: 15000, currency: 'NGN' })
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_late_consent')).toBe('1')
+  })
+
+  it('discards pending purchases when marketing consent is denied', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: false, functional: false }))
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+
+    mod.trackPurchase(15000, 'NGN', 'avz_ref_denied')
+    window.dispatchEvent(new CustomEvent('avenize:consent-updated', { detail: { marketing: false } }))
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    window.dispatchEvent(new CustomEvent('avenize:consent-updated', { detail: { marketing: true } }))
+
+    expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(0)
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_denied')).toBeNull()
+  })
+
   it('does not consume the dedupe key before consent', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
     const mod = await loadModule()
 
     mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_consent')).toBeNull()
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
-    mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
+    window.dispatchEvent(new CustomEvent('avenize:consent-updated', { detail: { marketing: true } }))
 
     expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(1)
   })
@@ -116,5 +177,33 @@ describe('Purchase dedupe (fires once per verified payment)', () => {
     mod.trackPurchase(15000, 'NGN', 'avz_ref_1')
     mod.trackPurchase(48000, 'NGN', 'avz_ref_2')
     expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(2)
+  })
+})
+
+
+describe('Consent withdrawal race', () => {
+  it('discards queued events when marketing consent is withdrawn before the Pixel script loads', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    const mod = await loadModule()
+
+    mod.trackPageView()
+    const script = document.head.querySelector<HTMLScriptElement>('script[src*="fbevents"]')
+    expect(script).not.toBeNull()
+
+    // Model the loaded vendor library taking over the bootstrap function.
+    const loadedFbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = loadedFbq
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
+    script!.dispatchEvent(new Event('load'))
+
+    expect(loadedFbq).not.toHaveBeenCalled()
+
+    // A later re-grant may send new events, but must not replay the old PageView.
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    mod.trackViewContent('pricing')
+    expect(loadedFbq).toHaveBeenCalledTimes(1)
+    expect(loadedFbq).toHaveBeenCalledWith('track', 'ViewContent', { content_name: 'pricing' })
   })
 })

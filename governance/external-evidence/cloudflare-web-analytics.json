@@ -1,0 +1,12 @@
+{
+  "service": "Cloudflare Web Analytics",
+  "hostname": "avenize.com",
+  "zone_id": "9b436b45094467746d491a6d8e0d20e3",
+  "site_tag": "e3ea4688db0a4d9292f72258bd3ce6ee",
+  "site_enabled": true,
+  "zone_rum_status": "on",
+  "auto_install": false,
+  "verified_on": "2026-12-01",
+  "verification_method": "Read-only Cloudflare account API inspection",
+  "consent_contract": "The Avenize CookieConsent component injects the manual beacon only after analytics consent; the HTML shell does not bootstrap it; consent regression tests cover the gate."
+}

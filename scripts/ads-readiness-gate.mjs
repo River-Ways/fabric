@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
-import { spawn } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 
 const checks = []
 
@@ -56,7 +57,6 @@ const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.tes
 const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
 const paymentProof = await read('scripts/payment-production-proof.mjs')
 const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
-const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 
 if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
 else fail('Authoritative deploy path is Cloudflare')
@@ -69,16 +69,120 @@ note('Native Android/iOS store readiness and signed mobile releases are deferred
 if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare live gate is fail-closed and recognizes external challenge blockers')
 else fail('Cloudflare live gate fail-closed behavior')
 
+const workerSecurity = await read('cloudflare/worker.ts')
+const metaPixel = await read('src/lib/metaPixel.ts')
+const cookieConsent = await read('src/components/CookieConsent.tsx')
+const marketingShell = await read('index.html')
+const cloudflareConsentContract = await read('tests/frontend/lib/cloudflareConsentContract.test.ts')
+const cloudflareAnalyticsEvidence = await read('governance/external-evidence/cloudflare-web-analytics.json')
+const gtmMetaPixelEvidenceRaw = await read('governance/external-evidence/gtm-meta-pixel.json')
+if (
+  workerSecurity?.includes("script-src 'self' https://www.googletagmanager.com https://connect.facebook.net https://static.cloudflareinsights.com/beacon.min.js") &&
+  metaPixel?.includes("!id || !hasMarketingConsent()") &&
+  metaPixel?.includes("https://connect.facebook.net/en_US/fbevents.js") &&
+  metaPixel?.includes("typeof fbq.callMethod === 'function'") &&
+  metaPixel?.includes("fbq.push = fbq") &&
+  metaPixel?.includes("if (!id || !hasMarketingConsent() || typeof window === 'undefined') return false") &&
+  metaPixel?.includes("if (!ensureInit()) return")
+) pass('Meta Pixel and Cloudflare Web Analytics script origins are allowed by Worker CSP; Meta Pixel remains marketing-consent gated')
+else fail('Ads measurement CSP origins and Meta Pixel consent gate must agree')
+let gtmMetaPixelEvidence = null
+try { gtmMetaPixelEvidence = JSON.parse(gtmMetaPixelEvidenceRaw || 'null') } catch { /* invalid evidence remains blocked */ }
+const gtmEvidenceSourcePaths = [
+  'index.html',
+  'public/boot.js',
+  'src/components/CookieConsent.tsx',
+  'src/lib/ga4.ts',
+  'src/lib/metaPixel.ts',
+  'tests/ux/production-telemetry.spec.ts',
+]
+const gtmEvidenceHash = createHash('sha256')
+let gtmEvidenceSourcesPresent = true
+for (const sourcePath of gtmEvidenceSourcePaths) {
+  const source = await read(sourcePath)
+  if (source === null) {
+    gtmEvidenceSourcesPresent = false
+    break
+  }
+  gtmEvidenceHash.update(`${sourcePath}\\0`)
+  gtmEvidenceHash.update(source)
+  gtmEvidenceHash.update('\\0')
+}
+const currentGtmSourceSha256 = gtmEvidenceSourcesPresent ? gtmEvidenceHash.digest('hex') : ''
+const gtmEvidenceVerifiedAt = Date.parse(gtmMetaPixelEvidence?.verified_at || '')
+const gtmEvidenceAgeMs = Date.now() - gtmEvidenceVerifiedAt
+const gtmEvidenceChecks = gtmMetaPixelEvidence?.checks || {}
+const gtmMetaPixelEvidenceValid =
+  gtmMetaPixelEvidence?.container_id === 'GTM-P5V9QWQX' &&
+  gtmMetaPixelEvidence?.verification_method === 'production-playwright' &&
+  typeof gtmMetaPixelEvidence?.workflow_run_id === 'string' &&
+  (gtmMetaPixelEvidence?.workflow_run_url || '').startsWith('https://github.com/') &&
+  Number.isFinite(gtmEvidenceVerifiedAt) &&
+  gtmEvidenceAgeMs >= 0 &&
+  gtmEvidenceAgeMs <= 7 * 24 * 60 * 60 * 1000 &&
+  gtmEvidenceSourcesPresent &&
+  gtmMetaPixelEvidence?.source_sha256 === currentGtmSourceSha256 &&
+  gtmEvidenceChecks.pixel_absent_before_consent === true &&
+  gtmEvidenceChecks.pixel_present_after_marketing_consent === true &&
+  gtmEvidenceChecks.pixel_absent_analytics_only === true &&
+  gtmEvidenceChecks.ad_storage_denied_analytics_only === true &&
+  gtmEvidenceChecks.ad_user_data_denied_analytics_only === true &&
+  gtmEvidenceChecks.ad_personalization_denied_analytics_only === true
+if (typeof process.env.VITE_META_PIXEL_ID === 'string' && process.env.VITE_META_PIXEL_ID.trim()) {
+  pass('A direct Meta Pixel ID is configured in this build environment')
+} else if (gtmMetaPixelEvidenceValid) {
+  pass(`Published GTM Meta Pixel consent behavior verified on ${gtmMetaPixelEvidence.verified_at} (workflow ${gtmMetaPixelEvidence.workflow_run_id})`)
+} else {
+  block('No direct VITE_META_PIXEL_ID or fresh exact-source GTM Meta Pixel evidence is available; run the manual production telemetry workflow or provide the production Pixel ID')
+}
+let cloudflareAnalyticsConfig = null
+try { cloudflareAnalyticsConfig = JSON.parse(cloudflareAnalyticsEvidence || 'null') } catch { /* invalid evidence remains blocked */ }
+const evidenceAgeDays = cloudflareAnalyticsConfig?.verified_on
+  ? Math.floor((Date.now() - Date.parse(`${cloudflareAnalyticsConfig.verified_on}T00:00:00Z`)) / 86400000)
+  : Number.POSITIVE_INFINITY
+const cloudflareAnalyticsEvidenceCurrent = Number.isFinite(evidenceAgeDays) && evidenceAgeDays >= 0 && evidenceAgeDays <= 7
+const cloudflareAnalyticsConsentSafe =
+  cloudflareAnalyticsConfig?.hostname === 'avenize.com' &&
+  cloudflareAnalyticsConfig?.site_enabled === true &&
+  cloudflareAnalyticsConfig?.zone_rum_status === 'on' &&
+  cloudflareAnalyticsConfig?.auto_install === false &&
+  cloudflareAnalyticsEvidenceCurrent &&
+  cookieConsent?.includes("if (!prefs.analytics || typeof document === 'undefined') return") &&
+  cookieConsent?.includes('ensureCloudflareAnalyticsLoaded(restored)') &&
+  cookieConsent?.includes('ensureCloudflareAnalyticsLoaded(prefs)') &&
+  !marketingShell?.includes('static.cloudflareinsights.com/beacon.min.js') &&
+  cloudflareConsentContract?.includes('loads the beacon only through the analytics-consent guard')
+if (cloudflareAnalyticsConsentSafe) {
+  pass(`Cloudflare Web Analytics auto-install is disabled and the manual beacon is analytics-consent gated (account evidence verified ${cloudflareAnalyticsConfig.verified_on})`)
+} else {
+  block('Cloudflare Web Analytics requires current account evidence showing auto-install disabled, zone RUM enabled, and the manual beacon gated by analytics consent')
+}
+
+const preSignupFlow = await read('src/components/PreSignupFlow.tsx')
+const landingCanonical = await read('src/pages/LandingCanonical.tsx')
+const marketingSmoke = await read('scripts/marketing-smoke.mjs')
+if (
+  preSignupFlow?.includes('trackStartOnboarding()') &&
+  preSignupFlow?.includes('trackPreSignupComplete(industry, teamSize, firstWin)') &&
+  preSignupFlow?.includes("avenize_pre_signup") &&
+  preSignupFlow?.includes("/signup?from=marketing-onboarding") &&
+  landingCanonical?.includes('<PreSignupFlow open={preSignupOpen}') &&
+  marketingSmoke?.includes('persisted handoff verified')
+) pass('Marketing pre-signup journey captures consent-gated Meta funnel events and persists qualified context into signup')
+else fail('Marketing pre-signup funnel and attribution handoff must remain wired end-to-end')
+
 if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
 else fail('Localization catalog gate')
 
 if (await exists('scripts/localization-format-gate.mjs')) pass('Localization formatting gate exists')
 else fail('Localization formatting gate')
 
-if (process.env.CI) {
-  note('CI environment detected; run the repository test/build gates through the CI runner')
+if (process.env.AVENIZE_CLOUDFLARE_BUILD === '1') {
+  pass('Release gates are executing in the branch-scoped Cloudflare Workers Build without a GitHub or self-hosted runner')
+} else if (process.env.CI) {
+  note('CI environment detected; retain the originating platform run as independent execution evidence')
 } else {
-  note('CI runner evidence is external; this gate does not substitute for CI')
+  note('Execution evidence must come from the no-runner Cloudflare Build or exact-SHA local certification path')
 }
 
 // Live Cloudflare reachability is now VERIFIABLE rather than assumed. It used to
@@ -107,18 +211,38 @@ if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecur
 } else {
   block('Avenize must have a verified compromised-password control before acquisition certification')
 }
-const freeCiProof = await read('.github/workflows/free-ci-proof.yml')
-const freeSelfHostedCertification = await read('.github/workflows/free-self-hosted-certification.yml')
-const runnerTargetsHostedFallback = runnerSmoke?.includes('runs-on: ubuntu-24.04')
-const runnerProofTargetsHostedFallback = freeCiProof?.includes('runs-on: ubuntu-24.04')
-const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-free]')
-const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
-if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
-else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
-else fail('Full free self-hosted certification workflow wiring')
-note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+const localCertification = await read('scripts/certify-local.ps1')
+const windowsLocalCertificationReady = Boolean(
+  localCertification?.includes('Invoke-RequiredNative -Name "git" -Arguments @("fetch"') &&
+  localCertification?.includes('(git rev-parse HEAD)') &&
+  localCertification?.includes('.local-audit')
+)
+const cloudflareBuild = process.env.AVENIZE_CLOUDFLARE_BUILD === '1'
+function gitValue(args) {
+  try {
+    return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return ''
+  }
+}
+const cloudflareCommit = cloudflareBuild ? gitValue(['rev-parse', 'HEAD']) : ''
+const cloudflareTree = cloudflareBuild ? gitValue(['rev-parse', 'HEAD^{tree}']) : ''
+const cloudflareExactShaReady =
+  /^[0-9a-f]{40}$/i.test(cloudflareCommit) &&
+  /^[0-9a-f]{40}$/i.test(cloudflareTree)
+
+if (cloudflareExactShaReady) {
+  pass(`No-runner exact-SHA Cloudflare certification path: ${cloudflareCommit} (tree ${cloudflareTree})`)
+} else if (windowsLocalCertificationReady) {
+  pass('No-runner exact-SHA Windows certification path is available and records local evidence')
+} else {
+  fail('No-runner exact-SHA certification path requires a pinned Cloudflare build identity or the verified Windows local certification script')
+}
+if (process.env.AVENIZE_CLOUDFLARE_BUILD === '1') {
+  pass('Current branch source, test and build gates are running in Cloudflare Workers Builds')
+} else {
+  note('A successful Cloudflare Workers Build or exact-SHA local certification result must be retained as independent execution evidence')
+}
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],

@@ -114,9 +114,30 @@ describe('deployment contract', () => {
       expect(native).toContain("from './lib/bundle-env.mjs'")
     })
 
-    it('both Cloudflare deploy workflows run the artifact verifier', () => {
+    it('both trusted Cloudflare deploy workflows run the artifact verifier', () => {
       expect(read('.github/workflows/cloudflare-production.yml')).toContain('deploy:cloudflare')
       expect(read('.github/workflows/cloudflare-preview.yml')).toContain('verify:cloudflare-build')
+    })
+
+    it('untrusted PR builds receive no deployment credentials or deploy capability', () => {
+      const yml = read('.github/workflows/cloudflare-pr-build.yml')
+      expect(yml).toContain('pull_request:')
+      expect(yml).toContain('persist-credentials: false')
+      expect(yml).toContain('VITE_SUPABASE_URL: https://preview.invalid')
+      expect(yml).toContain('VITE_SUPABASE_ANON_KEY: preview-build-only-placeholder')
+      expect(yml).not.toContain('secrets.')
+      expect(yml).not.toContain('wrangler@4.133.0 deploy')
+      expect(yml).not.toContain('wrangler@4.133.0 delete')
+    })
+
+    it('credentialed preview deployment is manual and restricted to the integration branch', () => {
+      const yml = read('.github/workflows/cloudflare-preview.yml')
+      expect(yml).toContain('workflow_dispatch:')
+      expect(yml).not.toContain('pull_request:')
+      expect(yml).toContain("if: github.ref == 'refs/heads/fix/certification-powershell-shell'")
+      expect(yml).toContain('verify:deploy-env')
+      expect(yml).toContain('verify:cloudflare-build')
+      expect(yml).toContain('CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}')
     })
   })
 

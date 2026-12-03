@@ -56,7 +56,14 @@ function renderConsentAndShowBanner() {
 describe('consent — observed gtag behaviour', () => {
   beforeEach(() => {
     localStorage.clear()
-    delete (window as unknown as { gtag?: unknown }).gtag
+    // CookieConsent injects third-party scripts as document-level side effects.
+    // Testing Library unmounts React trees but does not remove those scripts, so
+    // clear the consent-scoped tags to keep each observed-behaviour test isolated.
+    document.querySelectorAll('script[data-avenize-cloudflare-analytics], script[data-avenize-gtm]').forEach((script) => script.remove())
+    const w = window as Window & { gtag?: unknown; __avenizeGtmLoaded?: boolean; __avenizeGa4Configured?: boolean }
+    delete w.gtag
+    delete w.__avenizeGtmLoaded
+    delete w.__avenizeGa4Configured
   })
 
   afterEach(() => {
@@ -121,6 +128,29 @@ describe('consent — observed gtag behaviour', () => {
 
     expect(calls.some(c => c.kind === 'update' && c.payload.analytics_storage === 'granted')).toBe(true)
     expect(calls.some(c => c.kind === 'update' && c.payload.ad_storage === 'granted')).toBe(true)
+  })
+
+  it('loads the manual Cloudflare Web Analytics beacon only after analytics consent', () => {
+    renderConsentAndShowBanner()
+    expect(document.querySelector('script[data-avenize-cloudflare-analytics]')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /accept all/i }))
+
+    const beacon = document.querySelector<HTMLScriptElement>('script[data-avenize-cloudflare-analytics]')
+    expect(beacon).not.toBeNull()
+    expect(beacon?.src).toBe('https://static.cloudflareinsights.com/beacon.min.js')
+    expect(beacon?.dataset.cfBeacon).toContain('318252bafa3c41a0ac50cf50b95cee40')
+  })
+  it('loads GTM when marketing consent is granted without analytics consent', () => {
+    renderConsentAndShowBanner()
+    fireEvent.click(screen.getByRole('button', { name: /customize/i }))
+    fireEvent.click(screen.getByRole('switch', { name: /marketing cookies/i }))
+    fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
+
+    const gtm = document.querySelector<HTMLScriptElement>('script[data-avenize-gtm]')
+    expect(gtm, 'Marketing-only consent must load GTM so consent-gated advertising tags can run.').not.toBeNull()
+    expect(gtm?.src).toContain('id=GTM-P5V9QWQX')
+    expect(document.querySelector('script[data-avenize-cloudflare-analytics]')).toBeNull()
   })
 })
 

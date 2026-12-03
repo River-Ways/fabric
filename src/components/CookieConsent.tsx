@@ -19,6 +19,20 @@ export default function CookieConsent() {
     functional: false,
   })
 
+  // Cloudflare Web Analytics auto_install is disabled for avenize.com
+  // (read-only Cloudflare API evidence recorded 2026-12-01). The manual beacon
+  // is inserted only after analytics consent; withdrawal removes it and reloads.
+  const ensureCloudflareAnalyticsLoaded = (prefs: CookiePreferences) => {
+    if (!prefs.analytics || typeof document === 'undefined') return
+    if (document.querySelector('script[data-avenize-cloudflare-analytics]')) return
+    const script = document.createElement('script')
+    script.async = true
+    script.src = 'https://static.cloudflareinsights.com/beacon.min.js'
+    script.dataset.cfBeacon = JSON.stringify({ token: '318252bafa3c41a0ac50cf50b95cee40' })
+    script.dataset.avenizeCloudflareAnalytics = 'true'
+    document.head.appendChild(script)
+  }
+
   /**
    * Push the full consent state to gtag on every change.
    *
@@ -27,12 +41,20 @@ export default function CookieConsent() {
    * leaves a visitor who previously granted analytics still granted.
    */
   const ensureGtmLoaded = (prefs: CookiePreferences) => {
-    if (!prefs.analytics || typeof document === 'undefined') return
+    // GTM may contain marketing tags (e.g. Meta Pixel) as well as analytics
+    // tags. Load the container when either purpose is granted; Consent Mode
+    // remains the enforcement boundary for each individual tag category.
+    if ((!prefs.analytics && !prefs.marketing) || typeof document === 'undefined') return
     const w = window as Window & { __avenizeGtmLoaded?: boolean }
     if (w.__avenizeGtmLoaded || document.querySelector('script[data-avenize-gtm]')) return
     const dataLayerWindow = window as Window & { dataLayer?: unknown[] }
     dataLayerWindow.dataLayer = dataLayerWindow.dataLayer || []
-    dataLayerWindow.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', avenizeAnalyticsConsent: true })
+    dataLayerWindow.dataLayer.push({
+      'gtm.start': new Date().getTime(),
+      event: 'gtm.js',
+      avenizeAnalyticsConsent: prefs.analytics,
+      avenizeMarketingConsent: prefs.marketing,
+    })
     const script = document.createElement('script')
     script.async = true
     script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-P5V9QWQX'
@@ -62,6 +84,14 @@ export default function CookieConsent() {
       ad_user_data: prefs.marketing ? 'granted' : 'denied',
       ad_personalization: prefs.marketing ? 'granted' : 'denied',
     })
+
+    // Do not queue the GA4 config on initial page load: GTM can also be loaded
+    // for marketing-only consent. Initialize GA4 only after analytics opt-in.
+    const w = window as Window & { __avenizeGa4Configured?: boolean }
+    if (prefs.analytics && !w.__avenizeGa4Configured) {
+      gtag('config', 'G-Y3Z19CEEP8')
+      w.__avenizeGa4Configured = true
+    }
   }
 
   useEffect(() => {
@@ -90,6 +120,7 @@ export default function CookieConsent() {
       applyConsentToGtag(restored)
       pushGtmConsentState(restored)
       ensureGtmLoaded(restored)
+      ensureCloudflareAnalyticsLoaded(restored)
     } catch {
       // Malformed stored value: fall back to ASKING. Consent Mode stays at its
       // denied default, but suppressing the banner here would strand the
@@ -149,6 +180,8 @@ export default function CookieConsent() {
   }
 
   const saveConsent = (prefs: CookiePreferences) => {
+    let previous: Partial<CookiePreferences> = {}
+    try { previous = JSON.parse(localStorage.getItem('cookie_consent') || '{}') as Partial<CookiePreferences> } catch { /* no prior choice */ }
     localStorage.setItem('cookie_consent', JSON.stringify({
       ...prefs,
       timestamp: new Date().toISOString(),
@@ -158,6 +191,16 @@ export default function CookieConsent() {
     applyConsentToGtag(prefs)
     pushGtmConsentState(prefs)
     ensureGtmLoaded(prefs)
+    ensureCloudflareAnalyticsLoaded(prefs)
+    window.dispatchEvent(new CustomEvent('avenize:consent-updated', { detail: prefs }))
+
+    // Withdrawal takes effect in this document too: remove the consent-scoped
+    // script and unload any already initialized third-party runtime by
+    // navigating a fresh document. Stored denial is replayed before scripts.
+    if ((previous.analytics === true && !prefs.analytics) || (previous.marketing === true && !prefs.marketing)) {
+      document.querySelector('script[data-avenize-cloudflare-analytics]')?.remove()
+      window.location.reload()
+    }
   }
 
   if (!showBanner) return null
@@ -249,7 +292,7 @@ export default function CookieConsent() {
                 {/* Functional */}
                 <div className="flex items-center justify-between p-4 bg-white rounded-xl">
                   <div>
-                    <h4 className="font-medium text-black">Functional</h4>
+                    <h4 className="font-medium text-black">Functional Cookies</h4>
                     <p className="text-sm text-black">Remember your preferences and settings</p>
                   </div>
                   <button
@@ -274,7 +317,7 @@ export default function CookieConsent() {
                 </button>
                 <button
                   onClick={handleAcceptAll}
-                  className="flex-1 px-6 py-3 bg-[#155BB4] text-white rounded-xl font-medium hover:bg-[#1247A0] transition"
+                  className="flex-1 px-6 py-3 bg-[var(--av-brand-lime)] text-[var(--av-brand-obsidian)] rounded-xl font-medium hover:bg-[#C7E64D] transition"
                 >
                   Accept All
                 </button>
@@ -298,7 +341,7 @@ export default function CookieConsent() {
                   <p className="text-sm text-black mb-3 sm:mb-4">
                     <span className="sm:hidden">We use cookies to improve your experience and analyze traffic. </span>
                     <span className="hidden sm:inline">We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic. By clicking "Accept All", you consent to our use of cookies. </span>
-                    <Link to="/cookies" className="text-[#155BB4] underline hover:no-underline">
+                    <Link to="/cookies" className="text-[var(--av-brand-obsidian)] underline hover:no-underline">
                       Learn more
                     </Link>
                   </p>
@@ -318,7 +361,7 @@ export default function CookieConsent() {
                     </button>
                     <button
                       onClick={handleAcceptAll}
-                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[#155BB4] text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-[#1247A0] transition"
+                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[var(--av-brand-lime)] text-[var(--av-brand-obsidian)] rounded-lg text-xs sm:text-sm font-medium hover:bg-[#C7E64D] transition"
                     >
                       Accept All
                     </button>

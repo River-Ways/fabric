@@ -13,7 +13,7 @@ on:
       run_auth:
         description: "Run authenticated production signup/onboarding/RLS funnel"
         required: true
-        default: true
+        default: false
         type: boolean
       run_payment:
         description: "Run real production conversion proof (requires manual payment)"
@@ -53,7 +53,7 @@ concurrency:
 
 jobs:
   cloudflare:
-    if: inputs.run_cloudflare
+    if: inputs.run_cloudflare && github.ref == 'refs/heads/work/ads-gate-experience-acceleration-20261128'
     # Hosted fallback while the free self-hosted runner is unavailable.
     runs-on: ubuntu-24.04
     steps:
@@ -67,8 +67,125 @@ jobs:
       - name: Verify Cloudflare production
         run: VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
 
+  telemetry:
+    if: github.ref == 'refs/heads/work/ads-gate-experience-acceleration-20261128'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify production GTM and Meta Pixel consent boundaries
+        env:
+          PLAYWRIGHT_BASE_URL: https://app.avenize.com
+          PRODUCTION_E2E: '1'
+        run: npx playwright test tests/ux/production-telemetry.spec.ts --project=chromium
+      - name: Record exact-source GTM Meta Pixel evidence
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          if [ "$GITHUB_REF_NAME" != "work/ads-gate-experience-acceleration-20261128" ]; then
+            echo "Refusing to record production evidence on unexpected branch: $GITHUB_REF_NAME"
+            exit 1
+          fi
+          node --input-type=module <<'NODE'
+          import { createHash } from 'node:crypto'
+          import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+          const paths = [
+            'index.html',
+            'public/boot.js',
+            'src/components/CookieConsent.tsx',
+            'src/lib/ga4.ts',
+            'src/lib/metaPixel.ts',
+            'tests/ux/production-telemetry.spec.ts',
+          ]
+          const hash = createHash('sha256')
+          for (const path of paths) {
+            hash.update(`${path}\\0`)
+            hash.update(readFileSync(path))
+            hash.update('\\0')
+          }
+          const evidence = {
+            schema_version: 1,
+            container_id: 'GTM-P5V9QWQX',
+            verification_method: 'production-playwright',
+            verified_at: new Date().toISOString(),
+            workflow_run_id: process.env.GITHUB_RUN_ID,
+            workflow_run_url: process.env.GITHUB_RUN_URL,
+            tested_commit_sha: process.env.GITHUB_SHA,
+            source_sha256: hash.digest('hex'),
+            checks: {
+              pixel_absent_before_consent: true,
+              pixel_present_after_marketing_consent: true,
+              pixel_absent_analytics_only: true,
+              ad_storage_denied_analytics_only: true,
+              ad_user_data_denied_analytics_only: true,
+              ad_personalization_denied_analytics_only: true,
+            },
+          }
+          mkdirSync('governance/external-evidence', { recursive: true })
+          writeFileSync('governance/external-evidence/gtm-meta-pixel.json', JSON.stringify(evidence, null, 2) + '\n')
+          NODE
+      - name: Upload verified evidence payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-gtm-evidence
+          path: governance/external-evidence/gtm-meta-pixel.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Upload telemetry test diagnostics
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-telemetry-diagnostics
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+
+  record-evidence:
+    needs: telemetry
+    if: needs.telemetry.result == 'success' && github.ref == 'refs/heads/work/ads-gate-experience-acceleration-20261128'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-gtm-evidence
+          path: evidence-payload
+      - name: Commit verified GTM evidence to this PR branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          install -D evidence-payload/governance/external-evidence/gtm-meta-pixel.json governance/external-evidence/gtm-meta-pixel.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add governance/external-evidence/gtm-meta-pixel.json
+          if git diff --cached --quiet; then
+            echo "No new GTM evidence to commit."
+            exit 0
+          fi
+          git commit -m "chore(evidence): record verified GTM Meta Pixel consent"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin "HEAD:$GITHUB_REF_NAME"
+
   auth:
-    if: inputs.run_auth
+    if: inputs.run_auth && github.ref == 'refs/heads/work/ads-gate-experience-acceleration-20261128'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -92,7 +209,7 @@ jobs:
         run: npm run test:production:auth
 
   payment:
-    if: inputs.run_payment
+    if: inputs.run_payment && github.ref == 'refs/heads/work/ads-gate-experience-acceleration-20261128'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

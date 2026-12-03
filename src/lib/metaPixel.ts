@@ -16,7 +16,7 @@
 
 declare global {
   interface Window {
-    fbq?: ((...args: unknown[]) => void) & { queue?: unknown[]; loaded?: boolean; version?: string }
+    fbq?: ((...args: unknown[]) => void) & { callMethod?: (...args: unknown[]) => void; queue?: unknown[]; push?: (...args: unknown[]) => void; loaded?: boolean; version?: string }
     _fbq?: Window['fbq']
   }
 }
@@ -25,6 +25,7 @@ interface QueuedCall { args: unknown[] }
 let queue: QueuedCall[] = []
 let injected = false
 let initDone = false
+const pendingPurchases = new Map<string, { value: number; currency: string }>()
 
 function hasMarketingConsent(): boolean {
   if (typeof window === 'undefined') return false
@@ -47,6 +48,13 @@ export function isMetaPixelEnabled(): boolean { return pixelId() !== undefined }
 
 function flush(): void {
   if (typeof window === 'undefined' || typeof window.fbq !== 'function') return
+  // Consent can be withdrawn while fbevents.js is still loading. Discard the
+  // pending calls instead of sending events after the visitor has revoked.
+  // Clearing here also prevents a later re-grant from replaying stale events.
+  if (!hasMarketingConsent()) {
+    queue = []
+    return
+  }
   for (const call of queue) window.fbq(...call.args)
   queue = []
 }
@@ -71,8 +79,15 @@ function ensureInit(): boolean {
   if (!id || !hasMarketingConsent() || typeof window === 'undefined') return false
   if (initDone) return true
   if (typeof window.fbq !== 'function') {
-    const fbq = ((...args: unknown[]) => enqueue(args)) as NonNullable<Window['fbq']>
-    fbq.queue = []; fbq.loaded = true; fbq.version = '2.0'
+    // Match Meta's documented queue stub: once fbevents.js attaches
+    // callMethod, queued commands must be forwarded to the real dispatcher.
+    // Without this hand-off the old stub keeps buffering forever and no
+    // PageView/checkout/Purchase event reaches Meta.
+    const fbq = ((...args: unknown[]) => {
+      if (typeof fbq.callMethod === 'function') fbq.callMethod(...args)
+      else enqueue(args)
+    }) as NonNullable<Window['fbq']>
+    fbq.queue = []; fbq.push = fbq; fbq.loaded = true; fbq.version = '2.0'
     window.fbq = fbq; window._fbq = fbq
   }
   inject(); window.fbq('init', id); initDone = true; return true
@@ -91,12 +106,7 @@ export function trackPreSignupComplete(industry?: string | null, teamSize?: stri
 }
 export function trackInitiateCheckout(value: number, currency: string): void { track('InitiateCheckout', { value, currency }) }
 
-/** Purchase — only with a server-verified successful payment verdict. */
-export function trackPurchase(value: number, currency: string, dedupeKey: string): void {
-  // Do not consume the purchase dedupe key before consent. A payment can be
-  // verified before the visitor grants marketing consent; recording the key
-  // then would suppress the first permitted Purchase event.
-  if (!hasMarketingConsent()) return
+function sendPurchase(value: number, currency: string, dedupeKey: string): void {
   if (typeof window !== 'undefined') {
     try {
       const key = `avz_px_purchase_${dedupeKey}`
@@ -105,4 +115,31 @@ export function trackPurchase(value: number, currency: string, dedupeKey: string
     } catch { /* storage unavailable — fire anyway */ }
   }
   track('Purchase', { value, currency })
+}
+
+/** Purchase — only with a server-verified successful payment verdict. */
+export function trackPurchase(value: number, currency: string, dedupeKey: string): void {
+  // Keep verified purchases in memory while consent is undecided. The consent
+  // UI emits an update event on save; grant flushes the queue, denial discards
+  // it. Nothing is persisted before consent.
+  if (!pixelId()) return
+  if (!hasMarketingConsent()) {
+    pendingPurchases.set(dedupeKey, { value, currency })
+    return
+  }
+  sendPurchase(value, currency, dedupeKey)
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('avenize:consent-updated', ((event: CustomEvent<{ marketing?: boolean }>) => {
+    if (event.detail?.marketing !== true) {
+      pendingPurchases.clear()
+      return
+    }
+    const pending = [...pendingPurchases.entries()]
+    pendingPurchases.clear()
+    for (const [dedupeKey, purchase] of pending) {
+      sendPurchase(purchase.value, purchase.currency, dedupeKey)
+    }
+  }) as EventListener)
 }

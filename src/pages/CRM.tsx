@@ -1,8 +1,6 @@
-import { formatDate, formatNumber, formatCurrency, formatCompactCurrency } from '../lib/format'
+import { formatDate, formatCurrency } from '../lib/format'
 import { useEffect, useRef, useState } from 'react'
 import { Plus, Search, Users, X, Sparkles } from 'lucide-react'
-import { AvenizeIcon } from '../components/ui/avenize-icon'
-import type { AvenizeCardKind } from '../components/ui/avenize-visual-cards'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useBusiness } from '../lib/BusinessContext'
@@ -12,6 +10,8 @@ import FeatureSuggestions from '../components/FeatureSuggestions'
 import { Avatar } from '../components/ImageComponents'
 import CRMIntelligenceSurface from '../components/CRMIntelligenceSurface'
 import CRMSalesOSPanel from '../components/CRMSalesOSPanel'
+import CRMSalesOverview from '../components/CRMSalesOverview'
+import CRMSalesTimeline from '../components/CRMSalesTimeline'
 import AvenizeState from '../components/AvenizeState'
 
 type Deal = {
@@ -40,7 +40,7 @@ type Contact = {
   created_at: string
 }
 
-type ViewMode = 'deals' | 'contacts' | 'pipeline'
+type ViewMode = 'overview' | 'deals' | 'contacts' | 'pipeline' | 'timeline'
 
 const STAGES = [
   { key: 'hot', label: 'Hot', color: 'bg-[var(--av-danger-soft)]', textColor: 'text-[var(--av-on-primary)]', probability: 80 },
@@ -68,7 +68,7 @@ export default function CRM() {
   const isSalesIndividual = role === 'staff' || role === 'team_lead'
   const [mineOnly, setMineOnly] = useState(isSalesIndividual)
 
-  const [viewMode, setViewMode] = useState<ViewMode>('deals')
+  const [viewMode, setViewMode] = useState<ViewMode>('overview')
   const [searchQuery, setSearchQuery] = useState('')
   const [deals, setDeals] = useState<Deal[]>([])
   const [contacts, setContacts] = useState<Contact[]>([])
@@ -179,6 +179,28 @@ export default function CRM() {
     }
   }
 
+  const moveDealToStage = async (dealId: string, nextStage: Deal['stage']) => {
+    const current = deals.find(deal => deal.id === dealId)
+    if (!current || !bid || current.stage === nextStage) return
+    const nextProbability = STAGES.find(stage => stage.key === nextStage)?.probability ?? current.probability
+    try {
+      // Persist the stage transition inside the active workspace. RLS remains
+      // authoritative; the UI moves the card only after the database confirms.
+      const { error } = await supabase.from('deals')
+        .update({ stage: nextStage, probability: nextProbability })
+        .eq('id', dealId)
+        .eq('business_id', bid)
+      if (error) throw error
+      setDeals(previous => previous.map(deal => deal.id === dealId
+        ? { ...deal, stage: nextStage, probability: nextProbability }
+        : deal))
+      showToast(`Deal moved to ${STAGES.find(stage => stage.key === nextStage)?.label ?? nextStage}`, 'success')
+    } catch (error) {
+      console.error('Error moving deal:', error)
+      showToast('Could not move this deal. Check your permissions and try again.', 'error')
+    }
+  }
+
   const deleteDeal = async (id: string) => {
     if (!confirm('Delete this deal?')) return
     try {
@@ -233,61 +255,38 @@ export default function CRM() {
     return acc
   }, {} as Record<string, Deal[]>)
 
-  const stats = {
-    totalDeals: deals.length,
-    totalValue: deals.reduce((sum, d) => sum + (d.value || 0), 0),
-    hotDeals: deals.filter(d => d.stage === 'hot').length,
-    wonDeals: deals.filter(d => d.stage === 'won').length,
-    conversionRate: deals.filter(d => d.stage !== 'lost').length > 0 ? Math.round((deals.filter(d => d.stage === 'won').length / deals.filter(d => d.stage !== 'lost').length) * 100) : 0
-  }
-
   if (loading) return <AvenizeState kind="loading" title="Preparing your CRM" description="Bringing your pipeline and contacts into one clear view." />
   if (loadError) return <AvenizeState kind="error" title="Your CRM is unavailable" description={loadError} action={{ label: 'Try again', onClick: loadData }} />
 
   return (
     <div className="max-w-7xl mx-auto" data-avenize-surface="crm" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div><h1 className="text-2xl font-bold text-[var(--av-text)]">CRM</h1><p className="text-sm text-[var(--av-text)]">{deals.length} deals - {contacts.length} contacts</p></div>
+        <div><h1 className="text-2xl font-bold text-[var(--av-text)]">Sales</h1><p className="text-sm text-[var(--av-text-secondary)]">{deals.length} deals · {contacts.length} contacts</p></div>
         <div className="flex gap-2">
           {canCreateDeal && <button onClick={() => setShowAddDeal(true)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--av-text)] text-[var(--av-on-primary)] text-sm font-medium"><Plus size={18} /> Add Deal</button>}
           {canCreateContact && <button onClick={() => setShowAddContact(true)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-black/10 text-sm font-medium hover:bg-[var(--av-surface-2)]"><Users size={18} /> Add Contact</button>}
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-        {[
-          ['Total Deals', stats.totalDeals, 'signal', 'briefcase'],
-          ['Pipeline Value', formatCompactCurrency(stats.totalValue), 'signal', 'trending-up'],
-          ['Hot Deals', stats.hotDeals, 'action', 'fire'],
-          ['Won', stats.wonDeals, 'signal', 'check'],
-          ['Conversion', stats.conversionRate + '%', 'signal', 'chart'],
-        ].map(([label, value, kind, icon]) => (
-          <div key={label} data-avenize-object="card" data-avenize-card-kind={kind} className={`av-card-base av-visual-card av-visual-card--${kind as AvenizeCardKind} p-5`}>
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-2xl font-bold mb-1 text-[var(--av-text)]">{value}</div>
-                <div className="text-xs text-[var(--av-text-secondary)]">{label}</div>
-              </div>
-              <AvenizeIcon name={icon as any} size="md" aria-hidden="true" />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <CRMIntelligenceSurface />
-      <CRMSalesOSPanel />
-
       <div className="flex gap-1 mb-6 bg-[var(--av-surface-2)] p-1 rounded-xl w-fit">
-        {[{ key: 'deals', label: 'Deals' }, { key: 'contacts', label: 'Contacts' }, { key: 'pipeline', label: 'Pipeline' }].map(tab => (
+        {[{ key: 'overview', label: 'Overview' }, { key: 'deals', label: 'Deals' }, { key: 'contacts', label: 'Contacts' }, { key: 'pipeline', label: 'Pipeline' }].map(tab => (
           <button key={tab.key} onClick={() => setViewMode(tab.key as ViewMode)} className={`px-4 py-2 rounded-lg text-sm font-medium transition ${viewMode === tab.key ? 'bg-[var(--av-surface-elevated)] shadow-sm text-[var(--av-text)]' : 'text-[var(--av-text)] hover:text-[var(--av-text)]/70'}`}>{tab.label}</button>
         ))}
       </div>
 
+      {viewMode !== 'overview' && (
       <div className="relative mb-6">
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--av-text)]" size={18} />
         <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder={`Search ${viewMode}...`} className="w-full pl-11 pr-4 py-3 rounded-xl border border-black/10 bg-[var(--av-surface-elevated)] text-sm" />
         {isSalesIndividual && viewMode === 'deals' && <button onClick={() => setMineOnly(m => !m)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium px-3 py-1.5 rounded-lg transition" style={mineOnly ? { background: 'var(--av-primary)', color: 'white' } : { background: 'var(--av-surface-2)', color: 'var(--av-text-secondary)' }}>{mineOnly ? 'My deals' : 'All deals'}</button>}
       </div>
+      )}
+
+      {viewMode === 'overview' && <>
+        <CRMSalesOverview deals={filteredDeals} contactsCount={contacts.length} onOpenDeals={() => setViewMode('deals')} onOpenPipeline={() => setViewMode('pipeline')} />
+        <CRMIntelligenceSurface />
+        <CRMSalesOSPanel />
+      </>}
 
       {viewMode === 'deals' && <div className="space-y-3">
         {filteredDeals.length === 0 ? (
@@ -325,7 +324,12 @@ export default function CRM() {
 
       {viewMode === 'contacts' && <div className="av-visual-card av-visual-card--workspace rounded-2xl overflow-hidden">{filteredContacts.length === 0 ? <div className="p-12 text-center"><div className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center" style={{ backgroundColor: 'var(--av-primary-soft)' }}><Users size={28} style={{ color: 'var(--av-primary)' }} /></div><div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium mb-3" style={{ backgroundColor: 'var(--av-success-soft)', color: 'var(--av-success)' }}><Sparkles size={12} /> Your first contact</div><h3 className="font-semibold mb-2" style={{ color: 'var(--av-text)' }}>No contacts yet</h3><p className="text-sm mb-1" style={{ color: 'var(--av-text-secondary)' }}>Add your first contact to get started</p><p className="text-sm mb-4 max-w-sm mx-auto" style={{ color: 'var(--av-text-muted)' }}>Contacts are the people behind every deal, invoice, and conversation.</p><button onClick={() => setShowAddContact(true)} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-[var(--av-on-primary)] text-sm font-medium" style={{ backgroundColor: 'var(--av-primary)' }}><Plus size={16} /> Add Contact</button></div> : <table className="w-full"><thead><tr className="border-b" style={{ borderColor: 'var(--av-border)' }}><th className="text-left px-6 py-4 text-sm font-medium" style={{ color: 'var(--av-text-secondary)' }}>Contact</th><th className="text-left px-6 py-4 text-sm font-medium" style={{ color: 'var(--av-text-secondary)' }}>Company</th><th className="text-left px-6 py-4 text-sm font-medium" style={{ color: 'var(--av-text-secondary)' }}>Phone</th><th className="text-right px-6 py-4 text-sm font-medium" style={{ color: 'var(--av-text-secondary)' }}>Added</th></tr></thead><tbody>{filteredContacts.map(contact => <tr key={contact.id} className="border-b transition-colors hover:bg-[var(--av-surface)] cursor-pointer" style={{ borderColor: 'var(--av-border)' }}><td className="px-6 py-4"><div className="flex items-center gap-3"><Avatar name={contact.full_name} size={40} style="adventurer" /><div><div className="font-medium text-sm" style={{ color: 'var(--av-text)' }}>{contact.full_name}</div><div className="text-xs" style={{ color: 'var(--av-text-secondary)' }}>{contact.email}</div></div></div></td><td className="px-6 py-4 text-sm" style={{ color: 'var(--av-text-secondary)' }}>{contact.company || '-'}</td><td className="px-6 py-4 text-sm" style={{ color: 'var(--av-text-secondary)' }}>{contact.phone || '-'}</td><td className="px-6 py-4 text-right text-sm" style={{ color: 'var(--av-text-muted)' }}>{formatDate(contact.created_at)}</td></tr>)}</tbody></table>}</div>}
 
-      {viewMode === 'pipeline' && <div className="flex gap-4 overflow-x-auto pb-4">{STAGES.filter(s => s.key !== 'lost').map(stage => <div key={stage.key} className="min-w-[280px] flex-1"><div className={`px-4 py-3 rounded-xl ${stage.color} ${stage.textColor} font-semibold text-sm mb-4 flex items-center justify-between`}><span>{stage.label}</span><span className="opacity-80">{formatCurrency((dealsByStage[stage.key] || []).reduce((sum, d) => sum + (d.value || 0), 0))}</span></div><div className="space-y-3">{(dealsByStage[stage.key] || []).map(deal => <div key={deal.id} data-avenize-object="card" data-avenize-card-kind="workspace" className="av-card-base av-visual-card av-visual-card--workspace p-4 cursor-pointer transition-all hover:-translate-y-0.5" onClick={() => setEditingDeal(deal)}><Avatar name={deal.contact_name} size={32} style="bottts" className="mb-2" /><div className="font-medium text-sm mb-1" style={{ color: 'var(--av-text)' }}>{deal.title}</div><div className="text-xs mb-2" style={{ color: 'var(--av-text-secondary)' }}>{deal.contact_name}</div><div className="text-sm font-bold" style={{ color: 'var(--av-text)' }}>{formatCurrency(deal.value || 0)}</div></div>)}{(dealsByStage[stage.key] || []).length === 0 && <div className="text-center py-8 text-sm rounded-xl border-2 border-dashed" style={{ borderColor: 'var(--av-border)', color: 'var(--av-text-muted)' }}>No deals</div>}</div></div>)}</div>}
+      {viewMode === 'pipeline' && <div className="flex gap-4 overflow-x-auto pb-4">{STAGES.filter(s => s.key !== 'lost').map(stage => <div key={stage.key} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); const dealId = event.dataTransfer.getData('text/plain'); if (dealId) void moveDealToStage(dealId, stage.key as Deal['stage']) }} className="min-w-[280px] flex-1 rounded-2xl transition-colors"><div className={`px-4 py-3 rounded-xl ${stage.color} ${stage.textColor} font-semibold text-sm mb-4 flex items-center justify-between`}><span>{stage.label}</span><span className="opacity-80">{formatCurrency((dealsByStage[stage.key] || []).reduce((sum, d) => sum + (d.value || 0), 0))}</span></div><div className="space-y-3">{(dealsByStage[stage.key] || []).map(deal => <div key={deal.id} draggable onDragStart={event => event.dataTransfer.setData('text/plain', deal.id)} role="button" tabIndex={0} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setEditingDeal(deal) } }} data-avenize-object="card" data-avenize-card-kind="workspace" className="av-card-base av-visual-card av-visual-card--workspace p-4 cursor-grab transition-all hover:-translate-y-0.5 active:cursor-grabbing" onClick={() => setEditingDeal(deal)}><Avatar name={deal.contact_name} size={32} style="bottts" className="mb-2" /><div className="font-medium text-sm mb-1" style={{ color: 'var(--av-text)' }}>{deal.title}</div><div className="text-xs mb-2" style={{ color: 'var(--av-text-secondary)' }}>{deal.contact_name}</div><div className="text-sm font-bold" style={{ color: 'var(--av-text)' }}>{formatCurrency(deal.value || 0)}</div></div>)}{(dealsByStage[stage.key] || []).length === 0 && <div className="text-center py-8 text-sm rounded-xl border-2 border-dashed" style={{ borderColor: 'var(--av-border)', color: 'var(--av-text-muted)' }}>No deals</div>}</div></div>)}</div>}
+
+      {viewMode === 'timeline' && <CRMSalesTimeline deals={filteredDeals} onSelectDeal={dealId => {
+        const selected = deals.find(deal => deal.id === dealId)
+        if (selected) setEditingDeal(selected)
+      }} />}
 
       {showAddDeal && <div className="fixed inset-0 bg-[var(--av-surface-1)]0 z-50 flex items-center justify-center p-4" onClick={() => setShowAddDeal(false)}><div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}><div className="p-4 border-b border-black/10 flex items-center justify-between"><h3 className="font-bold text-lg">Add New Deal</h3><button onClick={() => setShowAddDeal(false)} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"><X size={20} /></button></div><div className="p-4 space-y-4"><div><label className="block text-sm font-medium mb-1">Deal Title *</label><input value={newDealForm.title} onChange={e => setNewDealForm(prev => ({ ...prev, title: e.target.value }))} placeholder="e.g. Enterprise License" className="w-full px-4 py-2.5 rounded-xl border border-black/10" /></div><div className="grid grid-cols-2 gap-3"><div><label className="block text-sm font-medium mb-1">Contact Name *</label><input value={newDealForm.contact_name} onChange={e => setNewDealForm(prev => ({ ...prev, contact_name: e.target.value }))} placeholder="John Doe" className="w-full px-4 py-2.5 rounded-xl border border-black/10" /></div><div><label className="block text-sm font-medium mb-1">Email</label><input value={newDealForm.contact_email} onChange={e => setNewDealForm(prev => ({ ...prev, contact_email: e.target.value }))} placeholder="john@example.com" className="w-full px-4 py-2.5 rounded-xl border border-black/10" /></div></div><div className="grid grid-cols-2 gap-3"><div><label className="block text-sm font-medium mb-1">Phone</label><input value={newDealForm.contact_phone} onChange={e => setNewDealForm(prev => ({ ...prev, contact_phone: e.target.value }))} placeholder="08012345678" className="w-full px-4 py-2.5 rounded-xl border border-black/10" /></div><div><label className="block text-sm font-medium mb-1">Value (₦)</label><input type="number" value={newDealForm.value} onChange={e => setNewDealForm(prev => ({ ...prev, value: e.target.value }))} placeholder="100000" className="w-full px-4 py-2.5 rounded-xl border border-black/10" /></div></div><div><label className="block text-sm font-medium mb-1">Stage</label><select value={newDealForm.stage} onChange={e => setNewDealForm(prev => ({ ...prev, stage: e.target.value as Deal['stage'] }))} className="w-full px-4 py-2.5 rounded-xl border border-black/10">{STAGES.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}</select></div><div><label className="block text-sm font-medium mb-1">Notes</label><textarea value={newDealForm.notes} onChange={e => setNewDealForm(prev => ({ ...prev, notes: e.target.value }))} rows={3} placeholder="Add any notes..." className="w-full px-4 py-2.5 rounded-xl border border-black/10" /></div></div><div className="p-4 border-t border-black/10 flex gap-3"><button onClick={() => setShowAddDeal(false)} className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium">Cancel</button><button onClick={addDeal} className="av-direct-manipulation flex-1 px-4 py-3 rounded-xl bg-[var(--av-text)] text-[var(--av-on-primary)] font-medium">Create Deal</button></div></div></div>}
 

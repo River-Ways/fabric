@@ -1,3 +1,5 @@
+> **Historical specification — superseded for current brand identity.** Retained for provenance only. Use `AVENIZE-BRAND-CONSTITUTION.md` and `AVENIZE-DESIGN-CONSTITUTION.md` for current rules; runtime tokens are defined in `src/styles/avenize-brand-final.css`. Do not reintroduce Inter, Violet, Slate-primary or the values below.
+
 # AVENIZE DESIGN SPECIFICATION v2.0
 
 ## Premium • Professional • Muted

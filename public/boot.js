@@ -8,8 +8,9 @@ gtag('consent', 'default', {
   ad_personalization: 'denied',
   wait_for_update: 500,
 });
-gtag('config', 'G-Y3Z19CEEP8');
 
+// GA4 configuration is intentionally deferred until the visitor grants
+// analytics consent. Marketing-only consent must not initialize GA4.
 window.addEventListener('unhandledrejection', function (event) {
   var reason = event && event.reason;
   var message = reason && reason.message ? String(reason.message) : String(reason || '');

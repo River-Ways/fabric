@@ -164,7 +164,9 @@ export default function Onboarding() {
   const initialTeamSize = metadataTeamSize || preSignupContext?.teamSize || null
   const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
 
-  const [businessName, setBusinessName] = useState('')
+  const [businessName, setBusinessName] = useState(
+    () => (session?.user.user_metadata?.business_name as string | undefined) ?? '',
+  )
   const [fullName, setFullName] = useState(
     () => (session?.user.user_metadata?.full_name as string | undefined) ?? '',
   )
@@ -231,14 +233,24 @@ export default function Onboarding() {
       // Keep the final onboarding choices authoritative while preserving the
       // discovery context that arrived before signup. user_metadata is not used
       // for authorization; this is only product personalization/provenance.
-      await supabase.auth.updateUser({
-        data: {
-          industry: industry || null,
-          team_size: teamSize,
-          first_win: firstWin,
-          pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
-        },
-      })
+      try {
+        const { error: metadataError } = await supabase.auth.updateUser({
+          data: {
+            industry: industry || null,
+            team_size: teamSize,
+            first_win: firstWin,
+            pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
+          },
+        })
+        if (metadataError) {
+          // These fields are personalization/provenance only, not authority for
+          // workspace creation. Preserve onboarding if metadata persistence is
+          // temporarily unavailable.
+          console.warn('Could not persist onboarding personalization metadata:', metadataError.message)
+        }
+      } catch (metadataFailure) {
+        console.warn('Onboarding personalization metadata request failed:', metadataFailure)
+      }
 
       // The SECURITY DEFINER RPC is the single authoritative onboarding path
       // (migration 074 blocks direct business/staff inserts). The canonical
@@ -271,6 +283,25 @@ export default function Onboarding() {
       }
 
       const businessId = result.businessId
+
+      // Transactional welcome email is best-effort: account/workspace creation
+      // remains authoritative and must not be rolled back by an email outage.
+      // The Edge Function derives the recipient from the verified JWT, never
+      // from client-supplied email data.
+      if (session.user.email) {
+        try {
+          const { error: welcomeEmailError } = await supabase.functions.invoke('send-welcome-email', {
+            body: { fullName, businessName },
+          })
+          if (welcomeEmailError) {
+            console.warn('Workspace created, but the welcome email could not be sent:', welcomeEmailError.message)
+          }
+        } catch (welcomeEmailFailure) {
+          // A network/runtime failure here must not strand the owner after the
+          // workspace has already been created successfully.
+          console.warn('Workspace created, but the welcome email request failed:', welcomeEmailFailure)
+        }
+      }
 
       logPlatformActivity('onboarding.completed', {
         feature: 'onboarding',

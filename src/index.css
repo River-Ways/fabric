@@ -202,3 +202,33 @@ select:invalid { color: var(--av-text-muted); }
   body { background: white !important; }
   .min-h-screen { min-height: auto !important; }
 }
+
+
+/* Avenize split-panel authentication experience */
+.av-auth-page { --auth-lime:var(--av-accent,#c7f36b); position:relative; isolation:isolate; overflow:hidden; min-height:100vh; min-height:100dvh; background:#090d0b!important; color:var(--av-text); }
+.av-auth-page > * { position:relative; z-index:1; }
+.av-auth-page::before { content:""; position:absolute; z-index:0; top:-18%; bottom:-18%; left:-24%; width:74%; transform:skewX(-10deg); background:linear-gradient(145deg,#17251d 0%,#0e1913 58%,#101d15 100%); border-right:1px solid color-mix(in srgb,var(--auth-lime) 58%,transparent); box-shadow:24px 0 100px rgba(0,0,0,.24); transition:left .75s cubic-bezier(.77,0,.18,1); pointer-events:none; }
+.av-auth-page[data-avenize-mode="signin"]::before { left:34%; }
+.av-auth-page[data-avenize-mode="signup"]::before { left:-24%; }
+.av-auth-page[data-avenize-mode="signup"] > div:first-child { background:transparent!important; }
+.av-auth-page[data-avenize-mode="signup"] > div:first-child > img,.av-auth-page[data-avenize-mode="signup"] > div:first-child > .absolute { display:none!important; }
+.av-auth-page[data-avenize-mode="signup"] > div:first-child h1,.av-auth-page[data-avenize-mode="signup"] > div:first-child p,.av-auth-page[data-avenize-mode="signup"] > div:first-child span { color:#f3f5f1; }
+.av-auth-page[data-avenize-mode="signup"] > div:first-child .bg-white { background:rgba(199,243,107,.12)!important; color:var(--auth-lime)!important; }
+.av-auth-page[data-avenize-mode="signup"] > div:last-child { background:#f5f6f1!important; border-radius:28px 0 0 28px; box-shadow:-24px 0 80px rgba(0,0,0,.2); }
+.av-auth-page[data-avenize-mode="signin"] > div:first-child { background:#f5f6f1!important; border:1px solid rgba(199,243,107,.28); border-radius:26px; box-shadow:0 28px 90px rgba(0,0,0,.42); }
+.av-auth-page input:not([type="checkbox"]):not([type="radio"]),.av-auth-page select { border-color:#d9dfd2!important; border-radius:12px!important; transition:border-color .2s ease,box-shadow .2s ease,background .2s ease; }
+.av-auth-page input:focus,.av-auth-page select:focus { border-color:#8bbd3f!important; box-shadow:0 0 0 3px rgba(139,189,63,.14); }
+.av-auth-page button[type="submit"] { background:#263d20!important; color:#f8fff0!important; border:1px solid rgba(199,243,107,.35); border-radius:999px!important; box-shadow:0 8px 24px rgba(38,61,32,.22); transition:transform .2s ease,box-shadow .2s ease,background .2s ease; }
+.av-auth-page button[type="submit"]:hover:not(:disabled) { background:#36542a!important; box-shadow:0 12px 30px rgba(38,61,32,.3); transform:translateY(-1px); }
+@media(max-width:1023px) { .av-auth-page::before { left:12%; right:auto; top:-28%; bottom:auto; width:130%; height:55%; } .av-auth-page[data-avenize-mode="signup"] > div:first-child { min-height:260px; } .av-auth-page[data-avenize-mode="signup"] > div:last-child { border-radius:26px 26px 0 0; margin-top:-18px; position:relative; } }
+@media(max-width:767px) { .av-auth-page { padding:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom)); } .av-auth-page[data-avenize-mode="signin"] > div:first-child { padding:24px!important; } .av-auth-page[data-avenize-mode="signup"] > div:first-child { min-height:210px; padding:24px!important; } .av-auth-page[data-avenize-mode="signup"] > div:last-child { padding:24px!important; } }
+@media(prefers-reduced-motion:reduce) { .av-auth-page::before,.av-auth-page button[type="submit"],.av-auth-page input { transition:none!important; } }
+
+.av-auth-page[data-avenize-mode="signin"] { justify-content:space-evenly; gap:6vw; padding:5vw 8vw; }
+.av-auth-page[data-avenize-mode="signin"] > div:first-child { width:min(42vw,480px); max-width:480px; flex:0 1 480px; }
+.av-auth-welcome { flex:1 1 420px; animation:motion-slide-up .55s cubic-bezier(.2,0,0,1) both; }
+@media(max-width:1023px) {
+ .av-auth-page[data-avenize-mode="signin"] { justify-content:center; padding:24px; }
+ .av-auth-page[data-avenize-mode="signin"] > div:first-child { width:100%; max-width:440px; flex:0 1 440px; }
+}
+@media(prefers-reduced-motion:reduce) { .av-auth-welcome { animation:none; } }

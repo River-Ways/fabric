@@ -81,6 +81,13 @@ export const handlers = [
     return HttpResponse.json([])
   }),
 
+  // River Ways admin checks are fail-closed in tests. The explicit nested
+  // RPC route is required because the generic one-segment catch-all below
+  // does not match /rest/v1/rpc/<function>.
+  http.post('https://*.supabase.co/rest/v1/rpc/is_riverways_admin', () => {
+    return HttpResponse.json(false)
+  }),
+
   // Catch-all for any other Supabase requests
   http.all('https://*.supabase.co/:path', () => {
     return HttpResponse.json([])

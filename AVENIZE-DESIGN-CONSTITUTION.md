@@ -310,7 +310,7 @@ Design corrections must be centrally enforceable.
 
 ## 16 — SURFACE AND VISUAL LANGUAGE
 
-Avenize is neutral-first and human.
+Avenize is human and editorial: Obsidian anchors the identity, Electric Lime is the controlled signature accent, and warm neutral surfaces preserve clarity.
 
 Prefer:
 - restrained neutral surfaces;

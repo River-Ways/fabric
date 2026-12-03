@@ -16,6 +16,37 @@ describe('post-login destination', () => {
     )).toBe('/upgrade?plan=team&billing=yearly&currency=USD')
   })
 
+  it('returns authenticated users to a validated invitation after sign-in', () => {
+    const invitePath = `/join/${'a'.repeat(40)}`
+    expect(resolvePostLoginDestination(invitePath, 'member')).toBe(invitePath)
+    expect(resolvePostLoginDestination(invitePath, 'onboarding_required')).toBe(invitePath)
+    expect(resolvePostLoginDestination('/join/not-a-token', 'member')).toBe('/app')
+  })
+
+  it('keeps invitation details private until authenticated acceptance', () => {
+    const signup = readFileSync('src/pages/Signup.tsx', 'utf8')
+    const join = readFileSync('src/pages/Join.tsx', 'utf8')
+    const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
+    const supabase = readFileSync('src/lib/supabase.ts', 'utf8')
+
+    const signupSubmit = signup.slice(signup.indexOf('const handleSubmit'), signup.indexOf('const handleResendEmail'))
+    expect(signupSubmit).not.toContain("navigate('/onboarding'")
+    expect(signupSubmit).toContain('setLoading(false)')
+    expect(join).not.toContain("rpc('get_invite_info'")
+    expect(join).toContain("rpc('accept_invite'")
+    expect(join).toContain('onClick={() => void acceptInvitation(session')
+    expect(join).toContain('getUserMfa')
+    expect(join).toContain('getUserMfaStrict')
+    expect(join).toContain('mfaRequired(mfa)')
+    expect(join).toContain('emailRedirectTo:')
+    expect(callback).toContain("searchParams.get('token')")
+    expect(callback).toContain("rpc('accept_invite'")
+    expect(callback).toContain('inviteToken ? await getUserMfaStrict(activeSession)')
+    expect(callback).toContain('await refreshStaff()')
+    expect(supabase).toContain('getAvenizeSignupRedirect')
+    expect(supabase).toContain('redirect.searchParams.set(\'token\', token)')
+  })
+
   it('preserves a safe in-app destination', () => {
     expect(resolvePostLoginDestination('/app/finance?tab=reports', 'member'))
       .toBe('/app/finance?tab=reports')

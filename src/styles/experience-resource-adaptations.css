@@ -1,0 +1,254 @@
+/*
+ * Avenize experience adaptation layer
+ *
+ * Extracted principles: shadcn-style restraint and hierarchy, editorial spacing,
+ * strong workspace chrome, accessible interaction feedback, and motion that
+ * respects user preferences. This is Avenize-owned CSS; no third-party template
+ * or unlicensed component source is copied here.
+ *
+ * Scope: authenticated shell + public authentication journeys only. Business
+ * module data, permissions, route visibility, and Supabase behaviour are untouched.
+ */
+
+/* Product chrome: Obsidian surfaces with Electric Lime as the action accent. */
+.av-app-shell {
+  --av-primary: #456A1C;
+  --av-primary-hover: #365514;
+  --av-primary-active: #2B4510;
+  --av-primary-soft: rgba(199, 243, 107, .16);
+  --av-primary-subtle: rgba(199, 243, 107, .08);
+  --av-on-primary: #FFFFFF;
+  --av-primary-contrast: #FFFFFF;
+  --av-accent: #C7F36B;
+  --av-accent-soft: rgba(199, 243, 107, .14);
+  --av-surface: #FFFFFF;
+  --av-surface-2: #F4F6F1;
+  --av-surface-3: #E9EDE4;
+  --av-surface-muted: #F7F8F5;
+  --av-surface-elevated: #FFFFFF;
+  --av-text: #191C18;
+  --av-text-secondary: #555D51;
+  --av-text-muted: #737B70;
+  --av-border: #E2E7DD;
+  --av-border-strong: #CBD3C5;
+  background: #F4F6F1;
+}
+
+.av-app-shell .av-shell-sidebar,
+.av-app-shell .av-shell-header,
+.av-app-shell .av-shell-nav {
+  background: #111411;
+  color: #F4F6F1;
+  border-color: rgba(255, 255, 255, .10);
+}
+
+.av-app-shell .av-shell-sidebar {
+  box-shadow: 8px 0 32px rgba(10, 14, 10, .08);
+}
+
+.av-app-shell .av-shell-sidebar :is(button, a):focus-visible,
+.av-app-shell .av-shell-header :is(button, a):focus-visible,
+.av-app-shell .av-shell-nav :is(button, a):focus-visible {
+  outline-color: #C7F36B;
+  outline-offset: 3px;
+}
+
+.av-app-shell .av-shell-sidebar .text-\[var\(--av-text\)\],
+.av-app-shell .av-shell-sidebar .text-\[var\(--av-text-secondary\)\],
+.av-app-shell .av-shell-sidebar .text-\[var\(--av-text-muted\)\] {
+  color: #C4CBC0;
+}
+
+.av-app-shell .av-shell-sidebar a[aria-current="page"] {
+  color: #D7F89B;
+  background: rgba(199, 243, 107, .13);
+}
+
+.av-app-shell .av-shell-sidebar > div:first-child {
+  border-color: rgba(255, 255, 255, .10);
+}
+
+.av-app-shell .av-shell-sidebar > div:nth-child(2) > button {
+  color: #151812;
+  background: #C7F36B;
+  box-shadow: 0 8px 24px rgba(199, 243, 107, .12);
+}
+
+.av-app-shell .av-shell-sidebar > div:nth-child(2) > button:hover {
+  background: #D7F89B;
+}
+
+.av-app-shell .av-shell-header .av-shell-search {
+  color: #C4CBC0;
+  background: #1A2019;
+  border-color: rgba(255, 255, 255, .13);
+}
+
+.av-app-shell .av-shell-header .av-shell-search:hover {
+  border-color: rgba(199, 243, 107, .48);
+  background: #20271E;
+}
+
+.av-app-shell .av-shell-header .av-ask-button {
+  color: #151812;
+  background: #C7F36B;
+}
+
+.av-app-shell .av-shell-header .av-ask-button:hover {
+  background: #D7F89B;
+}
+
+.av-app-shell .av-shell-header kbd {
+  color: #DCE4D6;
+  background: #2A3227;
+}
+
+.av-app-shell .av-shell-nav .av-mobile-nav-item[aria-current="page"] {
+  color: #D7F89B;
+  background: rgba(199, 243, 107, .12);
+}
+
+.av-app-shell main {
+  min-width: 0;
+}
+
+/* Consistent interaction quality across all authenticated modules. */
+.av-app-shell :is(input, select, textarea) {
+  accent-color: #91C83C;
+}
+
+.av-app-shell :is(input, select, textarea):focus-visible {
+  border-color: #91C83C;
+  outline: 3px solid rgba(145, 200, 60, .20);
+  outline-offset: 1px;
+}
+
+.av-app-shell :is(button, [role="button"], a) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.av-app-shell :is(button, [role="button"]) {
+  touch-action: manipulation;
+}
+
+.av-app-shell :is(table th, [role="columnheader"]) {
+  letter-spacing: .035em;
+}
+
+.av-app-shell :is(.av-card, .av-card-base, .av-glass-card) {
+  border-color: var(--av-border);
+}
+
+/* Sign-in and sign-up share one calm, high-contrast authentication frame. */
+.av-auth-page[data-avenize-surface="auth-login"],
+.av-auth-page[data-avenize-surface="auth-signup"] {
+  background: #111411 !important;
+  color: #191C18;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+.av-auth-page[data-avenize-surface="auth-login"] {
+  display: grid;
+  grid-template-columns: minmax(360px, 480px) minmax(0, 520px);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(40px, 8vw, 112px);
+  padding: clamp(24px, 5vw, 72px);
+}
+
+.av-auth-page[data-avenize-surface="auth-login"] > div {
+  width: 100%;
+  max-width: 480px;
+  padding: clamp(28px, 4vw, 44px);
+  border: 1px solid rgba(255, 255, 255, .12) !important;
+  border-radius: 24px;
+  background: #FAFBF8 !important;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .28) !important;
+}
+
+.av-auth-page[data-avenize-surface="auth-login"] > aside {
+  width: 100%;
+  max-width: 520px;
+}
+
+.av-auth-page[data-avenize-surface="auth-signup"] {
+  align-items: stretch;
+}
+
+.av-auth-page[data-avenize-surface="auth-signup"] > :last-child {
+  background: #FAFBF8;
+}
+
+.av-auth-page[data-avenize-surface="auth-signup"] > :last-child > div {
+  max-width: 520px;
+}
+
+.av-auth-page[data-avenize-surface="auth-signup"] input,
+.av-auth-page[data-avenize-surface="auth-signup"] select,
+.av-auth-page[data-avenize-surface="auth-login"] input {
+  min-height: 48px;
+  border-color: #DDE3D7;
+  border-radius: 12px;
+}
+
+.av-auth-page[data-avenize-surface="auth-signup"] :is(input, select):focus-visible,
+.av-auth-page[data-avenize-surface="auth-login"] input:focus-visible {
+  border-color: #91C83C;
+  outline: 3px solid rgba(145, 200, 60, .20);
+  outline-offset: 1px;
+}
+
+.av-auth-page[data-avenize-surface="auth-signup"] button[type="submit"],
+.av-auth-page[data-avenize-surface="auth-login"] button[type="submit"] {
+  min-height: 48px;
+  border-radius: 12px;
+  font-weight: 650;
+}
+
+@media (max-width: 1023px) {
+  .av-auth-page[data-avenize-surface="auth-login"] {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 24px 16px;
+  }
+
+  .av-auth-page[data-avenize-surface="auth-login"] > div {
+    max-width: 480px;
+  }
+}
+
+@media (max-width: 767px) {
+  .av-app-shell .av-shell-nav {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+
+  .av-app-shell .av-mobile-nav-item {
+    min-height: 48px;
+  }
+
+  .av-auth-page[data-avenize-surface="auth-signup"] {
+    display: block;
+  }
+
+  .av-auth-page[data-avenize-surface="auth-signup"] > :last-child {
+    min-height: 100svh;
+    padding: 24px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-app-shell *,
+  .av-app-shell *::before,
+  .av-app-shell *::after,
+  .av-auth-page *,
+  .av-auth-page *::before,
+  .av-auth-page *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
