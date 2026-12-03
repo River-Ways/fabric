@@ -3,6 +3,28 @@
 -- Public writes stay behind the existing atomic booking RPC, repaired below.
 \set ON_ERROR_STOP on
 
+-- Reconcile the legacy booking-client column with the live CRM contract. On a
+-- fresh database migration 043 may create business_name; production already
+-- has name. Keep name canonical without dropping the legacy column.
+ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS name TEXT;
+DO $backfill$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'clients' AND column_name = 'business_name'
+  ) THEN
+    EXECUTE 'UPDATE public.clients SET name = COALESCE(NULLIF(name, ''''), business_name) WHERE name IS NULL OR name = ''''';
+  END IF;
+END;
+$backfill$;
+
+-- Remove legacy policies that expose broad public service or booking rows.
+DROP POLICY IF EXISTS "clients_public_insert" ON public.clients;
+DROP POLICY IF EXISTS "clients_public_update" ON public.clients;
+DROP POLICY IF EXISTS "appointments_public_insert" ON public.appointments;
+DROP POLICY IF EXISTS "appointments_public_select_by_ref" ON public.appointments;
+DROP POLICY IF EXISTS "services_business_select" ON public.services;
+
 -- Narrow, row-scoped public catalogue access. Do not expose the businesses
 -- billing/profile columns, client records, staff records, or booking references.
 DROP POLICY IF EXISTS public_booking_catalog_read ON public.businesses;
@@ -54,8 +76,7 @@ GRANT SELECT (id, business_id, name, description, duration_minutes, price, color
 GRANT SELECT (business_id, start_time, end_time, staff_id, status)
   ON TABLE public.appointments TO anon;
 
--- Earlier public-booking migrations used clients.business_name. Production's
--- canonical clients table uses clients.name. Repair the existing RPC in place,
+-- Repair the existing RPC in place against the canonical clients.name column,
 -- validate staff ownership, and serialize slot checks per business.
 CREATE OR REPLACE FUNCTION public.book_appointment_by_slug(
   p_business_slug TEXT,
