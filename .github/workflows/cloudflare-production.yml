@@ -108,11 +108,22 @@ jobs:
         run: npm run verify:deploy-env
         env:
           REQUIRE_DEPLOY_ENV: '1'
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://kgsgqvatyleetyquffya.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_wHJngzsKSXZkgRnsEC7mzg_ovZ5GKtS
 
       # deploy:cloudflare runs the production build and the Cloudflare build
       # integrity check before it publishes, so no separate build step here.
+      - name: Cloudflare credential preflight
+        shell: pwsh
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:CLOUDFLARE_API_TOKEN)) {
+            Write-Error "Missing CLOUDFLARE_API_TOKEN GitHub Actions secret. Add a narrowly scoped Workers Scripts Write token."
+            exit 1
+          }
+          Write-Host "Cloudflare API token is present (value not printed)."
+
       - name: Build and deploy to Cloudflare
         id: deploy
         shell: pwsh
@@ -124,14 +135,14 @@ jobs:
             Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: 176c48525a48ecc8a3c35c4a22308353
           # Build-time configuration. Vite inlines these into the bundle, so
           # without them the deploy would publish an app pointed at
           # placeholder.supabase.co and still report success. `npm run
           # deploy:cloudflare` runs verify-cloudflare-build.mjs after the build
           # and fails the promotion when they are empty or unresolved.
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://kgsgqvatyleetyquffya.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_wHJngzsKSXZkgRnsEC7mzg_ovZ5GKtS
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ steps.source.outputs.sha }}
 
