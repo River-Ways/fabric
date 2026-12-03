@@ -7,6 +7,7 @@ import {
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import { supabase } from '../lib/supabase'
+import { DOCUMENT_UPLOAD_ACCEPT, validateDocumentUpload } from '../lib/documentUploadPolicy'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
@@ -215,14 +216,25 @@ export default function DocumentsHub() {
 
   const handleUpload = async (files: FileList | null) => {
     if (!staff?.business_id || !files?.length) return
+
+    const validFiles: Array<{ file: File; mimeType: string }> = []
+    for (const file of Array.from(files)) {
+      const validation = validateDocumentUpload(file)
+      if (!validation.ok) {
+        showToast(`${file.name}: ${validation.message}`, 'error')
+        return
+      }
+      validFiles.push({ file, mimeType: validation.mimeType })
+    }
+
     setLoading(true)
+    let uploadedCount = 0
     try {
-      for (const file of Array.from(files)) {
-        if (file.size > 50 * 1024 * 1024) throw new Error(`${file.name} is larger than the 50MB limit.`)
+      for (const { file, mimeType } of validFiles) {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
         const path = `${staff.business_id}/${crypto.randomUUID()}-${safeName}`
         const { error: uploadError } = await supabase.storage.from('documents').upload(path, file, {
-          contentType: file.type || 'application/octet-stream',
+          contentType: mimeType,
           upsert: false,
         })
         if (uploadError) throw uploadError
@@ -234,7 +246,7 @@ export default function DocumentsHub() {
           size: file.size,
           folder_id: currentFolder,
           url: path,
-          mime_type: file.type || 'application/octet-stream',
+          mime_type: mimeType,
           is_starred: false,
           category: 'business',
         }).select('id').single()
@@ -261,13 +273,16 @@ export default function DocumentsHub() {
           }
           throw shareableInsertError
         }
+        uploadedCount += 1
       }
       setShowUploadModal(false)
-      await fetchDocuments()
+      showToast(`${uploadedCount} document${uploadedCount === 1 ? '' : 's'} uploaded successfully.`, 'success')
     } catch (error) {
       console.error('Document upload failed:', error)
-      showToast(error instanceof Error ? error.message : 'Could not upload the document.', 'error')
+      const message = error instanceof Error ? error.message : 'Could not upload the document.'
+      showToast(uploadedCount > 0 ? `${uploadedCount} uploaded; the next file failed: ${message}` : message, 'error')
     } finally {
+      if (uploadedCount > 0) await fetchDocuments()
       setLoading(false)
     }
   }
@@ -746,8 +761,8 @@ export default function DocumentsHub() {
           <label className="block border-2 border-dashed border-[var(--av-primary)]/30 rounded-xl p-8 text-center hover:border-[var(--av-primary)]/50 transition cursor-pointer">
             <Upload size={48} className="mx-auto text-[var(--av-primary)] mb-4" />
             <p className="font-medium text-black mb-2">Choose files to upload</p>
-            <p className="text-sm text-black/60">PDF, DOC, DOCX, XLS, XLSX, PNG, JPG up to 50MB each</p>
-            <input type="file" multiple className="sr-only" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.gif" onChange={(e) => handleUpload(e.target.files)} />
+            <p className="text-sm text-black/60">PDF, Office, ODF, text and image files up to 25MB each</p>
+            <input type="file" multiple className="sr-only" accept={DOCUMENT_UPLOAD_ACCEPT} onChange={(e) => handleUpload(e.target.files)} />
           </label>
           <button
             onClick={() => setShowUploadModal(false)}
