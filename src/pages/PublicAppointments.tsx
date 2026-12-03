@@ -147,7 +147,7 @@ export default function PublicAppointmentsPage() {
     }
 
     const overlaps = (slotStart: Date, slotEnd: Date) =>
-      (booked || []).some(b => {
+      (booked || []).some((b: { status: string; start_time: string; end_time: string }) => {
         if (b.status === 'cancelled') return false
         const bs = new Date(b.start_time)
         const be = new Date(b.end_time)
