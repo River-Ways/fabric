@@ -68,12 +68,20 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Scan Git history
+      - name: Scan Git history (narrow reviewed fixture exclusions)
         run: |
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            git file:///repo --results=verified,unknown \
+            --exclude-paths=/repo/scripts/security/trufflehog-history-exclusions.txt --fail
+      - name: Scan current working tree
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo:ro" \
+            trufflesecurity/trufflehog:latest \
+            filesystem /repo --results=verified,unknown \
+            --exclude-paths=/repo/scripts/security/trufflehog-filesystem-exclusions.txt --fail
 
   dependency-review:
     name: Dependency Review
