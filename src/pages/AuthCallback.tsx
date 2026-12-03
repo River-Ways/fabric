@@ -10,7 +10,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
@@ -55,7 +54,7 @@ async function hydratePreSignupContext(): Promise<void> {
 
 export default function AuthCallback() {
   const navigate = useNavigate()
-  const { session, membership, refreshStaff } = useAuth()
+  const { session, membership } = useAuth()
   const [searchParams] = useSearchParams()
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string>('')
@@ -160,28 +159,19 @@ export default function AuthCallback() {
     // Consume only after the MFA gate so the selected destination survives a
     // required second factor and is then removed from tab storage exactly once.
     const pendingRedirect = consumePendingPostLoginDestination()
-    const onboardingDestination = pendingRedirect
-      ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
-      : '/onboarding'
+    const isInviteRedirect = !!pendingRedirect && /^\/join\/[A-Za-z0-9_-]{32,256}$/.test(pendingRedirect)
+    const onboardingDestination = isInviteRedirect
+      ? pendingRedirect
+      : pendingRedirect
+        ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
+        : '/onboarding'
 
     const inviteToken = searchParams.get('token')
     if (inviteToken && activeSession) {
-      setMessage('Accepting your invitation…')
-      const userMetadata = activeSession.user.user_metadata || {}
-      const inviteName = userMetadata.full_name || userMetadata.name || ''
-      const { error: inviteError } = await supabase.rpc('accept_invite', {
-        p_token: inviteToken,
-        p_staff_name: inviteName,
-      })
-      // Remove the one-time token from browser history after the server has
-      // evaluated it, regardless of success, so it is not retained in URLs.
-      window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
-      if (inviteError) {
-        setError('We could not accept this invitation. Please ask the workspace administrator to send a new invitation.')
-        return
-      }
-      await refreshStaff()
-      navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
+      // Authentication is complete, but accepting an invitation must remain
+      // an explicit user action. Join performs strict MFA and calls the RPC
+      // only after the invitee presses its acceptance button.
+      navigate(`/join/${encodeURIComponent(inviteToken)}`, { replace: true })
       return
     }
 
@@ -215,31 +205,8 @@ export default function AuthCallback() {
       return
     }
 
-    const businessName = metadata.business_name
-    const industry = metadata.industry ?? null
-    const fullName = metadata.full_name || metadata.name || ''
-
-    if (businessName) {
-      setMessage(`Setting up ${businessName}…`)
-      const result = await createBusinessAndOwner({ businessName, industry, staffName: fullName })
-      if (!result.ok) {
-        if (result.reason === 'already_member') {
-          await refreshStaff()
-          navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
-          return
-        }
-        if (result.reason === 'unavailable') {
-          navigate(onboardingDestination, { replace: true })
-          return
-        }
-        setError(result.message || 'Your email was confirmed, but we could not finish setting up your business. Please try again.')
-        return
-      }
-      await refreshStaff()
-      navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
-      return
-    }
-
+    // All new owners complete the same authenticated six-step workspace wizard.
+    // Business creation remains inside createBusinessAndOwner after setup confirmation.
     navigate(onboardingDestination, { replace: true })
   }
 
