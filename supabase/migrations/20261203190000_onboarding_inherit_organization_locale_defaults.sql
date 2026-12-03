@@ -5,6 +5,12 @@
 -- This changes only future onboarding writes. It does not rewrite existing
 -- businesses or apply anything to production from this PR.
 
+-- These fields exist in production but were missing from the replayable
+-- migration chain. Add them idempotently before the onboarding RPC writes them.
+ALTER TABLE public.businesses
+  ADD COLUMN IF NOT EXISTS country_source text,
+  ADD COLUMN IF NOT EXISTS locale text;
+
 -- The production console previously introduced this field without a
 -- canonical migration. Add it to the reproducible schema before the RPC uses it.
 ALTER TABLE public.businesses
