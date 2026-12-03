@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const brandingContext = read('../../src/lib/BrandingContext.tsx')
 const brandingSettings = read('../../src/pages/BrandingSettings.tsx')
+const appearancePreferences = read('../../src/lib/appearancePreferences.ts')
 const editorialStyles = read('../../src/styles/avenize-editorial-system.css')
 const brandTokens = read('../../src/styles/avenize-brand.css')
 const brandConstitution = read('../../src/styles/avenize-design-constitution.css')
@@ -97,15 +98,21 @@ describe('Avenize brand-aware editorial system', () => {
     expect(indexHtml).toContain('<meta name="theme-color" content="#08070C" />')
   })
 
-  it('keeps personal appearance separate from workspace branding', () => {
+  it('keeps personal appearance separate and syncs preferences to the signed-in user', () => {
     expect(brandingContext).toContain("avenize.appearance.${userId}")
+    expect(brandingContext).toContain(".from('user_locale')")
+    expect(brandingContext).toContain('appearance_theme_mode')
     expect(brandingContext).toContain('appearanceUserId !== (staff?.user_id ?? null)')
-    expect(brandingContext).toContain("theme: 'workspace' | 'light' | 'dark' | 'system'")
     expect(brandingContext).toContain("'--av-tenant-primary', workspacePrimary")
     expect(brandingContext).toContain("'--av-user-accent', primary")
+    expect(appearancePreferences).toContain("theme: 'workspace' | 'light' | 'dark' | 'system'")
+    expect(appearancePreferences).toContain("borderRadius: 'workspace' | 'sm' | 'md' | 'lg' | 'xl'")
     expect(settings).toContain('Your appearance')
     expect(settings).toContain('These do not change your company branding')
-    expect(settings).toContain('Saved in this browser for your signed-in account')
+    expect(settings).toContain('Synced to your account')
+    expect(settings).toContain('Interface density')
+    expect(settings).toContain('Corner radius')
+    expect(settings).toContain('Reduce motion')
   })
 
 })
