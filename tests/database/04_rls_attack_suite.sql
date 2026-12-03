@@ -447,16 +447,29 @@ DECLARE
   v_count integer;
   v_active_role text;
 BEGIN
-  SELECT count(*) INTO v_count
-  FROM pg_proc p
-  JOIN pg_namespace n ON n.oid = p.pronamespace
-  WHERE n.nspname = 'public'
-    AND p.proname IN ('get_staff_roles', 'set_active_role', 'clear_active_role')
-    AND p.prosecdef
-    AND COALESCE(array_to_string(p.proconfig, ','), '') ILIKE
-        '%search_path=pg_catalog, public, pg_temp%';
-  IF v_count <> 3 THEN
-    RAISE EXCEPTION 'TEST FAIL: all role-switching SECURITY DEFINER RPCs must pin search_path (found %)', v_count;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid = to_regprocedure('public.get_staff_roles(uuid)')
+      AND p.prosecdef
+      AND p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: get_staff_roles(uuid) lacks pinned SECURITY DEFINER search_path';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid = to_regprocedure('public.set_active_role(uuid,text)')
+      AND p.prosecdef
+      AND p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: set_active_role(uuid,text) lacks pinned SECURITY DEFINER search_path';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid = to_regprocedure('public.clear_active_role(uuid)')
+      AND p.prosecdef
+      AND p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: clear_active_role(uuid) lacks pinned SECURITY DEFINER search_path';
   END IF;
 END $$;
 
