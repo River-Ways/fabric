@@ -1,0 +1,122 @@
+-- Customer One onboarding contract.
+-- Runs only against the ephemeral CI database. The transaction is rolled back;
+-- it never creates a production account or business.
+--
+-- Proves the canonical authenticated onboarding RPC creates a locale-aligned
+-- business, seeds the country-correct defaults, and creates the default Chat
+-- channel with the owner as a member.
+
+BEGIN;
+
+INSERT INTO auth.users (id, email)
+VALUES (
+  '45000000-0000-4000-8000-000000000001',
+  'customer-one-onboarding@avenize.test'
+)
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TEMP TABLE customer_one_onboarding_result (
+  business_id uuid NOT NULL,
+  staff_id uuid NOT NULL
+);
+GRANT INSERT ON customer_one_onboarding_result TO authenticated;
+
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', '45000000-0000-4000-8000-000000000001',
+    'role', 'authenticated'
+  )::text,
+  true
+);
+
+SET LOCAL ROLE authenticated;
+
+INSERT INTO customer_one_onboarding_result (business_id, staff_id)
+SELECT p_business_id, p_staff_id
+FROM public.create_business_and_owner(
+  'Customer One Test Business',
+  'services',
+  'Customer One Owner',
+  'Owner'
+);
+
+RESET ROLE;
+
+DO $assertions$
+DECLARE
+  v_business_id uuid;
+  v_staff_id uuid;
+  v_currency text;
+  v_country text;
+  v_timezone text;
+  v_country_source text;
+  v_channel_id uuid;
+BEGIN
+  SELECT business_id, staff_id
+    INTO v_business_id, v_staff_id
+  FROM customer_one_onboarding_result;
+
+  IF v_business_id IS NULL OR v_staff_id IS NULL THEN
+    RAISE EXCEPTION 'Customer One onboarding did not return business and owner IDs';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff
+    WHERE id = v_staff_id
+      AND business_id = v_business_id
+      AND user_id = '45000000-0000-4000-8000-000000000001'
+      AND role = 'owner'
+  ) THEN
+    RAISE EXCEPTION 'Customer One owner staff membership is missing or mis-scoped';
+  END IF;
+
+  SELECT base_currency, operating_country_code, timezone, country_source
+    INTO v_currency, v_country, v_timezone, v_country_source
+  FROM public.businesses
+  WHERE id = v_business_id;
+
+  IF v_currency IS DISTINCT FROM 'NGN'
+     OR v_country IS DISTINCT FROM 'NG'
+     OR v_timezone IS DISTINCT FROM 'Africa/Lagos'
+     OR v_country_source IS DISTINCT FROM 'organization_default' THEN
+    RAISE EXCEPTION
+      'Customer One locale defaults are incorrect: currency %, country %, timezone %, source %',
+      v_currency, v_country, v_timezone, v_country_source;
+  END IF;
+
+  SELECT id INTO v_channel_id
+  FROM public.channels
+  WHERE business_id = v_business_id
+    AND name = 'general'
+    AND type = 'public';
+
+  IF v_channel_id IS NULL THEN
+    RAISE EXCEPTION 'Customer One default public #general channel was not created';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.channel_members
+    WHERE channel_id = v_channel_id
+      AND staff_id = v_staff_id
+      AND role = 'owner'
+  ) THEN
+    RAISE EXCEPTION 'Customer One owner was not added to the default #general channel';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.tax_configurations
+    WHERE business_id = v_business_id
+      AND tax_type = 'vat'
+      AND name = 'Nigeria VAT'
+      AND rate_percentage = 7.5
+      AND is_active = true
+  ) THEN
+    RAISE EXCEPTION 'Nigeria VAT default was not seeded for a Nigeria business';
+  END IF;
+
+  RAISE NOTICE 'PASS: Customer One business locale, owner membership, default Chat channel, and Nigeria tax defaults';
+END
+$assertions$;
+
+ROLLBACK;
