@@ -15,7 +15,7 @@ describe('document upload policy', () => {
     })).toEqual({ ok: true, mimeType: 'application/pdf' })
   })
 
-  it('accepts every MIME type allowed by the storage migration', () => {
+  it('accepts only the four MIME types allowed by the production storage bucket', () => {
     for (const mimeType of ALLOWED_DOCUMENT_MIME_TYPES) {
       expect(validateDocumentUpload({ name: 'file', type: mimeType, size: 1024 }).ok).toBe(true)
     }
@@ -39,18 +39,19 @@ describe('document upload policy', () => {
     expect(validateDocumentUpload({ name: 'empty.pdf', type: 'application/pdf', size: 0 })).toMatchObject({ ok: false })
   })
 
-  it('enforces the same 25MB maximum as the storage policy', () => {
-    expect(MAX_DOCUMENT_SIZE_BYTES).toBe(25 * 1024 * 1024)
+  it('enforces the same 10 MiB maximum as the production storage bucket', () => {
+    expect(MAX_DOCUMENT_SIZE_BYTES).toBe(10 * 1024 * 1024)
     expect(validateDocumentUpload({
       name: 'too-large.pdf',
       type: 'application/pdf',
       size: MAX_DOCUMENT_SIZE_BYTES + 1,
-    })).toMatchObject({ ok: false, message: 'Files must be 25MB or smaller.' })
+    })).toMatchObject({ ok: false, message: 'Files must be 10MB or smaller.' })
   })
 
   it('advertises the full supported extension set in the file picker', () => {
     expect(DOCUMENT_UPLOAD_ACCEPT).toContain('.pdf')
-    expect(DOCUMENT_UPLOAD_ACCEPT).toContain('.pptx')
+    expect(DOCUMENT_UPLOAD_ACCEPT).toContain('.jpg')
+    expect(DOCUMENT_UPLOAD_ACCEPT).not.toContain('.pptx')
     expect(DOCUMENT_UPLOAD_ACCEPT).toContain('.webp')
     expect(DOCUMENT_UPLOAD_ACCEPT).not.toContain('.exe')
   })
