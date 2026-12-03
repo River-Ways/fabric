@@ -148,14 +148,15 @@ async function loadBusinessData() {
     // overlaps an existing appointment as taken. A booker never sees a slot
     // they can't actually have.
     const dayStart = new Date(dateStr + 'T00:00:00')
-    const dayEnd = new Date(dateStr + 'T23:59:59')
+    const dayEnd = new Date(dayStart)
+    dayEnd.setDate(dayEnd.getDate() + 1)
 
     const { data: booked, error: availabilityError } = await supabase
       .from('appointments')
       .select('start_time, end_time, staff_id, status')
       .eq('business_id', business.id)
-      .gte('start_time', dayStart.toISOString())
-      .lte('start_time', dayEnd.toISOString())
+      .lt('start_time', dayEnd.toISOString())
+      .gt('end_time', dayStart.toISOString())
       .in('status', ['confirmed', 'pending'])
 
     if (availabilityError) {
@@ -173,12 +174,13 @@ async function loadBusinessData() {
       })
 
     const duration = service?.duration_minutes || 60
+    const now = new Date()
     const slots: TimeSlot[] = TIME_SLOTS.map(time => {
       const [h, m] = time.split(':').map(Number)
       const slotStart = new Date(selectedDate)
       slotStart.setHours(h, m, 0, 0)
       const slotEnd = new Date(slotStart.getTime() + duration * 60000)
-      return { time, available: !overlaps(slotStart, slotEnd) }
+      return { time, available: slotStart > now && !overlaps(slotStart, slotEnd) }
     })
 
     setAvailableSlots(slots)
