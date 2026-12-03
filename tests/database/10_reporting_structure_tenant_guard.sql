@@ -109,7 +109,8 @@ BEGIN
   END IF;
 
   -- --------------------------- server-side context stays authorized (no JWT)
-  PERFORM set_config('request.jwt.claims', '', false);
+  -- Use an explicit empty claims object; it is portable across PostgREST/CI GUC settings.
+  PERFORM set_config('request.jwt.claims', '{}', false);
   PERFORM set_config('request.jwt.claim.sub', '', false);
   PERFORM public.set_reporting_manager(v_a_staff, NULL, 'CEO (server)', 'Exec');
   SELECT count(*) INTO v_rows FROM public.reporting_structure
