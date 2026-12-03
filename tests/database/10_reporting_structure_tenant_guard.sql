@@ -110,8 +110,12 @@ BEGIN
 
   -- --------------------------- server-side context stays authorized (no JWT)
   -- Use an explicit empty claims object; it is portable across PostgREST/CI GUC settings.
-  PERFORM set_config('request.jwt.claims', '{}', false);
-  PERFORM set_config('request.jwt.claim.sub', '', false);
+  PERFORM set_config('request.jwt.claims', '{}', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+  IF current_setting('request.jwt.claims', true) <> '{}' THEN
+    RAISE EXCEPTION 'TEST SETUP ERROR: server-side JWT claims were not cleared (%)',
+      current_setting('request.jwt.claims', true);
+  END IF;
   PERFORM public.set_reporting_manager(v_a_staff, NULL, 'CEO (server)', 'Exec');
   SELECT count(*) INTO v_rows FROM public.reporting_structure
     WHERE staff_id = v_a_staff AND position_title = 'CEO (server)';
