@@ -29,7 +29,19 @@ def tracked_files() -> list[Path]:
 
 def read(path: Path) -> str:
     try:
-        return path.read_text(encoding='utf-8', errors='ignore')
+        content = path.read_text(encoding='utf-8', errors='ignore')
+        # These two generated Tesseract.js glue files embed a multi-megabyte
+        # base64 WebAssembly binary. Its encoded bytes contain two strings that
+        # happen to match the AWS access-key shape; neither is executable
+        # credential material. Strip only that single opaque binary literal,
+        # not the surrounding JavaScript, so real secrets elsewhere remain scanned.
+        generated_wasm_assets = {
+            'public/tesseract/tesseract-core-lstm.wasm.js',
+            'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js',
+        }
+        if path.relative_to(ROOT).as_posix() in generated_wasm_assets:
+            content = re.sub(r"""(["'`])([A-Za-z0-9+/=]{100000,})\1""", '', content)
+        return content
     except Exception:
         return ''
 
