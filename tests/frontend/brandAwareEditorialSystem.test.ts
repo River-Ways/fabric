@@ -87,6 +87,10 @@ describe('Avenize brand-aware editorial system', () => {
     expect(brandingContext).toContain('Failed to reset branding')
   })
 
+  it('restores the canonical favicon when workspace branding has no custom favicon', () => {
+    expect(brandingContext).toContain("favicon.href = branding.favicon_url || '/favicon.svg'")
+  })
+
   it('publishes the canonical brand line and product category in document metadata', () => {
     expect(indexHtml).toContain('The Avenue for Business')
     expect(indexHtml).toContain('The Business Operating System')
