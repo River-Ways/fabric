@@ -208,3 +208,54 @@ DROP POLICY IF EXISTS "beta_feedback_insert_own_staff_business" ON public.beta_f
 
 Verified on the fixture to restore the byte-identical pre-change state. Safe at
 any time: no data is involved.
+
+---
+
+## 11. User-journey evidence (2026-12-03, follow-up)
+
+### The component payload matches the policy
+
+`src/components/BetaFeedbackButton.tsx` inserts:
+
+```ts
+{ business_id: staff?.business_id, staff_id: staff?.id, route, description,
+  user_agent, console_errors, app_version }
+```
+
+Both `business_id` and `staff_id` are supplied, which is exactly what the applied
+policy requires (`business_id IS NOT NULL AND staff_id IS NOT NULL AND cs.id = staff_id`).
+
+The **real** payload — all seven columns, not a simplified probe — was submitted
+against production as an authenticated user inside a rolled-back savepoint:
+
+```
+[PASS] real component payload accepted -> (id 134c67e3-…, created_at 11:40:28Z)
+beta_feedback rows after rollback: 0
+```
+
+### Browser-level journey: BLOCKED, not skipped
+
+The click-through could not be performed in this environment:
+
+- no test-account credentials are available (`E2E_EMAIL`, `E2E_PASSWORD`,
+  `TEST_USER_EMAIL` all unset);
+- creating a production user or a real feedback row would be a production data
+  change that is not authorized.
+
+What is therefore proven: the exact payload the button sends is accepted for the
+caller's own business and staff row, rejected for another business, rejected for
+`NULL` business/staff, and rejected for `anon` — and nothing was persisted by the
+probes.
+
+What is **not** proven: the rendered UI path (button opens, submits, shows
+success, and the row is visible to an owner/admin). That requires a real
+authenticated session.
+
+### Residue
+
+```
+beta_feedback where description like 'verify-1a%' -> 0 rows
+beta_feedback total                              -> 0 rows
+```
+
+No residue; nothing to remove.
