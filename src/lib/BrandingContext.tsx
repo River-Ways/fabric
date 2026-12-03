@@ -217,8 +217,6 @@ function setThemeVariables(branding: Branding, appearance: UserAppearance) {
   root.dataset.appearanceDensity = appearance.density
   root.dataset.appearanceRadius = appearance.borderRadius
   root.dataset.reducedMotion = String(appearance.reducedMotion)
-  root.style.setProperty('--av-density-card-padding', appearance.density === 'compact' ? '0.75rem' : '1rem')
-  root.style.setProperty('--av-density-control-height', appearance.density === 'compact' ? '2.25rem' : '2.75rem')
   root.dataset.avenizeTheme = dark ? 'dark' : 'light'
   root.classList.toggle('dark', dark)
 }
