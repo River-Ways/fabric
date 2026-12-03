@@ -159,6 +159,8 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     const loadBranding = async () => {
       if (!staff?.business_id) {
         businessIdRef.current = null
+        setSaving(false)
+        setError(null)
         brandingRef.current = DEFAULT_BRANDING
         if (mounted) {
           setBranding(DEFAULT_BRANDING)
@@ -169,6 +171,8 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
 
       businessIdRef.current = staff.business_id
       setLoading(true)
+      setSaving(false)
+      setError(null)
       try {
         const { data, error } = await supabase
           .from('business_branding')
