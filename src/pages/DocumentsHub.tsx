@@ -1,5 +1,5 @@
 import { formatDate as formatDateLocale } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { 
   Folder, File, FileText, Image, FileSpreadsheet, Upload,
   Download, Search, MoreVertical, Eye, FolderPlus, Grid, List, Star, Pencil, Trash2
@@ -115,7 +115,7 @@ const formatDate = (date: string) => {
 }
 
 export default function DocumentsHub() {
-  const { staff } = useAuth()
+  const { staff, loading: authLoading } = useAuth()
   const { showToast } = useToast()
   const canManageDocuments = ['owner', 'admin', 'manager'].includes(String(staff?.role ?? '').toLowerCase())
   const [documents, setDocuments] = useState<Document[]>([])
@@ -129,48 +129,81 @@ export default function DocumentsHub() {
   const [newFolderName, setNewFolderName] = useState('')
   const [selectedDocuments, setSelectedDocuments] = useState<string[]>([])
 
-  useEffect(() => {
-    fetchDocuments()
-    fetchFolders()
-  }, [staff, currentFolder])
+  const fetchDocuments = useCallback(async () => {
+    const businessId = staff?.business_id
+    if (!businessId) {
+      setDocuments([])
+      return
+    }
 
-  const fetchDocuments = async () => {
-    if (!staff?.business_id) return
+    try {
+      const { data, error } = await supabase
+        .from('documents')
+        .select('*')
+        .eq('business_id', businessId)
+        .match(currentFolder ? { folder_id: currentFolder } : {})
+        .order('is_starred', { ascending: false })
+        .order('updated_at', { ascending: false })
 
-    const { data, error } = await supabase
-      .from('documents')
-      .select('*')
-      .eq('business_id', staff.business_id)
-      .match(currentFolder ? { folder_id: currentFolder } : {})
-      .order('is_starred', { ascending: false })
-      .order('updated_at', { ascending: false })
-
-    if (error) {
+      if (error) {
+        console.error('Error loading documents:', error)
+        setDocuments([])
+        showToast('Could not load documents. Please try again.', 'error')
+      } else {
+        setDocuments(data || [])
+      }
+    } catch (error) {
       console.error('Error loading documents:', error)
       setDocuments([])
-    } else {
-      setDocuments(data || [])
+      showToast('Could not load documents. Please try again.', 'error')
     }
-    setLoading(false)
-  }
+  }, [staff?.business_id, currentFolder, showToast])
 
-  const fetchFolders = async () => {
-    if (!staff?.business_id) return
+  const fetchFolders = useCallback(async () => {
+    const businessId = staff?.business_id
+    if (!businessId) {
+      setFolders([])
+      return
+    }
 
-    const { data, error } = await supabase
-      .from('document_folders')
-      .select('*')
-      .eq('business_id', staff.business_id)
-      .match(currentFolder ? { parent_id: currentFolder } : {})
-      .order('name')
+    try {
+      const { data, error } = await supabase
+        .from('document_folders')
+        .select('*')
+        .eq('business_id', businessId)
+        .match(currentFolder ? { parent_id: currentFolder } : {})
+        .order('name')
 
-    if (error) {
+      if (error) {
+        console.error('Error loading folders:', error)
+        setFolders([])
+        showToast('Could not load document folders. Please try again.', 'error')
+      } else {
+        setFolders(data || [])
+      }
+    } catch (error) {
       console.error('Error loading folders:', error)
       setFolders([])
-    } else {
-      setFolders(data || [])
+      showToast('Could not load document folders. Please try again.', 'error')
     }
-  }
+  }, [staff?.business_id, currentFolder, showToast])
+
+  useEffect(() => {
+    if (authLoading) {
+      setLoading(true)
+      return
+    }
+    if (!staff?.business_id) {
+      setDocuments([])
+      setFolders([])
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    void Promise.all([fetchDocuments(), fetchFolders()]).finally(() => setLoading(false))
+  }, [authLoading, staff?.business_id, fetchDocuments, fetchFolders])
+
 
   const getFileIcon = (type: string) => {
     return FILE_ICONS[type] || FILE_ICONS.default
