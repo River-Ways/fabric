@@ -9,7 +9,9 @@ ALTER TABLE public.user_locale
     CHECK (appearance_accent_color ~ '^#[0-9A-Fa-f]{6}$'),
   ADD COLUMN IF NOT EXISTS appearance_border_radius TEXT NOT NULL DEFAULT 'lg'
     CHECK (appearance_border_radius IN ('none', 'sm', 'md', 'lg', 'xl', '2xl')),
-  ADD COLUMN IF NOT EXISTS reduced_motion BOOLEAN NOT NULL DEFAULT FALSE;
+  ADD COLUMN IF NOT EXISTS reduced_motion BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS appearance_density TEXT NOT NULL DEFAULT 'comfortable'
+    CHECK (appearance_density IN ('comfortable', 'compact'));
 
 COMMENT ON COLUMN public.user_locale.appearance_theme_mode IS
   'Personal light/dark/system preference; independent of business_branding.';
@@ -27,3 +29,6 @@ CREATE POLICY "Locale own"
   ON public.user_locale FOR ALL
   USING (user_id = auth.uid())
   WITH CHECK (user_id = auth.uid());
+
+COMMENT ON COLUMN public.user_locale.appearance_density IS
+  'Personal interface density preference; independent of workspace branding.';
