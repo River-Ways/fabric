@@ -6,9 +6,11 @@ This report compares the repository authorization contract with the live
 Supabase authorization contract for the routes in the Reach navigation group.
 It is an investigation record, not a production remediation plan.
 
-- Repository checkout: `6594174`
-- Client reliability fix: `19737e6`
-- Canonical list-shape compatibility fix: `2aff266`
+- Original audit checkout: `6594174` (Support branch; separate evidence ledger)
+- Review branch: `fix/reach-module-gate-resilience`
+- Review branch baseline: `origin/main` at `ee85366`
+- Client reliability fix on the review branch: `2396d31`
+- Canonical list-shape compatibility fix on the review branch: `cc65821`
 - Live access: read-only queries through the configured database connection
 - Production writes: none
 - Production deployments: none
@@ -53,7 +55,7 @@ For the sampled staff/business pair:
    opposite of the repository's fail-closed unknown-module behavior.
 4. **Canonical migration would change navigation behavior.** The repository
    list function omits `can_access`; the client originally required it. The
-   `2aff266` compatibility fix prevents that specific empty-navigation failure.
+   `cc65821` compatibility fix prevents that specific empty-navigation failure.
 5. **The cache defect can still produce a false denial.** A transient error from
    either live RPC is now retryable and is no longer cached as a denial, but a
    real RPC failure can still temporarily show the access-error state.
