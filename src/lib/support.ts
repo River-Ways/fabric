@@ -564,22 +564,17 @@ export async function sendSupportReply(
   caseId: string,
   content: string,
   isInternal: boolean,
-  actor: { id: string; name: string },
 ): Promise<MutationResult<SupportReply>> {
   try {
-    const { data, error } = await supabase
-      .from('ticket_replies')
-      .insert({
-        ticket_id: caseId,
-        sender_type: 'staff',
-        sender_id: actor.id,
-        sender_name: actor.name,
-        content,
-        is_internal: isInternal,
-      })
-      .select()
-      .single()
+    const { data, error } = await supabase.rpc('support_case_reply', {
+      p_case_id: caseId,
+      p_content: content,
+      p_is_internal: isInternal,
+    })
     if (error) return { ok: false, error: error.message }
+    if (!data || typeof data !== 'object') {
+      return { ok: false, error: 'The reply could not be confirmed.' }
+    }
     return { ok: true, data: data as SupportReply }
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : 'The reply could not be saved.' }
