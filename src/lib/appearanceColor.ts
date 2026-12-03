@@ -17,7 +17,7 @@ function contrastRatio(foreground: string, background: string): number {
 
 export function accessibleAccent(hex: string, background: string, fallback: string): string {
   if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return fallback
-  if (contrastRatio(hex, background) >= 3) return hex
+  if (contrastRatio(hex, background) >= 4.5) return hex
   const channels = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16))
   const luminance = contrastRatio('#000000', background) > contrastRatio('#FFFFFF', background)
   const target = luminance ? 0 : 255
@@ -28,7 +28,7 @@ export function accessibleAccent(hex: string, background: string, fallback: stri
     const amount = (low + high) / 2
     const candidate = channels.map((channel) => Math.round(channel + (target - channel) * amount))
     const candidateHex = '#' + candidate.map((channel) => channel.toString(16).padStart(2, '0')).join('')
-    if (contrastRatio(candidateHex, background) >= 3) {
+    if (contrastRatio(candidateHex, background) >= 4.5) {
       best = candidate
       high = amount
     } else {
