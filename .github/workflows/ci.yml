@@ -9,7 +9,7 @@ on:
   # first signal is a failed production deploy. A default-export regression
   # (TS2613) reached main exactly this way.
   pull_request:
-    branches: [main, 'release/ads-gate-integrated-candidate-20261117']
+    branches: [main, 'release/ads-gate-integrated-candidate-20261117', 'closeout/ads-gate-brand-enforcement-fast-20261128']
   # The full multi-job CI suite runs on pushes, pull requests and manual dispatch.
   # Do not schedule this workflow: parallel jobs can consume the private-repo
   # monthly Actions allowance before the burn-budget job has a chance to run.
@@ -397,7 +397,8 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
-      # Support Command Centre: tenant isolation, approvals, proposal-only AI and P1 remediation.
+      # Support Command Centre: creation, tenant isolation, the consequential
+      # approval gate, proposal-only AI and the legacy helper boundary.
       - name: Support command centre lifecycle
         env:
           PGPASSWORD: postgres
