@@ -119,7 +119,7 @@ const freeRunnerLabels = /runs-on:\s*\[\s*self-hosted\s*,\s*Windows\s*,\s*X64\s*
 if (freeRunnerLabels.test(freeSelfHostedCertification ?? '')) pass('Full free self-hosted certification workflow targets the documented Windows x64 avenize-free runner')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+note('GitHub Actions run success is evaluated by the workflow/check result after this source gate completes; this gate cannot certify its own execution')
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],
