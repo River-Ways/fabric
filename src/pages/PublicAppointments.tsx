@@ -121,7 +121,13 @@ export default function PublicAppointmentsPage() {
   async function loadAvailableSlots() {
     if (!selectedDate || !form.service_id || !business) return
 
-    const dateStr = selectedDate.toISOString().split('T')[0]
+    // Keep the selected calendar day in the user's local timezone. ISO conversion
+    // shifts midnight in UTC+ timezones (including Nigeria) into the previous day.
+    const dateStr = [
+      selectedDate.getFullYear(),
+      String(selectedDate.getMonth() + 1).padStart(2, '0'),
+      String(selectedDate.getDate()).padStart(2, '0'),
+    ].join('-')
     const service = services.find(s => s.id === form.service_id)
 
     // Real availability: query existing appointments for this business on the
