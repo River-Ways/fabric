@@ -86,6 +86,26 @@ function safeColor(value: string | null | undefined, fallback: string): string {
   }
 }
 
+function normalizeUserAppearance(value: unknown): UserAppearance {
+  const raw = value && typeof value === 'object' ? value as Record<string, unknown> : {}
+  const themeValue = raw.appearance_theme_mode ?? raw.theme
+  const radiusValue = raw.appearance_border_radius ?? raw.borderRadius
+  const densityValue = raw.appearance_density ?? raw.density
+  const accentValue = raw.appearance_accent_color ?? raw.accentColor
+  return {
+    theme: ['workspace', 'light', 'dark', 'system'].includes(String(themeValue))
+      ? themeValue as UserAppearance['theme'] : 'workspace',
+    accentColor: typeof accentValue === 'string' && /^#[0-9a-f]{6}$/i.test(accentValue)
+      ? accentValue : null,
+    borderRadius: ['workspace', 'sm', 'md', 'lg', 'xl'].includes(String(radiusValue))
+      ? radiusValue as UserAppearance['borderRadius'] : 'workspace',
+    density: ['comfortable', 'compact'].includes(String(densityValue))
+      ? densityValue as UserAppearance['density'] : 'comfortable',
+    reducedMotion: typeof (raw.reduced_motion ?? raw.reducedMotion) === 'boolean'
+      ? Boolean(raw.reduced_motion ?? raw.reducedMotion) : false,
+  }
+}
+
 function colorToRgb(value: string): [number, number, number] | null {
   const hex = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1]
   if (hex) {
@@ -208,57 +228,127 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   const [appearance, setAppearance] = useState<UserAppearance>(DEFAULT_USER_APPEARANCE)
   const [appearanceReady, setAppearanceReady] = useState(false)
   const [appearanceUserId, setAppearanceUserId] = useState<string | null>(null)
+  const [appearanceSaving, setAppearanceSaving] = useState(false)
+  const [appearanceError, setAppearanceError] = useState<string | null>(null)
   const saveTimeoutRef = useRef<Timeout | null>(null)
+  const appearanceTimeoutRef = useRef<Timeout | null>(null)
+  const appearanceRef = useRef<UserAppearance>(DEFAULT_USER_APPEARANCE)
+  const appearanceUserIdRef = useRef<string | null>(null)
   const businessIdRef = useRef<string | null>(null)
   const brandingRef = useRef<Branding>(DEFAULT_BRANDING)
 
+  const persistAppearance = useCallback(async (snapshot: UserAppearance, userId: string) => {
+    if (!userId || appearanceUserIdRef.current !== userId) return
+    setAppearanceSaving(true)
+    setAppearanceError(null)
+    try {
+      const { error } = await supabase.from('user_locale').upsert({
+        user_id: userId,
+        appearance_theme_mode: snapshot.theme,
+        appearance_accent_color: snapshot.accentColor,
+        appearance_border_radius: snapshot.borderRadius,
+        appearance_density: snapshot.density,
+        reduced_motion: snapshot.reducedMotion,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id' })
+      if (error) throw error
+      if (appearanceUserIdRef.current === userId) {
+        try { window.localStorage.removeItem(APPEARANCE_STORAGE_KEY(userId)) } catch { /* storage may be unavailable */ }
+        setAppearanceError(null)
+      }
+    } catch (err) {
+      console.error('Error saving personal appearance:', err)
+      if (appearanceUserIdRef.current === userId) {
+        setAppearanceError('Could not sync appearance preferences. Your current choices remain active.')
+      }
+    } finally {
+      if (appearanceUserIdRef.current === userId) setAppearanceSaving(false)
+    }
+  }, [])
+
   useEffect(() => {
-    const userId = staff?.user_id
+    let mounted = true
+    const userId = staff?.user_id ?? null
+    if (appearanceTimeoutRef.current) clearTimeout(appearanceTimeoutRef.current)
+    appearanceTimeoutRef.current = null
+    appearanceUserIdRef.current = userId
     setAppearanceReady(false)
+    setAppearanceSaving(false)
+    setAppearanceError(null)
+
     if (!userId) {
+      appearanceRef.current = DEFAULT_USER_APPEARANCE
       setAppearance(DEFAULT_USER_APPEARANCE)
       setAppearanceUserId(null)
       setAppearanceReady(true)
-      return
+      return () => { mounted = false }
     }
-    try {
-      const stored = window.localStorage.getItem(APPEARANCE_STORAGE_KEY(userId))
-      if (!stored) {
-        setAppearance(DEFAULT_USER_APPEARANCE)
-      } else {
-        const parsed = JSON.parse(stored) as Partial<UserAppearance>
-        const theme = ['workspace', 'light', 'dark', 'system'].includes(parsed.theme || '')
-          ? parsed.theme as UserAppearance['theme']
-          : 'workspace'
-        const accentColor = typeof parsed.accentColor === 'string'
-          && parsed.accentColor.length <= 64
-          && typeof CSS !== 'undefined'
-          && CSS.supports('color', parsed.accentColor)
-          ? parsed.accentColor
-          : null
-        setAppearance({ theme, accentColor })
+
+    const loadAppearance = async () => {
+      let next = DEFAULT_USER_APPEARANCE
+      let migrateLocalPreference = false
+      try {
+        const { data, error } = await supabase.from('user_locale')
+          .select('appearance_theme_mode, appearance_accent_color, appearance_border_radius, appearance_density, reduced_motion')
+          .eq('user_id', userId).maybeSingle()
+        if (error) throw error
+        if (data) {
+          next = normalizeUserAppearance(data)
+        } else {
+          const stored = window.localStorage.getItem(APPEARANCE_STORAGE_KEY(userId))
+          if (stored) {
+            next = normalizeUserAppearance(JSON.parse(stored))
+            migrateLocalPreference = true
+          }
+        }
+      } catch (err) {
+        console.error('Error loading personal appearance:', err)
+        try {
+          const stored = window.localStorage.getItem(APPEARANCE_STORAGE_KEY(userId))
+          if (stored) next = normalizeUserAppearance(JSON.parse(stored))
+        } catch { /* keep defaults when legacy browser storage is unavailable */ }
+        if (mounted && appearanceUserIdRef.current === userId) {
+          setAppearanceError('Appearance sync is unavailable. Your saved choices remain active on this device.')
+        }
       }
-    } catch {
-      setAppearance(DEFAULT_USER_APPEARANCE)
-    } finally {
+
+      if (!mounted || appearanceUserIdRef.current !== userId) return
+      appearanceRef.current = next
+      setAppearance(next)
       setAppearanceUserId(userId)
       setAppearanceReady(true)
+      if (migrateLocalPreference) void persistAppearance(next, userId)
     }
-  }, [staff?.user_id])
+
+    void loadAppearance()
+    return () => {
+      mounted = false
+      if (appearanceTimeoutRef.current) clearTimeout(appearanceTimeoutRef.current)
+      appearanceTimeoutRef.current = null
+    }
+  }, [staff?.user_id, persistAppearance])
 
   const updateAppearance = useCallback((updates: Partial<UserAppearance>) => {
-    setAppearance((previous) => {
-      const next = { ...previous, ...updates }
-      if (next.accentColor && (next.accentColor.length > 64 || (typeof CSS !== 'undefined' && !CSS.supports('color', next.accentColor)))) {
-        next.accentColor = previous.accentColor
-      }
-      const userId = staff?.user_id
-      if (userId) {
-        try { window.localStorage.setItem(APPEARANCE_STORAGE_KEY(userId), JSON.stringify(next)) } catch { /* browser storage may be unavailable */ }
-      }
-      return next
-    })
-  }, [staff?.user_id])
+    const userId = staff?.user_id ?? null
+    const previous = appearanceRef.current
+    const next = { ...previous, ...updates }
+    if (next.accentColor && !/^#[0-9a-f]{6}$/i.test(next.accentColor)) {
+      next.accentColor = previous.accentColor
+    }
+    appearanceRef.current = next
+    setAppearance(next)
+    setAppearanceError(null)
+
+    if (appearanceTimeoutRef.current) clearTimeout(appearanceTimeoutRef.current)
+    appearanceTimeoutRef.current = null
+    if (userId && appearanceUserIdRef.current === userId) {
+      setAppearanceSaving(true)
+      appearanceTimeoutRef.current = setTimeout(() => {
+        appearanceTimeoutRef.current = null
+        void persistAppearance(next, userId)
+      }, 450)
+    }
+  }, [staff?.user_id, persistAppearance])
 
   useEffect(() => {
     let mounted = true
@@ -427,7 +517,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <BrandingContext.Provider value={{ branding, loading, saving, error, appearance, updateAppearance, updateBranding, uploadLogo, resetBranding, saveBranding }}>
+    <BrandingContext.Provider value={{ branding, loading, saving, error, appearance, appearanceSaving, appearanceError, updateAppearance, updateBranding, uploadLogo, resetBranding, saveBranding }}>
       {children}
     </BrandingContext.Provider>
   )
