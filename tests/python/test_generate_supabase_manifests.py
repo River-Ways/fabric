@@ -27,6 +27,19 @@ class SupabaseManifestTriggerTests(unittest.TestCase):
             [("staff_tenant_identity_guard", "staff")],
         )
 
+    def test_actual_migration_inventory_expands_all_fifteen_tenant_guards(self):
+        patterns = manifests.scan_migration_patterns()
+        tenant_guards = [
+            item for item in patterns["triggers"]
+            if item["trigger"].startswith("tenant_business_id_immutable_")
+        ]
+        self.assertEqual(len(tenant_guards), 15)
+        self.assertTrue(all(
+            item["defined_in"] == "20261203230000_tenant_business_id_immutability.sql"
+            for item in tenant_guards
+        ))
+
+
     def test_tenant_transfer_guards_are_security_sensitive_contract_objects(self):
         for name in (
             "prevent_business_id_transfer",
