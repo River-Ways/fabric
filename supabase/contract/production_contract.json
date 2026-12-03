@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 544,
     "views": 6,
-    "functions": 644,
+    "functions": 647,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -213,7 +213,7 @@
       "defined_in": "043_signatures_appointments_schema.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -3481,6 +3481,14 @@
     },
     {
       "kind": "table",
+      "name": "sarah_daily_usage",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "sarah_specialist_runs",
       "defined_in": "20260914145841_sarah_specialist_runs_audit.sql",
       "repairable": true,
@@ -4149,7 +4157,7 @@
       "defined_in": "012_custom_branding.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -4943,7 +4951,7 @@
     {
       "kind": "function",
       "name": "book_appointment_by_slug",
-      "defined_in": "20260822000000_public_booking_rpc.sql",
+      "defined_in": "20261203180000_public_booking_read_boundary.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5632,6 +5640,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_sarah_daily_quota",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
       ]
     },
     {
@@ -6909,7 +6928,7 @@
     {
       "kind": "function",
       "name": "fanout_email_event",
-      "defined_in": "20261008201000_notification_fanout_type_repair.sql",
+      "defined_in": "20261203190000_customer_one_welcome_email.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7514,6 +7533,28 @@
       "frontend_referenced": true,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_availability",
+      "defined_in": "20261203180000_public_booking_read_boundary.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text, p_service_id uuid, p_start_time timestamptz, p_end_time timestamptz, p_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_data_by_slug",
+      "defined_in": "20261203180000_public_booking_read_boundary.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text"
       ]
     },
     {
@@ -9011,7 +9052,7 @@
       "defined_in": "20260822170000_resend_email_subsystem.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_template text, p_recipient text, p_data jsonb, p_user_id uuid"
       ]
@@ -10355,7 +10396,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11931,6 +11972,9 @@
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
     ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
+    ],
     "continuity_status": [
       "p_business_id uuid"
     ],
@@ -12452,6 +12496,12 @@
     ],
     "get_pricing_tiers": [
       ""
+    ],
+    "get_public_booking_availability": [
+      "p_business_slug text, p_service_id uuid, p_start_time timestamptz, p_end_time timestamptz, p_staff_id uuid"
+    ],
+    "get_public_booking_data_by_slug": [
+      "p_business_slug text"
     ],
     "get_public_profile": [
       "p_business_id uuid"
@@ -13603,7 +13653,6 @@
       "announcements",
       "anomaly_events",
       "api_keys",
-      "appointments",
       "approval_actions",
       "approval_decisions",
       "approval_requests",
@@ -13840,6 +13889,7 @@
       "user_ai_memory",
       "user_goals",
       "user_learning",
+      "user_locale",
       "user_mfa",
       "user_pinned_items",
       "user_workspace_selections",
@@ -13967,6 +14017,8 @@
       "get_organization_consolidation_scope",
       "get_organization_operating_structure",
       "get_pricing_tiers",
+      "get_public_booking_availability",
+      "get_public_booking_data_by_slug",
       "get_quote_by_token",
       "get_signature_request_by_token",
       "get_staff_roles",
@@ -14018,6 +14070,7 @@
       "profitability_by_segment",
       "profitability_leakage",
       "propagate_impact",
+      "queue_email",
       "reactivate_staff",
       "recall_similar_problems",
       "recommend_plan",

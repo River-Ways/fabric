@@ -1,0 +1,35 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const migrationPath = resolve(
+  process.cwd(),
+  'supabase/migrations/20261203190000_customer_one_welcome_email.sql',
+)
+const onboardingPath = resolve(process.cwd(), 'src/lib/onboarding.ts')
+
+describe('customer welcome email production contract', () => {
+  it('seeds the canonical welcome template idempotently', () => {
+    const migration = readFileSync(migrationPath, 'utf8')
+    expect(migration).toMatch(/INSERT INTO public\.transactional_email_templates/i)
+    expect(migration).toMatch(/'welcome'/)
+    expect(migration).toMatch(/ON CONFLICT\s*\(key\)/i)
+  })
+
+  it('authenticates event fan-out with the Vault cron secret and fails closed', () => {
+    const migration = readFileSync(migrationPath, 'utf8')
+    expect(migration).toMatch(/vault\.decrypted_secrets/)
+    expect(migration).toMatch(/'x-cron-secret'/)
+    expect(migration).toMatch(/IF v_cron_secret IS NULL THEN\s+RETURN NEW/i)
+    expect(migration).not.toMatch(/app\.avenize_service_key/)
+  })
+
+  it('queues welcome email from the canonical business-creation path', () => {
+    const onboarding = readFileSync(onboardingPath, 'utf8')
+    expect(onboarding).toMatch(/from ['"]\.\/onboardingEmail['"]/)
+    expect(onboarding).toMatch(/supabase\.auth\.getUser\(\)/)
+    expect(onboarding).toMatch(/email_confirmed_at \|\| owner\.confirmed_at/)
+    expect(onboarding).toMatch(/supabase\.rpc\(['"]queue_email['"]/)
+    expect(onboarding).toMatch(/queueWelcomeEmail\(/)
+  })
+})

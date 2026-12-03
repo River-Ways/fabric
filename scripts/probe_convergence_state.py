@@ -27,7 +27,10 @@ COLUMNS = ROOT / "supabase" / "contract" / "column_drift_report.json"
 
 
 def _run(script: str, out: Path) -> int:
-    env = dict(os.environ)
+    env = {
+        "SUPABASE_URL": os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL", ""),
+        "SUPABASE_KEY": os.environ.get("SUPABASE_KEY") or os.environ.get("SUPABASE_SERVICE_ROLE_KEY", ""),
+    }
     proc = subprocess.run(
         [sys.executable, str(ROOT / "scripts" / script), "--json", str(out)],
         capture_output=True, text=True, env=env,

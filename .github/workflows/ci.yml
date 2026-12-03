@@ -24,10 +24,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
-  SUPABASE_TEST_KEY: ${{ secrets.SUPABASE_TEST_KEY }}
-
 jobs:
   agent-harness:
     name: Agent Harness
@@ -199,6 +195,8 @@ jobs:
       - run: npm ci
       - name: Run Vitest
         run: npm run test:unit -- --coverage
+      - name: Run Python security utility tests
+        run: python3 -m unittest discover -s tests/python -v
       - name: Upload coverage
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
         with:

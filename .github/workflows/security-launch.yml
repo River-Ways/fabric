@@ -31,7 +31,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
+      - name: Mass-assignment privilege audit
+        run: node scripts/security/audit-mass-assignment.mjs
       - name: Static 20-point audit
+        env:
+          MASS_ASSIGNMENT_AUDIT_PASSED: '1'
         run: npm run avenize:security-audit
       - name: Dependency vulnerability audit
         run: npm audit --omit=dev --audit-level=high

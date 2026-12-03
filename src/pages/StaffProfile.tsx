@@ -26,19 +26,6 @@ interface StaffProfile {
   created_at: string
 }
 
-interface RoleHistory {
-  title: string
-  period: string
-  workspace: string
-  achievements: string[]
-}
-
-interface WorkspaceAccess {
-  name: string
-  color: string
-  access: 'Full access' | 'View only' | 'No access'
-}
-
 export default function StaffProfile() {
   const { staffId } = useParams<{ staffId: string }>()
   const navigate = useNavigate()
@@ -85,36 +72,6 @@ export default function StaffProfile() {
   }
 
   
-
-  // Role history data
-  const roleHistory: RoleHistory[] = profile ? [
-    {
-      title: profile.job_title || 'Team member',
-      period: '2024 – now',
-      workspace: 'CRM workspace',
-      achievements: [
-        `Closed ₦18M in new business`,
-        `Top performer, Q3 2023`,
-        `Promoted to ${profile.job_title || profile.role}, Jan 2024`
-      ]
-    },
-    {
-      title: 'Sales representative',
-      period: '2023 – 2024',
-      workspace: 'CRM workspace',
-      achievements: [
-        `Closed ₦12M in new business`,
-        `Rookie of the year`
-      ]
-    }
-  ] : []
-
-  // Workspace access data
-  const workspaceAccess: WorkspaceAccess[] = [
-    { name: 'CRM', color: '#3B82F6', access: 'Full access' },
-    { name: 'Finance', color: '#10B981', access: 'View only' },
-    { name: 'Projects', color: '#F59E0B', access: 'No access' },
-  ]
 
   // Quick links
   const quickLinks = profile ? [
@@ -210,64 +167,23 @@ export default function StaffProfile() {
           </div>
         </div>
 
-        {/* Role History - Two Up */}
-        <div className="grid grid-cols-2 gap-3 mb-3">
-          {roleHistory.map((role, i) => (
-            <div key={i} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-4">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[16px] font-medium">{role.title}</span>
-                <span className="text-[11px] bg-[#F7F7F5] rounded-lg px-2.5 py-1 text-[var(--av-text)]">
-                  {role.period}
-                </span>
-              </div>
-              <p className="text-[12px] text-[var(--av-text)] mb-2.5">{role.workspace}</p>
-              <div className="border-t border-[var(--av-border-strong)]/[0.05] pt-2.5 space-y-1.5">
-                {role.achievements.map((achievement, j) => (
-                  <div key={j} className="flex items-start gap-2 text-[13px]">
-                    <span className="text-[var(--av-text)]">•</span>
-                    <span className="text-[var(--av-text)]/70">{achievement}</span>
-                  </div>
-                ))}
-              </div>
+        {/* Employment details: show only values stored on this staff record. */}
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-4 mb-3">
+          <div className="text-[14px] font-medium mb-3">Employment details</div>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <dt className="text-[11px] text-[var(--av-text)]/70">Current role</dt>
+              <dd className="text-[13px] font-medium">{profile.job_title || profile.role || 'Not set'}</dd>
             </div>
-          ))}
-        </div>
-
-        {/* Workspace Access + This Quarter - Two Up */}
-        <div className="grid grid-cols-2 gap-3 mb-3">
-          {/* Workspace Access */}
-          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-4">
-            <div className="text-[14px] font-medium mb-3">Workspace access</div>
-            <div className="space-y-2">
-              {workspaceAccess.map((ws, i) => (
-                <div key={i} className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div 
-                      className="w-2 h-2 rounded-full"
-                      style={{ backgroundColor: ws.color }}
-                    />
-                    <span className="text-[13px]">{ws.name}</span>
-                  </div>
-                  <span className="text-[11px] text-[var(--av-text)]">{ws.access}</span>
-                </div>
-              ))}
+            <div>
+              <dt className="text-[11px] text-[var(--av-text)]/70">Department</dt>
+              <dd className="text-[13px] font-medium">{profile.department || 'Not set'}</dd>
             </div>
-          </div>
-
-          {/* This Quarter */}
-          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-4">
-            <div className="text-[14px] font-medium mb-3">This quarter</div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <div className="text-[20px] font-medium">14</div>
-                <div className="text-[11px] text-[var(--av-text)]">Deals closed</div>
-              </div>
-              <div>
-                <div className="text-[20px] font-medium">112%</div>
-                <div className="text-[11px] text-[#639922]">Of quota</div>
-              </div>
+            <div>
+              <dt className="text-[11px] text-[var(--av-text)]/70">Joined</dt>
+              <dd className="text-[13px] font-medium">{formatDate(new Date(profile.created_at))}</dd>
             </div>
-          </div>
+          </dl>
         </div>
 
         {/* Quick Links */}

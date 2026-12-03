@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 341
+    "policies": 372
   },
   "policies": [
     {
@@ -17,6 +17,16 @@
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "policy": "action_runs_viewable",
       "table": "action_protocol_runs"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "activity_timeline_insert",
+      "table": "activity_timeline"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "activity_timeline_read",
+      "table": "activity_timeline"
     },
     {
       "defined_in": "069_four_reality_persona_intelligence.sql",
@@ -479,9 +489,34 @@
       "table": "capture_attachments"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "channel_members_select",
+      "table": "channel_members"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "channels_select",
+      "table": "channels"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzz_live_chat_read_closure.sql",
+      "policy": "chat_conversations_select",
+      "table": "chat_conversations"
+    },
+    {
       "defined_in": "20260927051301_live_chat_management_boundary.sql",
       "policy": "chat_conversations_update_manager",
       "table": "chat_conversations"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzz_live_chat_read_closure.sql",
+      "policy": "chat_messages_delete",
+      "table": "chat_messages"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzz_live_chat_read_closure.sql",
+      "policy": "chat_messages_select",
+      "table": "chat_messages"
     },
     {
       "defined_in": "20260927051326_live_chat_message_edit_boundary.sql",
@@ -507,6 +542,26 @@
       "defined_in": "060_context_graph_ontology_trust.sql",
       "policy": "claims_viewable",
       "table": "claims"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "comments_delete",
+      "table": "comments"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "comments_insert",
+      "table": "comments"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "comments_read",
+      "table": "comments"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "comments_update",
+      "table": "comments"
     },
     {
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
@@ -564,6 +619,11 @@
       "table": "copilot_messages"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_copilot_message_read_confidentiality.sql",
+      "policy": "copilot_messages_recipient_select",
+      "table": "copilot_messages"
+    },
+    {
       "defined_in": "20260824170000_cost_governor.sql",
       "policy": "cost_governor_limits_select",
       "table": "cost_governor_limits"
@@ -602,6 +662,16 @@
       "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
       "policy": "customer_success_actions_tenant",
       "table": "customer_success_actions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "policy": "data_exports_insert",
+      "table": "data_exports"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "policy": "data_exports_update",
+      "table": "data_exports"
     },
     {
       "defined_in": "060_context_graph_ontology_trust.sql",
@@ -764,12 +834,27 @@
       "table": "friction_metrics"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "policy": "handoffs_delete",
+      "table": "handoffs"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "policy": "handoffs_insert",
+      "table": "handoffs"
+    },
+    {
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "policy": "handoffs_managing",
       "table": "handoffs"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "policy": "handoffs_update",
+      "table": "handoffs"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
       "policy": "handoffs_viewable",
       "table": "handoffs"
     },
@@ -1104,6 +1189,36 @@
       "table": "meetings"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "message_reactions_insert",
+      "table": "message_reactions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "message_reactions_select",
+      "table": "message_reactions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "messages_delete",
+      "table": "messages"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "messages_insert",
+      "table": "messages"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "messages_select",
+      "table": "messages"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "messages_update_own",
+      "table": "messages"
+    },
+    {
       "defined_in": "086_metric_registry_and_engine.sql",
       "policy": "metric_definitions_read",
       "table": "metric_definitions"
@@ -1124,8 +1239,43 @@
       "table": "module_value_propositions"
     },
     {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "notification_preferences_own",
+      "table": "notification_preferences"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "notification_preferences_own_insert",
+      "table": "notification_preferences"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "notification_preferences_own_update",
+      "table": "notification_preferences"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_read_confidentiality.sql",
+      "policy": "notifications_business_insert",
+      "table": "notifications"
+    },
+    {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
       "policy": "notifications_member_manage",
+      "table": "notifications"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_read_confidentiality.sql",
+      "policy": "notifications_recipient_delete",
+      "table": "notifications"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_read_confidentiality.sql",
+      "policy": "notifications_recipient_read",
+      "table": "notifications"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_read_confidentiality.sql",
+      "policy": "notifications_recipient_update",
       "table": "notifications"
     },
     {
@@ -1307,6 +1457,11 @@
       "defined_in": "20260821150000_riverways_activity_ops.sql",
       "policy": "platform_activity_events_no_client",
       "table": "platform_activity_events"
+    },
+    {
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "policy": "platform_feature_catalog_read",
+      "table": "platform_feature_catalog"
     },
     {
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",

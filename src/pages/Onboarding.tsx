@@ -18,9 +18,9 @@ import {
 
 // Professional brand colors - hardcoded for reliability
 const BRAND_COLORS = [
-  { id: 'midnight', name: 'Midnight', hex: '#111827', previewBg: '#1F2937', previewText: '#FFFFFF' },
-  { id: 'slate', name: 'Slate', hex: '#0f172a', previewBg: '#1e293b', previewText: '#FFFFFF' },
-  { id: 'cloud', name: 'Cloud', hex: '#FFFFFF', previewBg: '#F3F4F6', previewText: '#111827' },
+  { id: 'obsidian', name: 'Obsidian', hex: '#08070C', previewBg: '#25232A', previewText: '#F5F5F0' },
+  { id: 'lime', name: 'Electric Lime', hex: '#C9FA00', previewBg: '#E7EBE2', previewText: '#08070C' },
+  { id: 'mist', name: 'Soft White', hex: '#F5F5F0', previewBg: '#E7EBE2', previewText: '#08070C' },
 ]
 
 // Shared brand tokens — routed through the --av-* design system so the public
@@ -166,18 +166,8 @@ export default function Onboarding() {
 
   const [businessName, setBusinessName] = useState('')
   const [fullName, setFullName] = useState(() => {
-    // OAuth signups: AuthCallback stashes the provider profile so the wizard
-    // opens with the person's name already filled. Consumed once here.
-    const metaName = (session?.user.user_metadata?.full_name as string | undefined) ?? ''
-    if (metaName) return metaName
-    try {
-      const pending = localStorage.getItem('avenize_oauth_pending')
-      if (!pending) return ''
-      const parsed = JSON.parse(pending) as { fullName?: string }
-      return parsed.fullName ?? ''
-    } catch {
-      return ''
-    }
+    const metadata = session?.user.user_metadata
+    return String(metadata?.full_name || metadata?.name || '')
   })
   const [jobTitle, setJobTitle] = useState('')
   const [industry, setIndustry] = useState(initialIndustry)
@@ -363,7 +353,6 @@ export default function Onboarding() {
       // RequireAuth would see the stale 'onboarding_required' state and bounce
       // the brand-new owner straight back here.
       await refreshStaff()
-      localStorage.removeItem('avenize_oauth_pending')
       navigate(postSetupDestination, { replace: true })
     } catch (err: any) {
       console.error('Setup error:', err)
