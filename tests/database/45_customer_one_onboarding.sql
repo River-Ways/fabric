@@ -52,6 +52,7 @@ DECLARE
   v_timezone text;
   v_country_source text;
   v_channel_id uuid;
+  v_organization_id uuid;
 BEGIN
   SELECT business_id, staff_id
     INTO v_business_id, v_staff_id
@@ -71,10 +72,36 @@ BEGIN
     RAISE EXCEPTION 'Customer One owner staff membership is missing or mis-scoped';
   END IF;
 
-  SELECT base_currency, operating_country_code, timezone, country_source
-    INTO v_currency, v_country, v_timezone, v_country_source
+  SELECT organization_id, base_currency, operating_country_code, timezone, country_source
+    INTO v_organization_id, v_currency, v_country, v_timezone, v_country_source
   FROM public.businesses
   WHERE id = v_business_id;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.organization_memberships
+    WHERE organization_id = v_organization_id
+      AND user_id = '45000000-0000-4000-8000-000000000001'
+      AND role = 'group_owner'
+      AND is_active = true
+  ) THEN
+    RAISE EXCEPTION 'Customer One organization owner membership is missing';
+  END IF;
+
+  IF has_function_privilege(
+       'anon',
+       'public.create_business_and_owner(text,text,text,text)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'Anonymous execution of owner onboarding RPC must remain revoked';
+  END IF;
+
+  IF NOT has_function_privilege(
+       'authenticated',
+       'public.create_business_and_owner(text,text,text,text)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'Authenticated execution of owner onboarding RPC is missing';
+  END IF;
 
   IF v_currency IS DISTINCT FROM 'NGN'
      OR v_country IS DISTINCT FROM 'NG'
