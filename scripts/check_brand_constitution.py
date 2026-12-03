@@ -338,6 +338,11 @@ def main() -> int:
     for mode in ("value: 'light'", "value: 'dark'", "value: 'system'"):
         if mode not in personal_settings:
             fail(f"personal settings must expose theme mode: {mode}", failures)
+    for retired_surface in ("bg-white", "text-black", "border-black", "bg-black"):
+        if retired_surface in personal_settings:
+            fail(f"personal appearance settings must use theme-aware semantic surfaces: {retired_surface}", failures)
+    if "bg-[var(--av-surface-2)]" not in personal_settings:
+        fail("personal appearance settings must use the shared surface token for secondary surfaces", failures)
     for fragment in ("useAppearance", "appearance.accent_color", "appearance.border_radius", "appearance.reduced_motion", "appearance.density"):
         if fragment not in personal_settings:
             fail(f"personal settings missing appearance control: {fragment}", failures)
