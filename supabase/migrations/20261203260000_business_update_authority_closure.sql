@@ -47,25 +47,47 @@ BEGIN
 END;
 $revoke_column_grants$;
 
-GRANT UPDATE (
-  name,
-  industry,
-  logo_url,
-  address,
-  phone,
-  website,
-  slug,
-  brand_name,
-  brand_tagline,
-  brand_colors,
-  primary_platform,
-  base_currency,
-  operating_country_code,
-  legal_country_code,
-  locale,
-  timezone,
-  country_source
-) ON TABLE public.businesses TO authenticated;
+-- Business profile fields evolved across historical migrations. Grant only
+-- columns that exist in this schema version; never make clean replay depend on
+-- optional/legacy fields being present.
+DO $grant_profile_columns$
+DECLARE
+  v_column text;
+BEGIN
+  FOREACH v_column IN ARRAY ARRAY[
+    'name',
+    'industry',
+    'logo_url',
+    'address',
+    'phone',
+    'website',
+    'slug',
+    'brand_name',
+    'brand_tagline',
+    'brand_colors',
+    'primary_platform',
+    'base_currency',
+    'operating_country_code',
+    'legal_country_code',
+    'locale',
+    'timezone',
+    'country_source'
+  ] LOOP
+    IF EXISTS (
+      SELECT 1
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'businesses'
+        AND column_name = v_column
+    ) THEN
+      EXECUTE format(
+        'GRANT UPDATE (%I) ON TABLE public.businesses TO authenticated',
+        v_column
+      );
+    END IF;
+  END LOOP;
+END;
+$grant_profile_columns$;
 
 DO $optional_profile_columns$
 BEGIN
