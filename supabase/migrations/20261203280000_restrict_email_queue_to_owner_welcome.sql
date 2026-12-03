@@ -6,6 +6,12 @@ REVOKE ALL ON FUNCTION public.queue_email(uuid, text, text, jsonb, uuid)
 GRANT EXECUTE ON FUNCTION public.queue_email(uuid, text, text, jsonb, uuid)
   TO service_role;
 
+-- One owner welcome per business/user. The unique index makes the queue operation
+-- idempotent even when onboarding callbacks race or are retried.
+CREATE UNIQUE INDEX IF NOT EXISTS email_events_one_welcome_per_owner_business
+  ON public.email_events (business_id, user_id)
+  WHERE template = 'welcome' AND user_id IS NOT NULL;
+
 CREATE OR REPLACE FUNCTION public.queue_owner_welcome_email()
 RETURNS uuid
 LANGUAGE plpgsql
@@ -104,7 +110,19 @@ BEGIN
     ),
     'queued'
   )
+  ON CONFLICT DO NOTHING
   RETURNING id INTO v_event_id;
+
+  IF v_event_id IS NULL THEN
+    SELECT e.id
+      INTO v_event_id
+      FROM public.email_events AS e
+     WHERE e.business_id = v_business_id
+       AND e.user_id = v_user_id
+       AND e.template = 'welcome'
+     ORDER BY e.created_at ASC
+     LIMIT 1;
+  END IF;
 
   RETURN v_event_id;
 END;
