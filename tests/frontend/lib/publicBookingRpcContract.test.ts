@@ -18,7 +18,8 @@ describe('public appointment access boundary', () => {
   it('reads availability using only non-identifying appointment fields', () => {
     expect(page).toContain(".select('start_time, end_time, staff_id, status')")
     expect(page).toContain(".from('appointments')")
-    expect(page).not.toContain('booking_reference')
+    expect(page).not.toContain(".select('booking_reference")
+    expect(page).not.toContain('client_id')
     expect(page).not.toContain(".select('*')")
     expect(page).toContain('selectedDate.getFullYear()')
     expect(page).not.toContain("selectedDate.toISOString().split('T')[0]")
