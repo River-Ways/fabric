@@ -54,11 +54,11 @@ const brandConstitution = read('src/styles/avenize-design-constitution.css')
 const brandAsset = read('public/logo.svg')
 const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
 const brandChecks = [
-  ['canonical brand tokens', brandConstitution.includes('--av-mark-obsidian: #08070C') && brandConstitution.includes('--av-mark-lime: #08070C') && brandConstitution.includes('--av-mark-lime: #C9FA00')],
+  ['canonical brand tokens', brandConstitution.includes('--av-mark-obsidian: #08070C') && brandConstitution.includes('--av-mark-lime: #C9FA00')],
   ['web mark supports brand/mono variants', brandMark.includes("variant?: 'brand' | 'mono'")],
   ['canonical SVG uses approved geometry', brandAsset.includes('M7 18 32 4') && brandAsset.includes('#08070C') && brandAsset.includes('#C9FA00')],
   ['web mark uses Obsidian and Lime tokens without gradients', brandMark.includes('var(--av-mark-obsidian)') && brandMark.includes('var(--av-mark-lime)') && !brandMark.includes('linearGradient')],
-  ['mobile asset generator inherits canonical SVG colours', !read('scripts/generate-mobile-assets.mjs').includes('#0B1F44') && !read('scripts/generate-mobile-assets.mjs').includes('#086CFF')],
+  ['mobile asset generator inherits canonical SVG colours', !read('scripts/generate-mobile-assets.mjs').includes('#0B1F44') && !read('scripts/generate-mobile-assets.mjs').includes('#086CFF') && !read('scripts/generate-mobile-assets.mjs').includes('#0ED7FF')],
   ['Android resources use canonical mobile colours', read('android/app/src/main/res/values/colors.xml').includes('#08070C') && read('android/app/src/main/res/values/colors.xml').includes('#C9FA00')],
   ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
 ]
