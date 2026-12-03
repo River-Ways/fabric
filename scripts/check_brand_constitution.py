@@ -163,7 +163,7 @@ def main() -> int:
     required_brand_tokens = (
         "--av-brand-obsidian: #08070C",
         "--av-brand-electric-lime: #C9FA00",
-        "--av-accent: #687F00",
+        "--av-accent: #5A6E00",
         "--av-accent-fill: #C9FA00",
         "--av-accent-ink: var(--av-brand-obsidian)",
     )
@@ -184,7 +184,7 @@ def main() -> int:
         "root.style.setProperty('--av-primary', palette.primary)",
         "root.style.setProperty('--av-accent', palette.accent)",
         "root.style.setProperty('--av-accent-fill', palette.accentFill)",
-        "accent: '#687F00'",
+        "accent: '#5A6E00'",
         "accent: '#C9FA00'",
     ):
         if fragment not in branding_context:
