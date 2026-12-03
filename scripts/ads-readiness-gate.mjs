@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
-import { validateAdsGateEvidence } from './ads-gate-evidence.mjs'
+import { validateAdsGateEvidence, workflowHasRunnerLabels } from './ads-gate-evidence.mjs'
 
 const checks = []
 
@@ -131,15 +131,6 @@ if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecur
 }
 const freeCiProof = await read('.github/workflows/free-ci-proof.yml')
 const freeSelfHostedCertification = await read('.github/workflows/free-self-hosted-certification.yml')
-function workflowHasRunnerLabels(source, required) {
-  if (!source) return false
-  return source.split(/\r?\n/).some((line) => {
-    const match = line.match(/^\s*runs-on:\s*\[([^\]]+)\]/i)
-    if (!match) return false
-    const labels = match[1].split(',').map((label) => label.trim().replace(/^['"]|['"]$/g, '').toLowerCase())
-    return required.every((label) => labels.includes(label.toLowerCase()))
-  })
-}
 function workflowHasHostedUbuntu(source) {
   return Boolean(source && /^\s*runs-on:\s*ubuntu-24\.04\s*$/im.test(source))
 }
@@ -165,9 +156,10 @@ for (const [path, label] of [
 
 const hardFails = checks.filter((c) => c.status === 'FAIL')
 const blockers = checks.filter((c) => c.status === 'BLOCKED')
+const decision = hardFails.length ? 'NO-GO: SOURCE GATE FAILURE' : blockers.length ? 'NO-GO: EXTERNAL EVIDENCE REQUIRED' : 'GO: ALL MANDATORY CHECKS PASS'
 console.log(JSON.stringify({
   gate: 'AVENIZE_ADS_READINESS',
-  decision: hardFails.length ? 'NO-GO: SOURCE GATE FAILURE' : 'NO-GO: EXTERNAL EVIDENCE REQUIRED',
+  decision,
   checks,
   summary: {
     passed: checks.filter((c) => c.status === 'PASS').length,
@@ -177,4 +169,4 @@ console.log(JSON.stringify({
   },
 }, null, 2))
 
-process.exitCode = hardFails.length ? 1 : 2
+process.exitCode = hardFails.length ? 1 : blockers.length ? 2 : 0
