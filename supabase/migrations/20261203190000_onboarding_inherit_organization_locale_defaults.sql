@@ -1,0 +1,111 @@
+-- Keep each new business aligned with the organization defaults created
+-- in the same onboarding transaction. In the Nigeria-first launch, this means
+-- NG / NGN / Africa/Lagos instead of the businesses table's generic USD default.
+--
+-- This changes only future onboarding writes. It does not rewrite existing
+-- businesses or apply anything to production from this PR.
+
+CREATE OR REPLACE FUNCTION public.create_business_and_owner(
+  p_business_name text,
+  p_industry text DEFAULT NULL::text,
+  p_staff_name text DEFAULT NULL::text,
+  p_job_title text DEFAULT NULL::text
+)
+RETURNS TABLE(p_business_id uuid, p_staff_id uuid)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_user_email text;
+  v_org_id uuid;
+  v_business_id uuid;
+  v_staff_id uuid;
+  v_existing_business uuid;
+BEGIN
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  IF nullif(trim(coalesce(p_business_name, '')), '') IS NULL THEN
+    RAISE EXCEPTION 'Business name is required' USING ERRCODE = '22023';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_user_id::text, 0));
+
+  SELECT s.business_id
+    INTO v_existing_business
+  FROM public.staff s
+  WHERE s.user_id = v_user_id
+  ORDER BY s.created_at ASC
+  LIMIT 1;
+
+  IF v_existing_business IS NOT NULL THEN
+    RAISE EXCEPTION 'User already belongs to a business';
+  END IF;
+
+  SELECT u.email INTO v_user_email
+  FROM auth.users u
+  WHERE u.id = v_user_id;
+  v_user_email := coalesce(nullif(trim(v_user_email), ''), nullif(trim(auth.jwt() ->> 'email'), ''), '');
+
+  IF v_user_email = '' THEN
+    RAISE EXCEPTION 'Authenticated account has no email address' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.organizations (name)
+  VALUES (trim(p_business_name))
+  RETURNING id INTO v_org_id;
+
+  INSERT INTO public.businesses (
+    name,
+    industry,
+    organization_id,
+    entity_type,
+    base_currency,
+    operating_country_code,
+    timezone
+  )
+  SELECT
+    trim(p_business_name),
+    nullif(trim(p_industry), ''),
+    o.id,
+    'company',
+    coalesce(nullif(upper(trim(o.default_currency_code)), ''), 'NGN'),
+    nullif(upper(trim(o.country_code)), ''),
+    nullif(trim(o.default_timezone), '')
+  FROM public.organizations o
+  WHERE o.id = v_org_id
+  RETURNING id INTO v_business_id;
+
+  INSERT INTO public.organization_memberships (organization_id, user_id, role, is_active)
+  VALUES (v_org_id, v_user_id, 'group_owner', true)
+  ON CONFLICT (organization_id, user_id) DO UPDATE
+    SET role = 'group_owner', is_active = true, updated_at = now();
+
+  INSERT INTO public.staff (
+    business_id, user_id, name, full_name, email, role, job_title,
+    member_kind, onboarding_completed, is_active, active
+  )
+  VALUES (
+    v_business_id,
+    v_user_id,
+    coalesce(nullif(trim(p_staff_name), ''), v_user_email),
+    nullif(trim(p_staff_name), ''),
+    v_user_email,
+    'owner',
+    coalesce(nullif(trim(p_job_title), ''), 'Owner'),
+    'owner',
+    true,
+    true,
+    true
+  )
+  RETURNING id INTO v_staff_id;
+
+  RETURN QUERY SELECT v_business_id, v_staff_id;
+END;
+$function$;
+
+COMMENT ON FUNCTION public.create_business_and_owner(text, text, text, text)
+IS 'Atomically creates an organization, locale-aligned business, organization owner membership, and owner staff record from auth.uid().';
