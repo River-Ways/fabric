@@ -24,10 +24,14 @@ describe('post-login destination', () => {
   })
 
   it('keeps invitation details private until authenticated acceptance', () => {
+    const signup = readFileSync('src/pages/Signup.tsx', 'utf8')
     const join = readFileSync('src/pages/Join.tsx', 'utf8')
     const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
     const supabase = readFileSync('src/lib/supabase.ts', 'utf8')
 
+    const signupSubmit = signup.slice(signup.indexOf('const handleSubmit'), signup.indexOf('const handleResendEmail'))
+    expect(signupSubmit).not.toContain("navigate('/onboarding'")
+    expect(signupSubmit).toContain('setLoading(false)')
     expect(join).not.toContain("rpc('get_invite_info'")
     expect(join).toContain("rpc('accept_invite'")
     expect(join).toContain('getUserMfa')
