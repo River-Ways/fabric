@@ -296,15 +296,16 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       if ((appearance.theme === 'system') || (appearance.theme === 'workspace' && branding.theme_mode === 'system')) setThemeVariables(branding, appearance)
     }
     media.addEventListener?.('change', onChange)
-    if (branding.favicon_url) {
-      let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']")
-      if (!favicon) {
-        favicon = document.createElement('link')
-        favicon.rel = 'icon'
-        document.head.appendChild(favicon)
-      }
-      favicon.href = branding.favicon_url
+    // Always restore the canonical favicon when a workspace has no custom
+    // icon. Without this fallback, a previous tenant's favicon survives a
+    // tenant switch or a branding reset in the current browser tab.
+    let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']")
+    if (!favicon) {
+      favicon = document.createElement('link')
+      favicon.rel = 'icon'
+      document.head.appendChild(favicon)
     }
+    favicon.href = branding.favicon_url || '/favicon.svg'
     return () => media.removeEventListener?.('change', onChange)
   }, [branding, loading, appearance, appearanceReady, appearanceUserId, staff?.user_id])
 
