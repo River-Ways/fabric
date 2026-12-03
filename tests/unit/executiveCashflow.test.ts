@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   CASHFLOW_PAGE_SIZE,
@@ -6,6 +7,18 @@ import {
 } from '../../src/lib/executiveCashflow'
 
 describe('executive cashflow source', () => {
+  it('uses the canonical tenant-scoped cashflow table in both finance views', () => {
+    const cockpit = readFileSync(new URL('../../src/pages/ExecutiveCockpit.tsx', import.meta.url), 'utf8')
+    const cashFlowPage = readFileSync(new URL('../../src/pages/CashFlow.tsx', import.meta.url), 'utf8')
+
+    expect(cockpit).toContain("from('cashflow_entries')")
+    expect(cockpit).toContain(".eq('business_id', bid)")
+    expect(cockpit).not.toContain("from('transactions')")
+    expect(cockpit).toContain("cashflow.status === 'unavailable' ? 'UNKNOWN'")
+    expect(cashFlowPage).toContain("from('cashflow_entries')")
+    expect(cashFlowPage).not.toContain("from('cashflow')")
+  })
+
   it('summarizes income, expenses and month-by-month cash history', () => {
     const result = summarizeCashflow([
       { amount: 120000, type: 'income', date: '2026-11-03' },
