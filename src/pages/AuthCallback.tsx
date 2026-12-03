@@ -10,7 +10,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
@@ -57,6 +56,7 @@ export default function AuthCallback() {
   const navigate = useNavigate()
   const { session, membership, refreshStaff } = useAuth()
   const [searchParams] = useSearchParams()
+  const inviteToken = searchParams.get('token')
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string>('')
   const [callbackReady, setCallbackReady] = useState(false)
@@ -101,7 +101,7 @@ export default function AuthCallback() {
         if (data.session) setExchangedSession(data.session)
         // Remove the one-time code immediately after a successful exchange.
         // This prevents accidental re-exchange on refresh/back navigation.
-        const cleanUrl = `${window.location.origin}${window.location.pathname}`
+        const cleanUrl = `${window.location.origin}${window.location.pathname}${inviteToken ? `?token=${encodeURIComponent(inviteToken)}` : ''}`
         window.history.replaceState({}, document.title, cleanUrl)
       } else {
         const { data, error: sessionError } = await supabase.auth.getSession()
@@ -121,6 +121,9 @@ export default function AuthCallback() {
   useEffect(() => {
     if (!callbackReady || routeStartedRef.current) return
     if (membership === 'loading') return
+    // AuthContext can briefly still report anonymous immediately after the
+    // PKCE exchange. Wait for its canonical membership lookup before routing.
+    if (membership === 'anonymous' && (exchangedSession || session)) return
     routeStartedRef.current = true
     void routeAfterCallback(exchangedSession || session)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,9 +153,30 @@ export default function AuthCallback() {
     if (activeSession) {
       const mfa = await getUserMfa(activeSession)
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
+        const redirect = inviteToken ? `&redirect=${encodeURIComponent(`/join/${inviteToken}`)}` : ''
+        navigate(`/login?mfa=1${redirect}`, { replace: true })
         return
       }
+    }
+
+    if (inviteToken) {
+      if (!activeSession) {
+        setError('Sign in with the email address that received this invitation, then reopen the invitation link.')
+        return
+      }
+      const staffName = String(activeSession.user.user_metadata?.full_name || activeSession.user.user_metadata?.name || activeSession.user.email?.split('@')[0] || 'Avenize User')
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName,
+      })
+      if (inviteError) {
+        setError('We could not accept this invitation. Sign in with the email address it was sent to, or ask the workspace owner to send a fresh invitation.')
+        return
+      }
+      await refreshStaff()
+      window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
+      navigate('/app', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
@@ -192,31 +216,8 @@ export default function AuthCallback() {
       return
     }
 
-    const businessName = metadata.business_name
-    const industry = metadata.industry ?? null
-    const fullName = metadata.full_name || metadata.name || ''
-
-    if (businessName) {
-      setMessage(`Setting up ${businessName}…`)
-      const result = await createBusinessAndOwner({ businessName, industry, staffName: fullName })
-      if (!result.ok) {
-        if (result.reason === 'already_member') {
-          await refreshStaff()
-          navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
-          return
-        }
-        if (result.reason === 'unavailable') {
-          navigate(onboardingDestination, { replace: true })
-          return
-        }
-        setError(result.message || 'Your email was confirmed, but we could not finish setting up your business. Please try again.')
-        return
-      }
-      await refreshStaff()
-      navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
-      return
-    }
-
+    // All new accounts complete the same guided workspace setup after auth.
+    // Workspace creation remains inside the authenticated onboarding RPC path.
     navigate(onboardingDestination, { replace: true })
   }
 
