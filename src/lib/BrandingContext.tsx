@@ -109,26 +109,52 @@ function readableTextColor(background: string): string {
   return luminance > 0.179 ? 'var(--av-product-obsidian)' : 'var(--av-editorial-surface)'
 }
 
+function relativeLuminance(value: string): number | null {
+  const rgb = colorToRgb(value)
+  if (!rgb) return null
+  const channels = rgb.map((channel) => {
+    const normalized = channel / 255
+    return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+}
+
+function contrastRatio(foreground: string, background: string): number {
+  const foregroundLuminance = relativeLuminance(foreground)
+  const backgroundLuminance = relativeLuminance(background)
+  if (foregroundLuminance === null || backgroundLuminance === null) return 0
+  const lighter = Math.max(foregroundLuminance, backgroundLuminance)
+  const darker = Math.min(foregroundLuminance, backgroundLuminance)
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
+function accessibleAccent(candidate: string, surface: string, fallback: string): string {
+  return contrastRatio(candidate, surface) >= 4.5 ? candidate : fallback
+}
+
 function setThemeVariables(branding: Branding, appearance: UserAppearance) {
   const root = document.documentElement
   const selectedMode = appearance.theme === 'workspace' ? branding.theme_mode : appearance.theme
   const dark = selectedMode === 'dark' || (selectedMode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
   const workspacePrimary = safeColor(dark ? branding.dark_primary_color : branding.primary_color, dark ? 'var(--av-product-lime)' : 'var(--av-product-obsidian)')
+  const workspaceAccent = safeColor(dark ? branding.dark_accent_color : branding.accent_color, 'var(--av-product-lime)')
   const primary = safeColor(appearance.accentColor, workspacePrimary)
-  const accent = safeColor(dark ? branding.dark_accent_color : branding.accent_color, 'var(--av-product-lime)')
+  const accentFill = safeColor(appearance.accentColor, workspaceAccent)
   const bg = safeColor(dark ? branding.dark_background_color : branding.background_color, dark ? 'var(--av-editorial-dark-canvas)' : 'var(--av-editorial-canvas)')
   const surface = safeColor(dark ? branding.dark_surface_color : branding.surface_color, dark ? 'var(--av-editorial-dark-surface)' : 'var(--av-editorial-surface)')
   const text = safeColor(dark ? branding.dark_text_color : branding.text_color, dark ? 'var(--av-editorial-canvas)' : 'var(--av-product-obsidian)')
+  const accentFallback = dark ? 'var(--av-product-lime)' : 'var(--av-brand-accent-text)'
+  const accent = accessibleAccent(accentFill, surface, accentFallback)
   const actionText = readableTextColor(primary)
 
   // Avenize's own identity remains invariant; workspace brand colours are a
   // separate semantic layer used by controls, highlights, charts and exports.
   root.style.setProperty('--av-tenant-primary', workspacePrimary)
-  root.style.setProperty('--av-tenant-accent', accent)
+  root.style.setProperty('--av-tenant-accent', workspaceAccent)
   if (appearance.accentColor) root.style.setProperty('--av-user-accent', primary)
   else root.style.removeProperty('--av-user-accent')
   root.style.setProperty('--av-brand-primary', workspacePrimary)
-  root.style.setProperty('--av-brand-accent', accent)
+  root.style.setProperty('--av-brand-accent', workspaceAccent)
 
   // Workspace colours flow through semantic tokens, never component-specific
   // literals. color-mix avoids invalid alpha suffixes on rgb()/hsl() values.
@@ -142,7 +168,7 @@ function setThemeVariables(branding: Branding, appearance: UserAppearance) {
   root.style.setProperty('--av-on-primary', actionText)
   root.style.setProperty('--av-action-text', actionText)
   root.style.setProperty('--av-accent', accent)
-  root.style.setProperty('--av-accent-soft', `color-mix(in srgb, ${accent} 18%, transparent)`)
+  root.style.setProperty('--av-accent-soft', `color-mix(in srgb, ${accentFill} 18%, transparent)`)
   root.style.setProperty('--av-bg', bg)
   root.style.setProperty('--av-background', bg)
   root.style.setProperty('--av-home-bg', bg)
@@ -161,12 +187,12 @@ function setThemeVariables(branding: Branding, appearance: UserAppearance) {
 
   // Backward-compatible aliases for older components and generated assets.
   root.style.setProperty('--avenize-primary', primary)
-  root.style.setProperty('--avenize-accent', accent)
+  root.style.setProperty('--avenize-accent', accentFill)
   root.style.setProperty('--avenize-bg', bg)
   root.style.setProperty('--avenize-background', bg)
   root.style.setProperty('--avenize-offwhite', bg)
   root.style.setProperty('--avenize-accent-start', primary)
-  root.style.setProperty('--avenize-accent-end', accent)
+  root.style.setProperty('--avenize-accent-end', accentFill)
   root.style.setProperty('--avenize-text', text)
 
   const radiusPreference = appearance.borderRadius === 'workspace' ? branding.border_radius : appearance.borderRadius
