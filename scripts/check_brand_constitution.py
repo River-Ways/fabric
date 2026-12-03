@@ -329,6 +329,12 @@ def main() -> int:
         fail("theme provider must set a theme-aware primary hover token", failures)
     if "Inter'" in branding_settings or "Poppins" in branding_settings or "Roboto" in branding_settings:
         fail("branding settings must not offer non-canonical product typefaces", failures)
+    for retired_surface in ("bg-white", "text-black", "border-black", "bg-black", "text-white"):
+        if retired_surface in branding_settings:
+            fail(f"workspace branding settings must use theme-aware semantic surfaces: {retired_surface}", failures)
+    for semantic_surface in ("bg-[var(--av-surface)]", "text-[var(--av-text)]", "border-[var(--av-border)]"):
+        if semantic_surface not in branding_settings:
+            fail(f"workspace branding settings are missing semantic surface token: {semantic_surface}", failures)
     for mode in ("value: 'light'", "value: 'dark'", "value: 'system'"):
         if mode not in personal_settings:
             fail(f"personal settings must expose theme mode: {mode}", failures)
