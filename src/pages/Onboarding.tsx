@@ -112,7 +112,7 @@ type PreSignupContext = {
 function readPreSignupContext(): PreSignupContext | null {
   if (typeof window === 'undefined') return null
   try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
+    const raw = window.sessionStorage.getItem('avenize_pre_signup')
     if (!raw) return null
     const parsed = JSON.parse(raw) as PreSignupContext
     return parsed && typeof parsed === 'object' ? parsed : null
@@ -346,7 +346,7 @@ export default function Onboarding() {
 
       // Clear the pre-signup context only after onboarding succeeds so it can
       // safely act as a fallback across auth/callback transitions.
-      try { localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
+      try { sessionStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
 
       // Wait for AuthContext to resolve the new membership, then enter the
       // app via the router (no full-page reload). Without the refresh,
