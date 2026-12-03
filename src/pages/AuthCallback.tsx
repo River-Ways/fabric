@@ -10,7 +10,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
@@ -55,7 +54,7 @@ async function hydratePreSignupContext(): Promise<void> {
 
 export default function AuthCallback() {
   const navigate = useNavigate()
-  const { session, membership, refreshStaff } = useAuth()
+  const { session, membership } = useAuth()
   const [searchParams] = useSearchParams()
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string>('')
@@ -192,21 +191,9 @@ export default function AuthCallback() {
       return
     }
 
-    const businessName = metadata.business_name
-    const industry = metadata.industry ?? null
-    const fullName = metadata.full_name || metadata.name || ''
-
-    if (businessName) {
-      setMessage(`Setting up ${businessName}…`)
-      const result = await createBusinessAndOwner({ businessName, industry, staffName: fullName })
-      if (!result.ok) {
-        if (result.reason === 'already_member') {
-          await refreshStaff()
-          navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
-          return
-        }
-        if (result.reason === 'unavailable') {
-          navigate(onboardingDestination, { replace: true })
+    // All new accounts complete the same guided workspace setup after auth.
+    // Workspace creation remains inside the authenticated onboarding RPC path.
+    navigate(onboardingDestination, { replace: true })
           return
         }
         setError(result.message || 'Your email was confirmed, but we could not finish setting up your business. Please try again.')
