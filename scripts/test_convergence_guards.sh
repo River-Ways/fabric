@@ -29,14 +29,25 @@ expect_code() { if [ "$3" = "$2" ]; then ok "$1 (exit $3)"; else bad "$1 (expect
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-# Work on a throwaway copy of the three files the validator reads so the real
-# repo is never mutated.
+# Build a minimal throwaway repository tree. The validator derives its
+# repository root from its own location (not an environment override), so the
+# fixture must preserve the scripts/ and supabase/migrations/ layout.
+mkdir -p "$TMP/repo/scripts" "$TMP/repo/supabase/contract" "$TMP/repo/supabase/migrations"
 cp supabase/contract/convergence_plan.json "$TMP/plan.json"
 cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
-cp scripts/validate_convergence_plan.py "$TMP/validate.py"
+cp scripts/validate_convergence_plan.py "$TMP/repo/scripts/validate_convergence_plan.py"
+cp supabase/contract/convergence_plan.json "$TMP/repo/supabase/contract/convergence_plan.json"
+cp supabase/contract/convergence_plan.approved.json "$TMP/repo/supabase/contract/convergence_plan.approved.json"
+python3 - "$TMP/approved.json" "$TMP/repo/supabase/migrations" <<'PY'
+import json, shutil, sys
+approved = json.load(open(sys.argv[1], encoding="utf-8"))
+dest = sys.argv[2]
+for name in approved["reviewed_apply_set"]:
+    shutil.copyfile("supabase/migrations/" + name, dest + "/" + name)
+PY
 
-run_validator() { # uses $TMP overrides via env
-  REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" python3 "$TMP/validate.py" "$@" >/dev/null 2>&1
+run_validator() { # uses isolated fixture paths; never the live repository
+  PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" python3 "$TMP/repo/scripts/validate_convergence_plan.py" "$@" >/dev/null 2>&1
 }
 
 echo "-- validator: fail-closed modes --"
