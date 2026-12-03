@@ -97,7 +97,7 @@ otherwise, so a silent regression fails the migration rather than the next reque
 | Invitation acceptance | invite token entrypoint inserts staff with the invite's role, membership guarded | accept-invite route | source-reviewed |
 | First business / bootstrap | bootstrap RPC creates the owner staff row | `OnboardingGate` | source-reviewed |
 | Role change | `set_member_kind` / role update, owner/admin guarded | People | source-reviewed |
-| Business switching | scoping always derives from `get_current_staff()` keyed on `auth.uid()`; `user_workspace_selections` is presentation state | `useWorkspaceSelection`, `BusinessContext` | verified working (server-authoritative) |
+| Business switching | scoping derives from `get_current_staff()` keyed on `auth.uid()`; `user_workspace_selections` is presentation state, but staff tenant binding must also be immutable | `useWorkspaceSelection`, `BusinessContext` | production gap open; proposed identity trigger awaits migration |
 | Suspension / deactivation | `deactivate_staff`, `offboard_staff` set both flags | `AuthContext` `deactivated` state → `App.tsx` gate | fixed and tested |
 | Reactivation | `reactivate_staff` sets both flags | — | source-reviewed |
 | Session revocation | sign-out + revoke-all | `AuthContext` | verified working (session-lifecycle gate) |
