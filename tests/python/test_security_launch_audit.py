@@ -69,8 +69,9 @@ class SecurityLaunchAuditTests(unittest.TestCase):
     def test_documented_negative_control_is_narrowly_ignored(self):
         token = 'sk_live_' + 'A' * 24
         fixture = f'Negative control: \x60{token}\x60 still fails'
-        cleaned = audit.secret_scan_content('AGENTS.md', fixture)
-        self.assertIsNone(audit.SECRET_PATTERNS[2].search(cleaned))
+        for path in ('AGENTS.md', 'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md'):
+            cleaned = audit.secret_scan_content(path, fixture)
+            self.assertIsNone(audit.SECRET_PATTERNS[2].search(cleaned))
         self.assertIsNotNone(audit.SECRET_PATTERNS[2].search(audit.secret_scan_content('src/app.ts', fixture)))
 
     def test_aws_false_positive_requires_wasm_base64_context(self):
