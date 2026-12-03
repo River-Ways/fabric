@@ -190,18 +190,27 @@ same commands `ci.yml` runs.
 
 ### The fix restores the governance gate
 
-Same gate, same machine, before and after committing the regenerated artifacts:
+Same gate, same machine, same Deno binary, before and after committing the
+regenerated artifacts:
 
-| State | Compliance | Verdict | Blocking |
+| State (with Deno) | Compliance | Verdict | Failing gate |
 | --- | --- | --- | --- |
-| Before (artifacts stale) | 80.0% (8/10) | RELEASE BLOCKED | `supabase.contract.deterministic` |
-| After (regenerated + committed) | **100.0% (10/10)** | **RELEASE APPROVED** | none |
+| `origin/main` `ee85366` (artifacts stale) | 90.0% (9/10) | RELEASE BLOCKED | `supabase.contract.deterministic` |
+| This branch (regenerated + committed) | **100.0% (10/10)** | **RELEASE APPROVED** | none (P0–P4 = 0) |
 
-With Deno present the last gate resolves too: `edge.functions` moves
-`UNKNOWN` → `PASS` and compliance reaches **100.0%**, P0–P4 all zero. Without a
-Deno binary the same run reports 90.0% (9/10) with `edge.functions` `UNKNOWN`;
-that is a missing local prerequisite, not a defect. CI installs Deno via
-`denoland/setup-deno@v2`.
+The delta is exactly **one gate**. That is the honest measure: the comparison
+above holds the environment constant.
+
+Earlier revisions of this report quoted `main` at 80.0% (8/10). That figure was
+measured **without** a Deno binary, where `edge.functions` reports `UNKNOWN`
+instead of `PASS`. Quoting 80% → 100% mixed two environments and overstated the
+improvement by one gate. Both figures are real, but only the like-for-like pair
+is meaningful:
+
+| Environment | `main` | this branch |
+| --- | --- | --- |
+| no Deno (`edge.functions` UNKNOWN) | 80.0% (8/10) | 90.0% (9/10) |
+| with Deno (`edge.functions` PASS) | 90.0% (9/10) | **100.0% (10/10)** |
 
 Deno is free to install locally, so the gate does not have to stay blocked:
 
@@ -212,6 +221,10 @@ DENO_BIN=/tmp/deno-install/node_modules/.bin/deno bash scripts/check_edge_functi
 
 Result: `PASS` for every edge function, `21 passed | 0 failed` on the Deno test
 suites.
+
+**This 100% is branch-specific evidence, not a release approval.** It shows the
+proposed fix removes the blocking failure. It says nothing about `main`,
+production, or the Ads Gate.
 
 ### The regeneration is additive only — independently checked
 
@@ -279,6 +292,22 @@ committed (verified: `RELEASE BLOCKED` → `RELEASE APPROVED` in the PR worktree
 
 **Conclusion: the CircleCI red on PR #862 is not a code failure.** Its failures
 are infrastructure. The PR is clean on every executable gate.
+
+### Why #862 reports 1377 tests and this branch reports 1372
+
+A five-test difference between two branches is only meaningful if the base
+relationship is known, so it was checked rather than assumed:
+
+| Check | Result |
+| --- | --- |
+| `git merge-base c88c70bc d0192dc` | `ee85366` — the current `origin/main` head |
+| Is #862 an ancestor of this branch? | **No** — the branches are independent |
+| Test files differing between the two heads | exactly one: `tests/frontend/lib/executiveInsights.test.ts` (present on #862, absent here) |
+| Tests in that file, run on its own at `d0192dc` | **5 passed** |
+
+So 1372 + 5 = 1377 and 147 + 1 = 148. The delta is entirely the test file the
+PR itself adds, and the two counts are not otherwise comparable — they are two
+different trees measured on the same base.
 
 ---
 
