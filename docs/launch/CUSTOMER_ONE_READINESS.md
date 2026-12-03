@@ -161,3 +161,12 @@ The first fresh-database replay exposed that the legacy schema adds `deactivated
 - Review found the email-trigger privilege assertion had over-escaped regex metacharacters and would not match the intended SQL statement. Corrected the expression to match the literal schema-qualified function name and parentheses.
 - Test source commit: `6d5d719c9da8df59a67bc8053df05f9caecb4e78`.
 - The contract remains **not executed**; this is a source correction, not a passing test result.
+
+
+## Transactional email delivery-state ordering — 2026-12-03
+
+- Found a delivery-ledger ordering defect: `opened`, `bounced`, and `complained` shared the same precedence, so an early open event could prevent a later bounce or complaint from being recorded. Complaint events could also fail to supersede a bounce.
+- Updated the canonical status precedence so `opened` is below terminal outcomes, `bounced`/`failed`/ `cancelled` rank above opens, and `complained` ranks highest. The Resend webhook now imports the shared status map, event mapper, and Svix verifier instead of maintaining duplicate implementations.
+- Added regression assertions for open→bounce, open→complaint, bounce→complaint, and complaint→bounce ordering.
+- Source commits: shared helper `547deafa64dac717575a3df8551d7a36a37dd464`; tests `14a5f913add60cc92f18638a126cde1442904132`; webhook `94ac6fb7a77306673b1d16b8f76bb29ac78fb025`.
+- **Verification:** source refetch confirms the new ordering, tests, and shared webhook imports. Test execution, Deno edge-function tests, and provider webhook replay remain pending; no email provider or production state was changed.
