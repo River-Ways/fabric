@@ -11,6 +11,13 @@ ALTER TABLE public.businesses
   ADD COLUMN IF NOT EXISTS country_source text,
   ADD COLUMN IF NOT EXISTS locale text;
 
+-- The live entitlement model supports one aggregate row per business
+-- (feature is nullable). The historical table-creation migration made feature
+-- NOT NULL, which breaks the canonical business-default trigger on a clean
+-- migration replay. Align the replayed schema with the live aggregate model.
+ALTER TABLE public.business_entitlements
+  ALTER COLUMN feature DROP NOT NULL;
+
 COMMENT ON COLUMN public.businesses.country_source IS
   'Records whether the operating country was owner-confirmed or inherited from organization defaults.';
 
