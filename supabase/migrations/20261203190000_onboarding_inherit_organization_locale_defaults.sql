@@ -66,7 +66,8 @@ BEGIN
     base_currency,
     operating_country_code,
     timezone,
-    country_source
+    country_source,
+    locale
   )
   SELECT
     trim(p_business_name),
@@ -76,7 +77,8 @@ BEGIN
     coalesce(nullif(upper(trim(o.default_currency_code)), ''), 'NGN'),
     nullif(upper(trim(o.country_code)), ''),
     nullif(trim(o.default_timezone), ''),
-    'organization_default'
+    'organization_default',
+    CASE WHEN upper(trim(o.country_code)) = 'NG' THEN 'en-NG' ELSE NULL END
   FROM public.organizations o
   WHERE o.id = v_org_id
   RETURNING id INTO v_business_id;
