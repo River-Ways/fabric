@@ -127,28 +127,28 @@ COMMENT ON FUNCTION public.get_public_booking_availability(TEXT, UUID, TIMESTAMP
   IS 'Returns only occupied booking windows for one active service and one bounded day window; does not expose appointment or customer details.';
 
 -- Remove anonymous table privileges explicitly; authenticated staff grants
--- and tenant RLS policies are deliberately untouched.
-REVOKE SELECT ON TABLE public.appointments FROM anon;
-REVOKE INSERT ON TABLE public.appointments FROM anon;
-REVOKE SELECT ON TABLE public.businesses FROM anon;
-REVOKE INSERT ON TABLE public.clients FROM anon;
-REVOKE UPDATE ON TABLE public.clients FROM anon;
-REVOKE SELECT ON TABLE public.services FROM anon;
-REVOKE SELECT ON TABLE public.staff FROM anon;
+-- and tenant RLS policies are deliberately untouched. Dynamic statements keep
+-- this migration compatible with bare PostgreSQL installs without Supabase roles.
+DO $
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE SELECT ON TABLE public.appointments FROM anon';
+    EXECUTE 'REVOKE INSERT ON TABLE public.appointments FROM anon';
+    EXECUTE 'REVOKE SELECT ON TABLE public.businesses FROM anon';
+    EXECUTE 'REVOKE INSERT ON TABLE public.clients FROM anon';
+    EXECUTE 'REVOKE UPDATE ON TABLE public.clients FROM anon';
+    EXECUTE 'REVOKE SELECT ON TABLE public.services FROM anon';
+    EXECUTE 'REVOKE SELECT ON TABLE public.staff FROM anon';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_data_by_slug(TEXT) TO anon';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(TEXT, UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) TO anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_data_by_slug(TEXT) TO authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(TEXT, UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) TO authenticated';
+  END IF;
+END $;
 
 REVOKE ALL ON FUNCTION public.get_public_booking_data_by_slug(TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_public_booking_availability(TEXT, UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) FROM PUBLIC;
-
-DO $$
-BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-    GRANT EXECUTE ON FUNCTION public.get_public_booking_data_by_slug(TEXT) TO anon;
-    GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(TEXT, UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) TO anon;
-  END IF;
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
-    GRANT EXECUTE ON FUNCTION public.get_public_booking_data_by_slug(TEXT) TO authenticated;
-    GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(TEXT, UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) TO authenticated;
-  END IF;
-END $$;
 
 NOTIFY pgrst, 'reload schema';
