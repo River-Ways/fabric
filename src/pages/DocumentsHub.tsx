@@ -498,6 +498,10 @@ export default function DocumentsHub() {
         </div>
       </div>
 
+      {!canManageDocuments && (
+        <p className="mb-4 text-sm text-black/60">You can view and download business documents. Uploading, starring and organizing files is reserved for workspace owners, admins and managers.</p>
+      )}
+
       {/* Breadcrumb */}
       {currentFolder && (
         <div className="flex items-center gap-2 mb-4 text-sm">
@@ -595,7 +599,7 @@ export default function DocumentsHub() {
         <EmptyState
           icon={File}
           title="No documents"
-          description={searchQuery ? "Try a different search" : "Upload your first document or create a folder"}
+          description={searchQuery ? "Try a different search" : canManageDocuments ? "Upload your first document or create a folder" : "No documents yet. Ask a workspace owner, admin or manager to add the first file."}
           action={canManageDocuments ? {
             label: "Upload Document",
             onClick: () => setShowUploadModal(true)
@@ -618,12 +622,14 @@ export default function DocumentsHub() {
                   <div className="w-12 h-12 rounded-xl bg-[var(--av-primary-subtle)] flex items-center justify-center">
                     <Folder size={24} className="text-[var(--av-text)]" />
                   </div>
-                  <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
-                    <RowMenu items={[
-                      { label: 'Rename', icon: Pencil, onSelect: () => renameFolder(folder) },
-                      { label: 'Delete', icon: Trash2, onSelect: () => deleteFolder(folder), danger: true },
-                    ]} />
-                  </div>
+                  {canManageDocuments && (
+                    <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
+                      {canManageDocuments && <RowMenu items={[
+                        { label: 'Rename', icon: Pencil, onSelect: () => renameFolder(folder) },
+                        { label: 'Delete', icon: Trash2, onSelect: () => deleteFolder(folder), danger: true },
+                      ]} />}
+                    </div>
+                  )}
                 </div>
                 <h3 className="font-medium text-black truncate">{folder.name}</h3>
                 <p className="text-xs text-black/60 mt-1">Folder</p>
@@ -643,19 +649,23 @@ export default function DocumentsHub() {
                     <Icon size={24} className="text-[var(--av-primary)]" />
                   </div>
                   <div className="flex items-center gap-1">
-                    <button
-                      onClick={(e) => { e.stopPropagation(); toggleStar(doc.id) }}
-                      aria-label={doc.is_starred ? `Unstar ${doc.name}` : `Star ${doc.name}`}
-                      className="p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
-                    >
-                      <Star size={16} className={doc.is_starred ? 'text-[#FBBC05] fill-[#FBBC05]' : 'text-black/40'} />
-                    </button>
+                    {canManageDocuments && (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); toggleStar(doc.id) }}
+                        aria-label={doc.is_starred ? `Unstar ${doc.name}` : `Star ${doc.name}`}
+                        className="p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
+                      >
+                        <Star size={16} className={doc.is_starred ? 'text-[#FBBC05] fill-[#FBBC05]' : 'text-black/40'} />
+                      </button>
+                    )}
                     <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
                       <RowMenu items={[
                         { label: 'Open', icon: Eye, onSelect: () => openDocument(doc) },
                         { label: 'Download', icon: Download, onSelect: () => downloadDocument(doc) },
-                        { label: 'Rename', icon: Pencil, onSelect: () => renameDocument(doc) },
-                        { label: 'Delete', icon: Trash2, onSelect: () => deleteDocument(doc), danger: true },
+                        ...(canManageDocuments ? [
+                          { label: 'Rename', icon: Pencil, onSelect: () => renameDocument(doc) },
+                          { label: 'Delete', icon: Trash2, onSelect: () => deleteDocument(doc), danger: true },
+                        ] : []),
                       ]} />
                     </div>
                   </div>
@@ -737,10 +747,10 @@ export default function DocumentsHub() {
                         <button onClick={() => downloadDocument(doc)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Download">
                           <Download size={16} className="text-black/60" />
                         </button>
-                        <RowMenu items={[
+                        {canManageDocuments && <RowMenu items={[
                           { label: 'Rename', icon: Pencil, onSelect: () => renameDocument(doc) },
                           { label: 'Delete', icon: Trash2, onSelect: () => deleteDocument(doc), danger: true },
-                        ]} />
+                        ]} />}
                       </div>
                     </td>
                   </tr>
