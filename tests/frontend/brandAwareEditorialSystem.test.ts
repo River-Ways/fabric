@@ -35,6 +35,9 @@ describe('Avenize brand-aware editorial system', () => {
 
   it('provides a live preview and handles legacy RGB values in color inputs', () => {
     expect(brandingSettings).toContain('Live brand preview')
+    expect(brandingSettings).toContain("label: 'Hanken Grotesk Variable (Avenize default)'")
+    expect(brandingSettings).toContain('Your workspace metrics appear here.')
+    expect(brandingSettings).not.toContain('₦24,800,000')
     expect(brandingSettings).toContain('function colorPickerValue')
     expect(brandingSettings).toContain("primary: '#08070C', accent: '#C9FA00'")
   })
