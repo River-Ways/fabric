@@ -82,6 +82,10 @@ def main() -> int:
     app_css = read("src/styles/app-brand-overrides.css")
     branding_context = read("src/lib/BrandingContext.tsx")
     branding_settings = read("src/pages/BrandingSettings.tsx")
+    brand_mark = read("src/components/AvenizeMark.tsx")
+    brand_svg = read("public/logo.svg")
+    brand_mark_spec = read("docs/design/AVENIZE_BRAND_MARK_SYSTEM.md")
+    static_marketing_css = read("public/discovery.css")
     brand_constitution = read("AVENIZE-BRAND-CONSTITUTION.md")
     index_html = read("index.html")
     marketing_html = read("public/marketing/index.html")
@@ -115,6 +119,16 @@ def main() -> int:
     for palette_token in ("Avenize Obsidian", "#08070C", "Avenize Electric Lime", "#C9FA00"):
         if palette_token not in brand_constitution:
             fail(f"brand constitution is missing canonical palette token: {palette_token}", failures)
+    for path, content, tokens in (
+        ("src/components/AvenizeMark.tsx", brand_mark, ("var(--av-mark-obsidian)", "var(--av-mark-lime)")),
+        ("public/logo.svg", brand_svg, ("#08070C", "#C9FA00")),
+        ("docs/design/AVENIZE_BRAND_MARK_SYSTEM.md", brand_mark_spec, ("#08070C", "#C9FA00")),
+        ("public/discovery.css", static_marketing_css, ("--ink: #08070C", "--accent: #C9FA00")),
+    ):
+        if any(token not in content for token in tokens):
+            fail(f"{path} must use the canonical Obsidian + Electric Lime identity", failures)
+    if "linearGradient" in brand_mark:
+        fail("the canonical Avenize mark must use the solid Electric Lime accent, not a gradient", failures)
 
     public_brand_surfaces = {
         "public/marketing/index.html": marketing_html,
