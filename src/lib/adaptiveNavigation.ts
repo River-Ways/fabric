@@ -1,0 +1,110 @@
+import type { BusinessFunction } from './functionHome'
+
+export interface AdaptiveNavigationItem {
+  to: string
+  label: string
+  toolKey?: string
+}
+
+export interface AdaptiveNavigationGroup<T extends AdaptiveNavigationItem = AdaptiveNavigationItem> {
+  id: string
+  label: string
+  items: T[]
+  icon: unknown
+  defaultOpen?: boolean
+}
+
+interface ProfileGroup {
+  id: string
+  label: string
+  iconFrom: string
+  toolKeys: string[]
+}
+
+const PROFILES: Partial<Record<BusinessFunction, ProfileGroup[]>> = {
+  sales: [
+    { id: 'customers', label: 'Customers', iconFrom: 'reach', toolKeys: ['crm', 'social', 'chat', 'meetings', 'tickets'] },
+    { id: 'revenue', label: 'Revenue', iconFrom: 'money', toolKeys: ['finance', 'payroll'] },
+    { id: 'delivery', label: 'Delivery', iconFrom: 'operations', toolKeys: ['tasks', 'calendar', 'time-tracking', 'projects', 'inventory', 'approvals', 'requisitions'] },
+    { id: 'team', label: 'Team', iconFrom: 'people', toolKeys: ['people', 'merit'] },
+    { id: 'insights', label: 'Insights & controls', iconFrom: 'home', toolKeys: ['dashboard', 'reports', 'knowledge', 'automations', 'api', 'settings'] },
+  ],
+  marketing: [
+    { id: 'growth', label: 'Growth & audience', iconFrom: 'reach', toolKeys: ['social', 'crm', 'chat', 'meetings', 'tickets'] },
+    { id: 'revenue', label: 'Revenue', iconFrom: 'money', toolKeys: ['finance', 'payroll'] },
+    { id: 'delivery', label: 'Campaign delivery', iconFrom: 'operations', toolKeys: ['tasks', 'calendar', 'time-tracking', 'projects', 'inventory', 'approvals', 'requisitions'] },
+    { id: 'team', label: 'Team', iconFrom: 'people', toolKeys: ['people', 'merit'] },
+    { id: 'insights', label: 'Insights & controls', iconFrom: 'home', toolKeys: ['dashboard', 'reports', 'knowledge', 'automations', 'api', 'settings'] },
+  ],
+  finance: [
+    { id: 'money', label: 'Finance & reporting', iconFrom: 'money', toolKeys: ['finance', 'payroll', 'reports'] },
+    { id: 'controls', label: 'Governance & controls', iconFrom: 'home', toolKeys: ['dashboard', 'settings', 'api', 'knowledge', 'automations'] },
+    { id: 'operations', label: 'Operations', iconFrom: 'operations', toolKeys: ['tasks', 'calendar', 'time-tracking', 'projects', 'inventory', 'approvals', 'requisitions'] },
+    { id: 'customers', label: 'Customers', iconFrom: 'reach', toolKeys: ['crm', 'social', 'chat', 'meetings', 'tickets'] },
+    { id: 'people', label: 'People', iconFrom: 'people', toolKeys: ['people', 'merit'] },
+  ],
+  hr: [
+    { id: 'people', label: 'People & culture', iconFrom: 'people', toolKeys: ['people', 'payroll', 'merit'] },
+    { id: 'team-work', label: 'Team operations', iconFrom: 'operations', toolKeys: ['tasks', 'calendar', 'time-tracking', 'projects', 'chat', 'meetings', 'approvals'] },
+    { id: 'business', label: 'Business services', iconFrom: 'reach', toolKeys: ['crm', 'social', 'tickets', 'finance', 'inventory', 'requisitions'] },
+    { id: 'insights', label: 'Insights & controls', iconFrom: 'home', toolKeys: ['dashboard', 'reports', 'knowledge', 'automations', 'api', 'settings'] },
+  ],
+  operations: [
+    { id: 'delivery', label: 'Delivery & workflow', iconFrom: 'operations', toolKeys: ['tasks', 'calendar', 'time-tracking', 'projects', 'approvals', 'requisitions'] },
+    { id: 'resources', label: 'People & resources', iconFrom: 'people', toolKeys: ['inventory', 'people', 'merit'] },
+    { id: 'customers', label: 'Customers', iconFrom: 'reach', toolKeys: ['crm', 'social', 'chat', 'meetings', 'tickets'] },
+    { id: 'money', label: 'Finance', iconFrom: 'money', toolKeys: ['finance', 'payroll'] },
+    { id: 'insights', label: 'Insights & controls', iconFrom: 'home', toolKeys: ['dashboard', 'reports', 'knowledge', 'automations', 'api', 'settings'] },
+  ],
+  projects: [
+    { id: 'delivery', label: 'Projects & delivery', iconFrom: 'operations', toolKeys: ['projects', 'tasks', 'calendar', 'time-tracking', 'approvals'] },
+    { id: 'resources', label: 'People & resources', iconFrom: 'people', toolKeys: ['inventory', 'people', 'merit'] },
+    { id: 'customers', label: 'Customers', iconFrom: 'reach', toolKeys: ['crm', 'social', 'chat', 'meetings', 'tickets'] },
+    { id: 'money', label: 'Finance', iconFrom: 'money', toolKeys: ['finance', 'payroll'] },
+    { id: 'insights', label: 'Insights & controls', iconFrom: 'home', toolKeys: ['dashboard', 'reports', 'knowledge', 'automations', 'api', 'settings'] },
+  ],
+}
+
+/**
+ * Re-compose the navigation catalogue around the user's primary work function.
+ * This is presentation-only: callers must still apply tool and module access
+ * filters, and routes retain their independent authorization boundaries.
+ */
+export function adaptNavigationGroups<T extends AdaptiveNavigationItem, G extends AdaptiveNavigationGroup<T>>(
+  groups: G[],
+  businessFunction: BusinessFunction,
+): G[] {
+  const profile = PROFILES[businessFunction]
+  if (!profile) return groups
+
+  const sourceById = new Map(groups.map((group) => [group.id, group]))
+  const allItems = groups.flatMap((group) => group.items)
+  const assigned = new Set<string>()
+  const composed: G[] = []
+
+  profile.forEach((definition, index) => {
+    const source = sourceById.get(definition.iconFrom) ?? groups[0]
+    if (!source) return
+    const items = allItems.filter((item) =>
+      !assigned.has(item.to) && Boolean(item.toolKey && definition.toolKeys.includes(item.toolKey)),
+    )
+    if (items.length === 0) return
+    items.forEach((item) => assigned.add(item.to))
+    composed.push({
+      ...source,
+      id: `adaptive-${businessFunction}-${definition.id}`,
+      label: definition.label,
+      items,
+      defaultOpen: index === 0,
+    })
+  })
+
+  // Keep any newly added or unmapped catalogue entries discoverable rather
+  // than silently dropping them when a profile is introduced.
+  for (const group of groups) {
+    const remaining = group.items.filter((item) => !assigned.has(item.to))
+    if (remaining.length) composed.push({ ...group, items: remaining })
+  }
+
+  return composed
+}
