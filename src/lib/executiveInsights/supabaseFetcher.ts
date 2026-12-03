@@ -76,6 +76,39 @@ function isLost(stage: unknown): boolean {
   return LOST_STAGES.has(String(stage ?? '').toLowerCase());
 }
 
+export function summarizePaymentCollections(
+  payments: Array<{ amount?: unknown; refunded_amount?: unknown; currency?: unknown; date?: unknown }>,
+  baseCurrency: string,
+  currentStartKey: string,
+  previousStartKey: string,
+  todayKey: string,
+) {
+  let collected = 0;
+  let collectedPrev = 0;
+  const collectedByCurrency: Record<string, number> = {};
+  const collectedPrevByCurrency: Record<string, number> = {};
+
+  for (const payment of payments) {
+    const gross = finite(payment.amount);
+    const refunded = Math.max(0, finite(payment.refunded_amount));
+    const net = Math.max(0, gross - refunded);
+    const currency = String(payment.currency ?? '').trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(currency)) {
+      throw new Error('A payment has an invalid currency code; payment totals are unavailable');
+    }
+    const date = String(payment.date ?? '').slice(0, 10);
+    if (date >= currentStartKey && date <= todayKey) {
+      collectedByCurrency[currency] = (collectedByCurrency[currency] ?? 0) + net;
+      if (currency === baseCurrency) collected += net;
+    } else if (date >= previousStartKey && date < currentStartKey) {
+      collectedPrevByCurrency[currency] = (collectedPrevByCurrency[currency] ?? 0) + net;
+      if (currency === baseCurrency) collectedPrev += net;
+    }
+  }
+
+  return { collected, collectedPrev, collectedByCurrency, collectedPrevByCurrency };
+}
+
 export function dayKey(value: unknown): string | null {
   if (typeof value !== 'string' || !value) return null;
   // Database DATE values represent calendar days, not UTC instants. Preserve
@@ -238,32 +271,17 @@ export function makeSupabaseFetcher(
       }
     }
 
-    let collected = 0;
-    let collectedPrev = 0;
-    const collectedByCurrency: Record<string, number> = {};
-    const collectedPrevByCurrency: Record<string, number> = {};
-    for (const payment of payments) {
-      const gross = finite(payment.amount);
-      const refunded = Math.max(0, finite(payment.refunded_amount));
-      const net = Math.max(0, gross - refunded);
-      const currency = String(payment.currency ?? '').trim().toUpperCase();
-      if (!/^[A-Z]{3}$/.test(currency)) {
-        throw new Error('A payment has an invalid currency code; payment totals are unavailable');
-      }
-      const date = String(payment.date ?? '').slice(0, 10);
-      if (date >= currentStartKey && date <= todayKey) {
-        collectedByCurrency[currency] = (collectedByCurrency[currency] ?? 0) + net;
-        if (currency === baseCurrency) collected += net;
-      } else if (date >= previousStartKey && date < currentStartKey) {
-        collectedPrevByCurrency[currency] = (collectedPrevByCurrency[currency] ?? 0) + net;
-        if (currency === baseCurrency) collectedPrev += net;
-      }
-    }
+    const collections = summarizePaymentCollections(
+      payments,
+      baseCurrency,
+      currentStartKey,
+      previousStartKey,
+      todayKey,
+    );
 
     return {
       baseCurrency,
-      collectedByCurrency,
-      collectedPrevByCurrency,
+      ...collections,
       openDeals: openDeals.length,
       wonInRange: wonEvents.length,
       overdueInvoices,
