@@ -72,7 +72,8 @@ function colorToRgb(value: string): [number, number, number] | null {
     const probe = document.createElement('span')
     probe.style.color = value
     if (probe.style.color) {
-      ;(document.body || document.documentElement).appendChild(probe)
+      const mountNode = document.body || document.documentElement
+      mountNode.appendChild(probe)
       normalizedValue = window.getComputedStyle(probe).color || value
       probe.remove()
     }
