@@ -73,6 +73,7 @@ describe('Avenize brand-aware editorial system', () => {
 
   it('keeps personal appearance separate from workspace branding', () => {
     expect(brandingContext).toContain("avenize.appearance.${userId}")
+    expect(brandingContext).toContain('appearanceUserId !== (staff?.user_id ?? null)')
     expect(brandingContext).toContain("theme: 'workspace' | 'light' | 'dark' | 'system'")
     expect(brandingContext).toContain("'--av-tenant-primary', workspacePrimary")
     expect(brandingContext).toContain("'--av-user-accent', primary")
