@@ -69,8 +69,12 @@ export default function BrandingSettings() {
 
   const handleReset = async () => {
     if (!confirm('Reset all branding to defaults?')) return
-    await resetBranding()
-    showToast('Branding reset to defaults', 'success')
+    try {
+      await resetBranding()
+      showToast('Branding reset to defaults', 'success')
+    } catch {
+      showToast('Branding could not be reset. Your saved settings have been retained.', 'error')
+    }
   }
 
   if (loading) {
@@ -296,7 +300,7 @@ export default function BrandingSettings() {
                       {branding.custom_name || 'Avenize'}
                     </p>
                     <p className="text-sm opacity-50" style={{ color: branding.text_color }}>
-                      {branding.custom_tagline || 'Your Business OS'}
+                      {branding.custom_tagline || 'Business, in sync.'}
                     </p>
                   </div>
                 </div>
@@ -379,7 +383,7 @@ export default function BrandingSettings() {
                     className="hidden"
                   />
                 </label>
-                <p className="text-xs text-black mt-2">Recommended: 200x200px, PNG or SVG</p>
+                <p className="text-xs text-black mt-2">Recommended: 200x200px, PNG, JPEG or WebP</p>
                 <button
                   onClick={() => updateBranding({ logo_url: null })}
                   className="text-xs text-[var(--av-danger)] mt-2 hover:underline"
@@ -409,7 +413,7 @@ export default function BrandingSettings() {
                 <input
                   value={branding.custom_tagline || ''}
                   onChange={(e) => updateBranding({ custom_tagline: e.target.value || null })}
-                  placeholder="Your Business OS"
+                  placeholder="Business, in sync."
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                 />
               </div>
