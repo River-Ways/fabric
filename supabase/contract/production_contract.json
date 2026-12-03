@@ -8929,32 +8929,32 @@
       "kind": "function",
       "name": "prevent_business_id_transfer",
       "defined_in": "20261203230000_tenant_business_id_immutability.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "function",
       "name": "prevent_business_organization_transfer",
       "defined_in": "20261203250000_business_organization_immutability.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "function",
       "name": "prevent_staff_identity_transfer",
       "defined_in": "20261203220000_staff_tenant_identity_immutability.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "function",
       "name": "prevent_staff_self_lifecycle_update",
       "defined_in": "20261203240000_staff_lifecycle_self_update_guard.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
