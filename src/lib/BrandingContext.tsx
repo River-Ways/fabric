@@ -1,22 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
-
-export type UserAppearance = {
-  theme: 'workspace' | 'light' | 'dark' | 'system'
-  accentColor: string | null
-  borderRadius: 'workspace' | 'sm' | 'md' | 'lg' | 'xl'
-  density: 'comfortable' | 'compact'
-  reducedMotion: boolean
-}
-
-const DEFAULT_USER_APPEARANCE: UserAppearance = {
-  theme: 'workspace',
-  accentColor: null,
-  borderRadius: 'workspace',
-  density: 'comfortable',
-  reducedMotion: false,
-}
+import { DEFAULT_USER_APPEARANCE, normalizeUserAppearance, UserAppearance } from './appearancePreferences'
 const APPEARANCE_STORAGE_KEY = (userId: string) => `avenize.appearance.${userId}`
 
 export type Branding = {
@@ -83,26 +68,6 @@ function safeColor(value: string | null | undefined, fallback: string): string {
     return typeof CSS !== 'undefined' && CSS.supports('color', candidate) ? candidate : fallback
   } catch {
     return fallback
-  }
-}
-
-function normalizeUserAppearance(value: unknown): UserAppearance {
-  const raw = value && typeof value === 'object' ? value as Record<string, unknown> : {}
-  const themeValue = raw.appearance_theme_mode ?? raw.theme
-  const radiusValue = raw.appearance_border_radius ?? raw.borderRadius
-  const densityValue = raw.appearance_density ?? raw.density
-  const accentValue = raw.appearance_accent_color ?? raw.accentColor
-  return {
-    theme: ['workspace', 'light', 'dark', 'system'].includes(String(themeValue))
-      ? themeValue as UserAppearance['theme'] : 'workspace',
-    accentColor: typeof accentValue === 'string' && /^#[0-9a-f]{6}$/i.test(accentValue)
-      ? accentValue : null,
-    borderRadius: ['workspace', 'sm', 'md', 'lg', 'xl'].includes(String(radiusValue))
-      ? radiusValue as UserAppearance['borderRadius'] : 'workspace',
-    density: ['comfortable', 'compact'].includes(String(densityValue))
-      ? densityValue as UserAppearance['density'] : 'comfortable',
-    reducedMotion: typeof (raw.reduced_motion ?? raw.reducedMotion) === 'boolean'
-      ? Boolean(raw.reduced_motion ?? raw.reducedMotion) : false,
   }
 }
 
