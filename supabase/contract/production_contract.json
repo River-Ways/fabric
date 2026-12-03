@@ -5779,7 +5779,7 @@
     {
       "kind": "function",
       "name": "create_business_and_owner",
-      "defined_in": "zzz_auth_protocol_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_onboarding_locale_final_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
