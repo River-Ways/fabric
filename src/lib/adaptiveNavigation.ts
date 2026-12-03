@@ -135,7 +135,7 @@ export function adaptNavigationGroups<T extends AdaptiveNavigationItem, G extend
     .map((group, index) => ({ group, index }))
     .sort((a, b) => {
       const rank = (entry: typeof a) => {
-        const keys = entry.group.items.map((item) => item.toolKey).filter(Boolean)
+        const keys = entry.group.items.flatMap((item) => item.toolKey ? [item.toolKey] : [])
         const seniorityRank = seniorityKeys.findIndex((key) => keys.includes(key))
         if (seniorityRank >= 0) return seniorityRank
         const industryRank = industryKeys.findIndex((key) => keys.includes(key))
