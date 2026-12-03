@@ -30,6 +30,8 @@ describe('post-login destination', () => {
 
     expect(join).not.toContain("rpc('get_invite_info'")
     expect(join).toContain("rpc('accept_invite'")
+    expect(join).toContain('getUserMfa')
+    expect(join).toContain('mfaRequired(mfa)')
     expect(join).toContain('emailRedirectTo:')
     expect(callback).toContain("searchParams.get('token')")
     expect(callback).toContain("rpc('accept_invite'")
