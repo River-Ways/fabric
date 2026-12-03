@@ -48,6 +48,14 @@ EXECUTE FUNCTION public.prevent_business_id_transfer();
 INSERT INTO tenant_scope_trigger_probe (id, business_id)
 VALUES (1, 'b2770000-0000-4000-8000-000000000001');
 
+GRANT UPDATE ON tenant_scope_trigger_probe TO authenticated;
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"c2770000-0000-4000-8000-000000000001","role":"authenticated"}',
+  true
+);
+
 DO $behavior$
 DECLARE
   v_rejected boolean := false;
@@ -62,7 +70,7 @@ BEGIN
   END;
 
   IF NOT v_rejected THEN
-    RAISE EXCEPTION 'Tenant business_id mutation was not rejected';
+    RAISE EXCEPTION 'Authenticated tenant business_id mutation was not rejected';
   END IF;
 
   SELECT business_id INTO v_business_id
@@ -73,8 +81,10 @@ BEGIN
     RAISE EXCEPTION 'Tenant business_id changed despite the immutability trigger';
   END IF;
 
-  RAISE NOTICE 'PASS: tenant business_id immutability function rejects cross-tenant reassignment';
+  RAISE NOTICE 'PASS: authenticated tenant business_id mutation is rejected';
 END;
 $behavior$;
+
+RESET ROLE;
 
 ROLLBACK;
