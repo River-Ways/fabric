@@ -24,7 +24,7 @@ interface ProfileGroup {
 const PROFILES: Partial<Record<BusinessFunction, ProfileGroup[]>> = {
   sales: [
     { id: 'customers', label: 'Customers', iconFrom: 'reach', toolKeys: ['crm', 'social', 'chat', 'meetings', 'tickets'] },
-    { id: 'revenue', label: 'Revenue', iconFrom: 'money', toolKeys: ['finance', 'payroll'] },
+    { id: 'revenue', label: 'Revenue', iconFrom: 'money', toolKeys: ['finance'] },
     { id: 'delivery', label: 'Delivery', iconFrom: 'operations', toolKeys: ['tasks', 'calendar', 'time-tracking', 'projects', 'inventory', 'approvals', 'requisitions'] },
     { id: 'team', label: 'Team', iconFrom: 'people', toolKeys: ['people', 'merit'] },
     { id: 'insights', label: 'Insights & controls', iconFrom: 'home', toolKeys: ['dashboard', 'reports', 'knowledge', 'automations', 'api', 'settings'] },
@@ -37,14 +37,14 @@ const PROFILES: Partial<Record<BusinessFunction, ProfileGroup[]>> = {
     { id: 'insights', label: 'Insights & controls', iconFrom: 'home', toolKeys: ['dashboard', 'reports', 'knowledge', 'automations', 'api', 'settings'] },
   ],
   finance: [
-    { id: 'money', label: 'Finance & reporting', iconFrom: 'money', toolKeys: ['finance', 'payroll', 'reports'] },
+    { id: 'money', label: 'Finance & reporting', iconFrom: 'money', toolKeys: ['finance', 'reports'] },
     { id: 'controls', label: 'Governance & controls', iconFrom: 'home', toolKeys: ['dashboard', 'settings', 'api', 'knowledge', 'automations'] },
     { id: 'operations', label: 'Operations', iconFrom: 'operations', toolKeys: ['tasks', 'calendar', 'time-tracking', 'projects', 'inventory', 'approvals', 'requisitions'] },
     { id: 'customers', label: 'Customers', iconFrom: 'reach', toolKeys: ['crm', 'social', 'chat', 'meetings', 'tickets'] },
     { id: 'people', label: 'People', iconFrom: 'people', toolKeys: ['people', 'merit'] },
   ],
   hr: [
-    { id: 'people', label: 'People & culture', iconFrom: 'people', toolKeys: ['people', 'payroll', 'merit'] },
+    { id: 'people', label: 'People & culture', iconFrom: 'people', toolKeys: ['people', 'merit'] },
     { id: 'team-work', label: 'Team operations', iconFrom: 'operations', toolKeys: ['tasks', 'calendar', 'time-tracking', 'projects', 'chat', 'meetings', 'approvals'] },
     { id: 'business', label: 'Business services', iconFrom: 'reach', toolKeys: ['crm', 'social', 'tickets', 'finance', 'inventory', 'requisitions'] },
     { id: 'insights', label: 'Insights & controls', iconFrom: 'home', toolKeys: ['dashboard', 'reports', 'knowledge', 'automations', 'api', 'settings'] },
