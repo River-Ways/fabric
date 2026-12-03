@@ -75,4 +75,4 @@ END;
 $install$;
 
 COMMENT ON FUNCTION public.prevent_business_id_transfer()
-IS 'Prevents authenticated self/creator update policies from transferring shared records between businesses by mutating business_id. Ordinary fields remain editable.';
+IS 'Prevents authenticated self/creator update policies from transferring business-scoped records between businesses by mutating business_id. Ordinary fields remain editable.';
