@@ -68,6 +68,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # History exclusions are exact reviewed fixture paths; current-tree scan remains enabled.
       - name: Scan Git history (narrow reviewed fixture exclusions)
         run: |
           docker run --rm \
