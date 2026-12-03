@@ -900,7 +900,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzz_auth_protocol_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_onboarding_locale_final_closure.sql",
       "frontend_referenced": true,
       "name": "create_business_and_owner",
       "security_sensitive": true,
@@ -921,7 +921,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzz_auth_protocol_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_onboarding_locale_final_closure.sql",
       "frontend_referenced": false,
       "name": "create_default_channel",
       "security_sensitive": true,
@@ -2538,7 +2538,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzz_auth_protocol_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_onboarding_locale_final_closure.sql",
       "frontend_referenced": true,
       "name": "log_security_event",
       "security_sensitive": true,
@@ -3091,7 +3091,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzz_auth_protocol_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_onboarding_locale_final_closure.sql",
       "frontend_referenced": true,
       "name": "record_auth_failure",
       "security_sensitive": true,
@@ -3308,7 +3308,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzz_auth_protocol_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_onboarding_locale_final_closure.sql",
       "frontend_referenced": true,
       "name": "reset_auth_rate_limit",
       "security_sensitive": true,
