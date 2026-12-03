@@ -35,7 +35,7 @@ export default function Settings() {
           <div>
             <p className="font-semibold text-lg">{staff?.full_name || staff?.name || tr('user', 'User')}</p>
             <p className="text-sm text-[var(--av-text)]">{staff?.email}</p>
-            <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-black/[0.05] text-xs capitalize">
+            <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[var(--av-surface-2)] text-[var(--av-text)] text-xs capitalize">
               {staff?.role || tr('staff', 'Staff')}
             </span>
           </div>
