@@ -80,6 +80,8 @@ def main() -> int:
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
     app_css = read("src/styles/app-brand-overrides.css")
+    branding_context = read("src/lib/BrandingContext.tsx")
+    branding_settings = read("src/pages/BrandingSettings.tsx")
     index_html = read("index.html")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
@@ -120,6 +122,29 @@ def main() -> int:
     for retired in ("#8B5CF6", "#6366F1", "from-purple-", "via-purple-", "to-purple-"):
         if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
             fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
+
+    required_brand_tokens = (
+        "--av-brand-obsidian: #08070C",
+        "--av-brand-electric-lime: #C9FA00",
+        "--av-accent: #C9FA00",
+        "--av-accent-ink: var(--av-brand-obsidian)",
+    )
+    for fragment in required_brand_tokens:
+        if fragment not in brand_css:
+            fail(f"canonical brand CSS missing Avenize identity token: {fragment}", failures)
+
+    for fragment in (
+        "root.style.setProperty('--av-tenant-primary', tenantPrimary)",
+        "root.style.setProperty('--av-tenant-accent', tenantAccent)",
+        "root.style.setProperty('--av-primary', palette.primary)",
+        "root.style.setProperty('--av-accent', palette.accent)",
+    ):
+        if fragment not in branding_context:
+            fail(f"workspace branding must preserve product/tenant token separation: {fragment}", failures)
+    if "root.style.setProperty('--av-primary', primary)" in branding_context:
+        fail("tenant primary colour must not overwrite the canonical Avenize product primary", failures)
+    if "Hanken Grotesk Variable is the canonical Avenize typeface" not in branding_settings:
+        fail("workspace branding settings must preserve the canonical Hanken Grotesk Variable typeface", failures)
 
     if "import './styles/avenize.css'" not in main_ts:
         fail("src/main.tsx must use the single canonical stylesheet entrypoint", failures)
