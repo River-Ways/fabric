@@ -324,6 +324,17 @@ BEGIN
   PERFORM tests.assert_eq($q$
     SELECT count(*)::text
     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND (p.proname LIKE 'support\\_%' ESCAPE '\\'
+           OR p.proname IN ('get_ticket_stats','get_ticket_with_replies','log_ticket_activity'))
+      AND p.prosecdef
+      AND COALESCE(array_to_string(p.proconfig, ','), '') NOT ILIKE
+          '%search_path=pg_catalog, public, pg_temp%'
+  $q$, ARRAY['0'], 'security: all support SECURITY DEFINER functions pin pg_catalog/public and pg_temp last');
+
+  PERFORM tests.assert_eq($q$
+    SELECT count(*)::text
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND p.proname LIKE 'support\_%' ESCAPE '\'
       AND has_function_privilege('anon', p.oid, 'EXECUTE')
   $q$, ARRAY['0'], 'grants: anon cannot execute any support function');
