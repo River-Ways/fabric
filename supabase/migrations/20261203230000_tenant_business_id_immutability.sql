@@ -41,13 +41,6 @@ BEGIN
     'time_entries',
     'time_off_requests',
     'timesheets',
-    -- User-owned, business-scoped records must not be retagged to another tenant.
-    'onboarding_progress',
-    'user_ai_memory',
-    'user_goals',
-    'user_learning',
-    'user_pinned_items',
-    'user_xp'
   ] LOOP
     -- Production has some legacy tenant keys that are not present in every
     -- clean migration-built schema. Install the guard only where the table
