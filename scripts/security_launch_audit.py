@@ -89,6 +89,8 @@ def secret_scan_content(path: str, content: str) -> str:
             wasm_false_positive = (
                 ('reported match' in context or 'a flagged string' in context or '**the match.**' in context)
                 and 'base64' in context and 'wasm' in context
+            ) or (
+                'allowlists' in context and 'byte sequence' in context and 'tesseract wasm payload' in context
             )
             negative_test_fixture = (
                 '**negative-tested.**' in line.lower()
