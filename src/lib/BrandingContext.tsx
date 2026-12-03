@@ -155,3 +155,4 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   return <BrandingContext.Provider value={{ branding, loading, saving, error, updateBranding, uploadLogo, resetBranding, saveBranding, appearance, appearanceSaving, appearanceError, updateAppearance }}>{children}</BrandingContext.Provider>
 }
 export function useBranding() { const context = useContext(BrandingContext); if (!context) throw new Error('useBranding must be used within BrandingProvider'); return context }
+export function useAppearance() { const context = useContext(BrandingContext); if (!context) throw new Error('useAppearance must be used within BrandingProvider'); return { appearance: context.appearance, appearanceSaving: context.appearanceSaving, appearanceError: context.appearanceError, updateAppearance: context.updateAppearance } }
