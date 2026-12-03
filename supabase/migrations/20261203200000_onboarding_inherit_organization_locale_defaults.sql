@@ -139,7 +139,9 @@ BEGIN
     v_business_id, 'general',
     'Company-wide announcements and updates', 'public', v_staff_id
   )
-  ON CONFLICT (business_id, name) DO NOTHING;
+  ON CONFLICT (business_id, name) DO UPDATE
+    SET created_by = EXCLUDED.created_by,
+        updated_at = now();
 
   INSERT INTO public.channel_members (channel_id, staff_id, role)
   SELECT c.id, v_staff_id, 'owner'
