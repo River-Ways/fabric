@@ -95,7 +95,7 @@ The symbol does not need to literally depict an avenue or the letter A. Its reco
 
 ### Logo behaviour
 
-Static usage is simple and confident: primarily Avenize Black on light surfaces or white on dark surfaces.
+Static usage is simple and confident: primarily Avenize Obsidian on light surfaces or white on dark surfaces. Electric Lime is a restrained signal accent, never a substitute for readable foreground contrast.
 
 In motion, the mark may express separation → connection → direction, but logo animation must remain restrained and purposeful.
 
@@ -103,7 +103,9 @@ In motion, the mark may express separation → connection → direction, but log
 
 ### Primary identity
 
-**Avenize Black** — `#111111`
+**Avenize Obsidian** — `#08070C` (primary brand foundation)
+**Avenize Electric Lime** — `#C9FA00` (signature accent; pair with Obsidian for readable text)
+**Avenize Black** — `#111111` (neutral primary UI control)
 **Avenize White** — `#FFFFFF`
 **Avenize Mist** — `#F5F5F5`
 **Avenize Stone** — `#E7E7E7`
