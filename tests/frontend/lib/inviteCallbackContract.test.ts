@@ -24,6 +24,7 @@ describe('invitation and owner onboarding security contract', () => {
 
   it('does not consume an invitation in the email confirmation callback', () => {
     expect(callback).toContain("const inviteToken = searchParams.get('token')")
+    expect(callback).toContain("membership === 'anonymous' && (exchangedSession || session)")
     expect(callback).toContain('navigate(`/join/${encodeURIComponent(inviteToken)}`')
     expect(callback).not.toContain("supabase.rpc('accept_invite'")
   })
