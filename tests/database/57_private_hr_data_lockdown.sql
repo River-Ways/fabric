@@ -50,17 +50,31 @@ BEGIN
     RAISE EXCEPTION 'FAIL: offboard_staff RPC no longer callable';
   END IF;
 
-  IF (
-    SELECT count(*)
-    FROM pg_proc p
-    JOIN pg_namespace n ON n.oid = p.pronamespace
-    WHERE n.nspname = 'public'
-      AND p.proname IN ('get_staff_roles', 'set_active_role', 'clear_active_role')
+  -- Check exact signatures rather than proname counts: historical overloads
+  -- must not make this assertion pass or fail accidentally.
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid = to_regprocedure('public.get_staff_roles(uuid)')
       AND p.prosecdef
-      AND COALESCE(array_to_string(p.proconfig, ','), '') ILIKE
-          '%search_path=pg_catalog, public, pg_temp%'
-  ) <> 3 THEN
-    RAISE EXCEPTION 'FAIL: role-switching SECURITY DEFINER RPC search_path is not pinned';
+      AND p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+  ) THEN
+    RAISE EXCEPTION 'FAIL: get_staff_roles(uuid) lacks pinned SECURITY DEFINER search_path';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid = to_regprocedure('public.set_active_role(uuid,text)')
+      AND p.prosecdef
+      AND p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+  ) THEN
+    RAISE EXCEPTION 'FAIL: set_active_role(uuid,text) lacks pinned SECURITY DEFINER search_path';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid = to_regprocedure('public.clear_active_role(uuid)')
+      AND p.prosecdef
+      AND p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+  ) THEN
+    RAISE EXCEPTION 'FAIL: clear_active_role(uuid) lacks pinned SECURITY DEFINER search_path';
   END IF;
 
   RAISE NOTICE 'PASS: private HR backing tables are inaccessible directly; guarded RPC paths remain available';
