@@ -206,6 +206,54 @@ $identity_assertions$;
 
 RESET ROLE;
 
+-- A non-Nigerian organization must not inherit the Nigeria VAT default.
+CREATE TEMP TABLE customer_one_non_ng_business (business_id uuid NOT NULL);
+WITH org AS (
+  INSERT INTO public.organizations (
+    name, country_code, default_currency_code, default_timezone
+  )
+  VALUES ('Customer One Non-Nigeria Tax Fixture', 'GB', 'GBP', 'Europe/London')
+  RETURNING id
+),
+business AS (
+  INSERT INTO public.businesses (
+    name, organization_id, entity_type, base_currency,
+    operating_country_code, timezone, country_source, locale
+  )
+  SELECT
+    'Customer One Non-Nigeria Tax Fixture',
+    org.id,
+    'company',
+    'GBP',
+    'GB',
+    'Europe/London',
+    'organization_default',
+    'en-GB'
+  FROM org
+  RETURNING id
+)
+INSERT INTO customer_one_non_ng_business (business_id)
+SELECT id FROM business;
+
+DO $non_ng_tax_assertions$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.tax_configurations tc
+    WHERE tc.business_id = (
+      SELECT business_id FROM customer_one_non_ng_business
+    )
+      AND tc.tax_type = 'vat'
+      AND tc.name = 'Nigeria VAT'
+      AND tc.is_active = true
+  ) THEN
+    RAISE EXCEPTION 'Nigeria VAT must not be seeded for a non-Nigerian business';
+  END IF;
+
+  RAISE NOTICE 'PASS: non-Nigerian business does not inherit Nigeria VAT';
+END
+$non_ng_tax_assertions$;
+
 DO $identity_postconditions$
 DECLARE
   v_business_id uuid;
