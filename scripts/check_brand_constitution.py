@@ -158,6 +158,10 @@ def main() -> int:
     brand_css = read("src/styles/avenize-brand-final.css")
     visual_css = read("src/styles/avenize-visual-system.css")
     foundation_css = read("src/styles/avenize-design-constitution.css")
+    mark_component = read("src/components/AvenizeMark.tsx")
+    mark_asset = read("public/brand/avenize-mark.svg")
+    app_icon = read("public/logo.svg")
+    mark_doc = read("docs/design/AVENIZE_BRAND_MARK_SYSTEM.md")
     foundation_brand_css = read("src/styles/avenize-brand.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
@@ -443,6 +447,18 @@ def main() -> int:
     for fragment in required_foundation_fragments:
         if fragment not in foundation_css:
             fail(f"design foundation missing v4 brand token: {fragment}", failures)
+
+    # Keep the canonical mark geometry, implementation and exported assets in lockstep.
+    if "four-part geometric mark" not in mark_doc.lower():
+        fail("brand mark system must document the approved four-part geometric mark", failures)
+    if len(re.findall(r"^\\s*'M", mark_component, re.MULTILINE)) != 4:
+        fail("AvenizeMark must retain exactly four canonical geometric paths", failures)
+    if len(re.findall(r"<path\\b", mark_asset)) != 4:
+        fail("standalone Avenize mark SVG must contain the same four-part geometry", failures)
+    if len(re.findall(r"<path\\b", app_icon)) != 4:
+        fail("Avenize app icon must contain the same four-part geometry", failures)
+    if 'fill="#08070C"' not in app_icon or 'fill="#C9FA00"' not in app_icon:
+        fail("Avenize app icon must use the canonical Obsidian and Electric Lime palette", failures)
     for fragment in ("--av-primary:var(--av-brand-navy)", "--av-accent:var(--av-brand-gold)", "--av-gradient:none", "--av-glass-blur:0px"):
         if fragment not in foundation_brand_css:
             fail(f"base brand stylesheet missing v4 cascade rule: {fragment}", failures)
