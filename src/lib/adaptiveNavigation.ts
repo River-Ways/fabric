@@ -31,7 +31,7 @@ const PROFILES: Partial<Record<BusinessFunction, ProfileGroup[]>> = {
   ],
   marketing: [
     { id: 'growth', label: 'Growth & audience', iconFrom: 'reach', toolKeys: ['social', 'crm', 'chat', 'meetings', 'tickets'] },
-    { id: 'revenue', label: 'Revenue', iconFrom: 'money', toolKeys: ['finance', 'payroll'] },
+    { id: 'revenue', label: 'Revenue', iconFrom: 'money', toolKeys: ['finance'] },
     { id: 'delivery', label: 'Campaign delivery', iconFrom: 'operations', toolKeys: ['tasks', 'calendar', 'time-tracking', 'projects', 'inventory', 'approvals', 'requisitions'] },
     { id: 'team', label: 'Team', iconFrom: 'people', toolKeys: ['people', 'merit'] },
     { id: 'insights', label: 'Insights & controls', iconFrom: 'home', toolKeys: ['dashboard', 'reports', 'knowledge', 'automations', 'api', 'settings'] },
@@ -76,37 +76,40 @@ export function adaptNavigationGroups<T extends AdaptiveNavigationItem, G extend
   context: { seniority?: Seniority; industry?: string | null } = {},
 ): G[] {
   const profile = PROFILES[businessFunction]
-  if (!profile) return groups
-
   const sourceById = new Map(groups.map((group) => [group.id, group]))
   const allItems = groups.flatMap((group) => group.items)
   const assigned = new Set<string>()
   const composed: G[] = []
-  let firstVisibleGroup = true
 
-  profile.forEach((definition) => {
-    const source = sourceById.get(definition.iconFrom) ?? groups[0]
-    if (!source) return
-    const items = allItems.filter((item) =>
-      !assigned.has(item.to) && Boolean(item.toolKey && definition.toolKeys.includes(item.toolKey)),
-    )
-    if (items.length === 0) return
-    items.forEach((item) => assigned.add(item.to))
-    composed.push({
-      ...source,
-      id: `adaptive-${businessFunction}-${definition.id}`,
-      label: definition.label,
-      items,
-      defaultOpen: firstVisibleGroup,
+  if (profile) {
+    let firstVisibleGroup = true
+    profile.forEach((definition) => {
+      const source = sourceById.get(definition.iconFrom) ?? groups[0]
+      if (!source) return
+      const items = allItems.filter((item) =>
+        !assigned.has(item.to) && Boolean(item.toolKey && definition.toolKeys.includes(item.toolKey)),
+      )
+      if (items.length === 0) return
+      items.forEach((item) => assigned.add(item.to))
+      composed.push({
+        ...source,
+        id: `adaptive-${businessFunction}-${definition.id}`,
+        label: definition.label,
+        items,
+        defaultOpen: firstVisibleGroup,
+      })
+      firstVisibleGroup = false
     })
-    firstVisibleGroup = false
-  })
 
-  // Keep any newly added or unmapped catalogue entries discoverable rather
-  // than silently dropping them when a profile is introduced.
-  for (const group of groups) {
-    const remaining = group.items.filter((item) => !assigned.has(item.to))
-    if (remaining.length) composed.push({ ...group, items: remaining })
+    // Keep newly added or unmapped catalogue entries discoverable.
+    for (const group of groups) {
+      const remaining = group.items.filter((item) => !assigned.has(item.to))
+      if (remaining.length) composed.push({ ...group, items: remaining })
+    }
+  } else {
+    // Whole-business users keep the broad groups, but industry and seniority
+    // still influence which of those existing groups appears first.
+    composed.push(...groups)
   }
 
   const industry = (context.industry ?? '').toLowerCase()
