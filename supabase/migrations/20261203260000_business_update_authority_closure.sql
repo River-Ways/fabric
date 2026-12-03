@@ -33,7 +33,6 @@ REVOKE UPDATE ON TABLE public.businesses FROM PUBLIC, anon, authenticated;
 GRANT UPDATE (
   name,
   industry,
-  welcome_message,
   logo_url,
   address,
   phone,
