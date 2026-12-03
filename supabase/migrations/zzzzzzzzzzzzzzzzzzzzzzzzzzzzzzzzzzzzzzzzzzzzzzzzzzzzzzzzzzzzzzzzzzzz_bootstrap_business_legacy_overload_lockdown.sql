@@ -20,7 +20,6 @@ BEGIN
 
     IF has_function_privilege('anon', v_oid, 'EXECUTE')
        OR has_function_privilege('authenticated', v_oid, 'EXECUTE')
-       OR has_function_privilege('PUBLIC', v_oid, 'EXECUTE')
        OR NOT has_function_privilege('service_role', v_oid, 'EXECUTE') THEN
       RAISE EXCEPTION 'legacy bootstrap_business overload is not service-role-only';
     END IF;
