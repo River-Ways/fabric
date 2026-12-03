@@ -8,7 +8,8 @@ import { useBranding } from '../lib/BrandingContext'
 
 export default function Settings() {
   const { staff } = useAuth()
-  const { appearance, updateAppearance } = useBranding()
+  const { branding, appearance, appearanceSaving, appearanceError, updateAppearance } = useBranding()
+  const workspaceAccent = /^#[0-9a-f]{6}$/i.test(branding.accent_color) ? branding.accent_color : '#C9FA00'
   const { locale, currency, setCurrency, setLanguage, translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
 
@@ -65,12 +66,27 @@ export default function Settings() {
               <option value="system">Follow device</option>
             </select>
           </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">Corner radius</span>
+            <select
+              value={appearance.borderRadius}
+              onChange={(event) => updateAppearance({ borderRadius: event.target.value as typeof appearance.borderRadius })}
+              className="w-full rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
+              aria-label="Personal corner radius"
+            >
+              <option value="workspace">Workspace default</option>
+              <option value="sm">Small</option>
+              <option value="md">Medium</option>
+              <option value="lg">Large</option>
+              <option value="xl">Extra large</option>
+            </select>
+          </label>
           <div>
             <span className="mb-1 block text-sm font-medium">Personal accent</span>
             <div className="flex items-center gap-3">
               <input
                 type="color"
-                value={appearance.accentColor && /^#[0-9a-f]{6}$/i.test(appearance.accentColor) ? appearance.accentColor : '#C9FA00'}
+                value={appearance.accentColor ?? workspaceAccent}
                 onChange={(event) => updateAppearance({ accentColor: event.target.value })}
                 aria-label="Personal accent colour"
                 className="h-10 w-12 cursor-pointer rounded-lg border border-[var(--av-border-strong)] bg-transparent p-1"
@@ -85,8 +101,34 @@ export default function Settings() {
             </div>
             <p className="mt-1 text-xs text-[var(--av-text-muted)]">Changes your interface accents only; the company palette stays intact.</p>
           </div>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">Interface density</span>
+            <select
+              value={appearance.density}
+              onChange={(event) => updateAppearance({ density: event.target.value as typeof appearance.density })}
+              className="w-full rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
+              aria-label="Personal interface density"
+            >
+              <option value="comfortable">Comfortable</option>
+              <option value="compact">Compact</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-3 rounded-xl border border-[var(--av-border-strong)] p-3">
+            <input
+              type="checkbox"
+              checked={appearance.reducedMotion}
+              onChange={(event) => updateAppearance({ reducedMotion: event.target.checked })}
+              className="h-4 w-4 accent-[var(--av-primary)]"
+            />
+            <span>
+              <span className="block text-sm font-medium">Reduce motion</span>
+              <span className="block text-xs text-[var(--av-text-muted)]">Minimise non-essential animation and transitions.</span>
+            </span>
+          </label>
         </div>
-        <p className="mt-3 text-[11px] text-[var(--av-text-muted)]">Saved in this browser for your signed-in account.</p>
+        <p role="status" aria-live="polite" className="mt-3 text-[11px] text-[var(--av-text-muted)]">
+          {appearanceSaving ? 'Saving your preferences…' : appearanceError || 'Synced to your account'}
+        </p>
       </section>
 
       {/* Settings Links */}
