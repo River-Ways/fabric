@@ -15,7 +15,7 @@ const entry = (overrides = {}) => ({
 const manifest = (overrides = {}) => ({
   schema_version: 1,
   commit_sha: sha,
-  evidence: { payment_lifecycle: entry(), ci_execution: entry() },
+  evidence: Object.fromEntries(['cloudflare_production', 'signup_funnel', 'consent_measurement', 'payment_lifecycle', 'ci_execution', 'security_rls', 'revenue_attribution'].map((key) => [key, entry()])),
   ...overrides,
 })
 
@@ -24,6 +24,7 @@ describe('Ads Gate evidence validation', () => {
     const result = validateAdsGateEvidence(manifest(), sha, now)
     expect(result.payment_lifecycle.valid).toBe(true)
     expect(result.ci_execution.valid).toBe(true)
+    expect(Object.values(result).every((item) => item.valid)).toBe(true)
   })
 
   it('blocks evidence from a different commit', () => {
@@ -33,23 +34,23 @@ describe('Ads Gate evidence validation', () => {
   })
 
   it('blocks stale evidence', () => {
-    const result = validateAdsGateEvidence(manifest({ evidence: { payment_lifecycle: entry({ verified_at: '2026-11-01T00:00:00.000Z' }), ci_execution: entry() } }), sha, now)
+    const result = validateAdsGateEvidence(manifest({ evidence: { ...manifest().evidence, payment_lifecycle: entry({ verified_at: '2026-11-01T00:00:00.000Z' }) } }), sha, now)
     expect(result.payment_lifecycle.reason).toBe('evidence is stale')
   })
 
   it('blocks evidence without an HTTPS artifact or source URL', () => {
-    const result = validateAdsGateEvidence(manifest({ evidence: { payment_lifecycle: entry({ url: 'http://example.com' }), ci_execution: entry() } }), sha, now)
+    const result = validateAdsGateEvidence(manifest({ evidence: { ...manifest().evidence, payment_lifecycle: entry({ url: 'http://example.com' }) } }), sha, now)
     expect(result.payment_lifecycle.valid).toBe(false)
   })
 
   it('blocks missing entries and non-PASS results', () => {
-    const result = validateAdsGateEvidence(manifest({ evidence: { payment_lifecycle: { status: 'BLOCKED' }, ci_execution: null } }), sha, now)
+    const result = validateAdsGateEvidence(manifest({ evidence: { ...manifest().evidence, payment_lifecycle: { status: 'BLOCKED' }, ci_execution: null } }), sha, now)
     expect(result.payment_lifecycle.valid).toBe(false)
     expect(result.ci_execution.valid).toBe(false)
   })
 
   it('blocks future-dated evidence', () => {
-    const result = validateAdsGateEvidence(manifest({ evidence: { payment_lifecycle: entry({ verified_at: '2026-12-04T00:00:00.000Z' }), ci_execution: entry() } }), sha, now)
+    const result = validateAdsGateEvidence(manifest({ evidence: { ...manifest().evidence, payment_lifecycle: entry({ verified_at: '2026-12-04T00:00:00.000Z' }) } }), sha, now)
     expect(result.payment_lifecycle.reason).toBe('evidence timestamp is in the future')
   })
 })
