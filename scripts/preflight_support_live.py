@@ -16,6 +16,7 @@ import os
 import re
 import subprocess
 import sys
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 URL = os.environ.get("SUPABASE_DB_URL", "").strip()
 
@@ -86,18 +87,61 @@ results: list[tuple[str, str, str]] = []
 notes: list[str] = []
 
 
+def build_psql_env(database_url: str) -> dict[str, str]:
+    """Translate a PostgreSQL URI to libpq environment variables.
+
+    Keep the password out of psql argv/process listings. Credentials are passed
+    only through the child process environment, never echoed or logged.
+    """
+    parsed = urlsplit(database_url)
+    if parsed.scheme not in {"postgres", "postgresql"} or not parsed.hostname:
+        raise ValueError("SUPABASE_DB_URL must be a PostgreSQL connection URL")
+
+    database = unquote(parsed.path.lstrip("/"))
+    if not database:
+        raise ValueError("SUPABASE_DB_URL must include a database name")
+
+    env = os.environ.copy()
+    env["PGHOST"] = parsed.hostname
+    env["PGPORT"] = str(parsed.port or 5432)
+    env["PGDATABASE"] = database
+    if parsed.username is not None:
+        env["PGUSER"] = unquote(parsed.username)
+    if parsed.password is not None:
+        env["PGPASSWORD"] = unquote(parsed.password)
+
+    # Preserve common libpq connection options without putting the URI on the
+    # command line. Supabase URLs commonly specify sslmode=require.
+    option_env = {
+        "sslmode": "PGSSLMODE",
+        "sslrootcert": "PGSSLROOTCERT",
+        "sslcert": "PGSSLCERT",
+        "sslkey": "PGSSLKEY",
+        "connect_timeout": "PGCONNECT_TIMEOUT",
+        "application_name": "PGAPPNAME",
+        "options": "PGOPTIONS",
+        "target_session_attrs": "PGTARGETSESSIONATTRS",
+    }
+    options = dict(parse_qsl(parsed.query, keep_blank_values=True))
+    for key, env_key in option_env.items():
+        value = options.get(key)
+        if value:
+            env[env_key] = value
+    return env
+
+
 def run(sql: str) -> list[list[str]]:
-    script = "BEGIN READ ONLY;\n" + sql + "\nCOMMIT;\n"
+    script = "BEGIN READ ONLY;\\n" + sql + "\\nCOMMIT;\\n"
     proc = subprocess.run(
-        ["psql", URL, "-X", "-q", "-A", "-t", "-F", "\t", "-v", "ON_ERROR_STOP=1"],
+        ["psql", "-X", "-q", "-A", "-t", "-F", "\\t", "-v", "ON_ERROR_STOP=1"],
         input=script,
         text=True,
         capture_output=True,
+        env=build_psql_env(URL),
     )
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.strip() or "psql failed")
-    return [line.split("\t") for line in proc.stdout.splitlines() if line.strip()]
-
+    return [line.split("\\t") for line in proc.stdout.splitlines() if line.strip()]
 
 def check(name: str, ok: bool, detail: str = "") -> None:
     results.append((name, "PASS" if ok else "FAIL", detail))
