@@ -64,7 +64,7 @@ export default function CashFlow() {
   }, [staff?.business_id, authLoading])
 
   const totalIncome = entries.filter(e => e.type === 'income').reduce((sum, e) => sum + Number(e.amount || 0), 0)
-  const totalExpenses = entries.filter(e => e.type === 'expense').reduce((sum, e) => sum + (e.amount || 0), 0)
+  const totalExpenses = entries.filter(e => e.type === 'expense').reduce((sum, e) => sum + Number(e.amount || 0), 0)
   const netFlow = totalIncome - totalExpenses
 
   const formatCurrency = (value: number) => {
