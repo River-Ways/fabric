@@ -14,6 +14,8 @@ describe('customer onboarding browser-storage boundary', () => {
     expect(join).not.toMatch(/localStorage\.(?:setItem|getItem|removeItem)\s*\(\s*['"]avenize_pending_invite['"]/)
   })
 
+  // The callback consumes this non-secret internal destination once; it is
+  // tab-scoped and must never be promoted to persistent localStorage.
   it('keeps the post-login destination in tab-scoped storage', () => {
     const loginRedirect = readFileSync(resolve(root, 'src/lib/loginRedirect.ts'), 'utf8')
     expect(loginRedirect).toContain("const PENDING_REDIRECT_KEY = 'avenize_post_login_redirect'")
