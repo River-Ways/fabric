@@ -8,6 +8,7 @@
 
 - Production contains the canonical `create_business_and_owner(text,text,text,text)` RPC. It is a `SECURITY DEFINER` function, requires `auth.uid()`, and is executable by `authenticated`; anonymous execution is denied.
 - Production has user-scoped RLS on `user_workspace_selections` and `onboarding_progress`. The policies bind rows to `auth.uid()`.
+- **Unresolved production tenant-isolation risk:** authenticated currently has table-level UPDATE on `staff`, including `business_id` and `user_id`. The `staff_self_update` policy checks only `user_id = auth.uid()`, while the existing trigger protects role/member-kind but not tenant or auth identity. The proposed `20261203200000_staff_tenant_identity_immutability.sql` migration rejects changes to staff `id`, `business_id`, and `user_id`, with a negative regression test. It is not applied to production. Until approved and applied, do not certify strong tenant isolation or treat Customer One as fully safe for sensitive business data.
 - The current production database has no `create_default_channel` function/trigger and no `#general` channel. The proposed PR migration creates the default public `#general` channel and adds the owner to it inside the canonical onboarding transaction. It is not deployed yet. Do not promise or rely on Chat for Customer One until the migration is approved, applied, and the owner membership is verified.
 - Production organization defaults currently resolve to NG / NGN / Africa/Lagos. The current production business default is USD, and operating country/timezone may remain unset. The proposed PR migration corrects future business creation but has **not** been applied.
 - The current production business-default trigger seeds Nigeria VAT at 7.5% without checking the business country. The proposed PR migration changes this to NG-only; it has **not** been applied. Until then, verify the business country, currency, timezone, and tax configuration before any finance or invoicing workflow.
@@ -46,6 +47,7 @@ Stop the session before entering real financial data, importing records, or invi
 - the business is attached to the wrong organization or owner;
 - country, currency, timezone, or tax configuration is wrong or unknown;
 - workspace selection does not persist;
+- staff tenant or auth identity immutability has not been repaired and certified;
 - dashboard data appears to cross tenant boundaries;
 - a core workflow fails or data disappears after refresh;
 - an invitation exposes another tenant or grants a role the owner did not approve.
