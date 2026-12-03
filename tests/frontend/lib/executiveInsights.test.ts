@@ -127,7 +127,8 @@ describe('Executive Insights calculations', () => {
   });
 
   it('keeps every paginated insight read tenant-filtered and deterministically ordered', () => {
-    expect(fetcherSource.match(/\.eq\('business_id', businessId\)/g)).toHaveLength(6);
+    expect(fetcherSource.match(/\.eq\('business_id', businessId\)/g)).toHaveLength(5);
+    expect(fetcherSource).toContain(".from('businesses').select('base_currency').eq('id', businessId)");
     expect(fetcherSource).toContain("select('base_currency')");
     expect(fetcherSource).toContain("select('id,amount,refunded_amount,date,invoice_id,status,currency')");
     expect(fetcherSource).toContain('collectedByCurrency[currency]');
