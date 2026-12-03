@@ -1703,8 +1703,8 @@ textarea {
   --av-line: #e4e8ef;
   --av-primary: #08070C;
   --av-primary-hover: #101416;
-  --av-primary-soft: rgba(23,29,32,.08);
-  --av-primary-subtle: rgba(23,29,32,.04);
+  --av-primary-soft: rgba(8,7,12,.08);
+  --av-primary-subtle: rgba(8,7,12,.04);
   --av-success: #157342;
   --av-warm: #a85a18;
   --av-display-max: 1180px;
