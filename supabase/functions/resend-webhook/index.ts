@@ -12,6 +12,18 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
+
+function preflight(): Response {
+  return new Response('ok', { status: 204, headers: corsHeaders })
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' },
+  })
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return preflight()
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
