@@ -125,9 +125,9 @@ BEGIN
       AND tax_type = 'vat'
       AND name = 'Nigeria VAT'
       AND rate_percentage = 7.5
-      AND is_active = true
+      AND is_active = false
   ) THEN
-    RAISE EXCEPTION 'Nigeria VAT default was not seeded for a Nigeria business';
+    RAISE EXCEPTION 'Nigeria VAT suggestion must remain inactive until the owner confirms tax setup';
   END IF;
 END;
 $assertions$;
