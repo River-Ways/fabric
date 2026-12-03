@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildInsights, suggestRebalance } from '../../../src/lib/executiveInsights/buildInsights';
-import { invoiceStatusBucket, outstandingInvoiceBalance } from '../../../src/lib/executiveInsights/supabaseFetcher';
+import { dayKey, invoiceStatusBucket, outstandingInvoiceBalance } from '../../../src/lib/executiveInsights/supabaseFetcher';
 import type { RawInsights, StaffLoad } from '../../../src/lib/executiveInsights/types';
 
 const fetcherSource = readFileSync(new URL('../../../src/lib/executiveInsights/supabaseFetcher.ts', import.meta.url), 'utf8');
@@ -66,6 +66,12 @@ describe('Executive Insights calculations', () => {
       { id: 'b', name: 'B', role: 'Sales', team: 'Sales', open: 1 },
     ])).toEqual([]);
   });
+  it('preserves date-only values as calendar days across time zones', () => {
+    expect(dayKey('2026-12-03')).toBe('2026-12-03');
+    expect(dayKey('2026-02-31')).toBeNull();
+    expect(dayKey('not-a-date')).toBeNull();
+  });
+
   it('uses the server-derived invoice balance instead of overestimating from stale paid totals', () => {
     expect(outstandingInvoiceBalance({ balance: '12.50', total: 100, amount_paid: 80 })).toBe(12.5);
   });
