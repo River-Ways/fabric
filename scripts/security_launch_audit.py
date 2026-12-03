@@ -74,7 +74,7 @@ def secret_scan_content(path: str, content: str) -> str:
         )
         lines = content.splitlines()
         for index, line in enumerate(lines):
-            context = '\n'.join(lines[max(0, index - 1):min(len(lines), index + 3)]).lower()
+            context = re.sub(r'\s+', ' ', '\n'.join(lines[max(0, index - 1):min(len(lines), index + 3)]).lower()
             if 'byte sequence' in context and 'tesseract wasm payload' in context and 'allowlisted' in context:
                 lines[index] = AWS_ACCESS_KEY_PATTERN.sub('[VERIFIED_WASM_FALSE_POSITIVE]', line)
         content = '\n'.join(lines)
@@ -85,7 +85,7 @@ def secret_scan_content(path: str, content: str) -> str:
     if path.startswith('docs/operations/'):
         lines = content.splitlines()
         for index, line in enumerate(lines):
-            context = '\n'.join(lines[max(0, index - 1):min(len(lines), index + 3)]).lower()
+            context = re.sub(r'\s+', ' ', '\n'.join(lines[max(0, index - 1):min(len(lines), index + 3)]).lower()
             wasm_false_positive = (
                 ('reported match' in context or 'a flagged string' in context or '**the match.**' in context)
                 and 'base64' in context and 'wasm' in context
