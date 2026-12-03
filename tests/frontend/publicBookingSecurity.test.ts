@@ -17,6 +17,8 @@ describe('public booking security boundary', () => {
     expect(bookingPage).toContain('selectedDate.getMonth() + 1')
     expect(bookingPage).toContain('selectedDate.getDate()')
     expect(bookingPage).not.toContain("selectedDate.toISOString().split('T')[0]")
+    expect(bookingPage).toContain('slotStart > now')
+    expect(bookingPage).toContain('Choose a future appointment time.')
   })
 
   it('uses the live businesses.name column for the public display name', () => {
