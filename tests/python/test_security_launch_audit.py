@@ -60,7 +60,7 @@ class SecurityLaunchAuditTests(unittest.TestCase):
 
     def test_redaction_fixture_is_ignored_only_in_its_test_file(self):
         token = 'ghp_' + 'A' * 36
-        fixture = f'const source = "token={token} Bearer abc.def.ghi"'
+        fixture = f'test redacts credential-shaped strings; const source = "token={token} Bearer abc.def.ghi"'
         test_path = 'scripts/critical-excellence/redact-evidence.test.mjs'
         cleaned = audit.secret_scan_content(test_path, fixture)
         self.assertIsNone(audit.SECRET_PATTERNS[1].search(cleaned))
@@ -68,11 +68,14 @@ class SecurityLaunchAuditTests(unittest.TestCase):
 
     def test_documented_negative_control_is_narrowly_ignored(self):
         token = 'sk_live_' + 'A' * 24
-        fixture = f'Negative control: \x60{token}\x60 still fails'
-        for path in ('AGENTS.md', 'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md'):
-            cleaned = audit.secret_scan_content(path, fixture)
-            self.assertIsNone(audit.SECRET_PATTERNS[2].search(cleaned))
-        self.assertIsNotNone(audit.SECRET_PATTERNS[2].search(audit.secret_scan_content('src/app.ts', fixture)))
+        guide_fixture = f'Negative control: \x60{token}\x60 still fails'
+        cleaned = audit.secret_scan_content('AGENTS.md', guide_fixture)
+        self.assertIsNone(audit.SECRET_PATTERNS[2].search(cleaned))
+
+        reconciliation_fixture = f'a file containing \x60{token}\x60 still fails'
+        cleaned = audit.secret_scan_content('docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md', reconciliation_fixture)
+        self.assertIsNone(audit.SECRET_PATTERNS[2].search(cleaned))
+        self.assertIsNotNone(audit.SECRET_PATTERNS[2].search(audit.secret_scan_content('src/app.ts', guide_fixture)))
 
     def test_aws_false_positive_requires_wasm_base64_context(self):
         token = 'AKIA' + 'A' * 16
