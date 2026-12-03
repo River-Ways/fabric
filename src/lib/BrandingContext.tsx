@@ -141,7 +141,19 @@ function setThemeVariables(branding: Branding, appearance: AppearancePreferences
 }
 
 export function BrandingProvider({ children }: { children: ReactNode }) {
-  const { staff, session } = useAuth(); const [appearance, setAppearance] = useState<AppearancePreferences>(DEFAULT_APPEARANCE); const [appearanceSaving, setAppearanceSaving] = useState(false); const [appearanceError, setAppearanceError] = useState<string | null>(null); const appearanceTimeoutRef = useRef<Timeout | null>(null); const appearanceRef = useRef<AppearancePreferences>(DEFAULT_APPEARANCE); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const brandingRef = useRef<Branding>(DEFAULT_BRANDING); const [loading, setLoading = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null)
+  const { staff, session } = useAuth()
+  const [appearance, setAppearance] = useState<AppearancePreferences>(DEFAULT_APPEARANCE)
+  const [appearanceSaving, setAppearanceSaving] = useState(false)
+  const [appearanceError, setAppearanceError] = useState<string | null>(null)
+  const appearanceTimeoutRef = useRef<Timeout | null>(null)
+  const appearanceRef = useRef<AppearancePreferences>(DEFAULT_APPEARANCE)
+  const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING)
+  const brandingRef = useRef<Branding>(DEFAULT_BRANDING)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const saveTimeoutRef = useRef<Timeout | null>(null)
+  const businessIdRef = useRef<string | null>(null)
   useEffect(() => {
     let mounted = true
     const loadBranding = async () => {
