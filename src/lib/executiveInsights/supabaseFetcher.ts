@@ -12,7 +12,7 @@ function finite(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export function outstandingInvoiceBalance(invoice: Pick<Row, 'balance' | 'total' | 'amount_paid'>): number {
+export function outstandingInvoiceBalance(invoice: { balance?: unknown; total?: unknown; amount_paid?: unknown }): number {
   const canonicalBalance = invoice.balance;
   if (canonicalBalance !== null && canonicalBalance !== undefined && Number.isFinite(Number(canonicalBalance))) {
     return Math.max(0, Number(canonicalBalance));
@@ -21,7 +21,7 @@ export function outstandingInvoiceBalance(invoice: Pick<Row, 'balance' | 'total'
 }
 
 export function invoiceStatusBucket(
-  invoice: Pick<Row, 'status' | 'due_date'>,
+  invoice: { status?: unknown; due_date?: unknown },
   today: string,
 ): 'paid' | 'due' | 'overdue' | null {
   const status = String(invoice.status ?? '').toLowerCase();
