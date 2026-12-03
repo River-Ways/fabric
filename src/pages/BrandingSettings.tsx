@@ -6,19 +6,12 @@ import {
 } from 'lucide-react'
 
 const PRESET_THEMES = [
-  { name: 'Avenize Default', primary: 'var(--av-primary)', accent: 'var(--av-accent)', label: 'Signature' },
+  { name: 'Avenize Signature', primary: '#08070C', accent: '#C9FA00', label: 'Signature' },
   { name: 'Ocean Blue', primary: '#0EA5E9', accent: '#06B6D4', label: 'Ocean' },
-  { name: 'Forest Green', primary: '#10B981', accent: '#34D399', label: 'Nature' },
-  { name: 'Sunset Orange', primary: '#F97316', accent: '#FBBF24', label: 'Warm' },
-  { name: 'Rose Pink', primary: '#71717A', accent: '#52525B', label: 'Creative' },
-  { name: 'Slate Dark', primary: '#111111', accent: '#52525B', label: 'Dark Mode' },
-]
-
-const FONT_OPTIONS = [
-  { value: 'default', label: 'System Default (Inter)' },
-  { value: 'inter', label: 'Inter' },
-  { value: 'poppins', label: 'Poppins' },
-  { value: 'roboto', label: 'Roboto' },
+  { name: 'Forest Green', primary: '#166534', accent: '#86EFAC', label: 'Nature' },
+  { name: 'Sunset Orange', primary: '#C2410C', accent: '#FDBA74', label: 'Warm' },
+  { name: 'Rose Pink', primary: '#BE123C', accent: '#FDA4AF', label: 'Creative' },
+  { name: 'Slate Dark', primary: '#27272A', accent: '#A1A1AA', label: 'Slate' },
 ]
 
 const RADIUS_OPTIONS = [
@@ -445,18 +438,14 @@ export default function BrandingSettings() {
             </div>
           </div>
 
-          {/* Font */}
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-            <h2 className="text-sm font-medium mb-4">Font</h2>
-            <select
-              value={branding.font_family}
-              onChange={(e) => updateBranding({ font_family: e.target.value as any })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10"
-            >
-              {FONT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
-              ))}
-            </select>
+            <h2 className="text-sm font-medium mb-2">Product typeface</h2>
+            <p className="text-sm text-[var(--av-text-secondary)]">
+              Hanken Grotesk Variable is the canonical Avenize typeface. Workspace colours and logos can be customised without changing the product's typography.
+            </p>
+            <p className="mt-3 text-sm font-semibold" style={{ fontFamily: 'var(--av-font-sans)' }}>
+              Hanken Grotesk Variable
+            </p>
           </div>
         </div>
       )}
