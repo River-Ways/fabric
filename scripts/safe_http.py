@@ -68,8 +68,8 @@ def safe_urlopen(request: object, timeout: float = 20) -> SafeHTTPResponse:
 
     target = urllib.parse.urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
     if parsed.scheme == "https":
-        connection: http.client.HTTPConnection = http.client.HTTPSConnection(
-            host, port, timeout=timeout, context=ssl.create_default_context()  # nosemgrep: python.lang.security.audit.httpsconnection-detected.httpsconnection-detected -- explicit default context verifies CA certificates
+        connection: http.client.HTTPConnection = http.client.HTTPSConnection(  # nosemgrep: python.lang.security.audit.httpsconnection-detected.httpsconnection-detected -- explicit default SSL context verifies CA certificates
+            host, port, timeout=timeout, context=ssl.create_default_context()
         )
     else:
         connection = http.client.HTTPConnection(host, port, timeout=timeout)
