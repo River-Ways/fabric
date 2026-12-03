@@ -92,3 +92,16 @@
 [data-avenize-surface="app"] .border-primary,
 [data-avenize-surface="app"] .border-brand,
 [data-avenize-surface="app"] .border-avenize-primary { border-color: var(--av-primary) !important; }
+
+/* Support list density reads the signed-in user account-level preference. */
+[data-avenize-surface="app"] {
+  --av-support-row-pad: 0.875rem;
+}
+
+html[data-av-density="compact"] [data-avenize-surface="app"] {
+  --av-support-row-pad: 0.5rem;
+}
+
+html[data-av-density="comfortable"] [data-avenize-surface="app"] {
+  --av-support-row-pad: 0.875rem;
+}
