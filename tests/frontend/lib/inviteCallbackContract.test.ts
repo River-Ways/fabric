@@ -4,11 +4,18 @@ import { describe, expect, it } from 'vitest'
 describe('email-confirmed invitation acceptance contract', () => {
   const join = readFileSync('src/pages/Join.tsx', 'utf8')
   const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
+  const onboarding = readFileSync('src/pages/Onboarding.tsx', 'utf8')
 
   it('carries the invite token through the confirmation callback without browser storage', () => {
     expect(join).toContain('emailRedirectTo: `${window.location.origin}/auth/callback?token=${inviteId}`')
     expect(join).not.toContain('avenize_pending_invite')
     expect(join).not.toContain('localStorage.setItem(')
+  })
+
+  it('does not persist legacy OAuth onboarding profile state in localStorage', () => {
+    expect(onboarding).not.toContain('avenize_oauth_pending')
+    expect(onboarding).not.toContain('localStorage.getItem(')
+    expect(onboarding).toContain('metadata?.full_name || metadata?.name')
   })
 
   it('does not reject a confirmed invitee merely because membership is not created yet', () => {
