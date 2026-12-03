@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
-import { DEFAULT_USER_APPEARANCE, normalizeUserAppearance, UserAppearance } from './appearancePreferences'
+import { DEFAULT_USER_APPEARANCE, isDefaultUserAppearance, normalizeUserAppearance, UserAppearance } from './appearancePreferences'
 const APPEARANCE_STORAGE_KEY = (userId: string) => `avenize.appearance.${userId}`
 
 export type Branding = {
@@ -297,11 +297,26 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
         if (error) throw error
         if (data) {
           next = normalizeUserAppearance(data)
+          // The migration backfills existing locale rows with defaults. If a
+          // legacy browser preference still exists, prefer it only while the
+          // account row is untouched/default, then sync it to the account row.
+          if (isDefaultUserAppearance(next)) {
+            try {
+              const stored = window.localStorage.getItem(APPEARANCE_STORAGE_KEY(userId))
+              if (stored) {
+                const legacy = normalizeUserAppearance(JSON.parse(stored))
+                if (!isDefaultUserAppearance(legacy)) {
+                  next = legacy
+                  migrateLocalPreference = true
+                }
+              }
+            } catch { /* ignore malformed or unavailable legacy browser storage */ }
+          }
         } else {
           const stored = window.localStorage.getItem(APPEARANCE_STORAGE_KEY(userId))
           if (stored) {
             next = normalizeUserAppearance(JSON.parse(stored))
-            migrateLocalPreference = true
+            migrateLocalPreference = !isDefaultUserAppearance(next)
           }
         }
       } catch (err) {
