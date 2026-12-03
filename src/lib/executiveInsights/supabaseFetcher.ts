@@ -2,14 +2,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { DayPoint, InsightsFetcher, Range, RawInsights, StaffLoad } from './types';
 
 const PAGE_SIZE = 500;
-
-export function outstandingInvoiceBalance(invoice: Pick<Row, 'balance' | 'total' | 'amount_paid'>): number {
-  const canonicalBalance = invoice.balance;
-  if (canonicalBalance !== null && canonicalBalance !== undefined && Number.isFinite(Number(canonicalBalance))) {
-    return Math.max(0, Number(canonicalBalance));
-  }
-  return Math.max(0, finite(invoice.total) - finite(invoice.amount_paid));
-}
 const WON_STAGES = new Set(['won', 'closed_won', 'closed-won']);
 const LOST_STAGES = new Set(['lost', 'closed_lost', 'closed-lost']);
 
@@ -18,6 +10,14 @@ type Row = Record<string, unknown>;
 function finite(value: unknown): number {
   const parsed = typeof value === 'number' ? value : Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function outstandingInvoiceBalance(invoice: Pick<Row, 'balance' | 'total' | 'amount_paid'>): number {
+  const canonicalBalance = invoice.balance;
+  if (canonicalBalance !== null && canonicalBalance !== undefined && Number.isFinite(Number(canonicalBalance))) {
+    return Math.max(0, Number(canonicalBalance));
+  }
+  return Math.max(0, finite(invoice.total) - finite(invoice.amount_paid));
 }
 
 function localDate(date: Date): string {
