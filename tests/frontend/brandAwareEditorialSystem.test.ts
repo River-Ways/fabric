@@ -5,6 +5,7 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf
 const brandingContext = read('../../src/lib/BrandingContext.tsx')
 const brandingSettings = read('../../src/pages/BrandingSettings.tsx')
 const editorialStyles = read('../../src/styles/avenize-editorial-system.css')
+const brandTokens = read('../../src/styles/avenize-brand.css')
 const dashboard = read('../../src/pages/Dashboard.tsx')
 const indexHtml = read('../../index.html')
 const settings = read('../../src/pages/Settings.tsx')
@@ -13,8 +14,9 @@ describe('Avenize brand-aware editorial system', () => {
   it('keeps the approved Avenize Obsidian and Electric Lime defaults', () => {
     expect(brandingContext).toContain("primary_color: '#08070C'")
     expect(brandingContext).toContain("accent_color: '#C9FA00'")
-    expect(brandingContext).toContain("'--av-product-obsidian', '#08070C'")
-    expect(brandingContext).toContain("'--av-product-lime', '#C9FA00'")
+    expect(brandTokens).toContain('--av-product-obsidian: #08070C')
+    expect(brandTokens).toContain('--av-product-lime: #C9FA00')
+    expect(brandTokens).toContain('--av-font-family:')
   })
 
   it('maps workspace colors through semantic tokens and validates CSS colors', () => {
