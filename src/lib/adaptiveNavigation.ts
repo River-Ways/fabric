@@ -153,7 +153,7 @@ export function adaptNavigationGroups<T extends AdaptiveNavigationItem, G extend
 export function filterVisibleNavigationGroups<T extends AdaptiveNavigationItem, G extends AdaptiveNavigationGroup<T>>(
   groups: G[],
   isVisible: (item: T) => boolean,
-): G[] {
+): Array<Omit<G, 'items' | 'defaultOpen'> & { items: T[]; defaultOpen: boolean }> {
   return groups
     .map((group) => ({ ...group, items: group.items.filter(isVisible) }))
     .filter((group) => group.items.length > 0)
