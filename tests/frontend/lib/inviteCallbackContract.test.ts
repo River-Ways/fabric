@@ -7,6 +7,7 @@ describe('invitation and owner onboarding security contract', () => {
   const onboarding = readFileSync('src/pages/Onboarding.tsx', 'utf8')
   const redirect = readFileSync('src/lib/loginRedirect.ts', 'utf8')
   const mfa = readFileSync('src/lib/mfa.ts', 'utf8')
+  const app = readFileSync('src/App.tsx', 'utf8')
 
   it('never performs invite metadata lookup before authentication', () => {
     expect(join).not.toContain("supabase.rpc('get_invite_info'")
@@ -23,6 +24,14 @@ describe('invitation and owner onboarding security contract', () => {
     expect(join).toContain("supabase.rpc('accept_invite'")
     expect(mfa).toContain('export async function getUserMfaStrict')
     expect(mfa).toContain('if (error) throw error')
+  })
+
+  it('fails closed in the app-wide MFA gate when the MFA lookup fails', () => {
+    expect(app).toContain('getUserMfaStrict(session)')
+    expect(app).not.toContain('getUserMfa(session)')
+    expect(app).toContain('setVerificationError(true)')
+    expect(app).toContain('role="alert"')
+    expect(app).toContain('The app is blocked until verification succeeds.')
   })
 
   it('does not consume an invitation in the email confirmation callback', () => {
