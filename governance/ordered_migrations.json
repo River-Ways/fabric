@@ -17,6 +17,7 @@
     "20260818230000_business_memory_recall.sql",
     "20260818240000_platform_resilience.sql",
     "20260818250000_multi_role_switching.sql",
+    "20261203190000_pin_role_switching_rpc_search_path.sql",
     "20260818270000_business_graph_impact.sql",
     "20260818280000_evolved_business_review.sql",
     "20260818320000_canonical_create_subsidiary.sql",
@@ -138,6 +139,11 @@
       "revive_dead_lettered_automation"
     ],
     "20260818250000_multi_role_switching.sql": [
+      "clear_active_role",
+      "get_staff_roles",
+      "set_active_role"
+    ],
+    "20261203190000_pin_role_switching_rpc_search_path.sql": [
       "clear_active_role",
       "get_staff_roles",
       "set_active_role"
