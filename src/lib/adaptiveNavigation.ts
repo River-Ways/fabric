@@ -96,7 +96,9 @@ export function personalizeNavigation<TItem extends AdaptiveNavigationItem, TGro
 ): { featuredItems: TItem[]; groups: TGroup[] } {
   const functionOrder = FUNCTION_GROUP_ORDER[profile.businessFunction]
   const roleOrder = ROLE_GROUP_ORDER[profile.seniority]
-  const groupOrder = unique([...roleOrder.slice(0, 2), ...functionOrder, ...roleOrder])
+  const groupOrder = profile.seniority === 'executive' || (profile.seniority === 'individual' && profile.businessFunction === 'general')
+    ? roleOrder
+    : unique([...functionOrder.slice(0, 2), ...roleOrder, ...functionOrder])
   const groupRank = (id: string) => {
     const index = groupOrder.indexOf(id)
     return index < 0 ? groupOrder.length : index
@@ -115,9 +117,9 @@ export function personalizeNavigation<TItem extends AdaptiveNavigationItem, TGro
   const functionRoutesWithoutHome = functionRoutes.filter((route) => route !== '/app')
   const routes = profile.seniority === 'executive'
     ? unique([...roleRoutes.slice(0, 2), ...functionRoutesWithoutHome, ...roleRoutes, '/app'])
-    : profile.seniority === 'individual'
+    : profile.seniority === 'individual' && profile.businessFunction !== 'general'
       ? unique([...functionRoutesWithoutHome.slice(0, 2), ...roleRoutes, ...functionRoutesWithoutHome.slice(2), '/app'])
-      : unique([...functionRoutesWithoutHome, ...roleRoutes, '/app'])
+      : unique([...roleRoutes, ...functionRoutesWithoutHome, '/app'])
   const routeRank = (route: string) => {
     const index = routes.indexOf(route)
     return index < 0 ? routes.length : index
