@@ -150,7 +150,14 @@ export default function AuthCallback() {
     if (activeSession) {
       const mfa = await getUserMfa(activeSession)
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
+        // Keep an invitation attached to the MFA step without browser storage.
+        // Login holds the one-time token in component memory and returns here
+        // only after the second factor has been verified.
+        const inviteToken = searchParams.get('token')
+        const mfaDestination = inviteToken
+          ? `/login?mfa=1&invite_token=${encodeURIComponent(inviteToken)}`
+          : '/login?mfa=1'
+        navigate(mfaDestination, { replace: true })
         return
       }
     }
