@@ -46,4 +46,22 @@ describe('Avenize brand-aware editorial system', () => {
     expect(dashboard).toContain('data-avenize-editorial="command-centre"')
     expect(editorialStyles).toContain('[data-avenize-editorial="command-centre"]')
   })
+  it('persists the latest branding snapshot instead of stale render state', () => {
+    expect(brandingContext).toContain('const brandingRef = useRef<Branding>(DEFAULT_BRANDING)')
+    expect(brandingContext).toContain('const nextBranding = { ...brandingRef.current, ...updates }')
+    expect(brandingContext).toContain('void persistBranding(nextBranding, businessId)')
+  })
+
+  it('cancels debounced branding writes when the tenant context changes or provider unmounts', () => {
+    expect(brandingContext).toContain('if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current)')
+    expect(brandingContext).toContain('businessIdRef.current = businessId')
+    expect(brandingContext).toContain('businessIdRef.current !== businessId')
+  })
+
+  it('prevents stale tenant loads and reset operations from restoring old branding', () => {
+    expect(brandingContext).toContain('if (!mounted || businessIdRef.current !== businessId) return')
+    expect(brandingContext).toContain('brandingRef.current = DEFAULT_BRANDING')
+    expect(brandingContext).toContain('Failed to reset branding')
+  })
+
 })
