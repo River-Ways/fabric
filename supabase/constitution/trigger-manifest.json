@@ -1,7 +1,4 @@
 {
-  "counts": {
-    "triggers": 315
-  },
   "triggers": [
     {
       "defined_in": "20260917090000_account_deletion_requests.sql",
@@ -914,9 +911,9 @@
       "trigger": "onboarding_progress_updated_at"
     },
     {
+      "defined_in": "20261203230000_tenant_business_id_immutability.sql",
       "table": "onboarding_progress",
-      "trigger": "tenant_business_id_immutable_onboarding_progress",
-      "defined_in": "20261203230000_tenant_business_id_immutability.sql"
+      "trigger": "tenant_business_id_immutable_onboarding_progress"
     },
     {
       "defined_in": "20260926224100_global_business_structure_integrity_v1.sql",
@@ -1474,9 +1471,9 @@
       "trigger": "training_updated_at"
     },
     {
+      "defined_in": "20261203230000_tenant_business_id_immutability.sql",
       "table": "user_ai_memory",
-      "trigger": "tenant_business_id_immutable_user_ai_memory",
-      "defined_in": "20261203230000_tenant_business_id_immutability.sql"
+      "trigger": "tenant_business_id_immutable_user_ai_memory"
     },
     {
       "defined_in": "20260827000000_personal_experience_layer.sql",
@@ -1489,9 +1486,9 @@
       "trigger": "update_user_engagement_updated_at"
     },
     {
+      "defined_in": "20261203230000_tenant_business_id_immutability.sql",
       "table": "user_goals",
-      "trigger": "tenant_business_id_immutable_user_goals",
-      "defined_in": "20261203230000_tenant_business_id_immutability.sql"
+      "trigger": "tenant_business_id_immutable_user_goals"
     },
     {
       "defined_in": "20260827000000_personal_experience_layer.sql",
@@ -1499,9 +1496,9 @@
       "trigger": "trg_user_goals_updated"
     },
     {
+      "defined_in": "20261203230000_tenant_business_id_immutability.sql",
       "table": "user_learning",
-      "trigger": "tenant_business_id_immutable_user_learning",
-      "defined_in": "20261203230000_tenant_business_id_immutability.sql"
+      "trigger": "tenant_business_id_immutable_user_learning"
     },
     {
       "defined_in": "037_analytics_events_system.sql",
@@ -1519,9 +1516,9 @@
       "trigger": "user_mfa_updated_at"
     },
     {
+      "defined_in": "20261203230000_tenant_business_id_immutability.sql",
       "table": "user_pinned_items",
-      "trigger": "tenant_business_id_immutable_user_pinned_items",
-      "defined_in": "20261203230000_tenant_business_id_immutability.sql"
+      "trigger": "tenant_business_id_immutable_user_pinned_items"
     },
     {
       "defined_in": "20260827000000_personal_experience_layer.sql",
@@ -1534,9 +1531,9 @@
       "trigger": "trg_workspace_selections_updated"
     },
     {
+      "defined_in": "20261203230000_tenant_business_id_immutability.sql",
       "table": "user_xp",
-      "trigger": "tenant_business_id_immutable_user_xp",
-      "defined_in": "20261203230000_tenant_business_id_immutability.sql"
+      "trigger": "tenant_business_id_immutable_user_xp"
     },
     {
       "defined_in": "011_gamification.sql",
@@ -1578,5 +1575,8 @@
       "table": "workflows",
       "trigger": "update_workflows_updated_at"
     }
-  ]
+  ],
+  "counts": {
+    "triggers": 315
+  }
 }
