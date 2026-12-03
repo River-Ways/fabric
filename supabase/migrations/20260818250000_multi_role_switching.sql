@@ -154,7 +154,7 @@ BEGIN
     'effective_level', v_max_level
   );
 END;
-$ LANGUAGE plpgsql SECURITY DEFINER
+$$ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp;
 
 GRANT EXECUTE ON FUNCTION get_staff_roles(UUID) TO authenticated;
@@ -219,7 +219,7 @@ BEGIN
   UPDATE staff SET active_role = p_role WHERE id = p_staff_id;
   RETURN p_role;
 END;
-$ LANGUAGE plpgsql SECURITY DEFINER
+$$ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp;
 
 CREATE OR REPLACE FUNCTION clear_active_role(p_staff_id UUID)
