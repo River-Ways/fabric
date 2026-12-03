@@ -211,8 +211,11 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   const saveAppearance = useCallback(async (next: AppearancePreferences) => { const userId = session?.user?.id; if (!userId) return; setAppearanceSaving(true); setAppearanceError(null); try { const { error } = await supabase.from('user_locale').upsert({ user_id: userId, appearance_theme_mode: next.theme_mode, appearance_accent_color: next.accent_color, appearance_border_radius: next.border_radius, reduced_motion: next.reduced_motion, appearance_density: next.density, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); if (error) throw error } catch (err) { console.error('Failed to save personal appearance:', err); setAppearanceError('Could not save appearance preferences. Your current selection remains active on this device.') } finally { setAppearanceSaving(false) } }, [session?.user?.id])
   const updateAppearance = useCallback(async (updates: Partial<AppearancePreferences>) => { const next = { ...appearanceRef.current, ...updates }; appearanceRef.current = next; setAppearance(next); if (appearanceTimeoutRef.current) clearTimeout(appearanceTimeoutRef.current); appearanceTimeoutRef.current = setTimeout(() => { void saveAppearance(next) }, 350) }, [saveAppearance])
   const persistBranding = useCallback(async (snapshot: Branding, businessId: string) => {
-    setSaving(true)
-    setError(null)
+    const isCurrentBusiness = () => businessIdRef.current === businessId
+    if (isCurrentBusiness()) {
+      setSaving(true)
+      setError(null)
+    }
     try {
       const { error } = await supabase.from('business_branding').upsert({
         business_id: businessId,
@@ -222,9 +225,9 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       if (error) throw error
     } catch (err) {
       console.error('Error saving branding:', err)
-      if (businessIdRef.current === businessId) setError('Failed to save branding')
+      if (isCurrentBusiness()) setError('Failed to save branding')
     } finally {
-      if (businessIdRef.current === businessId) setSaving(false)
+      if (isCurrentBusiness()) setSaving(false)
     }
   }, [])
 
