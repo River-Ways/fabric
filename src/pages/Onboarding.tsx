@@ -233,14 +233,24 @@ export default function Onboarding() {
       // Keep the final onboarding choices authoritative while preserving the
       // discovery context that arrived before signup. user_metadata is not used
       // for authorization; this is only product personalization/provenance.
-      await supabase.auth.updateUser({
-        data: {
-          industry: industry || null,
-          team_size: teamSize,
-          first_win: firstWin,
-          pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
-        },
-      })
+      try {
+        const { error: metadataError } = await supabase.auth.updateUser({
+          data: {
+            industry: industry || null,
+            team_size: teamSize,
+            first_win: firstWin,
+            pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
+          },
+        })
+        if (metadataError) {
+          // These fields are personalization/provenance only, not authority for
+          // workspace creation. Preserve onboarding if metadata persistence is
+          // temporarily unavailable.
+          console.warn('Could not persist onboarding personalization metadata:', metadataError.message)
+        }
+      } catch (metadataFailure) {
+        console.warn('Onboarding personalization metadata request failed:', metadataFailure)
+      }
 
       // The SECURITY DEFINER RPC is the single authoritative onboarding path
       // (migration 074 blocks direct business/staff inserts). The canonical
