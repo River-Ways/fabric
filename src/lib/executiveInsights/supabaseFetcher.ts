@@ -286,8 +286,6 @@ export function makeSupabaseFetcher(
       wonInRange: wonEvents.length,
       overdueInvoices,
       overdueAmount,
-      collected,
-      collectedPrev,
       volume,
       load: staffLoad,
       pipeline: [...pipelineCounts.entries()].map(([stage, count]) => ({ stage, count })),
