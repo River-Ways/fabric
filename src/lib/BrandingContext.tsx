@@ -2,6 +2,17 @@ import { createContext, useContext, useState, useEffect, useCallback, ReactNode,
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
 
+export type AppearancePreferences = {
+  theme_mode: 'light' | 'dark' | 'system'
+  accent_color: string
+  border_radius: 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl'
+  reduced_motion: boolean
+}
+
+export const DEFAULT_APPEARANCE: AppearancePreferences = {
+  theme_mode: 'system', accent_color: '#C9FA00', border_radius: 'lg', reduced_motion: false,
+}
+
 export type Branding = {
   brand_name: string | null
   tagline: string | null
@@ -43,14 +54,14 @@ const DEFAULT_BRANDING: Branding = {
   website: null, phone: null, email: null, address: null, social_links: {},
 }
 
-type BrandingContextType = { branding: Branding; loading: boolean; saving: boolean; error: string | null; updateBranding: (updates: Partial<Branding>) => Promise<void>; uploadLogo: (file: File, type: 'logo' | 'logo_dark' | 'favicon') => Promise<string | null>; resetBranding: () => Promise<void>; saveBranding: () => Promise<void> }
+type BrandingContextType = { branding: Branding; loading: boolean; saving: boolean; error: string | null; updateBranding: (updates: Partial<Branding>) => Promise<void>; uploadLogo: (file: File, type: 'logo' | 'logo_dark' | 'favicon') => Promise<string | null>; resetBranding: () => Promise<void>; saveBranding: () => Promise<void>; appearance: AppearancePreferences; appearanceSaving: boolean; appearanceError: string | null; updateAppearance: (updates: Partial<AppearancePreferences>) => Promise<void> }
 type Timeout = ReturnType<typeof setTimeout>
 const BrandingContext = createContext<BrandingContextType | undefined>(undefined)
 
-function setThemeVariables(branding: Branding) {
+function setThemeVariables(branding: Branding, appearance: AppearancePreferences) {
   const root = document.documentElement
-  const dark = branding.theme_mode === 'dark' ||
-    (branding.theme_mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+  const dark = appearance.theme_mode === 'dark' ||
+    (appearance.theme_mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
 
   // Tenant colours remain available for explicitly branded exports and
   // customer-facing assets; they must never replace Avenize's product identity.
@@ -81,8 +92,9 @@ function setThemeVariables(branding: Branding) {
   root.style.setProperty('--av-primary-soft-hover', dark ? 'rgba(201,250,0,.12)' : 'rgba(23,29,32,.12)')
   root.style.setProperty('--av-primary-subtle', dark ? 'rgba(201,250,0,.08)' : 'rgba(23,29,32,.04)')
   root.style.setProperty('--av-action-text', palette.actionText)
-  root.style.setProperty('--av-accent', '#C9FA00')
-  root.style.setProperty('--av-accent-soft', 'rgba(201,250,0,.18)')
+  root.style.setProperty('--av-accent', appearance.accent_color)
+  root.style.setProperty('--av-user-accent', appearance.accent_color)
+  root.style.setProperty('--av-accent-soft', `${appearance.accent_color}2E`)
   root.style.setProperty('--av-surface', palette.surface)
   root.style.setProperty('--av-surface-2', palette.surface2)
   root.style.setProperty('--av-surface-3', palette.surface3)
@@ -104,17 +116,21 @@ function setThemeVariables(branding: Branding) {
   root.style.setProperty('--av-font-numeric', '"Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif')
   root.style.setProperty('--av-font-family', '"Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif')
 
-  if (branding.border_radius) root.style.setProperty('--av-radius-md', { none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem' }[branding.border_radius])
+  if (appearance.border_radius) root.style.setProperty('--av-radius-md', { none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem' }[appearance.border_radius])
 
-  root.dataset.brandTheme = branding.theme_mode
-  root.dataset.theme = branding.theme_mode
+  root.dataset.brandTheme = appearance.theme_mode
+  root.dataset.theme = appearance.theme_mode
+  root.dataset.reducedMotion = appearance.reduced_motion ? 'true' : 'false'
   root.classList.toggle('dark', dark)
 }
 
 export function BrandingProvider({ children }: { children: ReactNode }) {
-  const { staff } = useAuth(); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null)
+  const { staff, session } = useAuth(); const [appearance, setAppearance] = useState<AppearancePreferences>(DEFAULT_APPEARANCE); const [appearanceSaving, setAppearanceSaving] = useState(false); const [appearanceError, setAppearanceError] = useState<string | null>(null); const appearanceTimeoutRef = useRef<Timeout | null>(null); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null)
   useEffect(() => { let mounted = true; const loadBranding = async () => { if (!staff?.business_id) { if (mounted) setLoading(false); return }; businessIdRef.current = staff.business_id; setLoading(true); try { const { data, error } = await supabase.from('business_branding').select('*').eq('business_id', staff.business_id).maybeSingle(); if (error && !['PGRST116','404','406'].includes(error.code || '')) console.warn('Branding not available:', error.message); if (!mounted) return; if (data) { let socialLinks = data.social_links; if (typeof socialLinks === 'string') { try { socialLinks = JSON.parse(socialLinks) } catch { socialLinks = {} } }; setBranding({ ...DEFAULT_BRANDING, ...data, font_family: 'Hanken Grotesk Variable', social_links: socialLinks || {} }) } else setBranding(DEFAULT_BRANDING) } catch (err) { if (mounted) setError('Failed to load branding'); console.error('Error loading branding:', err) } finally { if (mounted) setLoading(false) } }; void loadBranding(); return () => { mounted = false } }, [staff?.business_id])
-  useEffect(() => { if (loading || typeof window === 'undefined') return; setThemeVariables(branding); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => { if (branding.theme_mode === 'system') setThemeVariables(branding) }; media.addEventListener?.('change', onChange); if (branding.favicon_url) { let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']"); if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }; favicon.href = branding.favicon_url }; return () => media.removeEventListener?.('change', onChange) }, [branding, loading])
+  useEffect(() => { let mounted = true; const loadAppearance = async () => { const userId = session?.user?.id; if (!userId) { if (mounted) setAppearance(DEFAULT_APPEARANCE); return }; try { const { data, error } = await supabase.from('user_locale').select('appearance_theme_mode,appearance_accent_color,appearance_border_radius,reduced_motion').eq('user_id', userId).maybeSingle(); if (error) throw error; if (mounted) setAppearance({ ...DEFAULT_APPEARANCE, theme_mode: data?.appearance_theme_mode || 'system', accent_color: data?.appearance_accent_color || '#C9FA00', border_radius: data?.appearance_border_radius || 'lg', reduced_motion: data?.reduced_motion === true }) } catch (err) { console.warn('Personal appearance preferences unavailable; using defaults:', err) } }; void loadAppearance(); return () => { mounted = false } }, [session?.user?.id])
+  useEffect(() => { if (loading || typeof window === 'undefined') return; setThemeVariables(branding, appearance); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => { if (appearance.theme_mode === 'system') setThemeVariables(branding, appearance) }; media.addEventListener?.('change', onChange); if (branding.favicon_url) { let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']"); if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }; favicon.href = branding.favicon_url }; return () => media.removeEventListener?.('change', onChange) }, [branding, appearance, loading])
+  const saveAppearance = useCallback(async (next: AppearancePreferences) => { const userId = session?.user?.id; if (!userId) return; setAppearanceSaving(true); setAppearanceError(null); try { const { error } = await supabase.from('user_locale').upsert({ user_id: userId, appearance_theme_mode: next.theme_mode, appearance_accent_color: next.accent_color, appearance_border_radius: next.border_radius, reduced_motion: next.reduced_motion, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); if (error) throw error } catch (err) { console.error('Failed to save personal appearance:', err); setAppearanceError('Could not save appearance preferences. Your current selection remains active on this device.') } finally { setAppearanceSaving(false) } }, [session?.user?.id])
+  const updateAppearance = useCallback(async (updates: Partial<AppearancePreferences>) => { setAppearance(prev => { const next = { ...prev, ...updates }; if (appearanceTimeoutRef.current) clearTimeout(appearanceTimeoutRef.current); appearanceTimeoutRef.current = setTimeout(() => { void saveAppearance(next) }, 350); return next }) }, [saveAppearance])
   const saveBranding = useCallback(async () => { if (!businessIdRef.current) return; setSaving(true); setError(null); try { const { error } = await supabase.from('business_branding').upsert({ business_id: businessIdRef.current, ...branding, updated_at: new Date().toISOString() }); if (error) { console.error('Error saving branding:', error); setError('Failed to save branding') } } catch (err) { console.error('Error saving branding:', err); setError('Failed to save branding') } finally { setSaving(false) } }, [branding])
   const updateBranding = useCallback(async (updates: Partial<Branding>) => { setBranding(prev => ({ ...prev, ...updates })); if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = setTimeout(() => { void saveBranding() }, 500) }, [saveBranding])
   const uploadLogo = useCallback(async (file: File, type: 'logo' | 'logo_dark' | 'favicon'): Promise<string | null> => {
@@ -136,6 +152,6 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     const { error: resetError } = await supabase.from('business_branding').delete().eq('business_id', businessIdRef.current)
     if (resetError) { console.error('Error resetting branding:', resetError); throw resetError }
   } }, [])
-  return <BrandingContext.Provider value={{ branding, loading, saving, error, updateBranding, uploadLogo, resetBranding, saveBranding }}>{children}</BrandingContext.Provider>
+  return <BrandingContext.Provider value={{ branding, loading, saving, error, updateBranding, uploadLogo, resetBranding, saveBranding, appearance, appearanceSaving, appearanceError, updateAppearance }}>{children}</BrandingContext.Provider>
 }
 export function useBranding() { const context = useContext(BrandingContext); if (!context) throw new Error('useBranding must be used within BrandingProvider'); return context }
