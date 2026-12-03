@@ -119,7 +119,8 @@ def _live_converged() -> tuple[bool, str]:
     import subprocess
 
     env = {
-        **{k: v for k, v in __import__("os").environ.items()},
+        "SUPABASE_URL": os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL", ""),
+        "SUPABASE_KEY": os.environ.get("SUPABASE_KEY") or os.environ.get("SUPABASE_SERVICE_ROLE_KEY", ""),
     }
     try:
         proc = subprocess.run(
