@@ -290,7 +290,10 @@ jobs:
         run: |
           pip install --quiet psycopg2-binary
           python3 scripts/check_rpc_authorization.py
-      - name: Support command centre lifecycle
+
+      # The Support Command Centre tests are only present in its stacked PR.
+      - name: Support Command Centre lifecycle and preflight credentials
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/support-command-centre'
         env:
           PGPASSWORD: postgres
         run: |
