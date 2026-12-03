@@ -364,13 +364,17 @@ function deriveMetrics(d: any): Record<Lens, Metric[]> {
   const spent = cashflow.totalExpenses
   const cashflowClaim = cashflow.status === 'unavailable' ? 'UNKNOWN' : 'FACT'
   const cashflowSub = cashflow.status === 'empty' ? 'No cashflow entries recorded' : undefined
-  const deals = d?.deals || []
-  const staffList = d?.staff || []
+  const dealsAvailable = Array.isArray(d?.deals)
+  const staffAvailable = Array.isArray(d?.staff)
+  const forecastAvailable = d?.forecast != null
+  const capacityAvailable = d?.capacity?.signals != null
+  const deals = dealsAvailable ? d.deals : []
+  const staffList = staffAvailable ? d.staff : []
   const fc = d?.forecast
   const cap = d?.capacity
 
-  const pipelineValue = deals.reduce((s: number, t: any) => s + Number(t.value || 0), 0)
-  const activeStaff = staffList.filter((s: any) => s.active !== false).length
+  const pipelineValue = dealsAvailable ? deals.reduce((s: number, t: any) => s + Number(t.value || 0), 0) : null
+  const activeStaff = staffAvailable ? staffList.filter((s: any) => s.active !== false).length : null
   const incomeHistory = cashflow.incomeHistory
   const expenseHistory = cashflow.expenseHistory
   const netHistory = cashflow.netHistory
@@ -388,9 +392,9 @@ function deriveMetrics(d: any): Record<Lens, Metric[]> {
   return {
     ceo: [
       { metricKey: 'ceo_revenue', label: 'Revenue (collected)', value: collected, unit: 'currency', historical: incomeHistory.length > 1 ? incomeHistory : undefined, sub: cashflowSub || (monthlyAvg ? `${naira(monthlyAvg)} avg/mo` : undefined), claim: cashflowClaim, icon: DollarSign, to: '/app/finance' } as any,
-      { metricKey: 'ceo_pipeline', label: 'Pipeline value', value: pipelineValue, unit: 'currency', breakdown: Object.entries(stageBreakdown).map(([label, value]) => ({ label, value })), claim: 'FACT', icon: TrendingUp, to: '/app/crm' } as any,
-      { metricKey: 'ceo_people', label: 'Active people', value: activeStaff, unit: 'number', claim: 'FACT', icon: Users, to: '/app/hr' } as any,
-      { metricKey: 'ceo_forecast', label: 'Projected next period', value: projected ?? null, unit: 'currency', sub: fc?.confidence ? `${Math.round(fc.confidence*100)}% confidence` : undefined, claim: 'ESTIMATE', icon: Activity, to: '/app/intelligence' } as any,
+      { metricKey: 'ceo_pipeline', label: 'Pipeline value', value: pipelineValue, unit: 'currency', breakdown: Object.entries(stageBreakdown).map(([label, value]) => ({ label, value })), claim: dealsAvailable ? 'FACT' : 'UNKNOWN', icon: TrendingUp, to: '/app/crm' } as any,
+      { metricKey: 'ceo_people', label: 'Active people', value: activeStaff, unit: 'number', claim: staffAvailable ? 'FACT' : 'UNKNOWN', icon: Users, to: '/app/hr' } as any,
+      { metricKey: 'ceo_forecast', label: 'Projected next period', value: forecastAvailable ? projected ?? null : null, unit: 'currency', sub: fc?.confidence ? `${Math.round(fc.confidence*100)}% confidence` : undefined, claim: forecastAvailable ? 'ESTIMATE' : 'UNKNOWN', icon: Activity, to: '/app/intelligence' } as any,
     ],
     cfo: [
       { metricKey: 'cfo_cash_in', label: 'Cash in', value: collected, unit: 'currency', historical: incomeHistory.length > 1 ? incomeHistory : undefined, sub: cashflowSub, claim: cashflowClaim, icon: Banknote, to: '/app/finance' } as any,
@@ -399,9 +403,9 @@ function deriveMetrics(d: any): Record<Lens, Metric[]> {
       { metricKey: 'cfo_forecast', label: 'Revenue forecast', value: projected ?? null, unit: 'currency', claim: 'ESTIMATE', icon: Activity, to: '/app/scenarios' } as any,
     ],
     coo: [
-      { metricKey: 'coo_people', label: 'Active people', value: activeStaff, unit: 'number', claim: 'FACT', icon: Users, to: '/app/hr' } as any,
-      { metricKey: 'coo_deals', label: 'Open deals', value: deals.length, unit: 'number', breakdown: Object.entries(stageBreakdown).map(([label, value]) => ({ label, value })), claim: 'FACT', icon: Briefcase, to: '/app/crm' } as any,
-      { metricKey: 'coo_capacity', label: 'Capacity utilisation', value: cap?.signals?.utilization_pct ?? null, unit: 'percent', claim: 'INFERENCE', icon: Gauge, to: '/app/intelligence' } as any,
+      { metricKey: 'coo_people', label: 'Active people', value: activeStaff, unit: 'number', claim: staffAvailable ? 'FACT' : 'UNKNOWN', icon: Users, to: '/app/hr' } as any,
+      { metricKey: 'coo_deals', label: 'Open deals', value: dealsAvailable ? deals.length : null, unit: 'number', breakdown: Object.entries(stageBreakdown).map(([label, value]) => ({ label, value })), claim: dealsAvailable ? 'FACT' : 'UNKNOWN', icon: Briefcase, to: '/app/crm' } as any,
+      { metricKey: 'coo_capacity', label: 'Capacity utilisation', value: capacityAvailable ? cap?.signals?.utilization_pct ?? null : null, unit: 'percent', claim: capacityAvailable ? 'INFERENCE' : 'UNKNOWN', icon: Gauge, to: '/app/intelligence' } as any,
       { metricKey: 'coo_bottleneck', label: 'Bottleneck stage', value: null, unit: 'number', claim: 'INFERENCE', icon: AlertTriangle, to: '/app/intelligence' } as any,
     ],
   }
@@ -967,10 +971,18 @@ function ExceptionsCard({ early, risk }: { early: any; risk: any }) {
 function DrillCard({ lens, data }: { lens: Lens; data: any }) {
   const title = lens === 'cfo' ? 'Cash breakdown' : lens === 'coo' ? 'Operational signals' : 'Revenue & pipeline'
   const cashflow = summarizeCashflow(data?.cashflowEntries ?? null)
+  const dealsAvailable = Array.isArray(data?.deals)
+  const staffAvailable = Array.isArray(data?.staff)
+  const capacityAvailable = data?.capacity?.signals != null
+  const drillSourcesAvailable = lens === 'cfo'
+    ? cashflow.status !== 'unavailable'
+    : lens === 'coo'
+      ? dealsAvailable && staffAvailable && capacityAvailable
+      : cashflow.status !== 'unavailable' && dealsAvailable && staffAvailable
   return (
     <div className="av-card p-5">
       <h2 className="font-semibold text-[var(--av-text)] flex items-center gap-2 mb-3">
-        <Activity size={18} className="text-[var(--av-primary)]" /> {title} <ClaimTag type={lens === 'cfo' && cashflow.status === 'unavailable' ? 'UNKNOWN' : 'FACT'} />
+        <Activity size={18} className="text-[var(--av-primary)]" /> {title} <ClaimTag type={drillSourcesAvailable ? 'FACT' : 'UNKNOWN'} />
       </h2>
       <div className="space-y-2 text-sm">
         {lens === 'cfo' && (
@@ -987,14 +999,16 @@ function DrillCard({ lens, data }: { lens: Lens; data: any }) {
             )}
           </>
         )}
-        {lens === 'coo' && data?.capacity?.signals && Object.entries(data.capacity.signals).slice(0,6).map(([k,v]:any) => (
-          <Row key={k} k={k.replace(/_/g,' ')} v={typeof v === 'number' ? (v>1 ? naira(v) : `${Math.round(v*100)}%`) : String(v)} />
-        ))}
+        {lens === 'coo' && (capacityAvailable
+          ? Object.entries(data.capacity.signals).slice(0,6).map(([k,v]:any) => (
+              <Row key={k} k={k.replace(/_/g,' ')} v={typeof v === 'number' ? (v>1 ? naira(v) : `${Math.round(v*100)}%`) : String(v)} />
+            ))
+          : <Row k="Capacity source" v="Unavailable" />)}
         {lens === 'ceo' && (
           <>
-            <Row k="Open pipeline" v={naira((data?.deals||[]).reduce((s:number,t:any)=>s+Number(t.value||0),0))} />
-            <Row k="Deals" v={String((data?.deals||[]).length)} />
-            <Row k="Active people" v={String((data?.staff||[]).filter((s:any)=>s.active!==false).length)} />
+            <Row k="Open pipeline" v={dealsAvailable ? naira((data.deals||[]).reduce((s:number,t:any)=>s+Number(t.value||0),0)) : 'Unavailable'} />
+            <Row k="Deals" v={dealsAvailable ? String(data.deals.length) : 'Unavailable'} />
+            <Row k="Active people" v={staffAvailable ? String((data.staff||[]).filter((s:any)=>s.active!==false).length) : 'Unavailable'} />
           </>
         )}
       </div>
