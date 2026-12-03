@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { getUserMfa, isMfaVerified, mfaRequired } from '../lib/mfa'
 
 export default function Join() {
   const { inviteId } = useParams()
@@ -30,6 +31,11 @@ export default function Join() {
     const acceptInvitation = async () => {
       setSubmitting(true)
       setError(null)
+      const mfa = await getUserMfa(session)
+      if (mfaRequired(mfa) && !isMfaVerified(session.user.id)) {
+        navigate(`/login?mfa=1&redirect=${encodeURIComponent(`/join/${inviteId}`)}`, { replace: true })
+        return
+      }
       const name = String(session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'Avenize User')
       const { error: acceptError } = await supabase.rpc('accept_invite', {
         p_token: inviteId,
@@ -90,6 +96,12 @@ export default function Join() {
       return
     }
 
+    const mfa = await getUserMfa(data.session)
+    if (mfaRequired(mfa) && !isMfaVerified(data.session.user.id)) {
+      navigate(`/login?mfa=1&redirect=${encodeURIComponent(`/join/${inviteId}`)}`, { replace: true })
+      setSubmitting(false)
+      return
+    }
     acceptStartedRef.current = true
     const { error: acceptError } = await supabase.rpc('accept_invite', {
       p_token: inviteId,
