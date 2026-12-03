@@ -32,10 +32,10 @@ try {
   // journey without production credentials. The app intentionally reports
   // that authenticated data services are unavailable in this static preview;
   // do not mistake that expected configuration notice for a page runtime bug.
-  const expectedStaticPreviewNotice = /^\\[Avenize\\] Missing VITE_SUPABASE_URL \\/ VITE_SUPABASE_ANON_KEY\\. The app will not connect\\. Copy \\.env\\.example to \\.env and fill it in\\.$/
+  const expectedStaticPreviewNotice = '[Avenize] Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. The app will not connect. Copy .env.example to .env and fill it in.'
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) =>
     !/favicon/i.test(message) &&
-    !(process.env.ALLOW_STATIC_MARKETING_PREVIEW_WITHOUT_SUPABASE === '1' && expectedStaticPreviewNotice.test(message)),
+    !(process.env.ALLOW_STATIC_MARKETING_PREVIEW_WITHOUT_SUPABASE === '1' && message === expectedStaticPreviewNotice),
   )
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
   console.log(`Marketing smoke passed for ${baseUrl}`)
