@@ -30,6 +30,23 @@ WITH CHECK (
 
 REVOKE UPDATE ON TABLE public.businesses FROM PUBLIC, anon, authenticated;
 
+DO $revoke_column_grants$
+DECLARE
+  v_column text;
+BEGIN
+  FOR v_column IN
+    SELECT column_name
+    FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'businesses'
+  LOOP
+    EXECUTE format(
+      'REVOKE UPDATE (%I) ON TABLE public.businesses FROM PUBLIC, anon, authenticated',
+      v_column
+    );
+  END LOOP;
+END;
+$revoke_column_grants$;
+
 GRANT UPDATE (
   name,
   industry,
