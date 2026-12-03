@@ -253,14 +253,16 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     }, 500)
   }, [persistBranding])
   const uploadLogo = useCallback(async (file: File, type: 'logo' | 'logo_dark' | 'favicon'): Promise<string | null> => {
-    if (!businessIdRef.current) return null
+    const businessId = businessIdRef.current
+    if (!businessId) return null
     const rules = type === 'favicon' ? { maxBytes: 1 * 1024 * 1024, mimes: new Set(['image/png','image/x-icon','image/vnd.microsoft.icon']) } : { maxBytes: 5 * 1024 * 1024, mimes: new Set(['image/png','image/jpeg','image/webp']) }
     if (file.size <= 0 || file.size > rules.maxBytes || !rules.mimes.has(file.type)) { setError(type === 'favicon' ? 'Favicon must be a supported image under 1 MB.' : 'Logo must be PNG, JPEG or WebP under 5 MB.'); return null }
     try {
       const ext = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/webp' ? 'webp' : file.type.includes('icon') ? 'ico' : 'png'
-      const fileName = `${businessIdRef.current}/${type}/${crypto.randomUUID()}.${ext}`
+      const fileName = `${businessId}/${type}/${crypto.randomUUID()}.${ext}`
       const { error } = await supabase.storage.from('brand-assets').upload(fileName, file, { cacheControl: '3600', upsert: false, contentType: file.type })
       if (error) { console.error('Error uploading logo:', error); return null }
+      if (businessIdRef.current !== businessId) return null
       const { data: urlData } = supabase.storage.from('brand-assets').getPublicUrl(fileName); const fieldMap = { logo: 'logo_url', logo_dark: 'logo_dark_url', favicon: 'favicon_url' } as const; await updateBranding({ [fieldMap[type]]: urlData.publicUrl }); return urlData.publicUrl
     } catch (err) { console.error('Error uploading logo:', err); return null }
   }, [updateBranding])
@@ -278,9 +280,11 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     const { error: resetError } = await supabase.from('business_branding').delete().eq('business_id', businessId)
     if (resetError) {
       console.error('Error resetting branding:', resetError)
-      brandingRef.current = previous
-      setBranding(previous)
-      setError('Failed to reset branding')
+      if (businessIdRef.current === businessId) {
+        brandingRef.current = previous
+        setBranding(previous)
+        setError('Failed to reset branding')
+      }
       throw resetError
     }
   }, [])
