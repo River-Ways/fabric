@@ -35,6 +35,19 @@ Read-back verification:
 | Business UPDATE policy predicate | Owner, admin or manager membership |
 | `USING` and `WITH CHECK` | Both enforce the same role/business boundary |
 
+## Tenant business-ID immutability
+
+Applied `20261203230000_tenant_business_id_immutability.sql` to the production database.
+
+The migration installs `public.prevent_business_id_transfer()` and a `BEFORE UPDATE OF business_id` trigger on every eligible table in its explicit tenant-scoped set.
+
+Read-back verification:
+
+- Guard function exists.
+- All 15 eligible tables have the expected immutability trigger installed.
+- Ordinary record fields remain editable; only tenant reassignment is blocked for browser roles.
+- Trusted service-role and direct database maintenance paths retain their controlled bypass.
+
 ## Transactional email queue authority
 
 Applied the final `customer_one_email_queue_authority.sql` reconciliation.
@@ -51,11 +64,12 @@ The queue and its trigger callers are owned by `postgres` and remain SECURITY DE
 
 ## Execution and migration-history handling
 
-The three idempotent SQL migrations were executed directly through the connected Supabase SQL interface in this order:
+The four idempotent SQL migrations were executed directly through the connected Supabase SQL interface in this order:
 
-1. `20261203260000_business_update_authority_closure.sql`
-2. `customer_one_business_profile_update_authority.sql`
-3. `customer_one_email_queue_authority.sql`
+1. `20261203230000_tenant_business_id_immutability.sql`
+2. `20261203260000_business_update_authority_closure.sql`
+3. `customer_one_business_profile_update_authority.sql`
+4. `customer_one_email_queue_authority.sql`
 
 They were applied directly to close the live exposure without advancing migration history out of order. The checked-in migration files remain the canonical release record and will re-run idempotently when the complete migration sequence is deployed. The production migration ledger was not manually advanced.
 
