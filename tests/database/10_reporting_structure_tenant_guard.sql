@@ -109,8 +109,6 @@ BEGIN
   END IF;
 
   -- Keep the fixtures alive for the separate server-side transaction below.
-  PERFORM set_config('test.reporting_staff_a', v_a_staff::text, false);
-  PERFORM set_config('test.reporting_staff_b', v_b_staff::text, false);
   RAISE NOTICE 'REPORTING STRUCTURE TENANT GUARD BROWSER SUITE PASS';
 END
 $suite$;
