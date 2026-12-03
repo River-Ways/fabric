@@ -14,6 +14,14 @@ export type AppearancePreferences = {
 export const DEFAULT_APPEARANCE: AppearancePreferences = {
   theme_mode: 'system', accent_color: DEFAULT_PERSONAL_ACCENT, border_radius: 'lg', reduced_motion: false, density: 'comfortable',
 }
+const PERSONAL_RADIUS_SCALE: Record<AppearancePreferences['border_radius'], Record<'sm' | 'md' | 'lg' | 'xl' | '2xl', string>> = {
+  none: { sm: '0px', md: '0px', lg: '0px', xl: '0px', '2xl': '0px' },
+  sm: { sm: '4px', md: '6px', lg: '8px', xl: '10px', '2xl': '12px' },
+  md: { sm: '6px', md: '8px', lg: '10px', xl: '12px', '2xl': '16px' },
+  lg: { sm: '8px', md: '12px', lg: '16px', xl: '24px', '2xl': '32px' },
+  xl: { sm: '10px', md: '16px', lg: '20px', xl: '28px', '2xl': '36px' },
+  '2xl': { sm: '12px', md: '20px', lg: '28px', xl: '36px', '2xl': '48px' },
+}
 
 export type Branding = {
   brand_name: string | null
@@ -116,7 +124,14 @@ function setThemeVariables(branding: Branding, appearance: AppearancePreferences
   root.style.setProperty('--av-font-numeric', '"Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif')
   root.style.setProperty('--av-font-family', '"Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif')
 
-  if (appearance.border_radius) root.style.setProperty('--av-radius-md', { none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem' }[appearance.border_radius])
+  const radii = PERSONAL_RADIUS_SCALE[appearance.border_radius]
+  for (const [size, value] of Object.entries(radii)) {
+    root.style.setProperty(`--av-radius-${size}`, value)
+    root.style.setProperty(`--radius-${size}`, value)
+  }
+  root.style.setProperty('--radius-3xl', radii['2xl'])
+  root.style.setProperty('--radius-4xl', radii['2xl'])
+  root.dataset.avRadius = appearance.border_radius
 
   root.dataset.brandTheme = appearance.theme_mode
   root.dataset.theme = appearance.theme_mode
