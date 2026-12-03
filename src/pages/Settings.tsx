@@ -1,11 +1,10 @@
 import { Avatar } from '../components/ImageComponents'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
-import { Shield, Palette, Globe, Key, ChevronRight, User, Zap, Users, CreditCard, KeyRound, LayoutGrid } from 'lucide-react'
+import { Shield, Palette, Globe, Key, ChevronRight, User, Zap, Users, CreditCard, KeyRound, LayoutGrid, Sun, Moon, Monitor } from 'lucide-react'
 import { LANGUAGES, useLocale } from '../lib/LocaleContext'
 import { CURRENCY_CATALOG } from '../lib/currencyCatalog'
 import { useAppearance } from '../lib/BrandingContext'
-import { Sun, Moon, Monitor } from 'lucide-react'
 
 export default function Settings() {
   const { staff } = useAuth()
