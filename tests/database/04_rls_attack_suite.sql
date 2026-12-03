@@ -442,7 +442,7 @@ BEGIN IF EXISTS (SELECT 1 FROM public.staff
 END IF; END $$;
 
 -- TEST GROUP 6: multi-role switching RPCs are pinned and tenant-bound.
-DO $
+DO $$
 DECLARE
   v_count integer;
   v_active_role text;
@@ -458,7 +458,7 @@ BEGIN
   IF v_count <> 3 THEN
     RAISE EXCEPTION 'TEST FAIL: all role-switching SECURITY DEFINER RPCs must pin search_path (found %)', v_count;
   END IF;
-END $;
+END $$;
 
 -- Seed the target persona state as the migration/test owner.
 RESET ROLE;
@@ -470,7 +470,7 @@ SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 SET LOCAL ROLE authenticated;
 SELECT public.clear_active_role('bb000000-0000-0000-0000-000000000001');
 RESET ROLE;
-DO $
+DO $$
 DECLARE v_active_role text;
 BEGIN
   SELECT active_role INTO v_active_role FROM public.staff
@@ -478,14 +478,14 @@ BEGIN
   IF v_active_role IS DISTINCT FROM 'admin' THEN
     RAISE EXCEPTION 'TEST FAIL: owner from another tenant cleared active_role (got %)', v_active_role;
   END IF;
-END $;
+END $$;
 
 -- Business B's own owner retains the intended ability to clear their persona.
 SELECT tests.set_user('22222222-2222-2222-2222-222222222222');
 SET LOCAL ROLE authenticated;
 SELECT public.clear_active_role('bb000000-0000-0000-0000-000000000001');
 RESET ROLE;
-DO $
+DO $$
 DECLARE v_active_role text;
 BEGIN
   SELECT active_role INTO v_active_role FROM public.staff
@@ -493,7 +493,7 @@ BEGIN
   IF v_active_role IS NOT NULL THEN
     RAISE EXCEPTION 'TEST FAIL: own-business owner could not clear active_role (got %)', v_active_role;
   END IF;
-END $;
+END $$;
 
 -- ------------------------------------------------------------------
 -- CLEANUP: back to the owner role, remove test rows, roll the whole
