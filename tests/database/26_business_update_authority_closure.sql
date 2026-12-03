@@ -44,18 +44,34 @@ BEGIN
     RAISE EXCEPTION 'Authenticated management profile column grants are missing';
   END IF;
 
-  IF has_column_privilege('authenticated', 'public.businesses', 'plan', 'UPDATE')
-     OR has_column_privilege('authenticated', 'public.businesses', 'subscription_tier', 'UPDATE')
-     OR has_column_privilege('authenticated', 'public.businesses', 'plan_expires_at', 'UPDATE')
-     OR has_column_privilege('authenticated', 'public.businesses', 'billing_cycle', 'UPDATE')
-     OR has_column_privilege('authenticated', 'public.businesses', 'id', 'UPDATE')
-     OR has_column_privilege('authenticated', 'public.businesses', 'organization_id', 'UPDATE')
-     OR has_column_privilege('authenticated', 'public.businesses', 'parent_business_id', 'UPDATE')
-     OR has_column_privilege('authenticated', 'public.businesses', 'entity_type', 'UPDATE')
-     OR has_column_privilege('authenticated', 'public.businesses', 'created_at', 'UPDATE')
-     OR has_column_privilege('authenticated', 'public.businesses', 'updated_at', 'UPDATE') THEN
-    RAISE EXCEPTION 'Authenticated clients retain a protected business column UPDATE grant';
-  END IF;
+  -- Some billing and hierarchy fields are optional across supported schema
+  -- histories. Assert protection for every protected field that is present.
+  DECLARE
+    v_column text;
+  BEGIN
+    FOREACH v_column IN ARRAY ARRAY[
+      'plan',
+      'subscription_tier',
+      'plan_expires_at',
+      'billing_cycle',
+      'id',
+      'organization_id',
+      'parent_business_id',
+      'entity_type',
+      'created_at',
+      'updated_at'
+    ] LOOP
+      IF EXISTS (
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'businesses'
+          AND column_name = v_column
+      ) AND has_column_privilege('authenticated', 'public.businesses', v_column, 'UPDATE') THEN
+        RAISE EXCEPTION 'Authenticated clients retain UPDATE on protected business column %', v_column;
+      END IF;
+    END LOOP;
+  END;
 END;
 $catalog$;
 
