@@ -37,8 +37,15 @@ describe('consent-gated measurement CSP', () => {
   const csp = worker.match(/Content-Security-Policy', "([^"]+)"/)?.[1] ?? ''
 
   it('permits only the explicitly required analytics and marketing script origins', () => {
-    expect(csp).toContain("script-src 'self' https://www.googletagmanager.com https://static.cloudflareinsights.com https://connect.facebook.net")
-    expect(csp).not.toContain("script-src 'self' https:")
+    const scriptSrc = csp.split(';').map((directive) => directive.trim())
+      .find((directive) => directive.startsWith('script-src '))
+      ?.split(/\\s+/).slice(1) ?? []
+    expect(scriptSrc).toEqual([
+      "'self'",
+      'https://www.googletagmanager.com',
+      'https://static.cloudflareinsights.com',
+      'https://connect.facebook.net',
+    ])
   })
 
   it('does not weaken connect-src beyond the existing policy', () => {
