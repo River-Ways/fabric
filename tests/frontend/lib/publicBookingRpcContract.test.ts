@@ -20,6 +20,8 @@ describe('public appointment access boundary', () => {
     expect(page).toContain(".from('appointments')")
     expect(page).not.toContain('booking_reference')
     expect(page).not.toContain(".select('*')")
+    expect(page).toContain('slotStart > now')
+    expect(page).toContain(".gt('end_time', dayStart.toISOString())")
   })
 
   it('limits anonymous rows to public booking businesses and active services', () => {
