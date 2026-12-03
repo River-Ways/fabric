@@ -12,6 +12,13 @@ describe('public booking security boundary', () => {
     expect(bookingPage).not.toMatch(/\.from\('(businesses|services|staff|appointments)'\)/)
   })
 
+  it('preserves the selected local calendar date when querying availability', () => {
+    expect(bookingPage).toContain('selectedDate.getFullYear()')
+    expect(bookingPage).toContain('selectedDate.getMonth() + 1')
+    expect(bookingPage).toContain('selectedDate.getDate()')
+    expect(bookingPage).not.toContain("selectedDate.toISOString().split('T')[0]")
+  })
+
   it('requires an explicit booking slug and exposes only public catalogue fields', () => {
     expect(boundaryMigration).toContain("IF p_business_slug IS NULL OR btrim(p_business_slug) = '' THEN")
     expect(boundaryMigration).toContain("'business_name', v_business_name")
