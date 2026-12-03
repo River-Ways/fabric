@@ -135,5 +135,18 @@ class SecurityLaunchAuditTests(unittest.TestCase):
         self.assertIsNotNone(audit.SECRET_PATTERNS[4].search('SUPABASE_SERVICE_ROLE_KEY=sk_live_' + 'A' * 24))
 
 
+    def test_multiline_tesseract_allowlist_context_is_recognized(self):
+        token = 'AKIA' + 'A' * 16
+        fixture = (
+            f'allowlists \x60{token}\x60 (a byte sequence in the vendored Tesseract\n'
+            'WASM payload); the JS audit did not.'
+        )
+        cleaned = audit.secret_scan_content(
+            'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md',
+            fixture,
+        )
+        self.assertIsNone(audit.AWS_ACCESS_KEY_PATTERN.search(cleaned))
+
+
 if __name__ == '__main__':
     unittest.main()
