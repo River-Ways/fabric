@@ -77,7 +77,6 @@ CREATE OR REPLACE FUNCTION public.get_public_booking_availability(
 RETURNS TABLE (
   start_time TIMESTAMPTZ,
   end_time TIMESTAMPTZ,
-  staff_id UUID,
   status TEXT
 )
 LANGUAGE plpgsql
@@ -113,7 +112,7 @@ BEGIN
   END IF;
 
   RETURN QUERY
-  SELECT a.start_time, a.end_time, a.staff_id, a.status
+  SELECT a.start_time, a.end_time, a.status
   FROM public.appointments a
   WHERE a.business_id = v_business_id
     AND a.status IN ('confirmed', 'pending')
