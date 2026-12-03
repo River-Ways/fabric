@@ -19,11 +19,12 @@ VALUES
   ('b2770000-0000-4000-8000-000000000002', 'Staff Identity Test B', 'a2770000-0000-4000-8000-000000000001')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO public.staff (id, business_id, user_id, name, email, role, active, is_active)
+INSERT INTO public.staff (id, business_id, user_id, name, full_name, email, role, active, is_active)
 VALUES (
   'd2770000-0000-4000-8000-000000000001',
   'b2770000-0000-4000-8000-000000000001',
   'c2770000-0000-4000-8000-000000000001',
+  'Identity Test Owner',
   'Identity Test Owner',
   'staff-owner@identity-test.invalid',
   'owner',
@@ -59,7 +60,7 @@ BEGIN
 
   -- Prove this is the self-update path, not a row hidden by RLS.
   UPDATE public.staff
-  SET name = 'Identity Test Owner Updated'
+  SET full_name = 'Identity Test Owner Updated'
   WHERE id = 'd2770000-0000-4000-8000-000000000001';
   GET DIAGNOSTICS v_updated = ROW_COUNT;
   IF v_updated <> 1 THEN
@@ -102,7 +103,7 @@ BEGIN
   SET name = 'Identity Test Owner Updated'
   WHERE id = 'd2770000-0000-4000-8000-000000000001';
 
-  SELECT business_id, user_id, name INTO v_business_id, v_user_id, v_name
+  SELECT business_id, user_id, full_name INTO v_business_id, v_user_id, v_name
   FROM public.staff
   WHERE id = 'd2770000-0000-4000-8000-000000000001';
 
