@@ -233,7 +233,7 @@ CREATE OR REPLACE FUNCTION public.support_validate_ticket_links()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 BEGIN
   IF NEW.contact_id IS NOT NULL AND NOT EXISTS (
@@ -324,7 +324,7 @@ CREATE OR REPLACE FUNCTION public.support_seed_defaults(p_business_id uuid)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 BEGIN
   IF p_business_id IS NULL THEN
@@ -380,7 +380,7 @@ CREATE OR REPLACE FUNCTION public.support_validate_case_taxonomy()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 BEGIN
   IF NEW.business_id IS NULL THEN
@@ -439,7 +439,7 @@ CREATE OR REPLACE FUNCTION public.support_apply_sla(p_case_id uuid)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_case record;
@@ -526,7 +526,7 @@ CREATE OR REPLACE FUNCTION public.support_emit_event(
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 BEGIN
   PERFORM emit_business_event(
@@ -555,7 +555,7 @@ CREATE OR REPLACE FUNCTION public.support_notify_staff(
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_user uuid;
@@ -593,7 +593,7 @@ CREATE OR REPLACE FUNCTION public.support_notify_roles(
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 BEGIN
   INSERT INTO notifications
@@ -621,7 +621,7 @@ CREATE OR REPLACE FUNCTION public.support_log_activity(
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 BEGIN
   INSERT INTO ticket_activity(ticket_id, staff_id, action, details)
@@ -635,7 +635,7 @@ CREATE OR REPLACE FUNCTION public.support_on_reply()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 BEGIN
   UPDATE tickets
@@ -699,7 +699,7 @@ CREATE OR REPLACE FUNCTION public.support_case_create(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_staff record;
@@ -845,7 +845,7 @@ CREATE OR REPLACE FUNCTION public.support_case_update(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_case tickets;
@@ -909,7 +909,7 @@ CREATE OR REPLACE FUNCTION public.support_case_transition(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_case tickets;
@@ -1019,7 +1019,7 @@ CREATE OR REPLACE FUNCTION public.support_case_assign(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_case tickets;
@@ -1077,7 +1077,7 @@ CREATE OR REPLACE FUNCTION public.support_case_escalate(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_case tickets;
@@ -1126,7 +1126,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_statuses jsonb;
@@ -1213,7 +1213,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_case tickets;
@@ -1261,7 +1261,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_case tickets;
@@ -1302,7 +1302,7 @@ CREATE OR REPLACE FUNCTION public.support_case_advance_stage(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_case tickets;
@@ -1401,7 +1401,7 @@ CREATE OR REPLACE FUNCTION public.support_case_link(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_case tickets;
@@ -1470,7 +1470,7 @@ CREATE OR REPLACE FUNCTION public.support_case_create_task(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_case tickets;
@@ -1551,7 +1551,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM get_current_staff() cs WHERE cs.business_id = p_business_id) THEN
@@ -1587,7 +1587,7 @@ CREATE OR REPLACE FUNCTION public.support_upsert_status(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_staff record;
@@ -1635,7 +1635,7 @@ CREATE OR REPLACE FUNCTION public.support_delete_status(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_staff record;
@@ -1673,7 +1673,7 @@ CREATE OR REPLACE FUNCTION public.support_upsert_priority(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_staff record;
@@ -1720,7 +1720,7 @@ CREATE OR REPLACE FUNCTION public.support_upsert_sla_policy(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_staff record;
@@ -1768,7 +1768,7 @@ CREATE OR REPLACE FUNCTION public.support_upsert_journey_stage(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_staff record;
@@ -1816,7 +1816,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_days integer := GREATEST(1, LEAST(COALESCE(p_days, 30), 365));
@@ -1966,7 +1966,7 @@ CREATE OR REPLACE FUNCTION public.support_store_suggestion(
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_key text := p_case_id::text || ':' || p_kind || ':' || md5(COALESCE(p_body, ''));
@@ -1995,7 +1995,7 @@ CREATE OR REPLACE FUNCTION public.support_ai_suggest(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_case tickets;
@@ -2219,7 +2219,7 @@ CREATE OR REPLACE FUNCTION public.support_apply_suggestion(p_suggestion_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_sg support_ai_suggestions;
@@ -2336,7 +2336,7 @@ CREATE OR REPLACE FUNCTION public.support_dismiss_suggestion(p_suggestion_id uui
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_sg support_ai_suggestions;
@@ -2543,7 +2543,7 @@ RETURNS TABLE (
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 BEGIN
   RETURN QUERY
@@ -2580,7 +2580,7 @@ RETURNS TABLE (
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 BEGIN
   RETURN QUERY
@@ -2607,7 +2607,7 @@ CREATE OR REPLACE FUNCTION public.log_ticket_activity(
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_staff_id uuid;
