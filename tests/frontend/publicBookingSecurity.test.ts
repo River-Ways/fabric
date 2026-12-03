@@ -33,6 +33,12 @@ describe('public booking security boundary', () => {
     }
   })
 
+  it('allows anonymous access only to public metadata and availability reads', () => {
+    expect(boundaryMigration).toContain('GRANT EXECUTE ON FUNCTION public.get_public_booking_data_by_slug(TEXT) TO anon')
+    expect(boundaryMigration).toContain('GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(TEXT, UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) TO anon')
+    expect(boundaryMigration).not.toContain('GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug')
+  })
+
   it('keeps anonymous booking writes disabled until abuse controls exist', () => {
     expect(boundaryMigration).not.toContain('GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT, UUID) TO anon')
     expect(boundaryMigration).toContain('GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT, UUID) TO authenticated')
