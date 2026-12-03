@@ -118,17 +118,17 @@ def _live_converged() -> tuple[bool, str]:
     """
     import subprocess
 
-    env = {
-        "SUPABASE_URL": os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL", ""),
-        "SUPABASE_KEY": os.environ.get("SUPABASE_KEY") or os.environ.get("SUPABASE_SERVICE_ROLE_KEY", ""),
-    }
+    # The probe reads SUPABASE_URL / VITE_SUPABASE_URL and
+    # SUPABASE_KEY / SUPABASE_SERVICE_ROLE_KEY directly from its inherited
+    # environment. Do not construct or forward an environment from external
+    # values here: shell=False plus a fixed argv keeps this subprocess boundary
+    # non-interpreting, and the child already owns its narrow credential mapping.
     try:
         proc = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
             capture_output=True,
             text=True,
             timeout=300,
-            env=env,
         )
     except Exception as e:  # noqa: BLE001
         return False, f"live probe could not run: {e}"
