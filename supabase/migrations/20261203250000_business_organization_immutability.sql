@@ -9,7 +9,8 @@ SET search_path TO 'pg_catalog', 'public', 'auth', 'pg_temp'
 AS $function$
 BEGIN
   -- Permit controlled migrations and trusted server-side administration.
-  IF auth.role() IS NULL OR auth.role() = 'service_role' THEN
+  IF auth.role() IS NULL OR auth.role() = 'service_role'
+     OR current_user IN ('postgres', 'supabase_admin') THEN
     RETURN NEW;
   END IF;
 
