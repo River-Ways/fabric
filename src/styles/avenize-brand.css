@@ -76,3 +76,47 @@
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Canonical product appearance palette. Runtime selects the light/dark token set
+   through the root .dark class; components consume the semantic --av-* contract. */
+:root {
+  --av-theme-primary: #08070C;
+  --av-theme-primary-hover: #101416;
+  --av-theme-primary-active: #101416;
+  --av-theme-action-text: #FFFFFF;
+  --av-theme-primary-soft: rgba(23,29,32,.08);
+  --av-theme-primary-soft-hover: rgba(23,29,32,.12);
+  --av-theme-primary-subtle: rgba(23,29,32,.04);
+  --av-theme-surface: #FFFFFF;
+  --av-theme-surface-2: #F4F6F1;
+  --av-theme-surface-3: #E7EBE2;
+  --av-theme-surface-elevated: #FFFFFF;
+  --av-theme-background: #F4F6F1;
+  --av-theme-text: #08070C;
+  --av-theme-text-secondary: #454D4D;
+  --av-theme-text-muted: #68716C;
+  --av-theme-text-disabled: #A1A1AA;
+  --av-theme-border: #E7EBE2;
+  --av-theme-border-strong: #C7D0C3;
+}
+:root.dark {
+  --av-theme-primary: #C9FA00;
+  --av-theme-primary-hover: #D7FF4A;
+  --av-theme-primary-active: #B5E000;
+  --av-theme-action-text: #08070C;
+  --av-theme-primary-soft: rgba(201,250,0,.14);
+  --av-theme-primary-soft-hover: rgba(201,250,0,.12);
+  --av-theme-primary-subtle: rgba(201,250,0,.08);
+  --av-theme-surface: #08070C;
+  --av-theme-surface-2: #20282B;
+  --av-theme-surface-3: #2A3437;
+  --av-theme-surface-elevated: #20282B;
+  --av-theme-background: #111719;
+  --av-theme-text: #F4F6F1;
+  --av-theme-text-secondary: #D2D9D2;
+  --av-theme-text-muted: #A7B1AA;
+  --av-theme-text-disabled: #77827B;
+  --av-theme-border: #354044;
+  --av-theme-border-strong: #52605A;
+}
