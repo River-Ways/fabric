@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   CASHFLOW_PAGE_SIZE,
@@ -8,8 +9,8 @@ import {
 
 describe('executive cashflow source', () => {
   it('uses the canonical tenant-scoped cashflow table in both finance views', () => {
-    const cockpit = readFileSync(new URL('../../src/pages/ExecutiveCockpit.tsx', import.meta.url), 'utf8')
-    const cashFlowPage = readFileSync(new URL('../../src/pages/CashFlow.tsx', import.meta.url), 'utf8')
+    const cockpit = readFileSync(resolve(process.cwd(), 'src/pages/ExecutiveCockpit.tsx'), 'utf8')
+    const cashFlowPage = readFileSync(resolve(process.cwd(), 'src/pages/CashFlow.tsx'), 'utf8')
 
     expect(cockpit).toContain("from('cashflow_entries')")
     expect(cockpit).toContain(".eq('business_id', bid)")
