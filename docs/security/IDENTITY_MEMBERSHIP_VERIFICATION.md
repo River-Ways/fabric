@@ -136,6 +136,7 @@ not certified.
   Production has none of these triggers at present; exact-head replay and
   authenticated-session tests remain mandatory.
 - **Business organization reassignment.** Production also grants authenticated UPDATE on `businesses.organization_id` and has no `businesses_organization_transfer_guard`. Candidate migration `20261203250000_business_organization_immutability.sql` prevents browser roles from attaching a business to an unrelated organization, which could otherwise inherit organization-level visibility. Test `25_business_organization_immutability.sql` must pass before certification.
+- **Business-row privilege overreach.** Production also has the permissive `businesses_own_update` policy alongside an owner/manager policy, plus table-level UPDATE grants to authenticated and anon. Because permissive RLS policies are OR-combined, any active member can attempt changes to the full business row, including plan/subscription fields. Candidate migration `20261203260000_business_update_authority_closure.sql` removes the broad policy, limits editable profile/locale fields to owner/admin/manager, and revokes browser updates to billing, plan, identity and hierarchy fields. Test `26_business_update_authority_closure.sql` verifies the boundary.
 - **Staff self-reactivation.** Production's self-update policy permits a member
   to attempt to change their own active flags. Candidate migration
   `20261203240000_staff_lifecycle_self_update_guard.sql` requires a different
