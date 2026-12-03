@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adaptNavigationGroups } from '../../../src/lib/adaptiveNavigation'
+import { adaptNavigationGroups, filterVisibleNavigationGroups } from '../../../src/lib/adaptiveNavigation'
 
 const groups = [
   { id: 'home', label: 'Home', icon: 'home', items: [
@@ -69,6 +69,20 @@ describe('adaptNavigationGroups', () => {
     const routes = result.flatMap((group) => group.items.map((item) => item.to))
     expect(routes).toContain('/app/crm')
     expect(routes).toContain('/app/inventory')
+  })
+
+
+  it('opens the first group that remains after access filtering', () => {
+    const groupsWithContext = adaptNavigationGroups(groups, 'sales', { seniority: 'executive' })
+    const visible = filterVisibleNavigationGroups(groupsWithContext, (item) => item.toolKey !== 'dashboard' && item.toolKey !== 'reports')
+    expect(visible[0].label).toBe('Customers')
+    expect(visible[0].defaultOpen).toBe(true)
+    expect(visible.every((group) => group.items.length > 0)).toBe(true)
+  })
+
+  it('does not let navigation composition grant a hidden item', () => {
+    const visible = filterVisibleNavigationGroups(groups, (item) => item.toolKey !== 'finance')
+    expect(visible.flatMap((group) => group.items).some((item) => item.toolKey === 'finance')).toBe(false)
   })
 
   it('preserves the default grouping when the function is general', () => {
