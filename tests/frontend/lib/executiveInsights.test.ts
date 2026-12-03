@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildInsights, suggestRebalance } from '../../../src/lib/executiveInsights/buildInsights';
-import { outstandingInvoiceBalance } from '../../../src/lib/executiveInsights/supabaseFetcher';
+import { invoiceStatusBucket, outstandingInvoiceBalance } from '../../../src/lib/executiveInsights/supabaseFetcher';
 import type { RawInsights, StaffLoad } from '../../../src/lib/executiveInsights/types';
 
 const fetcherSource = readFileSync(new URL('../../../src/lib/executiveInsights/supabaseFetcher.ts', import.meta.url), 'utf8');
@@ -73,6 +73,14 @@ describe('Executive Insights calculations', () => {
   it('falls back to total less paid only when the canonical balance is unavailable', () => {
     expect(outstandingInvoiceBalance({ balance: null, total: 100, amount_paid: 80 })).toBe(20);
     expect(outstandingInvoiceBalance({ balance: undefined, total: 100, amount_paid: 120 })).toBe(0);
+  });
+
+  it('counts partially paid invoices as due or overdue based on their due date', () => {
+    expect(invoiceStatusBucket({ status: 'partially_paid', due_date: '2026-12-04' }, '2026-12-03')).toBe('due');
+    expect(invoiceStatusBucket({ status: 'partially_paid', due_date: '2026-12-02' }, '2026-12-03')).toBe('overdue');
+    expect(invoiceStatusBucket({ status: 'sent', due_date: '2026-12-03' }, '2026-12-03')).toBe('due');
+    expect(invoiceStatusBucket({ status: 'paid', due_date: '2026-12-01' }, '2026-12-03')).toBe('paid');
+    expect(invoiceStatusBucket({ status: 'cancelled', due_date: '2026-12-01' }, '2026-12-03')).toBeNull();
   });
 
   it('keeps every paginated insight read tenant-filtered and deterministically ordered', () => {
