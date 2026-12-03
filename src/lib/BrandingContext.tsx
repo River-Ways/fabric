@@ -58,10 +58,44 @@ type BrandingContextType = { branding: Branding; loading: boolean; saving: boole
 type Timeout = ReturnType<typeof setTimeout>
 const BrandingContext = createContext<BrandingContextType | undefined>(undefined)
 
+function contrastRatio(foreground: string, background: string): number {
+  const luminance = (hex: string) => {
+    const channels = hex.slice(1).match(/.{2}/g)?.map((part) => parseInt(part, 16) / 255) || [0, 0, 0]
+    const linear = channels.map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+  }
+  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a)
+  return (values[0] + 0.05) / (values[1] + 0.05)
+}
+
+function accessibleAccent(hex: string, background: string): string {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return '#C9FA00'
+  if (contrastRatio(hex, background) >= 3) return hex
+  const target = background === '#FFFFFF' ? 0 : 255
+  const source = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16))
+  let low = 0
+  let high = 1
+  let best = source.map((channel) => Math.round(channel))
+  for (let iteration = 0; iteration < 18; iteration += 1) {
+    const amount = (low + high) / 2
+    const candidate = source.map((channel) => Math.round(channel + (target - channel) * amount))
+    const candidateHex = '#' + candidate.map((channel) => channel.toString(16).padStart(2, '0')).join('')
+    if (contrastRatio(candidateHex, background) >= 3) {
+      best = candidate
+      high = amount
+    } else {
+      low = amount
+    }
+  }
+  return '#' + best.map((channel) => channel.toString(16).padStart(2, '0')).join('')
+}
+
 function setThemeVariables(branding: Branding, appearance: AppearancePreferences) {
   const root = document.documentElement
   const dark = appearance.theme_mode === 'dark' ||
     (appearance.theme_mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+
+  const accent = accessibleAccent(appearance.accent_color, dark ? '#08070C' : '#FFFFFF')
 
   // Tenant colours remain available for explicitly branded exports and
   // customer-facing assets; they must never replace Avenize's product identity.
@@ -92,7 +126,7 @@ function setThemeVariables(branding: Branding, appearance: AppearancePreferences
   root.style.setProperty('--av-primary-soft-hover', dark ? 'rgba(201,250,0,.12)' : 'rgba(23,29,32,.12)')
   root.style.setProperty('--av-primary-subtle', dark ? 'rgba(201,250,0,.08)' : 'rgba(23,29,32,.04)')
   root.style.setProperty('--av-action-text', palette.actionText)
-  root.style.setProperty('--av-accent', appearance.accent_color)
+  root.style.setProperty('--av-accent', accent)
   root.style.setProperty('--av-user-accent', appearance.accent_color)
   root.style.setProperty('--av-accent-soft', `${appearance.accent_color}2E`)
   root.style.setProperty('--av-surface', palette.surface)
