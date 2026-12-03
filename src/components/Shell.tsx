@@ -29,7 +29,7 @@ import NotificationBell from './NotificationBell'
 import { SubsidiarySwitcher } from './SubsidiarySwitcher'
 import ToolOnboardingPopup from './ToolOnboardingPopup'
 import { RoleSwitcher } from './RoleSwitcher'
-import { adaptNavigationGroups } from '../lib/adaptiveNavigation'
+import { adaptNavigationGroups, filterVisibleNavigationGroups } from '../lib/adaptiveNavigation'
 
 const TOOL_KEY_MAP: Record<string, string> = {
   '/app': 'dashboard',
@@ -267,10 +267,7 @@ export default function Shell() {
     return isPrivileged || accessibleModules.has(mod)
   }
 
-  const visibleAdaptiveGroups = adaptiveGroups
-    .map((group) => ({ ...group, items: group.items.filter(itemVisible) }))
-    .filter((group) => group.items.length > 0)
-    .map((group, index) => ({ ...group, defaultOpen: index === 0 }))
+  const visibleAdaptiveGroups = filterVisibleNavigationGroups(adaptiveGroups, itemVisible)
 
   const mobileProfileItems = MOBILE_NAV_PROFILES[businessFunction] ?? MOBILE_NAV_ITEMS.slice(0, 3)
   const mobilePriorityItems = businessFunction !== 'general' && (seniority === 'executive' || seniority === 'manager')
