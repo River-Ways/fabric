@@ -178,6 +178,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const [appearance, setAppearance] = useState<UserAppearance>(DEFAULT_USER_APPEARANCE)
   const [appearanceReady, setAppearanceReady] = useState(false)
+  const [appearanceUserId, setAppearanceUserId] = useState<string | null>(null)
   const saveTimeoutRef = useRef<Timeout | null>(null)
   const businessIdRef = useRef<string | null>(null)
   const brandingRef = useRef<Branding>(DEFAULT_BRANDING)
@@ -187,6 +188,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     setAppearanceReady(false)
     if (!userId) {
       setAppearance(DEFAULT_USER_APPEARANCE)
+      setAppearanceUserId(null)
       setAppearanceReady(true)
       return
     }
@@ -210,6 +212,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     } catch {
       setAppearance(DEFAULT_USER_APPEARANCE)
     } finally {
+      setAppearanceUserId(userId)
       setAppearanceReady(true)
     }
   }, [staff?.user_id])
@@ -278,7 +281,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   }, [staff?.business_id])
 
   useEffect(() => {
-    if (loading || !appearanceReady || typeof window === 'undefined') return
+    if (loading || !appearanceReady || appearanceUserId !== (staff?.user_id ?? null) || typeof window === 'undefined') return
     setThemeVariables(branding, appearance)
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     const onChange = () => {
@@ -295,7 +298,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       favicon.href = branding.favicon_url
     }
     return () => media.removeEventListener?.('change', onChange)
-  }, [branding, loading, appearance, appearanceReady])
+  }, [branding, loading, appearance, appearanceReady, appearanceUserId, staff?.user_id])
 
   const persistBranding = useCallback(async (snapshot: Branding, businessId: string) => {
     if (!businessId || businessIdRef.current !== businessId) return
