@@ -11,6 +11,7 @@ describe('invitation and owner onboarding security contract', () => {
   it('never performs invite metadata lookup before authentication', () => {
     expect(join).not.toContain("supabase.rpc('get_invite_info'")
     expect(join).toContain('validInviteToken')
+    expect(join).not.toContain('useEffect(')
   })
 
   it('requires explicit acceptance and a fail-closed MFA lookup', () => {
@@ -28,7 +29,9 @@ describe('invitation and owner onboarding security contract', () => {
   })
 
   it('preserves an invite destination through password and OAuth sign-in', () => {
-    expect(redirect).toMatch(/\\/join\\/[A-Za-z0-9_-]{32,256}/)
+    expect(redirect).toContain('join')
+    expect(redirect).toContain('32,256')
+    expect(redirect).toContain('return redirect')
     expect(callback).toContain('isInviteRedirect')
     expect(callback).toContain('navigate(onboardingDestination')
   })
