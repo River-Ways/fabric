@@ -95,16 +95,26 @@ The symbol does not need to literally depict an avenue or the letter A. Its reco
 
 ### Logo behaviour
 
-Static usage is simple and confident: primarily Avenize Black on light surfaces or white on dark surfaces.
+Static usage is simple and confident: primarily Avenize Black on light surfaces or white on dark surfaces. The app/signature icon may use the Electric Lime mark on an Obsidian tile.
 
 In motion, the mark may express separation → connection → direction, but logo animation must remain restrained and purposeful.
+
+### Approved symbol construction
+
+The approved Avenize symbol is a **four-part geometric mark**. Its connected panels express connection, direction, continuity, and progress.
+
+- **Brand tile:** Electric Lime `#C9FA00` mark on Obsidian `#08070C`.
+- **Inverse:** Electric Lime mark without a tile, used only on a sufficiently dark surface.
+- **Monochrome:** `currentColor` mark for contexts requiring a single-color logo.
+- Keep the four-part geometry and proportions identical across the React component, app icon, favicon, and standalone SVG assets.
+- Do not add a blue, cyan, purple, or decorative gradient to the mark.
 
 ## 6. Colour
 
 ### Primary identity
 
-**Obsidian** — `#171D20` (primary structural colour)
-**Electric Lime** — `#C6F36A` (signature accent)
+**Obsidian** — `#08070C` (primary structural colour)
+**Electric Lime** — `#C9FA00` (signature accent)
 **White** — `#FFFFFF`
 **Mist** — `#F4F6F1`
 **Stone** — `#E7EBE2`
@@ -275,7 +285,7 @@ The repository must verify:
 - Hanken Grotesk Variable is the canonical typeface in runtime styles.
 - Google Sans is not used as an Avenize runtime typeface.
 - The canonical brand line is present in the public metadata.
-- Obsidian `#171D20` and Electric Lime `#C6F36A` are present in the canonical runtime tokens, with neutral-first restraint.
+- Obsidian `#08070C` and Electric Lime `#C9FA00` are present in the canonical runtime tokens, with neutral-first restraint.
 - New AI-slop identity patterns do not enter the application.
 
 The brand constitution is normative. The implementation may evolve; the identity principles do not drift accidentally.

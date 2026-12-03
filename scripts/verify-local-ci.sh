@@ -125,6 +125,7 @@ run_gate "schema drift"         "schema-drift"         python3 scripts/check_sch
 run_gate "session lifecycle"    "session-lifecycle"    python3 scripts/check_session_lifecycle.py
 run_gate "design constitution"  "design-constitution"  python3 scripts/check_design_constitution.py
 run_gate "ui constitution"      "ui-constitution"      python3 scripts/check_ui_constitution.py
+run_gate "brand constitution"   "brand-constitution"   npm run avenize:brand:check
 run_gate "anti-slop"            "anti-slop"            npm run avenize:anti-slop
 run_gate "design skill stack"   "design-skill-stack"   npm run avenize:design:skill-stack
 run_gate "agent harness"        "agent-harness"        node scripts/agent-harness-gate.mjs

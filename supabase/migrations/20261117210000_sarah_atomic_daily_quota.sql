@@ -19,7 +19,7 @@ RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, auth, pg_temp
-AS $
+AS $$
 DECLARE
   v_count integer;
   v_caller_role text := COALESCE(auth.role(), '');
@@ -65,7 +65,7 @@ BEGIN
 
   RETURN FOUND;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.consume_sarah_daily_quota(uuid, integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.consume_sarah_daily_quota(uuid, integer) TO authenticated, service_role;

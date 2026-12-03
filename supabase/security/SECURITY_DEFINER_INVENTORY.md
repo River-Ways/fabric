@@ -3,7 +3,7 @@
 - Functions scanned (latest definition): **417**
 - SECURITY DEFINER: **271**
 - Public/token-gated by design: **12**
-- Flagged: **270** (BIZID_UNGUARDED: **76**)
+- Flagged: **267** (BIZID_UNGUARDED: **76**)
 
 | Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Flags |
 |---|---|---|---|---|---|---|---|
@@ -89,7 +89,7 @@
 | `classify_business_state` | p_business_id UUID |  | no | yes | NO | authenticated |  |
 | `cleanup_expired_rate_limits` |  | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `cleanup_golden_datasets` |  | YES | no |  | NO | authenticated, service_role | NO_CALLER_GUARD, NO_SEARCH_PATH |
-| `clear_active_role` | p_staff_id UUID | YES | yes |  | NO | authenticated | NO_SEARCH_PATH |
+| `clear_active_role` | p_staff_id UUID | YES | yes |  | yes | authenticated |  |
 | `clock_in_staff` | p_lat numeric default null,p_lng numeric default null,p_accu |  | yes |  | NO | authenticated |  |
 | `clock_out_staff` | p_lat numeric default null,p_lng numeric default null,p_accu |  | yes |  | NO | authenticated |  |
 | `col_text` | r RECORD, c TEXT |  | no |  | NO | default |  |
@@ -270,7 +270,7 @@
 | `get_signature_request_by_token` | p_token TEXT | YES | yes |  | NO | anon, authenticated | NO_SEARCH_PATH |
 | `get_space_pages` | p_space_id UUID | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `get_sso_login_options` | p_email TEXT | YES | no |  | NO | default | NO_SEARCH_PATH |
-| `get_staff_roles` | p_staff_id UUID | YES | yes |  | NO | authenticated | NO_SEARCH_PATH |
+| `get_staff_roles` | p_staff_id UUID | YES | yes |  | yes | authenticated |  |
 | `get_subscription_invoices` | p_business_id UUID | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
 | `get_subscription_payments` | p_business_id UUID, p_limit INTEGER DEFAULT 20 | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
 | `get_team_count` | p_business_id UUID |  | yes | yes | NO | default |  |
@@ -522,7 +522,7 @@
   p_type TEXT,
   p_title TEXT,
   p_body TEXT | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
-| `set_active_role` | p_staff_id UUID, p_role TEXT | YES | yes |  | NO | authenticated | NO_SEARCH_PATH |
+| `set_active_role` | p_staff_id UUID, p_role TEXT | YES | yes |  | yes | authenticated |  |
 | `set_first_response` |  |  | no |  | NO | default |  |
 | `set_member_kind` | p_staff_id UUID, p_member_kind TEXT |  | yes |  | NO | authenticated |  |
 | `set_recommendation_decision` | p_claim_id UUID, p_accepted BOOLEAN, p_by UUID | YES | no |  | NO | authenticated | NO_CALLER_GUARD, NO_SEARCH_PATH |

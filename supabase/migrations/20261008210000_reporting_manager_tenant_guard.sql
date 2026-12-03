@@ -47,7 +47,7 @@ CREATE OR REPLACE FUNCTION public.set_reporting_manager(
 RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_level INTEGER;

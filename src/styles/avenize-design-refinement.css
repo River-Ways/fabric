@@ -10,7 +10,7 @@ html[data-avenize-surface="public"] .av-home-excellence :is(a, button, [role="bu
 }
 
 html[data-avenize-surface="public"] .av-home-excellence :is(a, button, [role="button"]):focus-visible {
-  outline: 3px solid var(--av-accent, #C6F36A);
+  outline: 3px solid var(--av-accent, #C9FA00);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -30,7 +30,7 @@ html[data-avenize-surface="public"] .av-home-excellence :is(.av-module-tile, .av
 }
 
 html[data-avenize-surface="public"] .av-home-excellence .av-module-tile:focus-within {
-  outline: 2px solid var(--av-accent, #C6F36A);
+  outline: 2px solid var(--av-accent, #C9FA00);
   outline-offset: 3px;
 }
 

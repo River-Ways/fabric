@@ -80,7 +80,7 @@ $$;
 -- auth.role() — mirror Supabase's JWT role claim while defaulting to
 -- authenticated for existing CI tests that only set a subject claim.
 CREATE OR REPLACE FUNCTION auth.role() RETURNS TEXT
-LANGUAGE sql STABLE AS $
+LANGUAGE sql STABLE AS $$
   SELECT COALESCE(
     NULLIF(
       COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::jsonb->>'role',
@@ -88,7 +88,7 @@ LANGUAGE sql STABLE AS $
     ),
     'authenticated'
   );
-$;
+$$;
 
 -- update_updated_at_column() — defined in 025/026/027 but referenced by
 -- 023 (which sorts before 025). Provide it here so 023's triggers apply.

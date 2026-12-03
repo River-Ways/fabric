@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 341
+    "policies": 419
   },
   "policies": [
     {
@@ -17,6 +17,16 @@
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "policy": "action_runs_viewable",
       "table": "action_protocol_runs"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "activity_timeline_insert",
+      "table": "activity_timeline"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "activity_timeline_read",
+      "table": "activity_timeline"
     },
     {
       "defined_in": "069_four_reality_persona_intelligence.sql",
@@ -124,6 +134,26 @@
       "table": "approval_enforcement_logs"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "assets_authorized_delete",
+      "table": "assets"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "assets_authorized_insert",
+      "table": "assets"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "assets_authorized_select",
+      "table": "assets"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "assets_authorized_update",
+      "table": "assets"
+    },
+    {
       "defined_in": "20260817110000_presence_field_schema.sql",
       "policy": "attendance_events_select",
       "table": "attendance_events"
@@ -137,6 +167,11 @@
       "defined_in": "20260817110000_presence_field_schema.sql",
       "policy": "attendance_policies_select",
       "table": "attendance_policies"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "attendance_records_authorized_read",
+      "table": "attendance_records"
     },
     {
       "defined_in": "20260817110000_presence_field_schema.sql",
@@ -329,6 +364,26 @@
       "table": "board_resolutions"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "branches_authorized_delete",
+      "table": "branches"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "branches_authorized_insert",
+      "table": "branches"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "branches_authorized_select",
+      "table": "branches"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "branches_authorized_update",
+      "table": "branches"
+    },
+    {
       "defined_in": "20260825180000_live_gaps_repair.sql",
       "policy": "budgets_tenant_delete",
       "table": "budgets"
@@ -479,9 +534,34 @@
       "table": "capture_attachments"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "channel_members_select",
+      "table": "channel_members"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "channels_select",
+      "table": "channels"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzz_live_chat_read_closure.sql",
+      "policy": "chat_conversations_select",
+      "table": "chat_conversations"
+    },
+    {
       "defined_in": "20260927051301_live_chat_management_boundary.sql",
       "policy": "chat_conversations_update_manager",
       "table": "chat_conversations"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzz_live_chat_read_closure.sql",
+      "policy": "chat_messages_delete",
+      "table": "chat_messages"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzz_live_chat_read_closure.sql",
+      "policy": "chat_messages_select",
+      "table": "chat_messages"
     },
     {
       "defined_in": "20260927051326_live_chat_message_edit_boundary.sql",
@@ -509,6 +589,26 @@
       "table": "claims"
     },
     {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "comments_delete",
+      "table": "comments"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "comments_insert",
+      "table": "comments"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "comments_read",
+      "table": "comments"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "comments_update",
+      "table": "comments"
+    },
+    {
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
       "policy": "commercial_prices_read",
       "table": "commercial_prices"
@@ -517,6 +617,31 @@
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
       "policy": "commercial_products_read",
       "table": "commercial_products"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "commissions_authorized_delete",
+      "table": "commissions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "commissions_authorized_insert",
+      "table": "commissions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "commissions_authorized_select",
+      "table": "commissions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "commissions_authorized_update",
+      "table": "commissions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "commissions_own_select",
+      "table": "commissions"
     },
     {
       "defined_in": "064_org_memory_authority_multicompany.sql",
@@ -564,6 +689,11 @@
       "table": "copilot_messages"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_copilot_message_read_confidentiality.sql",
+      "policy": "copilot_messages_recipient_select",
+      "table": "copilot_messages"
+    },
+    {
       "defined_in": "20260824170000_cost_governor.sql",
       "policy": "cost_governor_limits_select",
       "table": "cost_governor_limits"
@@ -602,6 +732,16 @@
       "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
       "policy": "customer_success_actions_tenant",
       "table": "customer_success_actions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "policy": "data_exports_insert",
+      "table": "data_exports"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "policy": "data_exports_update",
+      "table": "data_exports"
     },
     {
       "defined_in": "060_context_graph_ontology_trust.sql",
@@ -764,12 +904,27 @@
       "table": "friction_metrics"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "policy": "handoffs_delete",
+      "table": "handoffs"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "policy": "handoffs_insert",
+      "table": "handoffs"
+    },
+    {
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "policy": "handoffs_managing",
       "table": "handoffs"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "policy": "handoffs_update",
+      "table": "handoffs"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
       "policy": "handoffs_viewable",
       "table": "handoffs"
     },
@@ -809,6 +964,11 @@
       "table": "intercompany_transactions"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_roleless_invite_boundary_closure.sql",
+      "policy": "invites_select_tenant_scoped",
+      "table": "invites"
+    },
+    {
       "defined_in": "094_okr_engine.sql",
       "policy": "key_results_delete",
       "table": "key_results"
@@ -842,6 +1002,46 @@
       "defined_in": "20260926224005_global_business_structure_v1.sql",
       "policy": "legal_entities_write_admin",
       "table": "legal_entities"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "liabilities_authorized_delete",
+      "table": "liabilities"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "liabilities_authorized_insert",
+      "table": "liabilities"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "liabilities_authorized_select",
+      "table": "liabilities"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "liabilities_authorized_update",
+      "table": "liabilities"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "loans_authorized_delete",
+      "table": "loans"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "loans_authorized_insert",
+      "table": "loans"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "loans_authorized_select",
+      "table": "loans"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "loans_authorized_update",
+      "table": "loans"
     },
     {
       "defined_in": "054_maintenance_unification.sql",
@@ -1104,6 +1304,36 @@
       "table": "meetings"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "message_reactions_insert",
+      "table": "message_reactions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "message_reactions_select",
+      "table": "message_reactions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "messages_delete",
+      "table": "messages"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "messages_insert",
+      "table": "messages"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "messages_select",
+      "table": "messages"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "messages_update_own",
+      "table": "messages"
+    },
+    {
       "defined_in": "086_metric_registry_and_engine.sql",
       "policy": "metric_definitions_read",
       "table": "metric_definitions"
@@ -1124,8 +1354,43 @@
       "table": "module_value_propositions"
     },
     {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "notification_preferences_own",
+      "table": "notification_preferences"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "notification_preferences_own_insert",
+      "table": "notification_preferences"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "notification_preferences_own_update",
+      "table": "notification_preferences"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_read_confidentiality.sql",
+      "policy": "notifications_business_insert",
+      "table": "notifications"
+    },
+    {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
       "policy": "notifications_member_manage",
+      "table": "notifications"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_read_confidentiality.sql",
+      "policy": "notifications_recipient_delete",
+      "table": "notifications"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_read_confidentiality.sql",
+      "policy": "notifications_recipient_read",
+      "table": "notifications"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_read_confidentiality.sql",
+      "policy": "notifications_recipient_update",
       "table": "notifications"
     },
     {
@@ -1264,6 +1529,46 @@
       "table": "payments"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "payroll_items_authorized_delete",
+      "table": "payroll_items"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "payroll_items_authorized_insert",
+      "table": "payroll_items"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "payroll_items_authorized_select",
+      "table": "payroll_items"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "payroll_items_authorized_update",
+      "table": "payroll_items"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "payroll_runs_authorized_delete",
+      "table": "payroll_runs"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "payroll_runs_authorized_insert",
+      "table": "payroll_runs"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "payroll_runs_authorized_select",
+      "table": "payroll_runs"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "payroll_runs_authorized_update",
+      "table": "payroll_runs"
+    },
+    {
       "defined_in": "069_four_reality_persona_intelligence.sql",
       "policy": "discovery_managing",
       "table": "persona_discovery_iterations"
@@ -1307,6 +1612,11 @@
       "defined_in": "20260821150000_riverways_activity_ops.sql",
       "policy": "platform_activity_events_no_client",
       "table": "platform_activity_events"
+    },
+    {
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "policy": "platform_feature_catalog_read",
+      "table": "platform_feature_catalog"
     },
     {
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
@@ -1387,6 +1697,26 @@
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
       "policy": "recon_viewable",
       "table": "reconciliation_runs"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "recurring_expenses_authorized_delete",
+      "table": "recurring_expenses"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "recurring_expenses_authorized_insert",
+      "table": "recurring_expenses"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "recurring_expenses_authorized_select",
+      "table": "recurring_expenses"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "recurring_expenses_authorized_update",
+      "table": "recurring_expenses"
     },
     {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
@@ -1599,8 +1929,38 @@
       "table": "tax_rules"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "time_entries_management_select",
+      "table": "time_entries"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "time_entries_self_select",
+      "table": "time_entries"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "time_off_requests_management_select",
+      "table": "time_off_requests"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "time_off_requests_self_select",
+      "table": "time_off_requests"
+    },
+    {
       "defined_in": "055_timesheets_approval_cycle.sql",
       "policy": "timesheets_manageable_by_business",
+      "table": "timesheets"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "timesheets_management_select_authorized",
+      "table": "timesheets"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "timesheets_self_insert_draft",
       "table": "timesheets"
     },
     {
@@ -1609,8 +1969,18 @@
       "table": "timesheets"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "timesheets_self_select_authorized",
+      "table": "timesheets"
+    },
+    {
       "defined_in": "055_timesheets_approval_cycle.sql",
       "policy": "timesheets_self_update",
+      "table": "timesheets"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "policy": "timesheets_self_update_draft",
       "table": "timesheets"
     },
     {
@@ -1672,6 +2042,26 @@
       "defined_in": "zz_live_console_drift_reconciliation.sql",
       "policy": "user_workspace_selections_self_select",
       "table": "user_workspace_selections"
+    },
+    {
+      "defined_in": "041_business_insert_policy.sql",
+      "policy": "user_xp_own_delete",
+      "table": "user_xp"
+    },
+    {
+      "defined_in": "041_business_insert_policy.sql",
+      "policy": "user_xp_own_insert",
+      "table": "user_xp"
+    },
+    {
+      "defined_in": "041_business_insert_policy.sql",
+      "policy": "user_xp_own_select",
+      "table": "user_xp"
+    },
+    {
+      "defined_in": "041_business_insert_policy.sql",
+      "policy": "user_xp_own_update",
+      "table": "user_xp"
     },
     {
       "defined_in": "20260819030000_webauthn_passkeys.sql",

@@ -9,7 +9,7 @@ on:
   # first signal is a failed production deploy. A default-export regression
   # (TS2613) reached main exactly this way.
   pull_request:
-    branches: [main, 'release/ads-gate-integrated-candidate-20261117']
+    branches: [main, 'release/ads-gate-integrated-candidate-20261117', 'closeout/ads-gate-brand-enforcement-fast-20261128']
   # The full multi-job CI suite runs on pushes, pull requests and manual dispatch.
   # Do not schedule this workflow: parallel jobs can consume the private-repo
   # monthly Actions allowance before the burn-budget job has a chance to run.
@@ -316,6 +316,19 @@ jobs:
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/63_sarah_quota_limit_boundary.sql
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/64_seed_ai_roles_tenant_admin_guard.sql
 
+      # These tests are sourced from the stacked Support Command Centre PR.
+      # Keep them isolated from the design/branding closeout PR that owns this base.
+      - name: Support Command Centre lifecycle and preflight credentials
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/support-command-centre'
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/65_support_command_centre.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/66_support_tenant_isolation_matrix.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/67_support_p1_remediation.sql
+          bash tests/database/67_support_p1_concurrency.sh "postgresql://postgres:postgres@localhost:5432/test_avenize"
+          python3 tests/test_preflight_support_live.py
+
       - name: Pre-auth account lockout RPC grant and side-effect regression
         env:
           PGPASSWORD: postgres
@@ -402,9 +415,15 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm ci
+        name: Install lockfile-verified Node dependencies
       - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb
         with:
-          deno-version: v2.x
+          deno-version: v2.5.2
       - run: bash scripts/check_edge_functions.sh
         name: deno check every edge function
 

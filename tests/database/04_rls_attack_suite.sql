@@ -441,6 +441,49 @@ BEGIN IF EXISTS (SELECT 1 FROM public.staff
   END;
 END IF; END $$;
 
+-- TEST GROUP 6: multi-role switching RPCs are pinned and tenant-bound.
+DO $$
+DECLARE
+  v_active_role text;
+BEGIN
+
+END $$;
+
+-- Seed the target persona state as the migration/test owner.
+RESET ROLE;
+UPDATE public.staff SET active_role = 'admin'
+WHERE id = 'bb000000-0000-0000-0000-000000000001';
+
+-- Business A's owner must not clear Business B's active persona.
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SET LOCAL ROLE authenticated;
+SELECT public.clear_active_role('bb000000-0000-0000-0000-000000000001');
+RESET ROLE;
+DO $$
+DECLARE v_active_role text;
+BEGIN
+  SELECT active_role INTO v_active_role FROM public.staff
+  WHERE id = 'bb000000-0000-0000-0000-000000000001';
+  IF v_active_role IS DISTINCT FROM 'admin' THEN
+    RAISE EXCEPTION 'TEST FAIL: owner from another tenant cleared active_role (got %)', v_active_role;
+  END IF;
+END $$;
+
+-- Business B's own owner retains the intended ability to clear their persona.
+SELECT tests.set_user('22222222-2222-2222-2222-222222222222');
+SET LOCAL ROLE authenticated;
+SELECT public.clear_active_role('bb000000-0000-0000-0000-000000000001');
+RESET ROLE;
+DO $$
+DECLARE v_active_role text;
+BEGIN
+  SELECT active_role INTO v_active_role FROM public.staff
+  WHERE id = 'bb000000-0000-0000-0000-000000000001';
+  IF v_active_role IS NOT NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: own-business owner could not clear active_role (got %)', v_active_role;
+  END IF;
+END $$;
+
 -- ------------------------------------------------------------------
 -- CLEANUP: back to the owner role, remove test rows, roll the whole
 -- transaction back so the suite is re-runnable and leaves no residue.

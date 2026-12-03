@@ -37,7 +37,7 @@ for (const path of [...new Set(files)]) {
     const attributes = match[1]
     const body = match[2].trim()
     if (!body || /\bsrc\s*=/i.test(attributes)) continue
-    const type = attributes.match(/\btype\s*=\s*["']?([^\s"'/>]+)/i)?.[1]?.toLowerCase() ?? ''
+    const type = attributes.match(/\btype\s*=\s*["']?([^\s"'>]+)/i)?.[1]?.toLowerCase() ?? ''
     if (type === 'application/ld+json' || type === 'application/json') continue
     issues.push(`${name}: executable inline <script> (type=${type || 'default'})`)
   }

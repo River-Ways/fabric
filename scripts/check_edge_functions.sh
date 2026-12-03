@@ -25,11 +25,16 @@ if [ -z "$DENO" ]; then
   fi
 fi
 
+# esm.sh has served two different minifications at the same tslib@2.8.1 URL.
+# Keep deno.lock frozen and map only that exact URL to npm ci's integrity-verified
+# package copy for CI. Production function imports and runtime behavior are unchanged.
+node scripts/verify_deno_ci_import_map.mjs
+
 FAIL=0
 COUNT=0
 for f in supabase/functions/*/index.ts; do
   COUNT=$((COUNT+1))
-  if "$DENO" check --node-modules-dir=none "$f" > /tmp/edge-check.log 2>&1; then
+  if "$DENO" check --node-modules-dir=none --frozen --import-map=scripts/deno-ci-import-map.json "$f" > /tmp/edge-check.log 2>&1; then
     echo "PASS  $f"
   else
     echo "FAIL  $f"
@@ -48,7 +53,7 @@ fi
 # Run the edge-function unit tests. Without this they are never executed by any
 # workflow, so a stale fixture or a routing regression can sit in the repository
 # indefinitely while CI reports green.
-if "$DENO" test --node-modules-dir=none --allow-all supabase/functions/_shared/; then
+if "$DENO" test --node-modules-dir=none --frozen --import-map=scripts/deno-ci-import-map.json --allow-all supabase/functions/_shared/; then
   echo "edge function tests: PASS"
 else
   echo "edge function tests: FAILED — fix before merging"

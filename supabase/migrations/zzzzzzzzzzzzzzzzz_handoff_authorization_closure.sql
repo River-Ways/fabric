@@ -77,12 +77,14 @@ CREATE POLICY handoffs_insert ON public.handoffs
 -- Update: dispatch roles, or a participant of this specific row. Re-checked on
 -- the new row, so a non-dispatcher cannot reassign a handoff away from
 -- themselves to keep editing it.
+DROP POLICY IF EXISTS handoffs_update ON public.handoffs;
 CREATE POLICY handoffs_update ON public.handoffs
   FOR UPDATE
   USING (public.can_manage_handoff(business_id, from_staff_id, to_staff_id))
   WITH CHECK (public.can_manage_handoff(business_id, from_staff_id, to_staff_id));
 
 -- Delete: destructive, dispatch authority only.
+DROP POLICY IF EXISTS handoffs_delete ON public.handoffs;
 CREATE POLICY handoffs_delete ON public.handoffs
   FOR DELETE
   USING (public.has_business_role(business_id, ARRAY['owner', 'admin', 'manager', 'team_lead']));

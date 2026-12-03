@@ -71,7 +71,8 @@
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
     "avenize:replay-source-safety": "python3 scripts/check_replay_source_safety.py",
-    "security:csp": "node scripts/check_csp_inline_scripts.mjs"
+    "security:csp": "node scripts/check_csp_inline_scripts.mjs",
+    "preview": "vite preview"
   },
   "homepage": "https://avenize.com",
   "overrides": {
