@@ -19,6 +19,14 @@ describe('private tenant-scoped document journeys', () => {
     expect(documentsHub).toContain(".eq('business_id', staff?.business_id)")
   })
 
+  it('does not remain stuck loading while auth or document queries fail', () => {
+    expect(documentsHub).toContain('loading: authLoading')
+    expect(documentsHub).toContain('if (authLoading)')
+    expect(documentsHub).toContain('Promise.all([fetchDocuments(), fetchFolders()])')
+    expect(documentsHub).toContain('Could not load documents. Please try again.')
+    expect(documentsHub).toContain('Could not load document folders. Please try again.')
+  })
+
   it('validates uploads against the same 25MB and MIME policy used by storage', () => {
     expect(uploadPolicy).toContain('25 * 1024 * 1024')
     expect(documentsHub).toContain('validateDocumentUpload(file)')
