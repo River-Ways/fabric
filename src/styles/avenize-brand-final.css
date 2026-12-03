@@ -40,7 +40,8 @@
   --av-info: #3F3F46;
   --av-info-soft: rgba(63, 63, 70, 0.08);
 
-  --av-accent: #C9FA00;
+  --av-accent: #687F00;
+  --av-accent-fill: #C9FA00;
   --av-accent-soft: rgba(201, 250, 0, 0.14);
   --av-gradient: none;
   --av-atmosphere: none;
