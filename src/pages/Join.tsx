@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { getUserMfa, isMfaVerified, mfaRequired } from '../lib/mfa'
+import { getUserMfaStrict, isMfaVerified, mfaRequired } from '../lib/mfa'
 
 export default function Join() {
   const { inviteId } = useParams()
@@ -29,7 +29,7 @@ export default function Join() {
     setSubmitting(true)
     setError(null)
     try {
-      const mfa = await getUserMfa(activeSession)
+      const mfa = await getUserMfaStrict(activeSession)
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
         setSubmitting(false)
         navigate(`/login?mfa=1&redirect=${encodeURIComponent(`/join/${inviteId}`)}`, { replace: true })
