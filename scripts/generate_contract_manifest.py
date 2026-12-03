@@ -234,7 +234,9 @@ def parse_migrations():
             sig = normalize_signature(raw_args)
             entry = functions.setdefault(name, {"defined_in": path.name, "signatures": []})
             entry["defined_in"] = path.name  # later file wins
-            if sig not in entry["signatures"]:
+            # Zero-argument functions have no identity-argument signature.
+            # Do not serialize an empty-string pseudo-signature into the contract.
+            if sig and sig not in entry["signatures"]:
                 entry["signatures"].append(sig)
         for m in RE_BUCKET.finditer(text):
             buckets[m.group(1)] = path.name
