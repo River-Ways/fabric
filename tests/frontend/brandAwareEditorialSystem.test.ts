@@ -130,7 +130,7 @@ describe('Avenize brand-aware editorial system', () => {
     expect(settings).toContain('Corner radius')
     expect(settings).toContain('Reduce motion')
     expect(brandingContext).toContain('appearanceReady: boolean')
-    expect(settings.match(/disabled=\{!appearanceReady\}/g)).toHaveLength(5)
+    expect(settings.match(/disabled=\{!appearanceReady\}/g)).toHaveLength(6)
     expect(settings).toContain('text contrast is adjusted automatically')
   })
 
