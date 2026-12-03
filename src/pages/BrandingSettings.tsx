@@ -22,7 +22,7 @@ function colorPickerValue(value: string): string {
 }
 
 const FONT_OPTIONS = [
-  { value: 'default', label: 'System Default (Inter)' },
+  { value: 'default', label: 'Hanken Grotesk Variable (Avenize default)' },
   { value: 'inter', label: 'Inter' },
   { value: 'poppins', label: 'Poppins' },
   { value: 'roboto', label: 'Roboto' },
@@ -334,7 +334,7 @@ export default function BrandingSettings() {
               <div>
                 <p className="text-sm font-semibold">Business overview</p>
                 <p className="text-xs opacity-70 mt-1">Business, in sync.</p>
-                <p className="text-2xl font-semibold tracking-tight mt-3 tabular-nums">₦24,800,000</p>
+                <p className="text-sm mt-3 opacity-70">Your workspace metrics appear here.</p>
               </div>
               <div className="flex items-center gap-2">
                 <span className="rounded-full px-3 py-2 text-xs font-semibold" style={{ background: 'var(--av-primary)', color: 'var(--av-on-primary)' }}>Primary action</span>
