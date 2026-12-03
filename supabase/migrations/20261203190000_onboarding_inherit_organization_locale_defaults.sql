@@ -183,3 +183,12 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+
+-- The production trigger existed as live-schema drift but was absent from the
+-- replayable migration chain. Recreate it explicitly so every new business
+-- receives baseline entitlements, branding, and country-correct tax defaults.
+DROP TRIGGER IF EXISTS on_business_created_defaults ON public.businesses;
+CREATE TRIGGER on_business_created_defaults
+AFTER INSERT ON public.businesses
+FOR EACH ROW
+EXECUTE FUNCTION public.handle_new_business_defaults();
