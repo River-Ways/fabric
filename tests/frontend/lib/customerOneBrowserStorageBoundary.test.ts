@@ -14,11 +14,13 @@ describe('customer onboarding browser-storage boundary', () => {
     expect(join).not.toMatch(/localStorage\.(?:setItem|getItem|removeItem)\s*\(\s*['"]avenize_pending_invite['"]/)
   })
 
-  it('keeps OAuth onboarding context scoped to the current browser tab', () => {
-    const onboarding = readFileSync(resolve(root, 'src/pages/Onboarding.tsx'), 'utf8')
-    expect(onboarding).toContain("sessionStorage.getItem('avenize_oauth_pending')")
-    expect(onboarding).toContain("sessionStorage.removeItem('avenize_oauth_pending')")
-    expect(onboarding).not.toMatch(/localStorage\.(?:setItem|getItem|removeItem)\s*\(\s*['"]avenize_oauth_pending['"]/)
+  // The callback consumes this non-secret internal destination once; it is
+  // tab-scoped and must never be promoted to persistent localStorage.
+  it('keeps the post-login destination in tab-scoped storage', () => {
+    const loginRedirect = readFileSync(resolve(root, 'src/lib/loginRedirect.ts'), 'utf8')
+    expect(loginRedirect).toContain("const PENDING_REDIRECT_KEY = 'avenize_post_login_redirect'")
+    expect(loginRedirect).toContain('window.sessionStorage')
+    expect(loginRedirect).not.toMatch(/localStorage\.(?:setItem|getItem|removeItem)\s*\(\s*['"]avenize_post_login_redirect['"]/)
   })
 
   it('passes the repository browser-storage security audit', () => {
