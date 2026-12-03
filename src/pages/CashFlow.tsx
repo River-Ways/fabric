@@ -34,7 +34,7 @@ export default function CashFlow() {
     const businessId = staff?.business_id
     if (!businessId) {
       setEntries([])
-      setLoadError(null)
+      setLoadError('No active business workspace is available for this account.')
       setLoading(false)
       return () => { active = false }
     }
