@@ -96,7 +96,6 @@ export default function Tickets() {
 
   const businessId = activeBusinessId ?? staff?.business_id ?? null
   const role = staff?.role ?? null
-  const userId = staff?.user_id ?? staff?.user?.id ?? null
 
   const [tab, setTab] = useState<Tab>('cases')
   const [board, setBoard] = useState<SupportBoard | null>(null)
