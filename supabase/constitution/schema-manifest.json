@@ -720,13 +720,13 @@
     },
     {
       "defined_in": "046_missing_table_backfill.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "kind": "table",
       "name": "cashflow"
     },
     {
       "defined_in": "004_tasks_merit_cashflow.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "kind": "table",
       "name": "cashflow_entries"
     },
@@ -3048,7 +3048,7 @@
     },
     {
       "defined_in": "001_initial_schema.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "kind": "table",
       "name": "transactions"
     },
