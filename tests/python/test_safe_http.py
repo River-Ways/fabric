@@ -21,6 +21,12 @@ class SafeHttpTests(unittest.TestCase):
         url = "http://127.0.0.1:80/rest/v1"
         self.assertEqual(validate_http_url(url, allow_local=True), url)
 
+    def test_accepts_only_the_local_supabase_api_port(self):
+        url = "http://127.0.0.1:54321/rest/v1"
+        self.assertEqual(validate_http_url(url, allow_local=True), url)
+        with self.assertRaises(ValueError):
+            validate_http_url("http://127.0.0.1:54322/rest/v1", allow_local=True)
+
     def test_rejects_file_scheme(self):
         with self.assertRaises(ValueError):
             validate_http_url("file:///etc/passwd", allowed_suffixes=(".supabase.co",))
