@@ -83,7 +83,7 @@ DECLARE v_user_id UUID;
 BEGIN
   IF COALESCE(array_length(NEW.mentions, 1), 0) = 0 THEN RETURN NEW; END IF;
   FOREACH v_user_id IN ARRAY NEW.mentions LOOP
-    IF EXISTS (SELECT 1 FROM public.notification_preferences np WHERE np.user_id = v_user_id AND np.mentions = FALSE) THEN
+    IF EXISTS (SELECT 1 FROM public.notification_preferences np WHERE np.user_id = v_user_id AND np.mention_notifications = FALSE) THEN
       CONTINUE;
     END IF;
     PERFORM public.send_notification(

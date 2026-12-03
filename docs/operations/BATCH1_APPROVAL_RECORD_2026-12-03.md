@@ -1,5 +1,11 @@
 # Batch 1 approval record — 2026-12-03
 
+> **Superseded for execution.** This record documents why the original combined
+> migration was unsafe. The executable, verified artifact is
+> `BATCH1A_APPROVAL_RECORD_2026-12-03.md` (beta feedback policy only); the
+> analytics half is a proposal in
+> `BATCH1B_ANALYTICS_AUTHORIZATION_PROPOSAL_2026-12-03.md`.
+
 **Status: PREPARED, NOT APPLIED.** No production DDL, policy change or write has
 been executed. Authorization is required before any of the below runs.
 

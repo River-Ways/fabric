@@ -8609,7 +8609,7 @@
     {
       "kind": "function",
       "name": "notify_comment_mentions",
-      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "defined_in": "20261203121000_comments_canonical_schema.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
