@@ -8,7 +8,7 @@ export const BUSY = 3;
 
 export function formatKpi(kpi: Kpi, value = kpi.value): string {
   return kpi.format === 'currency'
-    ? formatCurrency(value)
+    ? formatCurrency(value, kpi.currency)
     : Math.round(value).toLocaleString();
 }
 
@@ -18,6 +18,18 @@ export function buildInsights(raw: RawInsights, range: Range): InsightsData {
   const change = raw.collectedPrev > 0
     ? Math.round(((raw.collected - raw.collectedPrev) / raw.collectedPrev) * 100)
     : null;
+  const otherCurrencyTotals = Object.entries(raw.collectedByCurrency)
+    .filter(([currency, amount]) => currency !== raw.baseCurrency && amount > 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([currency, amount]) => formatCurrency(amount, currency));
+  const collectionNote = [
+    change === null
+      ? `No ${raw.baseCurrency} invoice-linked payments in the preceding period`
+      : `${change >= 0 ? 'Up' : 'Down'} ${Math.abs(change)}% vs. preceding period in ${raw.baseCurrency}`,
+    otherCurrencyTotals.length
+      ? `Other currencies kept separate (not converted): ${otherCurrencyTotals.join(', ')}`
+      : null,
+  ].filter(Boolean).join(' · ');
 
   const kpis: Kpi[] = [
     {
@@ -31,14 +43,13 @@ export function buildInsights(raw: RawInsights, range: Range): InsightsData {
     },
     {
       id: 'collected',
-      label: `Payments received · ${range} days`,
+      label: `Payments received · ${range} days (${raw.baseCurrency})`,
       value: raw.collected,
       format: 'currency',
+      currency: raw.baseCurrency,
       to: '/app/finance',
       tone: change !== null && change < 0 ? 'warn' : 'ok',
-      note: change === null
-        ? 'No invoice-linked payments in the preceding period'
-        : `${change >= 0 ? 'Up' : 'Down'} ${Math.abs(change)}% vs. preceding period`,
+      note: collectionNote,
     },
     {
       id: 'overdue',
