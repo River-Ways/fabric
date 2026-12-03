@@ -157,14 +157,6 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp;
 
--- Reassert the final catalog-level settings after all role RPC definitions.
-ALTER FUNCTION public.get_staff_roles(UUID)
-  SET search_path = pg_catalog, public, pg_temp;
-ALTER FUNCTION public.set_active_role(UUID, TEXT)
-  SET search_path = pg_catalog, public, pg_temp;
-ALTER FUNCTION public.clear_active_role(UUID)
-  SET search_path = pg_catalog, public, pg_temp;
-
 GRANT EXECUTE ON FUNCTION get_staff_roles(UUID) TO authenticated;
 
 COMMENT ON TABLE staff_secondary_roles IS
