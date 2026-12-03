@@ -62,8 +62,12 @@ export default function BrandingSettings() {
 
   const handleReset = async () => {
     if (!confirm('Reset all branding to defaults?')) return
-    await resetBranding()
-    showToast('Branding reset to defaults', 'success')
+    try {
+      await resetBranding()
+      showToast('Branding reset to defaults', 'success')
+    } catch {
+      showToast('Branding could not be reset. Please try again.', 'error')
+    }
   }
 
   if (loading) {
