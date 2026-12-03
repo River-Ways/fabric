@@ -146,3 +146,16 @@ export function adaptNavigationGroups<T extends AdaptiveNavigationItem, G extend
     })
     .map(({ group }, index) => ({ ...group, defaultOpen: index === 0 }))
 }
+
+
+/** Apply the caller's authorization/entitlement filter, then open the first
+ * group that actually contains a visible item. Filtering remains caller-owned. */
+export function filterVisibleNavigationGroups<T extends AdaptiveNavigationItem, G extends AdaptiveNavigationGroup<T>>(
+  groups: G[],
+  isVisible: (item: T) => boolean,
+): G[] {
+  return groups
+    .map((group) => ({ ...group, items: group.items.filter(isVisible) }))
+    .filter((group) => group.items.length > 0)
+    .map((group, index) => ({ ...group, defaultOpen: index === 0 }))
+}
