@@ -51,13 +51,23 @@ for (const rule of ['Legacy-zero rule','Mandatory normalization','Browser verifi
 
 const brandMark = read('src/components/AvenizeMark.tsx')
 const brandConstitution = read('src/styles/avenize-design-constitution.css')
+const brandIdentity = read('AVENIZE-BRAND-CONSTITUTION.md')
 const brandAsset = read('public/logo.svg')
+const brandAssetStandalone = read('public/brand/avenize-mark.svg')
 const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
+const approvedFourPartGeometry = [
+  'M2.8 43.5',
+  'M38.3 6.2',
+  'M7.7 43.6',
+  'M52.8 41.5',
+]
+const hasFourPartGeometry = (svg) => approvedFourPartGeometry.every((path) => svg.includes(path))
 const brandChecks = [
-  ['canonical brand tokens', brandConstitution.includes('--av-mark-navy: #0B1F44') && brandConstitution.includes('--av-mark-blue: #086CFF') && brandConstitution.includes('--av-mark-cyan: #0ED7FF')],
-  ['web mark supports brand/mono variants', brandMark.includes("variant?: 'brand' | 'mono'")],
-  ['canonical SVG uses approved geometry', brandAsset.includes('M7 18 32 4') && brandAsset.includes('#0B1F44') && brandAsset.includes('#086CFF') && brandAsset.includes('#0ED7FF')],
-  ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
+  ['canonical Obsidian/Electric Lime tokens', brandConstitution.includes('--av-mark-obsidian: #08070C') && brandConstitution.includes('--av-mark-lime: #C9FA00') && brandIdentity.includes('`#08070C`') && brandIdentity.includes('`#C9FA00`')],
+  ['web mark supports brand/inverse/mono variants', brandMark.includes("variant?: 'brand' | 'inverse' | 'mono'") && hasFourPartGeometry(brandMark)],
+  ['canonical app icon uses approved four-part geometry', hasFourPartGeometry(brandAsset) && brandAsset.includes('#08070C') && brandAsset.includes('#C9FA00')],
+  ['standalone brand mark uses approved four-part geometry', hasFourPartGeometry(brandAssetStandalone) && brandAssetStandalone.includes('#C9FA00')],
+  ['monochrome SVG is currentColor', hasFourPartGeometry(brandAssetMono) && brandAssetMono.includes('fill="currentColor"')],
 ]
 for (const [name, ok] of brandChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' brand: ' + name)
@@ -106,7 +116,7 @@ const manifestJson = read('public/manifest.json')
 const metadataChecks = [
   ['Apple touch icon uses canonical mark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
   ['Organization schema uses canonical mark', indexHtml.includes('"logo":"https://avenize.com/logo.svg"')],
-  ['PWA theme uses Avenize navy', manifestJson.includes('"theme_color": "#0B1F44"')],
+  ['PWA theme uses Avenize Obsidian', manifestJson.includes('"theme_color": "#08070C"')],
   ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
 ]
 for (const [name, ok] of metadataChecks) {
