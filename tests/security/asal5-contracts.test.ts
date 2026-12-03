@@ -77,13 +77,13 @@ describe('ASAL-5 repository security contracts', () => {
     const manifest = read('android/app/src/main/AndroidManifest.xml')
     expect(manifest).toContain('android:allowBackup="false"')
 
-    const activities = [...manifest.matchAll(/<activity\\b([\\s\\S]*?)<\\/activity>/g)]
+    const activities = [...manifest.matchAll(/<activity\b([\s\S]*?)<\/activity>/g)]
     expect(activities).toHaveLength(1)
     const activity = activities[0][1]
     expect(activity).toContain('android:name=".MainActivity"')
     expect(activity).toContain('android:exported="true"')
 
-    const filters = activity.match(/<intent-filter>[\\s\\S]*?<\\/intent-filter>/g) ?? []
+    const filters = activity.match(/<intent-filter>[\s\S]*?<\/intent-filter>/g) ?? []
     expect(filters).toHaveLength(3)
     expect(filters[0]).toContain('android.intent.action.MAIN')
     expect(filters[0]).toContain('android.intent.category.LAUNCHER')
@@ -93,7 +93,7 @@ describe('ASAL-5 repository security contracts', () => {
     expect(filters[2]).toContain('android:scheme="com.avenize.app"')
     expect(filters[2]).toContain('android:host="checkout"')
     expect(filters[2]).toContain('android:pathPrefix="/return"')
-    expect(manifest).toMatch(/android:name="androidx\\.core\\.content\\.FileProvider"[\\s\\S]*?android:exported="false"/)
-    expect(manifest).not.toMatch(/<(?:service|receiver|provider)\\b[^>]*android:exported="true"/)
+    expect(manifest).toMatch(/android:name="androidx\.core\.content\.FileProvider"[\s\S]*?android:exported="false"/)
+    expect(manifest).not.toMatch(/<(?:service|receiver|provider)\b[^>]*android:exported="true"/)
   })
 })
