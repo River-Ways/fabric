@@ -19,13 +19,6 @@ interface Service {
   color?: string
 }
 
-interface Staff {
-  id: string
-  full_name: string
-  avatar_url?: string
-  bio?: string
-}
-
 interface TimeSlot {
   time: string
   available: boolean
@@ -54,7 +47,6 @@ export default function PublicAppointmentsPage() {
 
   const [business, setBusiness] = useState<any>(null)
   const [services, setServices] = useState<Service[]>([])
-  const [,setStaffMembers] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [step, setStep] = useState(1)
 
@@ -94,70 +86,33 @@ export default function PublicAppointmentsPage() {
     try {
       setLoading(true)
 
-      // Get business by slug or default
-      let businessQuery = supabase
-        .from('businesses')
-        .select('*')
-        .limit(1)
+      // Public booking data is exposed through a narrow SECURITY DEFINER RPC.
+      // Anonymous clients never receive direct SELECT access to tenant tables.
+      const { data, error: bookingDataError } = await supabase.rpc('get_public_booking_data_by_slug', {
+        p_business_slug: slug ?? null,
+      })
 
-      let bizError: { message: string } | null = null
+      if (bookingDataError) throw bookingDataError
 
-      if (slug) {
-        const { data: biz, error: slugError } = await supabase
-          .from('businesses')
-          .select('*')
-          .eq('slug', slug)
-          .maybeSingle()
-
-        if (slugError) bizError = slugError
-
-        if (biz) {
-          setBusiness(biz)
-          businessQuery = supabase
-            .from('businesses')
-            .select('*')
-            .eq('id', biz.id)
-        }
-      } else {
-        const { data: defaultBiz, error: defaultError } = await businessQuery.maybeSingle()
-        if (defaultError) bizError = defaultError
-        setBusiness(defaultBiz)
-      }
-
-      if (bizError) {
-        setError('We could not load this booking page right now. Please try again shortly.')
-        setLoading(false)
+      const payload = data as { business?: { slug: string; business_name: string }; services?: Service[] } | null
+      if (!payload?.business) {
+        setBusiness(null)
+        setServices([])
+        setError('This booking page is unavailable. Please check the link and try again.')
         return
       }
 
-      // Load services
-      const { data: servicesData } = await supabase
-        .from('services')
-        .select('*')
-        .order('name')
+      setBusiness(payload.business)
+      setServices(Array.isArray(payload.services) ? payload.services : [])
 
-      if (servicesData) {
-        setServices(servicesData)
-      }
-
-      // Load staff
-      const { data: staffData } = await supabase
-        .from('staff')
-        .select('id, full_name, avatar_url, bio')
-        .order('full_name')
-
-      if (staffData) {
-        setStaffMembers(staffData)
-      }
-
-      // Pre-select service from URL
+      // Pre-select only a service returned by the booking RPC for this business.
       const serviceId = searchParams.get('service')
-      if (serviceId) {
+      if (serviceId && payload.services?.some(service => service.id === serviceId)) {
         setForm(prev => ({ ...prev, service_id: serviceId }))
       }
     } catch (err) {
-      console.error('Error loading business data:', err)
-      setError('Failed to load booking information')
+      console.error('Error loading public booking data:', err)
+      setError('We could not load this booking page right now. Please try again shortly.')
     } finally {
       setLoading(false)
     }
@@ -166,7 +121,13 @@ export default function PublicAppointmentsPage() {
   async function loadAvailableSlots() {
     if (!selectedDate || !form.service_id || !business) return
 
-    const dateStr = selectedDate.toISOString().split('T')[0]
+    // Keep the selected calendar day in the user's local timezone. ISO conversion
+    // shifts midnight in UTC+ timezones (including Nigeria) into the previous day.
+    const dateStr = [
+      selectedDate.getFullYear(),
+      String(selectedDate.getMonth() + 1).padStart(2, '0'),
+      String(selectedDate.getDate()).padStart(2, '0'),
+    ].join('-')
     const service = services.find(s => s.id === form.service_id)
 
     // Real availability: query existing appointments for this business on the
@@ -176,20 +137,23 @@ export default function PublicAppointmentsPage() {
     const dayStart = new Date(dateStr + 'T00:00:00')
     const dayEnd = new Date(dateStr + 'T23:59:59')
 
-    const query = supabase
-      .from('appointments')
-      .select('start_time, end_time, staff_id, status')
-      .eq('business_id', business.id)
-      .gte('start_time', dayStart.toISOString())
-      .lte('start_time', dayEnd.toISOString())
-      .in('status', ['confirmed', 'pending'])
+    const { data: booked, error: availabilityError } = await supabase.rpc('get_public_booking_availability', {
+      p_business_slug: business.slug,
+      p_service_id: form.service_id,
+      p_start_time: dayStart.toISOString(),
+      p_end_time: dayEnd.toISOString(),
+      p_staff_id: form.staff_id || null,
+    })
 
-    if (form.staff_id) query.eq('staff_id', form.staff_id)
-
-    const { data: booked } = await query
+    if (availabilityError) {
+      console.error('Error loading public booking availability:', availabilityError)
+      setAvailableSlots([])
+      setError('Availability could not be loaded. Please try again shortly.')
+      return
+    }
 
     const overlaps = (slotStart: Date, slotEnd: Date) =>
-      (booked || []).some(b => {
+      (booked || []).some((b: { status: string; start_time: string; end_time: string }) => {
         if (b.status === 'cancelled') return false
         const bs = new Date(b.start_time)
         const be = new Date(b.end_time)
@@ -197,12 +161,13 @@ export default function PublicAppointmentsPage() {
       })
 
     const duration = service?.duration_minutes || 60
+    const now = new Date()
     const slots: TimeSlot[] = TIME_SLOTS.map(time => {
       const [h, m] = time.split(':').map(Number)
       const slotStart = new Date(selectedDate)
       slotStart.setHours(h, m, 0, 0)
       const slotEnd = new Date(slotStart.getTime() + duration * 60000)
-      return { time, available: !overlaps(slotStart, slotEnd) }
+      return { time, available: slotStart > now && !overlaps(slotStart, slotEnd) }
     })
 
     setAvailableSlots(slots)
@@ -250,7 +215,9 @@ export default function PublicAppointmentsPage() {
       setError(
         msg.includes('time slot')
           ? 'That time slot has just been taken — please pick another time.'
-          : 'Failed to create booking. Please try again.'
+          : msg.includes('future appointment time')
+            ? 'Choose a future appointment time.'
+            : 'Failed to create booking. Please try again.'
       )
     } finally {
       setSubmitting(false)
@@ -669,7 +636,7 @@ export default function PublicAppointmentsPage() {
               </div>
 
               <p className="text-sm text-[var(--av-text-muted)] mt-6">
-                A confirmation email has been sent to <strong>{form.email}</strong>
+                Save this booking reference for your records. The business can use it to locate your appointment.
               </p>
             </div>
           </div>
