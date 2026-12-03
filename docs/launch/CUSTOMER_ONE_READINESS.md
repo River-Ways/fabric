@@ -179,3 +179,10 @@ The first fresh-database replay exposed that the legacy schema adds `deactivated
 - Added a regression contract asserting strict lookup, removal of the best-effort call, and the fail-closed error state.
 - Source commit: `7b107b29b8229fddb22409cd33938d9a11a22b62`; regression contract commit: `51666b3f13096d115b349f5c0dab14ee88c45994`.
 - **Verification:** source changes were committed through GitHub and will be refetched for content confirmation. The Vitest contract has not been executed; this remains a client-side gate, not server-enforced Supabase MFA/AAL. Exact-head CI, native MFA enforcement assessment, independent review and end-to-end verification remain outstanding. No production state was changed.
+
+
+## Owner welcome queue authorization — 2026-12-03
+
+- The candidate adds `queue_owner_welcome_email()` as a narrow authenticated RPC: it queues only for the caller's own verified owner account. Generic `queue_email()` is service-role-only; `fanout_email_event()` remains trigger-only for browser roles.
+- `tests/database/28_email_queue_authority.sql` verifies anon/authenticated/service-role grants and the verified-owner, ordinary-staff, and unverified-owner cases. CI now runs this test after the Customer One onboarding contract.
+- **Queue authorization is not delivery certification.** Production's Vault `email_service_cron_secret` was absent in the read-only check and no recent `email_events` were recorded. The Resend/API-key state is not proven absent. Do not promise automated welcome delivery until a real provider delivery and failure/retry path are verified; send the first customer's welcome instructions manually in the meantime.
