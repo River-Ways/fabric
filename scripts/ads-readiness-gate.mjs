@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
+import { validateAdsGateEvidence } from './ads-gate-evidence.mjs'
 
 const checks = []
 
@@ -99,7 +100,28 @@ if (process.env.ADS_SKIP_LIVE === '1') {
     fail('Live Cloudflare HTTP verification failed against production')
   }
 }
-block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
+// External proofs are accepted only when recorded against this exact checkout SHA.
+// The validator rejects stale, future-dated, malformed, or cross-commit evidence.
+async function readGitHead() {
+  return await new Promise((resolve) => {
+    const child = spawn('git', ['rev-parse', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'], shell: false })
+    let output = ''
+    child.stdout.on('data', (chunk) => { output += chunk })
+    child.on('close', (code) => resolve(code === 0 ? output.trim() : null))
+    child.on('error', () => resolve(null))
+  })
+}
+const evidencePath = process.env.ADS_GATE_EVIDENCE_FILE || 'artifacts/ads-gate/evidence.json'
+const evidenceRaw = await read(evidencePath)
+let evidenceManifest = null
+try { if (evidenceRaw) evidenceManifest = JSON.parse(evidenceRaw) } catch { /* invalid manifest remains blocked */ }
+const releaseSha = await readGitHead()
+const evidence = validateAdsGateEvidence(evidenceManifest, releaseSha)
+if (evidence.payment_lifecycle.valid) pass('Production payment lifecycle and revenue attribution evidence is current and matches this commit')
+else block('Production payment lifecycle and revenue attribution evidence is missing or invalid: ' + evidence.payment_lifecycle.reason)
+if (evidence.ci_execution.valid) pass('Successful GitHub Actions evidence is current and matches this commit')
+else block('Successful GitHub Actions evidence is missing or invalid: ' + evidence.ci_execution.reason)
+note('Evidence manifest is checked at ' + evidencePath + '; evidence must be independently reviewed before release approval')
 note('Android/iOS signed artifacts and real-device acceptance are explicitly deferred from the 2026-10-05 web paid-acquisition closeout gate')
 if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecurity?.includes('Only the first 5 characters') && passwordSecurityTest?.includes('fails closed')) {
   pass('Compensating compromised-password control is implemented with HIBP k-anonymity and fail-closed tests')
@@ -109,16 +131,27 @@ if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecur
 }
 const freeCiProof = await read('.github/workflows/free-ci-proof.yml')
 const freeSelfHostedCertification = await read('.github/workflows/free-self-hosted-certification.yml')
-const runnerTargetsHostedFallback = runnerSmoke?.includes('runs-on: ubuntu-24.04')
-const runnerProofTargetsHostedFallback = freeCiProof?.includes('runs-on: ubuntu-24.04')
-const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-free]')
-const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
+function workflowHasRunnerLabels(source, required) {
+  if (!source) return false
+  return source.split(/\r?\n/).some((line) => {
+    const match = line.match(/^\s*runs-on:\s*\[([^\]]+)\]/i)
+    if (!match) return false
+    const labels = match[1].split(',').map((label) => label.trim().replace(/^['"]|['"]$/g, '').toLowerCase())
+    return required.every((label) => labels.includes(label.toLowerCase()))
+  })
+}
+function workflowHasHostedUbuntu(source) {
+  return Boolean(source && /^\s*runs-on:\s*ubuntu-24\.04\s*$/im.test(source))
+}
+const runnerTargetsHostedFallback = workflowHasHostedUbuntu(runnerSmoke)
+const runnerProofTargetsHostedFallback = workflowHasHostedUbuntu(freeCiProof)
+const runnerTargetsFree = workflowHasRunnerLabels(runnerSmoke, ['self-hosted', 'avenize-free'])
+const runnerTargetsFreeProof = workflowHasRunnerLabels(freeCiProof, ['self-hosted', 'avenize-free'])
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
+if (workflowHasRunnerLabels(freeSelfHostedCertification, ['self-hosted', 'avenize-free'])) pass('Full free self-hosted certification workflow targets avenize-free')
 else fail('Full free self-hosted certification workflow wiring')
-note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+note('Runner labels are parsed as a set; additional labels such as Windows and X64 do not invalidate a valid avenize-free runner')
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],
