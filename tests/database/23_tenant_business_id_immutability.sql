@@ -24,7 +24,7 @@ BEGIN
     'user_goals',
     'user_learning',
     'user_pinned_items',
-    'user_xp',
+    'user_xp'
   ] LOOP
     -- Some production tenant keys are absent from the clean migration
     -- schema. A trigger is required exactly when the table has business_id.
