@@ -37,8 +37,8 @@ export function validateAdsGateEvidence(manifest, expectedSha, now = Date.now(),
 
 export function workflowHasRunnerLabels(source, required) {
   if (!source) return false
-  return source.split(/\\r?\\n/).some((line) => {
-    const match = line.match(/^\\s*runs-on:\\s*\\[([^\\]]+)\\]/i)
+  return source.split(/\r?\n/).some((line) => {
+    const match = line.match(/^\s*runs-on:\s*\[([^\]]+)\]/i)
     if (!match) return false
     const labels = match[1].split(',').map((label) => label.trim().replace(/^['"]|['"]$/g, '').toLowerCase())
     return required.every((label) => labels.includes(label.toLowerCase()))
