@@ -105,14 +105,28 @@ BEGIN
   )
   RETURNING id INTO v_staff_id;
 
-  -- The business-created trigger runs before the owner staff row exists.
-  -- Join the new owner to the default general channel after staff creation.
+  -- Create the default workspace channel only after the owner staff row
+  -- exists, because channels.created_by references staff(id). This keeps the
+  -- default chat entrypoint inside the same atomic onboarding transaction.
+  INSERT INTO public.channels (
+    business_id, name, description, type, created_by
+  )
+  VALUES (
+    v_business_id,
+    'general',
+    'Company-wide announcements and updates',
+    'public',
+    v_staff_id
+  )
+  ON CONFLICT (business_id, name) DO NOTHING;
+
+  -- Existing channels are retained, but the new owner is always a member.
   INSERT INTO public.channel_members (channel_id, staff_id, role)
   SELECT c.id, v_staff_id, 'owner'
   FROM public.channels c
   WHERE c.business_id = v_business_id
     AND c.name = 'general'
-  ON CONFLICT DO NOTHING;
+  ON CONFLICT (channel_id, staff_id) DO NOTHING;
 
   RETURN QUERY SELECT v_business_id, v_staff_id;
 END;
