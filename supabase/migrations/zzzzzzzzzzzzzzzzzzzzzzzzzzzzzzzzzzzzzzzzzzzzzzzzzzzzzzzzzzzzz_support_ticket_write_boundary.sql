@@ -37,10 +37,23 @@ $support_ticket_columns$;
 
 GRANT UPDATE (satisfaction_rating) ON public.tickets TO authenticated;
 
+-- Ticket numbers are allocated only inside the SECURITY DEFINER case-create
+-- RPC. Direct sequence access would let any signed-in user consume the shared
+-- sequence without creating a case, so keep it server-owned.
+REVOKE ALL ON SEQUENCE public.support_case_number_seq FROM PUBLIC, anon, authenticated;
+
 DO $support_ticket_write_audit$
 DECLARE
   r record;
 BEGIN
+  IF has_sequence_privilege('anon', 'public.support_case_number_seq', 'USAGE')
+     OR has_sequence_privilege('anon', 'public.support_case_number_seq', 'SELECT')
+     OR has_sequence_privilege('authenticated', 'public.support_case_number_seq', 'USAGE')
+     OR has_sequence_privilege('authenticated', 'public.support_case_number_seq', 'SELECT')
+     OR has_sequence_privilege('PUBLIC', 'public.support_case_number_seq', 'USAGE')
+     OR has_sequence_privilege('PUBLIC', 'public.support_case_number_seq', 'SELECT') THEN
+    RAISE EXCEPTION 'support ticket write boundary failed: browser roles can consume ticket numbers directly';
+  END IF;
   IF has_table_privilege('authenticated', 'public.tickets', 'INSERT')
      OR has_table_privilege('authenticated', 'public.tickets', 'UPDATE')
      OR has_table_privilege('authenticated', 'public.tickets', 'DELETE')
