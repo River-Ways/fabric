@@ -134,6 +134,17 @@ describe('module access resilience', () => {
     expect(rpc).toHaveBeenCalledTimes(2)
   })
 
+  it('accepts the canonical list shape without a can_access column', async () => {
+    rpc.mockResolvedValueOnce({
+      data: [{ module_key: 'crm', entitled: true, ready: true }],
+      error: null,
+    })
+
+    const hook = renderHook(() => useAccessibleModules())
+    await waitFor(() => expect(hook.result.current.loading).toBe(false))
+    expect(hook.result.current.modules.has('crm')).toBe(true)
+  })
+
   it('repopulates accessible modules after a transient failure', async () => {
     rpc.mockRejectedValueOnce(new Error('offline'))
 

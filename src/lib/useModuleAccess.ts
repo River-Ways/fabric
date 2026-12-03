@@ -222,7 +222,13 @@ function fetchAccessibleModules(businessId: string): Promise<AccessibleModulesLo
       }
       const next = new Set<string>()
       ;(data as any[] | null)?.forEach?.((row: any) => {
-        if (row?.can_access === true && row?.entitled === true && row?.ready === true) {
+        // The canonical migration returns entitled + ready; the live deployment
+        // also returns can_access. Accept both shapes without weakening the
+        // decision: when can_access is present it must be true.
+        const canAccess = row?.can_access === undefined
+          ? row?.entitled === true && row?.ready === true
+          : row?.can_access === true
+        if (canAccess && row?.entitled === true && row?.ready === true) {
           next.add(row.module_key)
         }
       })
