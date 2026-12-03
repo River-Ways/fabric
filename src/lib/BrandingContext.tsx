@@ -120,7 +120,8 @@ function setThemeVariables(branding: Branding, appearance: AppearancePreferences
 
   root.dataset.brandTheme = appearance.theme_mode
   root.dataset.theme = appearance.theme_mode
-  root.dataset.reducedMotion = appearance.reduced_motion ? 'true' : 'false'
+  if (appearance.reduced_motion) root.dataset.reducedMotion = 'true'
+  else delete root.dataset.reducedMotion
   root.dataset.avDensity = appearance.density
 }
 
