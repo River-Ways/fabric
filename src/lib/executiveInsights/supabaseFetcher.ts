@@ -2,6 +2,14 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { DayPoint, InsightsFetcher, Range, RawInsights, StaffLoad } from './types';
 
 const PAGE_SIZE = 500;
+
+export function outstandingInvoiceBalance(invoice: Pick<Row, 'balance' | 'total' | 'amount_paid'>): number {
+  const canonicalBalance = invoice.balance;
+  if (canonicalBalance !== null && canonicalBalance !== undefined && Number.isFinite(Number(canonicalBalance))) {
+    return Math.max(0, Number(canonicalBalance));
+  }
+  return Math.max(0, finite(invoice.total) - finite(invoice.amount_paid));
+}
 const WON_STAGES = new Set(['won', 'closed_won', 'closed-won']);
 const LOST_STAGES = new Set(['lost', 'closed_lost', 'closed-lost']);
 
@@ -89,6 +97,7 @@ export function makeSupabaseFetcher(
         (from, to) => db.from('deals')
           .select('id,owner_id,stage,created_at')
           .eq('business_id', businessId)
+          .order('id', { ascending: true })
           .range(from, to),
         signal,
       ),
@@ -109,22 +118,26 @@ export function makeSupabaseFetcher(
       ),
       readPages<Row>(
         (from, to) => db.from('payments')
-          .select('amount,refunded_amount,date,invoice_id,status')
+          .select('id,amount,refunded_amount,date,invoice_id,status')
           .eq('business_id', businessId)
           .not('invoice_id', 'is', null)
           .in('status', ['successful', 'paid', 'completed', 'success', 'partially_refunded'])
           .gte('date', previousStartKey)
           .lte('date', todayKey)
+          .order('date', { ascending: true })
+          .order('id', { ascending: true })
           .range(from, to),
         signal,
       ),
       readPages<Row>(
         (from, to) => db.from('business_events')
-          .select('occurred_at,payload')
+          .select('id,occurred_at,payload')
           .eq('business_id', businessId)
           .eq('event_type', 'DealWon')
           .gte('occurred_at', currentStartTime)
           .lte('occurred_at', endTime)
+          .order('occurred_at', { ascending: true })
+          .order('id', { ascending: true })
           .range(from, to),
         signal,
       ),
@@ -190,12 +203,7 @@ export function makeSupabaseFetcher(
         paidCount += 1;
       } else if (status === 'overdue' || (status === 'sent' && typeof invoice.due_date === 'string' && invoice.due_date.slice(0, 10) < todayDate)) {
         overdueInvoices += 1;
-        const balance = Math.max(
-          0,
-          finite(invoice.balance),
-          finite(invoice.total) - finite(invoice.amount_paid),
-        );
-        overdueAmount += balance;
+        overdueAmount += outstandingInvoiceBalance(invoice);
       } else if (status === 'sent') {
         dueCount += 1;
       }
