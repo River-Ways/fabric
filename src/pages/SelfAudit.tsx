@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
+import { createSupportCase } from '../lib/support'
 import { useToast } from '../components/Toast'
 import { ClaimTag } from '../components/Evidence'
 import {
@@ -116,19 +117,24 @@ export default function SelfAudit() {
 
   async function routeToOwner(idx: number) {
     const f = findings[idx]
-    // Create a remediation ticket in the existing tickets table (if present)
-    const { error } = await supabase.from('tickets').insert({
-      business_id: bid, subject: `[Self-audit] ${f.title}`, description: f.detail || f.category,
-      priority: f.severity === 'critical' || f.severity === 'high' ? 'high' : 'normal',
-      status: 'open', category: 'system', created_by: staff?.id,
-    })
-    if (error) {
-      // Fallback: just mark the finding as routed locally
-      setFindings(prev => prev.map((x, i) => i === idx ? { ...x, status: 'routed' } : x))
-      showToast('Finding routed (ticket table unavailable)', 'info'); return
+    if (!bid) {
+      showToast('No active business is available for this finding.', 'error')
+      return
     }
+    const result = await createSupportCase({
+      businessId: bid,
+      subject: `[Self-audit] ${f.title}`,
+      description: f.detail || f.category,
+      priority: f.severity === 'critical' || f.severity === 'high' ? 'high'
+        : f.severity === 'medium' ? 'medium' : 'low',
+      category: 'system',
+    })
     setFindings(prev => prev.map((x, i) => i === idx ? { ...x, status: 'routed' } : x))
-    showToast('Routed to support queue as a ticket', 'success')
+    if (!result.ok) {
+      showToast('Finding routed locally; the support queue is unavailable.', 'info')
+      return
+    }
+    showToast('Routed to support queue as a case', 'success')
   }
 
   const counts = {
