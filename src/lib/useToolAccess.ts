@@ -195,18 +195,22 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
   const role = staff?.role
   const [tools, setTools] = useState<ToolKey[]>([])
   const [loading, setLoading] = useState(Boolean(staffId))
+  const [resolvedToolsKey, setResolvedToolsKey] = useState('')
+  const toolsContextKey = staffId ? `${businessId ?? ''}:${staffId}:${role ?? ''}` : ''
 
   useEffect(() => {
     let active = true
     if (!staffId || !businessId) {
       setTools([])
       setLoading(false)
+      setResolvedToolsKey('')
       return () => { active = false }
     }
 
     if (PRIVILEGED_ROLES.includes(role || '')) {
       setTools(TOOLS.map(t => t.key))
       setLoading(false)
+      setResolvedToolsKey(toolsContextKey)
       return () => { active = false }
     }
 
@@ -221,6 +225,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
         if (!active) return
         if (entitlementError || !ent) {
           setTools([])
+          setResolvedToolsKey(toolsContextKey)
           return
         }
         const planTools = derivePlanTools(ent?.features as any)
@@ -236,19 +241,28 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
         if (!active) return
         if (roleError) {
           setTools([])
+          setResolvedToolsKey(toolsContextKey)
           return
         }
 
         setTools(resolveAccessibleTools(planTools, (roleData || []) as RoleToolAssignment[]))
+        setResolvedToolsKey(toolsContextKey)
       } catch {
-        if (active) setTools([])
+        if (active) {
+          setTools([])
+          setResolvedToolsKey(toolsContextKey)
+        }
       } finally {
         if (active) setLoading(false)
       }
     })()
 
     return () => { active = false }
-  }, [staffId, businessId, role])
+  }, [staffId, businessId, role, toolsContextKey])
 
-  return { tools, loading }
+  const contextMatches = resolvedToolsKey === toolsContextKey
+  return {
+    tools: contextMatches ? tools : [],
+    loading: contextMatches ? loading : Boolean(staffId),
+  }
 }
