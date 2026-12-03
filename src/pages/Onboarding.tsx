@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { resolvePostLoginDestination } from '../lib/loginRedirect'
 import { createBusinessAndOwner } from '../lib/onboarding'
+import { queueWelcomeEmail } from '../lib/onboardingEmail'
 import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
 import { logUsageEvent } from '../lib/useUsageTracking'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
@@ -273,6 +274,21 @@ export default function Onboarding() {
       }
 
       const businessId = result.businessId
+
+      // Queue the first-owner welcome message through the canonical transactional
+      // email ledger. Delivery is asynchronous; an email failure must never undo
+      // a successfully created workspace or block the owner from entering it.
+      const welcomeEmail = await queueWelcomeEmail({
+        businessId,
+        userId: session.user.id,
+        email: session.user.email ?? null,
+        fullName,
+        businessName,
+        appUrl: 'https://app.avenize.com/app',
+      }, async (args) => supabase.rpc('queue_email', args))
+      if (!welcomeEmail.queued) {
+        console.warn('Workspace created, but the welcome email was not queued.')
+      }
 
       logPlatformActivity('onboarding.completed', {
         feature: 'onboarding',

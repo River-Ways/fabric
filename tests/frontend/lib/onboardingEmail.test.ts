@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildWelcomeEmailArgs, queueWelcomeEmail } from '../../../src/lib/onboardingEmail'
+import { buildWelcomeEmailArgs, escapeWelcomeEmailHtml, queueWelcomeEmail } from '../../../src/lib/onboardingEmail'
 
 describe('customer welcome email queue', () => {
   const input = {
@@ -17,18 +17,23 @@ describe('customer welcome email queue', () => {
       p_template: 'welcome',
       p_recipient: 'owner@example.com',
       p_data: {
-        product_name: 'Avenize',
         name: 'Ada Okafor',
+        name_html: 'Ada Okafor',
         business_name: 'Ada Services Ltd',
+        business_name_html: 'Ada Services Ltd',
         app_url: 'https://app.avenize.com/app',
       },
       p_user_id: 'user-1',
     })
   })
 
-  it('does not queue a welcome email without a verified recipient address', () => {
+  it('does not queue a welcome email without a recipient address', () => {
     expect(buildWelcomeEmailArgs({ ...input, email: null })).toBeNull()
     expect(buildWelcomeEmailArgs({ ...input, email: '   ' })).toBeNull()
+  })
+
+  it('escapes user-controlled values before inserting them into HTML templates', () => {
+    expect(escapeWelcomeEmailHtml(`<Ada & \"Co\">'`)).toBe('&lt;Ada &amp; &quot;Co&quot;&gt;&#39;')
   })
 
   it('queues through the supplied RPC and reports the event id', async () => {
