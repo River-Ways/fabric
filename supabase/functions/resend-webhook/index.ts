@@ -2,7 +2,6 @@
 // Updates the email_events ledger by provider_message_id. Status only moves FORWARD.
 // Signature is the authentication — no JWT.
 
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { EMAIL_STATUS_RANK, mapResendEventType, verifySvixSignature } from '../_shared/emailRender.ts'
 
@@ -24,7 +23,7 @@ function json(body: unknown, status = 200): Response {
   })
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return preflight()
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
 
