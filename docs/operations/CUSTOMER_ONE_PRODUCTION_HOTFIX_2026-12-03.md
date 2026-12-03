@@ -46,6 +46,19 @@ Read-back verification:
 - The existing `staff_role_immutability` trigger and `public.enforce_staff_role_immutability()` are present; role/member-kind changes remain owner/admin-controlled.
 - Staff profile fields remain editable under the existing self-update policy, while membership identity and tenant reassignment are blocked.
 
+## Secondary-role self-escalation closure
+
+Applied `customer_one_staff_secondary_role_authority.sql` to production.
+
+Before the change, `staff_secondary_roles_self` allowed a staff member to write secondary-role rows for their own staff record. The table's CHECK constraint explicitly allowed `owner`, `admin` and `manager`, so this was a privilege-escalation path.
+
+Read-back verification:
+
+- `staff_secondary_roles_self` no longer exists.
+- `staff_secondary_roles_business_admin` is now scoped to `authenticated`.
+- The remaining policy requires the caller to be an owner/admin in the same business as the target staff record.
+- Existing role values remain constrained by the table CHECK constraint.
+
 ## Tenant business-ID immutability
 
 Applied `20261203230000_tenant_business_id_immutability.sql` to the production database.
@@ -75,13 +88,14 @@ The queue and its trigger callers are owned by `postgres` and remain SECURITY DE
 
 ## Execution and migration-history handling
 
-The five idempotent SQL migrations were executed directly through the connected Supabase SQL interface in this order:
+The six idempotent SQL migrations were executed directly through the connected Supabase SQL interface in this order:
 
 1. `20261203260000_business_update_authority_closure.sql`
 2. `customer_one_business_profile_update_authority.sql`
 3. `customer_one_email_queue_authority.sql`
 4. `20261203230000_tenant_business_id_immutability.sql`
 5. `20261203220000_staff_tenant_identity_immutability.sql`
+6. `customer_one_staff_secondary_role_authority.sql`
 
 They were applied directly to close the live exposure without advancing migration history out of order. The checked-in migration files remain the canonical release record and will re-run idempotently when the complete migration sequence is deployed. The production migration ledger was not manually advanced.
 
