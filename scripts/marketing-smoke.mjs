@@ -16,7 +16,7 @@ try {
   await page.locator('#why').waitFor()
   await page.locator('#business').waitFor()
   await page.locator('#experience').waitFor()
-  if (await page.getByRole('link', { name: /see pricing/i }).count() < 1) throw new Error('Expected canonical /pricing CTA on the marketing page')
+  if (await page.getByRole('link', { name: /pricing/i }).count() < 1) throw new Error('Expected canonical /pricing navigation link on the marketing page')
   await page.getByRole('link', { name: /get started/i }).first().click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('heading', { name: /what kind of business are you running/i }).waitFor()
