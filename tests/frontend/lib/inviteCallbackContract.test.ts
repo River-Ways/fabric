@@ -47,4 +47,12 @@ describe('email-confirmed invitation acceptance contract', () => {
     expect(login).not.toContain('sessionStorage.setItem(')
   })
 
+  it('keeps pre-signup context tab-scoped rather than in persistent localStorage', () => {
+    expect(onboarding).toContain("sessionStorage.getItem('avenize_pre_signup')")
+    expect(onboarding).toContain("sessionStorage.removeItem('avenize_pre_signup')")
+    expect(onboarding).not.toContain("localStorage.getItem('avenize_pre_signup')")
+    expect(callback).toContain("sessionStorage.getItem('avenize_pre_signup')")
+    expect(callback).not.toContain("localStorage.getItem('avenize_pre_signup')")
+  })
+
 })
