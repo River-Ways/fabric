@@ -35,10 +35,10 @@ export type Branding = {
 const DEFAULT_BRANDING: Branding = {
   brand_name: null, tagline: null, custom_name: null, custom_tagline: null,
   logo_url: null, logo_dark_url: null, favicon_url: null, og_image_url: null,
-  primary_color: 'rgb(6, 74, 143)', accent_color: 'rgb(22, 138, 85)',
-  background_color: 'rgb(247, 249, 252)', surface_color: 'rgb(255, 255, 255)', text_color: 'rgb(17, 24, 39)',
-  dark_primary_color: 'rgb(96, 165, 250)', dark_accent_color: 'rgb(74, 222, 128)', dark_background_color: 'rgb(11, 18, 32)', dark_surface_color: 'rgb(17, 24, 39)', dark_text_color: 'rgb(248, 250, 252)',
-  theme_mode: 'system', border_radius: 'lg', font_family: 'default', button_style: 'rounded',
+  primary_color: '#08070C', accent_color: '#C9FA00',
+  background_color: '#F5F5F0', surface_color: '#FFFFFF', text_color: '#08070C',
+  dark_primary_color: '#C9FA00', dark_accent_color: '#C9FA00', dark_background_color: '#0D0B12', dark_surface_color: '#1B1920', dark_text_color: '#F5F5F0',
+  theme_mode: 'system', border_radius: 'lg', font_family: 'Hanken Grotesk Variable', button_style: 'rounded',
   website: null, phone: null, email: null, address: null, social_links: {},
 }
 
