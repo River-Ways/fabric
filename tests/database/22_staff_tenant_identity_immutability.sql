@@ -33,6 +33,21 @@ VALUES (
 )
 ON CONFLICT (id) DO NOTHING;
 
+-- A normal member in the same business, used to prove that offboarding cannot
+-- be reversed by updating their own row directly.
+INSERT INTO public.staff (id, business_id, user_id, name, email, role, active, is_active)
+VALUES (
+  'd2770000-0000-4000-8000-000000000002',
+  'b2770000-0000-4000-8000-000000000001',
+  'c2770000-0000-4000-8000-000000000002',
+  'Identity Test Member',
+  'identity-member@identity-test.invalid',
+  'staff',
+  true,
+  true
+)
+ON CONFLICT (id) DO NOTHING;
+
 SET LOCAL ROLE authenticated;
 SELECT set_config(
   'request.jwt.claims',
@@ -114,6 +129,40 @@ BEGIN
 
   IF v_name <> 'Identity Test Owner Updated' THEN
     RAISE EXCEPTION 'Ordinary profile update was unexpectedly blocked';
+  END IF;
+
+  -- The active owner uses the canonical lifecycle RPC to deactivate another
+  -- member. The now-inactive member must not be able to reactivate themselves
+  -- through staff_self_update, even though the row remains self-visible.
+  PERFORM public.deactivate_staff(
+    'd2770000-0000-4000-8000-000000000002',
+    'self-reactivation security regression test'
+  );
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"sub":"c2770000-0000-4000-8000-000000000002","role":"authenticated"}',
+    true
+  );
+
+  v_rejected := false;
+  BEGIN
+    UPDATE public.staff
+       SET active = true, is_active = true
+     WHERE id = 'd2770000-0000-4000-8000-000000000002';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Deactivated member was able to reactivate their own staff row';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.staff
+     WHERE id = 'd2770000-0000-4000-8000-000000000002'
+       AND COALESCE(is_active, active, true) = true
+  ) THEN
+    RAISE EXCEPTION 'Rejected self-reactivation changed the member access state';
   END IF;
 END;
 $test$;

@@ -128,3 +128,12 @@ No production migration, secret, deployment, customer record, or billing state w
 A second read-only production catalog query reconfirmed that `authenticated` has table UPDATE and column UPDATE privileges on `staff.business_id` and `staff.user_id`. The only self-scoped UPDATE policy checks `auth.uid()`; the current production trigger set does not include `staff_identity_immutability`. This leaves a direct tenant/auth-identity reassignment path through the user's own staff row. No mutation was attempted.
 
 The integration candidate now includes migration `20261203220000_staff_tenant_identity_immutability.sql`, which rejects changes to staff `id`, `business_id`, and `user_id` while preserving ordinary profile updates. `tests/database/22_staff_tenant_identity_immutability.sql` exercises the authenticated self-update path, and CI runs it after the RLS attack suite. **This is source-level remediation only until exact-head migration replay and the regression test pass; it has not been applied to production.**
+
+
+### Staff self-reactivation guard — candidate remediation 2026-12-03
+
+The live `staff_self_update` policy also permits an inactive member to update their own row. The existing profile trigger did not govern `active`, `is_active`, or offboarding audit fields. This left a self-reactivation path after a manager had deactivated the account.
+
+Candidate migration `supabase/migrations/20261203240000_staff_lifecycle_self_update_guard.sql` adds a dedicated lifecycle trigger. Browser sessions may change access-status fields only when the actor is a different, active owner/admin/manager in the same business; service-role and direct database administration remain available. The regression test now deactivates a normal member through the canonical RPC, switches to that member's authenticated identity, attempts direct self-reactivation, and asserts that the write is rejected and the account remains inactive. Existing profile edits remain covered as an allowed path.
+
+This is candidate-only source hardening. It has not been applied to production and is not certified until the exact-head migration, database and application test suites pass.

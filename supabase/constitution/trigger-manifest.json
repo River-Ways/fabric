@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 255
+    "triggers": 256
   },
   "triggers": [
     {
@@ -1277,6 +1277,11 @@
       "defined_in": "038_critical_infrastructure.sql",
       "table": "workflows",
       "trigger": "update_workflows_updated_at"
+    },
+    {
+      "defined_in": "supabase/migrations/20261203240000_staff_lifecycle_self_update_guard.sql",
+      "table": "staff",
+      "trigger": "staff_lifecycle_authority"
     }
   ]
 }
