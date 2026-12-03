@@ -16,15 +16,15 @@
   --av-editorial-gap: 14px;
   --av-editorial-card-padding: 1rem;
   --av-editorial-control-height: 44px;
+  --av-editorial-shadow: 0 8px 28px rgba(8, 7, 12, .055), 0 1px 3px rgba(8, 7, 12, .035);
+  --av-editorial-shadow-focus: 0 14px 38px rgba(8, 7, 12, .10);
+  --av-editorial-font: 'Hanken Grotesk Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 :root[data-appearance-density="compact"] {
   --av-editorial-gap: 10px;
   --av-editorial-card-padding: 0.75rem;
   --av-editorial-control-height: 36px;
-  --av-editorial-shadow: 0 8px 28px rgba(8, 7, 12, .055), 0 1px 3px rgba(8, 7, 12, .035);
-  --av-editorial-shadow-focus: 0 14px 38px rgba(8, 7, 12, .10);
-  --av-editorial-font: 'Hanken Grotesk Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  font-variant-numeric: tabular-nums lining-nums;
 }
 
 [data-avenize-surface="app"] body {
