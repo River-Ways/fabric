@@ -100,3 +100,15 @@ Do not interpret these statuses as proof that every page is broken. They identif
 ## Evidence ledger update format
 
 For every item, record: exact commit SHA, test/workflow run URL, result, affected files/migrations, production impact (if any), and the independent reviewer. Never mark an item complete from an audit plan or an agent's claim alone.
+
+
+## Security remediation update — 2026-12-03
+
+The following source-level corrections were committed to the Customer One integration branch. They are **not yet CI-verified, independently certified, or applied to production**:
+
+| Finding | Source correction | Evidence / remaining work |
+|---|---|---|
+| Auth callback treated an MFA lookup error as no MFA | Callback now uses `getUserMfaStrict` and stops routing when the security-settings lookup fails. | Commit `a7ce15eba5da4bc62168cafd21b7c3916decc9c0`; contract test `2c6dcbfe345402705c50e3bb85015536548f09ed`. Run callback/invite tests and review native server-enforced MFA separately. |
+| SECURITY DEFINER email fan-out read a caller-overridable custom setting for its outbound URL while attaching the Vault cron secret | Removed the caller-controlled URL; the function now uses the fixed reviewed Supabase email-service endpoint. | Migration commit `924f38f9aaa1d215a7589bdceb5ef95321c804e3`; contract test `17c7c8adf585f28b01fe3b4f708aac1fc3e75d09`. Verify migration on a disposable database and inspect trigger ownership/grants before any production application. |
+
+No production migration, secret, deployment, customer record, or billing state was changed. GitHub returned no workflow runs or combined status entries for the latest source commit at the time of this update. The PR remains **NO-GO** until exact-head CI, disposable migration replay, independent security review, and the applicable Customer One acceptance evidence are complete.
