@@ -12890,6 +12890,9 @@
     "platform_ops": [
       ""
     ],
+    "prevent_staff_identity_transfer": [
+      ""
+    ],
     "pricing_opportunities": [
       "p_business_id uuid"
     ],
@@ -13611,9 +13614,6 @@
     ],
     "workflow_funnel": [
       "p_business_id uuid"
-    ],
-    "prevent_staff_identity_transfer": [
-      ""
     ]
   },
   "edge_functions": [
