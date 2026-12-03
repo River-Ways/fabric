@@ -267,8 +267,12 @@ export default function Shell() {
     return isPrivileged || accessibleModules.has(mod)
   }
 
+  const mobileProfileItems = MOBILE_NAV_PROFILES[businessFunction] ?? MOBILE_NAV_ITEMS.slice(0, 3)
+  const mobilePriorityItems = seniority === 'executive' || seniority === 'manager'
+    ? [MOBILE_NAV_ITEMS[0], ...mobileProfileItems.slice(0, 2)]
+    : mobileProfileItems.slice(0, 3)
   const mobileNavItems = [
-    ...(MOBILE_NAV_PROFILES[businessFunction] ?? MOBILE_NAV_ITEMS.slice(0, 3)).filter(itemVisible).slice(0, 3),
+    ...mobilePriorityItems.filter(itemVisible).slice(0, 3),
     MOBILE_NAV_ITEMS[3],
   ]
   const groupHasActive = (group: NavGroup) => group.items.some(i => location.pathname === i.to || (i.to !== '/app' && location.pathname.startsWith(i.to)))
