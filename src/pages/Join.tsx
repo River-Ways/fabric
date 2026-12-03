@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { getUserMfa, isMfaVerified, mfaRequired } from '../lib/mfa'
+import { getUserMfa, isMfaVerified, mfaRequired, type UserMfaRow } from '../lib/mfa'
 
 export default function Join() {
   const { inviteId } = useParams()
@@ -31,7 +31,7 @@ export default function Join() {
     const acceptInvitation = async () => {
       setSubmitting(true)
       setError(null)
-      let mfa
+      let mfa: UserMfaRow | null
       try {
         mfa = await getUserMfa(session)
       } catch {
@@ -103,7 +103,7 @@ export default function Join() {
       return
     }
 
-    let mfa
+    let mfa: UserMfaRow | null
     try {
       mfa = await getUserMfa(data.session)
     } catch {
