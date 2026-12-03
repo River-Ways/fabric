@@ -101,7 +101,10 @@ export default function AuthCallback() {
         if (data.session) setExchangedSession(data.session)
         // Remove the one-time code immediately after a successful exchange.
         // This prevents accidental re-exchange on refresh/back navigation.
-        const cleanUrl = `${window.location.origin}${window.location.pathname}${inviteToken ? `?token=${encodeURIComponent(inviteToken)}` : ''}`
+        // The invite token is already captured in this component's closure;
+        // remove it with the one-time PKCE code to keep bearer credentials out
+        // of the address bar, browser history and subsequent referrers.
+        const cleanUrl = `${window.location.origin}${window.location.pathname}`
         window.history.replaceState({}, document.title, cleanUrl)
       } else {
         const { data, error: sessionError } = await supabase.auth.getSession()
@@ -110,6 +113,9 @@ export default function AuthCallback() {
           return
         }
         if (data.session) setExchangedSession(data.session)
+        if (inviteToken) {
+          window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
+        }
       }
 
       setCallbackReady(true)

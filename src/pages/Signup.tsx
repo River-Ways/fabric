@@ -112,7 +112,9 @@ export default function Signup() {
     }
     try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
     if (!authData.session) { setStep('success'); setLoading(false); return }
-    navigate('/onboarding', { replace: true })
+    // Let AuthContext finish its canonical membership lookup before the
+    // OnboardingGate renders. Its membership-driven effect performs routing.
+    setLoading(false)
   }
 
   const handleResendEmail = async () => {

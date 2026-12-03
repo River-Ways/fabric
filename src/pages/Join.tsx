@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { getUserMfa, isMfaVerified, mfaRequired, type UserMfaRow } from '../lib/mfa'
 
 export default function Join() {
   const { inviteId } = useParams()
@@ -15,6 +16,8 @@ export default function Join() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
+  const acceptStartedRef = useRef(false)
+  const signupInProgressRef = useRef(false)
 
   useEffect(() => {
     if (authLoading) return
@@ -22,12 +25,25 @@ export default function Join() {
       setError('This invitation link is invalid. Ask the workspace owner to send a new invitation.')
       return
     }
-    if (!session) return
+    if (!session || acceptStartedRef.current || signupInProgressRef.current) return
 
+    acceptStartedRef.current = true
     let cancelled = false
     const acceptInvitation = async () => {
       setSubmitting(true)
       setError(null)
+      let mfa: UserMfaRow | null
+      try {
+        mfa = await getUserMfa(session)
+      } catch {
+        setError('We could not verify your sign-in security state. Please retry before accepting this invitation.')
+        setSubmitting(false)
+        return
+      }
+      if (mfaRequired(mfa) && !isMfaVerified(session.user.id)) {
+        navigate(`/login?mfa=1&redirect=${encodeURIComponent(`/join/${inviteId}`)}`, { replace: true })
+        return
+      }
       const name = String(session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'Avenize User')
       const { error: acceptError } = await supabase.rpc('accept_invite', {
         p_token: inviteId,
@@ -67,6 +83,7 @@ export default function Join() {
 
     setSubmitting(true)
     setError(null)
+    signupInProgressRef.current = true
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -77,17 +94,35 @@ export default function Join() {
     })
 
     if (signUpError) {
+      signupInProgressRef.current = false
       setError(signUpError.message || 'We could not create your account. If you already have an account, sign in and reopen this invitation.')
       setSubmitting(false)
       return
     }
 
     if (!data.session) {
+      signupInProgressRef.current = false
       setEmailSent(true)
       setSubmitting(false)
       return
     }
 
+    signupInProgressRef.current = false
+    acceptStartedRef.current = true
+    let mfa: UserMfaRow | null
+    try {
+      mfa = await getUserMfa(data.session)
+    } catch {
+      setError('We could not verify your sign-in security state. Please retry before accepting this invitation.')
+      setSubmitting(false)
+      return
+    }
+    if (mfaRequired(mfa) && !isMfaVerified(data.session.user.id)) {
+      navigate(`/login?mfa=1&redirect=${encodeURIComponent(`/join/${inviteId}`)}`, { replace: true })
+      setSubmitting(false)
+      return
+    }
+    acceptStartedRef.current = true
     const { error: acceptError } = await supabase.rpc('accept_invite', {
       p_token: inviteId,
       p_staff_name: fullName.trim(),

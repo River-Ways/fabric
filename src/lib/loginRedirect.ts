@@ -23,6 +23,7 @@ export function resolvePostLoginDestination(
 ): string {
   if (state === 'deactivated') return '/app'
   if (state === 'onboarding_required') {
+    if (redirect && /^\/join\/[A-Za-z0-9_-]{32,256}$/.test(redirect)) return redirect
     if (redirect && /^\/upgrade(?:\?.*)?$/.test(redirect) && !redirect.includes('\\')) {
       return `/onboarding?returnTo=${encodeURIComponent(redirect)}`
     }
