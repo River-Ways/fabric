@@ -65,7 +65,8 @@ BEGIN
     entity_type,
     base_currency,
     operating_country_code,
-    timezone
+    timezone,
+    country_source
   )
   SELECT
     trim(p_business_name),
@@ -74,7 +75,8 @@ BEGIN
     'company',
     coalesce(nullif(upper(trim(o.default_currency_code)), ''), 'NGN'),
     nullif(upper(trim(o.country_code)), ''),
-    nullif(trim(o.default_timezone), '')
+    nullif(trim(o.default_timezone), ''),
+    'organization_default'
   FROM public.organizations o
   WHERE o.id = v_org_id
   RETURNING id INTO v_business_id;
@@ -109,3 +111,38 @@ $function$;
 
 COMMENT ON FUNCTION public.create_business_and_owner(text, text, text, text)
 IS 'Atomically creates an organization, locale-aligned business, organization owner membership, and owner staff record from auth.uid().';
+
+
+-- Do not seed Nigeria VAT for a business whose operating country is not NG.
+-- For an unknown or non-Nigerian country, leave tax setup empty so the owner
+-- must configure the correct local tax rules before using finance workflows.
+CREATE OR REPLACE FUNCTION public.handle_new_business_defaults()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+BEGIN
+  INSERT INTO public.business_entitlements (business_id)
+  VALUES (NEW.id)
+  ON CONFLICT (business_id) DO NOTHING;
+
+  INSERT INTO public.business_branding (business_id)
+  VALUES (NEW.id)
+  ON CONFLICT (business_id) DO NOTHING;
+
+  INSERT INTO public.tax_configurations (
+    business_id, tax_type, name, rate_percentage, is_active
+  )
+  SELECT NEW.id, 'vat', 'Nigeria VAT', 7.5, true
+  WHERE NEW.operating_country_code = 'NG'
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.tax_configurations tc
+      WHERE tc.business_id = NEW.id
+        AND tc.is_active = true
+    );
+
+  RETURN NEW;
+END;
+$function$;
