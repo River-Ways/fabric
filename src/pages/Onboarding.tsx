@@ -18,9 +18,9 @@ import {
 
 // Professional brand colors - hardcoded for reliability
 const BRAND_COLORS = [
-  { id: 'midnight', name: 'Midnight', hex: '#111827', previewBg: '#1F2937', previewText: '#FFFFFF' },
-  { id: 'slate', name: 'Slate', hex: '#0f172a', previewBg: '#1e293b', previewText: '#FFFFFF' },
-  { id: 'cloud', name: 'Cloud', hex: '#FFFFFF', previewBg: '#F3F4F6', previewText: '#111827' },
+  { id: 'obsidian', name: 'Obsidian', hex: '#08070C', previewBg: '#25232A', previewText: '#F5F5F0' },
+  { id: 'lime', name: 'Electric Lime', hex: '#C9FA00', previewBg: '#E7EBE2', previewText: '#08070C' },
+  { id: 'mist', name: 'Soft White', hex: '#F5F5F0', previewBg: '#E7EBE2', previewText: '#08070C' },
 ]
 
 // Shared brand tokens — routed through the --av-* design system so the public
