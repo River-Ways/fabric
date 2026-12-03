@@ -193,11 +193,9 @@ def main() -> int:
         "token('--av-theme-primary')",
         "root.style.setProperty('--av-tenant-primary', tenantPrimary)",
         "root.style.setProperty('--av-tenant-accent', tenantAccent)",
-        "root.style.setProperty('--av-primary', palette.primary)",
-        "root.style.setProperty('--av-accent', palette.accent)",
-        "root.style.setProperty('--av-accent-fill', palette.accentFill)",
-        "accent: '#5A6E00'",
-        "accent: '#C9FA00'",
+        "'--av-primary': '--av-theme-primary'",
+        "'--av-accent': '--av-theme-accent'",
+        "'--av-accent-fill': '--av-theme-accent-fill'",
     ):
         if fragment not in branding_context:
             fail(f"workspace branding must preserve product/tenant token separation: {fragment}", failures)
