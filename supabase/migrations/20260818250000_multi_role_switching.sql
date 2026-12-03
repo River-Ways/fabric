@@ -154,7 +154,8 @@ BEGIN
     'effective_level', v_max_level
   );
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$ LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp;
 
 GRANT EXECUTE ON FUNCTION get_staff_roles(UUID) TO authenticated;
 
@@ -218,24 +219,33 @@ BEGIN
   UPDATE staff SET active_role = p_role WHERE id = p_staff_id;
   RETURN p_role;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$ LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp;
 
 CREATE OR REPLACE FUNCTION clear_active_role(p_staff_id UUID)
 RETURNS VOID AS $$
 DECLARE
   v_caller RECORD;
+  v_target RECORD;
   v_authorized BOOLEAN := false;
 BEGIN
+  SELECT * INTO v_target FROM staff WHERE id = p_staff_id;
+  IF NOT FOUND THEN RETURN; END IF;
+
   SELECT * INTO v_caller FROM get_current_staff();
   IF FOUND THEN
     v_authorized := (v_caller.id = p_staff_id)
-      OR (v_caller.role IN ('owner','admin'));
+      OR (
+        v_caller.business_id = v_target.business_id
+        AND v_caller.role IN ('owner','admin')
+      );
   END IF;
   IF NOT v_authorized THEN RETURN; END IF;
 
   UPDATE staff SET active_role = NULL WHERE id = p_staff_id;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp;
 
 GRANT EXECUTE ON FUNCTION set_active_role(UUID, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION clear_active_role(UUID) TO authenticated;
