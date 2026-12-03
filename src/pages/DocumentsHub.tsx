@@ -202,7 +202,7 @@ export default function DocumentsHub() {
     if (!staff?.business_id) {
       setDocuments([])
       setFolders([])
-      setLoadError(null)
+      setLoadError('No active business workspace is available for this account.')
       setLoading(false)
       return
     }
@@ -214,6 +214,10 @@ export default function DocumentsHub() {
 
 
   const retryLoad = async () => {
+    if (!staff?.business_id) {
+      setLoadError('No active business workspace is available for this account.')
+      return
+    }
     setLoading(true)
     setLoadError(null)
     await Promise.all([fetchDocuments(), fetchFolders()])
