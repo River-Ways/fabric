@@ -257,7 +257,7 @@ export default function Shell() {
   const itemVisible = (item: NavItem) => {
     if (item.ownerOnly && !(staff?.role === 'owner' || staff?.role === 'admin')) return false
     if (roleSelLoading || modulesLoading) return true
-    if (!item.toolKey || item.toolKey === 'settings' || item.toolKey === 'dashboard') return true
+    if (!item.toolKey || item.toolKey === 'settings') return true
     const roleOk = isToolAuthorized(item.toolKey as any)
     if (!roleOk) return false
     if (!isToolActive(item.toolKey as any)) return false
