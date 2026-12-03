@@ -62,7 +62,23 @@ function colorToRgb(value: string): [number, number, number] | null {
     const normalized = hex.length === 3 ? hex.split('').map((part) => part + part).join('') : hex
     return [0, 2, 4].map((index) => parseInt(normalized.slice(index, index + 2), 16)) as [number, number, number]
   }
-  const rgb = value.match(/^rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/i)
+
+  // CSS.supports accepts HSL, named colours and color-mix(), but those formats
+  // cannot be measured by the hex/RGB parser alone. Ask the browser to resolve
+  // valid CSS colour syntax to its computed RGB representation before contrast
+  // calculation; retain the original value for non-browser/test environments.
+  let normalizedValue = value
+  if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+    const probe = document.createElement('span')
+    probe.style.color = value
+    if (probe.style.color) {
+      ;(document.body || document.documentElement).appendChild(probe)
+      normalizedValue = window.getComputedStyle(probe).color || value
+      probe.remove()
+    }
+  }
+
+  const rgb = normalizedValue.match(/^rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/i)
   return rgb ? [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])] : null
 }
 
