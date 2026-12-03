@@ -233,6 +233,7 @@ The authenticated shell composes navigation from the canonical experience contex
 
 - `deriveFunction(job_title, department, active_tools)` identifies the primary work function.
 - `adaptNavigationGroups()` re-groups the existing navigation catalogue into function-specific workflows for sales, marketing, finance, HR, operations and projects.
+- Seniority (executive, manager, lead, individual) and business industry influence group prominence; they never change feature availability or permissions.
 - The general/whole-business experience retains the existing broad grouping.
 - Specialist mobile navigation surfaces the user's most relevant destinations first; the complete authorized catalogue remains reachable through More.
 - Workspace selection remains a removal/presentation preference. It cannot add an unauthorized tool.
