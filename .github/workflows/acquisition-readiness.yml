@@ -46,6 +46,10 @@ jobs:
           node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Capture full dependency audit report
+        if: always()
+        shell: bash
+        run: npm audit --json > npm-audit.json 2> npm-audit.stderr || true
       - name: Run acquisition readiness gate
         shell: bash
         run: |
@@ -56,6 +60,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: acquisition-readiness-evidence-${{ github.run_id }}
-          path: acquisition-readiness.json
+          path: |
+            acquisition-readiness.json
+            npm-audit.json
+            npm-audit.stderr
           if-no-files-found: error
           retention-days: 7
