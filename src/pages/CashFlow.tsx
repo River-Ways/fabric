@@ -10,7 +10,7 @@ import AvenizeState from '../components/AvenizeState'
 type CashFlowEntry = {
   id: string
   description: string | null
-  amount: number
+  amount: number | string
   type: 'income' | 'expense'
   category: string | null
   date: string
@@ -63,7 +63,7 @@ export default function CashFlow() {
     return () => { active = false }
   }, [staff?.business_id, authLoading])
 
-  const totalIncome = entries.filter(e => e.type === 'income').reduce((sum, e) => sum + (e.amount || 0), 0)
+  const totalIncome = entries.filter(e => e.type === 'income').reduce((sum, e) => sum + Number(e.amount || 0), 0)
   const totalExpenses = entries.filter(e => e.type === 'expense').reduce((sum, e) => sum + (e.amount || 0), 0)
   const netFlow = totalIncome - totalExpenses
 
@@ -131,7 +131,7 @@ export default function CashFlow() {
                   <div className="text-xs text-[var(--av-text)]">{entry.category || 'Uncategorized'} • {formatDate(entry.date)}</div>
                 </div>
                 <div className={`font-semibold ${entry.type === 'income' ? 'text-[var(--av-success)]' : 'text-[var(--av-danger)]'}`}>
-                  {entry.type === 'income' ? '+' : '-'}{formatCurrency(entry.amount)}
+                  {entry.type === 'income' ? '+' : '-'}{formatCurrency(Number(entry.amount))}
                 </div>
               </div>
             ))}
