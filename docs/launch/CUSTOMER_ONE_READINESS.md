@@ -146,3 +146,8 @@ Candidate migration `supabase/migrations/20261203230000_tenant_business_id_immut
 
 These are candidate-only database controls. No production mutation or migration has been performed. Exact-head fresh migration replay, trigger assertions, CI and independent review are still required before any approval to apply them.
 
+
+
+### Migration-order correction — staff lifecycle guard
+
+The first fresh-database replay exposed that the legacy schema adds `deactivated_at`, `deactivated_by`, and `deactivation_reason` after the new guard's timestamp. The guard now compares the trigger rows as JSONB and runs on staff updates without statically referencing columns that do not yet exist at that migration point. This preserves coverage after the later columns are installed and allows fresh migration replay to validate the full chain. The prior replay failure remains a failed run; a new exact-head replay is required to establish the correction.
