@@ -48,7 +48,7 @@ EXECUTE FUNCTION public.prevent_business_id_transfer();
 INSERT INTO tenant_scope_trigger_probe (id, business_id)
 VALUES (1, 'b2770000-0000-4000-8000-000000000001');
 
-GRANT UPDATE ON tenant_scope_trigger_probe TO authenticated;
+GRANT SELECT, UPDATE ON tenant_scope_trigger_probe TO authenticated;
 SET LOCAL ROLE authenticated;
 SELECT set_config(
   'request.jwt.claims',
