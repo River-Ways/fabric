@@ -34,6 +34,7 @@ describe('post-login destination', () => {
     expect(signupSubmit).toContain('setLoading(false)')
     expect(join).not.toContain("rpc('get_invite_info'")
     expect(join).toContain("rpc('accept_invite'")
+    expect(join).toContain('onClick={() => void acceptInvitation(session')
     expect(join).toContain('getUserMfa')
     expect(join).toContain('mfaRequired(mfa)')
     expect(join).toContain('emailRedirectTo:')
