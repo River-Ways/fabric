@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
-  AlertTriangle, ArrowLeft, CheckCircle2, Clock, Link2, Lock, MessageSquare,
-  Plus, Send, Sparkles, UserRound, X,
+  AlertTriangle, ArrowLeft, CheckCircle2, Clock, Link2, Lock,
+  Plus, Send, UserRound, X,
 } from 'lucide-react'
 import { formatDateTime } from '../../lib/format'
 import SupportAiPanel from './SupportAiPanel'
