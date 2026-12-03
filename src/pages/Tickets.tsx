@@ -16,7 +16,6 @@ import CaseDetailPanel from '../components/support/CaseDetailPanel'
 import JourneyPanel from '../components/support/JourneyPanel'
 import SupportInsightsPanel from '../components/support/SupportInsightsPanel'
 import SupportSettingsPanel from '../components/support/SupportSettingsPanel'
-import SupportAppearanceMenu from '../components/support/SupportAppearanceMenu'
 import {
   advanceSupportStage,
   applySupportSuggestion,
@@ -450,7 +449,6 @@ export default function Tickets() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <SupportAppearanceMenu userId={userId} />
             <button
               type="button"
               onClick={() => { void loadBoard(); void loadConfig(); if (tab === 'insights') void loadInsights() }}
