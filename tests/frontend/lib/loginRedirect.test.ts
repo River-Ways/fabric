@@ -19,6 +19,7 @@ describe('post-login destination', () => {
   it('returns authenticated users to a validated invitation after sign-in', () => {
     const invitePath = `/join/${'a'.repeat(40)}`
     expect(resolvePostLoginDestination(invitePath, 'member')).toBe(invitePath)
+    expect(resolvePostLoginDestination(invitePath, 'onboarding_required')).toBe(invitePath)
     expect(resolvePostLoginDestination('/join/not-a-token', 'member')).toBe('/app')
   })
 
