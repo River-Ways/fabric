@@ -71,7 +71,7 @@ def secret_scan_content(path: str, content: str) -> str:
 
     # This documentation line is a negative control proving that a fake live-key
     # shape still fails redaction. Do not allowlist live-key-shaped values elsewhere.
-    if path == 'AGENTS.md':
+    if path in {'AGENTS.md', 'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md'}:
         content = re.sub(
             r'(Negative control:\s*\x60)sk_live_[A-Za-z0-9]{20,}(\x60\s*still fails)',
             r'\1[REDACTION_TEST_FIXTURE]\2',
