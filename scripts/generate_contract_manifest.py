@@ -15,8 +15,8 @@ contain, derived from the canonical sources:
 
 Outputs:
   supabase/contract/production_contract.json   - the machine-readable contract
-  supabase/migrations/20260822160000_contract_integrity_seed.sql
-      - seeds integrity_rules rows (one per contract object) so the DB-side
+  supabase/contract/production_contract_seed.sql
+      - SQL snapshot to seed integrity_rules rows (one per contract object) so the DB-side
         scanner (run_integrity_scan) checks the SAME contract server-side.
 
 Classification (used by the verifier + the DB scanner):
@@ -39,7 +39,7 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
-SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"
+CONTRACT_SEED_SQL = CONTRACT_DIR / "production_contract_seed.sql"
 
 RE_TABLE = re.compile(
     r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -356,7 +356,7 @@ def main():
         json.dumps(contract, indent=2) + "\n", encoding="utf-8"
     )
 
-    # --- Generate the DB-side integrity seed (same contract, server-side) ---
+    # --- Generate a reviewable SQL snapshot; migrations remain immutable. ---
     lines = [
         "-- GENERATED FILE - do not edit by hand.",
         "-- Regenerate with: python3 scripts/generate_contract_manifest.py",
@@ -406,7 +406,7 @@ def main():
         + f" and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
-    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
+    CONTRACT_SEED_SQL.write_text("\n".join(lines), encoding="utf-8")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "
