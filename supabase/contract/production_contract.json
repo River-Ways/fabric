@@ -965,7 +965,7 @@
       "defined_in": "046_missing_table_backfill.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -973,7 +973,7 @@
       "defined_in": "004_tasks_merit_cashflow.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -4069,7 +4069,7 @@
       "defined_in": "001_initial_schema.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -7373,7 +7373,7 @@
       "defined_in": "20260914171401_security_harden_invite_token_entrypoints_v1.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "signatures": [
         "p_token text",
         "invite_id text"
@@ -13693,7 +13693,7 @@
       "business_risks",
       "business_subscriptions",
       "businesses",
-      "cashflow",
+      "cashflow_entries",
       "channel_members",
       "channels",
       "chat_conversations",
@@ -13883,7 +13883,6 @@
       "time_entries",
       "timesheets",
       "training_records",
-      "transactions",
       "usage_events",
       "user_achievements",
       "user_ai_memory",
@@ -14007,7 +14006,6 @@
       "get_current_staff",
       "get_events_in_range",
       "get_exchange_rate",
-      "get_invite_info",
       "get_meeting_intelligence",
       "get_meeting_reports",
       "get_monitoring_summary",
