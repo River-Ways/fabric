@@ -402,7 +402,7 @@ def main():
     # contract-registered rules are deleted; bespoke + repairable rules stay.
     keys = ", ".join(sql_quote(k) for k in sorted(all_rule_keys))
     lines.append(
-        "delete from public.integrity_rules where rule_key like 'contract\\_%' escape '\\'"
+        "delete from public.integrity_rules where rule_key like E'contract\\\\_%' escape E'\\\\'"
         + f" and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
