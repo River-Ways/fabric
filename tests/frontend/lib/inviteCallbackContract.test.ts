@@ -1,39 +1,48 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-describe('email-confirmed invitation acceptance contract', () => {
+describe('invitation and owner onboarding security contract', () => {
   const join = readFileSync('src/pages/Join.tsx', 'utf8')
   const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
   const onboarding = readFileSync('src/pages/Onboarding.tsx', 'utf8')
+  const redirect = readFileSync('src/lib/loginRedirect.ts', 'utf8')
+  const mfa = readFileSync('src/lib/mfa.ts', 'utf8')
 
-  it('carries the invite token through the confirmation callback without browser storage', () => {
-    expect(join).toContain('emailRedirectTo: `${window.location.origin}/auth/callback?token=${inviteId}`')
-    expect(join).not.toContain('avenize_pending_invite')
-    expect(join).not.toContain('localStorage.setItem(')
+  it('never performs invite metadata lookup before authentication', () => {
+    expect(join).not.toContain("supabase.rpc('get_invite_info'")
+    expect(join).toContain('validInviteToken')
   })
 
-  it('does not persist legacy OAuth onboarding profile state in localStorage', () => {
-    expect(onboarding).not.toContain('avenize_oauth_pending')
-    expect(onboarding).not.toContain('localStorage.getItem(')
-    expect(onboarding).toContain('metadata?.full_name || metadata?.name')
+  it('requires explicit acceptance and a fail-closed MFA lookup', () => {
+    expect(join).toContain('Accept invitation')
+    expect(join).toContain('getUserMfaStrict(activeSession)')
+    expect(join).toContain("supabase.rpc('accept_invite'")
+    expect(mfa).toContain('export async function getUserMfaStrict')
+    expect(mfa).toContain('if (error) throw error')
   })
 
-  it('does not reject a confirmed invitee merely because membership is not created yet', () => {
-    expect(callback).toContain("membership === 'anonymous' && !activeSession")
+  it('does not consume an invitation in the email confirmation callback', () => {
     expect(callback).toContain("const inviteToken = searchParams.get('token')")
+    expect(callback).toContain('navigate(`/join/${encodeURIComponent(inviteToken)}`')
+    expect(callback).not.toContain("supabase.rpc('accept_invite'")
   })
 
-  it('accepts only with an authenticated session through the server RPC', () => {
-    expect(callback).toContain('if (inviteToken && activeSession)')
-    expect(callback).toContain("supabase.rpc('accept_invite'")
-    expect(callback).toContain('p_token: inviteToken')
-    expect(callback).toContain('await refreshStaff()')
+  it('preserves an invite destination through password and OAuth sign-in', () => {
+    expect(redirect).toMatch(/\\/join\\/[A-Za-z0-9_-]{32,256}/)
+    expect(callback).toContain('isInviteRedirect')
+    expect(callback).toContain('navigate(onboardingDestination')
   })
 
-  it('removes the one-time token from browser history after server evaluation', () => {
-    const rpcIndex = callback.indexOf("await supabase.rpc('accept_invite'")
-    const historyIndex = callback.indexOf('window.history.replaceState', rpcIndex)
-    expect(rpcIndex).toBeGreaterThan(-1)
-    expect(historyIndex).toBeGreaterThan(rpcIndex)
+  it('routes every new owner through the guided wizard, not callback-side business creation', () => {
+    expect(callback).not.toContain('createBusinessAndOwner')
+    expect(callback).toContain("navigate(onboardingDestination, { replace: true })")
+    expect(onboarding).toContain('metadataBusinessName')
+    expect(onboarding).toContain('createBusinessAndOwner')
+  })
+
+  it('carries the one-time invite token to confirmation without browser storage', () => {
+    expect(join).toContain('emailRedirectTo: `${window.location.origin}/auth/callback?token=${encodeURIComponent(inviteId)}`')
+    expect(join).not.toContain('localStorage.setItem(')
+    expect(join).not.toContain('avenize_pending_invite')
   })
 })
