@@ -75,7 +75,10 @@
   },
   "homepage": "https://avenize.com",
   "overrides": {
-    "dompurify": "^3.4.16"
+    "dompurify": "^3.4.16",
+    "@capacitor/cli": {
+      "tar": "8.0.2"
+    }
   },
   "dependencies": {
     "@capacitor/android": "^8.5.1",
