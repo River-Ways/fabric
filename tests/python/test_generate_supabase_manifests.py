@@ -84,5 +84,39 @@ class SupabaseManifestTriggerTests(unittest.TestCase):
         )
 
 
+    def test_dynamic_business_id_trigger_array_is_expanded_from_unnest_loop(self):
+        sql = """
+        DO $install$
+        DECLARE v_table text; v_trigger text;
+        BEGIN
+          FOR v_table IN SELECT unnest(ARRAY[
+            'channels', 'user_goals'
+          ]) LOOP
+            v_trigger := 'tenant_business_id_immutable_' || v_table;
+            EXECUTE format(
+              'CREATE TRIGGER %I BEFORE UPDATE OF business_id ON public.%I FOR EACH ROW EXECUTE FUNCTION public.prevent_business_id_transfer()',
+              v_trigger, v_table
+            );
+          END LOOP;
+        END;
+        $install$;
+        """
+        self.assertEqual(
+            manifests.extract_dynamic_tenant_triggers(sql, "tenant.sql"),
+            [
+                {
+                    "table": "channels",
+                    "trigger": "tenant_business_id_immutable_channels",
+                    "defined_in": "tenant.sql",
+                },
+                {
+                    "table": "user_goals",
+                    "trigger": "tenant_business_id_immutable_user_goals",
+                    "defined_in": "tenant.sql",
+                },
+            ],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
