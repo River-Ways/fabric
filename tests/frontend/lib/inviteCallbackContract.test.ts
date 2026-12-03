@@ -1,0 +1,29 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+describe('email-confirmed invitation acceptance contract', () => {
+  const join = readFileSync('src/pages/Join.tsx', 'utf8')
+  const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
+
+  it('carries the invite token through the confirmation callback without browser storage', () => {
+    expect(join).toContain('emailRedirectTo: `${window.location.origin}/auth/callback?token=${inviteId}`')
+    expect(join).not.toContain('avenize_pending_invite')
+    expect(join).not.toMatch(/localStorage\\.setItem\\([^)]*invite/i)
+  })
+
+  it('does not reject a confirmed invitee merely because membership is not created yet', () => {
+    expect(callback).toContain("membership === 'anonymous' && !activeSession")
+    expect(callback).toContain("const inviteToken = searchParams.get('token')")
+  })
+
+  it('accepts only with an authenticated session through the server RPC', () => {
+    expect(callback).toContain('if (inviteToken && activeSession)')
+    expect(callback).toContain("supabase.rpc('accept_invite'")
+    expect(callback).toContain('p_token: inviteToken')
+    expect(callback).toContain('await refreshStaff()')
+  })
+
+  it('removes the one-time token from browser history after server evaluation', () => {
+    expect(callback).toMatch(/await supabase\\.rpc\\('accept_invite'[\\s\\S]*?window\\.history\\.replaceState/)
+  })
+})
