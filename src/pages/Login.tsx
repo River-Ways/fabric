@@ -49,6 +49,7 @@ export default function Login() {
   const [mfaCode, setMfaCode] = useState('')
   const [mfaVerifying, setMfaVerifying] = useState(false)
   const [useBackupCode, setUseBackupCode] = useState(false)
+  const [pendingInviteToken, setPendingInviteToken] = useState<string | null>(() => searchParams.get('invite_token'))
 
   const handleMfaVerify = async (e: FormEvent) => {
     e.preventDefault()
@@ -73,6 +74,10 @@ export default function Login() {
       setMfaVerified(mfaChallenge.user_id)
       setMfaChallenge(null)
       setMfaVerifying(false)
+      if (pendingInviteToken) {
+        navigate(`/auth/callback?token=${encodeURIComponent(pendingInviteToken)}`, { replace: true })
+        return
+      }
     } catch (err) {
       console.error('MFA verify error:', err)
       setError('Verification failed. Please try again.')
@@ -85,6 +90,14 @@ export default function Login() {
     const pendingRedirect = consumePendingPostLoginDestination()
     return resolvePostLoginDestination(explicitRedirect ?? pendingRedirect, state)
   }
+
+  useEffect(() => {
+    // The invite token is held only in component memory while MFA is pending.
+    // Remove it from the address bar immediately; cancelling MFA discards it.
+    if (searchParams.has('invite_token')) {
+      window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}?mfa=1`)
+    }
+  }, [searchParams])
 
   useEffect(() => {
     const checkSession = async () => {
@@ -194,6 +207,7 @@ export default function Login() {
               // prompt. Abandoning a challenge ends this device's session only.
               await supabase.auth.signOut({ scope: 'local' })
               setMfaChallenge(null)
+              setPendingInviteToken(null)
               setMfaCode('')
               setError(null)
             }} className="w-full text-center text-xs transition" style={{ color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Back to sign in</button>
