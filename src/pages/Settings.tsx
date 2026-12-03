@@ -56,8 +56,8 @@ export default function Settings() {
             <span className="mb-1 block text-sm font-medium">Theme</span>
             <select
               value={appearance.theme}
-              onChange={(event) =
-              disabled={!appearanceReady}> updateAppearance({ theme: event.target.value as typeof appearance.theme })}
+              onChange={(event) => updateAppearance({ theme: event.target.value as typeof appearance.theme })}
+              disabled={!appearanceReady}
               className="w-full rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
               aria-label="Personal appearance theme"
             >
@@ -71,8 +71,8 @@ export default function Settings() {
             <span className="mb-1 block text-sm font-medium">Corner radius</span>
             <select
               value={appearance.borderRadius}
-              onChange={(event) =
-              disabled={!appearanceReady}> updateAppearance({ borderRadius: event.target.value as typeof appearance.borderRadius })}
+              onChange={(event) => updateAppearance({ borderRadius: event.target.value as typeof appearance.borderRadius })}
+              disabled={!appearanceReady}
               className="w-full rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
               aria-label="Personal corner radius"
             >
@@ -89,14 +89,15 @@ export default function Settings() {
               <input
                 type="color"
                 value={appearance.accentColor ?? workspaceAccent}
-                onChange={(event) =
-              disabled={!appearanceReady}> updateAppearance({ accentColor: event.target.value })}
+                onChange={(event) => updateAppearance({ accentColor: event.target.value })}
+                disabled={!appearanceReady}
                 aria-label="Personal accent colour"
                 className="h-10 w-12 cursor-pointer rounded-lg border border-[var(--av-border-strong)] bg-transparent p-1"
               />
               <button
                 type="button"
                 onClick={() => updateAppearance({ accentColor: null })}
+                disabled={!appearanceReady}
                 className="rounded-lg border border-[var(--av-border-strong)] px-3 py-2 text-xs font-medium hover:bg-[var(--av-surface-2)]"
               >
                 Use workspace accent
@@ -108,8 +109,8 @@ export default function Settings() {
             <span className="mb-1 block text-sm font-medium">Interface density</span>
             <select
               value={appearance.density}
-              onChange={(event) =
-              disabled={!appearanceReady}> updateAppearance({ density: event.target.value as typeof appearance.density })}
+              onChange={(event) => updateAppearance({ density: event.target.value as typeof appearance.density })}
+              disabled={!appearanceReady}
               className="w-full rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
               aria-label="Personal interface density"
             >
