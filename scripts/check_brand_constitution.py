@@ -293,6 +293,10 @@ def main() -> int:
         "dataset.reducedMotion",
         "else delete root.dataset.reducedMotion",
         "root.style.setProperty('--av-accent', accent)",
+        "const brandingRef = useRef<Branding>(DEFAULT_BRANDING)",
+        "brandingRef.current = next",
+        "persistBranding(next, businessId)",
+        "businessIdRef.current === businessId",
     ):
         if fragment not in branding_context:
             fail(f"branding provider is not enforcing canonical theme behavior: {fragment}", failures)
@@ -327,6 +331,9 @@ def main() -> int:
     for fragment in ("useAppearance", "appearance.accent_color", "appearance.border_radius", "appearance.reduced_motion", "appearance.density"):
         if fragment not in personal_settings:
             fail(f"personal settings missing appearance control: {fragment}", failures)
+    for fragment in ("Saving workspace branding", "role={error ? 'alert' : 'status'}"):
+        if fragment not in branding_settings:
+            fail(f"workspace branding must expose autosave/error feedback: {fragment}", failures)
     if "branding.theme_mode" in branding_settings:
         fail("workspace branding must not control personal theme", failures)
     for fragment in ("appearance_theme_mode", "appearance_accent_color", "appearance_border_radius", "reduced_motion", "appearance_density", "auth.uid()"):
