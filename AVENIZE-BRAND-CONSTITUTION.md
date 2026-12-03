@@ -103,8 +103,8 @@ In motion, the mark may express separation → connection → direction, but log
 
 ### Primary identity
 
-**Obsidian** — `#171D20` (primary structural colour)
-**Electric Lime** — `#C6F36A` (signature accent)
+**Obsidian** — `#08070C` (primary structural colour)
+**Electric Lime** — `#C9FA00` (signature accent)
 **White** — `#FFFFFF`
 **Mist** — `#F4F6F1`
 **Stone** — `#E7EBE2`
@@ -275,7 +275,7 @@ The repository must verify:
 - Hanken Grotesk Variable is the canonical typeface in runtime styles.
 - Google Sans is not used as an Avenize runtime typeface.
 - The canonical brand line is present in the public metadata.
-- Obsidian `#171D20` and Electric Lime `#C6F36A` are present in the canonical runtime tokens, with neutral-first restraint.
+- Obsidian `#08070C` and Electric Lime `#C9FA00` are present in the canonical runtime tokens, with neutral-first restraint.
 - New AI-slop identity patterns do not enter the application.
 
 The brand constitution is normative. The implementation may evolve; the identity principles do not drift accidentally.
