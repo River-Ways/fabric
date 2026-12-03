@@ -41,9 +41,13 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  v_sender_name := COALESCE(NULLIF(btrim(v_staff.full_name), ''),
-                            NULLIF(btrim(v_staff.name), ''),
-                            'Support');
+  SELECT COALESCE(NULLIF(btrim(s.full_name), ''),
+                  NULLIF(btrim(s.name), ''),
+                  'Support')
+    INTO v_sender_name
+  FROM public.staff s
+  WHERE s.id = v_staff.id
+    AND s.business_id = v_case.business_id;
 
   INSERT INTO public.ticket_replies (
     ticket_id, sender_type, sender_id, sender_name, content, is_internal
