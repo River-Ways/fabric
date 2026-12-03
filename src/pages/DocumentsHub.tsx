@@ -7,6 +7,7 @@ import {
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import { supabase } from '../lib/supabase'
+import AvenizeState from '../components/AvenizeState'
 import { DOCUMENT_UPLOAD_ACCEPT, validateDocumentUpload } from '../lib/documentUploadPolicy'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
@@ -121,6 +122,7 @@ export default function DocumentsHub() {
   const [documents, setDocuments] = useState<Document[]>([])
   const [folders, setFolders] = useState<FolderItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [searchQuery, setSearchQuery] = useState('')
   const [currentFolder, setCurrentFolder] = useState<string | null>(null)
@@ -148,6 +150,7 @@ export default function DocumentsHub() {
       if (error) {
         console.error('Error loading documents:', error)
         setDocuments([])
+        setLoadError('Could not load documents. Please try again.')
         showToast('Could not load documents. Please try again.', 'error')
       } else {
         setDocuments(data || [])
@@ -155,6 +158,7 @@ export default function DocumentsHub() {
     } catch (error) {
       console.error('Error loading documents:', error)
       setDocuments([])
+      setLoadError('Could not load documents. Please try again.')
       showToast('Could not load documents. Please try again.', 'error')
     }
   }, [staff?.business_id, currentFolder, showToast])
@@ -177,6 +181,7 @@ export default function DocumentsHub() {
       if (error) {
         console.error('Error loading folders:', error)
         setFolders([])
+        setLoadError('Could not load document folders. Please try again.')
         showToast('Could not load document folders. Please try again.', 'error')
       } else {
         setFolders(data || [])
@@ -184,6 +189,7 @@ export default function DocumentsHub() {
     } catch (error) {
       console.error('Error loading folders:', error)
       setFolders([])
+      setLoadError('Could not load document folders. Please try again.')
       showToast('Could not load document folders. Please try again.', 'error')
     }
   }, [staff?.business_id, currentFolder, showToast])
@@ -196,14 +202,23 @@ export default function DocumentsHub() {
     if (!staff?.business_id) {
       setDocuments([])
       setFolders([])
+      setLoadError(null)
       setLoading(false)
       return
     }
 
     setLoading(true)
+    setLoadError(null)
     void Promise.all([fetchDocuments(), fetchFolders()]).finally(() => setLoading(false))
   }, [authLoading, staff?.business_id, fetchDocuments, fetchFolders])
 
+
+  const retryLoad = async () => {
+    setLoading(true)
+    setLoadError(null)
+    await Promise.all([fetchDocuments(), fetchFolders()])
+    setLoading(false)
+  }
 
   const getFileIcon = (type: string) => {
     return FILE_ICONS[type] || FILE_ICONS.default
@@ -498,6 +513,9 @@ export default function DocumentsHub() {
       </div>
     )
   }
+
+  if (loading) return <AvenizeState kind="loading" title="Loading documents" description="Loading business files and folders." />
+  if (loadError) return <AvenizeState kind="error" title="Documents are unavailable" description={loadError} action={{ label: 'Try again', onClick: retryLoad }} />
 
   return (
     <div className="p-6">
