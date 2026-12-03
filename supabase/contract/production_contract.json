@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 647,
+    "functions": 648,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -8927,6 +8927,17 @@
     },
     {
       "kind": "function",
+      "name": "prevent_staff_identity_transfer",
+      "defined_in": "20261203200000_staff_tenant_identity_immutability.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "pricing_opportunities",
       "defined_in": "zz_live_console_drift_reconciliation.sql",
       "repairable": false,
@@ -13600,6 +13611,9 @@
     ],
     "workflow_funnel": [
       "p_business_id uuid"
+    ],
+    "prevent_staff_identity_transfer": [
+      ""
     ]
   },
   "edge_functions": [
