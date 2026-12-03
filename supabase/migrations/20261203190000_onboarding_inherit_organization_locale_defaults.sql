@@ -23,7 +23,7 @@ CREATE OR REPLACE FUNCTION public.create_business_and_owner(
 RETURNS TABLE(p_business_id uuid, p_staff_id uuid)
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+SET search_path TO 'pg_catalog', 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$
 DECLARE
   v_user_id uuid := auth.uid();
@@ -157,7 +157,7 @@ CREATE OR REPLACE FUNCTION public.handle_new_business_defaults()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+SET search_path TO 'pg_catalog', 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$
 BEGIN
   INSERT INTO public.business_entitlements (business_id)
