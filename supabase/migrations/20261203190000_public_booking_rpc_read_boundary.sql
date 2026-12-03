@@ -13,7 +13,9 @@ BEGIN
     SELECT 1 FROM information_schema.columns
     WHERE table_schema = 'public' AND table_name = 'clients' AND column_name = 'business_name'
   ) THEN
-    EXECUTE 'UPDATE public.clients SET name = COALESCE(NULLIF(name, ''''), business_name) WHERE name IS NULL OR name = ''''';
+    UPDATE public.clients
+    SET name = COALESCE(NULLIF(name, ''), business_name)
+    WHERE name IS NULL OR name = '';
   END IF;
 END;
 $backfill$;
