@@ -55,5 +55,7 @@ describe('public booking security boundary', () => {
     expect(boundaryMigration).toContain('GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(TEXT, UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) TO anon')
     expect(boundaryMigration).toContain('REVOKE ALL ON FUNCTION public.get_public_booking_data_by_slug(TEXT) FROM PUBLIC')
     expect(boundaryMigration).toContain('REVOKE ALL ON FUNCTION public.get_public_booking_availability(TEXT, UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) FROM PUBLIC')
+    expect(boundaryMigration).toContain('SET search_path = public, pg_temp')
+    expect(boundaryMigration).toContain('ALTER FUNCTION public.book_appointment_by_slug')
   })
 })
