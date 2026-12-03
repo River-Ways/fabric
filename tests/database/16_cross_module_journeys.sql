@@ -126,6 +126,14 @@ begin
   values (v_owner, v_biz, v_user, 'Journey Owner', 'owner@journey.test', 'owner', true)
   on conflict (id) do nothing;
 
+  -- Simulate the signed-in workspace owner for browser-originated business
+  -- events. The internal no-JWT writer path is tested explicitly in Journey 8.
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_user, 'role', 'authenticated')::text,
+    false
+  );
+
   ---------------------------------------------------------------------------
   -- JOURNEY 1: CRM -> relationship graph -> Finance
   --
