@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest'
+import { adaptNavigationGroups } from '../../../src/lib/adaptiveNavigation'
+
+const groups = [
+  { id: 'home', label: 'Home', icon: 'home', items: [
+    { to: '/app', label: 'Dashboard', toolKey: 'dashboard' },
+    { to: '/app/reports', label: 'Reports', toolKey: 'reports' },
+  ] },
+  { id: 'reach', label: 'Reach', icon: 'users', items: [
+    { to: '/app/crm', label: 'CRM', toolKey: 'crm' },
+    { to: '/app/chat', label: 'Chat', toolKey: 'chat' },
+  ] },
+  { id: 'money', label: 'Money', icon: 'wallet', items: [
+    { to: '/app/finance', label: 'Finance', toolKey: 'finance' },
+  ] },
+  { id: 'operations', label: 'Operations', icon: 'work', items: [
+    { to: '/app/tasks', label: 'Tasks', toolKey: 'tasks' },
+    { to: '/app/future', label: 'Future tool', toolKey: 'future-tool' },
+  ] },
+  { id: 'people', label: 'People', icon: 'people', items: [
+    { to: '/app/hr', label: 'People', toolKey: 'people' },
+  ] },
+]
+
+describe('adaptNavigationGroups', () => {
+  it('re-groups and prioritizes links around the sales function', () => {
+    const result = adaptNavigationGroups(groups, 'sales')
+    expect(result[0].label).toBe('Customers')
+    expect(result[0].items.map((item) => item.to)).toEqual(['/app/crm', '/app/chat'])
+    expect(result.some((group) => group.label === 'Revenue' && group.items.some((item) => item.to === '/app/finance'))).toBe(true)
+  })
+
+  it('keeps unmapped future tools discoverable', () => {
+    const result = adaptNavigationGroups(groups, 'sales')
+    expect(result.flatMap((group) => group.items).map((item) => item.to)).toContain('/app/future')
+  })
+
+  it('does not duplicate or lose catalogue entries', () => {
+    const result = adaptNavigationGroups(groups, 'finance')
+    const routes = result.flatMap((group) => group.items.map((item) => item.to))
+    expect(routes).toHaveLength(groups.flatMap((group) => group.items).length)
+    expect(new Set(routes).size).toBe(routes.length)
+  })
+
+  it('preserves the default grouping when the function is general', () => {
+    expect(adaptNavigationGroups(groups, 'general')).toEqual(groups)
+  })
+})
