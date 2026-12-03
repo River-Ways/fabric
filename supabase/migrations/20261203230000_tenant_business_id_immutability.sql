@@ -10,6 +10,12 @@ LANGUAGE plpgsql
 SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS $function$
 BEGIN
+  -- Trusted service-role and direct database maintenance workflows may perform
+  -- controlled migrations/transfers. Browser roles (anon/authenticated) may not.
+  IF auth.role() IS NULL OR auth.role() = 'service_role' THEN
+    RETURN NEW;
+  END IF;
+
   IF NEW.business_id IS DISTINCT FROM OLD.business_id THEN
     RAISE EXCEPTION
       'Record tenant scope is immutable; create a new record in the target business instead.'
