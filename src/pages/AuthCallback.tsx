@@ -128,6 +128,7 @@ export default function AuthCallback() {
   const routeAfterCallback = async (activeSession: typeof session) => {
     const type = searchParams.get('type')
     const hadCode = !!searchParams.get('code') || !!exchangedSession
+    const inviteToken = searchParams.get('token')
 
     if (type === 'recovery') {
       if (activeSession) navigate('/update-password', { replace: true })
@@ -151,7 +152,8 @@ export default function AuthCallback() {
     if (activeSession) {
       const mfa = await getUserMfa(activeSession)
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
+        const inviteRedirect = inviteToken ? `&redirect=${encodeURIComponent(`/join/${inviteToken}`)}` : ''
+        navigate(`/login?mfa=1${inviteRedirect}`, { replace: true })
         return
       }
     }
@@ -166,7 +168,6 @@ export default function AuthCallback() {
         ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
         : '/onboarding'
 
-    const inviteToken = searchParams.get('token')
     if (inviteToken && activeSession) {
       // Authentication is complete, but accepting an invitation must remain
       // an explicit user action. Join performs strict MFA and calls the RPC
