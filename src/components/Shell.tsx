@@ -18,7 +18,8 @@ import { useAuth } from '../lib/AuthContext'
 import { useLocale } from '../lib/LocaleContext'
 import { useBranding } from '../lib/BrandingContext'
 import { useAccessibleModules, type ModuleKey } from '../lib/useModuleAccess'
-import { deriveFunction, type BusinessFunction } from '../lib/functionHome'
+import { deriveFunction, deriveSeniority, type BusinessFunction } from '../lib/functionHome'
+import { personalizeNavigation } from '../lib/adaptiveNavigation'
 import { useExperienceContext } from '../lib/useExperienceContext'
 import { useWorkspaceSelection } from '../lib/useWorkspaceSelection'
 import { useUsageTracking } from '../lib/useUsageTracking'
@@ -165,7 +166,7 @@ export default function Shell() {
     return key ? t(key as any, label) : label
   }
   const { branding } = useBranding()
-  const { isPrivileged, isToolAuthorized, isToolActive, activeTools } = useExperienceContext()
+  const { isPrivileged, isToolAuthorized, isToolActive, activeTools, complexity, industry } = useExperienceContext()
   const { modules: accessibleModules, loading: modulesLoading } = useAccessibleModules()
   const { loading: roleSelLoading } = useWorkspaceSelection()
   useUsageTracking()
@@ -203,10 +204,7 @@ export default function Shell() {
   }
 
   const businessFunction = useMemo(() => deriveFunction(staff?.job_title, staff?.department, activeTools ?? []), [staff?.job_title, staff?.department, activeTools])
-  const orderedGroups = useMemo(() => {
-    const order = FUNCTION_GROUP_PRIORITY[businessFunction] ?? FUNCTION_GROUP_PRIORITY.general
-    return [...NAV_GROUPS].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-  }, [businessFunction])
+  const seniority = deriveSeniority(staff?.role)
 
   const itemVisible = (item: NavItem) => {
     if (item.ownerOnly && !(staff?.role === 'owner' || staff?.role === 'admin')) return false
@@ -219,6 +217,41 @@ export default function Shell() {
     if (!mod) return true
     return isPrivileged || accessibleModules.has(mod)
   }
+
+  const orderedGroups = useMemo(() => {
+    const order = FUNCTION_GROUP_PRIORITY[businessFunction] ?? FUNCTION_GROUP_PRIORITY.general
+    return [...NAV_GROUPS].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+  }, [businessFunction])
+
+  // First apply the existing role, entitlement, workspace-selection and
+  // module-readiness gates. Personalization only reorganizes this safe subset.
+  const visibleGroups = orderedGroups
+    .map((group) => ({ ...group, items: group.items.filter(itemVisible) }))
+    .filter((group) => group.items.length > 0)
+  const { featuredItems, groups: remainingGroups } = personalizeNavigation(visibleGroups, {
+    businessFunction,
+    seniority,
+    complexity,
+    industry,
+    activeTools,
+  })
+  const navigationGroups: NavGroup[] = featuredItems.length
+    ? [{ id: 'for-you', label: 'For You', icon: Sparkles, items: featuredItems, defaultOpen: true }, ...remainingGroups]
+    : remainingGroups
+
+  const personalizedMobileItems = featuredItems
+    .filter((item) => item.to !== '/app')
+    .slice(0, 2)
+    .map((item) => ({ to: item.to, end: false, icon: item.icon, label: item.label }))
+  if (personalizedMobileItems.length < 2) {
+    const captureItem = MOBILE_NAV_ITEMS[1]
+    if (!personalizedMobileItems.some((item) => item.to === captureItem.to)) personalizedMobileItems.push(captureItem)
+  }
+  const mobileNavItems = [
+    MOBILE_NAV_ITEMS[0],
+    ...personalizedMobileItems,
+    MOBILE_NAV_ITEMS[3],
+  ]
 
   const groupHasActive = (group: NavGroup) => group.items.some(i => location.pathname === i.to || (i.to !== '/app' && location.pathname.startsWith(i.to)))
   const effectiveOpen = (g: NavGroup) => openGroups[g.id] ?? g.defaultOpen ?? groupHasActive(g)
@@ -233,7 +266,7 @@ export default function Shell() {
         </div>
         <div className={`${sidebarCollapsed ? 'px-2' : 'px-3'} pt-3`}><button onClick={() => navigate('/app/capture')} className={`${sidebarCollapsed ? 'w-10 h-10 mx-auto' : 'w-full py-2.5'} flex items-center justify-center gap-2 rounded-[var(--av-radius-md)] bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)] transition shadow-[var(--av-shadow-sm)]`} title={sidebarCollapsed ? shellLabel('Quick Capture') : undefined} aria-label={shellLabel('Quick Capture')}><Sparkles size={16} />{!sidebarCollapsed && shellLabel('Quick Capture')}</button></div>
         <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5">
-          {orderedGroups.map((group) => { const GIcon = group.icon; const open = effectiveOpen(group); const active = groupHasActive(group); const visibleItems = group.items.filter(itemVisible); if (visibleItems.length === 0) return null; return (<div key={group.id}>
+          {navigationGroups.map((group) => { const GIcon = group.icon; const open = effectiveOpen(group); const active = groupHasActive(group); const visibleItems = group.items; if (visibleItems.length === 0) return null; return (<div key={group.id}>
             <button onClick={() => setOpenGroups(s => ({ ...s, [group.id]: !open }))} className={`av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} w-full flex items-center gap-2 rounded-lg py-2 text-xs font-semibold uppercase tracking-wide transition ${active ? 'text-[var(--av-text)]' : 'text-[var(--av-text-muted)] hover:text-[var(--av-text-secondary)]'}`} title={sidebarCollapsed ? shellLabel(group.label) : undefined}><GIcon size={15} strokeWidth={2.2} />{!sidebarCollapsed && <><span className="flex-1 text-left">{shellLabel(group.label)}</span><ChevronDown size={14} className={`transition-transform ${open ? '' : '-rotate-90'}`} /></>}</button>
             {open && <div className="ml-1 mt-0.5 space-y-0.5">{visibleItems.map((item) => { const Icon = item.icon; return (<NavLink key={item.to} to={item.to} end={item.end} title={sidebarCollapsed ? shellLabel(item.label) : undefined} className={({ isActive }) => `av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} flex items-center gap-2.5 rounded-lg py-1.5 text-sm transition ${isActive ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)] font-medium' : 'text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]'}`}><Icon size={16} strokeWidth={2} />{!sidebarCollapsed && shellLabel(item.label)}</NavLink>) })}</div>}
           </div>) })}
@@ -251,7 +284,7 @@ export default function Shell() {
       <header className="av-shell-header md:hidden flex min-h-14 items-center justify-between gap-2 px-3 py-2 border-b sticky top-0 z-10"><div className="min-w-0 flex-1 flex items-center gap-2">{branding.logo_url ? <img src={branding.logo_url} alt="Company logo" className="h-5 w-auto object-contain" /> : <AvenizeMark size={20} aria-label="Avenize" className="text-[var(--av-primary)] shrink-0" />}<span className="text-sm font-semibold tracking-tight truncate text-[var(--av-text)]">{companyName}</span></div><div className="shrink-0 flex items-center gap-0.5"><SubsidiarySwitcher /><NotificationBell /><button onClick={() => navigate('/app/ask')} title={shellLabel('Ask Avenize')} aria-label={shellLabel('Ask Avenize')} className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full px-2 text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)]"><Sparkles size={17} strokeWidth={2} /><span className="sr-only">Ask</span></button></div></header>
       <main data-avenize-surface="workspace" data-avenize-perspective="see-understand-decide-act-learn-improve" className={`md:mt-14 p-4 md:p-6 pb-28 md:pb-8 ${sidebarCollapsed ? (sidebarPosition === 'right' ? 'md:ml-0 md:mr-16' : 'md:ml-16 md:mr-0') : (sidebarPosition === 'right' ? 'md:ml-0 md:mr-60' : 'md:ml-60 md:mr-0')}`}><Outlet /></main>
       <ToolOnboardingPopup toolKey={TOOL_KEY_MAP[location.pathname] || ''} />
-      <nav className="av-shell-nav md:hidden fixed bottom-0 left-0 right-0 border-t px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] z-20"><div className="flex items-center justify-around">{MOBILE_NAV_ITEMS.map((item) => { const Icon = item.icon; return (<NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `av-direct-manipulation av-mobile-nav-item flex min-h-11 min-w-16 flex-1 flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl transition ${isActive ? 'text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'}`}><Icon size={20} strokeWidth={2} /><span className="text-[10px] font-medium">{shellLabel(item.label)}</span></NavLink>) })}</div></nav>
+      <nav className="av-shell-nav md:hidden fixed bottom-0 left-0 right-0 border-t px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] z-20"><div className="flex items-center justify-around">{mobileNavItems.map((item) => { const Icon = item.icon; return (<NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `av-direct-manipulation av-mobile-nav-item flex min-h-11 min-w-16 flex-1 flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl transition ${isActive ? 'text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'}`}><Icon size={20} strokeWidth={2} /><span className="text-[10px] font-medium">{shellLabel(item.label)}</span></NavLink>) })}</div></nav>
     </div>
   )
 }
