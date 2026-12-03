@@ -19,13 +19,6 @@ interface Service {
   color?: string
 }
 
-interface Staff {
-  id: string
-  full_name: string
-  avatar_url?: string
-  bio?: string
-}
-
 interface TimeSlot {
   time: string
   available: boolean
