@@ -6,12 +6,26 @@
 -- Billing/plan/identity/structure fields remain server-managed; owners and
 -- managers may edit business profile and locale fields.
 
-DROP POLICY IF EXISTS businesses_own_update ON public.businesses;
-DROP POLICY IF EXISTS businesses_owner_manager_update ON public.businesses;
-
-CREATE POLICY businesses_owner_manager_update
+ALTER POLICY businesses_own_update
 ON public.businesses
-FOR UPDATE
+TO authenticated
+USING (
+  id IN (
+    SELECT s.business_id
+    FROM public.get_current_staff() AS s
+    WHERE s.role IN ('owner', 'admin', 'manager')
+  )
+)
+WITH CHECK (
+  id IN (
+    SELECT s.business_id
+    FROM public.get_current_staff() AS s
+    WHERE s.role IN ('owner', 'admin', 'manager')
+  )
+);
+
+ALTER POLICY businesses_owner_manager_update
+ON public.businesses
 TO authenticated
 USING (
   id IN (
