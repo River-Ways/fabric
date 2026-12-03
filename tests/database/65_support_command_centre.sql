@@ -441,6 +441,14 @@ BEGIN
     SELECT count(*)::text
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'support_case_reply'
+      AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+  $q$, ARRAY['1'], 'authenticated can call the identity-bound reply API');
+
+  PERFORM tests.assert_eq($q$
+    SELECT count(*)::text
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
       AND p.proname LIKE 'support\_%' ESCAPE '\'
       AND has_function_privilege('anon', p.oid, 'EXECUTE')
