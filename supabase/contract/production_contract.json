@@ -12934,10 +12934,18 @@
     "platform_ops": [
       ""
     ],
-    "prevent_business_id_transfer": [],
-    "prevent_business_organization_transfer": [],
-    "prevent_staff_identity_transfer": [],
-    "prevent_staff_self_lifecycle_update": [],
+    "prevent_business_id_transfer": [
+      ""
+    ],
+    "prevent_business_organization_transfer": [
+      ""
+    ],
+    "prevent_staff_identity_transfer": [
+      ""
+    ],
+    "prevent_staff_self_lifecycle_update": [
+      ""
+    ],
     "pricing_opportunities": [
       "p_business_id uuid"
     ],
@@ -12974,7 +12982,9 @@
     "queue_email": [
       "p_business_id uuid, p_template text, p_recipient text, p_data jsonb, p_user_id uuid"
     ],
-    "queue_owner_welcome_email": [],
+    "queue_owner_welcome_email": [
+      ""
+    ],
     "queue_payment_lifecycle_email": [
       ""
     ],
