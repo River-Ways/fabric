@@ -120,6 +120,10 @@ export default function AuthCallback() {
   useEffect(() => {
     if (!callbackReady || routeStartedRef.current) return
     if (membership === 'loading') return
+    // Wait for AuthContext's canonical membership lookup after PKCE exchange.
+    // A new authenticated user briefly appears anonymous before becoming
+    // onboarding_required; routing during that window can misroute invitees.
+    if (membership === 'anonymous' && (exchangedSession || session)) return
     routeStartedRef.current = true
     void routeAfterCallback(exchangedSession || session)
     // eslint-disable-next-line react-hooks/exhaustive-deps
