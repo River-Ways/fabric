@@ -4,9 +4,12 @@ import { useAuth } from '../lib/AuthContext'
 import { Shield, Palette, Globe, Key, ChevronRight, User, Zap, Users, CreditCard, KeyRound, LayoutGrid } from 'lucide-react'
 import { LANGUAGES, useLocale } from '../lib/LocaleContext'
 import { CURRENCY_CATALOG } from '../lib/currencyCatalog'
+import { useAppearance } from '../lib/BrandingContext'
+import { Sun, Moon, Monitor } from 'lucide-react'
 
 export default function Settings() {
   const { staff } = useAuth()
+  const { appearance, updateAppearance, appearanceSaving, appearanceError } = useAppearance()
   const { locale, currency, setCurrency, setLanguage, translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
 
@@ -14,7 +17,7 @@ export default function Settings() {
     { to: '/app/settings/profile', icon: User, label: 'Profile', desc: 'Your account details', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
     { to: '/app/settings/workspace', icon: LayoutGrid, label: 'Your Workspace', desc: 'Choose which tools you see', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
     { to: '/app/subscription', icon: CreditCard, label: 'Subscription & Billing', desc: 'Plan, payments, invoices', color: 'bg-[var(--av-primary)]/5 text-[var(--av-primary)]' },
-    { to: '/app/branding', icon: Palette, label: 'Branding', desc: 'Colors, logo, theme', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
+    { to: '/app/branding', icon: Palette, label: 'Branding', desc: 'Workspace identity, logo and brand assets', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
     { to: '/app/security', icon: Shield, label: 'Security', desc: '2FA, audit log', color: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' },
     { to: '/app/sso', icon: Key, label: 'Single Sign-On', desc: 'SAML, OIDC, Okta, Azure', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
     { to: '/app/settings/api-keys', icon: KeyRound, label: 'API Keys', desc: 'Developer API access', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' },
@@ -39,6 +42,27 @@ export default function Settings() {
           </div>
         </div>
       </div>
+
+
+      <section className="mt-6 rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5" aria-labelledby="personal-appearance-heading">
+        <div className="mb-4">
+          <h2 id="personal-appearance-heading" className="font-semibold">Personal appearance</h2>
+          <p className="mt-1 text-sm text-[var(--av-text-muted)]">These preferences belong to your account and follow you across workspaces. They do not change your company branding.</p>
+        </div>
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Colour theme">
+          {([{ value: 'light', label: 'Light', icon: Sun }, { value: 'dark', label: 'Dark', icon: Moon }, { value: 'system', label: 'System', icon: Monitor }] as const).map((option) => {
+            const Icon = option.icon
+            const selected = appearance.theme_mode === option.value
+            return <button key={option.value} type="button" aria-pressed={selected} onClick={() => void updateAppearance({ theme_mode: option.value })} className={`flex flex-col items-center gap-2 rounded-xl border p-3 text-sm transition-colors ${selected ? 'border-[var(--av-accent)] bg-[var(--av-accent-soft)]' : 'border-[var(--av-border)] hover:bg-[var(--av-surface-2)]'}`}><Icon size={18} />{option.label}</button>
+          })}
+        </div>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <label className="flex items-center justify-between gap-3 text-sm"><span><span className="block font-medium">Accent colour</span><span className="text-xs text-[var(--av-text-muted)]">Personal highlights, focus and accents</span></span><input aria-label="Personal accent colour" type="color" value={appearance.accent_color} onChange={(event) => void updateAppearance({ accent_color: event.target.value.toUpperCase() })} className="h-10 w-14 cursor-pointer rounded-lg border border-[var(--av-border)] bg-transparent p-1" /></label>
+          <label className="flex flex-col gap-1 text-sm"><span className="font-medium">Corner style</span><select aria-label="Personal corner style" value={appearance.border_radius} onChange={(event) => void updateAppearance({ border_radius: event.target.value as typeof appearance.border_radius })} className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2"><option value="none">Square</option><option value="sm">Compact</option><option value="md">Balanced</option><option value="lg">Rounded</option><option value="xl">Soft</option><option value="2xl">Extra rounded</option></select></label>
+        </div>
+        <label className="mt-5 flex items-center justify-between gap-4 text-sm"><span><span className="block font-medium">Reduce motion</span><span className="text-xs text-[var(--av-text-muted)]">Limit non-essential interface animation</span></span><input type="checkbox" checked={appearance.reduced_motion} onChange={(event) => void updateAppearance({ reduced_motion: event.target.checked })} className="h-4 w-4 accent-[var(--av-accent)]" /></label>
+        <p className="mt-3 min-h-5 text-xs text-[var(--av-text-muted)]" role="status">{appearanceError || (appearanceSaving ? 'Saving your preferences…' : 'Your preferences are saved to your account.')}</p>
+      </section>
 
       {/* Settings Links */}
       <div className="space-y-3">
