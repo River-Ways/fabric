@@ -135,6 +135,7 @@ not certified.
   `20261203230000_tenant_business_id_immutability.sql` block these mutations.
   Production has none of these triggers at present; exact-head replay and
   authenticated-session tests remain mandatory.
+- **Business organization reassignment.** Production also grants authenticated UPDATE on `businesses.organization_id` and has no `businesses_organization_transfer_guard`. Candidate migration `20261203250000_business_organization_immutability.sql` prevents browser roles from attaching a business to an unrelated organization, which could otherwise inherit organization-level visibility. Test `25_business_organization_immutability.sql` must pass before certification.
 - **Staff self-reactivation.** Production's self-update policy permits a member
   to attempt to change their own active flags. Candidate migration
   `20261203240000_staff_lifecycle_self_update_guard.sql` requires a different
