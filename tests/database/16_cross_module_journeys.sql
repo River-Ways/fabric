@@ -122,6 +122,12 @@ begin
   v_user := 'cc000000-0000-4000-8000-000000000001';
   v_owner := 'dd000000-0000-4000-8000-000000000001';
 
+  -- audit_logs.user_id references auth.users; seed the owner identity so
+  -- event-triggered audit records exercise the real authenticated path.
+  insert into auth.users (id, email)
+  values (v_user, 'owner@journey.test')
+  on conflict (id) do nothing;
+
   insert into public.staff (id, business_id, user_id, name, email, role, active)
   values (v_owner, v_biz, v_user, 'Journey Owner', 'owner@journey.test', 'owner', true)
   on conflict (id) do nothing;
