@@ -166,6 +166,10 @@ describe('support board composition', () => {
 describe('support module contract', () => {
   const source = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/support.ts'), 'utf8')
   const page = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/Tickets.tsx'), 'utf8')
+  const replyMigration = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/migrations/20261203180000_support_reply_author_binding.sql'),
+    'utf8',
+  )
   const aiPanel = fs.readFileSync(
     path.resolve(process.cwd(), 'src/components/support/SupportAiPanel.tsx'),
     'utf8',
@@ -184,6 +188,16 @@ describe('support module contract', () => {
     for (const rpc of rpcs) {
       expect(source, `missing RPC wrapper: ${rpc}`).toContain(rpc)
     }
+  })
+
+  it('routes replies through an identity-bound server RPC', () => {
+    expect(source).toContain("supabase.rpc('support_case_reply'")
+    expect(source).not.toMatch(/from\(['"]ticket_replies['"]\)\s*\.insert/)
+    expect(page).not.toContain('sender_id:')
+    expect(page).not.toContain('sender_name:')
+    expect(replyMigration).toContain('public.get_current_staff()')
+    expect(replyMigration).toContain('REVOKE INSERT ON TABLE public.ticket_replies')
+    expect(replyMigration).toContain('GRANT EXECUTE ON FUNCTION public.support_case_reply')
   })
 
   it('never inserts a case directly into the tickets table', () => {
