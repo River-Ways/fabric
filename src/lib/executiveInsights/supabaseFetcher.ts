@@ -111,7 +111,8 @@ export function makeSupabaseFetcher(
     const currentStartTime = localBoundary(currentStart);
     const endTime = localBoundary(today, true);
 
-    const [deals, staffRows, invoices, payments, wonEvents] = await Promise.all([
+    const [{ data: business, error: businessError }, deals, staffRows, invoices, payments, wonEvents] = await Promise.all([
+      db.from('businesses').select('base_currency').eq('id', businessId).maybeSingle(),
       readPages<Row>(
         (from, to) => db.from('deals')
           .select('id,owner_id,stage,created_at')
@@ -139,7 +140,7 @@ export function makeSupabaseFetcher(
       ),
       readPages<Row>(
         (from, to) => db.from('payments')
-          .select('id,amount,refunded_amount,date,invoice_id,status')
+          .select('id,amount,refunded_amount,date,invoice_id,status,currency')
           .eq('business_id', businessId)
           .not('invoice_id', 'is', null)
           .in('status', ['successful', 'paid', 'completed', 'success', 'partially_refunded'])
@@ -163,6 +164,13 @@ export function makeSupabaseFetcher(
         signal,
       ),
     ]);
+    if (businessError || !business) {
+      throw new Error(businessError?.message || 'Business currency settings are unavailable');
+    }
+    const baseCurrency = String(business.base_currency ?? '').trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(baseCurrency)) {
+      throw new Error('The business base currency is invalid; payment totals are unavailable');
+    }
 
     const openDeals = deals.filter((deal) => !isWon(deal.stage) && !isLost(deal.stage));
     const wonEventsByDay = new Map<string, number>();
@@ -232,16 +240,30 @@ export function makeSupabaseFetcher(
 
     let collected = 0;
     let collectedPrev = 0;
+    const collectedByCurrency: Record<string, number> = {};
+    const collectedPrevByCurrency: Record<string, number> = {};
     for (const payment of payments) {
       const gross = finite(payment.amount);
       const refunded = Math.max(0, finite(payment.refunded_amount));
       const net = Math.max(0, gross - refunded);
+      const currency = String(payment.currency ?? '').trim().toUpperCase();
+      if (!/^[A-Z]{3}$/.test(currency)) {
+        throw new Error('A payment has an invalid currency code; payment totals are unavailable');
+      }
       const date = String(payment.date ?? '').slice(0, 10);
-      if (date >= currentStartKey && date <= todayKey) collected += net;
-      else if (date >= previousStartKey && date < currentStartKey) collectedPrev += net;
+      if (date >= currentStartKey && date <= todayKey) {
+        collectedByCurrency[currency] = (collectedByCurrency[currency] ?? 0) + net;
+        if (currency === baseCurrency) collected += net;
+      } else if (date >= previousStartKey && date < currentStartKey) {
+        collectedPrevByCurrency[currency] = (collectedPrevByCurrency[currency] ?? 0) + net;
+        if (currency === baseCurrency) collectedPrev += net;
+      }
     }
 
     return {
+      baseCurrency,
+      collectedByCurrency,
+      collectedPrevByCurrency,
       openDeals: openDeals.length,
       wonInRange: wonEvents.length,
       overdueInvoices,
