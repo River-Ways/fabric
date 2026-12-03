@@ -2,7 +2,7 @@
   "schema": "avenize.migration-safety-rehearsal.v1",
   "automation": "C - Database and migration safety rehearsal",
   "repository": "akinsify00511-cpu/fabric",
-  "run_date_utc": "2026-12-02",
+  "run_date_utc": "2026-12-03",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
   "candidate_commit_subject": "revert: remove unintended staging helper from main",
   "clone": {
@@ -10,20 +10,20 @@
     "result": "success",
     "note": "Lowercase github_token was not set in this sandbox; the injected GITHUB_TOKEN was exported to it for the clone. Value never printed."
   },
-  "run_started_epoch": 1796195020,
-  "run_finished_epoch": 1796195691,
-  "wall_clock_seconds": 671,
+  "run_started_epoch": 1796281303,
+  "run_finished_epoch": 1796281406,
+  "wall_clock_seconds": 103,
   "budget_seconds": {
     "hard_cap": 1800,
     "stop_investigating_at": 1200,
-    "consumed": 640
+    "consumed": 103
   },
   "tool_versions": {
     "python": "Python 3.13.15",
     "bash": "GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)",
     "git": "git version 2.47.3",
     "jq": "jq-1.7",
-    "node": "v24.22.2"
+    "node": "v24.22.3"
   },
   "input_hashes_sha256": {
     "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be",
@@ -37,30 +37,22 @@
     ".github/workflows/schema-drift.yml": "4fd9b265de2938211399ef24234c8cad77ca7fd3b9808fd278d7056f61cd1ec2"
   },
   "environment": {
-    "psql": "ABSENT on host; a /tmp/pgshim/psql wrapper forwarded to docker exec in the disposable container",
-    "pg_isready": "ABSENT on host; readiness checked with docker exec pg_isready inside the container",
+    "psql": "ABSENT (command -v psql -> not found)",
+    "pg_isready": "ABSENT (command -v pg_isready -> not found)",
     "postgres": "ABSENT (command -v postgres -> not found)",
     "docker_cli": "present at /usr/bin/docker",
-    "docker_daemon": "PRESENT this run: `sudo dockerd` started the daemon (server 29.10.1, overlayfs) at 07:04Z",
-    "postgres_server": "disposable postgres:15.20 container avenize-migration-rehearsal (no production server touched)",
+    "docker_daemon": "ABSENT (docker info -> cannot connect to unix:///var/run/docker.sock)",
+    "postgres_server": "NONE",
     "production_contact": false,
     "production_credential_read": false,
-    "corroborated_by": ".artifacts/logs/environment.log and .artifacts/logs/provision_database.log",
+    "corroborated_by": ".artifacts/logs/environment.log (psql/pg_isready/postgres ABSENT; docker daemon unreachable)",
     "environment_log": ".artifacts/logs/environment.log"
   },
   "database": {
-    "provisioned": true,
-    "engine": "postgres:15 (docker image digest sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd)",
-    "container": "avenize-migration-rehearsal",
-    "version": "PostgreSQL 15.20 (Debian 15.20-1.pgdg13+1) on x86_64-pc-linux-gnu",
-    "scratch_databases": [
-      "avenize_rehearsal",
-      "avenize_missing_object"
-    ],
-    "status": "PROVISIONED_AND_DESTROYED",
-    "host_psql_client": "absent; /tmp/pgshim/psql and /tmp/pgshim/psqlmo forwarded argv to `docker exec ... psql` inside the container",
-    "production_contact": false,
-    "log": ".artifacts/logs/provision_database.log"
+    "provisioned": false,
+    "version": null,
+    "status": "BLOCKED",
+    "detail": "No PostgreSQL server, no psql client and no reachable Docker daemon. The environment contract forbids installing a database in this sandbox (it would hang until the run is killed), so no disposable instance was created and nothing needed destroying. Every DB-executed step is BLOCKED, never passed."
   },
   "chain": {
     "path": "supabase/migrations",
@@ -81,49 +73,39 @@
     {
       "step": 1,
       "name": "provision disposable PostgreSQL 15",
-      "result": "PASS",
-      "evidence_class": "TEST-CONFIRMED",
-      "detail": "sudo dockerd started (server 29.10.1); `docker pull postgres:15` succeeded; container avenize-migration-rehearsal started on 127.0.0.1:55432 with POSTGRES_DB=avenize_rehearsal; `select version()` returned PostgreSQL 15.20. Destroyed at the end of the run.",
-      "exit_code": 0,
-      "logs": [
-        ".artifacts/logs/provision_database.log",
-        ".artifacts/logs/environment.log"
-      ]
+      "result": "BLOCKED",
+      "evidence_class": "UNRESOLVED",
+      "detail": "no postgres server, no psql, docker daemon unreachable; no install attempted per contract"
     },
     {
       "step": 2,
       "name": "apply shim + full 469-migration chain via check_migration_apply.py",
-      "result": "PASS",
-      "evidence_class": "TEST-CONFIRMED",
-      "exit_code": 0,
-      "detail": "tests/database/ci_shim.sql applied with ON_ERROR_STOP=1 (exit 0). Then `python3 scripts/check_migration_apply.py` on the fresh disposable database: 'Applied 469/469 migrations cleanly.' / 'PASS: every migration applies cleanly.' Baseline had 0 known failures, so all 469 had to pass and did.",
+      "result": "BLOCKED",
+      "evidence_class": "UNRESOLVED",
+      "exit_code": 1,
+      "detail": "python3 scripts/check_migration_apply.py -> FileNotFoundError: [Errno 2] No such file or directory: 'psql' (never reaches a connection)",
       "log": ".artifacts/logs/check_migration_apply.log"
     },
     {
       "step": 3,
       "name": "idempotency replay of the chain",
-      "result": "FAIL",
-      "evidence_class": "TEST-CONFIRMED",
-      "detail": "Second apply of all 469 files on the already-migrated database: 376 clean, 93 failed (66s). First errors: 001_initial_schema.sql: relation \"businesses\" already exists; 002_frontend_compat.sql: policy \"Projects same business\" for table \"projects\" already exists; ...; zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql:260: 'tenant rpc closure failed: an authenticated-callable SECURITY DEFINER RPC still accepts p_business_id without a membership guard'. Result: NOT IDEMPOTENT. Failures are DDL-already-exists errors, not destructive re-applications (no DROP/TRUNCATE executed by the failing files).",
-      "exit_code": null,
-      "log": ".artifacts/logs/replay_idempotency.log"
+      "result": "BLOCKED",
+      "evidence_class": "UNRESOLVED",
+      "detail": "requires steps 1-2"
     },
     {
       "step": 4,
       "name": "missing-object baseline rehearsal",
-      "result": "PASS (runtime rehearsal on a disposable database)",
-      "evidence_class": "TEST-CONFIRMED",
-      "static_detail": "business_branding is declared three times with CREATE TABLE IF NOT EXISTS (012_custom_branding.sql, 022_business_branding.sql, 041_business_insert_policy.sql). 022 declares 20 columns absent from 012 (address, brand_name, brand_pattern, brand_story, brand_video_url, button_style, email, heading_font, headquarters, industry, is_published, og_image_url, phone, published_at, secondary_color, social_links, tagline, team_size, website, year_founded). Postgres honours the first CREATE, so 022 is a silent no-op and adds no column. The reviewed repair migration 20261008200500_shadowed_column_repair.sql guards on to_regclass (True) and adds each column with ADD COLUMN IF NOT EXISTS; statically it covers 20/20 of the columns absent from 012. Shadowed-table checker: 74 tables declared more than once, 0 shadowed columns, exit 0. A second independent regex in this run counted 72 re-declared tables; the two parsers disagree by a small margin and the difference is UNRESOLVED (INFERRED: identifier/quoted-name handling), not a defect claim. Runtime success of the ALTERs is confirmed in .artifacts/logs/missing_object_runtime.log (20/20 columns present after repair).",
-      "detail": "Scratch db avenize_missing_object with a minimal businesses stub. 012_custom_branding.sql created business_branding with 27 columns. 022_business_branding.sql's CREATE TABLE IF NOT EXISTS was a silent no-op: column count stayed 27 and 0 of its 20 extra columns existed. 20261008200500_shadowed_column_repair.sql applied (exit 0) and all 20 columns then existed (20/20). Caveat: 012 exited 3 at its line 81 (missing auth schema) and 022 exited 3 at its line 135 (missing staff table) because the fixture is minimal; the business_branding statements executed before those errors, which is what the rehearsal measures.",
-      "log": ".artifacts/logs/missing_object_runtime.log"
+      "result": "STATIC-CONFIRMED / LIVE-BLOCKED",
+      "evidence_class": "SOURCE-CONFIRMED (static) + UNRESOLVED (runtime)",
+      "static_detail": "business_branding is declared three times with CREATE TABLE IF NOT EXISTS (012_custom_branding.sql, 022_business_branding.sql, 041_business_insert_policy.sql). 022 declares 20 columns absent from 012 (address, brand_name, brand_pattern, brand_story, brand_video_url, button_style, email, heading_font, headquarters, industry, is_published, og_image_url, phone, published_at, secondary_color, social_links, tagline, team_size, website, year_founded). Postgres honours the first CREATE, so 022 is a silent no-op and adds no column. The reviewed repair migration 20261008200500_shadowed_column_repair.sql guards on to_regclass (True) and adds each column with ADD COLUMN IF NOT EXISTS; statically it covers 20/20 of the columns absent from 012. Shadowed-table checker: 74 tables declared more than once, 0 shadowed columns, exit 0. A second independent regex in this run counted 72 re-declared tables; the two parsers disagree by a small margin and the difference is UNRESOLVED (INFERRED: identifier/quoted-name handling), not a defect claim. Runtime success of the ALTERs is NOT tested here."
     },
     {
       "step": 5,
       "name": "prerequisites and privileges",
-      "result": "PASS (ordering proven end-to-end) / explicit grants not separately probed",
-      "evidence_class": "TEST-CONFIRMED (ordering) + SOURCE-CONFIRMED (static)",
-      "static_detail": "shim creates roles anon, authenticated, service_role (tests/database/ci_shim.sql:39,42,45); no migration creates a role, while migrations reference anon (186), authenticated (318), service_role (49), so the shim must run before the first migration. Extension creation is guarded: pg_net wrapped in DO/EXCEPTION, pgcrypto/postgis IF NOT EXISTS, pg_cron IF NOT EXISTS inside DO/EXCEPTION. Live privilege ordering is NOT tested here.",
-      "runtime_detail": "The shim ran before the chain and all 469 migrations applied cleanly, so every role and extension the chain needs was present at the time it was needed. No migration creates a role (static scan), and extension creation is guarded (DO/EXCEPTION or IF NOT EXISTS). Individual GRANT/privilege assertions were not probed separately."
+      "result": "STATIC-CONFIRMED / LIVE-BLOCKED",
+      "evidence_class": "SOURCE-CONFIRMED (static) + UNRESOLVED (runtime)",
+      "static_detail": "shim creates roles anon, authenticated, service_role (tests/database/ci_shim.sql:39,42,45); no migration creates a role, while migrations reference anon (186), authenticated (318), service_role (49), so the shim must run before the first migration. Extension creation is guarded: pg_net wrapped in DO/EXCEPTION, pgcrypto/postgis IF NOT EXISTS, pg_cron IF NOT EXISTS inside DO/EXCEPTION. Live privilege ordering is NOT tested here."
     },
     {
       "step": 6,
@@ -156,15 +138,7 @@
       "log": ".artifacts/logs/negative_controls.log"
     }
   ],
-  "idempotency_result": {
-    "evidence_class": "TEST-CONFIRMED",
-    "result": "NOT IDEMPOTENT",
-    "clean": 376,
-    "failed": 93,
-    "total": 469,
-    "elapsed_seconds": 65.9,
-    "log": ".artifacts/logs/replay_idempotency.log"
-  },
+  "idempotency_result": "BLOCKED (no database)",
   "scope_match_result": "PASS (13/13 hashes, order + per-migration sha256, exit 0)",
   "negative_control_results": {
     "guard_suite": "21 passed / 0 failed, exit 0",
@@ -220,1159 +194,74 @@
   },
   "deduplication": {
     "candidate_unchanged_since": "2026-11-27",
-    "this_run_date": "2026-12-02",
+    "this_run_date": "2026-12-03",
     "prior_evidence": "PR #834 (branch automation-c/migration-rehearsal-ee85366) already carries candidate-bound evidence for this exact SHA.",
     "action": "Candidate SHA is unchanged, so every database-free check was re-run fresh on this run and today's evidence is appended to the existing open draft PR #834 instead of opening a duplicate PR for an unchanged candidate. No new issue created."
   },
   "verdict": "NOT_CERTIFIED",
-  "claim_status": "completed",
+  "claim_status": "blocked",
   "ci_observation": {
-    "head_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
-    "observation_time_utc": "2026-12-01T07:05Z",
-    "total_runs_for_head": 34,
-    "workflows": [
+    "schema": "avenize.ci-observation.v1",
+    "probed_at_utc": "2026-12-03T07:03:26.350067Z",
+    "branch": "automation-c/migration-rehearsal-ee85366",
+    "total_count": 196,
+    "runs": [
       {
-        "name": "Platform Ops Cron",
-        "path": ".github/workflows/platform-ops-cron.yml",
-        "run_id": 46451716293,
-        "created_at": "2026-11-30T15:33:37Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "health-check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Avenize Control Plane",
-        "path": ".github/workflows/avenize-control-plane.yml",
-        "run_id": 46432592364,
-        "created_at": "2026-11-30T13:51:00Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Unified contract and engineering gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Avenize Free Security Certification",
-        "path": ".github/workflows/free-security-certification.yml",
-        "run_id": 46430224989,
-        "created_at": "2026-11-30T13:37:12Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "OpenSSF Scorecard",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Gitleaks secret scan",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "TruffleHog verified/unknown secret scan",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "MobSFscan source security",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "CodeQL JavaScript + Actions",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "npm high/critical dependency audit",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Dependency Review",
-            "conclusion": "skipped",
-            "runner_name": "",
-            "runner_id": null,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Standalone Feature Completeness Gate",
-        "path": ".github/workflows/standalone-feature-gate.yml",
-        "run_id": 46385541228,
-        "created_at": "2026-11-30T08:53:18Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Standalone Feature Registry",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Contract Sentinel",
-        "path": ".github/workflows/contract-sentinel.yml",
-        "run_id": 46384473961,
-        "created_at": "2026-11-30T08:45:45Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "sentinel",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "verdict",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "npm_and_yarn in / for @capacitor/android, @capacitor/app, @capacitor/core, @capacitor/ios, @sentry/react, @simplewebauthn/browser, @supabase/supabase-js, gsap, jspdf-autotable, lenis, lucide-react, otpauth, react, react-dom, react-router-dom - Update #1738555598",
-        "path": "dynamic/dependabot/dependabot-updates",
-        "run_id": 46361995148,
-        "created_at": "2026-11-30T05:48:02Z",
-        "conclusion": "success",
-        "jobs": [
-          {
-            "name": "Dependabot",
-            "conclusion": "success",
-            "runner_name": "GitHub Actions 1000308047",
-            "runner_id": 1000308047,
-            "steps": 6
-          }
-        ]
-      },
-      {
-        "name": "npm_and_yarn in / for @axe-core/playwright, @capacitor/cli, @playwright/test, @tailwindcss/vite, @testing-library/jest-dom, @testing-library/user-event, @types/node, @vitejs/plugin-react, @vitest/coverage-v8, jsdom, msw, oxc-parser, oxlint, tailwindcss, vercel, vite, vitest - Update #1738555611",
-        "path": "dynamic/dependabot/dependabot-updates",
-        "run_id": 46361995340,
-        "created_at": "2026-11-30T05:48:02Z",
-        "conclusion": "success",
-        "jobs": [
-          {
-            "name": "Dependabot",
-            "conclusion": "success",
-            "runner_name": "GitHub Actions 1000308048",
-            "runner_id": 1000308048,
-            "steps": 6
-          }
-        ]
-      },
-      {
-        "name": "npm_and_yarn in /. - Update #1738555487",
-        "path": "dynamic/dependabot/dependabot-updates",
-        "run_id": 46361992050,
-        "created_at": "2026-11-30T05:48:00Z",
-        "conclusion": "success",
-        "jobs": [
-          {
-            "name": "Dependabot",
-            "conclusion": "success",
-            "runner_name": "GitHub Actions 1000308045",
-            "runner_id": 1000308045,
-            "steps": 6
-          }
-        ]
-      },
-      {
-        "name": "github_actions in /. - Update #1738555485",
-        "path": "dynamic/dependabot/dependabot-updates",
-        "run_id": 46361992045,
-        "created_at": "2026-11-30T05:48:00Z",
-        "conclusion": "success",
-        "jobs": [
-          {
-            "name": "Dependabot",
-            "conclusion": "success",
-            "runner_name": "GitHub Actions 1000308046",
-            "runner_id": 1000308046,
-            "steps": 6
-          }
-        ]
-      },
-      {
-        "name": "Platform Ops Cron",
-        "path": ".github/workflows/platform-ops-cron.yml",
-        "run_id": 46267549787,
-        "created_at": "2026-11-29T13:27:27Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "health-check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Avenize Control Plane",
-        "path": ".github/workflows/avenize-control-plane.yml",
-        "run_id": 46260263270,
-        "created_at": "2026-11-29T12:03:16Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Unified contract and engineering gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Standalone Feature Completeness Gate",
-        "path": ".github/workflows/standalone-feature-gate.yml",
-        "run_id": 46239941918,
-        "created_at": "2026-11-29T07:52:06Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Standalone Feature Registry",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Contract Sentinel",
-        "path": ".github/workflows/contract-sentinel.yml",
-        "run_id": 46239367691,
-        "created_at": "2026-11-29T07:44:28Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "sentinel",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "verdict",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "CI",
-        "path": ".github/workflows/ci.yml",
-        "run_id": 46201544801,
-        "created_at": "2026-11-28T23:25:38Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Type Check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Anti-Slop Release Gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Edge Functions Type Check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Unit Tests",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "UX Gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Agent Harness",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Schema Drift Check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "UI/UX Constitution",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Localization Catalog Gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "UI Contract",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Session Lifecycle Contract",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Migrations Apply Clean",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Lint",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Design Constitution",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Build",
-            "conclusion": "skipped",
-            "runner_name": "",
-            "runner_id": null,
-            "steps": 0
-          },
-          {
-            "name": "E2E Tests (Playwright)",
-            "conclusion": "skipped",
-            "runner_name": "",
-            "runner_id": null,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Platform Ops Cron",
-        "path": ".github/workflows/platform-ops-cron.yml",
-        "run_id": 46147849532,
-        "created_at": "2026-11-28T13:05:18Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "health-check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Avenize Control Plane",
-        "path": ".github/workflows/avenize-control-plane.yml",
-        "run_id": 46142030902,
-        "created_at": "2026-11-28T11:54:00Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Unified contract and engineering gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Standalone Feature Completeness Gate",
-        "path": ".github/workflows/standalone-feature-gate.yml",
-        "run_id": 46125239908,
-        "created_at": "2026-11-28T08:19:03Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Standalone Feature Registry",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Contract Sentinel",
-        "path": ".github/workflows/contract-sentinel.yml",
-        "run_id": 46124478084,
-        "created_at": "2026-11-28T08:09:26Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "sentinel",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "verdict",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Platform Ops Cron",
-        "path": ".github/workflows/platform-ops-cron.yml",
-        "run_id": 46011354589,
-        "created_at": "2026-11-27T13:55:52Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "health-check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Avenize Control Plane",
-        "path": ".github/workflows/avenize-control-plane.yml",
-        "run_id": 45999705711,
-        "created_at": "2026-11-27T12:33:59Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Unified contract and engineering gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Standalone Feature Completeness Gate",
-        "path": ".github/workflows/standalone-feature-gate.yml",
-        "run_id": 45969737688,
-        "created_at": "2026-11-27T08:57:40Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Standalone Feature Registry",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Contract Sentinel",
-        "path": ".github/workflows/contract-sentinel.yml",
-        "run_id": 45968822999,
-        "created_at": "2026-11-27T08:50:39Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "sentinel",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "verdict",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "UX Tests",
-        "path": ".github/workflows/ux-tests.yml",
-        "run_id": 45901439875,
-        "created_at": "2026-11-26T21:55:52Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Lighthouse Performance",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "UX Tests (Desktop)",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "UX Tests (Mobile)",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Avenize Agent Harness Gate",
-        "path": ".github/workflows/agent-harness.yml",
-        "run_id": 45901439857,
-        "created_at": "2026-11-26T21:55:52Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Evidence-first Agent Harness",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Standalone Feature Completeness Gate",
-        "path": ".github/workflows/standalone-feature-gate.yml",
-        "run_id": 45901439934,
-        "created_at": "2026-11-26T21:55:52Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Standalone Feature Registry",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Avenize Control Plane",
-        "path": ".github/workflows/avenize-control-plane.yml",
-        "run_id": 45901439911,
-        "created_at": "2026-11-26T21:55:52Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Unified contract and engineering gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Avenize Free Security Certification",
-        "path": ".github/workflows/free-security-certification.yml",
-        "run_id": 45901439838,
-        "created_at": "2026-11-26T21:55:52Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "npm high/critical dependency audit",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "MobSFscan source security",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "TruffleHog verified/unknown secret scan",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Gitleaks secret scan",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "CodeQL JavaScript + Actions",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "OpenSSF Scorecard",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Dependency Review",
-            "conclusion": "skipped",
-            "runner_name": "",
-            "runner_id": null,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "CodeQL",
-        "path": ".github/workflows/codeql.yml",
-        "run_id": 45901439996,
-        "created_at": "2026-11-26T21:55:52Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "codeql (javascript-typescript)",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Avenize Launch Security",
-        "path": ".github/workflows/security-launch.yml",
-        "run_id": 45901439827,
-        "created_at": "2026-11-26T21:55:52Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "20-point launch security gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "Avenize Brand Constitution",
-        "path": ".github/workflows/brand-constitution.yml",
-        "run_id": 45901439974,
-        "created_at": "2026-11-26T21:55:52Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Brand Constitution",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
-      },
-      {
+        "id": 47054782921,
         "name": "Avenize Operationalization",
-        "path": ".github/workflows/operationalization.yml",
-        "run_id": 45901439870,
-        "created_at": "2026-11-26T21:55:52Z",
+        "head_sha": "ebcbc02f4b3e288525df379953adce8ee27829ac",
+        "status": "completed",
         "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "verify",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
+        "created_at": "2026-12-03T07:03:06Z",
+        "updated_at": "2026-12-03T07:03:10Z"
       },
       {
-        "name": "ASAL-5 Security Gate",
-        "path": ".github/workflows/asal5-security.yml",
-        "run_id": 45901439825,
-        "created_at": "2026-11-26T21:55:52Z",
+        "id": 47054782746,
+        "name": "CodeQL",
+        "head_sha": "ebcbc02f4b3e288525df379953adce8ee27829ac",
+        "status": "completed",
         "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "asal5-security",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
+        "created_at": "2026-12-03T07:03:06Z",
+        "updated_at": "2026-12-03T07:03:10Z"
       },
       {
-        "name": "CI",
-        "path": ".github/workflows/ci.yml",
-        "run_id": 45901439889,
-        "created_at": "2026-11-26T21:55:52Z",
+        "id": 47054782819,
+        "name": "Avenize Agent Harness Gate",
+        "head_sha": "ebcbc02f4b3e288525df379953adce8ee27829ac",
+        "status": "completed",
         "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Type Check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "UX Gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Migrations Apply Clean",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Schema Drift Check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Edge Functions Type Check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "UI/UX Constitution",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Session Lifecycle Contract",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "UI Contract",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Unit Tests",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Localization Catalog Gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Agent Harness",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Lint",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Anti-Slop Release Gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Design Constitution",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Build",
-            "conclusion": "skipped",
-            "runner_name": "",
-            "runner_id": null,
-            "steps": 0
-          },
-          {
-            "name": "E2E Tests (Playwright)",
-            "conclusion": "skipped",
-            "runner_name": "",
-            "runner_id": null,
-            "steps": 0
-          }
-        ]
+        "created_at": "2026-12-03T07:03:06Z",
+        "updated_at": "2026-12-03T07:03:11Z"
       },
       {
-        "name": "Avenize Chain Verification",
-        "path": ".github/workflows/avenize-chain-verification.yml",
-        "run_id": 45901439816,
-        "created_at": "2026-11-26T21:55:51Z",
+        "id": 47054782884,
+        "name": "Avenize Launch Security",
+        "head_sha": "ebcbc02f4b3e288525df379953adce8ee27829ac",
+        "status": "completed",
         "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Security invariants",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Fresh database migration chain",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          }
-        ]
+        "created_at": "2026-12-03T07:03:06Z",
+        "updated_at": "2026-12-03T07:03:10Z"
+      },
+      {
+        "id": 47054782841,
+        "name": "Avenize Brand Constitution",
+        "head_sha": "ebcbc02f4b3e288525df379953adce8ee27829ac",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-12-03T07:03:06Z",
+        "updated_at": "2026-12-03T07:03:12Z"
       }
     ],
-    "rehearsal_relevant_workflows": [
-      {
-        "name": "CI",
-        "path": ".github/workflows/ci.yml",
-        "run_id": 46201544801,
-        "created_at": "2026-11-28T23:25:38Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Type Check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Anti-Slop Release Gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Edge Functions Type Check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Unit Tests",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "UX Gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Agent Harness",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Schema Drift Check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "UI/UX Constitution",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Localization Catalog Gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "UI Contract",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Session Lifecycle Contract",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Migrations Apply Clean",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Lint",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Design Constitution",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Build",
-            "conclusion": "skipped",
-            "runner_name": "",
-            "runner_id": null,
-            "steps": 0
-          },
-          {
-            "name": "E2E Tests (Playwright)",
-            "conclusion": "skipped",
-            "runner_name": "",
-            "runner_id": null,
-            "steps": 0
-          }
-        ]
-      },
-      {
-        "name": "CI",
-        "path": ".github/workflows/ci.yml",
-        "run_id": 45901439889,
-        "created_at": "2026-11-26T21:55:52Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Type Check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "UX Gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Migrations Apply Clean",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Schema Drift Check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Edge Functions Type Check",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "UI/UX Constitution",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Session Lifecycle Contract",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "UI Contract",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Unit Tests",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Localization Catalog Gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Agent Harness",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Lint",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Anti-Slop Release Gate",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Design Constitution",
-            "conclusion": "failure",
-            "runner_name": "",
-            "runner_id": 0,
-            "steps": 0
-          },
-          {
-            "name": "Build",
-            "conclusion": "skipped",
-            "runner_name": "",
-            "runner_id": null,
-            "steps": 0
-          },
-          {
-            "name": "E2E Tests (Playwright)",
-            "conclusion": "skipped",
-            "runner_name": "",
-            "runner_id": null,
-            "steps": 0
-          }
-        ]
-      }
-    ]
+    "note": "Probed fresh this run. A run that never allocates a runner (runner_id=0, 0 steps) is infrastructure BLOCKED, never PASS."
   },
   "blockers": [
     {
       "id": "B1",
-      "severity": "P1",
-      "classification": "TEST-CONFIRMED",
-      "blocker": "The migration chain is not idempotent: replaying all 469 migrations on an already-migrated database fails 93 files.",
-      "evidence": ".artifacts/logs/replay_idempotency.log (376 clean / 93 failed)",
-      "impact": "A second apply is not safe. The first apply on a fresh database is clean, so the production convergence path (fresh apply of the approved 13-file set) is not contradicted; replay safety is not certified.",
-      "authorized_evidence_missing": "per-file replay-safety repairs (CREATE POLICY/TRIGGER IF NOT EXISTS equivalents, guarded CREATE TABLE) \u2014 a migration change requiring review"
+      "severity": "P0",
+      "classification": "INFRASTRUCTURE-BLOCKED",
+      "blocker": "No PostgreSQL server, no psql client and no reachable Docker daemon in the sandbox",
+      "impact": "Steps 1-3 and the runtime half of steps 4-5 cannot execute. Nothing here claims the migration chain applies, or is idempotent.",
+      "authorized_evidence_missing": "a disposable PostgreSQL 15 instance or a runner that can allocate one"
     },
     {
       "id": "B2",
@@ -1383,11 +272,10 @@
     },
     {
       "id": "B3",
-      "severity": "P1",
-      "classification": "SOURCE-CONFIRMED",
-      "blocker": "The approved snapshot's provenance is not backed by probe evidence: it declares generated_from.verification_report = supabase/contract/verification_report.json, which does not exist, and column_drift_report.json targets https://example.supabase.co with {probed: 600, ok: 0, drift: 0, unknown: 600} \u2014 a placeholder, not fresh evidence.",
-      "impact": "The 13-entry set is hash-pinned (good), but its inputs are a placeholder plus a missing file \u2014 the plan -> report -> plan shape the charter prohibits.",
-      "authorized_evidence_missing": "a real read-only production probe under explicit authorization, then re-approval"
+      "severity": "P2",
+      "classification": "INFERRED",
+      "blocker": "Static DDL counts (1308 CREATE POLICY, 298 CREATE TRIGGER, 18 unguarded CREATE TABLE, 6 CREATE TYPE) indicate replay is unlikely to be idempotent under PostgreSQL 15; needs a database to confirm.",
+      "authorized_evidence_missing": "a second-apply rehearsal on a disposable database"
     }
   ],
   "evidence_classes": {
@@ -1400,27 +288,24 @@
       "static DDL counts",
       "CI wiring"
     ],
-    "TEST-CONFIRMED": "scope match 13/13 (order + sha256), guard suite 21/0, independent negative controls 11/11, verifier negatives 8/8, fresh chain apply 469/469 on disposable PG15, replay 376/469 (93 failures), missing-object runtime 27 -> 27 (0/20) -> 20/20",
+    "TEST-CONFIRMED": [
+      "scope match exit 0",
+      "guard suite 21/0",
+      "independent fixture controls 11/0",
+      "shadowed-table checker 74/0 exit 0",
+      "shadowed repair coverage ratchet exit 0",
+      "frontend-to-migration schema drift exit 0"
+    ],
     "BROWSER-CONFIRMED": [],
     "SECURITY-CONFIRMED": [],
-    "INFERRED": [],
+    "INFERRED": [
+      "replay non-idempotency from static DDL indicators"
+    ],
     "UNRESOLVED": [
-      "explicit per-object GRANT/privilege assertions",
-      "tests/database/*.sql suites (environment contract forbids running them here)"
+      "all live database behaviour (apply, idempotency, missing-object runtime repair, privilege ordering)",
+      "tests/database/*.sql suites",
+      "GitHub Actions runner allocation (runner_id=0)"
     ]
   },
-  "safety": "No production contact, no production credential read, no production write, no migration or contract edit, no check weakened/deleted/shrunk, no unexecuted check reported as a pass, no previous run's GO carried forward.",
-  "runtime_rehearsal": {
-    "database_version": "PostgreSQL 15.20",
-    "chain_length": 469,
-    "fresh_apply": "PASS 469/469 (exit 0)",
-    "replay": "FAIL 93/469 (NOT IDEMPOTENT)",
-    "missing_object": {
-      "after_012": 27,
-      "after_022": 27,
-      "extra_columns_from_022_present": "0/20",
-      "after_repair": "20/20"
-    },
-    "destroyed": true
-  }
+  "safety": "No production contact, no production credential read, no production write, no migration or contract edit, no check weakened/deleted/shrunk, no unexecuted check reported as a pass, no previous run's GO carried forward."
 }
