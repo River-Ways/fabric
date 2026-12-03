@@ -57,7 +57,7 @@ CREATE SCHEMA IF NOT EXISTS auth;
 -- via set_config(). Returns NULL when no claims are set (safe: deny by
 -- default), matching real Supabase behavior for an unauthenticated session.
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS UUID
-LANGUAGE sql STABLE AS $$$
+LANGUAGE sql STABLE AS $$
   -- The ::json cast must come AFTER the empty-string guard. Casting first
   -- raises "invalid input syntax for type json" on an empty GUC, so every
   -- server-side call (no session) aborted instead of resolving to NULL.
