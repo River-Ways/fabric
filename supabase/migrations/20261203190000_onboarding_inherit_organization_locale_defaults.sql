@@ -11,11 +11,6 @@ ALTER TABLE public.businesses
   ADD COLUMN IF NOT EXISTS country_source text,
   ADD COLUMN IF NOT EXISTS locale text;
 
--- The production console previously introduced this field without a
--- canonical migration. Add it to the reproducible schema before the RPC uses it.
-ALTER TABLE public.businesses
-  ADD COLUMN IF NOT EXISTS country_source text;
-
 COMMENT ON COLUMN public.businesses.country_source IS
   'Records whether the operating country was owner-confirmed or inherited from organization defaults.';
 
