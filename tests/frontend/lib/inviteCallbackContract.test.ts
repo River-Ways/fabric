@@ -8,7 +8,7 @@ describe('email-confirmed invitation acceptance contract', () => {
   it('carries the invite token through the confirmation callback without browser storage', () => {
     expect(join).toContain('emailRedirectTo: `${window.location.origin}/auth/callback?token=${inviteId}`')
     expect(join).not.toContain('avenize_pending_invite')
-    expect(join).not.toMatch(/localStorage\.setItem\\([^)]*invite/i)
+    expect(join).not.toContain('localStorage.setItem(')
   })
 
   it('does not reject a confirmed invitee merely because membership is not created yet', () => {
@@ -24,6 +24,9 @@ describe('email-confirmed invitation acceptance contract', () => {
   })
 
   it('removes the one-time token from browser history after server evaluation', () => {
-    expect(callback).toMatch(/await supabase\.rpc\\('accept_invite'[\\s\\S]*?window\\.history\\.replaceState/)
+    const rpcIndex = callback.indexOf("await supabase.rpc('accept_invite'")
+    const historyIndex = callback.indexOf('window.history.replaceState', rpcIndex)
+    expect(rpcIndex).toBeGreaterThan(-1)
+    expect(historyIndex).toBeGreaterThan(rpcIndex)
   })
 })
