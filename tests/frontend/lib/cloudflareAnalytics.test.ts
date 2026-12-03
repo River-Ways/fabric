@@ -38,7 +38,7 @@ describe('Cloudflare Web Analytics consent gate', () => {
     const scripts = document.querySelectorAll<HTMLScriptElement>('script[data-avenize-cloudflare-analytics]')
     expect(scripts).toHaveLength(1)
     expect(scripts[0].src).toBe('https://static.cloudflareinsights.com/beacon.min.js')
-    expect(JSON.parse(scripts[0].dataset.cfBeacon || '{}')).toEqual({ token })
+    expect(JSON.parse(scripts[0].dataset.cfBeacon || '{}')).toEqual({ token, spa: true })
   })
 
   it('removes the beacon element when analytics consent is withdrawn', async () => {
