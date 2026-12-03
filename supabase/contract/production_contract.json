@@ -2,7 +2,7 @@
   "counts": {
     "tables": 550,
     "views": 6,
-    "functions": 678,
+    "functions": 679,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -10982,6 +10982,17 @@
     },
     {
       "kind": "function",
+      "name": "support_case_reply",
+      "defined_in": "20261203180000_support_reply_author_binding.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_case_id uuid, p_content text, p_is_internal boolean"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "support_case_transition",
       "defined_in": "20261202140000_support_command_centre.sql",
       "repairable": false,
@@ -13819,6 +13830,9 @@
     "support_case_link": [
       "p_case_id uuid, p_entity_type text, p_entity_id uuid"
     ],
+    "support_case_reply": [
+      "p_case_id uuid, p_content text, p_is_internal boolean"
+    ],
     "support_case_transition": [
       "p_case_id uuid, p_status text, p_note text"
     ],
@@ -14649,6 +14663,7 @@
       "support_case_detail",
       "support_case_escalate",
       "support_case_link",
+      "support_case_reply",
       "support_case_transition",
       "support_case_update",
       "support_delete_status",
