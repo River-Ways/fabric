@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildInsights, suggestRebalance } from '../../../src/lib/executiveInsights/buildInsights';
 import { dayKey, invoiceStatusBucket, outstandingInvoiceBalance } from '../../../src/lib/executiveInsights/supabaseFetcher';
 import type { RawInsights, StaffLoad } from '../../../src/lib/executiveInsights/types';
 
-const fetcherSource = readFileSync(new URL('../../../src/lib/executiveInsights/supabaseFetcher.ts', import.meta.url), 'utf8');
+// Vitest may expose a non-file import.meta.url in transformed test modules.
+// Resolve from the repository working directory so this contract test is portable in CI.
+const fetcherSource = readFileSync(resolve(process.cwd(), 'src/lib/executiveInsights/supabaseFetcher.ts'), 'utf8');
 
 const empty: RawInsights = {
   openDeals: 0,
