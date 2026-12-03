@@ -7815,7 +7815,7 @@
     {
       "kind": "function",
       "name": "handle_new_business_defaults",
-      "defined_in": "20260909232000_seed_default_nigeria_vat_configuration.sql",
+      "defined_in": "20261203190000_onboarding_inherit_organization_locale_defaults.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
