@@ -69,11 +69,30 @@ def normalize_param_types(params):
             continue
         if tokens[0].upper() in {'IN', 'OUT', 'INOUT', 'VARIADIC'}:
             tokens = tokens[1:]
-        if len(tokens) > 1 and re.match(r'^[a-zA-Z_][\\w]*    secdef = bool(re.search(r'SECURITY\s+DEFINER', f['tail'], re.IGNORECASE))
+        if len(tokens) > 1 and re.match(r'^[a-zA-Z_]\w*$', tokens[0]):
+            tokens = tokens[1:]
+        type_part = re.split(r'\s+DEFAULT\s+', ' '.join(tokens), flags=re.IGNORECASE)[0]
+        result.append(re.sub(r'\s+', ' ', type_part).strip().lower())
+    return ','.join(result)
+
+
+def normalize_signature(signature):
+    """Normalize the type-only signature used by ALTER FUNCTION."""
+    return ','.join(
+        re.sub(r'\s+', ' ', part).strip().lower()
+        for part in signature.split(',')
+        if part.strip()
+    )
+
+
+def classify(f, altered_search_path=None):
+    secdef = bool(re.search(r'SECURITY\s+DEFINER', f['tail'], re.IGNORECASE))
     guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS)
     has_bizid = 'business_id' in f['params'].lower()
-    sp_safe = (bool(re.search(r'search_path', f['tail'], re.IGNORECASE))
-               if altered_search_path is None else altered_search_path)
+    sp_safe = (
+        bool(re.search(r'search_path', f['tail'], re.IGNORECASE))
+        if altered_search_path is None else altered_search_path
+    )
     public_ok = f['name'] in PUBLIC_BY_DESIGN
     flags = []
     if secdef and not guarded and not public_ok:
@@ -82,8 +101,15 @@ def normalize_param_types(params):
         flags.append('BIZID_UNGUARDED')
     if secdef and not sp_safe:
         flags.append('NO_SEARCH_PATH')
-    return {'secdef': secdef, 'guarded': guarded, 'has_bizid': has_bizid,
-            'sp_safe': sp_safe, 'public_ok': public_ok, 'flags': flags}
+    return {
+        'secdef': secdef,
+        'guarded': guarded,
+        'has_bizid': has_bizid,
+        'sp_safe': sp_safe,
+        'public_ok': public_ok,
+        'flags': flags,
+    }
+
 
 def main():
     latest = {}
@@ -98,13 +124,13 @@ def main():
             latest[key] = f  # later migrations redefine -> keep the last def
 
         for alter in re.finditer(
-            r'ALTER\\s+FUNCTION\\s+(?:public\\.)?([a-zA-Z_][\\w]*)\\s*\\(([^)]*)\\)\\s+'
-            r'SET\\s+search_path\\s*(?:=|TO)\\s*([^;]+);',
+            r'ALTER\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\(([^)]*)\)\s+'
+            r'SET\s+search_path\s*(?:=|TO)\s*([^;]+);',
             sql, re.IGNORECASE,
         ):
             path_value = alter.group(3)
             is_safe = bool(re.search(
-                r'pg_catalog\\s*,\\s*public\\s*,\\s*pg_temp',
+                r'pg_catalog\s*,\s*public\s*,\s*pg_temp',
                 path_value, re.IGNORECASE,
             ))
             override_key = (alter.group(1).lower(), normalize_signature(alter.group(2)))
