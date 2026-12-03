@@ -141,6 +141,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
       const planTools = derivePlanTools(ent?.features as any)
       if (!planTools.has(tool)) {
         setHasAccess(false)
+        setResolvedKey(accessKey)
         return
       }
 
