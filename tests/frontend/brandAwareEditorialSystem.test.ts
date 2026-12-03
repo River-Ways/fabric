@@ -92,9 +92,13 @@ describe('Avenize brand-aware editorial system', () => {
     expect(brandingContext).toContain("favicon.href = branding.favicon_url || '/favicon.svg'")
   })
 
-  it('publishes the canonical brand line and product category in document metadata', () => {
-    expect(indexHtml).toContain('The Avenue for Business')
-    expect(indexHtml).toContain('The Business Operating System')
+  it('publishes the canonical brand line consistently in search, social and structured metadata', () => {
+    const canonicalTitle = 'Avenize — The Avenue for Business | The Business Operating System'
+    expect(indexHtml).toContain(`<title>${canonicalTitle}</title>`)
+    expect(indexHtml).toContain(`<meta name="title" content="${canonicalTitle}" />`)
+    expect(indexHtml).toContain(`<meta property="og:title" content="${canonicalTitle}" />`)
+    expect(indexHtml).toContain(`<meta name="twitter:title" content="${canonicalTitle}" />`)
+    expect(indexHtml).toContain(`"name":"${canonicalTitle}"`)
     expect(indexHtml).toContain('<meta name="theme-color" content="#08070C" />')
   })
 
