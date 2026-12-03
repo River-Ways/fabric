@@ -131,9 +131,9 @@ def build_psql_env(database_url: str) -> dict[str, str]:
 
 
 def run(sql: str) -> list[list[str]]:
-    script = "BEGIN READ ONLY;\\n" + sql + "\\nCOMMIT;\\n"
+    script = "BEGIN READ ONLY;\n" + sql + "\nCOMMIT;\n"
     proc = subprocess.run(
-        ["psql", "-X", "-q", "-A", "-t", "-F", "\\t", "-v", "ON_ERROR_STOP=1"],
+        ["psql", "-X", "-q", "-A", "-t", "-F", "\t", "-v", "ON_ERROR_STOP=1"],
         input=script,
         text=True,
         capture_output=True,
@@ -141,7 +141,7 @@ def run(sql: str) -> list[list[str]]:
     )
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.strip() or "psql failed")
-    return [line.split("\\t") for line in proc.stdout.splitlines() if line.strip()]
+    return [line.split("\t") for line in proc.stdout.splitlines() if line.strip()]
 
 def check(name: str, ok: bool, detail: str = "") -> None:
     results.append((name, "PASS" if ok else "FAIL", detail))
