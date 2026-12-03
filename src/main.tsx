@@ -60,7 +60,7 @@ if (Capacitor.isNativePlatform()) {
     // by URLSearchParams/encodeURIComponent and never selects the destination.
     const returnUrl = nativeCheckoutReturnUrl(reference)
     if (parseCheckoutReturn(returnUrl) === reference.trim()) {
-      window.location.replace(returnUrl)
+      window.location.replace(returnUrl) // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- fixed app scheme/host/path, encoded reference, and parseCheckoutReturn equality check
     }
   }
 }
