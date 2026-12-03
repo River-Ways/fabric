@@ -129,7 +129,9 @@ not certified.
   grants authenticated UPDATE on `staff.business_id` and `staff.user_id` under
   `staff_self_update`; it also grants `business_id` UPDATE on `channels`,
   `kb_spaces`, `events`, `meeting_chat_messages`, `notifications`, `time_blocks`,
-  `time_entries`, `time_off_requests`, and `timesheets`. Several self/creator
+  `time_entries`, `time_off_requests`, `timesheets`, `onboarding_progress`,
+  `user_ai_memory`, `user_goals`, `user_learning`, `user_pinned_items`, and
+  `user_xp` (where those business-scoped tables exist). Several self/creator
   policies do not constrain the new row's tenant binding. Candidate migrations
   `20261203220000_staff_tenant_identity_immutability.sql` and
   `20261203230000_tenant_business_id_immutability.sql` block these mutations.
