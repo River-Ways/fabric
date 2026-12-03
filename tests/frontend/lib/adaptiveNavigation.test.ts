@@ -15,6 +15,7 @@ const groups = [
   ] },
   { id: 'operations', label: 'Operations', icon: 'work', items: [
     { to: '/app/tasks', label: 'Tasks', toolKey: 'tasks' },
+    { to: '/app/inventory', label: 'Inventory', toolKey: 'inventory' },
     { to: '/app/future', label: 'Future tool', toolKey: 'future-tool' },
   ] },
   { id: 'people', label: 'People', icon: 'people', items: [
@@ -48,6 +49,25 @@ describe('adaptNavigationGroups', () => {
     expect(adaptNavigationGroups(groups, 'hr')[0].label).toBe('People & culture')
     expect(adaptNavigationGroups(groups, 'operations')[0].label).toBe('Delivery & workflow')
     expect(adaptNavigationGroups(groups, 'projects')[0].label).toBe('Projects & delivery')
+  })
+
+
+  it('prioritizes executive overview before function execution', () => {
+    const result = adaptNavigationGroups(groups, 'sales', { seniority: 'executive' })
+    expect(result[0].label).toBe('Insights & controls')
+  })
+
+  it('prioritizes day-to-day execution for individual contributors', () => {
+    const result = adaptNavigationGroups(groups, 'sales', { seniority: 'individual' })
+    expect(result[0].label).toBe('Delivery')
+  })
+
+  it('uses industry context to surface relevant resources without dropping other tools', () => {
+    const result = adaptNavigationGroups(groups, 'sales', { industry: 'Retail' })
+    expect(result[0].label).toBe('Delivery')
+    const routes = result.flatMap((group) => group.items.map((item) => item.to))
+    expect(routes).toContain('/app/crm')
+    expect(routes).toContain('/app/inventory')
   })
 
   it('preserves the default grouping when the function is general', () => {
