@@ -452,6 +452,42 @@ BEGIN
 END
 $g8$;
 
+-- ---------------------------------------------------------------------------
+-- GROUP 9 — reply authors are server-derived, never client-attested
+-- ---------------------------------------------------------------------------
+DO $g9$
+DECLARE
+  v_case uuid := current_setting('tests.case_a')::uuid;
+  v_staff_user uuid := current_setting('tests.staff_a')::uuid;
+  v_owner_b uuid := current_setting('tests.owner_b')::uuid;
+  v_staff_id uuid;
+  v_reply jsonb;
+BEGIN
+  PERFORM tests.set_user(v_staff_user);
+  SELECT id INTO v_staff_id FROM public.staff WHERE user_id = v_staff_user LIMIT 1;
+
+  v_reply := public.support_case_reply(v_case, 'Identity-bound staff reply', false);
+  IF v_reply ->> 'sender_id' <> v_staff_id::text
+     OR v_reply ->> 'sender_name' <> 'Staff A'
+     OR v_reply ->> 'sender_type' <> 'staff' THEN
+    RAISE EXCEPTION 'TEST FAIL: support reply author was not derived from authenticated staff';
+  END IF;
+  RAISE NOTICE 'ok: reply author is derived from the authenticated staff row';
+
+  IF has_table_privilege('authenticated', 'public.ticket_replies', 'INSERT') THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated still has direct ticket_replies INSERT';
+  END IF;
+  RAISE NOTICE 'ok: direct browser INSERT on ticket_replies is revoked';
+
+  PERFORM tests.set_user(v_owner_b);
+  PERFORM tests.assert_raises(
+    format('SELECT public.support_case_reply(%L, %L, false)', v_case, 'Cross-tenant reply'),
+    '42501',
+    'another tenant cannot reply to this case'
+  );
+END
+$g9$;
+
 DO $done$
 BEGIN
   RAISE NOTICE 'SUPPORT COMMAND CENTRE: ALL CHECKS PASSED';
