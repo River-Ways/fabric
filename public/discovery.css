@@ -487,6 +487,14 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
   background: #08070C;
   color: #C9FA00;
 }
+.avenize-home .brand-symbol {
+  background: #F4F6F1;
+  color: #08070C;
+}
+.avenize-home .center-mark {
+  background: #08070C;
+  color: #C9FA00;
+}
 .avenize-home .brand-symbol img {
   display: block;
   width: 100%;
