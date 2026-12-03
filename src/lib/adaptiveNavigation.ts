@@ -81,8 +81,9 @@ export function adaptNavigationGroups<T extends AdaptiveNavigationItem, G extend
   const allItems = groups.flatMap((group) => group.items)
   const assigned = new Set<string>()
   const composed: G[] = []
+  let firstVisibleGroup = true
 
-  profile.forEach((definition, index) => {
+  profile.forEach((definition) => {
     const source = sourceById.get(definition.iconFrom) ?? groups[0]
     if (!source) return
     const items = allItems.filter((item) =>
@@ -95,8 +96,9 @@ export function adaptNavigationGroups<T extends AdaptiveNavigationItem, G extend
       id: `adaptive-${businessFunction}-${definition.id}`,
       label: definition.label,
       items,
-      defaultOpen: index === 0,
+      defaultOpen: firstVisibleGroup,
     })
+    firstVisibleGroup = false
   })
 
   // Keep any newly added or unmapped catalogue entries discoverable rather
