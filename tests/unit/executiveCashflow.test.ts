@@ -16,6 +16,7 @@ describe('executive cashflow source', () => {
     expect(cockpit).not.toContain("from('transactions')")
     expect(cockpit).toContain("cashflow.status === 'unavailable' ? 'UNKNOWN'")
     expect(cashFlowPage).toContain("from('cashflow_entries')")
+    expect(cashFlowPage).toContain(".eq('business_id', businessId)")
     expect(cashFlowPage).not.toContain("from('cashflow')")
   })
 
