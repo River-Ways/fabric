@@ -14,9 +14,7 @@ if (!/export function isSafeWebhookUrlSyntax/.test(egress)) failures.push('share
 if (!/target\.protocol\s*!==\s*'https:'/.test(egress)) failures.push('webhook destinations must require HTTPS')
 if (!/target\.username\s*\|\|\s*target\.password/.test(egress)) failures.push('webhook URLs must reject embedded credentials')
 if (!/host\.endsWith\('\.local'\)/.test(egress) || !/host\.endsWith\('\.internal'\)/.test(egress)) failures.push('internal DNS suffixes must be blocked')
-if (!/host\.startsWith\('\['\).*host\.includes\(': '\)/.test(egress) && !/host\.startsWith\('\['\) \|\| host\.includes\(': '\)/.test(egress)) {
-  if (!/host\.startsWith\('\['\) \|\| host\.includes\(': '\)/.test(egress)) failures.push('direct IPv6 literals must be rejected')
-}
+if (!/host\.startsWith\('\['\)\s*\|\|\s*host\.includes\(':'\)/.test(egress)) failures.push('direct IPv6 literals must be rejected')
 if (!/ipv4Parts\(host\)/.test(egress)) failures.push('direct IPv4 literals must be rejected')
 if (!/resolveDns\(host, 'A'\)/.test(egress) || !/resolveDns\(host, 'AAAA'\)/.test(egress)) failures.push('webhook hostnames must resolve both A and AAAA records')
 if (!/addresses\.length\s*>\s*0/.test(egress) || !/addresses\.every\(isGloballyRoutableAddress\)/.test(egress)) failures.push('DNS must fail closed unless every resolved address is globally routable')
