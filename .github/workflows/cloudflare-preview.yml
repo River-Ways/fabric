@@ -71,6 +71,16 @@ jobs:
       - name: Verify the preview artifact
         run: npm run verify:cloudflare-build
 
+      - name: Cloudflare credential preflight
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN GitHub Actions secret. Add a narrowly scoped Workers Scripts Write token."
+            exit 1
+          fi
+          echo "Cloudflare API token is present (value not printed)."
+
       - name: Deploy Cloudflare preview
         id: deploy
         run: npx --yes wrangler@4.133.0 deploy --config wrangler.preview.jsonc --name "avenize-pr-${{ github.event.pull_request.number }}"
