@@ -11,6 +11,8 @@ const brandConstitution = read('../../src/styles/avenize-design-constitution.css
 const dashboard = read('../../src/pages/Dashboard.tsx')
 const indexHtml = read('../../index.html')
 const settings = read('../../src/pages/Settings.tsx')
+const join = read('../../src/pages/Join.tsx')
+const authCallback = read('../../src/pages/AuthCallback.tsx')
 
 describe('Avenize brand-aware editorial system', () => {
   it('keeps the approved Avenize Obsidian and Electric Lime defaults', () => {
@@ -90,6 +92,14 @@ describe('Avenize brand-aware editorial system', () => {
 
   it('restores the canonical favicon when workspace branding has no custom favicon', () => {
     expect(brandingContext).toContain("favicon.href = branding.favicon_url || '/favicon.svg'")
+  })
+
+  it('keeps invite tokens out of persistent browser storage and accepts them after auth', () => {
+    expect(join).not.toContain("localStorage.setItem('avenize_pending_invite'")
+    expect(authCallback).toContain("const inviteToken = searchParams.get('token')")
+    expect(authCallback).toContain("supabase.rpc('accept_invite'")
+    expect(authCallback).toContain("membership === 'anonymous' && !activeSession")
+    expect(authCallback).toContain('await refreshStaff()')
   })
 
   it('publishes the canonical brand line consistently in search, social and structured metadata', () => {
