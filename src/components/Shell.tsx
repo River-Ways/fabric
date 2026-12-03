@@ -228,7 +228,7 @@ export default function Shell() {
   const visibleGroups = orderedGroups
     .map((group) => ({ ...group, items: group.items.filter(itemVisible) }))
     .filter((group) => group.items.length > 0)
-  const { featuredItems, groups: remainingGroups } = personalizeNavigation(visibleGroups, {
+  const { featuredItems, groups: remainingGroups } = personalizeNavigation<NavItem, NavGroup>(visibleGroups, {
     businessFunction,
     seniority,
     complexity,
