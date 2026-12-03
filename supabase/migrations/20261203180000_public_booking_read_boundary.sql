@@ -252,7 +252,7 @@ BEGIN
     EXECUTE 'REVOKE ALL ON TABLE public.staff FROM anon';
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_data_by_slug(TEXT) TO anon';
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(TEXT, UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) TO anon';
-    EXECUTE 'GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT, UUID) TO anon';
+    -- Public writes stay disabled until an IP/abuse-control boundary is deployed.
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_data_by_slug(TEXT) TO authenticated';
