@@ -45,3 +45,11 @@ describe('consent-gated measurement CSP', () => {
     expect(csp).toContain("connect-src 'self' https: wss:")
   })
 })
+
+describe('Cloudflare analytics production build wiring', () => {
+  it('passes the public site token only into the trusted production build', () => {
+    const workflow = read('.github/workflows/cloudflare-production.yml')
+    expect(workflow).toContain('VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ secrets.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}')
+    expect(workflow).not.toContain('VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ secrets.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}')
+  })
+})
