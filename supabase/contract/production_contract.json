@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 647,
+    "functions": 652,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -7815,7 +7815,7 @@
     {
       "kind": "function",
       "name": "handle_new_business_defaults",
-      "defined_in": "20260909232000_seed_default_nigeria_vat_configuration.sql",
+      "defined_in": "20261203200000_onboarding_inherit_organization_locale_defaults.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8277,7 +8277,7 @@
     {
       "kind": "function",
       "name": "link_entities",
-      "defined_in": "zzzzzzzzzz_link_entities_internal_callers.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_restore_service_role_writer.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9052,7 +9052,7 @@
       "defined_in": "20260822170000_resend_email_subsystem.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid, p_template text, p_recipient text, p_data jsonb, p_user_id uuid"
       ]
@@ -11630,6 +11630,46 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "function",
+      "name": "prevent_business_id_transfer",
+      "defined_in": "20261203230000_tenant_business_id_immutability.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "function",
+      "name": "prevent_business_organization_transfer",
+      "defined_in": "20261203250000_business_organization_immutability.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "function",
+      "name": "prevent_staff_identity_transfer",
+      "defined_in": "20261203220000_staff_tenant_identity_immutability.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "function",
+      "name": "prevent_staff_self_lifecycle_update",
+      "defined_in": "20261203240000_staff_lifecycle_self_update_guard.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "function",
+      "name": "queue_owner_welcome_email",
+      "defined_in": "20261203280000_restrict_email_queue_to_owner_welcome.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true
     }
   ],
   "functions": {
@@ -12879,6 +12919,18 @@
     "platform_ops": [
       ""
     ],
+    "prevent_business_id_transfer": [
+      ""
+    ],
+    "prevent_business_organization_transfer": [
+      ""
+    ],
+    "prevent_staff_identity_transfer": [
+      ""
+    ],
+    "prevent_staff_self_lifecycle_update": [
+      ""
+    ],
     "pricing_opportunities": [
       "p_business_id uuid"
     ],
@@ -12914,6 +12966,9 @@
     ],
     "queue_email": [
       "p_business_id uuid, p_template text, p_recipient text, p_data jsonb, p_user_id uuid"
+    ],
+    "queue_owner_welcome_email": [
+      ""
     ],
     "queue_payment_lifecycle_email": [
       ""
@@ -14068,7 +14123,7 @@
       "profitability_by_segment",
       "profitability_leakage",
       "propagate_impact",
-      "queue_email",
+      "queue_owner_welcome_email",
       "reactivate_staff",
       "recall_similar_problems",
       "recommend_plan",
