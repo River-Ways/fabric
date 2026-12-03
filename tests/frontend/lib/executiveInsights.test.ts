@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildInsights, suggestRebalance } from '../../../src/lib/executiveInsights/buildInsights';
+import { outstandingInvoiceBalance } from '../../../src/lib/executiveInsights/supabaseFetcher';
 import type { RawInsights, StaffLoad } from '../../../src/lib/executiveInsights/types';
 
 const empty: RawInsights = {
@@ -62,4 +63,13 @@ describe('Executive Insights calculations', () => {
       { id: 'b', name: 'B', role: 'Sales', team: 'Sales', open: 1 },
     ])).toEqual([]);
   });
+  it('uses the server-derived invoice balance instead of overestimating from stale paid totals', () => {
+    expect(outstandingInvoiceBalance({ balance: '12.50', total: 100, amount_paid: 80 })).toBe(12.5);
+  });
+
+  it('falls back to total less paid only when the canonical balance is unavailable', () => {
+    expect(outstandingInvoiceBalance({ balance: null, total: 100, amount_paid: 80 })).toBe(20);
+    expect(outstandingInvoiceBalance({ balance: undefined, total: 100, amount_paid: 120 })).toBe(0);
+  });
+
 });
