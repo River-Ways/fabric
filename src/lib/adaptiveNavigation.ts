@@ -144,5 +144,5 @@ export function adaptNavigationGroups<T extends AdaptiveNavigationItem, G extend
       }
       return rank(a) - rank(b) || a.index - b.index
     })
-    .map(({ group }) => group)
+    .map(({ group }, index) => ({ ...group, defaultOpen: index === 0 }))
 }
