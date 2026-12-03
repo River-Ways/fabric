@@ -55,3 +55,13 @@
 .av-glass-card{background:var(--av-glass-bg);backdrop-filter:blur(var(--av-glass-blur));-webkit-backdrop-filter:blur(var(--av-glass-blur));border:1px solid var(--av-glass-border);border-radius:var(--av-radius-xl);box-shadow:var(--av-shadow-float)}
 .av-backdrop{background-color:var(--av-home-bg);background-image:var(--av-atmosphere);background-attachment:fixed}.av-text{color:var(--av-text)}.av-text-secondary{color:var(--av-text-secondary)}.av-text-muted{color:var(--av-text-muted)}.av-border{border-color:var(--av-border)}.av-primary{color:var(--av-primary)}.av-primary-bg{background-color:var(--av-primary)}.av-success{color:var(--av-success)}.av-warning{color:var(--av-warning)}.av-danger{color:var(--av-danger)}
 .text-blue-500,.text-blue-600,.text-indigo-500,.text-violet-500{color:var(--av-text)!important}.bg-blue-50,.bg-indigo-50,.bg-violet-50{background-color:var(--av-surface-2)!important}
+
+/* Respect the signed-in user's explicit reduced-motion preference. */
+:root[data-reduced-motion="true"] *,
+:root[data-reduced-motion="true"] *::before,
+:root[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
