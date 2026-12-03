@@ -133,14 +133,18 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const checkAccess = useCallback(async () => {
+  const checkAccess = useCallback(async (isActive: () => boolean) => {
+    if (!isActive()) return
+    setLoading(true)
+    setError(null)
+
     if (!staff) {
       setHasAccess(false)
       setLoading(false)
       return
     }
 
-    // Owners and admins see everything
+    // Owners and admins see everything.
     if (PRIVILEGED_ROLES.includes(staff.role || '')) {
       setHasAccess(true)
       setLoading(false)
@@ -153,15 +157,16 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
         .select('features')
         .eq('business_id', staff.business_id)
         .maybeSingle()
+      if (!isActive()) return
       if (entitlementError) {
         setHasAccess(false)
         setError('Failed to check plan entitlements')
         return
       }
+
       const planTools = derivePlanTools(ent?.features as any)
       if (!planTools.has(tool)) {
         setHasAccess(false)
-        setError(null)
         return
       }
 
@@ -174,6 +179,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
           )
         `)
         .eq('staff_id', staff.id)
+      if (!isActive()) return
       if (roleError) {
         setHasAccess(false)
         setError('Failed to check functional role access')
@@ -181,18 +187,20 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
       }
 
       setHasAccess(hasResolvedToolAccess(tool, planTools, (roleData || []) as RoleToolAssignment[]))
-      setError(null)
     } catch (err) {
+      if (!isActive()) return
       console.error('Error checking tool access:', err)
       setHasAccess(false)
       setError('Failed to check tool access')
     } finally {
-      setLoading(false)
+      if (isActive()) setLoading(false)
     }
   }, [staff, tool])
 
   useEffect(() => {
-    checkAccess()
+    let active = true
+    void checkAccess(() => active)
+    return () => { active = false }
   }, [checkAccess])
 
   return { hasAccess, loading, error }
