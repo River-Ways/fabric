@@ -128,8 +128,8 @@ begin
   values (v_user, 'owner@journey.test')
   on conflict (id) do nothing;
 
-  insert into public.staff (id, business_id, user_id, name, email, role, active)
-  values (v_owner, v_biz, v_user, 'Journey Owner', 'owner@journey.test', 'owner', true)
+  insert into public.staff (id, business_id, user_id, name, email, role, active, is_active)
+  values (v_owner, v_biz, v_user, 'Journey Owner', 'owner@journey.test', 'owner', true, true)
   on conflict (id) do nothing;
 
   -- Simulate the signed-in workspace owner for browser-originated business
