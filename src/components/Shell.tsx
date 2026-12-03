@@ -18,7 +18,7 @@ import { useAuth } from '../lib/AuthContext'
 import { useLocale } from '../lib/LocaleContext'
 import { useBranding } from '../lib/BrandingContext'
 import { useAccessibleModules, type ModuleKey } from '../lib/useModuleAccess'
-import { deriveFunction, type BusinessFunction } from '../lib/functionHome'
+import { deriveFunction, deriveSeniority, type BusinessFunction } from '../lib/functionHome'
 import { useExperienceContext } from '../lib/useExperienceContext'
 import { useWorkspaceSelection } from '../lib/useWorkspaceSelection'
 import { useUsageTracking } from '../lib/useUsageTracking'
@@ -201,7 +201,7 @@ export default function Shell() {
     return key ? t(key as any, label) : label
   }
   const { branding } = useBranding()
-  const { isPrivileged, isToolAuthorized, isToolActive, activeTools } = useExperienceContext()
+  const { isPrivileged, isToolAuthorized, isToolActive, activeTools, industry, role } = useExperienceContext()
   const { modules: accessibleModules, loading: modulesLoading } = useAccessibleModules()
   const { loading: roleSelLoading } = useWorkspaceSelection()
   useUsageTracking()
@@ -239,6 +239,7 @@ export default function Shell() {
   }
 
   const businessFunction = useMemo(() => deriveFunction(staff?.job_title, staff?.department, activeTools ?? []), [staff?.job_title, staff?.department, activeTools])
+  const seniority = useMemo(() => deriveSeniority(role), [role])
   const orderedGroups = useMemo(() => {
     const order = FUNCTION_GROUP_PRIORITY[businessFunction] ?? FUNCTION_GROUP_PRIORITY.general
     return [...NAV_GROUPS].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
@@ -250,8 +251,8 @@ export default function Shell() {
     [orderedGroups, businessFunction],
   )
   const adaptiveGroups = useMemo(
-    () => adaptNavigationGroups(adaptiveSourceGroups, businessFunction),
-    [adaptiveSourceGroups, businessFunction],
+    () => adaptNavigationGroups(adaptiveSourceGroups, businessFunction, { seniority, industry }),
+    [adaptiveSourceGroups, businessFunction, seniority, industry],
   )
 
   const itemVisible = (item: NavItem) => {
