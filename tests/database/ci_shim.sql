@@ -97,6 +97,7 @@ $$;
 CREATE TABLE IF NOT EXISTS auth.users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email TEXT UNIQUE,
+  email_confirmed_at TIMESTAMPTZ,
   encrypted_password TEXT,
   raw_user_meta_data JSONB DEFAULT '{}'::JSONB,
   created_at TIMESTAMPTZ DEFAULT NOW()
