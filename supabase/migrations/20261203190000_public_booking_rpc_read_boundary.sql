@@ -72,6 +72,31 @@ REVOKE UPDATE ON TABLE public.clients FROM anon;
 REVOKE SELECT ON TABLE public.services FROM anon;
 REVOKE SELECT ON TABLE public.staff FROM anon;
 
+-- Also remove any prior column-level SELECT grants; table-level REVOKE alone
+-- does not revoke independently granted column privileges.
+DO $revoke_column_grants$
+DECLARE
+  v_table TEXT;
+  v_columns TEXT;
+BEGIN
+  FOREACH v_table IN ARRAY ARRAY['appointments', 'businesses', 'clients', 'services', 'staff']
+  LOOP
+    SELECT string_agg(format('%I', column_name), ', ')
+      INTO v_columns
+    FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = v_table;
+
+    IF v_columns IS NOT NULL THEN
+      EXECUTE format(
+        'REVOKE SELECT (%s) ON TABLE public.%I FROM anon',
+        v_columns,
+        v_table
+      );
+    END IF;
+  END LOOP;
+END;
+$revoke_column_grants$;
+
 GRANT SELECT (id, name, slug) ON TABLE public.businesses TO anon;
 GRANT SELECT (id, business_id, name, description, duration_minutes, price, color, is_active)
   ON TABLE public.services TO anon;
