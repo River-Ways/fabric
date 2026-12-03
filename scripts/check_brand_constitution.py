@@ -162,6 +162,14 @@ def main() -> int:
             fail(f"workspace branding must preserve product/tenant token separation: {fragment}", failures)
     if "root.style.setProperty('--av-primary', primary)" in branding_context:
         fail("tenant primary colour must not overwrite the canonical Avenize product primary", failures)
+    for fragment in (
+        "const brandingRef = useRef<Branding>",
+        "businessIdRef.current !== businessId",
+        "Persist the exact latest snapshot",
+        "const businessId = businessIdRef.current",
+    ):
+        if fragment not in branding_context:
+            fail(f"workspace branding persistence is missing tenant-safe update handling: {fragment}", failures)
     if "Hanken Grotesk Variable is the canonical Avenize typeface" not in branding_settings:
         fail("workspace branding settings must preserve the canonical Hanken Grotesk Variable typeface", failures)
 
