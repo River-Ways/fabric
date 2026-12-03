@@ -1,0 +1,54 @@
+-- Freeze tenant ownership on records whose self/creator RLS policies also
+-- permit updates. Without this guard, an owner predicate such as
+-- staff_id = current user's staff row can remain true while business_id is
+-- changed, transferring a shared record into another tenant.
+--
+-- This migration is additive: ordinary record fields remain editable.
+CREATE OR REPLACE FUNCTION public.prevent_business_id_transfer()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $function$
+BEGIN
+  IF NEW.business_id IS DISTINCT FROM OLD.business_id THEN
+    RAISE EXCEPTION
+      'Record tenant scope is immutable; create a new record in the target business instead.'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DO $install$
+DECLARE
+  v_table text;
+  v_trigger text;
+BEGIN
+  FOREACH v_table IN ARRAY ARRAY[
+    'channels',
+    'kb_spaces',
+    'events',
+    'meeting_chat_messages',
+    'notifications',
+    'time_blocks',
+    'time_entries',
+    'time_off_requests',
+    'timesheets'
+  ] LOOP
+    IF to_regclass(format('public.%I', v_table)) IS NULL THEN
+      RAISE EXCEPTION 'Tenant immutability migration expected public.% to exist', v_table;
+    END IF;
+
+    v_trigger := 'tenant_business_id_immutable_' || v_table;
+    EXECUTE format('DROP TRIGGER IF EXISTS %I ON public.%I', v_trigger, v_table);
+    EXECUTE format(
+      'CREATE TRIGGER %I BEFORE UPDATE OF business_id ON public.%I FOR EACH ROW EXECUTE FUNCTION public.prevent_business_id_transfer()',
+      v_trigger,
+      v_table
+    );
+  END LOOP;
+END;
+$install$;
+
+COMMENT ON FUNCTION public.prevent_business_id_transfer()
+IS 'Prevents authenticated self/creator update policies from transferring shared records between businesses by mutating business_id. Ordinary fields remain editable.';
