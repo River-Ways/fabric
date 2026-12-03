@@ -19,7 +19,19 @@ CREATE TEMP TABLE customer_one_onboarding_result (
   business_id uuid NOT NULL,
   staff_id uuid NOT NULL
 );
+CREATE TEMP TABLE customer_one_foreign_org (
+  organization_id uuid NOT NULL
+);
+WITH created AS (
+  INSERT INTO public.organizations (name)
+  VALUES ('Customer One Isolation Target')
+  RETURNING id
+)
+INSERT INTO customer_one_foreign_org (organization_id)
+SELECT id FROM created;
+
 GRANT INSERT, SELECT ON customer_one_onboarding_result TO authenticated;
+GRANT SELECT ON customer_one_foreign_org TO authenticated;
 
 SELECT set_config(
   'request.jwt.claims',
@@ -176,6 +188,19 @@ BEGIN
   EXCEPTION
     WHEN SQLSTATE '42501' THEN NULL;
   END;
+
+  BEGIN
+    UPDATE public.businesses
+    SET organization_id = (
+      SELECT organization_id FROM customer_one_foreign_org
+    )
+    WHERE id = (
+      SELECT business_id FROM customer_one_onboarding_result
+    );
+    RAISE EXCEPTION 'Expected unauthorized organization transfer to be rejected';
+  EXCEPTION
+    WHEN SQLSTATE '42501' THEN NULL;
+  END;
 END
 $identity_assertions$;
 
@@ -199,7 +224,20 @@ BEGIN
     RAISE EXCEPTION 'Staff identity or tenant binding changed after rejected update';
   END IF;
 
-  RAISE NOTICE 'PASS: authenticated owner cannot mutate staff user_id or business_id';
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.businesses b
+    JOIN public.organization_memberships om
+      ON om.organization_id = b.organization_id
+    WHERE b.id = v_business_id
+      AND om.user_id = '45000000-0000-4000-8000-000000000001'
+      AND om.role = 'group_owner'
+      AND om.is_active = true
+  ) THEN
+    RAISE EXCEPTION 'Business was transferred out of its authorized organization';
+  END IF;
+
+  RAISE NOTICE 'PASS: authenticated owner cannot mutate staff identity or transfer business into a foreign organization';
 END
 $identity_postconditions$;
 
