@@ -49,7 +49,7 @@ describe('consent-gated measurement CSP', () => {
 describe('Cloudflare analytics production build wiring', () => {
   it('passes the public site token only into the trusted production build', () => {
     const workflow = read('.github/workflows/cloudflare-production.yml')
-    const tokenWiring = workflow.match(/VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: \\${\\{ secrets\\.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN \\}\\}/g) ?? []
-    expect(tokenWiring).toHaveLength(1)
+    const tokenLine = 'VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ secrets.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN }}'
+    expect(workflow.split(tokenLine)).toHaveLength(2)
   })
 })
