@@ -7,6 +7,7 @@ const brandingSettings = read('../../src/pages/BrandingSettings.tsx')
 const editorialStyles = read('../../src/styles/avenize-editorial-system.css')
 const dashboard = read('../../src/pages/Dashboard.tsx')
 const indexHtml = read('../../index.html')
+const settings = read('../../src/pages/Settings.tsx')
 
 describe('Avenize brand-aware editorial system', () => {
   it('keeps the approved Avenize Obsidian and Electric Lime defaults', () => {
@@ -68,6 +69,16 @@ describe('Avenize brand-aware editorial system', () => {
   it('publishes the canonical brand line and product category in document metadata', () => {
     expect(indexHtml).toContain('The Avenue for Business')
     expect(indexHtml).toContain('The Business Operating System')
+  })
+
+  it('keeps personal appearance separate from workspace branding', () => {
+    expect(brandingContext).toContain("avenize.appearance.${userId}")
+    expect(brandingContext).toContain("theme: 'workspace' | 'light' | 'dark' | 'system'")
+    expect(brandingContext).toContain("'--av-tenant-primary', workspacePrimary")
+    expect(brandingContext).toContain("'--av-user-accent', primary")
+    expect(settings).toContain('Your appearance')
+    expect(settings).toContain('These do not change your company branding')
+    expect(settings).toContain('Saved in this browser for your signed-in account')
   })
 
 })
