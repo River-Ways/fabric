@@ -31,3 +31,17 @@ describe('production security headers are owned by the Cloudflare Worker', () =>
     expect(vercel).not.toContain('Strict-Transport-Security')
   })
 })
+
+describe('consent-gated measurement CSP', () => {
+  const worker = read('cloudflare/worker.ts')
+  const csp = worker.match(/Content-Security-Policy', "([^"]+)"/)?.[1] ?? ''
+
+  it('permits only the explicitly required analytics and marketing script origins', () => {
+    expect(csp).toContain("script-src 'self' https://www.googletagmanager.com https://static.cloudflareinsights.com https://connect.facebook.net")
+    expect(csp).not.toContain("script-src 'self' https:")
+  })
+
+  it('does not weaken connect-src beyond the existing policy', () => {
+    expect(csp).toContain("connect-src 'self' https: wss:")
+  })
+})
