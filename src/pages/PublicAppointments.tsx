@@ -94,7 +94,7 @@ export default function PublicAppointmentsPage() {
 
       if (bookingDataError) throw bookingDataError
 
-      const payload = data as { business?: { id: string; slug: string; business_name: string }; services?: Service[] } | null
+      const payload = data as { business?: { slug: string; business_name: string }; services?: Service[] } | null
       if (!payload?.business) {
         setBusiness(null)
         setServices([])
