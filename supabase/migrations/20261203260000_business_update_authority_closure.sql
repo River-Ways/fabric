@@ -24,8 +24,11 @@ WITH CHECK (
   )
 );
 
-ALTER POLICY businesses_owner_manager_update
+DROP POLICY IF EXISTS businesses_owner_manager_update ON public.businesses;
+
+CREATE POLICY businesses_owner_manager_update
 ON public.businesses
+FOR UPDATE
 TO authenticated
 USING (
   id IN (
