@@ -152,3 +152,10 @@ These are candidate-only database controls. No production mutation or migration 
 ### Migration-order correction — staff lifecycle guard
 
 The first fresh-database replay exposed that the legacy schema adds `deactivated_at`, `deactivated_by`, and `deactivation_reason` after the new guard's timestamp. The guard now compares the trigger rows as JSONB and runs on staff updates without statically referencing columns that do not yet exist at that migration point. This preserves coverage after the later columns are installed and allows fresh migration replay to validate the full chain. The prior replay failure remains a failed run; a new exact-head replay is required to establish the correction.
+
+
+## Regression-contract correction — 2026-12-03
+
+- Review found the email-trigger privilege assertion had over-escaped regex metacharacters and would not match the intended SQL statement. Corrected the expression to match the literal schema-qualified function name and parentheses.
+- Test source commit: `6d5d719c9da8df59a67bc8053df05f9caecb4e78`.
+- The contract remains **not executed**; this is a source correction, not a passing test result.
