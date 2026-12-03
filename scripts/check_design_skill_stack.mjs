@@ -117,6 +117,7 @@ const metadataChecks = [
   ['Apple touch icon uses canonical mark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
   ['Organization schema uses canonical mark', indexHtml.includes('"logo":"https://avenize.com/logo.svg"')],
   ['PWA theme uses Avenize Obsidian', manifestJson.includes('"theme_color": "#08070C"')],
+  ['Browser chrome uses Avenize Obsidian', indexHtml.includes('<meta name="theme-color" content="#08070C" />')],
   ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
 ]
 for (const [name, ok] of metadataChecks) {
