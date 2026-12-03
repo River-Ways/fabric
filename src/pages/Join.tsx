@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { getUserMfa, isMfaVerified, mfaRequired, type UserMfaRow } from '../lib/mfa'
+import { getUserMfa, isMfaVerified, mfaRequired } from '../lib/mfa'
 
 export default function Join() {
   const { inviteId } = useParams()
@@ -16,55 +17,46 @@ export default function Join() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
-  const acceptStartedRef = useRef(false)
-  const signupInProgressRef = useRef(false)
 
-  useEffect(() => {
-    if (authLoading) return
-    if (!inviteId || !/^[A-Za-z0-9_-]{32,256}$/.test(inviteId)) {
+  const validInviteToken = !!inviteId && /^[A-Za-z0-9_-]{32,256}$/.test(inviteId)
+
+  const acceptInvitation = async (activeSession: Session, staffName: string) => {
+    if (!validInviteToken || !inviteId) {
       setError('This invitation link is invalid. Ask the workspace owner to send a new invitation.')
       return
     }
-    if (!session || acceptStartedRef.current || signupInProgressRef.current) return
 
-    acceptStartedRef.current = true
-    let cancelled = false
-    const acceptInvitation = async () => {
-      setSubmitting(true)
-      setError(null)
-      let mfa: UserMfaRow | null
-      try {
-        mfa = await getUserMfa(session)
-      } catch {
-        setError('We could not verify your sign-in security state. Please retry before accepting this invitation.')
+    setSubmitting(true)
+    setError(null)
+    try {
+      const mfa = await getUserMfa(activeSession)
+      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
         setSubmitting(false)
-        return
-      }
-      if (mfaRequired(mfa) && !isMfaVerified(session.user.id)) {
         navigate(`/login?mfa=1&redirect=${encodeURIComponent(`/join/${inviteId}`)}`, { replace: true })
         return
       }
-      const name = String(session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'Avenize User')
+
       const { error: acceptError } = await supabase.rpc('accept_invite', {
         p_token: inviteId,
-        p_staff_name: name,
+        p_staff_name: staffName,
       })
-      if (cancelled) return
       if (acceptError) {
         setError('We could not accept this invitation. Sign in with the email address it was sent to, or ask the workspace owner to send a fresh invitation.')
         setSubmitting(false)
         return
       }
+
       await refreshStaff()
-      if (!cancelled) navigate('/app', { replace: true })
+      navigate('/app', { replace: true })
+    } catch {
+      setError('We could not complete invitation acceptance. Please retry or ask the workspace owner to send a fresh invitation.')
+      setSubmitting(false)
     }
-    void acceptInvitation()
-    return () => { cancelled = true }
-  }, [authLoading, inviteId, session, refreshStaff, navigate])
+  }
 
   const handleSignUp = async (event: FormEvent) => {
     event.preventDefault()
-    if (!inviteId || !/^[A-Za-z0-9_-]{32,256}$/.test(inviteId)) {
+    if (!validInviteToken || !inviteId) {
       setError('This invitation link is invalid. Ask the workspace owner to send a new invitation.')
       return
     }
@@ -83,7 +75,6 @@ export default function Join() {
 
     setSubmitting(true)
     setError(null)
-    signupInProgressRef.current = true
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -94,46 +85,18 @@ export default function Join() {
     })
 
     if (signUpError) {
-      signupInProgressRef.current = false
       setError(signUpError.message || 'We could not create your account. If you already have an account, sign in and reopen this invitation.')
       setSubmitting(false)
       return
     }
 
     if (!data.session) {
-      signupInProgressRef.current = false
       setEmailSent(true)
       setSubmitting(false)
       return
     }
 
-    signupInProgressRef.current = false
-    acceptStartedRef.current = true
-    let mfa: UserMfaRow | null
-    try {
-      mfa = await getUserMfa(data.session)
-    } catch {
-      setError('We could not verify your sign-in security state. Please retry before accepting this invitation.')
-      setSubmitting(false)
-      return
-    }
-    if (mfaRequired(mfa) && !isMfaVerified(data.session.user.id)) {
-      navigate(`/login?mfa=1&redirect=${encodeURIComponent(`/join/${inviteId}`)}`, { replace: true })
-      setSubmitting(false)
-      return
-    }
-    acceptStartedRef.current = true
-    const { error: acceptError } = await supabase.rpc('accept_invite', {
-      p_token: inviteId,
-      p_staff_name: fullName.trim(),
-    })
-    if (acceptError) {
-      setError('Your account was created, but this invitation could not be accepted. Sign in with the invited email address and reopen the invitation, or ask the owner to resend it.')
-      setSubmitting(false)
-      return
-    }
-    await refreshStaff()
-    navigate('/app', { replace: true })
+    await acceptInvitation(data.session, fullName.trim())
   }
 
   if (authLoading || submitting) {
@@ -145,6 +108,18 @@ export default function Join() {
           </div>
           <div className="w-8 h-8 border-2 border-[var(--av-primary,#4285F4)] border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-sm text-black mt-4">Securing your invitation…</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!validInviteToken) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-4">
+          <h1 className="text-2xl font-bold">Invitation link invalid</h1>
+          <p className="text-sm text-black/60">Ask the workspace owner to send a new invitation link.</p>
+          <Link to="/login" className="text-sm text-[var(--av-primary,#4285F4)] font-medium hover:underline">Back to sign in</Link>
         </div>
       </div>
     )
@@ -180,30 +155,39 @@ export default function Join() {
           </div>
         )}
 
-        <form onSubmit={handleSignUp} className="space-y-4">
-          <div>
-            <label htmlFor="invite-full-name" className="block text-sm font-medium text-black/70 mb-1.5">Full name</label>
-            <input id="invite-full-name" required autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm" />
+        {session ? (
+          <div className="space-y-4">
+            <p className="text-sm text-black/70">You're signed in as <strong>{session.user.email}</strong>. Accept this invitation with this account.</p>
+            <button type="button" onClick={() => void acceptInvitation(session, String(session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'Avenize User'))} className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold">Accept invitation</button>
           </div>
-          <div>
-            <label htmlFor="invite-email" className="block text-sm font-medium text-black/70 mb-1.5">Invited email address</label>
-            <input id="invite-email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm" />
-          </div>
-          <div>
-            <label htmlFor="invite-password" className="block text-sm font-medium text-black/70 mb-1.5">Password</label>
-            <input id="invite-password" type={showPassword ? 'text' : 'password'} required minLength={8} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm" />
-            <button type="button" onClick={() => setShowPassword((value) => !value)} className="text-xs text-[var(--av-primary,#4285F4)] mt-2">{showPassword ? 'Hide password' : 'Show password'}</button>
-          </div>
-          <div>
-            <label htmlFor="invite-confirm-password" className="block text-sm font-medium text-black/70 mb-1.5">Confirm password</label>
-            <input id="invite-confirm-password" type="password" required minLength={8} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm" />
-          </div>
-          <button type="submit" disabled={!email.trim() || !fullName.trim() || !password || !confirmPassword} className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold disabled:opacity-50">Create account & accept invitation</button>
-        </form>
+        ) : (
+          <form onSubmit={handleSignUp} className="space-y-4">
+            <div>
+              <label htmlFor="invite-full-name" className="block text-sm font-medium text-black/70 mb-1.5">Full name</label>
+              <input id="invite-full-name" required autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm" />
+            </div>
+            <div>
+              <label htmlFor="invite-email" className="block text-sm font-medium text-black/70 mb-1.5">Invited email address</label>
+              <input id="invite-email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm" />
+            </div>
+            <div>
+              <label htmlFor="invite-password" className="block text-sm font-medium text-black/70 mb-1.5">Password</label>
+              <input id="invite-password" type={showPassword ? 'text' : 'password'} required minLength={8} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm" />
+              <button type="button" onClick={() => setShowPassword((value) => !value)} className="text-xs text-[var(--av-primary,#4285F4)] mt-2">{showPassword ? 'Hide password' : 'Show password'}</button>
+            </div>
+            <div>
+              <label htmlFor="invite-confirm-password" className="block text-sm font-medium text-black/70 mb-1.5">Confirm password</label>
+              <input id="invite-confirm-password" type="password" required minLength={8} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm" />
+            </div>
+            <button type="submit" disabled={!email.trim() || !fullName.trim() || !password || !confirmPassword} className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold disabled:opacity-50">Create account & accept invitation</button>
+          </form>
+        )}
 
-        <div className="border-t border-black/5 pt-4 text-center">
-          <p className="text-sm text-black">Already have an account? <Link to={`/login?redirect=${encodeURIComponent(`/join/${inviteId || ''}`)}`} className="text-[var(--av-primary,#4285F4)] font-medium hover:underline">Sign in and accept invitation</Link></p>
-        </div>
+        {!session && (
+          <div className="border-t border-black/5 pt-4 text-center">
+            <p className="text-sm text-black">Already have an account? <Link to={`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`} className="text-[var(--av-primary,#4285F4)] font-medium hover:underline">Sign in and accept invitation</Link></p>
+          </div>
+        )}
       </div>
     </div>
   )
