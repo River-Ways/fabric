@@ -48,8 +48,19 @@ BEGIN
     'user_pinned_items',
     'user_xp'
   ] LOOP
-    IF to_regclass(format('public.%I', v_table)) IS NULL THEN
-      RAISE EXCEPTION 'Tenant immutability migration expected public.% to exist', v_table;
+    -- Production has some legacy tenant keys that are not present in every
+    -- clean migration-built schema. Install the guard only where the table
+    -- and its business_id column actually exist; never make clean replay fail
+    -- merely because a legacy tenant key is absent.
+    IF to_regclass(format('public.%I', v_table)) IS NULL
+       OR NOT EXISTS (
+         SELECT 1
+         FROM information_schema.columns
+         WHERE table_schema = 'public'
+           AND table_name = v_table
+           AND column_name = 'business_id'
+       ) THEN
+      CONTINUE;
     END IF;
 
     v_trigger := 'tenant_business_id_immutable_' || v_table;
