@@ -104,7 +104,7 @@ const NAV_GROUPS: NavGroup[] = [
     { to: '/app/finance', label: 'Finance & Invoices', icon: Wallet, toolKey: 'finance' }, { to: '/app/invoices', label: 'Invoices', icon: FileTextIcon, toolKey: 'finance' },
     { to: '/app/payments', label: 'Payments', icon: DollarSign, toolKey: 'finance' }, { to: '/app/budgets', label: 'Budgets', icon: Target, toolKey: 'finance' },
     { to: '/app/expenses', label: 'Expenses', icon: Receipt, toolKey: 'finance' }, { to: '/app/receipts', label: 'Receipts', icon: ScanLine, toolKey: 'finance' },
-    { to: '/app/payroll', label: 'Payroll', icon: CreditCard, toolKey: 'payroll' }, { to: '/app/accounting', label: 'Accounting', icon: Calculator, toolKey: 'finance' },
+    { to: '/app/payroll', label: 'Payroll', icon: CreditCard, toolKey: 'finance' }, { to: '/app/accounting', label: 'Accounting', icon: Calculator, toolKey: 'finance' },
   ] },
   { id: 'people', label: 'People', icon: Contact, defaultOpen: false, items: [
     { to: '/app/organization', label: 'Organization', icon: Landmark, toolKey: 'people' }, { to: '/app/hr', label: 'Team', icon: Contact, toolKey: 'people' },
