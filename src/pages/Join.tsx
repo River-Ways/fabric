@@ -31,7 +31,14 @@ export default function Join() {
     const acceptInvitation = async () => {
       setSubmitting(true)
       setError(null)
-      const mfa = await getUserMfa(session)
+      let mfa
+      try {
+        mfa = await getUserMfa(session)
+      } catch {
+        setError('We could not verify your sign-in security state. Please retry before accepting this invitation.')
+        setSubmitting(false)
+        return
+      }
       if (mfaRequired(mfa) && !isMfaVerified(session.user.id)) {
         navigate(`/login?mfa=1&redirect=${encodeURIComponent(`/join/${inviteId}`)}`, { replace: true })
         return
@@ -96,7 +103,14 @@ export default function Join() {
       return
     }
 
-    const mfa = await getUserMfa(data.session)
+    let mfa
+    try {
+      mfa = await getUserMfa(data.session)
+    } catch {
+      setError('We could not verify your sign-in security state. Please retry before accepting this invitation.')
+      setSubmitting(false)
+      return
+    }
     if (mfaRequired(mfa) && !isMfaVerified(data.session.user.id)) {
       navigate(`/login?mfa=1&redirect=${encodeURIComponent(`/join/${inviteId}`)}`, { replace: true })
       setSubmitting(false)
