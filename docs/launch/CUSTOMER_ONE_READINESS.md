@@ -1,0 +1,100 @@
+# Avenize Customer One Readiness
+
+**Purpose:** Get one real business safely onboarded and operating on Avenize, then turn the verified path into a repeatable process for customers 2–10.
+
+**Current decision: NO-GO for an unrestricted production launch. Controlled pilot remains conditional on the P0 evidence below.**
+
+This ledger deliberately separates implemented code, live production evidence, automated test evidence, and items that remain unverified. A green-looking screen, a draft PR, or a static source check is not customer acceptance.
+
+## Pilot boundary
+
+- Invite-only, one business at a time, with direct operator support.
+- Ads Gate is a separate release workstream; no advertising or measurement promises are made during the pilot.
+- No unrestricted public signup until the launch-security and acquisition gates pass.
+- No Avenize subscription charge until a real payment transaction and ledger/entitlement reconciliation are certified.
+- No anonymous public booking writes until trusted rate limiting and abuse controls are in place.
+- Only modules and journeys that pass the Customer One acceptance tests may be enabled for the pilot. Other modules must show an honest unavailable/coming-soon state, not fabricated data or a silent failure.
+- No production migration, deployment, billing change, or customer-data write is authorized by this document.
+
+## Live production evidence (read-only inspection, 2026-12-03)
+
+The connected production database was inspected without writes.
+
+| Capability | Evidence | Remaining proof |
+|---|---|---|
+| Business creation | `create_business_and_owner(text,text,text,text)` exists, is SECURITY DEFINER, authenticated-only, checks `auth.uid()`, validates input, prevents duplicate membership, and creates business/owner records in one transaction. | Real signup → onboarding → first workspace journey with a controlled test account. |
+| Invite acceptance | `accept_invite(text,text)` exists, is SECURITY DEFINER, authenticated-only, checks one-time token, expiry, invited email, membership and token consumption. | Real invite → auth callback → accepted membership → correct workspace. |
+| Membership resolution | `get_current_membership()` and `resolve_current_user_context()` exist and are authenticated-only. | End-to-end workspace switching and role matrix. |
+| Public booking | Anonymous direct table privileges were broader than the intended boundary; the production writer RPC is not executable by anonymous users. | Apply and verify the narrow read-only public RPC migration; keep public writes disabled until abuse protection is certified. |
+| Email and payments | Registry records the email subsystem and Paystack checkout as deployed but pending live delivery/transaction certification. | Do not claim successful delivery or charge customers through Avenize until tested end-to-end. |
+
+These catalog checks establish that the RPCs exist and have the stated grants. They do not substitute for a real browser-based onboarding test.
+
+## Product readiness snapshot
+
+The standalone-feature registry currently marks these seven major products **partial**. Their core workflow, CRUD, ownership/permissions and tenant-isolation capabilities are generally marked verified, but standalone depth is incomplete.
+
+| Product | Current registry status | Important remaining gaps |
+|---|---|---|
+| CRM | Partial | Discovery/detail depth, notifications, escalation, reporting, bulk operations, import/export, error recovery and production observability. |
+| Projects & Tasks | Partial | Discovery, import/export, reporting, notifications, audit depth, error recovery and production observability. |
+| People / Organogram | Partial | Workforce lifecycle, notifications/escalation, documents, reporting, testing and production observability. |
+| Meetings | Partial | Full lifecycle, follow-up/capture, reporting, audit depth and production E2E. |
+| Operational Intelligence | Partial | Discovery, notifications/escalation, bulk/import-export, admin configuration and observability. |
+| Revenue Intelligence | Partial | Actionable owner-driven workflows, recovery measurement, lifecycle and E2E coverage. |
+| Payments | Partial | Live payment journey, investigation depth and recovery/reporting certification. |
+
+Do not interpret these statuses as proof that every page is broken. They identify capability gaps that must be tested against the first customer's actual workflow.
+
+## Customer One P0 acceptance
+
+### 1. Identity and workspace
+- [ ] Signup, email verification, login, logout and password recovery work end-to-end.
+- [ ] A new customer can create exactly one correctly owned business workspace.
+- [ ] Invite acceptance consumes a one-time token and assigns the intended role.
+- [ ] Workspace switching cannot retain stale data or permissions from the previous tenant.
+- [ ] Unauthorized and cross-tenant reads/writes are denied by database policy, not merely hidden in navigation.
+
+### 2. Core business workflows
+- [ ] Agree the customer's required modules before enabling them.
+- [ ] Every enabled module can create, read, update and archive its real records.
+- [ ] Lists, detail pages, search/filter and empty/error/loading states work.
+- [ ] Ownership, role permissions, notifications and audit history are correct for the selected workflows.
+- [ ] No demo records, fabricated totals or success messages unsupported by persisted data.
+- [ ] Documents upload to private storage, use scoped signed URLs, and support open/download/star actions without cross-tenant access.
+- [ ] Finance figures reconcile to the underlying records and display UNKNOWN when the source is unavailable.
+
+### 3. Security and reliability
+- [ ] Fresh-database migration chain applies cleanly and is replay-safe.
+- [ ] Two-tenant adversarial RLS/RPC tests pass on the exact candidate head.
+- [ ] Module route gates fail closed on entitlement, readiness or RPC errors.
+- [ ] Authenticated session and invite lifecycle tests pass.
+- [ ] Backups and a restore procedure are verified before storing critical customer records.
+- [ ] Error monitoring, support contact and incident ownership are active.
+- [ ] Desktop and mobile journeys are keyboard-accessible and responsive.
+
+### 4. Commercial and operational boundaries
+- [ ] Pilot pricing and terms are communicated directly; no unverified automated charge.
+- [ ] Paystack live transaction, webhook idempotency, ledger and entitlement reconciliation pass before Avenize billing is used.
+- [ ] Email delivery and bounce/failure handling pass before delivery is promised.
+- [ ] Public advertising, analytics attribution and public booking writes remain outside the pilot until their separate gates pass.
+
+## Current engineering evidence
+
+- Integration candidate: [PR #870](https://github.com/River-Ways/fabric/pull/870).
+- Ads Gate / operationalization remains separate: [PR #810](https://github.com/River-Ways/fabric/pull/810).
+- Brand Constitution passed on an earlier exact integration head; rerun is required after the latest security-audit changes.
+- Current-head CI, migration-chain, adversarial security, operationalization and preview checks must complete before this ledger can move to GO.
+- The launch-security audit remains a public-launch gate. Its RLS inventory, production auth matrix, two-tenant evidence, native auth throttling, bot protection and route-level input validation warnings must not be silently converted to PASS.
+
+## Release decision rules
+
+**GO for one controlled customer** only when every applicable P0 test above has exact-head evidence, the selected module scope is documented, and a human operator is ready to support the pilot.
+
+**NO-GO** if tenant isolation, workspace ownership, authentication, data persistence, backup/recovery, or any enabled customer-critical workflow is unverified or failing.
+
+**Not required for Customer One:** completing every standalone mini-product, opening Ads Gate, unrestricted self-serve signup, or activating unverified automated billing. These remain separate milestones toward customers 2–10 and public launch.
+
+## Evidence ledger update format
+
+For every item, record: exact commit SHA, test/workflow run URL, result, affected files/migrations, production impact (if any), and the independent reviewer. Never mark an item complete from an audit plan or an agent's claim alone.
