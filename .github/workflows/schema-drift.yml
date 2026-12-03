@@ -9,7 +9,7 @@ on:
   # job here is read-only verification — none deploys or writes — so running
   # them pre-merge is safe.
   pull_request:
-    branches: [main]
+    branches: [main, 'release/ads-gate-integrated-candidate-20261117', 'closeout/ads-gate-brand-enforcement-fast-20261128']
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
