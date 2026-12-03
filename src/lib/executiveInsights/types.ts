@@ -22,8 +22,11 @@ export interface RawInsights {
   wonInRange: number;
   overdueInvoices: number;
   overdueAmount: number;
+  baseCurrency: string;
   collected: number;
   collectedPrev: number;
+  collectedByCurrency: Record<string, number>;
+  collectedPrevByCurrency: Record<string, number>;
   volume: DayPoint[];
   load: StaffLoad[];
   pipeline: Array<{ stage: string; count: number }>;
@@ -37,6 +40,7 @@ export interface Kpi {
   label: string;
   value: number;
   format: 'number' | 'currency';
+  currency?: string;
   note: string;
   tone: KpiTone;
   to: string;
