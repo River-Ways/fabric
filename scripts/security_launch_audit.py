@@ -14,12 +14,18 @@ SELF_EXCLUDE = {'scripts/security_launch_audit.py', '.github/workflows/security-
 TEXT_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs','.json','.sql','.md','.yml','.yaml','.env','.toml','.txt'}
 SOURCE_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs'}
 AWS_ACCESS_KEY_PATTERN = re.compile(r'AKIA[0-9A-Z]{16}')
-# Tesseract's two checked-in WASM glue files embed compressed base64 payloads
-# containing AKIA-like sequences. Skip only the AWS-key regex for these exact
-# vendor assets; all other secret patterns remain enabled for every file.
-TESSERACT_AWS_FALSE_POSITIVE_PATHS = {
-    'public/tesseract/tesseract-core-lstm.wasm.js',
-    'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js',
+# Exact non-secret base64 substrings embedded in the two vendored Tesseract
+# WASM glue files. Suppress only these literals; keep every secret pattern
+# active for every file, including these assets.
+SECRET_LITERAL_EXCEPTIONS = {
+    'public/tesseract/tesseract-core-lstm.wasm.js': {
+        'AKIATYCACAMLQCQAUEBR',
+        'AKIASIDBEADQCADKAIAI',
+    },
+    'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js': {
+        'AKIATYCACAMLQCQAUEBR',
+        'AKIASIDBEADQCADKAIAI',
+    },
 }
 SECRET_PATTERNS = [
     re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----'),
@@ -48,16 +54,23 @@ def source_files(files: list[Path]) -> list[Path]:
     return [p for p in files if p.suffix.lower() in SOURCE_EXTS and p.relative_to(ROOT).parts[0] in {'src','supabase'}]
 
 
+def secret_scan_content(path: str, content: str) -> str:
+    """Remove only exact, documented non-secret literals for their known paths."""
+    for literal in SECRET_LITERAL_EXCEPTIONS.get(path, set()):
+        content = content.replace(literal, '')
+    return content
+
+
 def secret_patterns_for_path(path: str):
-    """Skip only the known AWS-key false positive in the two Tesseract WASM assets."""
-    return [rx for rx in SECRET_PATTERNS if not (path in TESSERACT_AWS_FALSE_POSITIVE_PATHS and rx is AWS_ACCESS_KEY_PATTERN)]
+    """All secret patterns remain enabled for every path."""
+    return SECRET_PATTERNS
 
 
 def current_secret_hits(files: list[Path]) -> list[str]:
     hits: list[str] = []
     for path in files:
         relative = path.relative_to(ROOT).as_posix()
-        content = read(path)
+        content = secret_scan_content(relative, read(path))
         for pattern in secret_patterns_for_path(relative):
             if pattern.search(content):
                 hits.append(f'{relative} ({pattern.pattern})')
@@ -108,8 +121,9 @@ def historical_secret_hits() -> tuple[list[str], int | None]:
                 continue
             content = data.decode('utf-8', errors='ignore')
             for relative in paths:
+                candidate = secret_scan_content(relative, content)
                 for pattern in secret_patterns_for_path(relative):
-                    if pattern.search(content):
+                    if pattern.search(candidate):
                         hits.append(f'{relative}@{oid[:12]} ({pattern.pattern})')
                         break
                 if hits and hits[-1].startswith(relative + '@'):
@@ -162,7 +176,16 @@ def main() -> int:
     results.append({'id':6,'name':'Enforce server-side auth','status':'WARN','evidence':'Server-side auth primitives exist, but their presence does not prove every route/RPC enforces caller identity and action-specific authorization. Require a route-by-route matrix and negative tests.'})
     results.append({'id':7,'name':'Lock record access','status':'WARN','evidence':'Tenant-scoping patterns exist, but generic business_id/auth markers cannot prove every object, nested relationship, export, and storage path is isolated. Require two-tenant adversarial tests across each access path.'})
     mass_assignment_passed = os.environ.get('MASS_ASSIGNMENT_AUDIT_PASSED') == '1'
-    results.append({'id':8,'name':'Block field tampering','status':'PASS' if mass_assignment_passed else 'WARN','evidence':'Static mass-assignment privilege audit passed in this workflow.' if mass_assignment_passed else 'RLS WITH CHECK is necessary but not sufficient; execute the mass-assignment privilege audit.'})
+    mass_assignment_coverage_complete = os.environ.get('MASS_ASSIGNMENT_AUDIT_COVERAGE_COMPLETE') == '1'
+    mass_assignment_status = 'PASS' if mass_assignment_passed and mass_assignment_coverage_complete else 'WARN'
+    mass_assignment_evidence = (
+        'Complete route-by-route mass-assignment audit and negative tests passed.'
+        if mass_assignment_status == 'PASS'
+        else 'The targeted Organization/Announcements column-privilege audit passed, but full route-by-route field allowlists and tampering-negative tests are not certified.'
+        if mass_assignment_passed
+        else 'RLS WITH CHECK is necessary but not sufficient; execute the mass-assignment privilege audit.'
+    )
+    results.append({'id':8,'name':'Block field tampering','status':mass_assignment_status,'evidence':mass_assignment_evidence})
     results.append({'id':9,'name':'Secure session cookies','status':'N/A','evidence':'Avenize is a Vite SPA using Supabase Auth client sessions rather than a custom password/session-cookie implementation.'})
     results.append({'id':10,'name':'Hash passwords','status':'PASS','evidence':'Password authentication is delegated to Supabase Auth; Avenize does not store application passwords.'})
     results.append({'id':11,'name':'Auth abuse throttling','status':'WARN','evidence':'Client-writable email-keyed lockout RPCs have been revoked after adversarial lockout-poisoning review. Verify native Supabase Auth throttles and implement trusted server/IP throttling plus bot protection for custom passkey flows.'})
