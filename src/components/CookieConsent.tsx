@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Cookie, X, Settings } from 'lucide-react'
+import { syncCloudflareAnalyticsConsent } from '../lib/cloudflareAnalytics'
 
 type CookiePreferences = {
   essential: boolean
@@ -90,6 +91,7 @@ export default function CookieConsent() {
       applyConsentToGtag(restored)
       pushGtmConsentState(restored)
       ensureGtmLoaded(restored)
+      syncCloudflareAnalyticsConsent(restored.analytics)
     } catch {
       // Malformed stored value: fall back to ASKING. Consent Mode stays at its
       // denied default, but suppressing the banner here would strand the
@@ -149,15 +151,30 @@ export default function CookieConsent() {
   }
 
   const saveConsent = (prefs: CookiePreferences) => {
+    let previous: Partial<CookiePreferences> = {}
+    try {
+      previous = JSON.parse(localStorage.getItem('cookie_consent') || '{}') as Partial<CookiePreferences>
+    } catch {
+      // Malformed prior state is treated as no prior grant.
+    }
     localStorage.setItem('cookie_consent', JSON.stringify({
       ...prefs,
       timestamp: new Date().toISOString(),
     }))
     // Apply the full decision — grant AND revoke — so a changed or withdrawn
-    // preference is always reflected in Consent Mode.
+    // preference is always reflected in Consent Mode and optional scripts.
     applyConsentToGtag(prefs)
     pushGtmConsentState(prefs)
     ensureGtmLoaded(prefs)
+    syncCloudflareAnalyticsConsent(prefs.analytics)
+
+    // A loaded third-party tag cannot be reliably unloaded after execution.
+    // Reload on withdrawal so the new denied state is replayed before any
+    // optional scripts can initialise on the next document.
+    const withdrewOptionalConsent =
+      (previous.analytics === true && !prefs.analytics) ||
+      (previous.marketing === true && !prefs.marketing)
+    if (withdrewOptionalConsent) window.location.reload()
   }
 
   if (!showBanner) return null
