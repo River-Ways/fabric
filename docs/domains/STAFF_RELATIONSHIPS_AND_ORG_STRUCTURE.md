@@ -40,8 +40,13 @@ relationship; manager authority must be modelled explicitly, not inferred.
   alongside `head_staff_id`. Currently consistent (0 divergent rows), but two
   writers could silently diverge them. Canonical pair needs to be chosen and the
   duplicates retired.
-- `teams` has `lead_id` and `department_id` but no membership join table, so
-  "who is on this team" is **not modellable**.
+- Team membership reuses `staff_assignments(team_id, staff_id)` as the canonical
+  join model; no parallel `team_members` table is introduced. The
+  `staff_assignments_business_read` policy exposes only same-business
+  assignments, and `enforce_staff_assignment_tenant` rejects cross-business
+  staff/team/department/position links. The Organization surface now supports
+  owner/admin add/remove and displays team members. CI-backed database and
+  frontend regression tests are pending before this item is certified closed.
 
 ## Permissions and the sensitive-field exposure
 
