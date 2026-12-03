@@ -51,6 +51,10 @@ class SecurityLaunchAuditTests(unittest.TestCase):
             self.assertEqual(commit_count, 2)
             self.assertTrue(any('config.txt@' in hit for hit in hits))
             self.assertTrue(any('AKIA' in hit for hit in hits))
+            first_hit = next(hit for hit in hits if 'config.txt@' in hit)
+            blob_sha = first_hit.split('@', 1)[1].split(' ', 1)[0]
+            self.assertEqual(len(blob_sha), 40)
+            self.assertRegex(first_hit, r'line \\d+')
 
 
 if __name__ == '__main__':
