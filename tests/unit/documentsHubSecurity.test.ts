@@ -25,6 +25,8 @@ describe('private tenant-scoped document journeys', () => {
     expect(documentsHub).toContain('Promise.all([fetchDocuments(), fetchFolders()])')
     expect(documentsHub).toContain('Could not load documents. Please try again.')
     expect(documentsHub).toContain('Could not load document folders. Please try again.')
+    expect(documentsHub).toContain('Documents are unavailable')
+    expect(documentsHub).toContain('action={{ label: \'Try again\', onClick: retryLoad }}')
   })
 
   it('validates uploads against the same 25MB and MIME policy used by storage', () => {
