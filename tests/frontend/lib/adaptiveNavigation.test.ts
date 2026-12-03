@@ -55,6 +55,7 @@ describe('adaptNavigationGroups', () => {
   it('prioritizes executive overview before function execution', () => {
     const result = adaptNavigationGroups(groups, 'sales', { seniority: 'executive' })
     expect(result[0].label).toBe('Insights & controls')
+    expect(result[0].defaultOpen).toBe(true)
   })
 
   it('prioritizes day-to-day execution for individual contributors', () => {
