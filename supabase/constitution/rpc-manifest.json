@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 647
+    "functions": 648
   },
   "functions": [
     {
@@ -2864,6 +2864,13 @@
       "frontend_referenced": true,
       "name": "platform_ops",
       "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261203200000_staff_tenant_identity_immutability.sql",
+      "frontend_referenced": false,
+      "name": "prevent_staff_identity_transfer",
+      "security_sensitive": false,
       "signature": ""
     },
     {
