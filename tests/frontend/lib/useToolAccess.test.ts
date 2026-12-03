@@ -3,8 +3,9 @@ import {
   hasResolvedToolAccess,
   resolveAccessibleTools,
   type RoleToolAssignment,
-  type ToolKey,
-} from '../../../src/lib/useToolAccess'
+} from '../../../src/lib/toolAccessResolution'
+
+type ToolKey = 'dashboard' | 'crm' | 'tasks' | 'finance'
 
 describe('functional tool access resolution', () => {
   const planTools = new Set<ToolKey>(['dashboard', 'crm', 'tasks'])
