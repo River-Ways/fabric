@@ -39,12 +39,13 @@ describe('public booking security boundary', () => {
     expect(boundaryMigration).not.toMatch(/GRANT EXECUTE ON FUNCTION public\\.book_appointment_by_slug\\([^;]*\\) TO (?:anon|PUBLIC)/i)
   })
 
-  it('keeps anonymous booking writes disabled until abuse controls exist', () => {
-    expect(boundaryMigration).not.toContain('GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT, UUID) TO anon')
-    expect(boundaryMigration).toContain('GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT, UUID) TO authenticated')
-    expect(bookingPage).toContain('supabase.auth.getSession()')
-    expect(bookingPage).toContain('Online booking is not yet available to public visitors.')
-    expect(boundaryMigration).toContain('REVOKE ALL ON FUNCTION public.book_appointment_by_slug(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT, UUID) FROM PUBLIC')
+  it('keeps all client booking writes disabled until abuse controls exist', () => {
+    expect(boundaryMigration).toMatch(/REVOKE ALL ON FUNCTION public\.book_appointment_by_slug\([^;]*\) FROM PUBLIC, anon, authenticated/i)
+    expect(boundaryMigration).not.toMatch(/GRANT EXECUTE ON FUNCTION public\.book_appointment_by_slug\([^;]*\) TO (?:anon|PUBLIC|authenticated)/i)
+    expect(bookingPage).toContain('const PUBLIC_BOOKING_WRITES_ENABLED = false')
+    expect(bookingPage).toContain('if (!PUBLIC_BOOKING_WRITES_ENABLED)')
+    expect(bookingPage).toContain('Online booking is currently unavailable.')
+    expect(bookingPage).toContain('form.time && PUBLIC_BOOKING_WRITES_ENABLED')
     expect(boundaryMigration).toContain('s.business_id = v_business_id')
     expect(boundaryMigration).toContain('COALESCE(s.is_active, s.active, true) IS TRUE')
     expect(boundaryMigration).toContain("RAISE EXCEPTION 'staff member not available'")

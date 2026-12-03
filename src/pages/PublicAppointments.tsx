@@ -1,5 +1,5 @@
 // Public Appointments Page
-// Public service/availability discovery; writes require an authenticated staff session
+// Public service/availability discovery only; client booking writes are disabled for the pilot.
 
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
@@ -40,6 +40,10 @@ const TIME_SLOTS = [
   '12:00', '12:30', '13:00', '13:30', '14:00', '14:30',
   '15:00', '15:30', '16:00', '16:30', '17:00'
 ]
+
+// Re-enable only after trusted server-side rate limiting and abuse controls
+// are deployed, adversarially tested, and approved for the pilot.
+const PUBLIC_BOOKING_WRITES_ENABLED = false
 
 export default function PublicAppointmentsPage() {
   const { slug } = useParams<{ slug?: string }>()
@@ -175,13 +179,17 @@ export default function PublicAppointmentsPage() {
   }
 
   async function submitBooking() {
+    if (!PUBLIC_BOOKING_WRITES_ENABLED) {
+      setError('Online booking is currently unavailable. Please contact the business directly.')
+      return
+    }
+
     if (!business || !form.service_id || !form.date || !form.time) {
       setError('Please fill in all required fields')
       return
     }
 
-    // Public read-only booking discovery is enabled, but anonymous writes remain
-    // disabled until a trusted rate-limit / abuse-control boundary is deployed.
+    // This branch is reachable only after the pilot write gate is explicitly enabled.
     const { data: authData, error: authError } = await supabase.auth.getSession()
     if (authError || !authData.session) {
       setError('Online booking is not yet available to public visitors. Please contact the business directly.')
@@ -285,6 +293,13 @@ export default function PublicAppointmentsPage() {
 
   const days = getDaysInMonth(currentMonth)
   const selectedService = services.find(s => s.id === form.service_id)
+  const progressSteps = [
+    { num: 1, label: 'Service' },
+    { num: 2, label: 'Date & Time' },
+    ...(PUBLIC_BOOKING_WRITES_ENABLED
+      ? [{ num: 3, label: 'Details' }, { num: 4, label: 'Confirm' }]
+      : []),
+  ]
 
   if (loading) {
     return (
@@ -314,7 +329,7 @@ export default function PublicAppointmentsPage() {
           <h1 className="text-xl font-semibold text-[var(--av-text)]">
             {business?.business_name || 'Book an Appointment'}
           </h1>
-          <p className="text-sm text-[var(--av-text-muted)] mt-0.5">Schedule your appointment online</p>
+          <p className="text-sm text-[var(--av-text-muted)] mt-0.5">View services and availability</p>
         </div>
       </div>
 
@@ -322,12 +337,7 @@ export default function PublicAppointmentsPage() {
       <div className="bg-white border-b border-[var(--av-border)]">
         <div className="max-w-4xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
-            {[
-              { num: 1, label: 'Service' },
-              { num: 2, label: 'Date & Time' },
-              { num: 3, label: 'Details' },
-              { num: 4, label: 'Confirm' },
-            ].map((s, i) => (
+            {progressSteps.map((s, i) => (
               <div key={s.num} className="flex items-center">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
                   step >= s.num
@@ -341,7 +351,7 @@ export default function PublicAppointmentsPage() {
                 }`}>
                   {s.label}
                 </span>
-                {i < 3 && (
+                {i < progressSteps.length - 1 && (
                   <div className={`w-12 h-0.5 mx-4 ${
                     step > s.num ? 'bg-[var(--av-primary-soft)]' : 'bg-[var(--av-surface-2)]'
                   }`} />
@@ -420,6 +430,11 @@ export default function PublicAppointmentsPage() {
         {/* Step 2: Date & Time Selection */}
         {step === 2 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {!PUBLIC_BOOKING_WRITES_ENABLED && (
+              <div role="status" className="md:col-span-2 rounded-xl border border-[var(--av-border)] bg-white p-4 text-sm text-[var(--av-text-muted)]">
+                Online booking is currently unavailable. Please contact the business directly.
+              </div>
+            )}
             {/* Calendar */}
             <div className="bg-white rounded-xl border border-[var(--av-border)] p-6">
               <div className="flex items-center justify-between mb-4">
@@ -518,7 +533,7 @@ export default function PublicAppointmentsPage() {
                 <p className="text-[var(--av-text-muted)] text-sm">Please select a date to see available times</p>
               )}
 
-              {form.time && (
+              {form.time && PUBLIC_BOOKING_WRITES_ENABLED && (
                 <div className="mt-6 flex justify-end">
                   <button
                     onClick={() => setStep(3)}
