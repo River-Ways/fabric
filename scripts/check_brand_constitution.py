@@ -297,6 +297,7 @@ def main() -> int:
         "brandingRef.current = next",
         "persistBranding(next, businessId)",
         "businessIdRef.current === businessId",
+        "if (businessIdRef.current !== businessId) return null",
     ):
         if fragment not in branding_context:
             fail(f"branding provider is not enforcing canonical theme behavior: {fragment}", failures)
