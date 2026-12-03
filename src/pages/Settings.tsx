@@ -99,7 +99,7 @@ export default function Settings() {
                 Use workspace accent
               </button>
             </div>
-            <p className="mt-1 text-xs text-[var(--av-text-muted)]">Changes your interface accents only; the company palette stays intact.</p>
+            <p className="mt-1 text-xs text-[var(--av-text-muted)]">Changes your interface accents only; the company palette stays intact and text contrast is adjusted automatically.</p>
           </div>
           <label className="block">
             <span className="mb-1 block text-sm font-medium">Interface density</span>
