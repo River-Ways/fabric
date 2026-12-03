@@ -153,6 +153,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const saveTimeoutRef = useRef<Timeout | null>(null)
+  const brandingWriteQueueRef = useRef<Promise<void>>(Promise.resolve())
   const businessIdRef = useRef<string | null>(null)
   useEffect(() => {
     let mounted = true
@@ -215,24 +216,28 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   const saveAppearance = useCallback(async (next: AppearancePreferences) => { const userId = session?.user?.id; if (!userId) return; setAppearanceSaving(true); setAppearanceError(null); try { const { error } = await supabase.from('user_locale').upsert({ user_id: userId, appearance_theme_mode: next.theme_mode, appearance_accent_color: next.accent_color, appearance_border_radius: next.border_radius, reduced_motion: next.reduced_motion, appearance_density: next.density, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); if (error) throw error } catch (err) { console.error('Failed to save personal appearance:', err); setAppearanceError('Could not save appearance preferences. Your current selection remains active on this device.') } finally { setAppearanceSaving(false) } }, [session?.user?.id])
   const updateAppearance = useCallback(async (updates: Partial<AppearancePreferences>) => { const next = { ...appearanceRef.current, ...updates }; appearanceRef.current = next; setAppearance(next); if (appearanceTimeoutRef.current) clearTimeout(appearanceTimeoutRef.current); appearanceTimeoutRef.current = setTimeout(() => { void saveAppearance(next) }, 350) }, [saveAppearance])
   const persistBranding = useCallback(async (snapshot: Branding, businessId: string) => {
-    const isCurrentBusiness = () => businessIdRef.current === businessId
-    if (isCurrentBusiness()) {
-      setSaving(true)
-      setError(null)
-    }
-    try {
-      const { error } = await supabase.from('business_branding').upsert({
-        business_id: businessId,
-        ...snapshot,
-        updated_at: new Date().toISOString(),
-      })
-      if (error) throw error
-    } catch (err) {
-      console.error('Error saving branding:', err)
-      if (isCurrentBusiness()) setError('Failed to save branding')
-    } finally {
-      if (isCurrentBusiness()) setSaving(false)
-    }
+    const write = brandingWriteQueueRef.current.catch(() => undefined).then(async () => {
+      const isCurrentBusiness = () => businessIdRef.current === businessId
+      if (isCurrentBusiness()) {
+        setSaving(true)
+        setError(null)
+      }
+      try {
+        const { error } = await supabase.from('business_branding').upsert({
+          business_id: businessId,
+          ...snapshot,
+          updated_at: new Date().toISOString(),
+        })
+        if (error) throw error
+      } catch (err) {
+        console.error('Error saving branding:', err)
+        if (isCurrentBusiness()) setError('Failed to save branding')
+      } finally {
+        if (isCurrentBusiness()) setSaving(false)
+      }
+    })
+    brandingWriteQueueRef.current = write
+    await write
   }, [])
 
   const saveBranding = useCallback(async () => {
@@ -277,10 +282,24 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     brandingRef.current = DEFAULT_BRANDING
     setBranding(DEFAULT_BRANDING)
     if (!businessId) return
-    const { error: resetError } = await supabase.from('business_branding').delete().eq('business_id', businessId)
-    if (resetError) {
+
+    const reset = brandingWriteQueueRef.current.catch(() => undefined).then(async () => {
+      const isCurrentBusiness = () => businessIdRef.current === businessId
+      if (isCurrentBusiness()) setSaving(true)
+      try {
+        const { error: resetError } = await supabase.from('business_branding').delete().eq('business_id', businessId)
+        if (resetError) throw resetError
+      } finally {
+        if (isCurrentBusiness()) setSaving(false)
+      }
+    })
+    brandingWriteQueueRef.current = reset
+
+    try {
+      await reset
+    } catch (resetError) {
       console.error('Error resetting branding:', resetError)
-      if (businessIdRef.current === businessId) {
+      if (businessIdRef.current === businessId && brandingRef.current === DEFAULT_BRANDING) {
         brandingRef.current = previous
         setBranding(previous)
         setError('Failed to reset branding')
