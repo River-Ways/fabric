@@ -14,8 +14,11 @@ const empty: RawInsights = {
   wonInRange: 0,
   overdueInvoices: 0,
   overdueAmount: 0,
+  baseCurrency: 'NGN',
   collected: 0,
   collectedPrev: 0,
+  collectedByCurrency: {},
+  collectedPrevByCurrency: {},
   volume: [],
   load: [],
   pipeline: [],
@@ -43,11 +46,21 @@ describe('Executive Insights calculations', () => {
     expect(result.hasActivity).toBe(true);
   });
 
-  it('compares collected payments only when the preceding period has a baseline', () => {
-    const result = buildInsights({ ...empty, collected: 75, collectedPrev: 100 }, 30);
+  it('compares collections in the business base currency and keeps foreign currencies separate', () => {
+    const result = buildInsights({
+      ...empty,
+      collected: 75,
+      collectedPrev: 100,
+      collectedByCurrency: { NGN: 75, USD: 1200, EUR: 50 },
+    }, 30);
+    expect(result.kpis[1].label).toContain('(NGN)');
+    expect(result.kpis[1].currency).toBe('NGN');
     expect(result.kpis[1].note).toContain('Down 25%');
+    expect(result.kpis[1].note).toContain('Other currencies kept separate (not converted)');
+    expect(result.kpis[1].note).toContain('USD');
+    expect(result.kpis[1].note).toContain('EUR');
     const noBaseline = buildInsights({ ...empty, collected: 75, collectedPrev: 0 }, 30);
-    expect(noBaseline.kpis[1].note).toContain('No invoice-linked payments');
+    expect(noBaseline.kpis[1].note).toContain('No NGN invoice-linked payments');
   });
 
   it('creates draft suggestions only for named departments with an imbalance', () => {
@@ -93,7 +106,11 @@ describe('Executive Insights calculations', () => {
   });
 
   it('keeps every paginated insight read tenant-filtered and deterministically ordered', () => {
-    expect(fetcherSource.match(/\.eq\('business_id', businessId\)/g)).toHaveLength(5);
+    expect(fetcherSource.match(/\.eq\('business_id', businessId\)/g)).toHaveLength(6);
+    expect(fetcherSource).toContain("select('base_currency')");
+    expect(fetcherSource).toContain("select('id,amount,refunded_amount,date,invoice_id,status,currency')");
+    expect(fetcherSource).toContain('collectedByCurrency[currency]');
+    expect(fetcherSource).toContain('if (currency === baseCurrency) collected += net');
     expect(fetcherSource.match(/\.order\(/g)?.length).toBeGreaterThanOrEqual(7);
     expect(fetcherSource).toContain(".order('date', { ascending: true })");
     expect(fetcherSource).toContain(".order('occurred_at', { ascending: true })");
