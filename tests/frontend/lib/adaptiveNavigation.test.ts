@@ -85,6 +85,12 @@ describe('adaptNavigationGroups', () => {
     expect(visible.flatMap((group) => group.items).some((item) => item.toolKey === 'finance')).toBe(false)
   })
 
+
+  it('uses seniority and industry priorities for whole-business users too', () => {
+    expect(adaptNavigationGroups(groups, 'general', { seniority: 'executive' })[0].label).toBe('Home')
+    expect(adaptNavigationGroups(groups, 'general', { industry: 'Retail' })[0].label).toBe('Operations')
+  })
+
   it('preserves the default grouping when the function is general', () => {
     expect(adaptNavigationGroups(groups, 'general')).toEqual(groups)
   })
