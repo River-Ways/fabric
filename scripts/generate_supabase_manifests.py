@@ -38,7 +38,9 @@ RE_TRIGGER = re.compile(
     r"(?:\s+or\s+(?:insert|update(?:\s+of\s+[\w$]+(?:\s*,\s*[\w$]+)*)?|delete))*?\s+on\s+(?:public\.)?(\w+)",
     re.IGNORECASE)
 RE_DYNAMIC_TENANT_TRIGGER_ARRAY = re.compile(
-    r"foreach\s+v_table\s+in\s+array\s+array\[(.*?)\]\s+loop",
+    r"(?:foreach\s+v_table\s+in\s+array\s+array|"
+    r"for\s+v_table\s+in\s+select\s+unnest\s*\(\s*array)"
+    r"\s*\[(.*?)\]\s*\)?\s+loop",
     re.IGNORECASE | re.DOTALL)
 RE_DYNAMIC_TENANT_TRIGGER_CREATE = re.compile(
     r"execute\s+format\(\s*'create\s+trigger\s+%i\s+before\s+update\s+of\s+business_id"
