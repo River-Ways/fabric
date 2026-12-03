@@ -25,6 +25,7 @@ try {
   await page.getByRole('textbox', { name: /work email/i }).waitFor()
   await page.getByLabel(/password/i).first().waitFor()
   await page.getByRole('button', { name: /create my workspace/i }).waitFor()
+  if (!(await page.getByRole('button', { name: /create my workspace/i }).isDisabled())) throw new Error('Signup must not submit an empty workspace form')
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
