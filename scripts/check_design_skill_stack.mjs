@@ -64,6 +64,7 @@ const approvedFourPartGeometry = [
 const hasFourPartGeometry = (svg) => approvedFourPartGeometry.every((path) => svg.includes(path))
 const brandChecks = [
   ['canonical Obsidian/Electric Lime tokens', brandConstitution.includes('--av-mark-obsidian: #08070C') && brandConstitution.includes('--av-mark-lime: #C9FA00') && brandIdentity.includes('`#08070C`') && brandIdentity.includes('`#C9FA00`')],
+  ['brand constitution defines four-part mark', brandIdentity.includes('four-part geometric mark') && brandIdentity.includes('Electric Lime `#C9FA00` mark on Obsidian `#08070C`')],
   ['web mark supports brand/inverse/mono variants', brandMark.includes("variant?: 'brand' | 'inverse' | 'mono'") && hasFourPartGeometry(brandMark)],
   ['canonical app icon uses approved four-part geometry', hasFourPartGeometry(brandAsset) && brandAsset.includes('#08070C') && brandAsset.includes('#C9FA00')],
   ['standalone brand mark uses approved four-part geometry', hasFourPartGeometry(brandAssetStandalone) && brandAssetStandalone.includes('#C9FA00')],
