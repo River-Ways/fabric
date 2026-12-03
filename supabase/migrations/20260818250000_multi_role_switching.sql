@@ -234,9 +234,10 @@ BEGIN
 
   SELECT * INTO v_caller FROM get_current_staff();
   IF FOUND THEN
-    v_authorized := (v_caller.id = p_staff_id)
+    v_authorized := (v_caller.id = v_target.id)
       OR (
-        v_caller.business_id = v_target.business_id
+        v_caller.id <> v_target.id
+        AND v_caller.business_id = v_target.business_id
         AND v_caller.role IN ('owner','admin')
       );
   END IF;
