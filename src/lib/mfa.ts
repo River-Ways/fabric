@@ -72,6 +72,23 @@ export async function getUserMfa(session: Session | null): Promise<UserMfaRow | 
   return data as UserMfaRow | null
 }
 
+/**
+ * Strict MFA lookup for sensitive transitions. Unlike the legacy best-effort
+ * helper used by non-sensitive UI, this propagates query failures so invite
+ * acceptance cannot interpret an unreadable MFA row as MFA being disabled.
+ */
+export async function getUserMfaStrict(session: Session | null): Promise<UserMfaRow | null> {
+  if (!session?.user?.id) return null
+  const { data, error } = await supabase
+    .from('user_mfa')
+    .select('user_id, enabled, method, totp_secret, totp_confirmed_at, backup_codes_hash, backup_codes_used')
+    .eq('user_id', session.user.id)
+    .maybeSingle()
+
+  if (error) throw error
+  return data as UserMfaRow | null
+}
+
 /** Does this session require an MFA challenge before the app may render? */
 export function mfaRequired(mfa: UserMfaRow | null): boolean {
   return !!(mfa && mfa.enabled && mfa.method === 'totp' && mfa.totp_confirmed_at)
