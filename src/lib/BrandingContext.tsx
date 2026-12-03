@@ -204,8 +204,9 @@ function setThemeVariables(branding: Branding, appearance: UserAppearance) {
     xl: ['24px', '16px'],
     '2xl': ['30px', '20px'],
   } as const
-  const [cardRadius, innerRadius] = radiusScale[radiusPreference]
-  root.style.setProperty('--av-radius-md', { none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem' }[radiusPreference])
+  const resolvedRadius = radiusPreference in radiusScale ? radiusPreference as keyof typeof radiusScale : 'lg'
+  const [cardRadius, innerRadius] = radiusScale[resolvedRadius]
+  root.style.setProperty('--av-radius-md', { none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem' }[resolvedRadius])
   root.style.setProperty('--av-editorial-card-radius', cardRadius)
   root.style.setProperty('--av-editorial-inner-radius', innerRadius)
   if (branding.font_family && branding.font_family !== 'default') root.style.setProperty('--av-font-family', branding.font_family)
