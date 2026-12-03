@@ -1,0 +1,6 @@
+guards	0	bash scripts/test_convergence_guards.sh
+scope_validate	0	python3 scripts/validate_convergence_plan.py
+chain_apply	1	python3 scripts/check_migration_apply.py
+shadowed_tables	0	python3 scripts/check_shadowed_table_definitions.py
+repair_coverage	0	python3 scripts/check_shadowed_repair_coverage.py
+schema_drift	0	python3 scripts/check_schema_drift.py

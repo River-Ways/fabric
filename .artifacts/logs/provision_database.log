@@ -1,0 +1,8 @@
+== disposable database provision ==
+command: sudo dockerd (started in background; socket /var/run/docker.sock)
+command: sudo docker pull postgres:15
+image digest: sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd
+command: sudo docker run -d --name avenize-migration-rehearsal -e POSTGRES_PASSWORD=*** -e POSTGRES_DB=avenize_rehearsal -v /workspace/fabric:/workspace/fabric:ro -p 127.0.0.1:55432:5432 postgres:15
+scratch databases: avenize_rehearsal (chain apply), avenize_missing_object (missing-object rehearsal)
+host psql shim: docker exec into the container (no host psql client installed)
+production contact: none

@@ -1,0 +1,26 @@
+== missing-object rehearsal: business_branding (documented silent no-op scenario) ==
+database: avenize_missing_object (disposable PostgreSQL 15)
+
+-- 1. minimal businesses stub
+exit=0
+
+-- 2. apply 012_custom_branding.sql (first declaration)
+exit=3
+psql:/workspace/fabric/supabase/migrations/012_custom_branding.sql:81: ERROR:  schema "auth" does not exist
+
+-- 3. business_branding column count after 012
+27
+
+-- 4. apply 022_business_branding.sql (CREATE TABLE IF NOT EXISTS on existing table)
+exit=3
+psql:/workspace/fabric/supabase/migrations/022_business_branding.sql:135: ERROR:  relation "staff" does not exist
+
+-- 5. column count after 022, and how many of 022's 20 extra columns exist (expect 0)
+27
+0
+
+-- 6. apply 20261008200500_shadowed_column_repair.sql
+exit=0
+
+-- 7. the 20 columns after repair (expect 20)
+20

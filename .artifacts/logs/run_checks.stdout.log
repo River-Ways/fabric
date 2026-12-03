@@ -1,0 +1,38 @@
+### environment probe (see .artifacts/logs/environment.log)
+run_started_epoch: 1796281384
+date_utc: Thu Dec  3 07:03:04 UTC 2026
+candidate_sha: ebcbc02f4b3e288525df379953adce8ee27829ac
+evidence_branch_tip: ebcbc02f4b3e288525df379953adce8ee27829ac
+--- psql ---
+ABSENT
+--- pg_isready ---
+ABSENT
+--- postgres ---
+ABSENT
+--- docker cli ---
+/usr/bin/docker
+--- docker daemon ---
+
+failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory
+--- production credential ---
+SUPABASE_DB_URL not read and not used (safety boundary)
+--- versions ---
+Python 3.13.15
+GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)
+git version 2.47.3
+v24.22.3
+jq-1.7
+guards                       exit=0  -> .artifacts/logs/guards.log
+scope_validate               exit=0  -> .artifacts/logs/validate_convergence_plan.log
+chain_apply                  exit=1  -> .artifacts/logs/check_migration_apply.log
+shadowed_tables              exit=0  -> .artifacts/logs/shadowed_tables.log
+repair_coverage              exit=0  -> .artifacts/logs/shadowed_repair_coverage.log
+schema_drift                 exit=0  -> .artifacts/logs/schema_drift.log
+
+### exit code table (.artifacts/logs/exit_codes.tsv)
+guards	0	bash scripts/test_convergence_guards.sh
+scope_validate	0	python3 scripts/validate_convergence_plan.py
+chain_apply	1	python3 scripts/check_migration_apply.py
+shadowed_tables	0	python3 scripts/check_shadowed_table_definitions.py
+repair_coverage	0	python3 scripts/check_shadowed_repair_coverage.py
+schema_drift	0	python3 scripts/check_schema_drift.py

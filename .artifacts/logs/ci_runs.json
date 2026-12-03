@@ -1,0 +1,54 @@
+{
+  "schema": "avenize.ci-observation.v1",
+  "probed_at_utc": "2026-12-03T07:03:26.350067Z",
+  "branch": "automation-c/migration-rehearsal-ee85366",
+  "total_count": 196,
+  "runs": [
+    {
+      "id": 47054782921,
+      "name": "Avenize Operationalization",
+      "head_sha": "ebcbc02f4b3e288525df379953adce8ee27829ac",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-12-03T07:03:06Z",
+      "updated_at": "2026-12-03T07:03:10Z"
+    },
+    {
+      "id": 47054782746,
+      "name": "CodeQL",
+      "head_sha": "ebcbc02f4b3e288525df379953adce8ee27829ac",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-12-03T07:03:06Z",
+      "updated_at": "2026-12-03T07:03:10Z"
+    },
+    {
+      "id": 47054782819,
+      "name": "Avenize Agent Harness Gate",
+      "head_sha": "ebcbc02f4b3e288525df379953adce8ee27829ac",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-12-03T07:03:06Z",
+      "updated_at": "2026-12-03T07:03:11Z"
+    },
+    {
+      "id": 47054782884,
+      "name": "Avenize Launch Security",
+      "head_sha": "ebcbc02f4b3e288525df379953adce8ee27829ac",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-12-03T07:03:06Z",
+      "updated_at": "2026-12-03T07:03:10Z"
+    },
+    {
+      "id": 47054782841,
+      "name": "Avenize Brand Constitution",
+      "head_sha": "ebcbc02f4b3e288525df379953adce8ee27829ac",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-12-03T07:03:06Z",
+      "updated_at": "2026-12-03T07:03:12Z"
+    }
+  ],
+  "note": "Probed fresh this run. A run that never allocates a runner (runner_id=0, 0 steps) is infrastructure BLOCKED, never PASS."
+}

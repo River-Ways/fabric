@@ -1,0 +1,7 @@
+
+===== repair_coverage :: python3 scripts/check_shadowed_repair_coverage.py
+baseline repair columns : 330
+committed repair columns: 330
+generator output columns: 259  (BEHIND the committed file — do not regenerate blindly)
+PASS: committed repair coverage is intact (no baseline column removed)
+===== repair_coverage exit=0
