@@ -26,9 +26,10 @@ export function syncCloudflareAnalyticsConsent(analyticsAllowed: boolean): void 
   if (!token || existing) return
 
   const script = document.createElement('script')
+  script.type = 'module'
   script.async = true
   script.src = BEACON_URL
-  script.dataset.cfBeacon = JSON.stringify({ token })
+  script.dataset.cfBeacon = JSON.stringify({ token, spa: true })
   script.dataset.avenizeCloudflareAnalytics = 'true'
   document.head.appendChild(script)
 }
