@@ -22,7 +22,7 @@ The connected production database was inspected without writes.
 
 | Capability | Evidence | Remaining proof |
 |---|---|---|
-| Business creation | `create_business_and_owner(text,text,text,text)` is SECURITY DEFINER and authenticated-only. Candidate migration `20261203200000_onboarding_inherit_organization_locale_defaults.sql` adds an advisory-lock duplicate guard, inherits organization country/currency/timezone, creates the owner membership and `#general` channel atomically, and seeds Nigeria VAT only for `NG`. | Exact-head `45_customer_one_onboarding.sql` test must pass; operator must confirm the customer's actual country, currency and timezone before finance use. Fresh signup and first workspace still need a controlled real-account test. |
+| Business creation | `create_business_and_owner(text,text,text,text)` is SECURITY DEFINER and authenticated-only. Candidate migration `20261203200000_onboarding_inherit_organization_locale_defaults.sql` adds an advisory-lock duplicate guard, inherits organization country/currency/timezone, creates the owner membership and `#general` channel atomically, and seeds an **inactive** Nigeria VAT suggestion only for `NG`; it cannot be applied until the owner confirms tax setup. | Exact-head `45_customer_one_onboarding.sql` test must pass; operator must confirm the customer's actual country, currency and timezone before finance use. Fresh signup and first workspace still need a controlled real-account test. |
 | Invite acceptance | `accept_invite(text,text)` exists, is SECURITY DEFINER, authenticated-only, checks one-time token, expiry, invited email, membership and token consumption. | Real invite → auth callback → accepted membership → correct workspace. |
 | Membership resolution | `get_current_membership()` and `resolve_current_user_context()` exist and are authenticated-only. | End-to-end workspace switching and role matrix. |
 | Staff tenant identity | Read-only production catalog confirms authenticated users have UPDATE privileges on `staff.business_id` and `staff.user_id`; the self-update policy is keyed to `auth.uid()` but does not freeze either column. No identity-immutability trigger is installed. | Candidate adds `20261203220000_staff_tenant_identity_immutability.sql` and an authenticated-session regression test. This is a P0 tenant-isolation repair; exact-head migration replay and negative test must pass before onboarding. |
@@ -54,7 +54,7 @@ Do not interpret these statuses as proof that every page is broken. They identif
 ### 1. Identity and workspace
 - [ ] Signup, email verification, login, logout and password recovery work end-to-end.
 - [ ] A new customer can create exactly one correctly owned business workspace.
-- [ ] Confirm the customer's actual operating country, base currency, timezone and tax regime before entering finance data; never assume the Nigeria defaults are correct for a non-Nigerian business.
+- [ ] Confirm the customer's actual operating country, base currency, timezone and tax regime before entering finance data; never assume the Nigeria defaults are correct for a non-Nigerian business. The suggested VAT row remains inactive until explicit owner confirmation.
 - [ ] Invite acceptance consumes a one-time token and assigns the intended role.
 - [ ] Workspace switching cannot retain stale data or permissions from the previous tenant.
 - [ ] Unauthorized and cross-tenant reads/writes are denied by database policy, not merely hidden in navigation.
