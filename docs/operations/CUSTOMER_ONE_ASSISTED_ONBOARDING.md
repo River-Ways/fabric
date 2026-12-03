@@ -8,6 +8,7 @@
 
 - Production contains the canonical `create_business_and_owner(text,text,text,text)` RPC. It is a `SECURITY DEFINER` function, requires `auth.uid()`, and is executable by `authenticated`; anonymous execution is denied.
 - Production has user-scoped RLS on `user_workspace_selections` and `onboarding_progress`. The policies bind rows to `auth.uid()`.
+- The current production `create_business_and_owner` definition does **not** add the new owner to the default `#general` channel. The proposed PR migration adds that missing membership, but it is not deployed. Do not promise or rely on Chat's default channel for Customer One until the membership is verified.
 - Production organization defaults currently resolve to NG / NGN / Africa/Lagos. The current production business default is USD, and operating country/timezone may remain unset. The proposed PR migration corrects future business creation but has **not** been applied.
 - The current production business-default trigger seeds Nigeria VAT at 7.5% without checking the business country. The proposed PR migration changes this to NG-only; it has **not** been applied. Until then, verify the business country, currency, timezone, and tax configuration before any finance or invoicing workflow.
 - Fresh email/password signup, email-confirmation delivery, and welcome-email delivery have not been independently verified. A recent OAuth login was observed, but that does not prove first-time OAuth signup. Do not describe either path as certified until a new customer completes it.
@@ -27,7 +28,7 @@
 
 1. Customer completes authentication and reaches the canonical onboarding flow.
 2. Customer creates the business through the product's canonical onboarding action. Never create the owner by direct table inserts.
-3. Confirm the business, owner staff membership, and organization membership exist and belong to the authenticated customer.
+3. Confirm the business, owner staff membership, and organization membership exist and belong to the authenticated customer. Also verify the owner is a member of the default `#general` channel before enabling Chat; current production onboarding does not add that membership.
 4. Complete the profile, industry, appearance, and workspace-tool selection steps. Confirm the selection persists after a page refresh and a fresh login.
 5. Open workspace settings and explicitly confirm operating country, base currency, timezone, and locale with the customer. Do not infer these from the operator's location.
 6. Inspect tax configuration before using invoices, expenses, or reports. Ensure the active tax regime and rates match the customer's jurisdiction. Do not issue an invoice if tax configuration is unknown or wrong.
@@ -66,6 +67,7 @@ Record PASS / FAIL / NOT TESTED for each item, with timestamp and non-sensitive 
 - [ ] Email confirmation or first-time OAuth path verified (whichever was used)
 - [ ] Canonical business creation succeeded
 - [ ] Owner identity and organization/business membership confirmed
+- [ ] Default `#general` membership confirmed before Chat is used
 - [ ] Country, currency, timezone, locale, and tax settings confirmed with customer
 - [ ] Workspace/tool preferences persisted across refresh and re-login
 - [ ] Dashboard tenant boundary and real-data empty states checked
