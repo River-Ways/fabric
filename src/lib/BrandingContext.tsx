@@ -59,11 +59,134 @@ function setThemeVariables(branding: Branding) {
 }
 
 export function BrandingProvider({ children }: { children: ReactNode }) {
-  const { staff } = useAuth(); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null)
-  useEffect(() => { let mounted = true; const loadBranding = async () => { if (!staff?.business_id) { if (mounted) setLoading(false); return }; businessIdRef.current = staff.business_id; setLoading(true); try { const { data, error } = await supabase.from('business_branding').select('*').eq('business_id', staff.business_id).maybeSingle(); if (error && !['PGRST116','404','406'].includes(error.code || '')) console.warn('Branding not available:', error.message); if (!mounted) return; if (data) { let socialLinks = data.social_links; if (typeof socialLinks === 'string') { try { socialLinks = JSON.parse(socialLinks) } catch { socialLinks = {} } }; setBranding({ ...DEFAULT_BRANDING, ...data, social_links: socialLinks || {} }) } else setBranding(DEFAULT_BRANDING) } catch (err) { if (mounted) setError('Failed to load branding'); console.error('Error loading branding:', err) } finally { if (mounted) setLoading(false) } }; void loadBranding(); return () => { mounted = false } }, [staff?.business_id])
-  useEffect(() => { if (loading || typeof window === 'undefined') return; setThemeVariables(branding); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => { if (branding.theme_mode === 'system') setThemeVariables(branding) }; media.addEventListener?.('change', onChange); if (branding.favicon_url) { let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']"); if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }; favicon.href = branding.favicon_url }; return () => media.removeEventListener?.('change', onChange) }, [branding, loading])
-  const saveBranding = useCallback(async () => { if (!businessIdRef.current) return; setSaving(true); setError(null); try { const { error } = await supabase.from('business_branding').upsert({ business_id: businessIdRef.current, ...branding, updated_at: new Date().toISOString() }); if (error) { console.error('Error saving branding:', error); setError('Failed to save branding') } } catch (err) { console.error('Error saving branding:', err); setError('Failed to save branding') } finally { setSaving(false) } }, [branding])
-  const updateBranding = useCallback(async (updates: Partial<Branding>) => { setBranding(prev => ({ ...prev, ...updates })); if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = setTimeout(() => { void saveBranding() }, 500) }, [saveBranding])
+  const { staff } = useAuth()
+  const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const saveTimeoutRef = useRef<Timeout | null>(null)
+  const businessIdRef = useRef<string | null>(null)
+  const brandingRef = useRef<Branding>(DEFAULT_BRANDING)
+
+  useEffect(() => {
+    let mounted = true
+    const businessId = staff?.business_id ?? null
+
+    // Never let a debounced write from the previous account cross a tenant
+    // boundary when the authenticated staff/business context changes.
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current)
+    saveTimeoutRef.current = null
+    businessIdRef.current = businessId
+
+    const loadBranding = async () => {
+      if (!businessId) {
+        brandingRef.current = DEFAULT_BRANDING
+        setBranding(DEFAULT_BRANDING)
+        setLoading(false)
+        return
+      }
+
+      setLoading(true)
+      try {
+        const { data, error } = await supabase.from('business_branding')
+          .select('*').eq('business_id', businessId).maybeSingle()
+        if (error && !['PGRST116', '404', '406'].includes(error.code || '')) {
+          console.warn('Branding not available:', error.message)
+        }
+        if (!mounted || businessIdRef.current !== businessId) return
+
+        let nextBranding = DEFAULT_BRANDING
+        if (data) {
+          let socialLinks = data.social_links
+          if (typeof socialLinks === 'string') {
+            try { socialLinks = JSON.parse(socialLinks) } catch { socialLinks = {} }
+          }
+          nextBranding = { ...DEFAULT_BRANDING, ...data, social_links: socialLinks || {} }
+        }
+        brandingRef.current = nextBranding
+        setBranding(nextBranding)
+      } catch (err) {
+        if (mounted && businessIdRef.current === businessId) {
+          setError('Failed to load branding')
+          console.error('Error loading branding:', err)
+        }
+      } finally {
+        if (mounted && businessIdRef.current === businessId) setLoading(false)
+      }
+    }
+
+    void loadBranding()
+    return () => {
+      mounted = false
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current)
+      saveTimeoutRef.current = null
+    }
+  }, [staff?.business_id])
+
+  useEffect(() => {
+    if (loading || typeof window === 'undefined') return
+    setThemeVariables(branding)
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = () => {
+      if (branding.theme_mode === 'system') setThemeVariables(branding)
+    }
+    media.addEventListener?.('change', onChange)
+    if (branding.favicon_url) {
+      let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']")
+      if (!favicon) {
+        favicon = document.createElement('link')
+        favicon.rel = 'icon'
+        document.head.appendChild(favicon)
+      }
+      favicon.href = branding.favicon_url
+    }
+    return () => media.removeEventListener?.('change', onChange)
+  }, [branding, loading])
+
+  const persistBranding = useCallback(async (snapshot: Branding, businessId: string) => {
+    if (!businessId || businessIdRef.current !== businessId) return
+    setSaving(true)
+    setError(null)
+    try {
+      const { error } = await supabase.from('business_branding').upsert({
+        business_id: businessId,
+        ...snapshot,
+        updated_at: new Date().toISOString(),
+      })
+      if (error) {
+        console.error('Error saving branding:', error)
+        if (businessIdRef.current === businessId) setError('Failed to save branding')
+      }
+    } catch (err) {
+      console.error('Error saving branding:', err)
+      if (businessIdRef.current === businessId) setError('Failed to save branding')
+    } finally {
+      if (businessIdRef.current === businessId) setSaving(false)
+    }
+  }, [])
+
+  const saveBranding = useCallback(async () => {
+    const businessId = businessIdRef.current
+    if (!businessId) return
+    await persistBranding(brandingRef.current, businessId)
+  }, [persistBranding])
+
+  const updateBranding = useCallback(async (updates: Partial<Branding>) => {
+    const nextBranding = { ...brandingRef.current, ...updates }
+    brandingRef.current = nextBranding
+    setBranding(nextBranding)
+
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current)
+    const businessId = businessIdRef.current
+    if (!businessId) return
+
+    // Persist the exact latest snapshot, not the render-time state captured by
+    // a stale callback from before React committed the update.
+    saveTimeoutRef.current = setTimeout(() => {
+      saveTimeoutRef.current = null
+      void persistBranding(nextBranding, businessId)
+    }, 500)
+  }, [persistBranding])
   const uploadLogo = useCallback(async (file: File, type: 'logo' | 'logo_dark' | 'favicon'): Promise<string | null> => {
     if (!businessIdRef.current) return null
     const rules = type === 'favicon' ? { maxBytes: 1 * 1024 * 1024, mimes: new Set(['image/png','image/x-icon','image/vnd.microsoft.icon']) } : { maxBytes: 5 * 1024 * 1024, mimes: new Set(['image/png','image/jpeg','image/webp']) }
