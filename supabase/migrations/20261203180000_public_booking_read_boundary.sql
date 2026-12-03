@@ -150,4 +150,9 @@ END $$;
 REVOKE ALL ON FUNCTION public.get_public_booking_data_by_slug(TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_public_booking_availability(TEXT, UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) FROM PUBLIC;
 
+-- Keep temporary schemas behind the trusted application schema for the
+-- existing SECURITY DEFINER booking write function as well.
+ALTER FUNCTION public.book_appointment_by_slug(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT, UUID)
+  SET search_path = public, pg_temp;
+
 NOTIFY pgrst, 'reload schema';
