@@ -126,7 +126,7 @@ No production migration, secret, deployment, customer record, or billing state w
 
 ## Staff membership tenant-binding finding — 2026-12-03
 
-A second read-only production catalog query reconfirmed that `authenticated` has table UPDATE and column UPDATE privileges on `staff.business_id` and `staff.user_id`. The only self-scoped UPDATE policy checks `auth.uid()`; the current production trigger set does not include `staff_identity_immutability`. This leaves a direct tenant/auth-identity reassignment path through the user's own staff row. No mutation was attempted.
+A second read-only production catalog query reconfirmed that `authenticated` has table UPDATE and column UPDATE privileges on `staff.business_id` and `staff.user_id`. The same read-only check counted 39 production businesses and 39 active staff memberships, confirming this is a live multi-tenant system rather than an isolated single-tenant deployment. The only self-scoped UPDATE policy checks `auth.uid()`; the current production trigger set does not include `staff_identity_immutability`. This leaves a direct tenant/auth-identity reassignment path through the user's own staff row. No mutation was attempted.
 
 The integration candidate now includes migration `20261203220000_staff_tenant_identity_immutability.sql`, which rejects changes to staff `id`, `business_id`, and `user_id` while preserving ordinary profile updates. `tests/database/22_staff_tenant_identity_immutability.sql` exercises the authenticated self-update path, and CI runs it after the RLS attack suite. **This is source-level remediation only until exact-head migration replay and the regression test pass; it has not been applied to production.**
 
