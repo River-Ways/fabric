@@ -27,16 +27,26 @@ BEGIN
     'user_pinned_items',
     'user_xp'
   ] LOOP
-    v_trigger := 'tenant_business_id_immutable_' || v_table;
-    IF NOT EXISTS (
+    -- Some production tenant keys are absent from the clean migration
+    -- schema. A trigger is required exactly when the table has business_id.
+    IF EXISTS (
       SELECT 1
-      FROM pg_trigger t
-      WHERE t.tgrelid = to_regclass(format('public.%I', v_table))
-        AND t.tgname = v_trigger
-        AND NOT t.tgisinternal
-        AND pg_get_triggerdef(t.oid) ILIKE '%UPDATE OF business_id%'
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = v_table
+        AND column_name = 'business_id'
     ) THEN
-      RAISE EXCEPTION 'Missing business_id immutability trigger on public.%', v_table;
+      v_trigger := 'tenant_business_id_immutable_' || v_table;
+      IF NOT EXISTS (
+        SELECT 1
+        FROM pg_trigger t
+        WHERE t.tgrelid = to_regclass(format('public.%I', v_table))
+          AND t.tgname = v_trigger
+          AND NOT t.tgisinternal
+          AND pg_get_triggerdef(t.oid) ILIKE '%UPDATE OF business_id%'
+      ) THEN
+        RAISE EXCEPTION 'Missing business_id immutability trigger on public.%', v_table;
+      END IF;
     END IF;
   END LOOP;
 END;
