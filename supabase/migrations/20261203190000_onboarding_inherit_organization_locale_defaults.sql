@@ -5,6 +5,14 @@
 -- This changes only future onboarding writes. It does not rewrite existing
 -- businesses or apply anything to production from this PR.
 
+-- The production console previously introduced this field without a
+-- canonical migration. Add it to the reproducible schema before the RPC uses it.
+ALTER TABLE public.businesses
+  ADD COLUMN IF NOT EXISTS country_source text;
+
+COMMENT ON COLUMN public.businesses.country_source IS
+  'Records whether the operating country was owner-confirmed or inherited from organization defaults.';
+
 CREATE OR REPLACE FUNCTION public.create_business_and_owner(
   p_business_name text,
   p_industry text DEFAULT NULL::text,
