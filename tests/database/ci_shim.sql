@@ -80,7 +80,7 @@ $$;
 -- auth.role() — Supabase returns the current role string. In CI return
 -- 'authenticated' so role-checking expressions resolve without erroring.
 CREATE OR REPLACE FUNCTION auth.role() RETURNS TEXT
-LANGUAGE sql STABLE AS $ SELECT 'authenticated'; $;
+LANGUAGE sql STABLE AS $auth_role$ SELECT 'authenticated'; $auth_role$;
 
 -- Supabase exposes the auth schema and identity helper functions to browser
 -- roles. Mirror that contract so RLS/identity tests run as authenticated.
