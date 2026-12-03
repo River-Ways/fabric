@@ -271,75 +271,137 @@ DROP FUNCTION IF EXISTS public.create_business_and_owner(TEXT, TEXT, TEXT);
 DROP FUNCTION IF EXISTS public.create_business_and_owner(TEXT, TEXT, TEXT, TEXT);
 
 CREATE OR REPLACE FUNCTION public.create_business_and_owner(
-  p_business_name TEXT,
-  p_industry TEXT DEFAULT NULL,
-  p_staff_name TEXT DEFAULT NULL,
-  p_job_title TEXT DEFAULT NULL
-) RETURNS TABLE(p_business_id UUID, p_staff_id UUID) AS $$
+  p_business_name text,
+  p_industry text DEFAULT NULL::text,
+  p_staff_name text DEFAULT NULL::text,
+  p_job_title text DEFAULT NULL::text
+)
+RETURNS TABLE(p_business_id uuid, p_staff_id uuid)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
 DECLARE
-  v_user_id UUID := auth.uid();
-  v_user_email TEXT;
-  v_org_id UUID;
-  v_business_id UUID;
-  v_staff_id UUID;
+  v_user_id uuid := auth.uid();
+  v_user_email text;
+  v_org_id uuid;
+  v_business_id uuid;
+  v_staff_id uuid;
+  v_existing_business uuid;
 BEGIN
-  -- Callable only with a real session. The businesses/staff inserts key off
-  -- auth.uid(); without this guard an anonymous call failed deep inside the
-  -- inserts with a raw constraint error.
   IF v_user_id IS NULL THEN
-    RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
 
-  -- One user, one business through this path. Repeat onboarding attempts are
-  -- recoverable client-side (the caller refreshes membership and enters /app).
-  IF EXISTS (SELECT 1 FROM public.staff WHERE staff.user_id = v_user_id) THEN
+  IF nullif(trim(coalesce(p_business_name, '')), '') IS NULL THEN
+    RAISE EXCEPTION 'Business name is required' USING ERRCODE = '22023';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_user_id::text, 0));
+
+  SELECT s.business_id
+    INTO v_existing_business
+  FROM public.staff s
+  WHERE s.user_id = v_user_id
+  ORDER BY s.created_at ASC
+  LIMIT 1;
+
+  IF v_existing_business IS NOT NULL THEN
     RAISE EXCEPTION 'User already belongs to a business';
   END IF;
 
-  -- staff.email is NOT NULL; backfill from the auth account.
-  SELECT u.email INTO v_user_email FROM auth.users u WHERE u.id = v_user_id;
-  v_user_email := COALESCE(v_user_email, auth.jwt() ->> 'email', '');
+  SELECT u.email INTO v_user_email
+  FROM auth.users u
+  WHERE u.id = v_user_id;
+  v_user_email := coalesce(nullif(trim(v_user_email), ''), nullif(trim(auth.jwt() ->> 'email'), ''), '');
 
-  -- Every business belongs to an organization (organization_id NOT NULL). A
-  -- founder-led business gets its own organization and the founder becomes
-  -- its group_owner, matching the multi-entity foundation backfill shape.
+  IF v_user_email = '' THEN
+    RAISE EXCEPTION 'Authenticated account has no email address' USING ERRCODE = '22023';
+  END IF;
+
   INSERT INTO public.organizations (name)
-  VALUES (p_business_name)
+  VALUES (trim(p_business_name))
   RETURNING id INTO v_org_id;
 
-  INSERT INTO public.businesses (name, industry, organization_id, entity_type)
-  VALUES (p_business_name, p_industry, v_org_id, 'company')
-  RETURNING businesses.id INTO v_business_id;
+  INSERT INTO public.businesses (
+    name,
+    industry,
+    organization_id,
+    entity_type,
+    base_currency,
+    operating_country_code,
+    timezone,
+    country_source,
+    locale
+  )
+  SELECT
+    trim(p_business_name),
+    nullif(trim(p_industry), ''),
+    o.id,
+    'company',
+    coalesce(nullif(upper(trim(o.default_currency_code)), ''), 'NGN'),
+    nullif(upper(trim(o.country_code)), ''),
+    nullif(trim(o.default_timezone), ''),
+    'organization_default',
+    CASE WHEN upper(trim(o.country_code)) = 'NG' THEN 'en-NG' ELSE NULL END
+  FROM public.organizations o
+  WHERE o.id = v_org_id
+  RETURNING id INTO v_business_id;
 
   INSERT INTO public.organization_memberships (organization_id, user_id, role, is_active)
-  VALUES (v_org_id, v_user_id, 'group_owner', TRUE)
-  ON CONFLICT (organization_id, user_id) DO NOTHING;
+  VALUES (v_org_id, v_user_id, 'group_owner', true)
+  ON CONFLICT (organization_id, user_id) DO UPDATE
+    SET role = 'group_owner', is_active = true, updated_at = now();
 
-  INSERT INTO public.staff (business_id, user_id, name, full_name, email,
-                            role, job_title, member_kind, onboarding_completed)
-  VALUES (v_business_id, v_user_id, COALESCE(NULLIF(TRIM(p_staff_name), ''), v_user_email),
-          NULLIF(TRIM(p_staff_name), ''), v_user_email, 'owner',
-          COALESCE(NULLIF(TRIM(p_job_title), ''), 'Owner'), 'owner', TRUE)
+  INSERT INTO public.staff (
+    business_id, user_id, name, full_name, email, role, job_title,
+    member_kind, onboarding_completed, is_active, active
+  )
+  VALUES (
+    v_business_id,
+    v_user_id,
+    coalesce(nullif(trim(p_staff_name), ''), v_user_email),
+    nullif(trim(p_staff_name), ''),
+    v_user_email,
+    'owner',
+    coalesce(nullif(trim(p_job_title), ''), 'Owner'),
+    'owner',
+    true,
+    true,
+    true
+  )
   RETURNING id INTO v_staff_id;
 
-  -- The on_business_created trigger ran before this staff row existed, so the
-  -- owner was not auto-joined to #general. Join them now that the row exists.
+  -- Create the default channel after the owner staff row exists because
+  -- channels.created_by references staff(id).
+  INSERT INTO public.channels (
+    business_id, name, description, type, created_by
+  )
+  VALUES (
+    v_business_id,
+    'general',
+    'Company-wide announcements and updates',
+    'public',
+    v_staff_id
+  )
+  ON CONFLICT (business_id, name) DO NOTHING;
+
   INSERT INTO public.channel_members (channel_id, staff_id, role)
-  SELECT c.id, v_staff_id, 'owner' FROM public.channels c
-  WHERE c.business_id = v_business_id AND c.name = 'general'
-  ON CONFLICT DO NOTHING;
+  SELECT c.id, v_staff_id, 'owner'
+  FROM public.channels c
+  WHERE c.business_id = v_business_id
+    AND c.name = 'general'
+  ON CONFLICT (channel_id, staff_id) DO NOTHING;
 
   RETURN QUERY SELECT v_business_id, v_staff_id;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+$function$;
 
--- Only authenticated users may create their own business. Postgres grants
--- EXECUTE to PUBLIC by default, so revoke it explicitly.
-REVOKE EXECUTE ON FUNCTION public.create_business_and_owner(TEXT, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_business_and_owner(TEXT, TEXT, TEXT, TEXT) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.create_business_and_owner(text, text, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_business_and_owner(text, text, text, text) TO authenticated;
 
-COMMENT ON FUNCTION public.create_business_and_owner(TEXT, TEXT, TEXT, TEXT) IS
-  'Create a business (inside a new organization) and its owner staff row. One business per user; founder is group_owner + member_kind owner. Session-36: sets organization_id and staff.email (both NOT NULL).';
+COMMENT ON FUNCTION public.create_business_and_owner(text, text, text, text)
+IS 'Atomically creates an organization, locale-aligned business, organization owner membership, owner staff record, and default general-channel membership from auth.uid().';
 
 -- Reload PostgREST so the final signature is visible immediately.
 NOTIFY pgrst, 'reload schema';

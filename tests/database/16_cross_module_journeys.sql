@@ -337,8 +337,7 @@ begin
   --
   -- Internal (no JWT): the event bus, cron jobs and edge functions carry no
   -- claims. link_entities must write for them.
-  -- Browser (non-member): a session with claims for a different business must
-  -- be refused.
+  -- Browser: authenticated and anonymous roles must have no EXECUTE grant.
   ---------------------------------------------------------------------------
   select count(*) into v_edges_before
   from public.entity_relationships where business_id = v_other_biz;
@@ -364,20 +363,31 @@ begin
   delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
 
-  -- Browser caller with claims for a DIFFERENT business must still be refused.
-  -- A member of v_biz is not a member of v_other_biz, so the write must not land.
-  perform set_config(
-    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+  -- The graph writer has no browser caller. Check the actual role grants:
+  -- service_role can execute it; authenticated and anon cannot reach it at all.
+  IF NOT has_function_privilege(
+    'service_role',
+    'public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)',
+    'EXECUTE'
+  ) THEN
+    v_fail := v_fail || E'\nJOURNEY 8: service_role cannot execute the internal graph writer';
+  END IF;
 
-  perform public.link_entities(
-    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  IF has_function_privilege(
+    'authenticated',
+    'public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)',
+    'EXECUTE'
+  ) THEN
+    v_fail := v_fail || E'\nJOURNEY 8: authenticated browser role can execute the internal graph writer';
+  END IF;
 
-  select count(*) into v_edges_after
-  from public.entity_relationships where business_id = v_other_biz;
-
-  if coalesce(v_edges_after, 0) <> 0 then
-    v_fail := v_fail || E'\nJOURNEY 8: non-member browser caller wrote to another tenant''s graph';
-  end if;
+  IF has_function_privilege(
+    'anon',
+    'public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)',
+    'EXECUTE'
+  ) THEN
+    v_fail := v_fail || E'\nJOURNEY 8: anon role can execute the internal graph writer';
+  END IF;
 
   delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);

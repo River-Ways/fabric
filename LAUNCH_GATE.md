@@ -35,7 +35,7 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 | 5 | Refresh stays authenticated | ✅ | [code] getSession + staffChecked gating; fetch retry with backoff |
 | 6 | Logout → login | ✅ | [code] signOut clears session/staff/caches |
 | 7 | Password reset chain | ✅ | [code] ForgotPassword → callback?type=recovery → UpdatePassword |
-| 8 | Auth abuse throttling | ⚠️ | Client-writable email lockout RPCs revoked after adversarial review found lockout-poisoning. Supabase Auth native throttling must be verified in project settings; trusted server/IP throttling + CAPTCHA for custom passkey flows remain follow-up controls. |
+| 8 | Auth abuse throttling | ⚠️ | Client-writable email lockout RPCs remain revoked. Custom passkey ceremonies now use trusted Cloudflare client-IP hashing, server-side rate limiting and fail-closed tests; native Supabase Auth throttles and mandatory CAPTCHA/Turnstile remain to be verified/configured. |
 | 9 | Public-surface matrix in CI | ✅ | [code] tests/ux/auth-matrix.spec.ts wired into ux-tests workflow |
 | 10 | Live matrix with real users | ⬜ | [live] Run the 7-leg matrix against production |
 

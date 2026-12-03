@@ -97,16 +97,22 @@ otherwise, so a silent regression fails the migration rather than the next reque
 | Invitation acceptance | invite token entrypoint inserts staff with the invite's role, membership guarded | accept-invite route | source-reviewed |
 | First business / bootstrap | bootstrap RPC creates the owner staff row | `OnboardingGate` | source-reviewed |
 | Role change | `set_member_kind` / role update, owner/admin guarded | People | source-reviewed |
-| Business switching | scoping always derives from `get_current_staff()` keyed on `auth.uid()`; `user_workspace_selections` is presentation state | `useWorkspaceSelection`, `BusinessContext` | verified working (server-authoritative) |
+| Business switching | scoping derives from `get_current_staff()` keyed on `auth.uid()`; `user_workspace_selections` is presentation state, but staff tenant binding must also be immutable | `useWorkspaceSelection`, `BusinessContext` | production gap open; proposed identity trigger awaits migration |
 | Suspension / deactivation | `deactivate_staff`, `offboard_staff` set both flags | `AuthContext` `deactivated` state → `App.tsx` gate | fixed and tested |
 | Reactivation | `reactivate_staff` sets both flags | — | source-reviewed |
 | Session revocation | sign-out + revoke-all | `AuthContext` | verified working (session-lifecycle gate) |
 | Offboarding data continuity | `offboard_staff` reassigns owned records within the business, preserves history | — | source-reviewed |
 
-Server-authority principle confirmed: no row-level scoping trusts a client-sent
-`business_id`. Every tenant policy and helper resolves the caller's business from
-`auth.uid()` via `get_current_staff()` / `get_current_membership()`. The client
-`business_id` is presentation state only.
+Tenant policies generally derive `business_id` from `auth.uid()` via
+`get_current_staff()` / `get_current_membership()`; the client-sent
+`business_id` is presentation state only. However, a read-only production review
+found that authenticated users have table-level UPDATE on `staff`, including
+`business_id` and `user_id`. The `staff_self_update` policy checks only
+`user_id = auth.uid()`; the existing role-immutability trigger does not protect
+the tenant or auth-identity columns. Therefore this server-authority principle is
+**not yet sufficient to certify tenant isolation**. The PR adds
+`staff_identity_immutability` plus a negative authenticated-update regression
+test; this migration is not applied to production.
 
 ### Blocked (P0-4)
 
@@ -117,6 +123,13 @@ Server-authority principle confirmed: no row-level scoping trusts a client-sent
   offboarding before expiry?) needs a live project — **BLOCKED**.
 
 ## P0-3 residuals — tenant isolation beyond direct `business_id`
+
+- **Staff membership tenant binding is mutable in current production.** The
+  authenticated self-update grant allows writes to `staff.business_id` and
+  `staff.user_id`; the RLS self-update predicate does not freeze either field.
+  The proposed `20261203200000_staff_tenant_identity_immutability.sql` trigger
+  blocks changes to `id`, `business_id`, and `user_id`. It must be applied and
+  independently tested before tenant isolation can be certified.
 
 - **Export authorization does not enforce a role-wise export permission.**
   `supabase/functions/export-business-data/index.ts` authorizes on membership only

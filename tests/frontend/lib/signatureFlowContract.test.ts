@@ -15,6 +15,11 @@ describe('public signature token contract', () => {
     expect(migration).toContain("AND status IN ('pending', 'viewed', 'partially_signed', 'signed', 'declined')")
   })
 
+  it('does not claim that an unverified client IP address is recorded', () => {
+    expect(page).toContain('Your signature and timestamp are recorded for legal verification.')
+    expect(page).not.toContain('IP address')
+  })
+
   it('does not leave signing actions available for terminal request states', () => {
     expect(page).toContain("r.status === 'voided'")
     expect(page).toContain("r.status === 'declined' || s.status === 'declined'")

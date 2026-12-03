@@ -1,5 +1,5 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.112.3'
 import { matchesLedgerWithCustomerFee } from '../_shared/paymentsCore.ts'
 const getCorsHeaders = (origin?: string | null) => ({
   'Access-Control-Allow-Origin': origin === 'https://app.avenize.com' || origin === 'https://avenize.com' || origin === 'https://www.avenize.com' ? origin : 'https://app.avenize.com',

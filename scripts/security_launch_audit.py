@@ -29,7 +29,19 @@ def tracked_files() -> list[Path]:
 
 def read(path: Path) -> str:
     try:
-        return path.read_text(encoding='utf-8', errors='ignore')
+        content = path.read_text(encoding='utf-8', errors='ignore')
+        # These two generated Tesseract.js glue files embed a multi-megabyte
+        # base64 WebAssembly binary. Its encoded bytes contain two strings that
+        # happen to match the AWS access-key shape; neither is executable
+        # credential material. Strip only that single opaque binary literal,
+        # not the surrounding JavaScript, so real secrets elsewhere remain scanned.
+        generated_wasm_assets = {
+            'public/tesseract/tesseract-core-lstm.wasm.js',
+            'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js',
+        }
+        if path.relative_to(ROOT).as_posix() in generated_wasm_assets:
+            content = re.sub(r"""(["'`])([A-Za-z0-9+/=]{100000,})\1""", '', content)
+        return content
     except Exception:
         return ''
 
@@ -72,7 +84,21 @@ def main() -> int:
     results.append({'id':8,'name':'Block field tampering','status':'WARN','evidence':'RLS WITH CHECK is necessary but not sufficient to prove strict request schemas and safe update allowlists across all routes. The per-route mass-assignment audit remains required.'})
     results.append({'id':9,'name':'Secure session cookies','status':'N/A','evidence':'Avenize is a Vite SPA using Supabase Auth client sessions rather than a custom password/session-cookie implementation.'})
     results.append({'id':10,'name':'Hash passwords','status':'PASS','evidence':'Password authentication is delegated to Supabase Auth; Avenize does not store application passwords.'})
-    results.append({'id':11,'name':'Auth abuse throttling','status':'WARN','evidence':'Client-writable email-keyed lockout RPCs have been revoked after adversarial lockout-poisoning review. Verify native Supabase Auth throttles and implement trusted server/IP throttling plus bot protection for custom passkey flows.'})
+    passkey_limiter = read(ROOT / 'supabase/functions/_shared/passkey-rate-limit.ts')
+    passkey_handler = read(ROOT / 'supabase/functions/webauthn/index.ts')
+    passkey_limiter_test = read(ROOT / 'tests/security/passkey-rate-limit.test.ts')
+    passkey_ip_limited = all([
+        "cf-connecting-ip" in passkey_limiter,
+        "crypto.subtle.digest('SHA-256'" in passkey_limiter or 'crypto.subtle.digest' in passkey_limiter,
+        "consumePasskeyRateLimit" in passkey_handler,
+        "fails closed" in passkey_limiter_test,
+    ])
+    auth_throttle_evidence = (
+        'Custom passkey ceremonies use trusted Cloudflare client-IP hashing, server-side rate limiting, and fail-closed tests. '
+        if passkey_ip_limited else
+        'Custom passkey ceremonies still need trusted server/IP rate limiting and fail-closed tests. '
+    ) + 'Native Supabase Auth throttles must still be verified and mandatory bot protection must be enabled before public paid acquisition.'
+    results.append({'id':11,'name':'Auth abuse throttling','status':'WARN','evidence':'Client-writable email-keyed lockout RPCs remain revoked after adversarial lockout-poisoning review. ' + auth_throttle_evidence})
     results.append({'id':12,'name':'Add bot protection','status':'WARN','evidence':'No mandatory CAPTCHA/Turnstile gate is asserted by the repository. This remains an auth-edge configuration item before public paid acquisition.'})
     results.append({'id':13,'name':'Parameterize queries','status':'PASS','evidence':'Application data access uses Supabase query/RPC interfaces; no raw SQL execution path is exposed to browser input.'})
     results.append({'id':14,'name':'Validate all input','status':'WARN','evidence':'Typed client boundaries and database constraints are not proof of strict server validation on every route. Per-route schemas, unknown-field rejection, and negative tests remain required; strict parsing is being added incrementally.'})

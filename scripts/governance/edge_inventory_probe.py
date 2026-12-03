@@ -13,10 +13,12 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from safe_http import safe_urlopen
 
 def _try(url: str, key: str):
     try:
-        return urllib.request.urlopen(url).status
+        return safe_urlopen(url).status
     except Exception as e:
         return getattr(e, "status", getattr(e, "code", -1))
 
@@ -56,7 +58,7 @@ def probe() -> dict:
             req = urllib.request.Request(f"{base}/functions/v1/{fn}", method="OPTIONS")
             req.add_header("Authorization", f"Bearer {key}")
             try:
-                code = urllib.request.urlopen(req, timeout=20).status
+                code = safe_urlopen(req, timeout=20).status
             except Exception as e:
                 code = getattr(e, "status", getattr(e, "code", -1))
         else:
@@ -79,11 +81,11 @@ LIVE_PLAN = ROOT / "governance" / "edge_inventory.json"
 
 def parse_deployed(url: str) -> tuple[str, str]:
     try:
-        html = urllib.request.urlopen(url, timeout=30).read().decode()
+        html = safe_urlopen(url, timeout=30).read().decode()
         assets = re.findall(r'src="([^"]+\.js)"', html)
         for n in assets[:50]:
-            data = urllib.request.urlopen(
-                url + n if n.startswith("/") else n, timeout=30
+            data = safe_urlopen(
+                urllib.parse.urljoin(url, n), timeout=30
             ).read().decode()
             u = re.search(r"https://([a-z0-9]+)\.supabase\.co", data)
             k = re.search(r"sb_publishable_[A-Za-z0-9]+", data)
