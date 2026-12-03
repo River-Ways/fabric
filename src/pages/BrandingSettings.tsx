@@ -13,7 +13,7 @@ const PRESET_THEMES = [
 ]
 
 export default function BrandingSettings() {
-  const { branding, loading, updateBranding, uploadLogo, resetBranding } = useBranding()
+  const { branding, loading, saving, error, updateBranding, uploadLogo, resetBranding } = useBranding()
   const { showToast } = useToast()
   const [uploading, setUploading] = useState(false)
   const [activeTab, setActiveTab] = useState<'colors' | 'logo' | 'social'>('colors')
@@ -72,6 +72,14 @@ export default function BrandingSettings() {
           Reset
         </button>
       </div>
+
+      <p
+        role={error ? 'alert' : 'status'}
+        aria-live="polite"
+        className={`mb-4 text-xs ${error ? 'text-[var(--av-danger)]' : 'text-[var(--av-text-muted)]'}`}
+      >
+        {error || (saving ? 'Saving workspace branding…' : 'Workspace branding changes save automatically.')}
+      </p>
 
       {/* Tabs */}
       <div className="flex gap-1 bg-white rounded-xl p-1 border border-black/[0.06] mb-6 w-fit">
