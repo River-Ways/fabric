@@ -72,3 +72,28 @@ describe('ASAL-5 repository security contracts', () => {
     expect(read('supabase/security/RPC_ATTACK_MATRIX.md')).toContain('SECURITY DEFINER')
   })
 })
+
+
+const readRecursiveFiles = (dir: string): string[] =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const filePath = path.join(dir, entry.name)
+    return entry.isDirectory() ? readRecursiveFiles(filePath) : [filePath]
+  })
+
+describe('Edge Function dependency integrity', () => {
+  it('uses the exact npm-pinned Supabase client instead of mutable esm.sh imports', () => {
+    const sources = readRecursiveFiles('supabase/functions')
+      .filter((filePath) => filePath.endsWith('.ts'))
+      .map((filePath) => read(filePath))
+      .filter((source) => source.includes('supabase-js'))
+
+    expect(sources.length).toBeGreaterThan(0)
+    for (const source of sources) {
+      expect(source).not.toContain('https://esm.sh/@supabase/supabase-js@')
+      expect(source).toContain('npm:@supabase/supabase-js@2.112.3')
+    }
+
+    const lock = JSON.parse(read('deno.lock'))
+    expect(lock.specifiers['npm:@supabase/supabase-js@2.112.3']).toBe('2.112.3')
+  })
+})

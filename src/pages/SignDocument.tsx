@@ -532,7 +532,7 @@ export default function SignDocument() {
                   <Shield size={16} className="text-[#34A853] mt-0.5 flex-shrink-0" />
                   <div className="text-xs text-[#5F6368] space-y-1">
                     <p className="font-medium text-[#202124]">Audit trail</p>
-                    <p>Your signature, IP address, and timestamp are recorded for legal verification.</p>
+                    <p>Your signature and timestamp are recorded for legal verification.</p>
                   </div>
                 </div>
               </div>

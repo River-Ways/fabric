@@ -1,7 +1,7 @@
 // Supabase Edge Function: Platform Health Checker
 // Secret-gated endpoint for scheduled platform health checks.
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.112.3'
 import { hasValidSecretHeader } from '../_shared/request-secret.ts'
 
 const corsHeaders = {
