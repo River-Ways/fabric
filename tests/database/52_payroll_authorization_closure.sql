@@ -119,17 +119,22 @@ BEGIN
     RAISE EXCEPTION 'FAIL: authenticated payroll viewers lost access to net_salary';
   END IF;
 
-  -- Unused legacy loan tables are not exposed to browser roles. A broad
-  -- PUBLIC grant would also be reflected in these role-specific checks.
+  -- The active Loans surface uses public.loans. Authenticated access is
+  -- intentionally granted and constrained by the four command-specific RLS
+  -- policies asserted below; anonymous access is not permitted.
   IF has_table_privilege('anon', 'public.loans', 'SELECT')
      OR has_table_privilege('anon', 'public.loans', 'INSERT')
      OR has_table_privilege('anon', 'public.loans', 'UPDATE')
-     OR has_table_privilege('anon', 'public.loans', 'DELETE')
-     OR has_table_privilege('authenticated', 'public.loans', 'SELECT')
-     OR has_table_privilege('authenticated', 'public.loans', 'INSERT')
-     OR has_table_privilege('authenticated', 'public.loans', 'UPDATE')
-     OR has_table_privilege('authenticated', 'public.loans', 'DELETE')
-     OR has_table_privilege('anon', 'public.loan_repayments', 'SELECT')
+     OR has_table_privilege('anon', 'public.loans', 'DELETE') THEN
+    RAISE EXCEPTION 'FAIL: anonymous role retains access to loans';
+  END IF;
+  IF NOT has_table_privilege('authenticated', 'public.loans', 'SELECT') THEN
+    RAISE EXCEPTION 'FAIL: authenticated Loans surface lost SELECT privilege';
+  END IF;
+
+  -- Legacy repayment rows are not consumed by the current UI or client RPCs.
+  -- They must remain inaccessible to both browser roles.
+  IF has_table_privilege('anon', 'public.loan_repayments', 'SELECT')
      OR has_table_privilege('anon', 'public.loan_repayments', 'INSERT')
      OR has_table_privilege('anon', 'public.loan_repayments', 'UPDATE')
      OR has_table_privilege('anon', 'public.loan_repayments', 'DELETE')
@@ -137,7 +142,7 @@ BEGIN
      OR has_table_privilege('authenticated', 'public.loan_repayments', 'INSERT')
      OR has_table_privilege('authenticated', 'public.loan_repayments', 'UPDATE')
      OR has_table_privilege('authenticated', 'public.loan_repayments', 'DELETE') THEN
-    RAISE EXCEPTION 'FAIL: browser roles retain access to internal loan tables';
+    RAISE EXCEPTION 'FAIL: browser roles retain access to unused loan repayment table';
   END IF;
 
   -- The loans screen is manager-readable but only owner/admin writable.
