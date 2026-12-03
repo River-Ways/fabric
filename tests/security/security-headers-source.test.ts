@@ -39,7 +39,7 @@ describe('consent-gated measurement CSP', () => {
   it('permits only the explicitly required analytics and marketing script origins', () => {
     const scriptSrc = csp.split(';').map((directive) => directive.trim())
       .find((directive) => directive.startsWith('script-src '))
-      ?.split(/\\s+/).slice(1) ?? []
+      ?.split(/\s+/).slice(1) ?? []
     expect(scriptSrc).toEqual([
       "'self'",
       'https://www.googletagmanager.com',
