@@ -216,14 +216,21 @@ function MfaGate({ children }: { children: React.ReactNode }) {
         if (!cancelled) { setChecking(false); setBlocked(false) }
         return
       }
-      const mfa = await getUserMfa(session)
-      if (cancelled) return
-      if (mfaRequired(mfa)) {
-        // Session exists but second factor not supplied — bounce to login,
-        // which will present the challenge UI.
+      try {
+        const mfa = await getUserMfa(session)
+        if (cancelled) return
+        if (mfaRequired(mfa)) {
+          // Session exists but second factor not supplied — bounce to login,
+          // which will present the challenge UI.
+          setBlocked(true)
+        }
+        setChecking(false)
+      } catch {
+        if (cancelled) return
+        // An MFA status lookup failure must never grant app access.
         setBlocked(true)
+        setChecking(false)
       }
-      setChecking(false)
     }
     check()
     return () => { cancelled = true }

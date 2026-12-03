@@ -148,9 +148,16 @@ export default function AuthCallback() {
     }
 
     if (activeSession) {
-      const mfa = await getUserMfa(activeSession)
-      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
+      try {
+        const mfa = await getUserMfa(activeSession)
+        if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
+          navigate('/login?mfa=1', { replace: true })
+          return
+        }
+      } catch {
+        // OAuth must not bypass MFA when the MFA status store is unavailable.
+        await supabase.auth.signOut({ scope: 'local' })
+        setError('Security verification is temporarily unavailable. Please return to sign in and try again.')
         return
       }
     }
