@@ -67,3 +67,6 @@ EXCEPTION WHEN OTHERS THEN
   RETURN NEW;
 END;
 $function$;
+
+-- Trigger invocation does not require browser-role EXECUTE grants after creation.
+REVOKE ALL ON FUNCTION public.fanout_email_event() FROM PUBLIC, anon, authenticated;
