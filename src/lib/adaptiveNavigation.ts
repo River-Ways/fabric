@@ -76,6 +76,8 @@ export function adaptNavigationGroups<T extends AdaptiveNavigationItem, G extend
   context: { seniority?: Seniority; industry?: string | null } = {},
 ): G[] {
   const profile = PROFILES[businessFunction]
+  if (!profile && !context.seniority && !context.industry) return groups
+
   const sourceById = new Map(groups.map((group) => [group.id, group]))
   const allItems = groups.flatMap((group) => group.items)
   const assigned = new Set<string>()
