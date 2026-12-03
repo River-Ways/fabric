@@ -1,10 +1,58 @@
 -- Harden tenant ownership for beta feedback and analytics events.
 -- Client-supplied business/staff IDs are never trusted as proof of membership.
 
+-- Precondition: abort BEFORE any DROP if a column this file depends on is
+-- missing. `analytics_events` is created with `staff_id` by 019 and without it
+-- by 037/998, and both use CREATE TABLE IF NOT EXISTS, so whichever ran first
+-- decides the shape. On a database that took the 037/998 shape the policy
+-- statements below fail — and because the apply script runs psql without
+-- --single-transaction, the DROPs above would already have committed, leaving
+-- the tables with RLS enabled and no policies at all. Failing here instead
+-- leaves the database untouched.
+DO $precondition$
+DECLARE
+  missing TEXT[] := ARRAY[]::TEXT[];
+  tgt     regclass;
+  pairs   TEXT[][] := ARRAY[
+             ['beta_feedback', 'business_id,staff_id'],
+             ['analytics_events', 'business_id,staff_id']
+           ];
+  i       INT;
+BEGIN
+  FOR i IN 1 .. array_length(pairs, 1) LOOP
+    tgt := to_regclass('public.' || pairs[i][1]);
+    IF tgt IS NULL THEN
+      missing := array_append(missing, pairs[i][1] || '(table absent)');
+    ELSIF NOT (
+      SELECT count(*) = array_length(string_to_array(pairs[i][2], ','), 1)
+        FROM pg_attribute
+       WHERE attrelid = tgt
+         AND attname = ANY (string_to_array(pairs[i][2], ','))
+         AND NOT attisdropped
+    ) THEN
+      missing := array_append(missing, pairs[i][1] || '(' || pairs[i][2] || ')');
+    END IF;
+  END LOOP;
+
+  IF array_length(missing, 1) IS NOT NULL THEN
+    RAISE EXCEPTION
+      'refusing to apply: missing required columns on %. Repair the column shape first (see 20261008200500_shadowed_column_repair.sql).',
+      array_to_string(missing, ', ');
+  END IF;
+END;
+$precondition$;
+
 DROP POLICY IF EXISTS "Beta feedback insertable" ON public.beta_feedback;
 DROP POLICY IF EXISTS "Beta feedback admin only" ON public.beta_feedback;
 DROP POLICY IF EXISTS "Analytics events insertable" ON public.analytics_events;
 DROP POLICY IF EXISTS "Analytics events admin only" ON public.analytics_events;
+
+-- Drop the new names too, so a retry after a partial failure can complete
+-- rather than aborting on "policy already exists" and leaving a half-applied set.
+DROP POLICY IF EXISTS "beta_feedback_insert_own_staff_business" ON public.beta_feedback;
+DROP POLICY IF EXISTS "beta_feedback_select_same_business_admin" ON public.beta_feedback;
+DROP POLICY IF EXISTS "analytics_events_insert_own_staff_business" ON public.analytics_events;
+DROP POLICY IF EXISTS "analytics_events_select_same_business_admin" ON public.analytics_events;
 
 CREATE POLICY "beta_feedback_insert_own_staff_business"
   ON public.beta_feedback FOR INSERT TO authenticated
