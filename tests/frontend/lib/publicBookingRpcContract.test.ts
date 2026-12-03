@@ -25,6 +25,7 @@ describe('public appointment access boundary', () => {
   it('limits anonymous rows to public booking businesses and active services', () => {
     expect(migration).toContain('CREATE POLICY public_booking_catalog_read ON public.businesses')
     expect(migration).toContain('CREATE POLICY public_booking_services_read ON public.services')
+    expect(migration).toContain('DROP POLICY IF EXISTS "services_business_select" ON public.services')
     expect(migration).toContain('CREATE POLICY public_booking_availability_read ON public.appointments')
     expect(migration).toContain("status IN ('confirmed', 'pending')")
     expect(migration).toContain('b.slug IS NOT NULL')
@@ -48,6 +49,7 @@ describe('public appointment access boundary', () => {
   })
 
   it('repairs the live clients.name schema and validates booking ownership', () => {
+    expect(migration).toContain('ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS name TEXT')
     expect(migration).toContain('INSERT INTO public.clients (business_id, name, email, phone)')
     expect(migration).not.toContain('clients.business_name')
     expect(migration).toContain('st.business_id = v_business_id')
