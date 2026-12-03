@@ -66,8 +66,10 @@ BEGIN
         WHERE table_schema = 'public'
           AND table_name = 'businesses'
           AND column_name = v_column
-      ) AND has_column_privilege('authenticated', 'public.businesses', v_column, 'UPDATE') THEN
-        RAISE EXCEPTION 'Authenticated clients retain UPDATE on protected business column %', v_column;
+      ) THEN
+        IF has_column_privilege('authenticated', 'public.businesses', v_column, 'UPDATE') THEN
+          RAISE EXCEPTION 'Authenticated clients retain UPDATE on protected business column %', v_column;
+        END IF;
       END IF;
   END LOOP;
 END;
