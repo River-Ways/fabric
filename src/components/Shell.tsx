@@ -268,7 +268,7 @@ export default function Shell() {
   }
 
   const mobileProfileItems = MOBILE_NAV_PROFILES[businessFunction] ?? MOBILE_NAV_ITEMS.slice(0, 3)
-  const mobilePriorityItems = seniority === 'executive' || seniority === 'manager'
+  const mobilePriorityItems = businessFunction !== 'general' && (seniority === 'executive' || seniority === 'manager')
     ? [MOBILE_NAV_ITEMS[0], ...mobileProfileItems.slice(0, 2)]
     : mobileProfileItems.slice(0, 3)
   const mobileNavItems = [
