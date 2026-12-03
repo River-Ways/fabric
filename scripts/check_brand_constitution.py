@@ -289,11 +289,14 @@ def main() -> int:
         "getComputedStyle(root)",
         "token('--av-theme-primary')",
         "dataset.reducedMotion",
+        "else delete root.dataset.reducedMotion",
         "root.style.setProperty('--av-accent', accent)",
     ):
         if fragment not in branding_context:
             fail(f"branding provider is not enforcing canonical theme behavior: {fragment}", failures)
     for fragment in (
+        "@media (prefers-reduced-motion: reduce)",
+        ':root:not([data-reduced-motion="false"])',
         "--av-theme-primary: #08070C;",
         "--av-theme-primary: #C9FA00;",
         "--av-theme-action-text: #FFFFFF;",
