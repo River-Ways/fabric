@@ -18,7 +18,14 @@ BEGIN
     'time_blocks',
     'time_entries',
     'time_off_requests',
-    'timesheets'
+    'timesheets',
+    -- User-owned, business-scoped records must not be retagged to another tenant.
+    'onboarding_progress',
+    'user_ai_memory',
+    'user_goals',
+    'user_learning',
+    'user_pinned_items',
+    'user_xp'
   ] LOOP
     v_trigger := 'tenant_business_id_immutable_' || v_table;
     IF NOT EXISTS (
