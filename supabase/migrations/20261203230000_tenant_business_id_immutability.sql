@@ -31,7 +31,7 @@ DECLARE
   v_table text;
   v_trigger text;
 BEGIN
-  FOR v_table IN SELECT unnest(ARRAY[
+  FOREACH v_table IN ARRAY ARRAY[
     'channels',
     'kb_spaces',
     'events',
@@ -47,7 +47,7 @@ BEGIN
     'user_learning',
     'user_pinned_items',
     'user_xp'
-  ]) LOOP
+  ] LOOP
     -- Production has some legacy tenant keys that are not present in every
     -- clean migration-built schema. Install the guard only where the table
     -- and its business_id column actually exist; never make clean replay fail
