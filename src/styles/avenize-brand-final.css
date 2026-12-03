@@ -10,7 +10,7 @@
   --av-brand-electric-lime: #C9FA00;
   --av-accent-ink: var(--av-brand-obsidian);
 
-  /* Runtime theme source tokens. BrandingContext maps these to legacy aliases. */
+  /* Runtime theme source tokens. Keep palette literals here; BrandingContext only maps aliases. */
   --av-theme-primary: #111111;
   --av-theme-primary-hover: #000000;
   --av-theme-primary-active: #000000;
