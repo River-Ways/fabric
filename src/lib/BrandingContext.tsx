@@ -87,7 +87,7 @@ function setThemeVariables(branding: Branding) {
     primary: '#111111',
     primaryHover: '#000000',
     primarySoft: 'rgba(17, 17, 17, 0.08)',
-    accent: '#687F00',
+    accent: '#5A6E00',
     accentFill: '#C9FA00',
     accentSoft: 'rgba(201, 250, 0, 0.14)',
     actionText: '#FFFFFF',
