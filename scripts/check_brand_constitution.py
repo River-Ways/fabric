@@ -311,6 +311,7 @@ def main() -> int:
         "export const DEFAULT_PERSONAL_ACCENT",
         "export function accessibleAccent",
         "contrastRatio(hex, background) >= 4.5",
+        "const darkenAccent =",
     ):
         if fragment not in appearance_color:
             fail(f"personal accent contrast utility is missing required behavior: {fragment}", failures)
