@@ -2,7 +2,8 @@ import { Avatar } from '../components/ImageComponents'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { Shield, Palette, Globe, Key, ChevronRight, User, Zap, Users, CreditCard, KeyRound, LayoutGrid } from 'lucide-react'
-import { LANGUAGES, useLocale } from '../lib/LocaleContext'
+import { useLocale } from '../lib/LocaleContext'
+import { GLOBAL_LANGUAGE_REGISTRY, LIVE_LANGUAGE_CODES } from '../lib/languageRegistry'
 import { CURRENCY_CATALOG } from '../lib/currencyCatalog'
 
 export default function Settings() {
@@ -14,7 +15,7 @@ export default function Settings() {
     { to: '/app/settings/profile', icon: User, label: 'Profile', desc: 'Your account details', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
     { to: '/app/settings/workspace', icon: LayoutGrid, label: 'Your Workspace', desc: 'Choose which tools you see', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
     { to: '/app/subscription', icon: CreditCard, label: 'Subscription & Billing', desc: 'Plan, payments, invoices', color: 'bg-[var(--av-primary)]/5 text-[var(--av-primary)]' },
-    { to: '/app/branding', icon: Palette, label: 'Branding', desc: 'Colors, logo, theme', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
+    { to: '/app/branding', icon: Palette, label: 'Brand Hub', desc: 'Assets, voice, guidelines & visual identity', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
     { to: '/app/security', icon: Shield, label: 'Security', desc: '2FA, audit log', color: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' },
     { to: '/app/sso', icon: Key, label: 'Single Sign-On', desc: 'SAML, OIDC, Okta, Azure', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
     { to: '/app/settings/api-keys', icon: KeyRound, label: 'API Keys', desc: 'Developer API access', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' },
@@ -102,13 +103,19 @@ export default function Settings() {
             aria-label={tr('language', 'Language')}
             className="rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
           >
-            {LANGUAGES.map((language) => (
-              <option key={language.code} value={language.code}>
-                {language.nativeName}
-              </option>
-            ))}
+            {GLOBAL_LANGUAGE_REGISTRY.map((language) => {
+              const isLive = LIVE_LANGUAGE_CODES.includes(language.code)
+              return (
+                <option key={language.code} value={language.code} disabled={!isLive}>
+                  {language.nativeName} · {language.code.toUpperCase()}{isLive ? '' : ' — Coming soon'}
+                </option>
+              )
+            })}
           </select>
         </div>
+        <p className="mt-3 text-xs text-[var(--av-text-muted)]">
+          {LIVE_LANGUAGE_CODES.length} languages are available now. All {GLOBAL_LANGUAGE_REGISTRY.length} language codes are listed; planned languages stay disabled until their translation catalogs are complete.
+        </p>
       </div>
     </div>
   )

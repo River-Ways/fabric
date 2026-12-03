@@ -43,7 +43,7 @@ Cloudflare's current Workers Static Assets model supports React/Vite SPAs and `s
 
 The repository contains `wrangler.jsonc` with:
 
-- Worker name `avenize`
+- Worker name `fabric`
 - static assets served from `dist`
 - SPA fallback routing
 - custom domains for `avenize.com` and `app.avenize.com`

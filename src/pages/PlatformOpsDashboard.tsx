@@ -746,7 +746,7 @@ function ConfigView(props: {
 const retryBtn: React.CSSProperties = {
   marginTop: 12,
   padding: '8px 16px',
-  background: '#155BB4',
+  background: 'var(--av-primary)',
   color: 'var(--av-surface)',
   border: 'none',
   borderRadius: 8,
@@ -802,7 +802,7 @@ const primaryBtn: React.CSSProperties = {
   alignItems: 'center',
   gap: 6,
   padding: '6px 14px',
-  background: '#155BB4',
+  background: 'var(--av-primary)',
   color: 'var(--av-surface)',
   border: 'none',
   borderRadius: 8,

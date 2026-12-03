@@ -18,19 +18,19 @@ import { consumePendingPostLoginDestination, persistPendingPostLoginDestination,
 const BRAND = {
   primary: 'var(--av-primary)',
   primaryHover: 'var(--av-primary-hover)',
-  primaryActive: '#2A5DB0',
-  primarySoft: 'rgba(66, 133, 244, 0.08)',
-  surface: '#F8F9FA',
-  surface2: '#F1F3F4',
-  surfaceElevated: '#FFFFFF',
-  text: '#202124',
-  textSecondary: '#5F6368',
-  textMuted: '#5F6368',
-  border: '#E8EAED',
-  borderMedium: '#DADCE0',
+  primaryActive: 'var(--av-primary-active)',
+  primarySoft: 'var(--av-primary-soft)',
+  surface: 'var(--av-home-bg)',
+  surface2: 'var(--av-surface-2)',
+  surfaceElevated: 'var(--av-surface-elevated)',
+  text: 'var(--av-text)',
+  textSecondary: 'var(--av-text-secondary)',
+  textMuted: 'var(--av-text-muted)',
+  border: 'var(--av-border)',
+  borderMedium: 'var(--av-border-strong)',
   success: 'var(--av-success)',
   danger: 'var(--av-danger)',
-  dangerSoft: 'rgba(234, 67, 53, 0.08)',
+  dangerSoft: 'var(--av-danger-soft)',
 }
 
 const MOBILE_TAP_TARGET = '44px'
@@ -184,7 +184,7 @@ export default function Login() {
               <input type="text" value={mfaCode} onChange={(e) => setMfaCode(e.target.value.trim().slice(0, useBackupCode ? 20 : 6))} placeholder={useBackupCode ? 'XXXX-XXXX' : '000000'} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', textAlign: 'center', letterSpacing: useBackupCode ? '0.1em' : '0.4em', fontSize: useBackupCode ? '0.875rem' : '1.5rem' }} autoFocus autoComplete="one-time-code" inputMode={useBackupCode ? 'text' : 'numeric'} />
               <p className="text-xs mt-2 text-center" style={{ color: BRAND.textSecondary }}>{useBackupCode ? 'Enter one of your saved backup codes' : 'Enter the 6-digit code from your authenticator app'}</p>
             </div>
-            <button type="submit" disabled={mfaVerifying || !mfaCode} className="w-full rounded-lg text-white py-2 text-sm font-medium transition disabled:opacity-50" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{mfaVerifying ? 'Verifying…' : 'Verify'}</button>
+            <button type="submit" disabled={mfaVerifying || !mfaCode} className="w-full rounded-lg py-2 text-sm font-medium transition disabled:opacity-50" style={{ backgroundColor: BRAND.primary, color: 'var(--av-action-text, #FFFFFF)', border: 'none', minHeight: MOBILE_TAP_TARGET }}>{mfaVerifying ? 'Verifying…' : 'Verify'}</button>
             <button type="button" onClick={() => { setUseBackupCode(v => !v); setMfaCode(''); setError(null) }} className="w-full text-center text-xs transition" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>{useBackupCode ? 'Use authentication code instead' : 'Use a backup code instead'}</button>
             <button type="button" onClick={async () => {
               // scope MUST be 'local'. supabase-js defaults signOut() to
@@ -214,7 +214,7 @@ export default function Login() {
             <form onSubmit={handleSubmit} className="space-y-3 mb-4">
               <input type="email" required aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
               <input type="password" required aria-label="Password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={handlePasswordKeyDown} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
-              <button type="submit" aria-busy={loading} disabled={loading} className="w-full rounded-lg text-white py-2 text-sm font-medium transition" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
+              <button type="submit" aria-busy={loading} disabled={loading} className="w-full rounded-lg py-2 text-sm font-medium transition" style={{ backgroundColor: BRAND.primary, color: 'var(--av-action-text, #FFFFFF)', border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
             </form>
             <div className="flex items-center justify-between mb-4"><Link to="/forgot-password" className="text-xs transition inline-flex items-center justify-center" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Forgot password?</Link></div>
             {passkeysSupported && !mfaChallenge && <button type="button" onClick={handlePasskeyLogin} disabled={loading} className="w-full rounded-lg py-2 text-sm font-medium transition mt-2 flex items-center justify-center gap-2" style={{ backgroundColor: 'transparent', border: `1px solid ${BRAND.border}`, color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Sign in with a passkey</button>}

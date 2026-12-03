@@ -16,11 +16,12 @@ import {
   Building2, Users, Wrench, TrendingUp, ArrowRight, Check, Loader2, Palette
 } from 'lucide-react'
 
-// Professional brand colors - hardcoded for reliability
+// Avenize's three canonical surfaces are the only onboarding theme choices.
+// These preferences change the workspace presentation, never the product identity.
 const BRAND_COLORS = [
-  { id: 'midnight', name: 'Midnight', hex: '#111827', previewBg: '#1F2937', previewText: '#FFFFFF' },
-  { id: 'slate', name: 'Slate', hex: '#0f172a', previewBg: '#1e293b', previewText: '#FFFFFF' },
-  { id: 'cloud', name: 'Cloud', hex: '#FFFFFF', previewBg: '#F3F4F6', previewText: '#111827' },
+  { id: 'obsidian', name: 'Obsidian', hex: '#08070C', previewBg: '#25232A', previewText: '#F5F5F0' },
+  { id: 'lime', name: 'Electric Lime', hex: '#C9FA00', previewBg: '#E7EBE2', previewText: '#08070C' },
+  { id: 'mist', name: 'Soft White', hex: '#F5F5F0', previewBg: '#E7EBE2', previewText: '#08070C' },
 ]
 
 // Shared brand tokens — routed through the --av-* design system so the public
@@ -376,7 +377,7 @@ export default function Onboarding() {
   return (
     <div className="av-product-surface av-onboarding-experience min-h-screen flex" data-avenize-onboarding="true" data-avenize-surface="onboarding" data-avenize-perspective="see-understand-decide-act-learn-improve" style={{ background: BRAND.surface }}>
       {/* Progress Sidebar */}
-      <div className="hidden md:flex w-80 bg-white border-r flex-col" style={{ borderColor: BRAND.border }}>
+      <div className="hidden md:flex w-80 bg-[var(--av-surface)] border-r flex-col" style={{ borderColor: BRAND.border }}>
         <div className="p-8">
           <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)] mb-4" />
           <h1 className="text-xl font-bold" style={{ color: BRAND.text }}>Welcome to Avenize</h1>
@@ -404,7 +405,7 @@ export default function Onboarding() {
                   background: done ? BRAND.success : active ? BRAND.primary : 'transparent',
                   border: !done && !active ? `1.5px solid ${BRAND.border}` : 'none',
                 }}>
-                {done ? <Check size={16} className="text-white" /> : <s.icon size={16} style={{ color: active ? '#fff' : BRAND.textMuted }} />}
+                {done ? <Check size={16} className="text-white" /> : <s.icon size={16} style={{ color: active ? 'var(--av-action-text)' : BRAND.textMuted }} />}
               </div>
               <div>
                 <p className="font-medium text-sm" style={{ color: active ? BRAND.text : BRAND.textSecondary }}>
@@ -437,7 +438,7 @@ export default function Onboarding() {
               <span className="text-sm font-medium text-[var(--av-text)]">Step {step + 1} of {STEPS.length}</span>
               <span className="text-sm text-[var(--av-text)]">{Math.round(((step + 1) / STEPS.length) * 100)}%</span>
             </div>
-            <div className="h-2 bg-white rounded-full">
+            <div className="h-2 bg-[var(--av-surface-3)] rounded-full">
               <div 
                 className="h-2 bg-[var(--av-primary)] rounded-full transition-all"
                 style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
@@ -463,7 +464,7 @@ export default function Onboarding() {
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
                 placeholder="Your Company Ltd"
-                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
+                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[var(--av-text-muted)] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-[var(--av-surface)]"
                 autoFocus
               />
             </div>
@@ -481,7 +482,7 @@ export default function Onboarding() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Chinedu Okonkwo"
-                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
+                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-[var(--av-surface)]"
                 autoFocus
               />
               <div>
@@ -493,7 +494,7 @@ export default function Onboarding() {
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
                   placeholder="e.g. Founder & CEO, Operations Director"
-                  className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-base text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
+                  className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-base text-[var(--av-text)] placeholder-[var(--av-text-muted)] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-[var(--av-surface)]"
                 />
                 <p className="text-xs text-[var(--av-text-secondary)] mt-1.5">Optional — helps your team know who you are.</p>
               </div>
@@ -604,7 +605,7 @@ export default function Onboarding() {
                     >
                       <span
                         className={`mt-0.5 w-5 h-5 rounded flex items-center justify-center flex-shrink-0 ${
-                          on ? 'bg-[var(--av-primary)] text-white' : 'bg-[var(--av-border)] text-transparent'
+                          on ? 'bg-[var(--av-primary)] text-[var(--av-action-text)]' : 'bg-[var(--av-border)] text-transparent'
                         }`}
                       >
                         <Check size={14} />
@@ -638,7 +639,7 @@ export default function Onboarding() {
                 </p>
               </div>
               {(teamSize || firstWin || industry) && (
-                <div className="bg-white rounded-xl p-4 text-left border" style={{ borderColor: BRAND.border }}>
+                <div className="bg-[var(--av-surface)] rounded-xl p-4 text-left border" style={{ borderColor: BRAND.border }}>
                   <p className="text-sm font-medium text-[var(--av-text)] mb-3">Your setup is tuned for:</p>
                   <div className="space-y-2 text-sm text-[var(--av-text-secondary)]">
                     {industry && <p>Industry: <strong className="text-[var(--av-text)]">{INDUSTRIES.find((item) => item.id === industry)?.name ?? industry}</strong></p>}
@@ -647,7 +648,7 @@ export default function Onboarding() {
                   </div>
                 </div>
               )}
-              <div className="bg-white rounded-xl p-4 text-left">
+              <div className="bg-[var(--av-surface)] rounded-xl p-4 text-left">
                 <p className="text-sm font-medium text-[var(--av-text)] mb-2">What you get with Avenize:</p>
                 <ul className="space-y-2 text-sm text-[var(--av-text)]">
                   <li className="flex items-center gap-2">
@@ -676,7 +677,7 @@ export default function Onboarding() {
             {step > 0 && (
               <button
                 onClick={() => setStep(step - 1)}
-                className="px-6 py-3 rounded-lg border-2 border-[var(--av-border)] font-medium text-[var(--av-text)] hover:bg-white transition-colors bg-white"
+                className="px-6 py-3 rounded-lg border-2 border-[var(--av-border)] font-medium text-[var(--av-text)] hover:bg-[var(--av-surface-2)] transition-colors bg-[var(--av-surface)]"
               >
                 Back
               </button>
@@ -684,7 +685,7 @@ export default function Onboarding() {
             <button
               onClick={handleNext}
               disabled={loading}
-              className="av-direct-manipulation flex-1 flex items-center justify-center gap-2 rounded-lg bg-[var(--av-primary)] text-white py-3 font-semibold disabled:opacity-50 hover:bg-[#1247A0] transition-colors shadow-sm hover:shadow-md"
+              className="av-direct-manipulation flex-1 flex items-center justify-center gap-2 rounded-lg bg-[var(--av-primary)] text-[var(--av-action-text)] py-3 font-semibold disabled:opacity-50 hover:bg-[var(--av-primary-hover)] transition-colors shadow-sm hover:shadow-md"
             >
               {loading ? (
                 <Loader2 size={20} className="animate-spin" />

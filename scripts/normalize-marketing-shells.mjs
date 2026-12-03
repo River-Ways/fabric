@@ -30,8 +30,9 @@ async function walk(dir) {
 }
 for (const root of roots) await walk(root)
 
-const header = `<header class="nav site-header"><div class="wrap navin"><a class="brand site-brand" href="/" aria-label="Avenize home">Avenize</a><nav class="navlinks site-navlinks" aria-label="Main navigation"><a href="/features/crm">Platform</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/answers">Answers</a><a href="/login">Sign in</a><a class="button site-header-cta" href="/signup">Get started</a></nav></div></header>`
-const footer = `<footer class="site-footer"><div class="wrap site-footer-inner"><a class="brand site-brand" href="/" aria-label="Avenize home">Avenize</a><p>One connected place for customers, money, people and work.</p><nav aria-label="Footer navigation"><a href="/features/crm">Platform</a><a href="/features/people">People</a><a href="/features/finance">Finance</a><a href="/features/projects">Projects</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav><small>© 2026 Avenize. All rights reserved.</small></div></footer>`
+const brandLockup = `<a class="brand site-brand" href="/" aria-label="Avenize home"><picture class="site-brand-art"><source media="(prefers-color-scheme: dark)" srcset="/brand/avenize-mark.svg"><img class="site-brand-mark" src="/brand/avenize-mark-mono.svg" alt="" width="36" height="36"></picture><span class="site-brand-copy"><span class="site-brand-wordmark">avenize</span><small>Business, in sync.</small></span></a>`
+const header = `<header class="nav site-header"><div class="wrap navin">${brandLockup}<button class="site-nav-toggle" type="button" aria-label="Open navigation" aria-controls="site-primary-navigation" aria-expanded="false"><span aria-hidden="true">☰</span></button><nav id="site-primary-navigation" class="navlinks site-navlinks" aria-label="Main navigation"><a href="/features/crm">Platform</a><a href="/features/projects">How it works</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/answers">Answers</a><a href="/login">Sign in</a><a class="button site-header-cta" href="/signup">Get started</a></nav></div></header>`
+const footer = `<footer class="site-footer"><div class="wrap site-footer-inner">${brandLockup}<p>One connected place for customers, money, people and work.</p><nav aria-label="Footer navigation"><a href="/features/crm">Platform</a><a href="/features/people">People</a><a href="/features/finance">Finance</a><a href="/features/projects">Projects</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav><small>© 2026 Avenize · Business, in sync.</small></div></footer>`
 
 let changed = 0
 const failures = []
@@ -62,7 +63,10 @@ for (const file of pages) {
     failures.push(`${file}: missing body close for shared footer`)
     continue
   }
-  if (!/<header class="nav site-header">/.test(html) || !/<footer class="site-footer">/.test(html) || !/href=["']\/discovery\.css["']/.test(html)) {
+  if (!/src=["']\/marketing\/homepage\.js["']/.test(html)) {
+    html = html.replace(/<\/body>/i, '<script src="/marketing/homepage.js" defer></script></body>')
+  }
+  if (!/<header class="nav site-header">/.test(html) || !/<footer class="site-footer">/.test(html) || !/href=["']\/discovery\.css["']/.test(html) || !/class="site-nav-toggle"/.test(html) || !/id="site-primary-navigation"/.test(html) || !/src=["']\/marketing\/homepage\.js["']/.test(html)) {
     failures.push(`${file}: shared shell contract was not satisfied`)
     continue
   }
@@ -73,4 +77,4 @@ if (pages.length < 25) failures.push(`Expected at least 25 static marketing page
 for (const file of failures) console.error(`FAIL ${file}`)
 console.log(`Static marketing shell: normalized ${changed}/${pages.length} pages`)
 if (failures.length) process.exit(1)
-console.log('PASS: shared navigation, footer, viewport, language and stylesheet are present on every static marketing route.')
+console.log('PASS: v5 master lockup, accessible navigation, footer, viewport, language and stylesheet are present on every static marketing route.')

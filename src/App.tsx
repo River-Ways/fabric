@@ -1,4 +1,3 @@
-import { AvenizeMark } from './components/AvenizeMark'
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/AuthContext'
@@ -62,6 +61,7 @@ const Tickets = lazy(() => import('./pages/Tickets'))
 const Campaigns = lazy(() => import('./pages/Campaigns'))
 const Accounting = lazy(() => import('./pages/Accounting'))
 const BrandingSettings = lazy(() => import('./pages/BrandingSettings'))
+const BrandHub = lazy(() => import('./pages/BrandHub'))
 const SecuritySettings = lazy(() => import('./pages/SecuritySettings'))
 const SSOSettings = lazy(() => import('./pages/SSOSettings'))
 const LiveChat = lazy(() => import('./pages/LiveChat'))
@@ -189,7 +189,7 @@ const Budgets = lazy(() => import('./pages/Budgets'))
 // Loading fallback component
 function PageLoader() {
   return (
-    <div className="min-h-screen p-6 bg-[#F8F9FA]">
+    <div className="p-6 bg-[var(--av-bg)]" aria-busy="true" aria-label="Loading page content">
       <PageSkeleton />
     </div>
   )
@@ -573,7 +573,8 @@ function AppRoutes() {
         <Route path="tickets" element={mg('tasks', <Tickets />)} />
         <Route path="campaigns" element={mg('crm', <Campaigns />)} />
         <Route path="accounting" element={mg('finance', <Accounting />)} />
-        <Route path="branding" element={guarded(<BrandingSettings />)} />
+        <Route path="branding" element={guarded(<BrandHub />)} />
+        <Route path="branding/settings" element={guarded(<BrandingSettings />)} />
         <Route path="security" element={mg('security', <SecuritySettings />)} />
         <Route path="sso" element={mg('sso', <SSOSettings />)} />
         <Route path="live-chat" element={mg('chat', <LiveChat />)} />

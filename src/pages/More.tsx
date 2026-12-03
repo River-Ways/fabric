@@ -121,7 +121,7 @@ const SECTIONS: MoreSection[] = [
       { to: '/app/migration', label: 'Import Data', icon: FileText, desc: 'Migrate from spreadsheets', feature: null },
       { to: '/app/export', label: 'Export Data', icon: FileText, desc: 'Download your data', feature: null },
       { to: '/app/subscription', label: 'Billing', icon: CreditCard, desc: 'Plan & payments', feature: null },
-      { to: '/app/branding', label: 'Branding', icon: Palette, desc: 'Logo & colors', feature: null },
+      { to: '/app/branding', label: 'Brand Hub', icon: Palette, desc: 'Assets, guidelines & brand governance', feature: null },
       { to: '/app/settings', label: 'Settings', icon: SettingsIcon, desc: 'Profile & config', feature: null },
     ],
   },
