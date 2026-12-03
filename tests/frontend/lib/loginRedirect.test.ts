@@ -16,6 +16,12 @@ describe('post-login destination', () => {
     )).toBe('/upgrade?plan=team&billing=yearly&currency=USD')
   })
 
+  it('returns authenticated users to a validated invitation after sign-in', () => {
+    const invitePath = `/join/${'a'.repeat(40)}`
+    expect(resolvePostLoginDestination(invitePath, 'member')).toBe(invitePath)
+    expect(resolvePostLoginDestination('/join/not-a-token', 'member')).toBe('/app')
+  })
+
   it('preserves a safe in-app destination', () => {
     expect(resolvePostLoginDestination('/app/finance?tab=reports', 'member'))
       .toBe('/app/finance?tab=reports')
