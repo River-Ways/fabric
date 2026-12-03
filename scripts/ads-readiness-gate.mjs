@@ -108,17 +108,11 @@ if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecur
   block('Avenize must have a verified compromised-password control before acquisition certification')
 }
 const freeCiProof = await read('.github/workflows/free-ci-proof.yml')
-const freeSelfHostedCertification = await read('.github/workflows/free-self-hosted-certification.yml')
 const runnerTargetsHostedFallback = runnerSmoke?.includes('runs-on: ubuntu-24.04')
 const runnerProofTargetsHostedFallback = freeCiProof?.includes('runs-on: ubuntu-24.04')
-const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-free]')
-const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
-if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
-else fail('Release-critical CI runner wiring')
-const freeRunnerLabels = /runs-on:\s*\[\s*self-hosted\s*,\s*Windows\s*,\s*X64\s*,\s*avenize-free\s*\]/i
-if (freeRunnerLabels.test(freeSelfHostedCertification ?? '')) pass('Full free self-hosted certification workflow targets the documented Windows x64 avenize-free runner')
-else fail('Full free self-hosted certification workflow wiring')
-note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
+if (runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) pass('Release-critical CI runs on hosted GitHub Actions; no self-hosted runner is required')
+else fail('Release-critical CI must use the hosted GitHub Actions runner path')
+note('Self-hosted runner infrastructure is not part of the release path or a certification prerequisite')
 note('GitHub Actions run success is evaluated by the workflow/check result after this source gate completes; this gate cannot certify its own execution')
 
 for (const [path, label] of [
