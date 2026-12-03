@@ -22,6 +22,8 @@ describe('customer welcome email production contract', () => {
     expect(migration).toMatch(/'x-cron-secret'/)
     expect(migration).toMatch(/IF v_cron_secret IS NULL THEN\s+RETURN NEW/i)
     expect(migration).not.toMatch(/app\.avenize_service_key/)
+    expect(migration).not.toMatch(/current_setting\(['"]app\.avenize_edge_url/)
+    expect(migration).toContain("v_edge_url := 'https://kgsgqvatyleetyquffya.supabase.co/functions/v1/email-service'")
   })
 
   it('queues welcome email from the canonical business-creation path', () => {
