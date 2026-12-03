@@ -205,7 +205,18 @@ function setThemeVariables(branding: Branding, appearance: UserAppearance) {
   root.style.setProperty('--avenize-text', text)
 
   const radiusPreference = appearance.borderRadius === 'workspace' ? branding.border_radius : appearance.borderRadius
-  if (radiusPreference) root.style.setProperty('--av-radius-md', { none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem' }[radiusPreference])
+  const radiusScale = {
+    none: ['0px', '0px'],
+    sm: ['10px', '6px'],
+    md: ['14px', '8px'],
+    lg: ['18px', '12px'],
+    xl: ['24px', '16px'],
+    '2xl': ['30px', '20px'],
+  } as const
+  const [cardRadius, innerRadius] = radiusScale[radiusPreference]
+  root.style.setProperty('--av-radius-md', { none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem' }[radiusPreference])
+  root.style.setProperty('--av-editorial-card-radius', cardRadius)
+  root.style.setProperty('--av-editorial-inner-radius', innerRadius)
   if (branding.font_family && branding.font_family !== 'default') root.style.setProperty('--av-font-family', branding.font_family)
   else root.style.removeProperty('--av-font-family')
   root.dataset.brandTheme = branding.theme_mode
