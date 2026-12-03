@@ -50,6 +50,7 @@ BEGIN
 
   -- ------------------------------------- the exploit, as a tenant-A owner
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_a_user)::text, false);
+  PERFORM set_config('request.jwt.claim.sub', v_a_user::text, false);
   SET LOCAL ROLE authenticated;
 
   v_blocked := FALSE;
@@ -71,6 +72,7 @@ BEGIN
 
   -- ------------------------------------ cross-tenant manager must be refused
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_a_user)::text, false);
+  PERFORM set_config('request.jwt.claim.sub', v_a_user::text, false);
   SET LOCAL ROLE authenticated;
   v_blocked := FALSE;
   BEGIN
@@ -96,6 +98,7 @@ BEGIN
 
   -- --------------------------- legitimate write in the caller''s own tenant
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_a_user)::text, false);
+  PERFORM set_config('request.jwt.claim.sub', v_a_user::text, false);
   SET LOCAL ROLE authenticated;
   PERFORM public.set_reporting_manager(v_a_staff, NULL, 'CEO', 'Exec');
   RESET ROLE;
@@ -107,6 +110,7 @@ BEGIN
 
   -- --------------------------- server-side context stays authorized (no JWT)
   PERFORM set_config('request.jwt.claims', '', false);
+  PERFORM set_config('request.jwt.claim.sub', '', false);
   PERFORM public.set_reporting_manager(v_a_staff, NULL, 'CEO (server)', 'Exec');
   SELECT count(*) INTO v_rows FROM public.reporting_structure
     WHERE staff_id = v_a_staff AND position_title = 'CEO (server)';
