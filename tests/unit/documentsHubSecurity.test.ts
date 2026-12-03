@@ -6,6 +6,7 @@ const documentsHub = read('../../src/pages/DocumentsHub.tsx')
 const uploadPolicy = read('../../src/lib/documentUploadPolicy.ts')
 const privateStorageMigration = read('../../supabase/migrations/20260914175438_20260914190000_harden_storage_object_boundaries.sql')
 const uploadConstraintMigration = read('../../supabase/migrations/20260918090000_harden_documents_storage_type_size.sql')
+const storageAudit = read('../../scripts/security/audit-storage-security.mjs')
 
 describe('private tenant-scoped document journeys', () => {
   it('uses short-lived signed URLs for open and download, never public URLs', () => {
@@ -40,6 +41,9 @@ describe('private tenant-scoped document journeys', () => {
     expect(uploadConstraintMigration).toContain("metadata->>'size')::bigint BETWEEN 0 AND 10485760")
     expect(uploadConstraintMigration).toContain("'application/pdf'")
     expect(uploadConstraintMigration).toContain("'image/png'")
+    expect(storageAudit).toContain('10485760')
+    expect(storageAudit).toContain('lacks 10 MiB size bound')
+    expect(storageAudit).not.toContain('26214400')
   })
 
   it('shows management actions only to roles permitted by document and folder RLS', () => {
