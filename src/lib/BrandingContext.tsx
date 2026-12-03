@@ -51,8 +51,12 @@ function setThemeVariables(branding: Branding) {
   const dark = branding.theme_mode === 'dark' ||
     (branding.theme_mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
 
-  // Workspace colours remain available for explicitly branded surfaces and
-  // customer-facing assets. They must not overwrite Avenize's product identity.
+  // Apply the mode before reading the CSS-owned theme tokens.
+  root.classList.toggle('dark', dark)
+  const computed = window.getComputedStyle(root)
+  const token = (name: string) => computed.getPropertyValue(name).trim()
+
+  // Workspace colours remain separate from the invariant Avenize product palette.
   const tenantPrimary = dark ? branding.dark_primary_color : branding.primary_color
   const tenantAccent = dark ? branding.dark_accent_color : branding.accent_color
   const tenantBackground = dark ? branding.dark_background_color : branding.background_color
@@ -66,83 +70,59 @@ function setThemeVariables(branding: Branding) {
   root.style.setProperty('--av-workspace-primary', tenantPrimary)
   root.style.setProperty('--av-workspace-accent', tenantAccent)
 
-  // Canonical Avenize tokens are invariant across workspace branding.
-  const palette = dark ? {
-    primary: '#C9FA00',
-    primaryHover: '#D7FF4A',
-    primarySoft: 'rgba(201, 250, 0, 0.14)',
-    accent: '#C9FA00',
-    accentFill: '#C9FA00',
-    accentSoft: 'rgba(201, 250, 0, 0.14)',
-    actionText: '#08070C',
-    background: '#0D0B12',
-    surface: '#08070C',
-    surface2: '#1B1920',
-    surface3: '#292630',
-    text: '#F5F5F0',
-    textSecondary: '#D2D9D2',
-    textMuted: '#A7B1AA',
-    border: '#354044',
-  } : {
-    primary: '#111111',
-    primaryHover: '#000000',
-    primarySoft: 'rgba(17, 17, 17, 0.08)',
-    accent: '#5A6E00',
-    accentFill: '#C9FA00',
-    accentSoft: 'rgba(201, 250, 0, 0.14)',
-    actionText: '#FFFFFF',
-    background: '#F5F5F0',
-    surface: '#FFFFFF',
-    surface2: '#F5F5F5',
-    surface3: '#E7E7E7',
-    text: '#08070C',
-    textSecondary: '#3F3F46',
-    textMuted: '#71717A',
-    border: '#E7E7E7',
+  // CSS is the single source of truth for palette values; this function only
+  // maps canonical theme tokens onto legacy component aliases.
+  const themeTokenMap: Record<string, string> = {
+    '--av-primary': '--av-theme-primary',
+    '--av-primary-hover': '--av-theme-primary-hover',
+    '--av-primary-active': '--av-theme-primary-active',
+    '--av-primary-soft': '--av-theme-primary-soft',
+    '--av-primary-soft-hover': '--av-theme-primary-soft-hover',
+    '--av-primary-subtle': '--av-theme-primary-subtle',
+    '--av-accent': '--av-theme-accent',
+    '--av-accent-fill': '--av-theme-accent-fill',
+    '--av-accent-soft': '--av-theme-accent-soft',
+    '--av-accent-ink': '--av-brand-obsidian',
+    '--av-on-primary': '--av-theme-action-text',
+    '--av-action-text': '--av-theme-action-text',
+    '--av-primary-contrast': '--av-theme-action-text',
+    '--av-bg': '--av-theme-background',
+    '--av-background': '--av-theme-background',
+    '--av-home-bg': '--av-theme-background',
+    '--av-surface': '--av-theme-surface',
+    '--av-surface-2': '--av-theme-surface-2',
+    '--av-surface-3': '--av-theme-surface-3',
+    '--av-surface-muted': '--av-theme-surface-2',
+    '--av-surface-elevated': '--av-theme-surface-elevated',
+    '--av-text': '--av-theme-text',
+    '--av-text-primary': '--av-theme-text',
+    '--av-text-secondary': '--av-theme-text-secondary',
+    '--av-text-muted': '--av-theme-text-muted',
+    '--av-text-disabled': '--av-theme-text-disabled',
+    '--av-border': '--av-theme-border',
+    '--av-border-strong': '--av-theme-border-strong',
+    '--avenize-primary': '--av-theme-primary',
+    '--avenize-accent': '--av-theme-accent',
+    '--avenize-bg': '--av-theme-background',
+    '--avenize-background': '--av-theme-background',
+    '--avenize-offwhite': '--av-theme-background',
+    '--avenize-accent-start': '--av-theme-primary',
+    '--avenize-accent-end': '--av-theme-accent',
+    '--avenize-text': '--av-theme-text',
+  }
+  for (const [target, source] of Object.entries(themeTokenMap)) {
+    const value = token(source)
+    if (value) root.style.setProperty(target, value)
   }
 
-  root.style.setProperty('--av-primary', palette.primary)
-  root.style.setProperty('--av-primary-hover', palette.primaryHover)
-  root.style.setProperty('--av-primary-active', palette.primaryHover)
-  root.style.setProperty('--av-primary-soft', palette.primarySoft)
-  root.style.setProperty('--av-primary-subtle', palette.primarySoft)
-  root.style.setProperty('--av-accent', palette.accent)
-  root.style.setProperty('--av-accent-fill', palette.accentFill)
-  root.style.setProperty('--av-accent-soft', palette.accentSoft)
-  root.style.setProperty('--av-accent-ink', '#08070C')
-  root.style.setProperty('--av-on-primary', palette.actionText)
-  root.style.setProperty('--av-primary-contrast', palette.actionText)
-  root.style.setProperty('--av-bg', palette.background)
-  root.style.setProperty('--av-background', palette.background)
-  root.style.setProperty('--av-home-bg', palette.background)
-  root.style.setProperty('--av-surface', palette.surface)
-  root.style.setProperty('--av-surface-2', palette.surface2)
-  root.style.setProperty('--av-surface-3', palette.surface3)
-  root.style.setProperty('--av-surface-elevated', palette.surface2 === '#F5F5F5' ? '#FFFFFF' : '#1B1920')
-  root.style.setProperty('--av-text', palette.text)
-  root.style.setProperty('--av-text-primary', palette.text)
-  root.style.setProperty('--av-text-secondary', palette.textSecondary)
-  root.style.setProperty('--av-text-muted', palette.textMuted)
-  root.style.setProperty('--av-border', palette.border)
-  root.style.setProperty('--avenize-primary', palette.primary)
-  root.style.setProperty('--avenize-accent', palette.accent)
-  root.style.setProperty('--avenize-bg', palette.background)
-  root.style.setProperty('--avenize-background', palette.background)
-  root.style.setProperty('--avenize-offwhite', palette.background)
-  root.style.setProperty('--avenize-accent-start', palette.primary)
-  root.style.setProperty('--avenize-accent-end', palette.accent)
-  root.style.setProperty('--avenize-text', palette.text)
   root.style.setProperty('--av-font-family', 'var(--av-font-sans)')
-
   if (branding.border_radius) {
     root.style.setProperty('--av-radius-md', {
       none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem',
     }[branding.border_radius])
   }
   root.dataset.brandTheme = branding.theme_mode
-  root.classList.toggle('dark', dark)
 }
-
 export function BrandingProvider({ children }: { children: ReactNode }) {
   const { staff } = useAuth()
   const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING)
