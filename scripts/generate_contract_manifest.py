@@ -122,6 +122,13 @@ def strip_sql_comments(text: str) -> str:
 
 RE_FE_FROM = re.compile(r"\.from\(\s*['\"]([a-zA-Z_][a-zA-Z0-9_]*)['\"]")
 RE_FE_RPC = re.compile(r"\.rpc\(\s*['\"]([a-zA-Z_][a-zA-Z0-9_]*)['\"]")
+# Support wraps RPCs in generic helpers so the call site stays typed. The
+# wrapper's first argument is still a literal RPC name; recognize it or the
+# manifest reports those functions as frontend-unreferenced and the production
+# contract check skips them.
+RE_FE_RPC_WRAPPER = re.compile(
+    r"(?:readRpc|writeRpc)(?:\s*<[^>]*>)?\s*\(\s*['\"]([a-zA-Z_][a-zA-Z0-9_]*)['\"]"
+)
 RE_FE_BUCKET = re.compile(r"\.storage\s*\.\s*from\(\s*['\"]([a-zA-Z0-9_-]+)['\"]")
 RE_FE_INVOKE = re.compile(r"\.functions\.invoke\(\s*['\"]([a-zA-Z0-9_-]+)['\"]")
 RE_FE_EDGE_URL = re.compile(r"/functions/v1/([a-zA-Z0-9_-]+)\b")
@@ -248,6 +255,7 @@ def parse_frontend():
         except OSError:
             continue
         refs["rpcs"].update(RE_FE_RPC.findall(text))
+        refs["rpcs"].update(RE_FE_RPC_WRAPPER.findall(text))
         refs["buckets"].update(RE_FE_BUCKET.findall(text))
         refs["edge_functions"].update(RE_FE_INVOKE.findall(text))
         refs["edge_functions"].update(RE_FE_EDGE_URL.findall(text))
@@ -402,7 +410,7 @@ def main():
     # contract-registered rules are deleted; bespoke + repairable rules stay.
     keys = ", ".join(sql_quote(k) for k in sorted(all_rule_keys))
     lines.append(
-        "delete from public.integrity_rules where rule_key like E'contract\\\\_%' escape E'\\\\'"
+        "delete from public.integrity_rules where rule_key like 'contract\\_%' escape '\\'"
         + f" and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
