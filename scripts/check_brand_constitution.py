@@ -83,6 +83,11 @@ def main() -> int:
     branding_context = read("src/lib/BrandingContext.tsx")
     branding_settings = read("src/pages/BrandingSettings.tsx")
     index_html = read("index.html")
+    marketing_html = read("public/marketing/index.html")
+    manifest = json.loads(read("public/manifest.json"))
+    route_meta = read("src/components/RouteMeta.tsx")
+    marketing_footer = read("src/components/MarketingFooter.tsx")
+    landing = read("src/pages/LandingCanonical.tsx")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
 
@@ -106,6 +111,20 @@ def main() -> int:
         fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
+
+    public_brand_surfaces = {
+        "public/marketing/index.html": marketing_html,
+        "src/components/RouteMeta.tsx": route_meta,
+        "src/components/MarketingFooter.tsx": marketing_footer,
+        "src/pages/LandingCanonical.tsx": landing,
+    }
+    for path, content in public_brand_surfaces.items():
+        if "The Avenue for Business" not in content:
+            fail(f"{path} must use the canonical Avenize brand line", failures)
+    if manifest.get("name") != "Avenize — The Avenue for Business":
+        fail("the app manifest must use the canonical Avenize brand name", failures)
+    if manifest.get("theme_color") != "#08070C":
+        fail("the app manifest theme colour must use Obsidian", failures)
 
     required_css_fragments = [
         "--av-primary: #111111",
