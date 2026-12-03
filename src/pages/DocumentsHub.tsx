@@ -675,10 +675,10 @@ export default function DocumentsHub() {
                   </div>
                   {canManageDocuments && (
                     <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
-                      {canManageDocuments && <RowMenu items={[
+                      <RowMenu items={[
                         { label: 'Rename', icon: Pencil, onSelect: () => renameFolder(folder) },
                         { label: 'Delete', icon: Trash2, onSelect: () => deleteFolder(folder), danger: true },
-                      ]} />}
+                      ]} />
                     </div>
                   )}
                 </div>
