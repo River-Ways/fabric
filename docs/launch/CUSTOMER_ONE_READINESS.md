@@ -170,3 +170,12 @@ The first fresh-database replay exposed that the legacy schema adds `deactivated
 - Added regression assertions for open→bounce, open→complaint, bounce→complaint, and complaint→bounce ordering.
 - Source commits: shared helper `547deafa64dac717575a3df8551d7a36a37dd464`; tests `14a5f913add60cc92f18638a126cde1442904132`; webhook `94ac6fb7a77306673b1d16b8f76bb29ac78fb025`.
 - **Verification:** source refetch confirms the new ordering, tests, and shared webhook imports. Test execution, Deno edge-function tests, and provider webhook replay remain pending; no email provider or production state was changed.
+
+
+## App-wide MFA gate fail-closed correction — 2026-12-03
+
+- Found that the app-wide `MfaGate` still used the legacy best-effort `getUserMfa` helper. A failed `user_mfa` query returned `null`, which could be interpreted as MFA not enabled and allow the SPA to render.
+- Changed the gate to use `getUserMfaStrict`. Lookup errors now stop rendering protected app content and show an explicit security-verification error with a return-to-sign-in action; they are not treated as an absent MFA row.
+- Added a regression contract asserting strict lookup, removal of the best-effort call, and the fail-closed error state.
+- Source commit: `7b107b29b8229fddb22409cd33938d9a11a22b62`; regression contract commit: `51666b3f13096d115b349f5c0dab14ee88c45994`.
+- **Verification:** source changes were committed through GitHub and will be refetched for content confirmation. The Vitest contract has not been executed; this remains a client-side gate, not server-enforced Supabase MFA/AAL. Exact-head CI, native MFA enforcement assessment, independent review and end-to-end verification remain outstanding. No production state was changed.
