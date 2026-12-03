@@ -164,7 +164,9 @@ export default function Onboarding() {
   const initialTeamSize = metadataTeamSize || preSignupContext?.teamSize || null
   const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
 
-  const [businessName, setBusinessName] = useState('')
+  const [businessName, setBusinessName] = useState(
+    () => (session?.user.user_metadata?.business_name as string | undefined) ?? '',
+  )
   const [fullName, setFullName] = useState(
     () => (session?.user.user_metadata?.full_name as string | undefined) ?? '',
   )
