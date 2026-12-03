@@ -19,8 +19,8 @@ export function accessibleAccent(hex: string, background: string, fallback: stri
   if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return fallback
   if (contrastRatio(hex, background) >= 4.5) return hex
   const channels = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16))
-  const luminance = contrastRatio('#000000', background) > contrastRatio('#FFFFFF', background)
-  const target = luminance ? 0 : 255
+  const darkenAccent = contrastRatio('#000000', background) > contrastRatio('#FFFFFF', background)
+  const target = darkenAccent ? 0 : 255
   let low = 0
   let high = 1
   let best = channels
