@@ -254,6 +254,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/22_staff_tenant_identity_immutability.sql
 
+      - name: Staff lifecycle self-reactivation guard
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/24_staff_lifecycle_self_update_guard.sql
+
       - name: Shared-record tenant scope immutability
         env:
           PGPASSWORD: postgres
