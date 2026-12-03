@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avenize.com/schemas/ads-gate-evidence.schema.json",
+  "title": "Avenize Ads Gate release evidence manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "commit_sha", "evidence"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "commit_sha": { "type": "string", "pattern": "^[a-fA-F0-9]{40}$" },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cloudflare_production", "signup_funnel", "consent_measurement", "payment_lifecycle", "ci_execution", "security_rls", "revenue_attribution"],
+      "properties": {
+        "cloudflare_production": { "$ref": "#/$defs/evidence" },
+        "signup_funnel": { "$ref": "#/$defs/evidence" },
+        "consent_measurement": { "$ref": "#/$defs/evidence" },
+        "payment_lifecycle": { "$ref": "#/$defs/evidence" },
+        "ci_execution": { "$ref": "#/$defs/evidence" },
+        "security_rls": { "$ref": "#/$defs/evidence" },
+        "revenue_attribution": { "$ref": "#/$defs/evidence" }
+      }
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "commit_sha", "verified_at", "verifier", "summary"],
+      "properties": {
+        "status": { "enum": ["PASS", "FAIL", "BLOCKED", "APPROVED_NA"] },
+        "commit_sha": { "type": "string", "pattern": "^[a-fA-F0-9]{40}$" },
+        "verified_at": { "type": "string", "format": "date-time" },
+        "verifier": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "artifact_url": { "type": "string", "format": "uri", "pattern": "^https://" }
+      },
+      "anyOf": [
+        { "required": ["url"] },
+        { "required": ["artifact_url"] }
+      ]
+    }
+  }
+}
