@@ -1,4 +1,4 @@
-const REQUIRED_EVIDENCE = ['payment_lifecycle', 'ci_execution']
+const REQUIRED_EVIDENCE = ["cloudflare_production","signup_funnel","consent_measurement","payment_lifecycle","ci_execution","security_rls","revenue_attribution"]
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 const SHA_PATTERN = /^[a-f0-9]{40}$/i
 
