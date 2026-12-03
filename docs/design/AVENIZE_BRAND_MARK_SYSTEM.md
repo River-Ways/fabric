@@ -1,49 +1,49 @@
 # Avenize Brand Mark System
 
-## Canonical mark — Avenize v4
+## Canonical mark — Avenize Design System 2.0
 
-The approved Avenize mark is the **layered structural stack**. Preserve this geometry across the product, marketing site, mobile assets and customer communications.
+The approved Avenize symbol is the **four-part geometric mark**. Its connected panels express connection, direction, continuity and progress. Preserve this geometry and its proportions across the product, marketing site, mobile assets and customer communications.
 
-It uses three geometric planes:
+The mark does not need to depict an avenue or the letter A literally. Recognition comes from the consistent four-part construction and its disciplined use.
 
-1. **Obsidian upper plane** — business foundation and structure.
-2. **Electric Lime middle plane** — movement, value flow and energy.
-3. **Obsidian lower plane** — connected operating structure.
+## Canonical colors
 
-The stacked planes are deliberately simple so the symbol remains recognizable without the wordmark at favicon and app-icon scale. This is a temporary production mark, not a declaration that the final long-term Avenize identity has been approved.
+- **Obsidian:** `#08070C` — structural brand foundation and app tile
+- **Electric Lime:** `#C9FA00` — signature mark and signal accent
+- **Mist:** `#F4F6F1` — neutral light canvas
 
-## Canonical mark colors
-
-- Obsidian: `#171D20`
-- Electric Lime: `#C6F36A`
-- Mist: `#F4F6F1`
-
-The legacy CSS variable names `--av-mark-navy`, `--av-mark-blue` and `--av-mark-cyan` are retained for compatibility, but resolve to Obsidian, Obsidian and Electric Lime respectively.
-
-Use the CSS tokens `--av-mark-navy`, `--av-mark-blue` and `--av-mark-cyan` in product UI. Do not use the temporary mark's accent colors as a replacement for the broader module color taxonomy.
+Use the shared CSS tokens `--av-mark-obsidian` and `--av-mark-lime`. Pair Electric Lime with Obsidian for readable text and controls. Do not introduce gold, navy, blue, cyan or decorative gradients into the Avenize mark.
 
 ## Variants
 
-- **Brand:** navy + blue/cyan accent; preferred for marketing, navigation and brand surfaces.
-- **Mono:** currentColor; preferred when the surrounding interface controls color or when a single-color mark is required.
-- **Favicon/app icon:** white field with the structural symbol for small-size legibility.
+- **Brand:** Obsidian tile with the Electric Lime four-part mark; preferred for app icons and primary brand surfaces.
+- **Inverse:** Electric Lime mark without a tile, only on a sufficiently dark surface.
+- **Mono:** `currentColor`, for contexts requiring a single-colour mark.
+
+Keep the same geometry in every variant. Variants change colour treatment, not the mark itself.
 
 ## Lockups
 
-The symbol can appear:
-
-- by itself as the product/app icon;
+The symbol may appear:
+- by itself as the product or app icon;
 - beside the Avenize wordmark in navigation and marketing;
-- above the wordmark in centered/stacked compositions.
+- above the wordmark in centered or stacked compositions.
 
-The symbol is the primary recognition device. The wordmark is not required for recognition at app-icon or favicon scale.
+The symbol can stand alone at favicon and app-icon scale when the canonical asset provides adequate contrast.
 
-## Implementation rule
+## Implementation
 
-All first-party Avenize product surfaces must consume `AvenizeMark` or the canonical SVG assets. Do not recreate the mark with ad-hoc CSS, text, icon-library geometry or old logo paths.
+All first-party Avenize product surfaces must use the shared `AvenizeMark` component or canonical SVG assets. Do not recreate the symbol with ad-hoc CSS, icon-library geometry or text.
 
-Custom business logos stored in `branding.logo_url` are customer branding and must never be replaced by the Avenize mark.
+Keep these assets aligned:
+- `src/components/AvenizeMark.tsx`
+- `public/brand/avenize-mark.svg`
+- `public/logo.svg`
+- `public/favicon.svg`
+- native app icon and splash assets
 
-## Brand-governance rule
+Customer logos stored in `branding.logo_url` are workspace branding. They must remain separate from, and must never replace, the Avenize product mark.
 
-This is the canonical Avenize v4 mark. Any future identity change must be approved through brand governance and delivered through the shared mark primitive and canonical SVG assets.
+## Brand governance
+
+The four-part construction is the current approved production mark. Any future change to its geometry must be explicitly approved through brand governance and delivered together through the shared component and all canonical assets. A branch-specific alternative must not establish a competing mark.
