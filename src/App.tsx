@@ -131,6 +131,7 @@ const MaintenanceRequests = lazy(() => import('./pages/MaintenanceRequests'))
 const ElectronicSignatures = lazy(() => import('./pages/ElectronicSignatures'))
 const SignDocument = lazy(() => import('./pages/SignDocument'))
 const DocumentsHub = lazy(() => import('./pages/DocumentsHub'))
+const FileConverter = lazy(() => import('./pages/FileConverter'))
 const FieldLocation = lazy(() => import('./pages/FieldLocation'))
 const LeadCapture = lazy(() => import('./pages/LeadCapture'))
 const Requests = lazy(() => import('./pages/Requests'))
@@ -523,6 +524,7 @@ function AppRoutes() {
         <Route path="maintenance" element={mg('inventory', <MaintenanceRequests />)} />
         <Route path="signatures" element={mg('legal', <ElectronicSignatures />)} />
         <Route path="documents" element={mg('knowledge', <DocumentsHub />)} />
+        <Route path="file-converter" element={guarded(<FileConverter />)} />
         <Route path="budgets" element={mg('finance', <Budgets />)} />
         <Route path="subscription" element={guarded(<Subscription />)} />
         <Route path="premium" element={guarded(<Premium />)} />
