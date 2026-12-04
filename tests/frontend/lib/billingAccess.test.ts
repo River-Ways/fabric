@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { hasBillingManagementAccess } from '../../../src/lib/billingAccess'
 
 describe('billing management access', () => {
-  it.each(['owner', 'admin'])('allows %s to manage billing', role => {
+  it.each(['owner', 'admin', 'OWNER', 'ADMIN'])('allows %s to manage billing', role => {
     expect(hasBillingManagementAccess(role)).toBe(true)
   })
 
