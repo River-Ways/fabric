@@ -19,7 +19,7 @@ const failures = []
 const notes = []
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 const forbiddenNames = /(^|\/)(?:\.env(?:\..*)?|id_rsa|id_ed25519|service-account(?:\.[^/]*)?|credentials(?:\.[^/]*)?)$/i
-const forbiddenExtensions = /\.(?:pem|key|p12|pfx|jks|map)$/i
+const forbiddenExtensions = /\.(?:pem|key|p12|pfx|jks|crt|cer|der|map)$/i
 const privateKeyMaterial = /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/
 const providerSecretMaterial = /(?:sk_(?:live|test)_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{16,})/
 
@@ -74,7 +74,7 @@ function sourceChecks() {
     failures.push('source: .gitignore is missing')
   } else {
     const ignore = fs.readFileSync(ignorePath, 'utf8')
-    for (const pattern of ['.env', '.env.*', '!*.example', '*.pem', '*.key', '*.p12', '*.pfx']) {
+    for (const pattern of ['.env', '.env.*', '!.env.example', '!.env.*.example', '*.pem', '*.key', '*.p12', '*.pfx', '*.jks', '*.crt', '*.cer', '*.der']) {
       if (!ignore.split(/\r?\n/).some((line) => line.trim() === pattern)) {
         failures.push('source: .gitignore must contain ' + pattern)
       }
