@@ -1,3 +1,3 @@
 export function hasBillingManagementAccess(role?: string | null): boolean {
-  return role === 'owner' || role === 'admin'
+  return typeof role === 'string' && ['owner', 'admin'].includes(role.toLowerCase())
 }
