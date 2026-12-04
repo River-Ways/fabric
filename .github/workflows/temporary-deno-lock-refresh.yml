@@ -16,7 +16,7 @@ jobs:
           deno-version: v2.x
       - name: Refresh version-pinned remote module lock entries and type-check
         run: |
-          deno check --reload --lock=deno.lock --lock-write --node-modules-dir=none supabase/functions/*/index.ts
+          deno check --reload --lock=deno.lock --node-modules-dir=none supabase/functions/*/index.ts
           bash scripts/check_edge_functions.sh
       - name: Commit refreshed Deno lock
         run: |
