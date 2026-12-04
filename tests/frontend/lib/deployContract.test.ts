@@ -42,7 +42,15 @@ describe('deployment contract', () => {
       expect(pkg.scripts['deploy']).toBe('npm run deploy:cloudflare')
       expect(pkg.scripts['deploy:cloudflare']).toContain('wrangler')
       expect(JSON.stringify(pkg.scripts)).not.toMatch(/vercel\s+(deploy|--prod)/)
+      expect(pkg.devDependencies).not.toHaveProperty('vercel')
     })
+  })
+
+  it('the live control plane uses dedicated GitHub credentials, not Vercel env pulls', () => {
+    const controlPlane = read('.github/workflows/avenize-control-plane.yml')
+    expect(controlPlane).not.toContain('VERCEL_TOKEN')
+    expect(controlPlane).not.toContain('vercel env pull')
+    expect(controlPlane).not.toContain('npm i -g vercel')
   })
 
   describe('Vercel is disabled and cannot contradict the Worker', () => {

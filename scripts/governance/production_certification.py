@@ -40,6 +40,8 @@ def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: by
 def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
     global TEMP_USER_ID, TEMP_EMAIL, TEMP_ADMIN
     if E2E_EMAIL and E2E_PASSWORD: return E2E_EMAIL, E2E_PASSWORD, "dedicated"
+    if os.environ.get("ALLOW_DISPOSABLE_PRODUCTION_CERTIFICATION", "0") != "1":
+        return "", "", "disposable production certification identity provisioning is disabled; configure a dedicated E2E operator or explicitly opt in"
     if not SERVICE_KEY: return "", "", "E2E credentials unavailable and no service key is configured"
     stamp = str(int(time.time())); email = f"avenize-cert-{stamp}@example.com"; password = f"Cert!{stamp}aZ#x"
     payload = json.dumps({"email": email, "password": password, "email_confirm": True, "user_metadata": {"source": "production_certification"}}).encode()
