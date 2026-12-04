@@ -393,9 +393,9 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.create_recording_upload_path(
-  p_meeting_id uuid,
-  p_capture_id uuid,
-  p_media_type text
+  p_meeting_id uuid DEFAULT NULL,
+  p_capture_id uuid DEFAULT NULL,
+  p_media_type text DEFAULT 'recording'
 )
 RETURNS text
 LANGUAGE plpgsql
