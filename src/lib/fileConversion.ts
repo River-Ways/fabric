@@ -19,6 +19,7 @@ export function parseCsv(value: string): string[][] {
       row.push(cell); rows.push(row); row = []; cell = ''
     } else cell += char
   }
+  if (quoted) throw new Error('CSV contains an unclosed quoted field.')
   row.push(cell)
   if (row.some(item => item.length) || !rows.length) rows.push(row)
   return rows
