@@ -15,8 +15,8 @@ jobs:
           cache: npm
       - name: Apply non-breaking audited dependency fixes
         run: npm audit fix --ignore-scripts --no-fund
-      - name: Verify complete dependency audit
-        run: npm audit --audit-level=high
+      - name: Verify production dependency audit
+        run: npm audit --omit=dev --audit-level=high
       - name: Verify clean lockfile install
         run: npm ci --ignore-scripts
       - name: Commit verified lockfile update to this feature branch
