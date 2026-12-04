@@ -36,13 +36,13 @@ describe('file conversion helpers', () => {
   })
 
   it('renders Markdown headings and emphasis as safe HTML', () => {
-    const html = convertText('# Heading\\n\\n**Important**', 'md', 'html')
+    const html = convertText('# Heading\n\n**Important**', 'md', 'html')
     expect(html).toContain('<h1>Heading</h1>')
     expect(html).toContain('<strong>Important</strong>')
   })
 
   it('renders CSV rows as an escaped HTML table', () => {
-    const html = convertText('name,note\\r\\nAda,<script>', 'csv', 'html')
+    const html = convertText('name,note\r\nAda,<script>', 'csv', 'html')
     expect(html).toContain('<th scope="col">name</th>')
     expect(html).toContain('&lt;script&gt;')
   })
