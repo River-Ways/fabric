@@ -114,7 +114,7 @@ export default function Signup() {
     if (!authData.session) { setStep('success'); setLoading(false); return }
     // Keep one canonical first-run path for email/password and OAuth users.
     // AuthCallback waits for membership resolution, then routes to Onboarding.
-    navigate('/onboarding', { replace: true })
+    navigate('/auth/callback', { replace: true })
     setLoading(false)
   }
 
