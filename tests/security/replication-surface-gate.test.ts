@@ -81,7 +81,7 @@ describe('pre-Ads public-surface gate', () => {
     }
   })
 
-  it('passes clean production artifacts and rejects public source-map references', () => {
+  it('rejects exposed source maps but allows dangling vendor references', () => {
     const root = fixture()
     try {
       mkdirSync(join(root, 'dist'), { recursive: true })
