@@ -2,6 +2,7 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useAuth } from '../lib/AuthContext'
 import PasswordStrength from '../components/PasswordStrength'
 import GoogleMark from '../components/GoogleMark'
 import GitHubMark from '../components/GitHubMark'
@@ -10,7 +11,7 @@ import { useLocale } from '../lib/LocaleContext'
 import { captureAttribution } from '../lib/attribution'
 import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
-import { rememberPostAuthRedirect } from '../lib/postAuthRedirect'
+import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
 import SignupEntryChoice from '../components/SignupEntryChoice'
 
 const FEATURES = [
@@ -43,7 +44,7 @@ function readPreSignupContext(): PreSignupContext | null {
 export default function Signup() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { session, membership, refreshStaff } = useAuth()
+  const { session, membership } = useAuth()
   const { translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
   const [step, setStep] = useState<'form' | 'success'>('form')
@@ -113,7 +114,7 @@ export default function Signup() {
     if (!authData.session) { setStep('success'); setLoading(false); return }
     // Keep one canonical first-run path for email/password and OAuth users.
     // AuthCallback waits for membership resolution, then routes to Onboarding.
-    navigate('/auth/callback', { replace: true })
+    navigate('/onboarding', { replace: true })
     setLoading(false)
   }
 
