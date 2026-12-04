@@ -1,0 +1,31 @@
+name: Generate email schema migration filename
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: supabase/setup-cli@1ac6c040f201059a463b8656248c1610c9768475
+        with:
+          version: latest
+      - name: Discover CLI migration commands and create the migration file
+        run: |
+          supabase --version
+          supabase migration --help
+          supabase migration new --help
+          supabase migration new add_email_events_user_id
+          find supabase/migrations -maxdepth 1 -type f -name '*_add_email_events_user_id.sql' -print
+      - name: Upload CLI-generated migration scaffold
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: email-events-user-id-migration-scaffold
+          path: supabase/migrations/*_add_email_events_user_id.sql
+          if-no-files-found: error
+          retention-days: 3
