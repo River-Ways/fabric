@@ -410,7 +410,11 @@ def main():
         + f" and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
-    if "--emit-integrity-seed" in sys.argv:\n        SEED_OUTPUT.write_text("\n".join(lines), encoding="utf-8")\n        print(f"wrote review-only integrity seed: {SEED_OUTPUT.relative_to(ROOT)}")\n    else:\n        print("integrity seed unchanged (use --emit-integrity-seed for a review-only SQL snapshot)")
+    if "--emit-integrity-seed" in sys.argv:
+        SEED_OUTPUT.write_text("\n".join(lines), encoding="utf-8")
+        print(f"wrote review-only integrity seed: {SEED_OUTPUT.relative_to(ROOT)}")
+    else:
+        print("integrity seed unchanged (use --emit-integrity-seed for a review-only SQL snapshot)")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "
