@@ -23,7 +23,8 @@ See `transactional-email-templates.sql`. It inserts the two canonical onboarding
 5. Configure the database fanout settings or explicitly rely on the cron recovery path. Do not store the service-role key in ordinary application tables or expose it to clients.
 6. Convert the reviewed template SQL into a new Supabase CLI-generated migration. Never edit an already-applied migration.
 7. Send one controlled test to an operator-owned mailbox; verify queue row, provider message ID, delivery webhook, final status, retry behavior and bounce/complaint handling.
-8. Verify the welcome and invitation journeys independently, including a real invite acceptance and the no-email/manual-link fallback.\n9. Implement and verify the broader 3,000 outbound emails/user/month quota across all transactional and campaign email types; the current 100/hour onboarding limit is not a substitute.
+8. Verify the welcome and invitation journeys independently, including a real invite acceptance and the no-email/manual-link fallback.
+9. Implement and verify the broader 3,000 outbound emails/user/month quota across all transactional and campaign email types; the current 100/hour onboarding limit is not a substitute.
 
 ## Release boundary
 
