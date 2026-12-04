@@ -4165,7 +4165,7 @@
       "defined_in": "012_custom_branding.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -13379,7 +13379,6 @@
       "user_goals",
       "user_learning",
       "user_locale",
-      "user_mfa",
       "user_pinned_items",
       "user_workspace_selections",
       "user_xp",
@@ -13520,6 +13519,7 @@
       "increment_user_learning",
       "intelligence_indexes",
       "investigate_business_incident",
+      "invite_meeting_participant",
       "is_approval_required",
       "is_riverways_admin",
       "join_channel",
@@ -13642,8 +13642,10 @@
       "staff_visible_birthdays",
       "start_approval_protocol",
       "start_meeting",
+      "start_meeting_recording",
       "start_privacy_processing_run",
       "start_time_tracking",
+      "stop_meeting_recording",
       "stop_time_tracking",
       "submit_requisition",
       "submit_timesheet",
