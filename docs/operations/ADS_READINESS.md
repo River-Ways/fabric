@@ -40,6 +40,8 @@ The gate is intentionally defensive: it does not claim that browser code can be
 hidden or replace server-side authorization, RLS, secret scanning, or production
 verification.
 
+A `.map` file is always rejected. Inline source maps and remote source-map URLs are rejected. A relative `sourceMappingURL` is rejected when its target actually exists in the public build; dangling vendor references to absent map files are tolerated because they do not expose source-map content.
+
 Commands:
 
 - `npm run security:public-surface:source`
