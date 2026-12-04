@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { getUserMfaStrict, mfaRequired, isMfaVerified } from '../lib/mfa'
+import { getUserMfaStrict, mfaRequired } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
@@ -161,7 +161,7 @@ export default function AuthCallback() {
         setError('We could not verify your security settings. Please retry sign in before continuing.')
         return
       }
-      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
+      if (mfaRequired(mfa)) {
         const inviteRedirect = inviteToken ? `&redirect=${encodeURIComponent(`/join/${inviteToken}`)}` : ''
         navigate(`/login?mfa=1${inviteRedirect}`, { replace: true })
         return
