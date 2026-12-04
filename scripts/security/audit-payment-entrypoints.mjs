@@ -15,6 +15,7 @@ const cloudflareWorker = readFileSync('cloudflare/worker.ts', 'utf8')
 const nativeReturn = readFileSync('src/lib/nativeCheckoutReturn.ts', 'utf8')
 const paddleClient = readFileSync('src/lib/paddle.ts', 'utf8')
 const paymentProof = readFileSync('scripts/payment-production-proof.mjs', 'utf8')
+const paystackReconcile = readFileSync('supabase/functions/paystack-reconcile/index.ts', 'utf8')
 const failures = []
 // RETIRED is asserted as a marker anywhere in the file, and the retirement is
 // confirmed by the 410 status plus the successor named in the response. This
@@ -58,6 +59,7 @@ if (!/tx\.metadata\?\.attribution/.test(paymentProof) || !/attribution\.source !
 if (!/PaymentReturnLanding/.test(appRoot) || !/params\.get\('reference'\) \|\| params\.get\('trxref'\)/.test(appRoot)) failures.push('App root must deterministically forward provider references to Subscription & Billing')
 if (!/verifyPaymentReturn\(reference, provider\)/.test(subscriptionPage)) failures.push('Subscription & Billing must verify returned payment references server-side')
 if (/testavenzie|testReference|verifyTestPayment|₦100 Paystack test payment|Payment test/.test(subscriptionPage)) failures.push('Temporary provider test-payment controls must not appear in the customer Subscription & Billing page')
+if (/testReference/.test(paystackReconcile)) failures.push('Obsolete one-off Paystack test-reference API must not remain in payment reconciliation')
 if (!/url\.pathname === '\/'/.test(cloudflareWorker) || !/url\.searchParams\.get\('reference'\) \|\| url\.searchParams\.get\('trxref'\)/.test(cloudflareWorker)) failures.push('Cloudflare marketing root must bridge provider returns instead of stranding customers on homepage')
 if (!/nativeCheckoutReturnUrl/.test(nativeReturn) || !/NATIVE_RETURN_FLAG/.test(nativeReturn)) failures.push('Native checkout must preserve the canonical provider-return handoff contract')
 if (!/AbortController/.test(email) || !/signal:\s*controller\.signal/.test(email)) failures.push('email-service Resend delivery must have a hard request timeout')
