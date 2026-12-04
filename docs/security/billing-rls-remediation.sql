@@ -8,7 +8,7 @@
 --
 -- Authorization source: public.get_current_staff() returns the authenticated
 -- user's active staff membership (auth.uid()-scoped, SECURITY DEFINER, fixed
--- search_path). Only owner/admin may read billing administration records.
+-- search_path). Only active owner/admin memberships may read billing administration records. EXISTS is used so users with multiple business memberships are checked against the row's exact business_id; no arbitrary LIMIT 1 selection occurs.
 
 begin;
 
@@ -19,11 +19,11 @@ create policy "Billing admins can read business subscriptions"
   for select
   to authenticated
   using (
-    business_id = (
-      select current_staff.business_id
+    exists (
+      select 1
       from public.get_current_staff() as current_staff
-      where lower(coalesce(current_staff.role, '')) in ('owner', 'admin')
-      limit 1
+      where current_staff.business_id = business_subscriptions.business_id
+        and lower(coalesce(current_staff.role, '')) in ('owner', 'admin')
     )
   );
 
@@ -34,11 +34,11 @@ create policy "Billing admins can read subscription invoices"
   for select
   to authenticated
   using (
-    business_id = (
-      select current_staff.business_id
+    exists (
+      select 1
       from public.get_current_staff() as current_staff
-      where lower(coalesce(current_staff.role, '')) in ('owner', 'admin')
-      limit 1
+      where current_staff.business_id = subscription_invoices.business_id
+        and lower(coalesce(current_staff.role, '')) in ('owner', 'admin')
     )
   );
 
@@ -49,11 +49,11 @@ create policy "Billing admins can read subscription payments"
   for select
   to authenticated
   using (
-    business_id = (
-      select current_staff.business_id
+    exists (
+      select 1
       from public.get_current_staff() as current_staff
-      where lower(coalesce(current_staff.role, '')) in ('owner', 'admin')
-      limit 1
+      where current_staff.business_id = subscription_payments.business_id
+        and lower(coalesce(current_staff.role, '')) in ('owner', 'admin')
     )
   );
 
