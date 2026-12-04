@@ -163,9 +163,7 @@ export default function AuthCallback() {
     // generic new-account path can route the user into workspace creation.
     // The token is preserved in the canonical callback URL and also stored
     // locally as a same-device recovery fallback.
-    let storedInvite: string | null = null
-    try { storedInvite = window.localStorage.getItem('avenize_pending_invite') } catch { /* storage may be unavailable */ }
-    const pendingInviteToken = resolvePendingInviteToken(searchParams.get('token'), storedInvite)
+    const pendingInviteToken = resolvePendingInviteToken(searchParams.get('token'))
     if (membership === 'onboarding_required' && activeSession && pendingInviteToken) {
       setMessage('Accepting your team invitation…')
       const inviteName = activeSession.user.user_metadata?.full_name || activeSession.user.user_metadata?.name || ''
@@ -186,7 +184,6 @@ export default function AuthCallback() {
       if (inviteError || !acceptedInvite || (Array.isArray(acceptedInvite) && acceptedInvite.length === 0)) {
         const detail = inviteError?.message || 'The invitation could not be accepted.'
         if (/invalid or expired|already accepted/i.test(detail)) {
-          try { window.localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
         }
         setError(/email mismatch/i.test(detail)
           ? 'This invitation belongs to a different email address. Sign in using the email the invitation was sent to.'
@@ -195,7 +192,6 @@ export default function AuthCallback() {
             : detail)
         return
       }
-      try { window.localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
       consumePendingPostLoginDestination()
       await refreshStaff()
       window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
