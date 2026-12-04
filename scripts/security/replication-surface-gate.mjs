@@ -36,6 +36,25 @@ function walk(directory) {
   return files
 }
 
+function hasExposedSourceMapReference(content, sourceFile) {
+  const references = content.matchAll(/sourceMappingURL\\s*=\\s*([^\\s*]+)/g)
+  for (const match of references) {
+    const raw = match[1].replace(/\\*\\/$/, '').replace(/^['"]|['"]$/g, '')
+    if (/^data:application\\/json/i.test(raw) || /^(?:https?:)?\\/\\//i.test(raw)) return true
+    const reference = raw.split(/[?#]/, 1)[0]
+    try {
+      const decoded = decodeURIComponent(reference)
+      const target = decoded.startsWith('/')
+        ? path.join(root, 'dist', decoded.slice(1))
+        : path.resolve(path.dirname(sourceFile), decoded)
+      if (fs.existsSync(target) && fs.statSync(target).isFile()) return true
+    } catch {
+      return true
+    }
+  }
+  return false
+}
+
 function inspectPublicFiles(directory, label) {
   for (const file of walk(directory)) {
     const relative = path.relative(root, file).split(path.sep).join('/')
@@ -52,7 +71,7 @@ function inspectPublicFiles(directory, label) {
     const sample = content.toString('utf8')
     if (privateKeyMaterial.test(sample)) failures.push(label + ': private-key material in ' + relative)
     if (providerSecretMaterial.test(sample)) failures.push(label + ': provider-secret-shaped token in ' + relative)
-    if (label === 'build' && /sourceMappingURL\s*=\s*(?:data:application\/json|https?:\/\/)/i.test(sample)) {
+    if (label === 'build' && hasExposedSourceMapReference(sample, file)) {
       failures.push('build: source map reference in ' + relative)
     }
   }
@@ -96,7 +115,7 @@ function artifactChecks() {
   const htmlFiles = walk(dist).filter((file) => file.endsWith('.html'))
   for (const file of htmlFiles) {
     const html = fs.readFileSync(file, 'utf8')
-    if (/sourceMappingURL\s*=\s*(?:data:application\/json|https?:\/\/)/i.test(html)) {
+    if (hasExposedSourceMapReference(html, file)) {
       failures.push('build: source map reference in ' + path.relative(root, file))
     }
   }
