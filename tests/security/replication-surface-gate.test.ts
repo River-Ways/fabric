@@ -101,6 +101,11 @@ describe('pre-Ads public-surface gate', () => {
       expect(exposedMap.stderr).toContain('prohibited public artifact path')
 
       rmSync(join(root, 'dist', 'assets-app.js.map'))
+      writeFileSync(join(root, 'dist', 'assets-app.js'), '//# sourceMappingURL=https://cdn.example.test/assets-app.js.map')
+      const remoteMap = run(root, '--artifacts-only')
+      expect(remoteMap.status).toBe(1)
+      expect(remoteMap.stderr).toContain('source map reference')
+
       writeFileSync(join(root, 'dist', 'assets-app.js'), '//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozfQ==')
       const inlineMap = run(root, '--artifacts-only')
       expect(inlineMap.status).toBe(1)
