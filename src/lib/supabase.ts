@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { getCanonicalAuthRedirect } from './productionDomain'
 import { trackSignUp } from './ga4'
 import { checkPasswordCompromised, passwordSecurityMessage } from './passwordSecurity'
+import { preserveInviteTokenInRedirect } from './pendingInvite'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -35,23 +36,8 @@ export function getAvenizeAuthRedirect(requestedRedirect?: string): string {
   const canonical = Capacitor.isNativePlatform()
     ? 'com.avenize.app://auth/callback'
     : getCanonicalAuthRedirect('/auth/callback')
-  if (!requestedRedirect) return canonical
-
-  // Preserve only the invitation token; never honor a caller-supplied redirect
-  // origin or path. This keeps invite confirmation working without creating an
-  // open-redirect surface.
-  try {
-    const requested = new URL(requestedRedirect, canonical)
-    const token = requested.searchParams.get('token')
-    if (token && /^[a-f0-9]{64}$/i.test(token)) {
-      const destination = new URL(canonical)
-      destination.searchParams.set('token', token)
-      return destination.toString()
-    }
-  } catch {
-    // Fall back to the canonical callback when the requested URL is malformed.
-  }
-  return canonical
+  // Preserve only the invite token; never honor a caller-supplied redirect origin or path.
+  return preserveInviteTokenInRedirect(canonical, requestedRedirect)
 }
 
 const originalSignInWithOAuth = supabase.auth.signInWithOAuth.bind(supabase.auth)
