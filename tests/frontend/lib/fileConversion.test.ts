@@ -10,7 +10,7 @@ describe('file conversion helpers', () => {
   })
 
   it('rejects CSV with an unclosed quoted field', () => {
-    expect(() => parseCsv('name,note\\r\\nAda,"unfinished')).toThrow('CSV contains an unclosed quoted field.')
+    expect(() => parseCsv('name,note\r\nAda,"unfinished')).toThrow('CSV contains an unclosed quoted field.')
   })
 
   it('converts CSV rows into JSON objects', () => {
