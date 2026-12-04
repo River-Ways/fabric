@@ -69,7 +69,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
     ]
     return <div className="min-h-screen bg-[var(--av-home-bg)] px-5 py-12 flex items-center justify-center">
       <section className="w-full max-w-2xl rounded-3xl border border-[var(--av-border)] bg-white p-7 sm:p-9 shadow-sm">
-        <button type="button" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">
+        <button type="button" aria-label="Back to choices" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">
           <ArrowLeft size={16} /> Back to choices
         </button>
         <div className="mb-5"><AvenizeMark size={42} aria-label="Avenize" className="text-[var(--av-primary)]" /></div>
@@ -89,7 +89,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
           </div>
         </div>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <button type="button" onClick={() => onCreateWorkspace({ teamSize: teamSize || null, firstWin: firstWin || null })} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 text-sm font-semibold text-white hover:opacity-90">Continue to account setup <ArrowRight size={16} /></button>
+          <button type="button" aria-label="Continue to account setup" onClick={() => onCreateWorkspace({ teamSize: teamSize || null, firstWin: firstWin || null })} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 text-sm font-semibold text-white hover:opacity-90">Continue to account setup <ArrowRight size={16} /></button>
           <button type="button" onClick={() => onCreateWorkspace()} className="min-h-12 rounded-xl border border-[var(--av-border)] px-5 text-sm font-semibold text-[var(--av-text-secondary)] hover:bg-[var(--av-home-bg)]">Skip for now</button>
         </div>
       </section>
@@ -106,7 +106,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Welcome back</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--av-text)]">Your work is waiting.</h1>
         <p className="mt-3 text-sm leading-6 text-[var(--av-text-secondary)]">Sign in and Avenize will open the workspace and tools your existing membership allows you to use.</p>
-        <Link to="/login" className="mt-7 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 text-sm font-semibold text-white hover:opacity-90">
+        <Link to="/login" aria-label="Sign in" className="mt-7 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 text-sm font-semibold text-white hover:opacity-90">
           Sign in <ArrowRight size={16} />
         </Link>
       </section>
@@ -146,7 +146,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--av-text)]">Start with the work you need to do.</h1>
         <p className="mt-3 text-sm leading-6 text-[var(--av-text-secondary)]">Avenize brings people, customers, projects and money into one connected workspace. If your organization already uses Avenize, join through its invitation. If you’re setting up a new workspace, we’ll guide you through a few short questions.</p>
         <div className="mt-7 grid gap-3 sm:grid-cols-2">
-          <button type="button" onClick={() => setPath('create')} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-4 text-sm font-semibold text-white hover:opacity-90">Set up a workspace <ArrowRight size={16} /></button>
+          <button type="button" aria-label="Set up a workspace" onClick={() => setPath('create')} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-4 text-sm font-semibold text-white hover:opacity-90">Set up a workspace <ArrowRight size={16} /></button>
           <button type="button" onClick={() => setPath('join')} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--av-border)] px-4 text-sm font-semibold text-[var(--av-text)] hover:bg-[var(--av-home-bg)]">Join an organization</button>
         </div>
       </section>
@@ -170,7 +170,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
       <div className="mt-9 grid gap-4 sm:grid-cols-2">
         {choices.map((choice, index) => {
           const Icon = choice.icon
-          return <button key={choice.id} type="button" onClick={() => setPath(choice.id)} className="group relative flex min-h-40 items-start gap-4 rounded-2xl border border-[var(--av-border)] bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--av-primary)]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2">
+          return <button key={choice.id} type="button" aria-label={choice.title} onClick={() => setPath(choice.id)} className="group relative flex min-h-40 items-start gap-4 rounded-2xl border border-[var(--av-border)] bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--av-primary)]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--av-home-bg)] text-[var(--av-primary)]"><Icon size={23} strokeWidth={1.8} /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-xs font-semibold tracking-[0.14em] text-[var(--av-text-secondary)]">0{index + 1}</span>
