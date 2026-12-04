@@ -14,7 +14,7 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { renderEmail } from '../_shared/emailRender.ts'
+import { renderEmailEvent } from '../_shared/emailRender.ts'
 import { getCorsHeaders } from '../_shared/security.ts'
 
 const RESEND_TIMEOUT_MS = 10000
@@ -123,7 +123,7 @@ serve(async (req) => {
       return { id: eventId, status: 'failed', error: 'RESEND_API_KEY not configured' }
     }
 
-    const rendered = renderEmail(template, { ...(event.payload ?? {}), subject: event.subject })
+    const rendered = renderEmailEvent(template, event)
     let res: Response
     try {
       res = await fetchWithTimeout('https://api.resend.com/emails', {
