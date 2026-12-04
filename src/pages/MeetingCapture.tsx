@@ -198,8 +198,8 @@ export default function MeetingCapture(){
    setRecordingStatus('available');void channelRef.current?.send({type:'broadcast',event:'recording-status',payload:{status:'available'}})
    recordingFinalizePromiseRef.current=Promise.resolve(storagePath);showToast('Meeting recording saved','success')
    try{const {data:sessionData}=await supabase.auth.getSession();const token=sessionData.session?.access_token
-    if(token){const res=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/transcribe-meeting`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({meeting_id:meeting.id,storage_path:storagePath,duration_seconds:duration})});if(!res.ok)console.warn('Post-meeting transcription request failed',await res.text())}
-   }catch(e){console.warn('Post-meeting transcription request failed',e)}
+    if(token){const res=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/transcribe-meeting`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({meeting_id:meeting.id,storage_path:storagePath,duration_seconds:duration})});if(!res.ok){console.warn('Post-meeting transcription request failed',await res.text());showToast('Recording saved, but automatic transcription could not start. Retry from the meeting record.','error')}}
+   }catch(e){console.warn('Post-meeting transcription request failed',e);showToast('Recording saved, but automatic transcription could not start. Retry from the meeting record.','error')}
    recordingStopResolverRef.current?.();recordingStopResolverRef.current=null
   }
   try{r.start(1000)}catch(e){console.error(e);showToast('Meeting recording could not start','error');return false}
