@@ -11,6 +11,7 @@ import { captureAttribution, clearStoredAttribution, getStoredAttribution } from
 import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
+import { mergePreSignupContext, type PreSignupContext } from '../lib/preSignupContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
 import SignupEntryChoice from '../components/SignupEntryChoice'
@@ -21,13 +22,6 @@ const FEATURES = [
   { icon: Network, textKey: 'signupFeatureOrg', text: 'Set up teams and roles around the way your business works' },
   { icon: Shield, textKey: 'signupFeatureSecurity', text: 'Clear access controls and a record of important actions' },
 ]
-
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
 
 function readPreSignupContext(): PreSignupContext | null {
   if (typeof window === 'undefined') return null
@@ -59,7 +53,7 @@ export default function Signup() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [confirmTouched, setConfirmTouched] = useState(false)
-  const [preSignupContext] = useState<PreSignupContext | null>(() => readPreSignupContext())
+  const [preSignupContext, setPreSignupContext] = useState<PreSignupContext | null>(() => readPreSignupContext())
   const [industry, setIndustry] = useState(() => preSignupContext?.industry ?? '')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -146,13 +140,20 @@ export default function Signup() {
     navigate(consumePostAuthRedirect('/app'), { replace: true })
   }
 
+  const handleCreateWorkspace = (context?: { teamSize?: string | null; firstWin?: string | null }) => {
+    const next = mergePreSignupContext(preSignupContext, context)
+    setPreSignupContext(next)
+    try { window.localStorage.setItem('avenize_pre_signup', JSON.stringify(next)) } catch { /* email signup metadata remains the fallback */ }
+    setEntryChoiceDone(true)
+  }
+
   const handleResendEmail = async () => {
     try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } }); if (resendError) throw resendError; setError(null) }
     catch { setError('Failed to resend email') }
   }
 
   if (step !== 'success' && !entryChoiceDone) {
-    return <SignupEntryChoice onCreateWorkspace={() => setEntryChoiceDone(true)} />
+    return <SignupEntryChoice onCreateWorkspace={handleCreateWorkspace} />
   }
 
   if (step === 'success') return (
