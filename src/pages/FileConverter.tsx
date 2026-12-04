@@ -83,7 +83,7 @@ export default function FileConverter() {
         if (from === 'html') pdfText = convertText(text, 'html', 'txt')
         else if (from === 'md') pdfText = convertText(text, 'md', 'txt')
         else if (from === 'json') pdfText = JSON.stringify(JSON.parse(text), null, 2)
-        else if (from === 'csv') pdfText = parseCsv(text).map(row => row.join(' | ')).join('\\n')
+        else if (from === 'csv') pdfText = parseCsv(text).map(row => row.join(' | ')).join('\n')
         const lines = pdf.splitTextToSize(pdfText, 595 - margin * 2)
         let y = margin
         for (const line of lines) {
