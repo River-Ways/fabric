@@ -57,8 +57,8 @@ const STEPS = [
   },
   {
     icon: Palette,
-    title: 'Your Theme',
-    description: 'Choose your brand palette',
+    title: 'Your Brand',
+    description: 'Choose your workspace colors',
   },
   {
     icon: TrendingUp,
