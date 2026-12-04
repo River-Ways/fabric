@@ -44,6 +44,7 @@ if [ -z "$BASE" ] || [ -z "$KEY" ]; then
 fi
 [ -n "$BASE" ] || fail "config/supabase" "Supabase URL unavailable"; [ -n "$KEY" ] || fail "config/supabase" "publishable key unavailable"
 [ -n "$SERVICE_KEY" ] || fail "config/admin" "service role is required so this run can clean up only its own test artifacts"
+if { [ -n "$EMAIL" ] && [ -z "$PASSWORD" ]; } || { [ -z "$EMAIL" ] && [ -n "$PASSWORD" ]; }; then fail "config/e2e" "E2E_EMAIL and E2E_PASSWORD must be supplied together"; fi
 if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then
   [ "$ALLOW_TEMPORARY_DATA" = "1" ] || fail "config/e2e" "set E2E_EMAIL/E2E_PASSWORD or explicitly opt in with PRODUCTION_E2E_ALLOW_TEMPORARY_DATA=1"
   [ -z "$BUSINESS_ID" ] || fail "config/business" "do not set PRODUCTION_E2E_BUSINESS_ID when creating a disposable business"
