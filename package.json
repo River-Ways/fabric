@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:cloudflare": "npm run build && npx --yes wrangler@4.133.0 dev",
-    "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs && node scripts/ensure-social-metadata.mjs && node scripts/normalize-marketing-shells.mjs",
+    "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs && node scripts/ensure-social-metadata.mjs && node scripts/normalize-marketing-shells.mjs && npm run security:public-surface:artifacts",
     "build:cloudflare": "npm run build",
     "lint": "oxlint",
     "typecheck": "tsc -b --force",
@@ -61,7 +61,7 @@
     "security:asal5": "node scripts/security/asal5-gate.mjs",
     "security:secrets": "node scripts/security/secret-scan.mjs",
     "security:production": "node scripts/security/production-security-probe.mjs",
-    "security:all": "npm run security:secrets && npm run security:asal5 && node scripts/security/audit-payment-entrypoints.mjs && node scripts/security/audit-invitation-entrypoint.mjs && node scripts/security/audit-meeting-transcription.mjs && node scripts/security/audit-campaign-send.mjs && node scripts/security/audit-email-service.mjs && node scripts/security/audit-currency-conversion.mjs",
+    "security:all": "npm run security:secrets && npm run security:asal5 && node scripts/security/audit-payment-entrypoints.mjs && node scripts/security/audit-invitation-entrypoint.mjs && node scripts/security/audit-meeting-transcription.mjs && node scripts/security/audit-campaign-send.mjs && node scripts/security/audit-email-service.mjs && node scripts/security/audit-currency-conversion.mjs && npm run security:public-surface:source",
     "avenize:design:sweep": "node scripts/design-constitution-sweep.mjs",
     "avenize:design:intelligence": "node scripts/check_design_intelligence.mjs",
     "avenize:design:skill-stack": "node scripts/check_design_skill_stack.mjs",
@@ -69,7 +69,10 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
-    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
+    "security:public-surface:source": "node scripts/security/replication-surface-gate.mjs --source-only",
+    "security:public-surface:artifacts": "node scripts/security/replication-surface-gate.mjs --artifacts-only",
+    "security:public-surface": "node scripts/security/replication-surface-gate.mjs"
   },
   "homepage": "https://avenize.com",
   "overrides": {
