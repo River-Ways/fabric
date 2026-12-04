@@ -37,18 +37,37 @@ export default function PreSignupFlow({ open, onClose }: Props) {
   const [teamSize, setTeamSize] = useState('1-5')
   const [firstWin, setFirstWin] = useState('visibility')
 
+  const returnFocusRef = useRef<HTMLElement | null>(null)
+
   useEffect(() => {
     if (!open) return
+    const activeElement = document.activeElement
+    returnFocusRef.current = activeElement instanceof HTMLElement && activeElement !== document.body
+      ? activeElement
+      : null
     setStep(0)
     trackStartOnboarding()
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const focusFrame = requestAnimationFrame(() => firstOptionRef.current?.focus())
     return () => {
-      cancelAnimationFrame(focusFrame)
       document.body.style.overflow = previousOverflow
+      const target = returnFocusRef.current
+      returnFocusRef.current = null
+      if (target?.isConnected) {
+        requestAnimationFrame(() => {
+          if (target.isConnected) target.focus()
+        })
+      }
     }
   }, [open])
+
+  // Each step replaces the option group. Move focus into the new group so
+  // keyboard and screen-reader users never land on the document body.
+  useEffect(() => {
+    if (!open) return
+    const focusFrame = requestAnimationFrame(() => firstOptionRef.current?.focus())
+    return () => cancelAnimationFrame(focusFrame)
+  }, [open, step])
 
   const complete = () => {
     const context = { industry, teamSize, firstWin, capturedAt: new Date().toISOString() }
@@ -101,7 +120,15 @@ export default function PreSignupFlow({ open, onClose }: Props) {
         </div>
 
         <div className="px-5 pb-6 pt-6 sm:px-7 sm:pb-7 sm:pt-8">
-          <div className="mb-6 flex gap-1.5" aria-label={`Step ${step + 1} of 3`}>
+          <div
+            role="progressbar"
+            aria-label="Onboarding progress"
+            aria-valuemin={1}
+            aria-valuemax={3}
+            aria-valuenow={step + 1}
+            aria-valuetext={`Step ${step + 1} of 3`}
+            className="mb-6 flex gap-1.5"
+          >
             {[0, 1, 2].map((item) => <span key={item} className={`h-1.5 flex-1 rounded-full ${item <= step ? 'bg-[var(--av-brand-obsidian,#111410)]' : 'bg-black/10'}`} />)}
           </div>
           <h2 id="avenize-pre-signup-title" className="max-w-lg text-2xl font-semibold tracking-tight text-[var(--av-brand-obsidian,#111410)] sm:text-3xl">{title}</h2>
