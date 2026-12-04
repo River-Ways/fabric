@@ -20,12 +20,12 @@ import {
 
 interface ActionItem { id: string; title: string; to: string; tone: 'red' | 'amber' | 'blue'; detail?: string }
 
-const FIRST_WIN_GUIDANCE: Partial<Record<string, { title: string; description: string; action: string; to: string }>> = {
-  visibility: { title: 'Get a clear view of your business', description: 'Start with a simple overview of performance, activity and what needs attention.', action: 'Open business reports', to: '/app/reports' },
-  sales: { title: 'Capture your next opportunity', description: 'Start by adding a real lead or customer request and keep the next step visible.', action: 'Open your CRM', to: '/app/crm' },
-  operations: { title: 'Move your work forward', description: 'Create a project or task so the next piece of work has an owner and a clear status.', action: 'Open projects', to: '/app/projects' },
-  finance: { title: 'See where the money stands', description: 'Start with your finance workspace to record income, expenses and what is due.', action: 'Open finance', to: '/app/finance' },
-  people: { title: 'Bring your team together', description: 'Review your people directory and invite the colleagues who need to work with you.', action: 'Open people', to: '/app/people' },
+const FIRST_WIN_GUIDANCE: Partial<Record<string, { title: string; description: string; action: string; to: string; tool: string }>> = {
+  visibility: { title: 'Get a clear view of your business', description: 'Start with a simple overview of performance, activity and what needs attention.', action: 'Open business reports', to: '/app/reports', tool: 'reports' },
+  sales: { title: 'Capture your next opportunity', description: 'Start by adding a real lead or customer request and keep the next step visible.', action: 'Open your CRM', to: '/app/crm', tool: 'crm' },
+  operations: { title: 'Move your work forward', description: 'Create a project or task so the next piece of work has an owner and a clear status.', action: 'Open projects', to: '/app/projects', tool: 'projects' },
+  finance: { title: 'See where the money stands', description: 'Start with your finance workspace to record income, expenses and what is due.', action: 'Open finance', to: '/app/finance', tool: 'finance' },
+  people: { title: 'Bring your team together', description: 'Review your people directory and invite the colleagues who need to work with you.', action: 'Open people', to: '/app/people', tool: 'hr' },
 }
 
 export default function BusinessHomeExperience() {
@@ -41,6 +41,9 @@ export default function BusinessHomeExperience() {
   const [showFirstWin, setShowFirstWin] = useState(false)
   const firstWin = typeof session?.user?.user_metadata?.first_win === 'string' ? session.user.user_metadata.first_win : ''
   const firstWinGuide = FIRST_WIN_GUIDANCE[firstWin]
+  const firstWinToolActive = firstWinGuide ? ctx.isToolActive(firstWinGuide.tool as any) : false
+  const firstWinAction = firstWinToolActive ? firstWinGuide?.action : 'Review workspace tools'
+  const firstWinDestination = firstWinToolActive ? firstWinGuide?.to : '/app/settings/workspace'
 
   const fn = useMemo(() => deriveFunction(staff?.job_title, staff?.department, ctx.activeTools ?? []), [staff?.job_title, staff?.department, ctx.activeTools])
   const sen = useMemo(() => deriveSeniority(staff?.active_role ?? staff?.role ?? null), [staff?.active_role, staff?.role])
@@ -108,11 +111,11 @@ export default function BusinessHomeExperience() {
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Your first win</p>
               <h2 className="mt-1 text-lg font-semibold text-[var(--av-text)]">{firstWinGuide.title}</h2>
-              <p className="mt-1 max-w-2xl text-sm text-[var(--av-text-secondary)]">{firstWinGuide.description}</p>
+              <p className="mt-1 max-w-2xl text-sm text-[var(--av-text-secondary)]">{firstWinToolActive ? firstWinGuide.description : `${firstWinGuide.description} The related tool is not currently active in this workspace; review available tools before starting.`}</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <button type="button" onClick={() => navigate(firstWinGuide.to)} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--av-primary)] px-4 text-sm font-semibold text-white">
-                {firstWinGuide.action} <ArrowRight size={16} />
+              <button type="button" onClick={() => navigate(firstWinDestination || '/app')} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--av-primary)] px-4 text-sm font-semibold text-white">
+                {firstWinAction} <ArrowRight size={16} />
               </button>
               <button type="button" onClick={() => { try { window.localStorage.setItem(`avenize_first_win_dismissed_${session?.user?.id}`, 'true') } catch { /* best effort */ }; setShowFirstWin(false) }} className="inline-flex min-h-11 w-11 items-center justify-center rounded-lg border border-[var(--av-border)] text-[var(--av-text-muted)]" aria-label="Dismiss first win guidance">
                 <X size={16} />
