@@ -43,6 +43,17 @@ describe('template rendering', () => {
     expect(rendered.subject).toBe('Welcome Ada to Avenize')
   })
 
+  it('escapes untrusted dynamic values in HTML while preserving plain-text content', () => {
+    const untrusted = '<img src=x onerror="alert(1)"> & "hello"'
+    const rendered = renderEmail(
+      { key: 'welcome', subject: 'Hello {{name}}', body_html: '<p>{{name}}</p>', body_text: '{{name}}' },
+      { name: untrusted },
+    )
+    expect(rendered.html).toBe('<p>&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; &quot;hello&quot;</p>')
+    expect(rendered.text).toBe(untrusted)
+    expect(rendered.subject).toBe(`Hello ${untrusted}`)
+  })
+
   it('renders the full email (subject + html + text)', () => {
     const rendered = renderEmail(
       { key: 'payment_receipt', subject: 'Receipt {{reference}}', body_html: '<b>{{amount}}</b>', body_text: '{{amount}}' },
