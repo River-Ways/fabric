@@ -132,7 +132,8 @@ function teamSizeLabel(value?: string | null): string | null {
 function normalizeWebsite(value: string): string | null {
   const trimmed = value.trim()
   if (!trimmed) return null
-  const candidate = /^https?:\\/\\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+  const hasProtocol = trimmed.startsWith('http://') || trimmed.startsWith('https://')
+  const candidate = hasProtocol ? trimmed : `https://${trimmed}`
   try {
     const url = new URL(candidate)
     return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null
