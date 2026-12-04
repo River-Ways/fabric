@@ -75,6 +75,17 @@ else fail('Localization catalog gate')
 if (await exists('scripts/localization-format-gate.mjs')) pass('Localization formatting gate exists')
 else fail('Localization formatting gate')
 
+if (await exists('scripts/security/replication-surface-gate.mjs')) {
+  await run('node', ['scripts/security/replication-surface-gate.mjs', '--source-only'], 'Pre-Ads public-surface source gate')
+  if (await exists('dist')) {
+    await run('node', ['scripts/security/replication-surface-gate.mjs', '--artifacts-only'], 'Production public-surface artifact gate')
+  } else {
+    note('Production public-surface artifact scan is enforced by npm run build after Vite output; no dist/ artifact exists in this readiness invocation')
+  }
+} else {
+  fail('Pre-Ads public-surface security gate is missing')
+}
+
 if (process.env.CI) {
   note('CI environment detected; run the repository test/build gates through the CI runner')
 } else {
@@ -115,7 +126,7 @@ const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-
 const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
+if (freeSelfHostedCertification && /runs-on:\s*\[[^\]]*\bself-hosted\b[^\]]*\bavenize-free\b[^\]]*\]/s.test(freeSelfHostedCertification)) pass('Full free self-hosted certification workflow targets avenize-free')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
 block('A successful GitHub Actions execution must be observed before CI evidence can certify release')

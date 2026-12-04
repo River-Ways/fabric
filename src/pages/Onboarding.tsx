@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { resolvePostLoginDestination } from '../lib/loginRedirect'
 import { createBusinessAndOwner } from '../lib/onboarding'
+import type { PreSignupContext } from '../lib/preSignupContext'
 import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
 import { logUsageEvent } from '../lib/useUsageTracking'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
@@ -102,13 +103,6 @@ const INDUSTRIES = [
   { id: 'other', name: 'Other', emoji: '📋' },
 ]
 
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
-
 function readPreSignupContext(): PreSignupContext | null {
   if (typeof window === 'undefined') return null
   try {
@@ -164,20 +158,13 @@ export default function Onboarding() {
   const initialTeamSize = metadataTeamSize || preSignupContext?.teamSize || null
   const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
 
-  const [businessName, setBusinessName] = useState('')
+  const [businessName, setBusinessName] = useState(() => (session?.user.user_metadata?.business_name as string | undefined) || preSignupContext?.businessName || '')
   const [fullName, setFullName] = useState(() => {
     // OAuth signups: AuthCallback stashes the provider profile so the wizard
     // opens with the person's name already filled. Consumed once here.
     const metaName = (session?.user.user_metadata?.full_name as string | undefined) ?? ''
     if (metaName) return metaName
-    try {
-      const pending = localStorage.getItem('avenize_oauth_pending')
-      if (!pending) return ''
-      const parsed = JSON.parse(pending) as { fullName?: string }
-      return parsed.fullName ?? ''
-    } catch {
-      return ''
-    }
+    if (preSignupContext?.fullName) return preSignupContext.fullName
   })
   const [jobTitle, setJobTitle] = useState('')
   const [industry, setIndustry] = useState(initialIndustry)
@@ -244,6 +231,8 @@ export default function Onboarding() {
       // for authorization; this is only product personalization/provenance.
       await supabase.auth.updateUser({
         data: {
+          business_name: businessName.trim(),
+          full_name: fullName.trim(),
           industry: industry || null,
           team_size: teamSize,
           first_win: firstWin,
@@ -363,7 +352,6 @@ export default function Onboarding() {
       // RequireAuth would see the stale 'onboarding_required' state and bounce
       // the brand-new owner straight back here.
       await refreshStaff()
-      localStorage.removeItem('avenize_oauth_pending')
       navigate(postSetupDestination, { replace: true })
     } catch (err: any) {
       console.error('Setup error:', err)

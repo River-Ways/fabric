@@ -11,16 +11,10 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
+import type { PreSignupContext } from '../lib/preSignupContext'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
-
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
 
 function readPreSignupContext(): PreSignupContext | null {
   if (typeof window === 'undefined') return null
@@ -38,25 +32,36 @@ async function hydratePreSignupContext(): Promise<void> {
   const context = readPreSignupContext()
   if (!context) return
 
-  const { error } = await supabase.auth.updateUser({
-    data: {
-      industry: context.industry ?? null,
-      team_size: context.teamSize ?? null,
-      first_win: context.firstWin ?? null,
-      pre_signup_captured_at: context.capturedAt ?? null,
-    },
-  })
+  try {
+    const { error } = await supabase.auth.updateUser({
+      data: {
+        ...(context.businessName ? { business_name: context.businessName } : {}),
+        ...(context.fullName ? { full_name: context.fullName } : {}),
+        industry: context.industry ?? null,
+        team_size: context.teamSize ?? null,
+        first_win: context.firstWin ?? null,
+        pre_signup_captured_at: context.capturedAt ?? null,
+      },
+    })
 
-  // Keep the local copy until onboarding completes. That gives Onboarding a
-  // reliable fallback when AuthContext has not yet observed the updated user
-  // metadata returned by updateUser().
-  if (error) console.warn('Could not persist pre-signup context for OAuth user:', error)
+    // Keep the local copy until onboarding completes. That gives Onboarding a
+    // reliable fallback when AuthContext has not yet observed the updated user
+    // metadata returned by updateUser().
+    if (error) console.warn('Could not persist pre-signup context for OAuth user:', error)
+  } catch (error) {
+    // OAuth metadata is a best-effort handoff, not an authorization boundary.
+    // A transient network rejection must not strand a verified user on the
+    // callback spinner; Onboarding can still recover from local context.
+    console.warn('Could not persist pre-signup context for OAuth user:', error)
+  }
 }
 
 export default function AuthCallback() {
   const navigate = useNavigate()
   const { session, membership, refreshStaff } = useAuth()
   const [searchParams] = useSearchParams()
+  // Preserve the one-time invite token before the callback URL is scrubbed.
+  const inviteTokenRef = useRef(searchParams.get('token'))
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string>('')
   const [callbackReady, setCallbackReady] = useState(false)
@@ -115,14 +120,20 @@ export default function AuthCallback() {
       setCallbackReady(true)
     }
 
-    void completeCallback()
+    void completeCallback().catch((callbackError) => {
+      console.error('Auth callback completion failed:', callbackError)
+      setError('We could not complete sign in. Please return to Avenize and try again.')
+    })
   }, [searchParams])
 
   useEffect(() => {
     if (!callbackReady || routeStartedRef.current) return
     if (membership === 'loading') return
     routeStartedRef.current = true
-    void routeAfterCallback(exchangedSession || session)
+    void routeAfterCallback(exchangedSession || session).catch((routingError) => {
+      console.error('Post-auth routing failed:', routingError)
+      setError('Your sign-in succeeded, but we could not finish loading your workspace. Please try again.')
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [callbackReady, membership, exchangedSession])
 
@@ -162,15 +173,6 @@ export default function AuthCallback() {
       ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
       : '/onboarding'
 
-    if (membership === 'member' || membership === 'deactivated') {
-      if (exchangedSession) {
-        const provider = exchangedSession.user.user_metadata?.provider
-        if (provider === 'google' || provider === 'github') trackLogin(provider)
-      }
-      navigate(resolvePostLoginDestination(pendingRedirect, membership), { replace: true })
-      return
-    }
-
     const user = activeSession?.user
     if (!user) {
       const loginDestination = pendingRedirect
@@ -181,6 +183,34 @@ export default function AuthCallback() {
     }
 
     const metadata = user.user_metadata || {}
+
+    // Email-confirmation invite tokens are carried in the callback URL, not
+    // browser storage. The server RPC remains authoritative for membership.
+    const inviteToken = inviteTokenRef.current
+    if (inviteToken) {
+      setMessage('Accepting your invitation…')
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: metadata.full_name || metadata.name || '',
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'We could not accept this invitation. Please contact the workspace administrator.')
+        return
+      }
+      inviteTokenRef.current = null
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
+    }
+
+    if (membership === 'member' || membership === 'deactivated') {
+      if (exchangedSession) {
+        const provider = exchangedSession.user.user_metadata?.provider
+        if (provider === 'google' || provider === 'github') trackLogin(provider)
+      }
+      navigate(resolvePostLoginDestination(pendingRedirect, membership), { replace: true })
+      return
+    }
 
     if (metadata?.provider === 'google' || metadata?.provider === 'github' || metadata?.avatar_url) {
       await hydratePreSignupContext()

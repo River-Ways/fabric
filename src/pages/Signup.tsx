@@ -14,6 +14,7 @@ import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
 import SignupEntryChoice from '../components/SignupEntryChoice'
+import { mergePreSignupContext, type PreSignupContext } from '../lib/preSignupContext'
 
 const FEATURES = [
   { icon: Brain, textKey: 'signupFeatureBrain', text: 'One system — CRM, finance, HR, projects, all connected' },
@@ -21,13 +22,6 @@ const FEATURES = [
   { icon: Network, textKey: 'signupFeatureOrg', text: 'Set up teams and roles around the way your business works' },
   { icon: Shield, textKey: 'signupFeatureSecurity', text: 'Clear access controls and a record of important actions' },
 ]
-
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
 
 function readPreSignupContext(): PreSignupContext | null {
   if (typeof window === 'undefined') return null
@@ -85,6 +79,16 @@ export default function Signup() {
 
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
     setError(null)
+    try {
+      const context = mergePreSignupContext(readPreSignupContext(), {
+        businessName: businessName.trim(),
+        fullName: fullName.trim(),
+        industry: industry.trim(),
+      })
+      window.localStorage.setItem('avenize_pre_signup', JSON.stringify(context))
+    } catch {
+      // OAuth can still proceed if browser storage is unavailable.
+    }
     const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/auth/callback`, scopes: provider === 'github' ? 'read:user user:email' : undefined } })
     if (oauthError) setError(oauthError.message)
   }
