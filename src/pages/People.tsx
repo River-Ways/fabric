@@ -833,6 +833,7 @@ export default function People() {
                   <div key={i} className="flex items-center gap-2 text-xs p-2 rounded" style={{ background: 'var(--av-surface-2, #F1F3F4)' }}>
                     {r.ok ? <Check size={12} style={{ color: 'var(--av-success, #34A853)' }} /> : <X size={12} style={{ color: 'var(--av-danger, #EA4335)' }} />}
                     <span className="flex-1 truncate">{r.email}</span>
+                    {r.ok && <span className="text-[10px] whitespace-nowrap" style={{ color: r.emailQueued ? "var(--av-success)" : "var(--av-text-muted)" }}>{r.emailQueued ? "Email queued" : "Copy link to send"}</span>}
                     {r.ok && r.url && (
                       <button onClick={() => navigator.clipboard?.writeText(r.url!).catch(() => {})} className="text-[var(--av-primary)]">
                         <Copy size={12} />
