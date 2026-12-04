@@ -109,6 +109,6 @@ to grant access.
 - Email/password signup and OAuth both finish through AuthCallback and enter the same guided Onboarding wizard when the user has no business membership.
 - Signup metadata (business name, industry, team size and first priority) pre-fills the wizard; AuthCallback does not create a business directly.
 - The wizard is the only client entry point for new business creation and calls the canonical create_business_and_owner RPC.
-- An invitation token is preserved on the canonical email-confirmation callback URL. After email confirmation and any required MFA, AuthCallback calls accept_invite before the generic new-workspace path.
+- An invitation token is preserved only on the canonical email-confirmation callback URL (never in browser storage). After email confirmation and any required MFA, AuthCallback calls accept_invite before the generic new-workspace path.
 - Existing accounts return to the validated /join/<64-hex-token> route after sign-in. A new invited account accepts through AuthCallback or Join depending on whether email confirmation was required.
 - A signed-in user with an active membership in a different business is not silently assigned a second ambiguous staff context; the current AuthContext resolves one active staff record per user.
