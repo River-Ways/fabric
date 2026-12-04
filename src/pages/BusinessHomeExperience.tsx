@@ -107,7 +107,7 @@ export default function BusinessHomeExperience() {
     <main aria-label={`${functionLabel(fn)} home`} className="av-business-home" data-avenize-home="true" style={{ background: 'var(--av-home-bg)', minHeight: '100%' }}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 space-y-4">
         {membership === 'member' && staff?.id && <AttendanceQuickAction staffId={staff.id} />}
-        {membership === 'member' && firstWinGuide && showFirstWin && (
+        {membership === 'member' && !ctx.loading && firstWinGuide && showFirstWin && (
           <section className="flex flex-col gap-4 rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5 sm:flex-row sm:items-center sm:justify-between" aria-label="Your first business outcome">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Your first win</p>
