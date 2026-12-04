@@ -4,7 +4,7 @@
     "views": 6,
     "functions": 644,
     "buckets": 10,
-    "edge_functions": 36
+    "edge_functions": 37
   },
   "objects": [
     {
@@ -13577,6 +13577,7 @@
     "platform-health-check",
     "portal-invitation-send",
     "process-account-deletions",
+    "queue-transactional-email",
     "resend-webhook",
     "sarah-adjudicate",
     "sarah-approval",
@@ -14138,6 +14139,7 @@
       "export-business-data",
       "paystack-reconcile",
       "portal-invitation-send",
+      "queue-transactional-email",
       "sarah-adjudicate",
       "sarah-approval",
       "sarah-execute",
