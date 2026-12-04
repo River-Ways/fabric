@@ -102,7 +102,7 @@ interface FeatureBannerProps {
 export function FeatureBanner({ feature, requiredPlan }: FeatureBannerProps) {
   const { hasAccess } = useEntitlement(feature)
   const { staff } = useAuth()
-  const canManageBilling = staff?.role === 'owner' || staff?.role === 'admin'
+  const canManageBilling = hasBillingManagementAccess(staff?.role)
   const navigate = useNavigate()
   if (hasAccess) return null
 
