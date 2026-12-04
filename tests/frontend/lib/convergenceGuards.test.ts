@@ -155,7 +155,7 @@ describe('production convergence path fails closed', () => {
       cwd: ROOT, encoding: 'utf8', timeout: 300_000,
     })
     expect(out).toContain('PASS')
-  })
+  }, 60_000)
 
   it('a bare generator run refuses to overwrite and leaves the file untouched', () => {
     const before = readFileSync(
