@@ -57,7 +57,7 @@ export default function FileConverter() {
     if (!file) { setError('Choose a file first.'); return }
     setBusy(true)
     try {
-      const base = file.name.replace(/\\.[^.]+$/, '') || 'converted-file'
+      const base = file.name.replace(/\.[^.]+$/, '') || 'converted-file'
       if (IMAGE_FORMATS.includes(from) && IMAGE_FORMATS.includes(to)) {
         const objectUrl = URL.createObjectURL(file)
         try {
