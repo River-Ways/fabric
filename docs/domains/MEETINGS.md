@@ -78,3 +78,46 @@ meetingTranscriptDecisions (16), meetingReport (13), meetingAnalytics (14).
 
 **Definition of Done:** the full create→join→capture→process→actions chain works
 with evidence, and a meeting outcome becomes a tracked task + claim (outcome loop).
+
+
+## Workspace & document intelligence update (2026-12-04)
+
+The older architecture notes above are a historical gap snapshot and must not be treated as
+current end-to-end certification. The current repository contains a
+`supabase/functions/transcribe-meeting/index.ts` executor and a corresponding static security
+audit (`scripts/security/audit-meeting-transcription.mjs`). Their presence proves code exists,
+not that recording → transcription → summary → report works in a real tenant. Re-run the
+security audit and verify the entire lifecycle on the exact candidate commit.
+
+### Shared documents in meetings
+
+- Add a Documents panel to the existing meeting workspace; do not create a separate meeting
+  product or copy source files into a second bucket.
+- Select an existing canonical `documents` record or upload through the Files domain.
+- Link the document to the meeting through an additive, tenant-bound relationship after
+  schema/RLS review. The relationship must record who shared it, when, the access mode, and
+  revocation/expiry state.
+- Presentation mode is host-controlled and read-only for attendees. Collaboration mode allows
+  only explicitly authorised comment/edit operations.
+- External guests see only documents explicitly shared with that meeting. They must never gain
+  general business-library access.
+- The meeting record retains document references and sharing activity; ending the meeting does
+  not delete the original document.
+
+### AI document interpretation during meetings
+
+- AI may summarise the whole document or selected page/section, explain a passage, extract
+  supported fields, compare documents, and identify questions or inconsistencies.
+- Answers must reference page/section/source evidence where available, distinguish document
+  facts from interpretation, and abstain when evidence is insufficient.
+- The AI request must re-check the current user's permission to the source document and the
+  meeting share. A previously minted signed URL or cached embedding is not proof of current
+  authorization.
+- AI-generated decisions, action items, edits, and CRM/finance updates remain proposals until
+  a human reviews and confirms them.
+- Meeting recordings and transcripts require clear participant notice/consent, retention
+  controls, and tenant-bound access.
+
+The authoritative delivery sequence, candidate technology review, proposed relationship
+schema, threat boundaries, and acceptance criteria are in
+`docs/architecture/AVENIZE_WORKSPACE_DOCUMENT_INTELLIGENCE.md`.
