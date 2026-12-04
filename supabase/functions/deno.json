@@ -1,4 +1,5 @@
 {
+  "lock": "../../deno.lock",
   "imports": {
     "https://esm.sh/@supabase/supabase-js@2": "npm:@supabase/supabase-js@2.112.3"
   }
