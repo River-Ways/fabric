@@ -29,7 +29,13 @@ try {
   }
   await expect(page.locator('input[type="email"]').first()).toBeVisible()
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
-  const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
+  const expectedPreviewConfigWarning = /^\[Avenize\] Missing VITE_SUPABASE_URL \/ VITE_SUPABASE_ANON_KEY\./
+  // The performance workflow intentionally builds a public-only preview with no
+  // Supabase credentials. This warning is expected in that isolated harness;
+  // auth/session behavior is certified separately by environment-backed tests.
+  const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) =>
+    !/favicon/i.test(message) && !expectedPreviewConfigWarning.test(message)
+  )
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
   console.log(`Marketing smoke passed for ${baseUrl}`)
 } finally { await browser.close() }
