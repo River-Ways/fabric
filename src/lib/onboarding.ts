@@ -59,6 +59,41 @@ async function resolveExistingMembership(): Promise<string | null> {
   return row?.business_id || null
 }
 
+/** Queue the welcome message through the canonical transactional email ledger.
+ * Best-effort: email delivery must never roll back or block workspace creation.
+ */
+async function queueWelcomeEmail(businessId: string, input: BusinessCreationInput): Promise<void> {
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    if (userError || !user?.id || !user.email) return
+
+    const fallbackName = user.user_metadata?.full_name || user.user_metadata?.name || user.email.split('@')[0]
+    const { data: eventId, error } = await supabase.rpc('queue_email', {
+      p_business_id: businessId,
+      p_template: 'welcome',
+      p_recipient: user.email,
+      p_data: {
+        product_name: 'Avenize',
+        name: input.staffName?.trim() || fallbackName,
+        business_name: input.businessName.trim(),
+        app_url: 'https://app.avenize.com/app',
+      },
+      p_user_id: user.id,
+    })
+
+    if (error) {
+      console.warn('Welcome email could not be queued:', error.message)
+    } else if (!eventId) {
+      // The production template registry must contain an active welcome
+      // template. A missing template is a configuration gap, not a reason
+      // to undo a successfully created business.
+      console.warn('Welcome email was not queued because the welcome template is not active.')
+    }
+  } catch (error) {
+    console.warn('Welcome email queueing failed; workspace creation remains successful:', error)
+  }
+}
+
 /** Persist the public discovery provenance captured before signup.
  * Best-effort: attribution must never block account/business creation.
  */
@@ -135,6 +170,7 @@ export async function createBusinessAndOwner(input: BusinessCreationInput): Prom
   }
 
   await persistSignupAttribution(businessId)
+  await queueWelcomeEmail(businessId, input)
   trackBusinessCreated()
   trackOnboardingComplete()
   return { ok: true, businessId }
