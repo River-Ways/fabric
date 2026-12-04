@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
   if (businessError || !business) return json({ error: 'Business not found' }, 404, headers)
   const businessName = String(business.name || 'your organization').trim().slice(0, 160)
 
-  let recipient = user.email || ''
+  let recipient = String(user.email || '').trim().toLowerCase()
   let payload: Record<string, unknown>
 
   if (template === 'welcome') {
