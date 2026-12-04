@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { ArrowUpCircle, Calendar, Check, ChevronRight, Clock, CreditCard, Download, Loader2, RefreshCw, Users, X } from 'lucide-react'
 import { useSubscriptionData } from '../lib/useSubscriptionData'
 import { useAuth } from '../lib/AuthContext'
+import { hasBillingManagementAccess } from '../lib/billingAccess'
 import { startPlanCheckout, verifyPaymentReturn, type PaymentVerdict } from '../lib/payments'
 import { trackEvent } from '../lib/analytics'
 
@@ -14,6 +15,7 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
 
 export default function Subscription() {
   const { staff } = useAuth()
+  const isAdmin = hasBillingManagementAccess(staff?.role)
   const { subscription, payments, invoices, availablePlans, loading, error, refresh, cancelSubscription } = useSubscriptionData()
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('yearly')
   const [showCancelModal, setShowCancelModal] = useState(false)
