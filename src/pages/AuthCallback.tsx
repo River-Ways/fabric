@@ -32,21 +32,28 @@ async function hydratePreSignupContext(): Promise<void> {
   const context = readPreSignupContext()
   if (!context) return
 
-  const { error } = await supabase.auth.updateUser({
-    data: {
-      ...(context.businessName ? { business_name: context.businessName } : {}),
-      ...(context.fullName ? { full_name: context.fullName } : {}),
-      industry: context.industry ?? null,
-      team_size: context.teamSize ?? null,
-      first_win: context.firstWin ?? null,
-      pre_signup_captured_at: context.capturedAt ?? null,
-    },
-  })
+  try {
+    const { error } = await supabase.auth.updateUser({
+      data: {
+        ...(context.businessName ? { business_name: context.businessName } : {}),
+        ...(context.fullName ? { full_name: context.fullName } : {}),
+        industry: context.industry ?? null,
+        team_size: context.teamSize ?? null,
+        first_win: context.firstWin ?? null,
+        pre_signup_captured_at: context.capturedAt ?? null,
+      },
+    })
 
-  // Keep the local copy until onboarding completes. That gives Onboarding a
-  // reliable fallback when AuthContext has not yet observed the updated user
-  // metadata returned by updateUser().
-  if (error) console.warn('Could not persist pre-signup context for OAuth user:', error)
+    // Keep the local copy until onboarding completes. That gives Onboarding a
+    // reliable fallback when AuthContext has not yet observed the updated user
+    // metadata returned by updateUser().
+    if (error) console.warn('Could not persist pre-signup context for OAuth user:', error)
+  } catch (error) {
+    // OAuth metadata is a best-effort handoff, not an authorization boundary.
+    // A transient network rejection must not strand a verified user on the
+    // callback spinner; Onboarding can still recover from local context.
+    console.warn('Could not persist pre-signup context for OAuth user:', error)
+  }
 }
 
 export default function AuthCallback() {
@@ -113,14 +120,20 @@ export default function AuthCallback() {
       setCallbackReady(true)
     }
 
-    void completeCallback()
+    void completeCallback().catch((callbackError) => {
+      console.error('Auth callback completion failed:', callbackError)
+      setError('We could not complete sign in. Please return to Avenize and try again.')
+    })
   }, [searchParams])
 
   useEffect(() => {
     if (!callbackReady || routeStartedRef.current) return
     if (membership === 'loading') return
     routeStartedRef.current = true
-    void routeAfterCallback(exchangedSession || session)
+    void routeAfterCallback(exchangedSession || session).catch((routingError) => {
+      console.error('Post-auth routing failed:', routingError)
+      setError('Your sign-in succeeded, but we could not finish loading your workspace. Please try again.')
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [callbackReady, membership, exchangedSession])
 
