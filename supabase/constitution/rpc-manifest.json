@@ -1012,7 +1012,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_rpc_execute_lockdown.sql",
       "frontend_referenced": true,
       "name": "create_meeting",
       "security_sensitive": true,
