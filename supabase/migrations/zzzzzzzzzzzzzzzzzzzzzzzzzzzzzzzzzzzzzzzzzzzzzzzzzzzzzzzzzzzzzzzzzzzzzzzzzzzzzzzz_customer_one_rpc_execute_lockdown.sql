@@ -897,3 +897,127 @@ REVOKE EXECUTE ON FUNCTION public.pause_meeting_recording_on_participant_join()
   FROM PUBLIC, anon, authenticated;
 REVOKE EXECUTE ON FUNCTION public.reject_unverified_meeting_guest()
   FROM PUBLIC, anon, authenticated;
+
+
+-- Consolidate the legacy 8-argument and governance 9-argument create_meeting
+-- overloads. The 9-argument version keeps the optional board committee field
+-- while preserving the compliance date/time writes. With the 8-argument
+-- overload removed, older clients may omit p_board_committee_id safely.
+CREATE OR REPLACE FUNCTION public.create_meeting(
+  p_business_id uuid,
+  p_title text,
+  p_scheduled_start timestamptz DEFAULT NULL,
+  p_scheduled_end timestamptz DEFAULT NULL,
+  p_meeting_type text DEFAULT 'internal',
+  p_visibility text DEFAULT 'business',
+  p_description text DEFAULT NULL,
+  p_created_by uuid DEFAULT NULL,
+  p_board_committee_id uuid DEFAULT NULL
+) RETURNS TABLE(meeting_id uuid, join_token text)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO public, pg_temp
+AS $$
+DECLARE
+  v_staff_id uuid;
+  v_meeting_id uuid;
+  v_token text;
+BEGIN
+  IF p_business_id IS NULL OR NULLIF(p_title, '') IS NULL THEN
+    RAISE EXCEPTION 'business_id and title are required.' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT cs.id INTO v_staff_id
+  FROM public.get_current_staff() cs
+  WHERE cs.business_id = p_business_id
+  LIMIT 1;
+
+  IF v_staff_id IS NULL THEN
+    RAISE EXCEPTION 'Not a member of this business.' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_board_committee_id IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1
+       FROM public.board_committees bc
+       WHERE bc.id = p_board_committee_id
+         AND bc.business_id = p_business_id
+         AND bc.is_active
+     ) THEN
+    RAISE EXCEPTION 'Committee not found in this business.' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.meetings (
+    business_id,
+    staff_id,
+    created_by,
+    title,
+    description,
+    meeting_type,
+    scheduled_start,
+    scheduled_end,
+    visibility,
+    status,
+    board_committee_id,
+    date,
+    start_time,
+    end_time
+  ) VALUES (
+    p_business_id,
+    COALESCE(p_created_by, v_staff_id),
+    COALESCE(p_created_by, v_staff_id),
+    p_title,
+    p_description,
+    COALESCE(p_meeting_type, 'internal'),
+    p_scheduled_start,
+    p_scheduled_end,
+    COALESCE(p_visibility, 'business'),
+    'scheduled',
+    p_board_committee_id,
+    COALESCE(p_scheduled_start, NOW())::date,
+    COALESCE(p_scheduled_start, NOW())::time,
+    COALESCE(p_scheduled_end, COALESCE(p_scheduled_start, NOW()) + INTERVAL '1 hour')::time
+  ) RETURNING id INTO v_meeting_id;
+
+  v_token := encode(gen_random_bytes(24), 'hex');
+
+  INSERT INTO public.meeting_participants (
+    meeting_id, staff_id, user_id, role, status
+  ) VALUES (
+    v_meeting_id, v_staff_id, auth.uid(), 'host', 'invited'
+  );
+
+  PERFORM public.emit_business_event(
+    p_business_id := p_business_id,
+    p_event_type := 'meeting_created',
+    p_entity_type := 'meeting',
+    p_entity_id := v_meeting_id,
+    p_payload := jsonb_build_object(
+      'meeting_id', v_meeting_id,
+      'title', p_title,
+      'meeting_type', COALESCE(p_meeting_type, 'internal'),
+      'board_committee_id', p_board_committee_id,
+      'governance', true
+    ),
+    p_actor_id := COALESCE(p_created_by, v_staff_id),
+    p_source := 'system'
+  );
+
+  RETURN QUERY SELECT v_meeting_id, v_token;
+END;
+$$;
+
+DROP FUNCTION IF EXISTS public.create_meeting(
+  uuid, text, timestamptz, timestamptz, text, text, text, uuid
+);
+
+REVOKE ALL ON FUNCTION public.create_meeting(
+  uuid, text, timestamptz, timestamptz, text, text, text, uuid, uuid
+) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_meeting(
+  uuid, text, timestamptz, timestamptz, text, text, text, uuid, uuid
+) TO authenticated;
+
+COMMENT ON FUNCTION public.create_meeting(
+  uuid, text, timestamptz, timestamptz, text, text, text, uuid, uuid
+) IS 'Create a meeting for an authenticated business member; optional board committee is validated against the same business. Older callers may omit the final committee argument.';
