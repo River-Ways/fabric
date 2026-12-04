@@ -1,0 +1,32 @@
+version: 2.1
+
+functions:
+  setup-node: github.com/circleci-functions/setup-node@v0.6.0
+
+jobs:
+  app:
+    docker:
+      - image: cimg/base:stable
+    steps:
+      - checkout
+      - setup-node:
+          with:
+            node-version-file: .nvmrc
+      - setup-node/install-packages
+      - run:
+          name: Type check
+          command: npm run typecheck
+      - run:
+          name: Production build
+          command: npm run build
+      - run:
+          name: Unit tests
+          command: circleci testsuite run "unit tests"
+      - run:
+          name: Lint
+          command: npm run lint
+
+workflows:
+  main:
+    jobs:
+      - app
