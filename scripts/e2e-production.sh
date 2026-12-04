@@ -4,13 +4,29 @@
 set -u
 APP_URL="${APP_URL:-https://app.avenize.com/app}"
 BASE="${SUPABASE_URL:-}"; KEY="${SUPABASE_KEY:-}"; SERVICE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-}"
-EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; BUSINESS_ID=""; PASS=0; FAIL=0
+EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; BUSINESS_ID="${PRODUCTION_E2E_BUSINESS_ID:-}"; ALLOW_TEMPORARY_DATA="${PRODUCTION_E2E_ALLOW_TEMPORARY_DATA:-0}"; CONTACT_ID=""; DEAL_ID=""; TASK_ID=""; EVENT_ID=""; PAYMENT_REFERENCES=""; PASS=0; FAIL=0
 cleanup(){
-  if [ -n "$BUSINESS_ID" ] && [ -n "$SERVICE_KEY" ]; then
-    curl -sS -X DELETE "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
-  fi
-  if [ -n "$DISPOSABLE_USER" ] && [ -n "$SERVICE_KEY" ]; then
+  if [ -z "$SERVICE_KEY" ]; then return; fi
+  if [ -n "$DISPOSABLE_USER" ]; then
+    if [ -n "$BUSINESS_ID" ]; then
+      curl -sS -X DELETE "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+    fi
     curl -sS -X DELETE "$BASE/auth/v1/admin/users/$DISPOSABLE_USER" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+    return
+  fi
+  # Existing E2E businesses are never deleted. Remove only records created by
+  # this run and only pending checkout rows; successful payment ledger entries
+  # are immutable accounting records and are deliberately retained.
+  [ -n "$EVENT_ID" ] && curl -sS -X DELETE "$BASE/rest/v1/events?id=eq.${EVENT_ID}&business_id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+  [ -n "$TASK_ID" ] && curl -sS -X DELETE "$BASE/rest/v1/tasks?id=eq.${TASK_ID}&business_id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+  [ -n "$DEAL_ID" ] && curl -sS -X DELETE "$BASE/rest/v1/deals?id=eq.${DEAL_ID}&business_id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+  [ -n "$CONTACT_ID" ] && curl -sS -X DELETE "$BASE/rest/v1/contacts?id=eq.${CONTACT_ID}&business_id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+  if [ -n "$PAYMENT_REFERENCES" ]; then
+    IFS=',' read -r -a REFS <<< "$PAYMENT_REFERENCES"
+    for REF in "${REFS[@]}"; do
+      [ -n "$REF" ] && curl -sS -X DELETE "$BASE/rest/v1/payment_transactions?provider_reference=eq.${REF}&business_id=eq.${BUSINESS_ID}&status=in.(pending,processing)" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+      [ -n "$REF" ] && curl -sS -X DELETE "$BASE/rest/v1/payment_transactions?metadata->>internal_reference=eq.${REF}&business_id=eq.${BUSINESS_ID}&status=in.(pending,processing)" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+    done
   fi
 }
 trap cleanup EXIT
@@ -27,7 +43,12 @@ if [ -z "$BASE" ] || [ -z "$KEY" ]; then
   fi
 fi
 [ -n "$BASE" ] || fail "config/supabase" "Supabase URL unavailable"; [ -n "$KEY" ] || fail "config/supabase" "publishable key unavailable"
-if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then [ -n "$SERVICE_KEY" ] || fail "config/admin" "service role required when no dedicated E2E account is configured"; fi
+[ -n "$SERVICE_KEY" ] || fail "config/admin" "service role is required so this run can clean up only its own test artifacts"
+if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then
+  [ "$ALLOW_TEMPORARY_DATA" = "1" ] || fail "config/e2e" "set E2E_EMAIL/E2E_PASSWORD or explicitly opt in with PRODUCTION_E2E_ALLOW_TEMPORARY_DATA=1"
+else
+  [ -n "$BUSINESS_ID" ] || fail "config/business" "set PRODUCTION_E2E_BUSINESS_ID for the exact existing workspace"
+fi
 [ "$FAIL" -eq 0 ] || { printf '\nRESULT: E2E NOT READY\n'; exit 1; }
 AUTH=(-H "apikey: $KEY" -H "Content-Type: application/json")
 rpc(){ curl -sS -X POST "$BASE/rest/v1/rpc/$1" "${AUTH[@]}" -H "Authorization: Bearer $2" -d "$3"; }
@@ -58,9 +79,15 @@ if [ -n "$TOKEN" ]; then
     NAME="Avenize E2E ${STAMP}"; ONBOARD=$(rpc create_business_and_owner "$TOKEN" "{\"p_business_name\":\"$NAME\",\"p_industry\":\"testing\",\"p_staff_name\":\"E2E Bot\",\"p_job_title\":\"Owner\"}")
     if printf '%s' "$ONBOARD" | grep -qiE 'business_id|success|created'; then pass "auth/onboarding" "new account can complete onboarding"; else fail "auth/onboarding" "onboarding failed: $(printf '%s' "$ONBOARD" | head -c 180)"; fi
   fi
-  STAFF=$(curl -sS "$BASE/rest/v1/staff?select=id,business_id,active,is_active,user_id&user_id=eq.${USER_ID}&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN")
-  BUSINESS_ID=$(printf '%s' "$STAFF" | python3 -c "import sys,json; rows=json.load(sys.stdin); print((rows[0].get('business_id') if rows else '') or '')" 2>/dev/null || true)
-  if [ -n "$BUSINESS_ID" ]; then pass "auth/membership" "authenticated user's own staff membership resolves"; else fail "auth/membership" "authenticated user's business membership did not resolve"; fi
+  if [ -n "$DISPOSABLE_USER" ]; then
+    STAFF=$(curl -sS "$BASE/rest/v1/staff?select=id,business_id,role,active,is_active,user_id&user_id=eq.${USER_ID}&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN")
+    BUSINESS_ID=$(printf '%s' "$STAFF" | python3 -c "import sys,json; rows=json.load(sys.stdin); print((rows[0].get('business_id') if rows else '') or '')" 2>/dev/null || true)
+  else
+    STAFF=$(curl -sS "$BASE/rest/v1/staff?select=id,business_id,role,active,is_active,user_id&user_id=eq.${USER_ID}&business_id=eq.${BUSINESS_ID}&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN")
+  fi
+  ROLE=$(printf '%s' "$STAFF" | python3 -c "import sys,json; rows=json.load(sys.stdin); print((rows[0].get('role') if rows else '') or '')" 2>/dev/null || true)
+  ACTIVE=$(printf '%s' "$STAFF" | python3 -c "import sys,json; rows=json.load(sys.stdin); r=rows[0] if rows else {}; print(str(r.get('is_active') if r.get('is_active') is not None else r.get('active',True)).lower())" 2>/dev/null || true)
+  if [ -n "$BUSINESS_ID" ] && [ "$ACTIVE" = "true" ] && [[ "$ROLE" == "owner" || "$ROLE" == "admin" ]]; then pass "auth/membership" "active owner/admin membership resolves for the exact business"; else fail "auth/membership" "exact business membership is missing, inactive or not owner/admin"; fi
   if [ -n "$BUSINESS_ID" ]; then
     for SPEC in "business_brain|{\"p_business_id\":\"$BUSINESS_ID\"}" "current_metrics|{\"p_business_id\":\"$BUSINESS_ID\"}" "open_recommendations|{\"p_business_id\":\"$BUSINESS_ID\",\"p_limit\":10}"; do
       FN="${SPEC%%|*}"; BODY="${SPEC#*|}"; RESP=$(rpc "$FN" "$TOKEN" "$BODY")
