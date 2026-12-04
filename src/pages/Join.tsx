@@ -82,7 +82,7 @@ export default function Join() {
     existingInviteAttempt.current = true
     setAcceptingExisting(true)
     const staffName = session.user.user_metadata?.full_name || session.user.user_metadata?.name || ''
-    void supabase.rpc('accept_invite', { p_token: inviteId, p_staff_name: staffName })
+    void Promise.resolve(supabase.rpc('accept_invite', { p_token: inviteId, p_staff_name: staffName }))
       .then(async ({ error: inviteError }) => {
         if (inviteError) {
           if (/already a member/i.test(inviteError.message)) {
@@ -98,8 +98,7 @@ export default function Join() {
         try { localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
         await refreshStaff()
         navigate('/app', { replace: true })
-      })
-      .catch((requestError) => {
+      }, (requestError: unknown) => {
         console.warn('Existing-account invitation acceptance failed:', requestError)
         setError('We could not accept this invitation. Check your connection and try again.')
         setAcceptingExisting(false)
