@@ -69,16 +69,19 @@ jobs:
             fi
           done < /tmp/generated-files.txt
 
-          # A newly added/changed Edge Function must be represented in both
-          # canonical function inventories. Other pre-existing generated drift
-          # is reported as a warning rather than blocking unrelated product PRs.
-          if grep -Eq '^supabase/functions/[^/]+/index\.ts$' /tmp/pr-changed-files.txt; then
-            for inventory in supabase/constitution/edge-function-manifest.json supabase/contract/production_contract.json; do
-              if ! git diff --quiet -- "$inventory"; then
-                violations+=("$inventory (Edge Function inventory is stale)")
-              fi
-            done
-          fi
+          # Every Edge Function changed by this PR must be present in both
+          # inventories. Unrelated baseline regeneration in production_contract
+          # must not block a PR whose function is already registered.
+          while IFS= read -r path; do
+            if [[ "$path" =~ ^supabase/functions/([^/]+)/index\.ts$ ]]; then
+              function_name="${BASH_REMATCH[1]}"
+              for inventory in supabase/constitution/edge-function-manifest.json supabase/contract/production_contract.json; do
+                if ! grep -Fq "\"${function_name}\"" "$inventory"; then
+                  violations+=("$inventory is missing Edge Function $function_name")
+                fi
+              done
+            fi
+          done < /tmp/pr-changed-files.txt
 
           if (( ${#violations[@]} > 0 )); then
             printf 'Operationalization changes overlap PR source or leave a new Edge Function unregistered:\n'
