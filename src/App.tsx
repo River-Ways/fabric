@@ -428,7 +428,7 @@ function AppRoutes() {
         <Route path="/join/:inviteId" element={guarded(<Join />)} />
         <Route path="/pricing" element={guarded(<Pricing />)} />
         <Route path="/auth/callback" element={guarded(<AuthCallback />)} />
-        <Route path="/upgrade" element={guarded(<RequireAuth><RequireBillingAdmin><Premium /></RequireBillingAdmin></RequireAuth>)} />
+        <Route path="/upgrade" element={guarded(<Premium />)} />
         <Route path="/owner-insights" element={guarded(<OwnerInsights />)} />
         <Route path="/field-location" element={guarded(<FieldLocation />)} />
         <Route path="/lead/:source?" element={guarded(<LeadCapture />)} />
