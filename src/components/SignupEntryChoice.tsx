@@ -146,7 +146,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--av-text)]">Start with the work you need to do.</h1>
         <p className="mt-3 text-sm leading-6 text-[var(--av-text-secondary)]">Avenize brings people, customers, projects and money into one connected workspace. If your organization already uses Avenize, join through its invitation. If you’re setting up a new workspace, we’ll guide you through a few short questions.</p>
         <div className="mt-7 grid gap-3 sm:grid-cols-2">
-          <button type="button" onClick={onCreateWorkspace} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-4 text-sm font-semibold text-white hover:opacity-90">Set up a workspace <ArrowRight size={16} /></button>
+          <button type="button" onClick={() => setPath('create')} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-4 text-sm font-semibold text-white hover:opacity-90">Set up a workspace <ArrowRight size={16} /></button>
           <button type="button" onClick={() => setPath('join')} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--av-border)] px-4 text-sm font-semibold text-[var(--av-text)] hover:bg-[var(--av-home-bg)]">Join an organization</button>
         </div>
       </section>
