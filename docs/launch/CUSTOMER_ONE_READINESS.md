@@ -186,3 +186,26 @@ The first fresh-database replay exposed that the legacy schema adds `deactivated
 - The candidate adds `queue_owner_welcome_email()` as a narrow authenticated RPC: it queues only for the caller's own verified owner account. Generic `queue_email()` is service-role-only; `fanout_email_event()` remains trigger-only for browser roles.
 - `tests/database/28_email_queue_authority.sql` verifies anon/authenticated/service-role grants and the verified-owner, ordinary-staff, and unverified-owner cases. CI now runs this test after the Customer One onboarding contract.
 - **Queue authorization is not delivery certification.** Production's Vault `email_service_cron_secret` was absent in the read-only check and no recent `email_events` were recorded. The Resend/API-key state is not proven absent. Do not promise automated welcome delivery until a real provider delivery and failure/retry path are verified; send the first customer's welcome instructions manually in the meantime.
+
+
+## Exact-head verification refresh — 2026-12-04
+
+**Candidate reviewed:** PR #870 head `be537273a8116237d8fa4501f3d51b6addf1b7ae` (workflow merge commit `01dda89aabaa94bcc952cde3dc595bb0705c022e`). These are GitHub workflow observations from the 2026-12-03 run set, not proof of production configuration or customer operation.
+
+| Evidence | Observed result | Interpretation |
+|---|---|---|
+| Type Check | PASS | Static type check completed on the candidate merge. |
+| Unit Tests | PASS — 160 files / 1,452 tests | Earlier five failing tests are no longer failing on this run set. |
+| UX Tests | PASS | Candidate UX test suite completed. |
+| Lint | PASS | 1,118 warnings remain; review security-relevant warnings, do not treat warnings as proof of safety. |
+| CodeQL / dependency review / TruffleHog / MobSF / npm high-critical audit / Scorecard | PASS | These checks do not substitute for reviewing Gitleaks' separate historical findings. |
+| Gitleaks | FAIL — 46 findings across 15,703 commits | Findings require item-by-item triage and rotation of any real exposed credentials. No blanket allowlist or history rewrite is authorized. |
+| Android | FAIL — manifest parse | Root cause identified: XML comment contained illegal `--` within its content. Source correction committed on this candidate branch; Android build must be rerun on the updated exact head before marking fixed. |
+| Launch security audit | FAIL CLOSED | RLS inventory (4), route-level server authorization (6), object/tenant access proof (7), trusted auth throttling (11), bot protection (12), and strict server input validation (14) remain WARN. Controls 6, 7 and RLS are direct pilot P0s. Auth throttling and bot controls require explicit review of the invite-only pilot threat model and authoritative Supabase/edge configuration; they must not be assumed present. |
+| Production security probe | BLOCKED | Cloudflare Managed Challenge returned 403 for the marketing root, security page and app route. Blocked is not PASS; use an authorized operator/browser verification path without weakening production protections. |
+| Preview deploy preflight | FAIL | The preview job had empty `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, so the preview build could not connect to Supabase. Configure least-privilege preview-only values in the preview environment; never copy production secrets into an untrusted PR context. |
+| Acquisition readiness | NO-GO / 2 external blocks | Live Cloudflare verification and real production payment/revenue attribution remain blocked. Payment/ads evidence is not a prerequisite for an invite-only manually supported pilot unless Avenize billing is enabled. |
+
+### Current disposition
+
+**NO-GO / NOT CERTIFIED.** The unit-test suite is green in the observed run set, but Gitleaks has 46 historical findings, the launch-security audit still fails closed on material authorization and tenant-isolation evidence, Android requires a fresh build after the source correction, production probes are blocked by Cloudflare challenge, and the preview environment lacks its own Supabase build configuration. No production configuration, secret, migration, customer record, billing state, merge or deployment was changed by this verification refresh.
