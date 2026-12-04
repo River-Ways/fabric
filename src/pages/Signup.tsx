@@ -2,16 +2,15 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useAuth } from '../lib/AuthContext'
 import PasswordStrength from '../components/PasswordStrength'
 import GoogleMark from '../components/GoogleMark'
 import GitHubMark from '../components/GitHubMark'
 import { Check, Brain, MessageSquare, Shield, Network } from 'lucide-react'
 import { useLocale } from '../lib/LocaleContext'
-import { captureAttribution, clearStoredAttribution, getStoredAttribution } from '../lib/attribution'
+import { captureAttribution } from '../lib/attribution'
 import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
-import { useAuth } from '../lib/AuthContext'
-import { createBusinessAndOwner } from '../lib/onboarding'
 import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
 import SignupEntryChoice from '../components/SignupEntryChoice'
 
@@ -45,7 +44,7 @@ function readPreSignupContext(): PreSignupContext | null {
 export default function Signup() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { session, membership, refreshStaff } = useAuth()
+  const { session, membership } = useAuth()
   const { translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
   const [step, setStep] = useState<'form' | 'success'>('form')
@@ -72,7 +71,7 @@ export default function Signup() {
   useEffect(() => {
     if (loading || step !== 'form' || error || !session) return
     if (membership === 'member' || membership === 'deactivated') navigate(membership === 'member' ? consumePostAuthRedirect('/app') : '/app', { replace: true })
-    else if (membership === 'onboarding_required') navigate('/onboarding', { replace: true })
+    else if (membership === 'onboarding_required') navigate('/auth/callback', { replace: true })
   }, [membership, session, loading, step, error, navigate])
 
   const validatePassword = (candidatePassword = password, candidateConfirm = confirmPassword) => {
@@ -113,38 +112,12 @@ export default function Signup() {
     }
     try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
     if (!authData.session) { setStep('success'); setLoading(false); return }
-    await createBusiness()
+    // Keep one canonical first-run path for email/password and OAuth users.
+    // AuthCallback waits for membership resolution, then routes to Onboarding.
+    navigate('/auth/callback', { replace: true })
+    setLoading(false)
   }
 
-  const createBusiness = async () => {
-    const result = await createBusinessAndOwner({ businessName, industry: industry || null, staffName: fullName })
-    if (!result.ok) {
-      if (result.reason === 'already_member') { await refreshStaff(); navigate(consumePostAuthRedirect('/app'), { replace: true }); return }
-      setError(result.reason === 'unavailable' ? 'The business creation service is not yet configured on this deployment. Please contact support.' : result.message || 'Failed to create business. Please contact support.'); setLoading(false); return
-    }
-    const resolved = await refreshStaff()
-    if (resolved?.business_id) {
-      const attribution = getStoredAttribution()
-      if (attribution) {
-        const last = attribution.lastTouch
-        const contentUrl = last.landingPath ? new URL(last.landingPath, window.location.origin).toString() : null
-        const { error: attributionError } = await supabase.rpc('record_discovery_referral', {
-          p_business_id: resolved.business_id,
-          p_source: last.source,
-          p_medium: last.medium,
-          p_campaign: last.campaign,
-          p_content_url: contentUrl,
-          p_referrer: last.referrer,
-          p_landing_path: last.landingPath,
-          p_entity_type: 'business',
-          p_entity_id: resolved.business_id,
-        })
-        if (!attributionError) clearStoredAttribution()
-      }
-      navigate(consumePostAuthRedirect('/app'), { replace: true }); return
-    }
-    navigate(consumePostAuthRedirect('/app'), { replace: true })
-  }
 
   const handleResendEmail = async () => {
     try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } }); if (resendError) throw resendError; setError(null) }
