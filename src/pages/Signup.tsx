@@ -11,6 +11,7 @@ import { captureAttribution, clearStoredAttribution, getStoredAttribution } from
 import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
+import { mergePreSignupContext, type PreSignupContext } from '../lib/preSignupContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
 import SignupEntryChoice from '../components/SignupEntryChoice'
@@ -21,13 +22,6 @@ const FEATURES = [
   { icon: Network, textKey: 'signupFeatureOrg', text: 'Set up teams and roles around the way your business works' },
   { icon: Shield, textKey: 'signupFeatureSecurity', text: 'Clear access controls and a record of important actions' },
 ]
-
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
 
 function readPreSignupContext(): PreSignupContext | null {
   if (typeof window === 'undefined') return null
@@ -147,13 +141,7 @@ export default function Signup() {
   }
 
   const handleCreateWorkspace = (context?: { teamSize?: string | null; firstWin?: string | null }) => {
-    const existing = preSignupContext ?? {}
-    const next: PreSignupContext = {
-      ...existing,
-      teamSize: context?.teamSize ?? existing.teamSize ?? null,
-      firstWin: context?.firstWin ?? existing.firstWin ?? null,
-      capturedAt: new Date().toISOString(),
-    }
+    const next = mergePreSignupContext(preSignupContext, context)
     setPreSignupContext(next)
     try { window.localStorage.setItem('avenize_pre_signup', JSON.stringify(next)) } catch { /* email signup metadata remains the fallback */ }
     setEntryChoiceDone(true)
