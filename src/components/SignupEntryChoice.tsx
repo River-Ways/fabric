@@ -99,7 +99,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
   if (path === 'return') {
     return <div className="min-h-screen bg-[var(--av-home-bg)] px-5 py-12 flex items-center justify-center">
       <section className="w-full max-w-lg rounded-3xl border border-[var(--av-border)] bg-white p-7 sm:p-9 shadow-sm">
-        <button type="button" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">
+        <button type="button" aria-label="Back to choices" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">
           <ArrowLeft size={16} /> Back to choices
         </button>
         <div className="mb-5"><AvenizeMark size={42} aria-label="Avenize" className="text-[var(--av-primary)]" /></div>
@@ -116,7 +116,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
   if (path === 'join') {
     return <div className="min-h-screen bg-[var(--av-home-bg)] px-5 py-12 flex items-center justify-center">
       <section className="w-full max-w-lg rounded-3xl border border-[var(--av-border)] bg-white p-7 sm:p-9 shadow-sm">
-        <button type="button" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">
+        <button type="button" aria-label="Back to choices" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">
           <ArrowLeft size={16} /> Back to choices
         </button>
         <div className="mb-5"><AvenizeMark size={42} aria-label="Avenize" className="text-[var(--av-primary)]" /></div>
@@ -138,7 +138,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
   if (path === 'explore') {
     return <div className="min-h-screen bg-[var(--av-home-bg)] px-5 py-12 flex items-center justify-center">
       <section className="w-full max-w-lg rounded-3xl border border-[var(--av-border)] bg-white p-7 sm:p-9 shadow-sm">
-        <button type="button" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">
+        <button type="button" aria-label="Back to choices" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">
           <ArrowLeft size={16} /> Back to choices
         </button>
         <div className="mb-5"><AvenizeMark size={42} aria-label="Avenize" className="text-[var(--av-primary)]" /></div>
