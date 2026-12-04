@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { useSubscription } from '../lib/useSubscription'
 import { useAuth } from '../lib/AuthContext'
+import { hasBillingManagementAccess } from '../lib/billingAccess'
 import CustomerSuccess from './CustomerSuccess'
 import CapacityPlanning from './CapacityPlanning'
 
@@ -131,7 +132,7 @@ const SECTIONS: MoreSection[] = [
 export default function More() {
   const { plan, hasFeature } = useSubscription()
   const { staff } = useAuth()
-  const canManageBilling = staff?.role === 'owner' || staff?.role === 'admin'
+  const canManageBilling = hasBillingManagementAccess(staff?.role)
   const visibleSections = canManageBilling ? SECTIONS : SECTIONS.map(section => ({ ...section, items: section.items.filter(item => item.to !== '/app/subscription') })).filter(section => section.items.length > 0)
   const [params] = useSearchParams()
   const surface = params.get('surface')
