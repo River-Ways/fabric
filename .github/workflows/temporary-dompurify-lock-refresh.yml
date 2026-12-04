@@ -1,0 +1,25 @@
+name: Temporary DOMPurify lock refresh
+on:
+  push:
+    branches: [fix/continuous-operationalization-customer-one-cashflow-20261204]
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Refresh only the overridden DOMPurify lock entry
+        run: npm update dompurify --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Verify production dependency audit
+        run: npm audit --audit-level=high --omit=dev
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dompurify-lock-refresh
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 1
