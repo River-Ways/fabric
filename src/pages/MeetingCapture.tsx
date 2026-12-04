@@ -170,7 +170,7 @@ export default function MeetingCapture(){
   }
   draw()
   const videoStream=typeof canvas.captureStream==='function'?canvas.captureStream(15):stream
-  const audioCtx=new AudioContext();if(audioCtx.state==='suspended')await audioCtx.resume().catch(()=>{});const audioDest=audioCtx.createMediaStreamDestination()
+  const audioCtx=new AudioContext();if(audioCtx.state==='suspended'){try{await audioCtx.resume()}catch(error){console.error('Meeting audio capture could not resume',error);showToast('Microphone audio could not be enabled. Allow microphone access and retry recording.','error');await audioCtx.close().catch(closeError=>console.warn('Audio context cleanup failed',closeError));return false}}const audioDest=audioCtx.createMediaStreamDestination()
   recordAudioContextRef.current=audioCtx;recordAudioDestinationRef.current=audioDest;recordAudioSourcesRef.current=new Set()
   addRecordAudioStream(stream);Object.values(remoteStreams).forEach(addRecordAudioStream)
   const recordStream=new MediaStream([...videoStream.getVideoTracks(),...audioDest.stream.getAudioTracks()]);if(recordStream.getVideoTracks().length===0){showToast('Meeting video capture is not available on this device','error');await audioCtx.close().catch(()=>{});return false}
