@@ -65,7 +65,7 @@ export default function Join() {
   }, [inviteId])
 
   useEffect(() => {
-    if (!inviteId || !info?.valid || !session?.user?.id || existingInviteAttempt.current) return
+    if (!inviteId || !info?.valid || !session?.user?.id || step === 'success' || existingInviteAttempt.current) return
     if (membership === 'member') {
       if (staff?.business_id === info.business_id) navigate('/app', { replace: true })
       else setError('This account already has an active workspace. Switch to the account that received this invitation, or ask the inviter for the correct account email.')
@@ -105,7 +105,7 @@ export default function Join() {
         setAcceptingExisting(false)
         existingInviteAttempt.current = false
       })
-  }, [inviteId, info?.valid, info?.email, session?.user?.id, session?.user?.email, session?.user?.user_metadata, membership, staff?.business_id, refreshStaff, navigate])
+  }, [inviteId, info?.valid, info?.email, session?.user?.id, session?.user?.email, session?.user?.user_metadata, membership, staff?.business_id, refreshStaff, navigate, step])
 
   const handleSignUp = async (e: FormEvent) => {
     e.preventDefault()
