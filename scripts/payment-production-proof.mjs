@@ -5,7 +5,7 @@
 
 const SUPABASE_URL=(process.env.SUPABASE_URL||'').replace(/\/$/,'')
 const SUPABASE_KEY=process.env.SUPABASE_KEY||process.env.SUPABASE_ANON_KEY||''
-const SERVICE_KEY=process.env.SUPABASE_SERVICE_ROLE_KEY||''
+const BUSINESS_ID=(process.env.PRODUCTION_E2E_BUSINESS_ID||'').trim()
 const APP_URL=(process.env.APP_URL||'https://app.avenize.com').replace(/\/$/,'')
 const CURRENCY=(process.env.PRODUCTION_E2E_CURRENCY||'NGN').toUpperCase()
 const PROVIDER=CURRENCY==='USD'?'paddle':'paystack'
@@ -25,34 +25,36 @@ async function config(){
   if(!url||!key)throw Error('Supabase production configuration unavailable')
   return{url,key}
 }
-async function loginAccount(cfg,email,password){
+async function loginAccount(cfg,email,password,businessId){
   const headers={apikey:cfg.key,'Content-Type':'application/json'}
   const login=await jf(cfg.url+'/auth/v1/token?grant_type=password',{method:'POST',headers,body:JSON.stringify({email,password})})
   const token=login.body?.access_token
-  if(!login.response.ok||!token)throw Error('Production E2E account could not authenticate')
-  pass('production E2E account authenticated')
-  return{headers,auth:{...headers,Authorization:'Bearer '+token}}
+  const userId=login.body?.user?.id
+  if(!login.response.ok||!token||!userId)throw Error('Production E2E account could not authenticate')
+  const auth={...headers,Authorization:'Bearer '+token}
+  const query=new URLSearchParams({select:'business_id,role,is_active,active',user_id:`eq.${userId}`,business_id:`eq.${businessId}`,limit:'1'})
+  const membership=await jf(cfg.url+'/rest/v1/staff?'+query.toString(),{headers:auth})
+  const staff=Array.isArray(membership.body)?membership.body[0]:null
+  if(!membership.response.ok||!staff||!(staff.is_active??staff.active??true)||!['owner','admin'].includes(String(staff.role||'').toLowerCase())){
+    throw Error('Production E2E account must be an active owner/admin of PRODUCTION_E2E_BUSINESS_ID')
+  }
+  pass('dedicated production E2E owner/admin account authenticated for the selected business')
+  return{headers,auth,userId,businessId:staff.business_id}
 }
 async function main(){
   const cfg=await config(),headers={apikey:cfg.key,'Content-Type':'application/json'}
   if(INIT_ONLY&&REFERENCE)throw Error('PRODUCTION_E2E_INIT_ONLY and PRODUCTION_E2E_REFERENCE cannot be used together')
-  let email=process.env.E2E_EMAIL||'',password=process.env.E2E_PASSWORD||'',disposable=''
-  if(INIT_ONLY&&(!email||!password))throw Error('Init-only payment proof requires a dedicated E2E_EMAIL/E2E_PASSWORD')
-  if(!email||!password){
-    if(!SERVICE_KEY)throw Error('Set E2E_EMAIL/E2E_PASSWORD or SUPABASE_SERVICE_ROLE_KEY')
-    const stamp=Date.now();email='e2e-'+stamp+'@example.com';password='E2e!'+stamp+'aZ#x'
-    const r=await jf(cfg.url+'/auth/v1/admin/users',{method:'POST',headers:{...headers,Authorization:'Bearer '+SERVICE_KEY},body:JSON.stringify({email,password,email_confirm:true,user_metadata:{source:'production_e2e'}})})
-    if(!r.response.ok||!r.body?.id)throw Error('Could not provision disposable production E2E user')
-    disposable=r.body.id;pass('disposable E2E account provisioned')
-  }
-  try{
-    const session=await loginAccount(cfg,email,password),auth=session.auth
+  const email=process.env.E2E_EMAIL||'',password=process.env.E2E_PASSWORD||''
+  if(!email||!password)throw Error('Set E2E_EMAIL and E2E_PASSWORD for a dedicated production E2E account; this proof never provisions fake production users')
+  if(!BUSINESS_ID)throw Error('Set PRODUCTION_E2E_BUSINESS_ID to the exact business being certified')
+  if(INIT_ONLY&&REFERENCE)throw Error('PRODUCTION_E2E_INIT_ONLY and PRODUCTION_E2E_REFERENCE cannot be used together')
+    const session=await loginAccount(cfg,email,password,BUSINESS_ID),auth=session.auth
     let ref=REFERENCE
     if(!ref){
       const functionName=PROVIDER==='paddle'?'paddle-checkout':'subscription-management'
       const body=PROVIDER==='paddle'
-        ?{planCode:PLAN,billingCycle:BILLING,attribution:{source:'production-proof',medium:'e2e'}}
-        :{action:'createCheckout',planCode:PLAN,billingCycle:BILLING,currency:CURRENCY,attribution:{source:'production-proof',medium:'e2e'}}
+        ?{business_id:session.businessId,planCode:PLAN,billingCycle:BILLING,attribution:{source:'production-proof',medium:'e2e'}}
+        :{action:'createCheckout',business_id:session.businessId,planCode:PLAN,billingCycle:BILLING,currency:CURRENCY,attribution:{source:'production-proof',medium:'e2e'}}
       const checkout=await jf(cfg.url+'/functions/v1/'+functionName,{method:'POST',headers:auth,body:JSON.stringify(body)})
       const url=checkout.body?.authorizationUrl||checkout.body?.checkoutUrl
       ref=checkout.body?.reference
@@ -80,7 +82,7 @@ async function main(){
       await sleep(5000)
     }
     if(!verified)throw Error(`${PROVIDER} verification did not reach success before timeout`)
-    const status=await jf(cfg.url+'/functions/v1/subscription-management',{method:'POST',headers:auth,body:JSON.stringify({action:'status'})})
+    const status=await jf(cfg.url+'/functions/v1/subscription-management',{method:'POST',headers:auth,body:JSON.stringify({action:'status',business_id:session.businessId})})
     if(!status.response.ok)throw Error('Could not read canonical subscription/payment status: '+JSON.stringify(status.body))
     const sub=status.body?.subscription
     const transactions=Array.isArray(status.body?.transactions)?status.body.transactions:[]
@@ -98,8 +100,6 @@ async function main(){
     pass('subscription entitlement is active')
     pass('payment ledger matches plan, currency and billing cycle')
     pass('provider + ledger + entitlement END-TO-END PAYMENT CONVERSION PROOF COMPLETE')
-  } finally {
-    if(disposable&&SERVICE_KEY)await fetch(cfg.url+'/auth/v1/admin/users/'+disposable,{method:'DELETE',headers:{...headers,Authorization:'Bearer '+SERVICE_KEY}}).catch(()=>{})
   }
 }
 main().catch(e=>{console.error('PAYMENT PROOF: FAIL — '+(e?.message||String(e)));process.exitCode=1})
