@@ -129,6 +129,18 @@ function teamSizeLabel(value?: string | null): string | null {
   return value === '1-5' ? '1–5 people' : value === '6-15' ? '6–15 people' : value === '16-30' ? '16–30 people' : value === '31-75' ? '31–75 people' : value === '76+' ? '76+ people' : value
 }
 
+function normalizeWebsite(value: string): string | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  const candidate = /^https?:\\/\\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+  try {
+    const url = new URL(candidate)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
 function firstWinLabel(value?: string | null): string | null {
   if (!value) return null
   const labels: Record<string, string> = {
@@ -196,6 +208,10 @@ export default function Onboarding() {
   const [selectedTools, setSelectedToolsState] = useState<ToolKey[]>(() => INDUSTRY_DEFAULT_TOOLS[initialIndustry] || [])
 
   const handleNext = async () => {
+    if (step === 0 && businessWebsite.trim() && !normalizeWebsite(businessWebsite)) {
+      setError('Enter a valid website address, such as yourbusiness.com.')
+      return
+    }
     if (step === 0 && !businessName.trim()) {
       setError('Please enter your business name')
       return
@@ -303,7 +319,7 @@ export default function Onboarding() {
         const { error: brandingError } = await supabase.from('business_branding').upsert({
           business_id: businessId,
           brand_name: businessName.trim(),
-          website: businessWebsite.trim() || null,
+          website: normalizeWebsite(businessWebsite),
           phone: businessPhone.trim() || null,
           address: businessAddress.trim() || null,
           industry: industry || null,
@@ -557,7 +573,7 @@ export default function Onboarding() {
                       style={{ 
                         backgroundColor: color.previewBg,
                         color: color.previewText,
-                        borderColor: color.id === 'cloud' ? '#cbd5e1' : '#1e293b'
+                        borderColor: color.id === 'mono' ? '#71717A' : color.accent
                       }}
                     >
                       A
@@ -575,7 +591,7 @@ export default function Onboarding() {
               </div>
               <div className="bg-[var(--av-primary)]/8 border border-[var(--av-primary)]/30 rounded-lg px-4 py-3">
                 <p className="text-xs text-[var(--av-primary)] text-center">
-                  Text color auto-adjusts for optimal readability
+                  Your primary and accent colors are saved to this workspace for the whole team.
                 </p>
               </div>
             </div>
