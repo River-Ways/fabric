@@ -3,7 +3,6 @@ import { ArrowDownToLine, ArrowRightLeft, FileImage, Upload, X } from 'lucide-re
 import jsPDF from 'jspdf'
 
 type Format = 'txt' | 'md' | 'html' | 'json' | 'csv' | 'pdf' | 'png' | 'jpg' | 'webp'
-type Conversion = { from: Format; to: Format }
 
 const TEXT_FORMATS: Format[] = ['txt', 'md', 'html', 'json', 'csv']
 const IMAGE_FORMATS: Format[] = ['png', 'jpg', 'webp']
@@ -97,7 +96,7 @@ function downloadBlob(blob: Blob, filename: string) {
   document.body.appendChild(anchor)
   anchor.click()
   anchor.remove()
-  URL.revokeObjectURL(url)
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export default function FileConverter() {
