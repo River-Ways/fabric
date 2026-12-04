@@ -49,6 +49,7 @@ export function convertText(source: string, from: FileFormat, to: FileFormat): s
     ), null, 2)
   }
   if (to === 'csv' && from === 'json') return toCsv(source)
+  if (from === 'html' && to === 'json') return JSON.stringify({ text: convertText(source, from, 'txt') }, null, 2)
   if (to === 'json') {
     return JSON.stringify({ content: source, source_format: from }, null, 2)
   }
@@ -65,12 +66,11 @@ export function convertText(source: string, from: FileFormat, to: FileFormat): s
     return (doc.body.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim()
   }
   if (from === 'json' && to === 'md') return '```json\n' + JSON.stringify(JSON.parse(source), null, 2) + '\n```'
-  if (from === 'md' && to === 'txt') return source.replace(/^#{1,6}\\s+/gm, '').replace(/\\*\\*(.*?)\\*\\*/g, '$1').replace(/\\*(.*?)\\*/g, '$1')
+  if (from === 'md' && to === 'txt') return source.replace(/^#{1,6}\s+/gm, '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/\*(.*?)\*/g, '$1')
   if (from === 'txt' && to === 'md') return source
   if (from === 'csv' && to === 'txt') return parseCsv(source).map(row => row.join(' | ')).join('\n')
   if (from === 'txt' && to === 'csv') return source.split(/\r?\n/).map(line => '"' + line.replace(/"/g, '""') + '"').join('\r\n')
   if (from === 'md' && to === 'html') return '<!doctype html><html lang="en"><meta charset="utf-8"><body><pre>' + escapeHtml(source) + '</pre></body></html>'
-  if (from === 'html' && to === 'json') return JSON.stringify({ text: convertText(source, from, 'txt') }, null, 2)
   if (from === 'csv' && to === 'html') return '<!doctype html><html lang="en"><meta charset="utf-8"><body><pre>' + escapeHtml(source) + '</pre></body></html>'
   if (to === 'txt' || to === 'md') return source
   throw new Error('This conversion pair is not supported yet.')
