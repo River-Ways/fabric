@@ -56,9 +56,9 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
         setIdentity(null)
       }
       setIdentityChecked(true)
-    }).catch((error) => {
+    }, (requestError: unknown) => {
       if (cancelled) return
-      console.warn('Onboarding identity resolver request failed:', error)
+      console.warn('Onboarding identity resolver request failed:', requestError)
       setIdentityError(true)
       setIdentityChecked(true)
     })
