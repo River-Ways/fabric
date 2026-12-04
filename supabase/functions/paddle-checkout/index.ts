@@ -1,8 +1,10 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
+import { canManageBillingRole, isActiveStaffMembership } from '../_shared/billingAccess.ts'
 
 const VALID_PLANS = ['starter', 'team', 'business', 'pro', 'scale']
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const PADDLE_API_VERSION = '1'
 
 type BillingCycle = 'monthly' | 'yearly'
@@ -27,26 +29,31 @@ serve(async (req) => {
 
   if (!apiKey) return json({ error: 'Paddle is not configured' }, 503)
 
-  const callerJwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
+  const callerJwt = (req.headers.get('Authorization') || '').replace(/^Bearer\\s+/i, '')
   const admin = createClient(supabaseUrl, serviceKey)
   const { data: { user }, error: authError } = await admin.auth.getUser(callerJwt)
   if (authError || !user) return json({ error: 'Unauthorized' }, 401)
 
-  const { data: staffRows } = await admin
-    .from('staff')
-    .select('id,role,business_id,email')
-    .eq('user_id', user.id)
-    .eq('active', true)
-    .limit(1)
-  const staff = staffRows?.[0]
-  if (!staff?.business_id) return json({ error: 'No business membership' }, 403)
-  if (!['owner', 'admin'].includes(staff.role)) return json({ error: 'Only a business owner or admin can change the plan' }, 403)
-
   const parsedBody = await parseStrictJsonObject(req)
   if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status)
   const body = parsedBody.value
-  if (rejectUnknownFields(body, ['nativeApp', 'planCode', 'billingCycle', 'attribution']).length) {
+  if (rejectUnknownFields(body, ['business_id', 'nativeApp', 'planCode', 'billingCycle', 'attribution']).length) {
     return json({ error: 'Unknown request fields' }, 400)
+  }
+  const businessId = typeof body.business_id === 'string' ? body.business_id.trim() : ''
+  if (!UUID_RE.test(businessId)) return json({ error: 'A valid business_id is required' }, 400)
+
+  const { data: staff, error: staffError } = await admin
+    .from('staff')
+    .select('id, role, business_id, email, is_active, active')
+    .eq('user_id', user.id)
+    .eq('business_id', businessId)
+    .maybeSingle()
+  if (staffError || !staff || !isActiveStaffMembership(staff)) {
+    return json({ error: 'No active membership for this business' }, 403)
+  }
+  if (!canManageBillingRole(staff.role)) {
+    return json({ error: 'Only a business owner or admin can change the plan' }, 403)
   }
   if (body.nativeApp !== undefined && typeof body.nativeApp !== 'boolean') return json({ error: 'Invalid nativeApp value' }, 400)
   const nativeApp = body.nativeApp === true

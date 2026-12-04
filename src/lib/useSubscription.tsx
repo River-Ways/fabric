@@ -1,4 +1,5 @@
 import { useAuth } from './AuthContext'
+import { hasBillingManagementAccess } from './billingAccess'
 
 export type Plan = 'free' | 'starter' | 'pro' | 'enterprise'
 
@@ -61,6 +62,7 @@ export function useSubscription() {
     needsUpgrade,
     isPro: plan === 'pro' || plan === 'enterprise',
     isEnterprise: plan === 'enterprise',
+    canManageBilling: hasBillingManagementAccess(staff?.role),
   }
 }
 
@@ -72,7 +74,7 @@ interface FeatureLockProps {
 }
 
 export function FeatureGate({ feature, children, fallback }: FeatureLockProps) {
-  const { hasFeature } = useSubscription()
+  const { hasFeature, canManageBilling } = useSubscription()
   
   if (hasFeature(feature)) {
     return <>{children}</>
@@ -93,12 +95,16 @@ export function FeatureGate({ feature, children, fallback }: FeatureLockProps) {
       <p className="text-sm text-black mb-4 max-w-xs">
         This feature is available on our Pro plan and above.
       </p>
-      <a
-        href="/app/subscription"
-        className="px-6 py-2.5 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:shadow-lg transition"
-      >
-        Upgrade Now
-      </a>
+      {canManageBilling ? (
+        <a
+          href="/app/subscription"
+          className="px-6 py-2.5 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:shadow-lg transition"
+        >
+          Upgrade Now
+        </a>
+      ) : (
+        <p className="text-sm text-[var(--av-text-muted)]">Ask your workspace owner or admin to upgrade this workspace.</p>
+      )}
     </div>
   )
 }

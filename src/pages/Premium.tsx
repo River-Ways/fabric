@@ -10,6 +10,7 @@ import { FALLBACK } from './Pricing'
 import { trackInitiateCheckout, trackPageView } from '../lib/metaPixel'
 import { trackCheckoutStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
+import { hasBillingManagementAccess } from '../lib/billingAccess'
 import { supabase } from '../lib/supabase'
 
 interface PricingTier {
@@ -27,7 +28,8 @@ const formatMoney = (value: number, currency: CheckoutCurrency) => formatCurrenc
 
 export default function Premium() {
   const [params] = useSearchParams()
-  const { session } = useAuth()
+  const { session, staff } = useAuth()
+  const canManageBilling = hasBillingManagementAccess(staff?.role)
   const planCode = params.get('plan') || 'starter'
   const invalidPlan = params.has('plan') && !FALLBACK.some(item => item.plan_code === planCode)
   const billing = params.get('billing') === 'yearly' ? 'yearly' : 'monthly'
@@ -67,10 +69,18 @@ export default function Premium() {
       window.location.assign(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`)
       return
     }
+    if (!staff?.business_id) {
+      setError('Choose an active workspace before starting checkout.')
+      return
+    }
+    if (!canManageBilling) {
+      setError('Only a business owner or admin can manage billing. Ask your workspace owner or admin.')
+      return
+    }
     setBusy(true)
     setError(null)
     try {
-      const checkout = await startPlanCheckout(planCode, billing, currency)
+      const checkout = await startPlanCheckout(planCode, billing, currency, staff.business_id)
       trackInitiateCheckout(total ?? 0, currency)
       trackCheckoutStarted({ plan: planCode, billingCycle: billing, value: total ?? 0, currency })
       window.location.assign(checkout.authorizationUrl!)
@@ -115,8 +125,9 @@ export default function Premium() {
               <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> Your plan activates only after Avenize verifies the successful transaction server-side.</p>
               {currency === 'NGN' ? <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> VAT is calculated at 7.5% and shown before you leave Avenize for payment.</p> : <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> International USD checkout is handled by Paddle. Your subscription activates only after Avenize verifies the payment with the provider.</p>}
             </div>
+            {session && staff?.business_id && !canManageBilling && <div className="rounded-xl border border-[var(--av-design-line)] bg-[var(--av-design-surface-muted)] p-4 text-sm text-[var(--av-design-text-muted)] mb-5">Only a business owner or admin can manage billing. Ask your workspace owner or admin to change the plan.</div>}
             {error && <div className="rounded-xl bg-red-50 text-red-700 p-4 text-sm mb-5">{error}</div>}
-            <button onClick={startCheckout} disabled={busy} className="av-redesign-payment__primary w-full bg-[var(--av-primary)] text-white disabled:opacity-60">{busy ? <><Loader2 size={19} className="animate-spin" /> Starting secure checkout…</> : <>Pay now <Zap size={18} /></>}</button>
+            <button onClick={startCheckout} disabled={busy || (!!session && (!staff?.business_id || !canManageBilling))} className="av-redesign-payment__primary w-full bg-[var(--av-primary)] text-white disabled:opacity-60">{busy ? <><Loader2 size={19} className="animate-spin" /> Starting secure checkout…</> : <>Pay now <Zap size={18} /></>}</button>
             <div className="av-redesign-payment__trust mt-5 text-xs text-[var(--av-design-text-muted)]"><CheckCircle2 size={14} className="text-[var(--av-success)]" /> Secure payment verification by Avenize</div>
           </section>
           <aside className="av-redesign-payment__surface p-5 sm:p-7 h-fit lg:sticky lg:top-6"><h2 className="font-bold text-lg text-black mb-5">Order summary</h2><div className="flex justify-between text-sm mb-3"><span className="text-black/60">{tier.display_name}</span><span className="text-black">{money(amount!)}</span></div>{currency === 'NGN' && <div className="flex justify-between text-sm mb-3"><span className="text-black/60">VAT (7.5%)</span><span className="text-black">{money(vat)}</span></div>}<div className="border-t border-black/5 pt-4 mt-4 flex justify-between"><strong className="text-black">Total due now</strong><strong className="text-xl text-black">{money(total!)}</strong></div><p className="text-xs text-black/45 mt-5">The checkout server remains the source of truth for the payable amount. Avenize records the transaction and activates the subscription only after successful provider verification.</p></aside>

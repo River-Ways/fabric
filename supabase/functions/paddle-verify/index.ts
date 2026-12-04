@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
+import { canManageBillingRole, isActiveStaffMembership } from '../_shared/billingAccess.ts'
 
 const cors = {
   'Content-Type': 'application/json',
@@ -63,14 +64,15 @@ serve(async (req) => {
 
   if (!ledger) return json({ error: 'Unknown payment reference' }, 404)
 
-  const { data: membership } = await admin
+  const { data: membership, error: membershipError } = await admin
     .from('staff')
-    .select('id')
+    .select('id, role, is_active, active')
     .eq('user_id', user.id)
     .eq('business_id', ledger.business_id)
-    .eq('active', true)
-    .limit(1)
-  if (!membership?.length) return json({ error: 'Not authorized' }, 403)
+    .maybeSingle()
+  if (membershipError || !isActiveStaffMembership(membership) || !canManageBillingRole(membership?.role)) {
+    return json({ error: 'Only an active business owner or admin can view billing details' }, 403)
+  }
 
   let status = ledger.status as string
   let providerStatus: string | null = null

@@ -8,6 +8,7 @@ import { Loader2, Lock, Wrench, Crown, ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useModuleAccess, type ModuleKey } from '../lib/useModuleAccess'
 import { useAuth } from '../lib/AuthContext'
+import { hasBillingManagementAccess } from '../lib/billingAccess'
 
 export default function RequireModule({
   module,
@@ -17,6 +18,7 @@ export default function RequireModule({
   children: React.ReactNode
 }) {
   const { staff } = useAuth()
+  const canManageBilling = hasBillingManagementAccess(staff?.role)
   const { can_access, entitled, ready, loading } = useModuleAccess(module)
   const navigate = useNavigate()
 
@@ -59,7 +61,7 @@ export default function RequireModule({
         >
           <ArrowLeft size={14} /> Back to dashboard
         </button>
-        {isEntitlement && (
+        {isEntitlement && canManageBilling && (
           <button
             onClick={() => navigate('/app/subscription')}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)]"
@@ -67,6 +69,7 @@ export default function RequireModule({
             <Crown size={14} /> Upgrade plan
           </button>
         )}
+        {isEntitlement && !canManageBilling && <span className="self-center text-xs text-[var(--av-text-muted)]">Ask your workspace owner or admin to upgrade.</span>}
       </div>
       {isReadiness && (
         <p className="text-[11px] text-[var(--av-text-muted)] mt-4">

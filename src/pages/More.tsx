@@ -8,6 +8,8 @@ import {
   Megaphone, Building, UserRound, Crown, HeartHandshake, Gauge,
 } from 'lucide-react'
 import { useSubscription } from '../lib/useSubscription'
+import { useAuth } from '../lib/AuthContext'
+import { hasBillingManagementAccess } from '../lib/billingAccess'
 import CustomerSuccess from './CustomerSuccess'
 import CapacityPlanning from './CapacityPlanning'
 
@@ -129,6 +131,9 @@ const SECTIONS: MoreSection[] = [
 
 export default function More() {
   const { plan, hasFeature } = useSubscription()
+  const { staff } = useAuth()
+  const canManageBilling = hasBillingManagementAccess(staff?.role)
+  const visibleSections = canManageBilling ? SECTIONS : SECTIONS.map(section => ({ ...section, items: section.items.filter(item => item.to !== '/app/subscription') })).filter(section => section.items.length > 0)
   const [params] = useSearchParams()
   const surface = params.get('surface')
   if (surface === 'customer-success') return <CustomerSuccess />
@@ -152,7 +157,7 @@ export default function More() {
       </div>
 
       <div className="space-y-8">
-        {SECTIONS.map((section) => (
+        {visibleSections.map((section) => (
           <div key={section.title}>
             <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--av-text-muted)] mb-3">{section.title}</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -163,7 +168,7 @@ export default function More() {
                   <div key={item.to} className="av-direct-manipulation bg-[var(--av-surface)] rounded-[var(--av-radius-lg)] border border-[var(--av-border)] p-4 flex flex-col gap-2 opacity-60">
                     <div className="flex items-start justify-between"><div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--av-surface-3)] text-[var(--av-text-secondary)]"><Icon size={18} strokeWidth={2} /></div><Lock size={14} className="text-[var(--av-text-muted)]" /></div>
                     <div><span className="text-sm font-medium text-[var(--av-text)]">{item.label}</span><p className="text-xs text-[var(--av-text-muted)]">{item.desc}</p></div>
-                    <Link to="/upgrade" className="text-xs text-[var(--av-primary)] font-medium">Upgrade to unlock →</Link>
+                    {canManageBilling ? <Link to="/upgrade" className="text-xs text-[var(--av-primary)] font-medium">Upgrade to unlock →</Link> : <p className="text-xs text-[var(--av-text-muted)]">Ask your workspace owner to upgrade.</p>}
                   </div>
                 ) : (
                   <Link key={item.to} to={item.to} className="av-direct-manipulation bg-[var(--av-surface)] rounded-[var(--av-radius-lg)] border border-[var(--av-border)] p-4 flex flex-col gap-2 hover:border-[var(--av-border-strong)] hover:shadow-[var(--av-shadow-sm)] transition">
@@ -177,11 +182,14 @@ export default function More() {
         ))}
       </div>
 
+      {canManageBilling && (
       <div className="mt-8 rounded-[var(--av-radius-xl)] bg-[var(--av-primary)] p-6 text-white flex items-center gap-4">
         <Crown size={28} />
         <div className="flex-1"><p className="font-semibold">Get more from Avenize</p><p className="text-sm text-white/80">Unlock automations, advanced reports, and every module with Pro.</p></div>
         <Link to="/upgrade" className="bg-white text-[var(--av-primary)] text-sm font-medium px-4 py-2 rounded-lg hover:bg-white/90 transition">Upgrade</Link>
       </div>
-    </div>
+ 
+      )}
+   </div>
   )
 }

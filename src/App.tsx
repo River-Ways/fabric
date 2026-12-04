@@ -2,6 +2,7 @@ import { AvenizeMark } from './components/AvenizeMark'
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/AuthContext'
+import { hasBillingManagementAccess } from './lib/billingAccess'
 import { BusinessProvider, useBusiness } from './lib/BusinessContext'
 import { ToastProvider } from './components/Toast'
 import { AvenizeDialogProvider } from './components/AvenizeDialog'
@@ -346,6 +347,12 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   )
 }
 
+function RequireBillingAdmin({ children }: { children: React.ReactNode }) {
+  const { staff } = useAuth()
+  if (!hasBillingManagementAccess(staff?.role)) return <Navigate to="/app" replace />
+  return <>{children}</>
+}
+
 // Module gate helper: wraps a route element in <RequireModule> so the
 // server-side can_access_module check is enforced at the route layer, not
 // just in the sidebar. A user can't reach a gated module by typing the URL.
@@ -524,7 +531,7 @@ function AppRoutes() {
         <Route path="signatures" element={mg('legal', <ElectronicSignatures />)} />
         <Route path="documents" element={mg('knowledge', <DocumentsHub />)} />
         <Route path="budgets" element={mg('finance', <Budgets />)} />
-        <Route path="subscription" element={guarded(<Subscription />)} />
+        <Route path="subscription" element={guarded(<RequireBillingAdmin><Subscription /></RequireBillingAdmin>)} />
         <Route path="premium" element={guarded(<Premium />)} />
         <Route path="staff/:staffId" element={mg('hr', <StaffProfile />)} />
         <Route path="infrastructure" element={mg('inventory', <BusinessInfrastructure />)} />

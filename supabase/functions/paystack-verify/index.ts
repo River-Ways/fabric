@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
+import { canManageBillingRole, isActiveStaffMembership } from '../_shared/billingAccess.ts'
 
 const ALLOWED_ORIGINS = new Set([
   'https://avenize.com',
@@ -79,14 +80,15 @@ Deno.serve(async (req) => {
   const ledger = ledgerRows?.[0]
   if (!ledger) return json({ error: 'Unknown reference' }, 404, origin)
 
-  const { data: membership } = await admin
+  const { data: membership, error: membershipError } = await admin
     .from('staff')
-    .select('id')
+    .select('id, role, is_active, active')
     .eq('user_id', user.id)
     .eq('business_id', ledger.business_id)
-    .eq('active', true)
-    .limit(1)
-  if (!membership?.length) return json({ error: 'Not authorized' }, 403, origin)
+    .maybeSingle()
+  if (membershipError || !isActiveStaffMembership(membership) || !canManageBillingRole(membership?.role)) {
+    return json({ error: 'Only an active business owner or admin can view billing details' }, 403, origin)
+  }
 
   let verifyRes: Response
   try {
