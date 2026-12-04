@@ -75,6 +75,17 @@ else fail('Localization catalog gate')
 if (await exists('scripts/localization-format-gate.mjs')) pass('Localization formatting gate exists')
 else fail('Localization formatting gate')
 
+if (await exists('scripts/security/replication-surface-gate.mjs')) {
+  await run('node', ['scripts/security/replication-surface-gate.mjs', '--source-only'], 'Pre-Ads public-surface source gate')
+  if (await exists('dist')) {
+    await run('node', ['scripts/security/replication-surface-gate.mjs', '--artifacts-only'], 'Production public-surface artifact gate')
+  } else {
+    note('Production public-surface artifact scan is enforced by npm run build after Vite output; no dist/ artifact exists in this readiness invocation')
+  }
+} else {
+  fail('Pre-Ads public-surface security gate is missing')
+}
+
 if (process.env.CI) {
   note('CI environment detected; run the repository test/build gates through the CI runner')
 } else {
