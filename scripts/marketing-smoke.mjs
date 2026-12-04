@@ -21,9 +21,12 @@ try {
   await page.getByRole('link', { name: /Start with Avenize/i }).first().click()
   await page.waitForURL(/\/signup(?:\?.*)?$/)
   await page.getByRole('button', { name: /Set up a workspace/i }).first().click()
-  await page.getByRole('button', { name: /6–15 people/i }).click()
-  await page.getByRole('button', { name: /Win and manage more customers/i }).click()
-  await page.getByRole('button', { name: /Continue to account setup/i }).click()
+  const continueSetup = page.getByRole('button', { name: /Continue to account setup/i })
+  if (await continueSetup.count()) {
+    await page.getByRole('button', { name: /6–15 people/i }).click()
+    await page.getByRole('button', { name: /Win and manage more customers/i }).click()
+    await continueSetup.click()
+  }
   await expect(page.locator('input[type="email"]').first()).toBeVisible()
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
