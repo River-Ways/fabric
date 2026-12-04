@@ -8,6 +8,7 @@ import { Loader2, Lock, Wrench, Crown, ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useModuleAccess, type ModuleKey } from '../lib/useModuleAccess'
 import { useAuth } from '../lib/AuthContext'
+import { hasBillingManagementAccess } from '../lib/billingAccess'
 
 export default function RequireModule({
   module,
@@ -17,7 +18,7 @@ export default function RequireModule({
   children: React.ReactNode
 }) {
   const { staff } = useAuth()
-  const canManageBilling = staff?.role === 'owner' || staff?.role === 'admin'
+  const canManageBilling = hasBillingManagementAccess(staff?.role)
   const { can_access, entitled, ready, loading } = useModuleAccess(module)
   const navigate = useNavigate()
 
