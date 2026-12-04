@@ -139,6 +139,41 @@ BEGIN
 END;
 $assertions$;
 
+-- Verify the verified owner welcome queue is server-derived and idempotent.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims',
+  '{"sub":"45000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+INSERT INTO customer_one_welcome_result SELECT public.queue_owner_welcome_email();
+INSERT INTO customer_one_welcome_result SELECT public.queue_owner_welcome_email();
+RESET ROLE;
+
+DO $welcome_assertions$
+DECLARE v_event_id uuid; v_count integer;
+BEGIN
+  SELECT event_id INTO v_event_id FROM customer_one_welcome_result LIMIT 1;
+  SELECT count(*) INTO v_count FROM customer_one_welcome_result;
+  IF v_event_id IS NULL OR v_count <> 2 OR
+     (SELECT count(DISTINCT event_id) FROM customer_one_welcome_result) <> 1 THEN
+    RAISE EXCEPTION 'Customer One welcome queue must return one idempotent event';
+  END IF;
+  SELECT count(*) INTO v_count FROM public.email_events
+   WHERE business_id = (SELECT business_id FROM customer_one_onboarding_result)
+     AND user_id = '45000000-0000-4000-8000-000000000001'
+     AND template = 'welcome'
+     AND recipient = 'customer-one-onboarding@avenize.test'
+     AND status = 'queued';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Expected one queued owner welcome event, got %', v_count; END IF;
+  IF has_function_privilege('anon', 'public.queue_owner_welcome_email()', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.queue_owner_welcome_email()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Owner welcome queue grants are incorrectly scoped';
+  END IF;
+  IF has_function_privilege('anon', 'public.queue_email(uuid,text,text,jsonb,uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.queue_email(uuid,text,text,jsonb,uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.queue_email(uuid,text,text,jsonb,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Generic email queue must remain service_role-only';
+  END IF;
+END;
+$welcome_assertions$;
 -- A non-Nigerian organization must not inherit Nigeria VAT.
 CREATE TEMP TABLE customer_one_non_ng_business (business_id uuid NOT NULL);
 WITH org AS (
