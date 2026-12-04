@@ -11,7 +11,7 @@ Anything delivered to a browser can be inspected, copied, replayed, or reverse e
 The `scripts/security/replication-surface-gate.mjs` check has three modes:
 
 - `npm run security:public-surface:source` checks source-controlled public assets, Vite source-map configuration, and secret-related ignore rules.
-- `npm run security:public-surface:artifacts` checks the production `dist/` output for prohibited credential-like paths, private-key material, provider-secret-shaped tokens, and source-map references.
+- `npm run security:public-surface:artifacts` checks the production `dist/` output for prohibited credential-like paths, private-key material, provider-secret-shaped tokens, and exposed source maps.
 - `npm run security:public-surface` runs both modes and therefore expects a production build to exist.
 
 The source-only check is part of `security:all`. The artifact check is part of the production `build` chain after Vite has generated `dist/`. A missing build artifact is a failure, not a pass.
