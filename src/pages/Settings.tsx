@@ -1,13 +1,14 @@
 import { Avatar } from '../components/ImageComponents'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
+import { hasBillingManagementAccess } from '../lib/billingAccess'
 import { Shield, Palette, Globe, Key, ChevronRight, User, Zap, Users, CreditCard, KeyRound, LayoutGrid } from 'lucide-react'
 import { LANGUAGES, useLocale } from '../lib/LocaleContext'
 import { CURRENCY_CATALOG } from '../lib/currencyCatalog'
 
 export default function Settings() {
   const { staff } = useAuth()
-  const canManageBilling = staff?.role === 'owner' || staff?.role === 'admin'
+  const canManageBilling = hasBillingManagementAccess(staff?.role)
   const { locale, currency, setCurrency, setLanguage, translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
 
