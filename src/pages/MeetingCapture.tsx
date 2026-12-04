@@ -160,11 +160,12 @@ export default function MeetingCapture(){
   if(recorderRef.current?.state==='recording')return true
   const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720;recordCanvasRef.current=canvas
   const ctx=canvas.getContext('2d');if(!ctx){showToast('Meeting video recorder could not initialize','error');return false}
+  let frameDrawFailureReported=false
   const draw=()=>{
    ctx.fillStyle='#111827';ctx.fillRect(0,0,canvas.width,canvas.height)
    const videos=[localVideoRef.current,...Object.values(remoteVideoRefs.current)].filter(Boolean) as HTMLVideoElement[]
    const cols=videos.length<=1?1:videos.length<=4?2:3;const rows=Math.ceil(videos.length/cols);const w=canvas.width/cols;const h=canvas.height/rows
-   videos.forEach((v,i)=>{if(v.readyState<2)return;const x=(i%cols)*w,y=Math.floor(i/cols)*h;try{ctx.drawImage(v,x,y,w,h)}catch{}})
+   videos.forEach((v,i)=>{if(v.readyState<2)return;const x=(i%cols)*w,y=Math.floor(i/cols)*h;try{ctx.drawImage(v,x,y,w,h)}catch(error){if(!frameDrawFailureReported){frameDrawFailureReported=true;showToast('A participant video frame could not be captured. Recording continues; restart if the issue persists.','error')}}})
    recordAnimationRef.current=requestAnimationFrame(draw)
   }
   draw()
