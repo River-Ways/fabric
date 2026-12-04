@@ -78,7 +78,8 @@ Deno.serve(async (req) => {
     }
   } else {
     const inviteToken = typeof body.invite_token === 'string' ? body.invite_token.trim() : ''
-    const inviteUrl = createTeamInviteUrl(inviteToken)\n    if (!inviteUrl) return json({ error: 'A valid invitation token is required' }, 400, headers)
+    const inviteUrl = createTeamInviteUrl(inviteToken)
+    if (!inviteUrl) return json({ error: 'A valid invitation token is required' }, 400, headers)
 
     const { data: invite, error: inviteError } = await admin
       .from('invites')
