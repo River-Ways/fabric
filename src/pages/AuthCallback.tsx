@@ -10,7 +10,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { createBusinessAndOwner } from '../lib/onboarding'
 import { resolvePendingInviteToken } from '../lib/pendingInvite'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
@@ -241,30 +240,8 @@ export default function AuthCallback() {
       return
     }
 
-    const businessName = metadata.business_name
-    const industry = metadata.industry ?? null
-    const fullName = metadata.full_name || metadata.name || ''
-
-    if (businessName) {
-      setMessage(`Setting up ${businessName}…`)
-      const result = await createBusinessAndOwner({ businessName, industry, staffName: fullName })
-      if (!result.ok) {
-        if (result.reason === 'already_member') {
-          await refreshStaff()
-          navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
-          return
-        }
-        if (result.reason === 'unavailable') {
-          navigate(onboardingDestination, { replace: true })
-          return
-        }
-        setError(result.message || 'Your email was confirmed, but we could not finish setting up your business. Please try again.')
-        return
-      }
-      await refreshStaff()
-      navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
-      return
-    }
+    // All new workspace creation now goes through the guided Onboarding wizard.
+    // Signup metadata pre-fills its business name and industry fields.
 
     navigate(onboardingDestination, { replace: true })
   }
