@@ -74,3 +74,9 @@ billing-cycle smoke matrix — pending secrets.
 
 **Definition of Done:** every published plan purchasable end-to-end; entitlements
 unlock only from settled ledger state; verified by e2e-production.sh on production.
+
+## Tenant and billing authorization
+
+Every checkout, subscription-status and cancellation request must include the explicit `business_id` for the selected workspace. `subscription-management` and `paddle-checkout` verify the authenticated user's active `staff` membership using both `user_id` and that exact `business_id`; only `owner` and `admin` roles may manage billing. Do not select an arbitrary membership with `LIMIT 1`, because a user may belong to multiple businesses.
+
+Paystack and Paddle return-verification endpoints derive the business from the server-side payment ledger and require an active owner/admin membership in that same business. The browser cannot choose a different business after the provider reference has been issued.
