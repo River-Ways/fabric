@@ -59,7 +59,6 @@ export default function Subscription() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
   const formatDate = (value: string | null) => value ? formatDateLocale(value, { year: 'numeric', month: 'long', day: 'numeric' }) : '—'
   const formatCurrency = (amount: number, currency = 'NGN') => formatCurrencyLocale(amount, currency)
   const startUpgrade = (planCode: string) => { setProcessingPlan(planCode); void trackEvent('payment_checkout_selected', { plan: planCode, billingCycle, currency: 'NGN' }, { businessId: staff?.business_id, staffId: staff?.id }); window.location.href = `/upgrade?plan=${encodeURIComponent(planCode)}&billing=${billingCycle}` }
