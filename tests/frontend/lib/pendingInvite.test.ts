@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolvePendingInviteToken } from '../../../src/lib/pendingInvite'
+import { preserveInviteTokenInRedirect, resolvePendingInviteToken } from '../../../src/lib/pendingInvite'
 
 const token = 'a'.repeat(64)
 
@@ -10,6 +10,17 @@ describe('pending invitation callback', () => {
 
   it('recovers the token from same-device pending invite storage', () => {
     expect(resolvePendingInviteToken(null, JSON.stringify({ token, businessName: 'Avenize' }))).toBe(token)
+  })
+
+
+  it('preserves only the invitation token on the canonical callback origin', () => {
+    expect(preserveInviteTokenInRedirect('https://app.avenize.com/auth/callback', `https://untrusted.example/auth/callback?token=${token}`))
+      .toBe(`https://app.avenize.com/auth/callback?token=${token}`)
+  })
+
+  it('does not preserve invalid tokens or external redirect destinations', () => {
+    expect(preserveInviteTokenInRedirect('https://app.avenize.com/auth/callback', 'https://evil.example/auth/callback?token=short'))
+      .toBe('https://app.avenize.com/auth/callback')
   })
 
   it('rejects malformed storage, short tokens and non-hex values', () => {
