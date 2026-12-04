@@ -485,6 +485,20 @@ export default function Onboarding() {
                 className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
                 autoFocus
               />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1.5 text-sm font-medium text-[var(--av-text-secondary)]">
+                  Business phone <span className="font-normal">(optional)</span>
+                  <input type="tel" value={businessPhone} onChange={e => setBusinessPhone(e.target.value)} placeholder="+234 800 000 0000" autoComplete="tel" className="w-full rounded-lg border border-[var(--av-border)] bg-white px-4 py-3 text-sm text-[var(--av-text)]" />
+                </label>
+                <label className="space-y-1.5 text-sm font-medium text-[var(--av-text-secondary)]">
+                  Website <span className="font-normal">(optional)</span>
+                  <input type="url" value={businessWebsite} onChange={e => setBusinessWebsite(e.target.value)} placeholder="https://yourbusiness.com" autoComplete="url" className="w-full rounded-lg border border-[var(--av-border)] bg-white px-4 py-3 text-sm text-[var(--av-text)]" />
+                </label>
+              </div>
+              <label className="block space-y-1.5 text-sm font-medium text-[var(--av-text-secondary)]">
+                Business address <span className="font-normal">(optional)</span>
+                <input type="text" value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} placeholder="City, state or business address" autoComplete="street-address" className="w-full rounded-lg border border-[var(--av-border)] bg-white px-4 py-3 text-sm text-[var(--av-text)]" />
+              </label>
             </div>
           )}
 
