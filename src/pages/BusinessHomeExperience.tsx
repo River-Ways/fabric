@@ -6,6 +6,7 @@ import AttendanceQuickAction from '../components/AttendanceQuickAction'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useExperienceContext } from '../lib/useExperienceContext'
+import type { ToolKey } from '../lib/useToolAccess'
 import { deriveFunction, deriveSeniority, functionLabel, getFunctionHome, seniorityLabel } from '../lib/functionHome'
 import {
   fetchBusinessBrain,
@@ -20,12 +21,12 @@ import {
 
 interface ActionItem { id: string; title: string; to: string; tone: 'red' | 'amber' | 'blue'; detail?: string }
 
-const FIRST_WIN_GUIDANCE: Partial<Record<string, { title: string; description: string; action: string; to: string; tool: string }>> = {
+const FIRST_WIN_GUIDANCE: Partial<Record<string, { title: string; description: string; action: string; to: string; tool: ToolKey }>> = {
   visibility: { title: 'Get a clear view of your business', description: 'Start with a simple overview of performance, activity and what needs attention.', action: 'Open business reports', to: '/app/reports', tool: 'reports' },
   sales: { title: 'Capture your next opportunity', description: 'Start by adding a real lead or customer request and keep the next step visible.', action: 'Open your CRM', to: '/app/crm', tool: 'crm' },
   operations: { title: 'Move your work forward', description: 'Create a project or task so the next piece of work has an owner and a clear status.', action: 'Open projects', to: '/app/projects', tool: 'projects' },
   finance: { title: 'See where the money stands', description: 'Start with your finance workspace to record income, expenses and what is due.', action: 'Open finance', to: '/app/finance', tool: 'finance' },
-  people: { title: 'Bring your team together', description: 'Review your people directory and invite the colleagues who need to work with you.', action: 'Open people', to: '/app/people', tool: 'hr' },
+  people: { title: 'Bring your team together', description: 'Review your people directory and invite the colleagues who need to work with you.', action: 'Open people', to: '/app/people', tool: 'people' },
 }
 
 export default function BusinessHomeExperience() {
@@ -41,7 +42,7 @@ export default function BusinessHomeExperience() {
   const [showFirstWin, setShowFirstWin] = useState(false)
   const firstWin = typeof session?.user?.user_metadata?.first_win === 'string' ? session.user.user_metadata.first_win : ''
   const firstWinGuide = FIRST_WIN_GUIDANCE[firstWin]
-  const firstWinToolActive = firstWinGuide ? ctx.isToolActive(firstWinGuide.tool as any) : false
+  const firstWinToolActive = firstWinGuide ? ctx.isToolActive(firstWinGuide.tool) : false
   const firstWinAction = firstWinToolActive ? firstWinGuide?.action : 'Review workspace tools'
   const firstWinDestination = firstWinToolActive ? firstWinGuide?.to : '/app/settings/workspace'
 
