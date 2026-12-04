@@ -5954,12 +5954,11 @@
     {
       "kind": "function",
       "name": "create_meeting",
-      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_rpc_execute_lockdown.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        "p_business_id uuid, p_title text, p_scheduled_start timestamptz, p_scheduled_end timestamptz, p_meeting_type text, p_visibility text, p_description text, p_created_by uuid",
         "p_business_id uuid, p_title text, p_scheduled_start timestamptz, p_scheduled_end timestamptz, p_meeting_type text, p_visibility text, p_description text, p_created_by uuid, p_board_committee_id uuid"
       ]
     },
@@ -11815,7 +11814,6 @@
       "p_lead_id uuid, p_request_type text, p_title text, p_description text, p_product_id uuid, p_quantity numeric, p_location text, p_budget numeric, p_urgency text, p_attachments jsonb"
     ],
     "create_meeting": [
-      "p_business_id uuid, p_title text, p_scheduled_start timestamptz, p_scheduled_end timestamptz, p_meeting_type text, p_visibility text, p_description text, p_created_by uuid",
       "p_business_id uuid, p_title text, p_scheduled_start timestamptz, p_scheduled_end timestamptz, p_meeting_type text, p_visibility text, p_description text, p_created_by uuid, p_board_committee_id uuid"
     ],
     "create_notification": [
