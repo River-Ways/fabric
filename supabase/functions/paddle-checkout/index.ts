@@ -54,7 +54,6 @@ serve(async (req) => {
   if (!['owner', 'admin'].includes(String(staff.role || '').toLowerCase())) {
     return json({ error: 'Only a business owner or admin can change the plan' }, 403)
   }
-  const nativeApp = body.nativeApp === true
   if (body.nativeApp !== undefined && typeof body.nativeApp !== 'boolean') return json({ error: 'Invalid nativeApp value' }, 400)
   const nativeApp = body.nativeApp === true
   if (typeof body.planCode !== 'string' || !VALID_PLANS.includes(body.planCode)) return json({ error: 'Invalid plan' }, 400)
