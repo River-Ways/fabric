@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
 
 /**
  * M4 - Post-meeting record contract.
@@ -48,6 +49,22 @@ describe('post-meeting record contract', () => {
   it('post-meeting processing produces the server transcript and report', () => {
     const pipeline = ['recording upload', 'transcribe-meeting', 'save_transcript', 'generate_meeting_report']
     expect(pipeline).toEqual(['recording upload', 'transcribe-meeting', 'save_transcript', 'generate_meeting_report'])
+  })
+
+  it('requires host attestation before starting a meeting recording', () => {
+    const source = readFileSync(new URL('../../../src/pages/MeetingCapture.tsx', import.meta.url), 'utf8')
+    expect(source).toContain('start_meeting_recording')
+    expect(source).toContain('p_consent_confirmed:true')
+    expect(source).toContain('recordingConsentChecked')
+    expect(source).toContain('Confirm recording consent')
+  })
+
+  it('stops local capture when the server pauses recording for a new participant', () => {
+    const source = readFileSync(new URL('../../../src/pages/MeetingCapture.tsx', import.meta.url), 'utf8')
+    expect(source).toContain('stop_meeting_recording')
+    expect(source).toContain('stopRecordingRef.current=stopRecording')
+    expect(source).toContain('stopRecordingRef.current(true)')
+    expect(source).toContain('confirm consent again before resuming')
   })
 
   it('attendance evidence remains independent of recording/transcription success', () => {
