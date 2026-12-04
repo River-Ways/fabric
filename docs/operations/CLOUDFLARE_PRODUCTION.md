@@ -41,31 +41,39 @@ Cloudflare Workers Builds is **not** the current production trigger. Do not enab
 
 ## Crawl surface
 
-`public/robots.txt`, `public/sitemap.xml` and `public/llms.txt` build into
-`dist/` and are served as static assets. Two things can override them without
-any code error:
+The repository files `public/robots.txt`, `public/sitemap.xml` and
+`public/llms.txt` build into `dist/` and are served as static assets.
 
-1. A Cloudflare-managed `robots.txt` (the Content Signals feature) replaces the
-   repository file entirely. Observed live: the served file had none of the
-   repository directives, no `Disallow: /app`, and no `Sitemap:` line.
-2. A Cloudflare Managed Challenge returns an HTML challenge for public
-   documents. `robots.txt` is exempt from the challenge; `sitemap.xml` and
-   `llms.txt` are not.
+Live checks on 2026-12-04 confirmed:
 
-Both are Cloudflare-side settings and cannot be corrected from the repository.
-`scripts/verify-cloudflare-production.mjs` asserts the repository crawl surface
-and, live, asserts that `/sitemap.xml` returns 200 and that the served
-`robots.txt` is the repository file. A regression is a failing check rather
-than a silent loss of crawlability.
+- `https://avenize.com/robots.txt` returns 200. Cloudflare Content Signals
+  appends its managed crawler directives, while the served file also includes
+  Avenize's private-surface exclusions and the sitemap directive.
+- `https://avenize.com/sitemap.xml` returns 200 and contains 50 public URLs.
+- `https://avenize.com/llms.txt` returns 200. Its content was last reviewed
+  2026-10-16 and must be reconciled with the final Customer One feature set
+  before the next marketing release.
+- `https://www.avenize.com/` resolves to the canonical apex marketing host.
+- `https://app.avenize.com/` presents the expected unauthenticated
+  login-required boundary. The same-origin Tesseract worker is reachable at
+  `https://app.avenize.com/tesseract/worker.min.js`.
 
-Required Cloudflare-side actions before launch certification:
+GitHub-hosted release probes still receive Cloudflare Managed Challenge
+responses (403) for some public and app URLs. This is an external verification
+blocker, not proof that the site is unavailable to customers. Do not disable
+the challenge globally. Before certification, either provide a narrowly scoped
+release-verifier allowlist or record an operator browser verification against
+the exact release SHA.
 
-- Stop overriding `robots.txt` for the `avenize.com` zone, or reproduce the
-  repository file including the `Sitemap:` directive.
-- Exempt `/sitemap.xml`, `/llms.txt` and `/robots.txt` from the Managed
-  Challenge, or place a verifier allowlist in front of them.
-- Let search and answer engine crawlers reach the public marketing pages. A
-  challenge on the marketing HTML blocks indexing and AI answer engines.
+## Required Cloudflare-side actions before launch certification
+
+- Keep the Managed Challenge enabled for ordinary traffic; allow only the
+  authenticated release verifier or use a recorded operator browser check.
+- Recheck `robots.txt`, `sitemap.xml` and `llms.txt` after every production
+  promotion, because Cloudflare Content Signals can alter the served crawler
+  directives independently of the repository.
+- Refresh `llms.txt` after Customer One feature acceptance so it does not
+  advertise capabilities that have not been verified live.
 
 ## Current cutover state
 
