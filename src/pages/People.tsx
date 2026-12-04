@@ -200,7 +200,7 @@ export default function People() {
     }
     setSendingBulk(true)
     setBulkResults([])
-    const results: { email: string; ok: boolean; url?: string }[] = []
+    const results: { email: string; ok: boolean; url?: string; emailQueued?: boolean }[] = []
     for (const email of emails) {
       const result = await createInvite(email, bulkRole, currentStaff?.business_id)
       if (result && result.seatAvailable && result.joinUrl) {
