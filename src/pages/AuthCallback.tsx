@@ -11,16 +11,10 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
+import type { PreSignupContext } from '../lib/preSignupContext'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
-
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
 
 function readPreSignupContext(): PreSignupContext | null {
   if (typeof window === 'undefined') return null
@@ -40,6 +34,8 @@ async function hydratePreSignupContext(): Promise<void> {
 
   const { error } = await supabase.auth.updateUser({
     data: {
+      ...(context.businessName ? { business_name: context.businessName } : {}),
+      ...(context.fullName ? { full_name: context.fullName } : {}),
       industry: context.industry ?? null,
       team_size: context.teamSize ?? null,
       first_win: context.firstWin ?? null,
