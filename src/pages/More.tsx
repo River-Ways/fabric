@@ -92,6 +92,7 @@ const SECTIONS: MoreSection[] = [
       { to: '/app/events', label: 'Events', icon: CalendarDays, desc: 'Company events', feature: null },
       { to: '/app/approvals', label: 'Approvals', icon: Shield, desc: 'Pending approvals', feature: 'approvals' },
       { to: '/app/knowledge', label: 'Docs', icon: Book, desc: 'Knowledge base', feature: 'knowledge' },
+      { to: '/app/file-converter', label: 'File converter', icon: FileText, desc: 'Convert documents and images privately', feature: null },
       { to: '/app/tickets', label: 'Support', icon: Headphones, desc: 'Help desk', feature: 'tickets' },
       { to: '/app/automations', label: 'Automations', icon: Zap, desc: 'Workflow rules', feature: 'automations' },
       { to: '/app/workflows', label: 'Workflow Builder', icon: GitBranch, desc: 'Visual workflows', feature: null },
