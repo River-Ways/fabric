@@ -1550,9 +1550,7 @@ export interface InviteResult {
 }
 
 async function queueTeamInviteEmail(
-  email: string,
   businessId: string,
-  businessName: string | null,
   joinUrl: string | null,
 ): Promise<boolean> {
   if (!joinUrl) return false
@@ -1567,7 +1565,6 @@ async function queueTeamInviteEmail(
         business_id: businessId,
         template: 'invite',
         invite_token: match[1],
-        data: { business_name: businessName || 'your organization' },
       },
     })
     if (error || !data?.queued) {
@@ -1604,7 +1601,7 @@ export async function createInvite(
       emailQueued: false,
     }
     if (result.seatAvailable && businessId && result.token && result.joinUrl) {
-      result.emailQueued = await queueTeamInviteEmail(email, businessId, result.businessName, result.joinUrl)
+      result.emailQueued = await queueTeamInviteEmail(businessId, result.joinUrl)
     }
     return result
   } catch (e) {
