@@ -46,8 +46,13 @@ supabase/convergence_apply_ledger.txt
 
 # Secrets, private keys, and certificates must never enter version control.
 .env.*
-!*.example
+!.env.example
+!.env.*.example
 *.pem
 *.key
 *.p12
 *.pfx
+*.jks
+*.crt
+*.cer
+*.der
