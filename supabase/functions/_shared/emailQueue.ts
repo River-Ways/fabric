@@ -1,9 +1,18 @@
 export type TransactionalEmailTemplate = 'welcome' | 'invite'
 
-export function canQueueTransactionalEmail(role: unknown, template: unknown): boolean {
+export function canQueueTransactionalEmail(
+  role: unknown,
+  template: unknown,
+  inviteRole?: unknown,
+): boolean {
   const normalizedRole = typeof role === 'string' ? role.toLowerCase() : ''
   if (template === 'welcome') return normalizedRole === 'owner'
-  if (template === 'invite') return normalizedRole === 'owner' || normalizedRole === 'admin'
+  if (template !== 'invite') return false
+  if (normalizedRole === 'owner' || normalizedRole === 'admin') return true
+  if (normalizedRole === 'manager') {
+    const assignedRole = typeof inviteRole === 'string' ? inviteRole.toLowerCase() : ''
+    return assignedRole === 'team_lead' || assignedRole === 'staff'
+  }
   return false
 }
 
