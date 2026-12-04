@@ -27,6 +27,43 @@ ALTER POLICY "Brand assets view" ON public.brand_assets TO authenticated;
 DROP POLICY IF EXISTS "Business overrides admin only" ON public.business_feature_overrides;
 DROP POLICY IF EXISTS "Business overrides same business" ON public.business_feature_overrides;
 
+-- Production already had these manager-delete policies, but clean migration replay
+-- exposed that they were not created by the historical migration chain. Create
+-- them here so a fresh install has the same least-privilege contract.
+DO $core_role_policy_bootstrap$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='clients' AND policyname='clients_delete_manager'
+  ) THEN
+    CREATE POLICY clients_delete_manager ON public.clients
+      FOR DELETE TO authenticated
+      USING (
+        business_id IN (
+          SELECT business_id FROM public.get_current_staff()
+          WHERE role = ANY (ARRAY['owner','admin','manager']::text[])
+          LIMIT 1
+        )
+      );
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='projects' AND policyname='projects_delete_manager'
+  ) THEN
+    CREATE POLICY projects_delete_manager ON public.projects
+      FOR DELETE TO authenticated
+      USING (
+        business_id IN (
+          SELECT business_id FROM public.get_current_staff()
+          WHERE role = ANY (ARRAY['owner','admin','manager']::text[])
+          LIMIT 1
+        )
+      );
+  END IF;
+END;
+$core_role_policy_bootstrap$;
+
 DO $core_role_policy_assertion$
 BEGIN
   IF EXISTS (
