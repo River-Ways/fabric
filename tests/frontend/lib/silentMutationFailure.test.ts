@@ -279,9 +279,10 @@ describe('an action handler does not fail silently', () => {
     const src = read('src/pages/MeetingCapture.tsx')
     // The blob is already in storage, but the media row comes from this RPC.
     // If it fails the file exists with no record pointing at it.
-    expect(src).toMatch(/const \{error:finalizeError\}=await supabase\.rpc\('finalize_recording'/)
+    expect(src).toMatch(/const \{data:finalized,error:finalizeError\}=await supabase\.rpc\('finalize_recording'/)
+    expect(src).toMatch(/if\(finalizeError\|\|finalized!==true\)/)
     expect(src.indexOf("showToast('Meeting recording saved','success')")).toBeGreaterThan(
-      src.indexOf('if(finalizeError)'),
+      src.indexOf('if(finalizeError||finalized!==true)'),
     )
   })
 
