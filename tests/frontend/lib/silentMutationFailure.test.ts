@@ -99,6 +99,7 @@ describe('no mutation reports success it did not verify', () => {
     expect(verify).toMatch(/supabase\.auth\.mfa\.verify/)
     expect(verify).toMatch(/state\.currentLevel !== 'aal2'/)
     expect(verify).toMatch(/throw new Error/)
+    expect(src).toMatch(/verifiedFactors\.length > 0 && currentLevel !== 'aal2'/)
     expect(src).not.toMatch(/sessionStorage|localStorage/)
   })
 
