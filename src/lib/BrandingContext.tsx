@@ -129,12 +129,18 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     brandingRef.current = nextBranding
     setBranding(nextBranding)
     if (!businessIdRef.current) return
-    const { error: resetError } = await supabase.from('business_branding')
-      .upsert(toBusinessBrandingPayload(businessIdRef.current, nextBranding), { onConflict: 'business_id' })
-    if (resetError) {
+    setSaving(true)
+    setError(null)
+    try {
+      const { error: resetError } = await supabase.from('business_branding')
+        .upsert(toBusinessBrandingPayload(businessIdRef.current, nextBranding), { onConflict: 'business_id' })
+      if (resetError) throw resetError
+    } catch (resetError) {
       console.error('Error resetting branding:', resetError)
       setError('Failed to reset branding')
       throw resetError
+    } finally {
+      setSaving(false)
     }
   }, [])
   return <BrandingContext.Provider value={{ branding, loading, saving, error, updateBranding, uploadLogo, resetBranding, saveBranding }}>{children}</BrandingContext.Provider>
