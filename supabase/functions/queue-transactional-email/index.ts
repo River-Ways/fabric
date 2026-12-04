@@ -60,6 +60,9 @@ Deno.serve(async (req) => {
   const data = body.data && typeof body.data === 'object' && !Array.isArray(body.data)
     ? body.data as Record<string, unknown>
     : {}
+  if (Object.keys(data).some((key) => key !== 'business_name')) {
+    return json({ error: 'Unknown email payload fields' }, 400, headers)
+  }
   const businessName = typeof data.business_name === 'string'
     ? data.business_name.trim().slice(0, 160)
     : 'your organization'
