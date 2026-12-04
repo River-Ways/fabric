@@ -454,7 +454,7 @@ export default function Join() {
             {error}
           </div>
         )}
-        {session?.user && session.user.email?.trim().toLowerCase() !== info.email.trim().toLowerCase() && (
+        {session?.user && info?.email && session.user.email?.trim().toLowerCase() !== info.email.trim().toLowerCase() && (
           <button type="button" onClick={async () => { await signOut(); navigate(`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`) }} className="w-full rounded-xl border border-black/10 py-3 text-sm font-medium text-black">
             Switch account
           </button>
