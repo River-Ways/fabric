@@ -570,7 +570,7 @@ export default function Onboarding() {
                     >
                       A
                     </div>
-                    <span className="block text-sm font-semibold text-center text-[var(--av-text)]">
+                    <span className="block text-sm font-semibold text-center" style={{ color: color.previewText }}>
                       {color.name}
                     </span>
                     {selectedColor?.id === color.id && (
