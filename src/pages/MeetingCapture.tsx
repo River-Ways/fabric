@@ -205,14 +205,33 @@ export default function MeetingCapture(){
   recorderRef.current=r;recordingSecondsRef.current=0;setRecording(true);setRecordingSeconds(0);recordTimerRef.current=setInterval(()=>{recordingSecondsRef.current+=1;setRecordingSeconds(recordingSecondsRef.current)},1000)
    return true
  }
- const stopRecording=async()=>{if(!recorderRef.current||recorderRef.current.state==='inactive')return;return new Promise<void>(resolve=>{recordingStopResolverRef.current=resolve;recorderRef.current?.stop();setRecording(false);if(recordTimerRef.current)clearInterval(recordTimerRef.current)})}
- const endMeeting=async()=>{if(meetingId){
-   if(recording)await stopRecording()
-   if(participantIdRef.current)await leaveMeeting(meetingId,participantIdRef.current)
-   const ok=await endMeetingRpc(meetingId)
-   if(!ok){const { error } = await supabase.from('meetings').update({status:'completed'}).eq('id',meetingId);if(error)console.error(error)}
-   try{await generateMeetingReport(meetingId,true)}catch{}
- };window.location.assign(`/app/meetings/${meetingId}/report`)}
+ const startRecording=async()=>{
+  if(!isMeetingHost||!meeting?.id){showToast('Only the meeting host can start recording','error');return}
+  if(!recordingConsentChecked){setRecordingConsentOpen(true);return}
+  const {data,error}=await supabase.rpc('start_meeting_recording',{p_meeting_id:meeting.id,p_consent_confirmed:true})
+  if(error||data!==true){showToast(error?.message||'Recording could not be started','error');return}
+  setRecordingConsentOpen(false);setRecordingConsentChecked(false);setRecordingStatus('recording')
+  await channelRef.current?.send({type:'broadcast',event:'recording-status',payload:{status:'recording'}})
+  const started=await startRecordingMedia()
+  if(!started){await supabase.rpc('stop_meeting_recording',{p_meeting_id:meeting.id});setRecordingStatus('paused');await channelRef.current?.send({type:'broadcast',event:'recording-status',payload:{status:'paused'}})}
+ }
+ const stopRecording=async(skipServer=false)=>{
+  if(meetingId&&isMeetingHost&&!skipServer){const {error}=await supabase.rpc('stop_meeting_recording',{p_meeting_id:meetingId});if(error)showToast('Recording stop could not be confirmed by the server','error')}
+  setRecordingStatus('paused');await channelRef.current?.send({type:'broadcast',event:'recording-status',payload:{status:'paused'}})
+  if(!recorderRef.current||recorderRef.current.state==='inactive'){setRecording(false);return}
+  return new Promise<void>(resolve=>{recordingStopResolverRef.current=resolve;recorderRef.current?.stop();setRecording(false);if(recordTimerRef.current)clearInterval(recordTimerRef.current)})
+ }
+ stopRecordingRef.current=stopRecording
+ const endMeeting=async()=>{
+  if(!meetingId)return
+  if(!isMeetingHost){showToast('Only the meeting host can end this meeting','error');return}
+  if(recording||recordingStatus==='recording')await stopRecording()
+  const ok=await endMeetingRpc(meetingId)
+  if(!ok){showToast('Meeting could not be ended. The server rejected the request.','error');return}
+  try{await generateMeetingReport(meetingId,true)}catch{}
+  window.location.assign(`/app/meetings/${meetingId}/report`)
+ }
+ const leaveMeetingRoom=async()=>{if(meetingId&&participantIdRef.current)await leaveMeeting(meetingId,participantIdRef.current);window.location.assign('/app/meetings')}
 
  const handleChatUnread=(n:number)=>{setChatUnread(n===0?0:n===-1?chatUnread+1:n)}
  if(loading)return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]"/></div>
