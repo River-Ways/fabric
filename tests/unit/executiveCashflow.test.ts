@@ -47,6 +47,21 @@ describe('executive cashflow source', () => {
     })
   })
 
+  it('normalizes database numeric strings before aggregating income and expenses', () => {
+    const result = summarizeCashflow([
+      { amount: '120000.50', type: 'income', date: '2026-11-03' },
+      { amount: '25000.25', type: 'expense', date: '2026-11-14' },
+      { amount: 500, type: 'income', date: '2026-11-15' },
+    ])
+
+    expect(result).toMatchObject({
+      status: 'available',
+      totalIncome: 120500.5,
+      totalExpenses: 25000.25,
+      netCash: 95475.25,
+    })
+  })
+
   it('distinguishes an empty ledger from an unavailable data source', () => {
     expect(summarizeCashflow([])).toMatchObject({
       status: 'empty',
