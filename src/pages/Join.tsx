@@ -1,5 +1,5 @@
 import { formatDate } from '../lib/format'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -17,7 +17,7 @@ type InviteInfo = {
 export default function Join() {
   const { inviteId } = useParams()
   const navigate = useNavigate()
-  const { refreshStaff } = useAuth()
+  const { session, membership, refreshStaff, signOut } = useAuth()
   const [info, setInfo] = useState<InviteInfo | null>(null)
   const [loadingInfo, setLoadingInfo] = useState(true)
   const [fullName, setFullName] = useState('')
@@ -29,6 +29,8 @@ export default function Join() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [step, setStep] = useState<'review' | 'account' | 'success'>('review')
+  const [acceptingExisting, setAcceptingExisting] = useState(false)
+  const existingInviteAttempt = useRef(false)
 
   const validatePassword = () => {
     if (password.length < 8) {
@@ -61,6 +63,43 @@ export default function Join() {
       setLoadingInfo(false)
     })
   }, [inviteId])
+
+  useEffect(() => {
+    if (!inviteId || !info?.valid || !session?.user?.id || membership !== 'onboarding_required' || existingInviteAttempt.current) return
+    const invitedEmail = info.email.trim().toLowerCase()
+    const signedInEmail = session.user.email?.trim().toLowerCase()
+    if (!signedInEmail || signedInEmail !== invitedEmail) {
+      setError(`This invitation was sent to ${info.email}. Sign out and sign in with that email to continue.`)
+      return
+    }
+
+    existingInviteAttempt.current = true
+    setAcceptingExisting(true)
+    const staffName = session.user.user_metadata?.full_name || session.user.user_metadata?.name || ''
+    void supabase.rpc('accept_invite', { p_token: inviteId, p_staff_name: staffName })
+      .then(async ({ error: inviteError }) => {
+        if (inviteError) {
+          if (/already a member/i.test(inviteError.message)) {
+            await refreshStaff()
+            navigate('/app', { replace: true })
+            return
+          }
+          setError(inviteError.message)
+          setAcceptingExisting(false)
+          existingInviteAttempt.current = false
+          return
+        }
+        try { localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
+        await refreshStaff()
+        navigate('/app', { replace: true })
+      })
+      .catch((requestError) => {
+        console.warn('Existing-account invitation acceptance failed:', requestError)
+        setError('We could not accept this invitation. Check your connection and try again.')
+        setAcceptingExisting(false)
+        existingInviteAttempt.current = false
+      })
+  }, [inviteId, info?.valid, info?.email, session?.user?.id, session?.user?.email, session?.user?.user_metadata, membership, refreshStaff, navigate])
 
   const handleSignUp = async (e: FormEvent) => {
     e.preventDefault()
@@ -122,6 +161,17 @@ export default function Join() {
     // then enter the app via the router (no full-page reload).
     await refreshStaff()
     navigate('/app', { replace: true })
+  }
+
+  if (acceptingExisting) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
+        <div className="text-center">
+          <div className="w-8 h-8 border-2 border-[var(--av-primary, #4285F4)] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-sm text-black mt-4">Accepting your invitation…</p>
+        </div>
+      </div>
+    )
   }
 
   if (loadingInfo) {
@@ -342,7 +392,7 @@ export default function Join() {
           <div className="pt-4 border-t border-black/5 text-center">
             <p className="text-sm text-black">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link to={`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`} className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
                 Sign in
               </Link>
             </p>
@@ -398,6 +448,11 @@ export default function Join() {
             {error}
           </div>
         )}
+        {session?.user && membership !== 'onboarding_required' && (
+          <button type="button" onClick={async () => { await signOut(); navigate(`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`) }} className="w-full rounded-xl border border-black/10 py-3 text-sm font-medium text-black">
+            Switch account
+          </button>
+        )}
 
         {/* Actions */}
         <div className="space-y-3">
@@ -411,7 +466,7 @@ export default function Join() {
           <div className="text-center">
             <p className="text-sm text-black">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link to={`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`} className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
                 Sign in
               </Link>
             </p>
