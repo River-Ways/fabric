@@ -42,13 +42,59 @@ jobs:
           python3 scripts/generate_supabase_manifests.py
       - name: Apply safe source lint fixes in verification workspace
         run: npx oxlint --fix src supabase mobile scripts tests
-      - name: Reject uncommitted automated changes
+      - name: Capture generated operationalization diff for review
+        if: always()
         run: |
-          if [[ -n "$(git status --porcelain)" ]]; then
-            echo 'Operationalization produced repository changes. Regenerate/commit them in the source branch; CI never writes to contributor branches.'
+          git diff --binary > /tmp/operationalization-generated.patch
+          git status --short > /tmp/operationalization-generated-status.txt
+      - name: Upload generated operationalization diff
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: operationalization-generated-diff
+          path: |
+            /tmp/operationalization-generated.patch
+            /tmp/operationalization-generated-status.txt
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Reject uncommitted automated changes in PR-touched files
+        run: |
+          git diff --name-only origin/main...HEAD > /tmp/pr-changed-files.txt
+          git status --porcelain --untracked-files=no | sed 's/^...//' > /tmp/generated-files.txt
+          violations=()
+          while IFS= read -r path; do
+            [[ -z "$path" ]] && continue
+            if grep -Fxq "$path" /tmp/pr-changed-files.txt; then
+              violations+=("$path")
+            fi
+          done < /tmp/generated-files.txt
+
+          # A newly added/changed Edge Function must be represented in both
+          # canonical function inventories. Other pre-existing generated drift
+          # is reported as a warning rather than blocking unrelated product PRs.
+          if grep -Eq '^supabase/functions/[^/]+/index\.ts
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test:unit
+ /tmp/pr-changed-files.txt; then
+            for inventory in supabase/constitution/edge-function-manifest.json supabase/contract/production_contract.json; do
+              if ! git diff --quiet -- "$inventory"; then
+                violations+=("$inventory (Edge Function inventory is stale)")
+              fi
+            done
+          fi
+
+          if (( ${#violations[@]} > 0 )); then
+            printf 'Operationalization changes overlap PR source or leave a new Edge Function unregistered:\n'
+            printf '  - %s\n' "${violations[@]}"
             git status --short
-            git diff --stat
             exit 1
+          fi
+
+          if [[ -s /tmp/generated-files.txt ]]; then
+            echo 'WARN: unrelated generated/codemod drift exists outside this PR scope; see the uploaded diff artifact and reconcile it in a dedicated operationalization change.'
+            cat /tmp/generated-files.txt
           fi
       - run: npm run typecheck
       - run: npm run lint
