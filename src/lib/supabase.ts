@@ -31,16 +31,34 @@ export const supabase: SupabaseClient = createClient(
   }
 )
 
-export function getAvenizeAuthRedirect(): string {
-  if (Capacitor.isNativePlatform()) return 'com.avenize.app://auth/callback'
-  return getCanonicalAuthRedirect('/auth/callback')
+export function getAvenizeAuthRedirect(requestedRedirect?: string): string {
+  const canonical = Capacitor.isNativePlatform()
+    ? 'com.avenize.app://auth/callback'
+    : getCanonicalAuthRedirect('/auth/callback')
+  if (!requestedRedirect) return canonical
+
+  // Preserve only the invitation token; never honor a caller-supplied redirect
+  // origin or path. This keeps invite confirmation working without creating an
+  // open-redirect surface.
+  try {
+    const requested = new URL(requestedRedirect, canonical)
+    const token = requested.searchParams.get('token')
+    if (token && /^[a-f0-9]{64}$/i.test(token)) {
+      const destination = new URL(canonical)
+      destination.searchParams.set('token', token)
+      return destination.toString()
+    }
+  } catch {
+    // Fall back to the canonical callback when the requested URL is malformed.
+  }
+  return canonical
 }
 
 const originalSignInWithOAuth = supabase.auth.signInWithOAuth.bind(supabase.auth)
 supabase.auth.signInWithOAuth = (credentials) =>
   originalSignInWithOAuth({
     ...credentials,
-    options: { ...credentials.options, redirectTo: getAvenizeAuthRedirect() },
+    options: { ...credentials.options, redirectTo: getAvenizeAuthRedirect(credentials.options?.redirectTo) },
   })
 
 const originalSignUp = supabase.auth.signUp.bind(supabase.auth)
@@ -64,7 +82,7 @@ supabase.auth.signUp = async (credentials) => {
 
   const result = await originalSignUp({
     ...credentials,
-    options: { ...credentials.options, emailRedirectTo: getAvenizeAuthRedirect() },
+    options: { ...credentials.options, emailRedirectTo: getAvenizeAuthRedirect(credentials.options?.emailRedirectTo) },
   })
   if (!result.error && result.data.user) {
     const metadata = credentials.options?.data as Record<string, unknown> | undefined
@@ -84,7 +102,7 @@ supabase.auth.resend = (credentials) => {
     ...emailCredentials,
     options: {
       ...emailCredentials.options,
-      emailRedirectTo: getAvenizeAuthRedirect(),
+      emailRedirectTo: getAvenizeAuthRedirect(emailCredentials.options?.emailRedirectTo),
     },
   } as Parameters<typeof originalResend>[0])
 }
