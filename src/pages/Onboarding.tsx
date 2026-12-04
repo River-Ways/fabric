@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { resolvePostLoginDestination } from '../lib/loginRedirect'
 import { createBusinessAndOwner } from '../lib/onboarding'
+import { buildWorkspaceBrandingPayload, normalizeWebsite } from '../lib/workspaceProfile'
 import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
 import { logUsageEvent } from '../lib/useUsageTracking'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
@@ -127,19 +128,6 @@ function readPreSignupContext(): PreSignupContext | null {
 function teamSizeLabel(value?: string | null): string | null {
   if (!value) return null
   return value === '1-5' ? '1–5 people' : value === '6-15' ? '6–15 people' : value === '16-30' ? '16–30 people' : value === '31-75' ? '31–75 people' : value === '76+' ? '76+ people' : value
-}
-
-function normalizeWebsite(value: string): string | null {
-  const trimmed = value.trim()
-  if (!trimmed) return null
-  const hasProtocol = trimmed.startsWith('http://') || trimmed.startsWith('https://')
-  const candidate = hasProtocol ? trimmed : `https://${trimmed}`
-  try {
-    const url = new URL(candidate)
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null
-  } catch {
-    return null
-  }
 }
 
 function firstWinLabel(value?: string | null): string | null {
@@ -317,17 +305,20 @@ export default function Onboarding() {
       // canonical business_branding record. BrandingProvider loads this
       // tenant-scoped record after refreshStaff resolves membership.
       if (selectedColor) {
-        const { error: brandingError } = await supabase.from('business_branding').upsert({
-          business_id: businessId,
-          brand_name: businessName.trim(),
-          website: normalizeWebsite(businessWebsite),
-          phone: businessPhone.trim() || null,
-          address: businessAddress.trim() || null,
-          industry: industry || null,
-          team_size: teamSize || null,
-          primary_color: selectedColor.primary,
-          secondary_color: selectedColor.accent,
-        }, { onConflict: 'business_id' })
+        const { error: brandingError } = await supabase.from('business_branding').upsert(
+          buildWorkspaceBrandingPayload({
+            businessId,
+            businessName,
+            website: businessWebsite,
+            phone: businessPhone,
+            address: businessAddress,
+            industry,
+            teamSize,
+            primaryColor: selectedColor.primary,
+            accentColor: selectedColor.accent,
+          }),
+          { onConflict: 'business_id' },
+        )
         if (brandingError) console.warn('Workspace profile and brand palette could not be saved:', brandingError.message)
       }
       // Persist the workspace tool selection (best-effort — if the table is
