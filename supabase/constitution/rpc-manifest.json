@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 652
+    "functions": 653
   },
   "functions": [
     {
@@ -945,6 +945,13 @@
       "defined_in": "20260924233000_processes_document_sharing.sql",
       "frontend_referenced": true,
       "name": "create_direct_channel",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261204140000_customer_one_rls_boundary_hardening.sql",
+      "frontend_referenced": false,
+      "name": "create_draft_timesheet",
       "security_sensitive": true,
       "signature": ""
     },
@@ -4085,7 +4092,7 @@
       "signature": ""
     },
     {
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "20261204140000_customer_one_rls_boundary_hardening.sql",
       "frontend_referenced": true,
       "name": "submit_timesheet",
       "security_sensitive": true,
