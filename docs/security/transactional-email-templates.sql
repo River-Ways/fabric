@@ -1,6 +1,6 @@
--- REVIEW-ONLY TEMPLATE SEED.
--- Do not run directly against production. Review, then create a new
--- CLI-generated Supabase migration after confirming the sender/domain and copy.
+-- REFERENCE-ONLY TEMPLATE SEED.
+-- Canonical CLI-generated migration: supabase/migrations/20261204210522_add_email_events_user_id.sql.
+-- Do not execute this reference separately; the migration already includes these templates.
 -- Existing templates are preserved; this only inserts missing keys or
 -- re-activates existing keys without overwriting their copy.
 
