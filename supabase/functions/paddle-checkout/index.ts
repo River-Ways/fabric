@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
+import { canManageBillingRole, isActiveStaffMembership } from '../_shared/billingAccess.ts'
 
 const VALID_PLANS = ['starter', 'team', 'business', 'pro', 'scale']
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -48,10 +49,10 @@ serve(async (req) => {
     .eq('user_id', user.id)
     .eq('business_id', businessId)
     .maybeSingle()
-  if (staffError || !staff || !(staff.is_active ?? staff.active ?? true)) {
+  if (staffError || !staff || !isActiveStaffMembership(staff)) {
     return json({ error: 'No active membership for this business' }, 403)
   }
-  if (!['owner', 'admin'].includes(String(staff.role || '').toLowerCase())) {
+  if (!canManageBillingRole(staff.role)) {
     return json({ error: 'Only a business owner or admin can change the plan' }, 403)
   }
   if (body.nativeApp !== undefined && typeof body.nativeApp !== 'boolean') return json({ error: 'Invalid nativeApp value' }, 400)
