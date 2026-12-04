@@ -346,6 +346,12 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   )
 }
 
+function RequireBillingAdmin({ children }: { children: React.ReactNode }) {
+  const { staff } = useAuth()
+  if (staff?.role !== 'owner' && staff?.role !== 'admin') return <Navigate to="/app" replace />
+  return <>{children}</>
+}
+
 // Module gate helper: wraps a route element in <RequireModule> so the
 // server-side can_access_module check is enforced at the route layer, not
 // just in the sidebar. A user can't reach a gated module by typing the URL.
@@ -524,7 +530,7 @@ function AppRoutes() {
         <Route path="signatures" element={mg('legal', <ElectronicSignatures />)} />
         <Route path="documents" element={mg('knowledge', <DocumentsHub />)} />
         <Route path="budgets" element={mg('finance', <Budgets />)} />
-        <Route path="subscription" element={guarded(<Subscription />)} />
+        <Route path="subscription" element={guarded(<RequireBillingAdmin><Subscription /></RequireBillingAdmin>)} />
         <Route path="premium" element={guarded(<Premium />)} />
         <Route path="staff/:staffId" element={mg('hr', <StaffProfile />)} />
         <Route path="infrastructure" element={mg('inventory', <BusinessInfrastructure />)} />
