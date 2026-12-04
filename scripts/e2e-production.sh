@@ -111,12 +111,17 @@ if [ -n "$TOKEN" ]; then
   for CURRENCY in "${E2E_CURRENCIES[@]}"; do
     CURRENCY=$(printf '%s' "$CURRENCY" | tr '[:lower:]' '[:upper:]' | xargs)
     [ -n "$CURRENCY" ] || continue
-    CHECKOUT=$(curl -sS -X POST "$BASE/functions/v1/subscription-management" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"action\":\"createCheckout\",\"planCode\":\"starter\",\"billingCycle\":\"monthly\",\"currency\":\"$CURRENCY\"}")
-    if printf '%s' "$CHECKOUT" | grep -q 'authorizationUrl' && printf '%s' "$CHECKOUT" | grep -q 'reference'; then
-      pass "payments/$CURRENCY" "canonical Paystack checkout initialized"
+    if [ "$CURRENCY" = "USD" ]; then
+      CHECKOUT=$(curl -sS -X POST "$BASE/functions/v1/paddle-checkout" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"business_id\":\"$BUSINESS_ID\",\"planCode\":\"starter\",\"billingCycle\":\"monthly\"}")
     else
-      fail "payments/$CURRENCY" "canonical Paystack checkout failed: $(printf '%s' "$CHECKOUT" | head -c 180)"
+      CHECKOUT=$(curl -sS -X POST "$BASE/functions/v1/subscription-management" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"action\":\"createCheckout\",\"business_id\":\"$BUSINESS_ID\",\"planCode\":\"starter\",\"billingCycle\":\"monthly\",\"currency\":\"$CURRENCY\"}")
     fi
-  done
+    CHECKOUT_REFERENCE=$(printf '%s' "$CHECKOUT" | python3 -c "import sys,json; print(json.load(sys.stdin).get('reference') or '')" 2>/dev/null || true)
+    if [ -n "$CHECKOUT_REFERENCE" ]; then PAYMENT_REFERENCES="${PAYMENT_REFERENCES:+$PAYMENT_REFERENCES,}$CHECKOUT_REFERENCE"; fi
+    if printf '%s' "$CHECKOUT" | grep -qE 'authorizationUrl|checkoutUrl' && [ -n "$CHECKOUT_REFERENCE" ]; then
+      pass "payments/$CURRENCY" "canonical provider checkout initialized for exact business"
+    else
+      fail "payments/$CURRENCY" "canonical checkout failed: $(printf '%s' "$CHECKOUT" | head -c 180)"
+    fi  done
 fi
 printf '\nPASS=%s FAIL=%s\n' "$PASS" "$FAIL"; [ "$FAIL" -eq 0 ] && printf 'RESULT: E2E READY\n' && exit 0; printf 'RESULT: E2E NOT READY\n'; exit 1
