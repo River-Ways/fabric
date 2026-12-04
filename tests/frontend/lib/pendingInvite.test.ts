@@ -4,14 +4,16 @@ import { preserveInviteTokenInRedirect, resolvePendingInviteToken } from '../../
 const token = 'a'.repeat(64)
 
 describe('pending invitation callback', () => {
-  it('prefers a valid token preserved in the confirmation URL', () => {
-    expect(resolvePendingInviteToken(token, JSON.stringify({ token: 'b'.repeat(64) }))).toBe(token)
+  it('accepts only a valid token carried by the canonical callback URL', () => {
+    expect(resolvePendingInviteToken(token)).toBe(token)
+    expect(resolvePendingInviteToken(null)).toBeNull()
   })
 
-  it('recovers the token from same-device pending invite storage', () => {
-    expect(resolvePendingInviteToken(null, JSON.stringify({ token, businessName: 'Avenize' }))).toBe(token)
+  it('rejects malformed, short and non-hex callback tokens', () => {
+    expect(resolvePendingInviteToken('short')).toBeNull()
+    expect(resolvePendingInviteToken('z'.repeat(64))).toBeNull()
+    expect(resolvePendingInviteToken('')).toBeNull()
   })
-
 
   it('preserves only the invitation token on the canonical callback origin', () => {
     expect(preserveInviteTokenInRedirect('https://app.avenize.com/auth/callback', `https://untrusted.example/auth/callback?token=${token}`))
@@ -21,11 +23,7 @@ describe('pending invitation callback', () => {
   it('does not preserve invalid tokens or external redirect destinations', () => {
     expect(preserveInviteTokenInRedirect('https://app.avenize.com/auth/callback', 'https://evil.example/auth/callback?token=short'))
       .toBe('https://app.avenize.com/auth/callback')
-  })
-
-  it('rejects malformed storage, short tokens and non-hex values', () => {
-    expect(resolvePendingInviteToken(null, '{broken')).toBeNull()
-    expect(resolvePendingInviteToken('short', null)).toBeNull()
-    expect(resolvePendingInviteToken(null, JSON.stringify({ token: 'z'.repeat(64) }))).toBeNull()
+    expect(preserveInviteTokenInRedirect('https://app.avenize.com/auth/callback', 'https://evil.example/auth/callback'))
+      .toBe('https://app.avenize.com/auth/callback')
   })
 })
