@@ -20,7 +20,7 @@ import {
 
 interface ActionItem { id: string; title: string; to: string; tone: 'red' | 'amber' | 'blue'; detail?: string }
 
-const FIRST_WIN_GUIDANCE: Record<string, { title: string; description: string; action: string; to: string }> = {
+const FIRST_WIN_GUIDANCE: Partial<Record<string, { title: string; description: string; action: string; to: string }>> = {
   visibility: { title: 'Get a clear view of your business', description: 'Start with a simple overview of performance, activity and what needs attention.', action: 'Open business reports', to: '/app/reports' },
   sales: { title: 'Capture your next opportunity', description: 'Start by adding a real lead or customer request and keep the next step visible.', action: 'Open your CRM', to: '/app/crm' },
   operations: { title: 'Move your work forward', description: 'Create a project or task so the next piece of work has an owner and a clear status.', action: 'Open projects', to: '/app/projects' },
