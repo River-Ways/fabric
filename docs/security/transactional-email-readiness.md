@@ -15,7 +15,7 @@ See `transactional-email-templates.sql`. It inserts the two canonical onboarding
 
 ## Required operator work before real onboarding
 
-1. Review and deploy the new `queue-transactional-email` Edge Function after verifying anonymous requests are rejected, authenticated users can queue only for their own active business, invitations are checked against the database, and only owner/admin roles can queue invites. Keep direct `queue_email` EXECUTE denied to anon/authenticated.\n2. Confirm the approved sending provider and verified sender domain. The current worker is Resend-backed; this does not satisfy a self-owned mail-infrastructure requirement.
+1. Review and deploy the new `queue-transactional-email` Edge Function after verifying anonymous requests are rejected, authenticated users can queue only for their own active business, invitations are checked against the database, and owner/admin can queue any supported invite role and managers can queue only staff/team_lead invitations. Keep direct `queue_email` EXECUTE denied to anon/authenticated.\n2. Confirm the approved sending provider and verified sender domain. The current worker is Resend-backed; this does not satisfy a self-owned mail-infrastructure requirement.
 3. Add the provider API key as an Edge Function secret named `RESEND_API_KEY` and configure `EMAIL_FROM` to an authenticated sender address. Do not put either value in frontend config, repository files or chat.
 4. Provision `email_service_cron_secret` in Supabase Vault using the approved secret-management process, then verify the scheduled worker can authenticate.
 5. Configure the database fanout settings or explicitly rely on the cron recovery path. Do not store the service-role key in ordinary application tables or expose it to clients.
