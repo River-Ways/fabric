@@ -17,7 +17,7 @@ type InviteInfo = {
 export default function Join() {
   const { inviteId } = useParams()
   const navigate = useNavigate()
-  const { session, membership, refreshStaff, signOut } = useAuth()
+  const { session, staff, membership, refreshStaff, signOut } = useAuth()
   const [info, setInfo] = useState<InviteInfo | null>(null)
   const [loadingInfo, setLoadingInfo] = useState(true)
   const [fullName, setFullName] = useState('')
@@ -65,7 +65,13 @@ export default function Join() {
   }, [inviteId])
 
   useEffect(() => {
-    if (!inviteId || !info?.valid || !session?.user?.id || membership !== 'onboarding_required' || existingInviteAttempt.current) return
+    if (!inviteId || !info?.valid || !session?.user?.id || existingInviteAttempt.current) return
+    if (membership === 'member') {
+      if (staff?.business_id === info.business_id) navigate('/app', { replace: true })
+      else setError('This account already has an active workspace. Switch to the account that received this invitation, or ask the inviter for the correct account email.')
+      return
+    }
+    if (membership !== 'onboarding_required') return
     const invitedEmail = info.email.trim().toLowerCase()
     const signedInEmail = session.user.email?.trim().toLowerCase()
     if (!signedInEmail || signedInEmail !== invitedEmail) {
@@ -99,7 +105,7 @@ export default function Join() {
         setAcceptingExisting(false)
         existingInviteAttempt.current = false
       })
-  }, [inviteId, info?.valid, info?.email, session?.user?.id, session?.user?.email, session?.user?.user_metadata, membership, refreshStaff, navigate])
+  }, [inviteId, info?.valid, info?.email, session?.user?.id, session?.user?.email, session?.user?.user_metadata, membership, staff?.business_id, refreshStaff, navigate])
 
   const handleSignUp = async (e: FormEvent) => {
     e.preventDefault()
@@ -448,7 +454,7 @@ export default function Join() {
             {error}
           </div>
         )}
-        {session?.user && membership !== 'onboarding_required' && (
+        {session?.user && session.user.email?.trim().toLowerCase() !== info.email.trim().toLowerCase() && (
           <button type="button" onClick={async () => { await signOut(); navigate(`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`) }} className="w-full rounded-xl border border-black/10 py-3 text-sm font-medium text-black">
             Switch account
           </button>
