@@ -760,7 +760,7 @@ REVOKE EXECUTE ON FUNCTION public.start_meeting(uuid) FROM PUBLIC, anon;
 REVOKE EXECUTE ON FUNCTION public.end_meeting(uuid) FROM PUBLIC, anon;
 REVOKE EXECUTE ON FUNCTION public.create_recording_upload_path(uuid, uuid, text) FROM PUBLIC, anon;
 REVOKE EXECUTE ON FUNCTION public.finalize_recording(text, integer, bigint, uuid, uuid) FROM PUBLIC, anon;
-REVOKE EXECUTE ON FUNCTION public.join_meeting(uuid, text, text, text) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.join_meeting(uuid, text) FROM PUBLIC, anon;
 REVOKE EXECUTE ON FUNCTION public.leave_meeting(uuid, uuid) FROM PUBLIC, anon;
 REVOKE EXECUTE ON FUNCTION public.record_meeting_participant_event(uuid, uuid, text, jsonb) FROM PUBLIC, anon;
 
@@ -768,7 +768,7 @@ GRANT EXECUTE ON FUNCTION public.start_meeting(uuid) TO authenticated, service_r
 GRANT EXECUTE ON FUNCTION public.end_meeting(uuid) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.create_recording_upload_path(uuid, uuid, text) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.finalize_recording(text, integer, bigint, uuid, uuid) TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.join_meeting(uuid, text, text, text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.join_meeting(uuid, text) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.leave_meeting(uuid, uuid) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.record_meeting_participant_event(uuid, uuid, text, jsonb) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.start_meeting_recording(uuid, boolean) TO authenticated, service_role;
