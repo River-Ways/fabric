@@ -116,7 +116,10 @@ export default function Signup() {
   const handleCreateWorkspace = (context?: { teamSize?: string | null; firstWin?: string | null }) => {
     const next = mergePreSignupContext(preSignupContext, context)
     setPreSignupContext(next)
-    try { window.localStorage.setItem('avenize_pre_signup', JSON.stringify(next)) } catch { /* email signup metadata remains the fallback */ }
+    try {
+      if (next) window.localStorage.setItem('avenize_pre_signup', JSON.stringify(next))
+      else window.localStorage.removeItem('avenize_pre_signup')
+    } catch { /* email signup metadata remains the fallback */ }
     setEntryChoiceDone(true)
   }
 
