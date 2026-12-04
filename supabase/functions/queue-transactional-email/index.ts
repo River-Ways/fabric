@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   const parsed = await parseStrictJsonObject(req)
   if (!parsed.ok) return json({ error: parsed.error }, parsed.status, headers)
   const body = parsed.value
-  if (rejectUnknownFields(body, ['business_id', 'template', 'data', 'invite_token']).length) {
+  if (rejectUnknownFields(body, ['business_id', 'template', 'invite_token']).length) {
     return json({ error: 'Unknown request fields' }, 400, headers)
   }
 
