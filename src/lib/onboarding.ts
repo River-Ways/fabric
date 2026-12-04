@@ -170,7 +170,7 @@ export async function createBusinessAndOwner(input: BusinessCreationInput): Prom
   }
 
   await persistSignupAttribution(businessId)
-  await queueWelcomeEmail(businessId, input)
+  void queueWelcomeEmail(businessId, input)
   trackBusinessCreated()
   trackOnboardingComplete()
   return { ok: true, businessId }
