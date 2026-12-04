@@ -65,6 +65,20 @@ INSERT INTO tenant_scope_trigger_probe (id, business_id)
 VALUES (1, 'b2770000-0000-4000-8000-000000000001');
 
 GRANT SELECT, UPDATE ON tenant_scope_trigger_probe TO authenticated;
+CREATE OR REPLACE FUNCTION public.test_tenant_scope_transfer_definer()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE pg_temp.tenant_scope_trigger_probe
+     SET business_id = 'b2770000-0000-4000-8000-000000000002'
+   WHERE id = 1;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.test_tenant_scope_transfer_definer() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.test_tenant_scope_transfer_definer() TO authenticated;
 SET LOCAL ROLE authenticated;
 SELECT set_config(
   'request.jwt.claims',
@@ -97,10 +111,21 @@ BEGIN
     RAISE EXCEPTION 'Tenant business_id changed despite the immutability trigger';
   END IF;
 
+  v_rejected := false;
+  BEGIN
+    PERFORM public.test_tenant_scope_transfer_definer();
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'SECURITY DEFINER function bypassed authenticated tenant immutability';
+  END IF;
+
   RAISE NOTICE 'PASS: authenticated tenant business_id mutation is rejected';
 END;
 $behavior$;
 
 RESET ROLE;
+DROP FUNCTION public.test_tenant_scope_transfer_definer();
 
 ROLLBACK;
