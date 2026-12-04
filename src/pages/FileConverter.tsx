@@ -11,7 +11,7 @@ const LABELS: Record<Format, string> = {
   txt: 'Plain text', md: 'Markdown', html: 'HTML', json: 'JSON',
   csv: 'CSV', pdf: 'PDF', png: 'PNG image', jpg: 'JPEG image', webp: 'WebP image',
 }
-const ACCEPT = '.txt,.md,.html,.json,.csv,.png,.jpg,.jpeg,.webp'
+const ACCEPT = '.txt,.md,.html,.htm,.json,.csv,.png,.jpg,.jpeg,.webp'
 
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
@@ -49,7 +49,7 @@ export default function FileConverter() {
     setFrom(normalized as Format)
     setTo(normalized === 'png' || normalized === 'jpg' || normalized === 'webp' ? 'webp' : 'pdf')
     if (IMAGE_FORMATS.includes(normalized as Format)) { setText(''); return }
-    try { setText(await selected.text()) } catch { setError('We could not read this file. Try another file.') }
+    try { setText(await selected.text()) } catch { setFile(null); setText(''); setError('We could not read this file. Try another file.') }
   }
 
   const convert = async () => {
