@@ -122,6 +122,10 @@ export default function AuthCallback() {
   useEffect(() => {
     if (!callbackReady || routeStartedRef.current) return
     if (membership === 'loading') return
+    // The code exchange can produce a session one render before AuthContext's
+    // membership resolver observes it. Wait for that resolver instead of
+    // treating a valid confirmed session as an anonymous/expired callback.
+    if (membership === 'anonymous' && (exchangedSession || session)) return
     routeStartedRef.current = true
     void routeAfterCallback(exchangedSession || session)
     // eslint-disable-next-line react-hooks/exhaustive-deps
