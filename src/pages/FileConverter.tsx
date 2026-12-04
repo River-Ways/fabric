@@ -11,7 +11,7 @@ const LABELS: Record<Format, string> = {
   txt: 'Plain text', md: 'Markdown', html: 'HTML', json: 'JSON',
   csv: 'CSV', pdf: 'PDF', png: 'PNG image', jpg: 'JPEG image', webp: 'WebP image',
 }
-const ACCEPT = '.txt,.md,.html,.htm,.json,.csv,.png,.jpg,.jpeg,.webp,.svg'
+const ACCEPT = '.txt,.md,.html,.json,.csv,.png,.jpg,.jpeg,.webp'
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!)
@@ -118,7 +118,7 @@ export default function FileConverter() {
     if (!selected) { setText(''); return }
     if (selected.size > 25 * 1024 * 1024) { setFile(null); setError('Choose a file smaller than 25 MB.'); return }
     const extension = selected.name.split('.').pop()?.toLowerCase() ?? ''
-    const normalized = extension === 'jpeg' ? 'jpg' : extension
+    const normalized = extension === 'jpeg' ? 'jpg' : extension === 'htm' ? 'html' : extension
     if (![...TEXT_FORMATS, ...IMAGE_FORMATS].includes(normalized as Format)) {
       setFile(null); setError('This file type is not supported in the browser converter yet.'); return
     }
@@ -141,6 +141,7 @@ export default function FileConverter() {
           image.src = objectUrl
           await image.decode()
           const canvas = document.createElement('canvas')
+          if (image.naturalWidth * image.naturalHeight > 40000000) throw new Error('This image is too large to convert in your browser (maximum 40 megapixels).')
           canvas.width = image.naturalWidth
           canvas.height = image.naturalHeight
           const context = canvas.getContext('2d')
@@ -148,7 +149,7 @@ export default function FileConverter() {
           if (to === 'jpg') { context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height) }
           context.drawImage(image, 0, 0)
           const mime = to === 'jpg' ? 'image/jpeg' : 'image/' + to
-          const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('Image conversion failed.')), mime, 0.92))
+          const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(result => result && result.type === mime ? resolve(result) : reject(new Error('Your browser does not support this output image format.')), mime, 0.92))
           downloadBlob(blob, base + '.' + to)
         } finally { URL.revokeObjectURL(objectUrl) }
       } else if (to === 'pdf') {
