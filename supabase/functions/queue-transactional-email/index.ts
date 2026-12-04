@@ -53,19 +53,17 @@ Deno.serve(async (req) => {
   }
 
   const role = String(staff.role || '').toLowerCase()
-  if (!canQueueTransactionalEmail(role, template)) {
-    return json({ error: 'Your role cannot queue this transactional email' }, 403, headers)
+  if (template === 'welcome' && !canQueueTransactionalEmail(role, template)) {
+    return json({ error: 'Only the workspace owner can queue its welcome email' }, 403, headers)
   }
 
-  const data = body.data && typeof body.data === 'object' && !Array.isArray(body.data)
-    ? body.data as Record<string, unknown>
-    : {}
-  if (Object.keys(data).some((key) => key !== 'business_name')) {
-    return json({ error: 'Unknown email payload fields' }, 400, headers)
-  }
-  const businessName = typeof data.business_name === 'string'
-    ? data.business_name.trim().slice(0, 160)
-    : 'your organization'
+  const { data: business, error: businessError } = await admin
+    .from('businesses')
+    .select('name')
+    .eq('id', businessId)
+    .maybeSingle()
+  if (businessError || !business) return json({ error: 'Business not found' }, 404, headers)
+  const businessName = String(business.name || 'your organization').trim().slice(0, 160)
 
   let recipient = user.email || ''
   let payload: Record<string, unknown>
@@ -86,12 +84,15 @@ Deno.serve(async (req) => {
 
     const { data: invite, error: inviteError } = await admin
       .from('invites')
-      .select('email, business_id, used, expires_at')
+      .select('email, business_id, role, used, expires_at')
       .eq('token', inviteToken)
       .eq('business_id', businessId)
       .maybeSingle()
     if (inviteError || !invite) return json({ error: 'Invitation not found' }, 404, headers)
     if (invite.used) return json({ error: 'Invitation has already been accepted or revoked' }, 409, headers)
+    if (!canQueueTransactionalEmail(role, template, invite.role)) {
+      return json({ error: 'Your role cannot send this invitation' }, 403, headers)
+    }
     if (invite.expires_at && new Date(invite.expires_at).getTime() < Date.now()) {
       return json({ error: 'Invitation has expired' }, 409, headers)
     }
