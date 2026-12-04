@@ -120,6 +120,7 @@ DO $member_authority_assertions$
 DECLARE
   v_meeting_id uuid;
   v_joiner_id uuid;
+  v_rows integer;
   v_denied boolean;
 BEGIN
   SELECT meeting_id, joiner_staff_id INTO v_meeting_id, v_joiner_id
@@ -160,6 +161,14 @@ BEGIN
     v_denied := true;
   END;
   IF NOT v_denied THEN RAISE EXCEPTION 'A non-host invited a meeting participant'; END IF;
+
+  UPDATE public.meetings
+  SET title = 'Unauthorized member title change'
+  WHERE id = v_meeting_id;
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'A non-host changed meeting details through direct table update';
+  END IF;
 
   v_denied := false;
   BEGIN
@@ -329,6 +338,7 @@ $finalize_assertion$;
 
 -- External guest participants are blocked until secure per-invite tokens and
 -- a guest consent path are implemented.
+RESET ROLE;
 DO $guest_guard_assertion$
 DECLARE
   v_meeting_id uuid;
@@ -347,6 +357,13 @@ BEGIN
   IF NOT v_denied THEN RAISE EXCEPTION 'Unverified guest was allowed to join a meeting'; END IF;
 END;
 $guest_guard_assertion$;
+
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"49000000-0000-4000-8000-000000000001","role":"authenticated"}',
+  true
+);
 
 -- The host can end the meeting; non-host authority remains denied.
 SELECT set_config(
