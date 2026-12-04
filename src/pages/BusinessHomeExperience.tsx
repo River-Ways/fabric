@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { ArrowRight, X } from 'lucide-react'
 import BusinessCommandCenter from '../components/BusinessCommandCenter'
 import AttendanceQuickAction from '../components/AttendanceQuickAction'
 import { supabase } from '../lib/supabase'
@@ -18,8 +20,17 @@ import {
 
 interface ActionItem { id: string; title: string; to: string; tone: 'red' | 'amber' | 'blue'; detail?: string }
 
+const FIRST_WIN_GUIDANCE: Record<string, { title: string; description: string; action: string; to: string }> = {
+  visibility: { title: 'Get a clear view of your business', description: 'Start with a simple overview of performance, activity and what needs attention.', action: 'Open business reports', to: '/app/reports' },
+  sales: { title: 'Capture your next opportunity', description: 'Start by adding a real lead or customer request and keep the next step visible.', action: 'Open your CRM', to: '/app/crm' },
+  operations: { title: 'Move your work forward', description: 'Create a project or task so the next piece of work has an owner and a clear status.', action: 'Open projects', to: '/app/projects' },
+  finance: { title: 'See where the money stands', description: 'Start with your finance workspace to record income, expenses and what is due.', action: 'Open finance', to: '/app/finance' },
+  people: { title: 'Bring your team together', description: 'Review your people directory and invite the colleagues who need to work with you.', action: 'Open people', to: '/app/people' },
+}
+
 export default function BusinessHomeExperience() {
   const { session, staff, membership } = useAuth()
+  const navigate = useNavigate()
   const ctx = useExperienceContext()
   const bid = staff?.business_id ?? null
   const [brain, setBrain] = useState<BusinessBrain | null>(null)
@@ -27,10 +38,22 @@ export default function BusinessHomeExperience() {
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
   const [ledger, setLedger] = useState<ValueLedger | null>(null)
   const [actions, setActions] = useState<ActionItem[]>([])
+  const [showFirstWin, setShowFirstWin] = useState(false)
+  const firstWin = typeof session?.user?.user_metadata?.first_win === 'string' ? session.user.user_metadata.first_win : ''
+  const firstWinGuide = FIRST_WIN_GUIDANCE[firstWin]
 
   const fn = useMemo(() => deriveFunction(staff?.job_title, staff?.department, ctx.activeTools ?? []), [staff?.job_title, staff?.department, ctx.activeTools])
   const sen = useMemo(() => deriveSeniority(staff?.active_role ?? staff?.role ?? null), [staff?.active_role, staff?.role])
   const homeConfig = useMemo(() => getFunctionHome(fn, sen), [fn, sen])
+
+  useEffect(() => {
+    if (!session?.user?.id || !firstWinGuide) { setShowFirstWin(false); return }
+    try {
+      setShowFirstWin(window.localStorage.getItem(`avenize_first_win_dismissed_${session.user.id}`) !== 'true')
+    } catch {
+      setShowFirstWin(true)
+    }
+  }, [session?.user?.id, firstWinGuide])
 
   useEffect(() => {
     // Membership resolution is authoritative. Do not start tenant-scoped
@@ -80,6 +103,23 @@ export default function BusinessHomeExperience() {
     <main aria-label={`${functionLabel(fn)} home`} className="av-business-home" data-avenize-home="true" style={{ background: 'var(--av-home-bg)', minHeight: '100%' }}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 space-y-4">
         {membership === 'member' && staff?.id && <AttendanceQuickAction staffId={staff.id} />}
+        {membership === 'member' && firstWinGuide && showFirstWin && (
+          <section className="flex flex-col gap-4 rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5 sm:flex-row sm:items-center sm:justify-between" aria-label="Your first business outcome">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Your first win</p>
+              <h2 className="mt-1 text-lg font-semibold text-[var(--av-text)]">{firstWinGuide.title}</h2>
+              <p className="mt-1 max-w-2xl text-sm text-[var(--av-text-secondary)]">{firstWinGuide.description}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button type="button" onClick={() => navigate(firstWinGuide.to)} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--av-primary)] px-4 text-sm font-semibold text-white">
+                {firstWinGuide.action} <ArrowRight size={16} />
+              </button>
+              <button type="button" onClick={() => { try { window.localStorage.setItem(`avenize_first_win_dismissed_${session?.user?.id}`, 'true') } catch { /* best effort */ }; setShowFirstWin(false) }} className="inline-flex min-h-11 w-11 items-center justify-center rounded-lg border border-[var(--av-border)] text-[var(--av-text-muted)]" aria-label="Dismiss first win guidance">
+                <X size={16} />
+              </button>
+            </div>
+          </section>
+        )}
         <BusinessCommandCenter
           brain={brain}
           health={health}
