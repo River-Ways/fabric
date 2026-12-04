@@ -118,6 +118,7 @@ export default function Join() {
     
     setSubmitting(true)
     setError(null)
+    existingInviteAttempt.current = true
 
     // Sign up new user
     const { data: authData, error: signUpError } = await supabase.auth.signUp({
@@ -130,12 +131,14 @@ export default function Join() {
     })
 
     if (signUpError) {
+      existingInviteAttempt.current = false
       setError(signUpError.message)
       setSubmitting(false)
       return
     }
 
     if (!authData.session) {
+      existingInviteAttempt.current = false
       // Email confirmation required - store invite token
       try {
         localStorage.setItem('avenize_pending_invite', JSON.stringify({
@@ -151,9 +154,8 @@ export default function Join() {
       return
     }
 
-    // No email confirmation - accept invite immediately. Guard the automatic
-    // existing-session effect so it cannot submit the same token concurrently.
-    existingInviteAttempt.current = true
+    // No email confirmation - accept invite immediately. The ref above keeps
+    // the automatic existing-session effect from submitting the token too.
     const { error: rpcError } = await supabase.rpc('accept_invite', {
       p_token: inviteId,
       p_staff_name: fullName,
