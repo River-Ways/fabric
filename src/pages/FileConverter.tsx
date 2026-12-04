@@ -70,7 +70,7 @@ export default function FileConverter() {
           canvas.height = image.naturalHeight
           const context = canvas.getContext('2d')
           if (!context) throw new Error('Your browser could not create an image canvas.')
-          if (to === 'jpg') { context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height) }
+          if (to === 'jpg') { context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--av-surface-elevated').trim() || 'white'; context.fillRect(0, 0, canvas.width, canvas.height) }
           context.drawImage(image, 0, 0)
           const mime = to === 'jpg' ? 'image/jpeg' : 'image/' + to
           const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(result => result && result.type === mime ? resolve(result) : reject(new Error('Your browser does not support this output image format.')), mime, 0.92))
