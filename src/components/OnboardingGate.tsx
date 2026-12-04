@@ -20,6 +20,7 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
   const [identity, setIdentity] = useState<Identity | null>(null)
   const [identityChecked, setIdentityChecked] = useState(false)
   const [identityError, setIdentityError] = useState(false)
+  const [retryToken, setRetryToken] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -55,10 +56,15 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
         setIdentity(null)
       }
       setIdentityChecked(true)
+    }).catch((error) => {
+      if (cancelled) return
+      console.warn('Onboarding identity resolver request failed:', error)
+      setIdentityError(true)
+      setIdentityChecked(true)
     })
 
     return () => { cancelled = true }
-  }, [membership])
+  }, [membership, retryToken])
 
   if (membership === 'loading' || (membership === 'onboarding_required' && !identityChecked)) {
     return (
@@ -88,7 +94,7 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
           <p className="text-[var(--av-text)] font-medium">We couldn't verify your account</p>
           <p className="text-sm text-[var(--av-text-muted)]">Your workspace was not changed. Check your connection and try again.</p>
           <button
-            onClick={() => { setIdentityError(false); void refreshStaff() }}
+            onClick={() => { setIdentityError(false); setIdentityChecked(false); setRetryToken(value => value + 1); void refreshStaff() }}
             className="px-5 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm hover:bg-[var(--av-primary-hover)]"
           >
             Retry
