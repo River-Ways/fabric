@@ -91,10 +91,16 @@ describe('pre-Ads public-surface gate', () => {
       expect(clean.status).toBe(0)
       expect(clean.stdout).toContain('PASS (artifacts)')
 
-      writeFileSync(join(root, 'dist', 'assets-app.js'), '//# sourceMappingURL=assets-app.js.map')
+      writeFileSync(join(root, 'dist', 'assets-app.js.map'), '{"version":3,"sources":[],"mappings":""}')
       const exposedMap = run(root, '--artifacts-only')
       expect(exposedMap.status).toBe(1)
-      expect(exposedMap.stderr).toContain('source map reference')
+      expect(exposedMap.stderr).toContain('prohibited public artifact path')
+
+      rmSync(join(root, 'dist', 'assets-app.js.map'))
+      writeFileSync(join(root, 'dist', 'assets-app.js'), '//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozfQ==')
+      const inlineMap = run(root, '--artifacts-only')
+      expect(inlineMap.status).toBe(1)
+      expect(inlineMap.stderr).toContain('source map reference')
     } finally {
       rmSync(root, { recursive: true, force: true })
     }
