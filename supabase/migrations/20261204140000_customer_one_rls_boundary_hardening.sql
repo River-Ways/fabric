@@ -20,6 +20,11 @@ BEGIN
 END $$;
 REVOKE ALL ON TABLE public.portal_sessions FROM anon, authenticated;
 
+-- Anonymous callers must not hold direct table grants on private business or XP data.
+-- RLS policies already scope authenticated access; the anon role has no valid
+-- business membership or auth.uid(), so these grants only widen the attack surface.
+REVOKE ALL ON TABLE public.businesses, public.user_xp FROM anon;
+
 -- Alert history is read-only to workspace users. Acknowledge/resolve actions
 -- use the authorized SECURITY DEFINER RPC, not direct table mutation.
 DO $$
