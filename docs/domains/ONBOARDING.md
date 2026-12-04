@@ -106,14 +106,23 @@ to grant access.
 
 ### Verified signup handoff
 
-When a new user submits the email-signup form, the business name and discovery
-context are stored in Supabase Auth user metadata. After email verification,
-the onboarding wizard pre-fills the business name from that verified session
-metadata so the user does not have to enter it a second time. The value remains
-editable and is still submitted through the canonical
-`create_business_and_owner` RPC; metadata is personalization input, never
-proof of business ownership or authorization.
+For email/password signup, the business name and profile details are stored in
+Supabase Auth user metadata. After email verification, `AuthCallback` uses that
+metadata to call the canonical `create_business_and_owner` RPC; it does not
+route the normal verified-email path through the setup wizard again.
 
-Acceptance: email signup → confirmation → verified callback → onboarding
-pre-fills the submitted business name; the user can edit it; canonical
-server-side business creation remains the only creation path.
+For Google/GitHub signup, the signup form's business name, full name and
+discovery answers are preserved in the existing `avenize_pre_signup` context
+before redirecting to the provider. `AuthCallback` hydrates those values into
+user metadata, and the onboarding wizard uses the retained local context as a
+fallback if the refreshed session metadata has not arrived yet. The fields
+remain editable and are persisted when setup completes.
+
+This metadata and local context are personalization/handoff data only. They
+are never proof of business ownership or authorization; the canonical
+server-side RPC remains the only business-creation path.
+
+Acceptance: email signup → confirmation → canonical server-side business
+creation; OAuth signup → callback → prefilled editable onboarding → canonical
+business creation. Both paths preserve the same tenant and authorization
+boundaries.
