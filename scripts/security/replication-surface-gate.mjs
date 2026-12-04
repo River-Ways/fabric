@@ -37,10 +37,10 @@ function walk(directory) {
 }
 
 function hasExposedSourceMapReference(content, sourceFile) {
-  const references = content.matchAll(/sourceMappingURL\\s*=\\s*([^\\s*]+)/g)
+  const references = content.matchAll(/sourceMappingURL\s*=\s*([^\s*]+)/g)
   for (const match of references) {
-    const raw = match[1].replace(/\\*\\/$/, '').replace(/^['"]|['"]$/g, '')
-    if (/^data:application\\/json/i.test(raw) || /^(?:https?:)?\\/\\//i.test(raw)) return true
+    const raw = match[1].replace(/\*\/$/, '').replace(/^['"]|['"]$/g, '')
+    if (/^data:application\/json/i.test(raw) || /^(?:https?:)?\/\//i.test(raw)) return true
     const reference = raw.split(/[?#]/, 1)[0]
     try {
       const decoded = decodeURIComponent(reference)
