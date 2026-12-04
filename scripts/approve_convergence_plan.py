@@ -24,7 +24,11 @@ APPROVED = ROOT / "supabase" / "contract" / "convergence_plan.approved.json"
 
 
 def sha256(p: Path) -> str:
-    return hashlib.sha256(p.read_bytes()).hexdigest()
+    # Git may materialize committed text files with CRLF on Windows when
+    # core.autocrlf is enabled. Fingerprint canonical LF bytes so the approved
+    # migration identity is stable across operating systems and checkouts.
+    content = p.read_bytes().replace(b"\r\n", b"\n")
+    return hashlib.sha256(content).hexdigest()
 
 
 def build() -> dict:
