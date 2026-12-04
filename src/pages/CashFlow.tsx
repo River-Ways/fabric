@@ -6,6 +6,7 @@ import { useAuth } from '../lib/AuthContext'
 import { TrendingUp, TrendingDown, DollarSign } from 'lucide-react'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import AvenizeState from '../components/AvenizeState'
+import { parseFiniteMoneyAmount } from '../lib/money'
 
 type CashFlowEntry = {
   id: string
@@ -15,15 +16,6 @@ type CashFlowEntry = {
   category: string | null
   date: string
   created_at: string
-}
-
-const parseCashAmount = (value: number | string | null | undefined): number | null => {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null
-  if (typeof value !== 'string') return null
-  const normalized = value.trim().replace(/,/g, '')
-  if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) return null
-  const parsed = Number(normalized)
-  return Number.isFinite(parsed) ? parsed : null
 }
 
 export default function CashFlow() {
@@ -72,8 +64,8 @@ export default function CashFlow() {
     return () => { active = false }
   }, [staff?.business_id, authLoading])
 
-  const incomeAmounts = entries.filter(e => e.type === 'income').map(e => parseCashAmount(e.amount))
-  const expenseAmounts = entries.filter(e => e.type === 'expense').map(e => parseCashAmount(e.amount))
+  const incomeAmounts = entries.filter(e => e.type === 'income').map(e => parseFiniteMoneyAmount(e.amount))
+  const expenseAmounts = entries.filter(e => e.type === 'expense').map(e => parseFiniteMoneyAmount(e.amount))
   const totalIncome = incomeAmounts.every(value => value !== null)
     ? incomeAmounts.reduce<number>((sum, value) => sum + (value ?? 0), 0)
     : null
@@ -81,7 +73,7 @@ export default function CashFlow() {
     ? expenseAmounts.reduce<number>((sum, value) => sum + (value ?? 0), 0)
     : null
   const netFlow = totalIncome === null || totalExpenses === null ? null : totalIncome - totalExpenses
-  const invalidAmountCount = entries.filter(entry => parseCashAmount(entry.amount) === null).length
+  const invalidAmountCount = entries.filter(entry => parseFiniteMoneyAmount(entry.amount) === null).length
 
   const formatCurrency = (value: number) => {
     if (Math.abs(value) >= 1000000) return `\u20a6${(value / 1000000).toFixed(1)}M`
@@ -142,7 +134,7 @@ export default function CashFlow() {
         ) : (
           <div className="divide-y divide-black/[0.06]">
             {entries.map(entry => {
-              const amount = parseCashAmount(entry.amount)
+              const amount = parseFiniteMoneyAmount(entry.amount)
               return (
                 <div key={entry.id} className="px-4 py-3 flex items-center justify-between">
                   <div>
