@@ -79,11 +79,13 @@ function attributionPayload() {
   }
 }
 
-export async function startPlanCheckout(planCode: string, billingCycle: 'monthly' | 'yearly', currency: CheckoutCurrency = 'NGN'): Promise<CheckoutStart> {
+export async function startPlanCheckout(planCode: string, billingCycle: 'monthly' | 'yearly', currency: CheckoutCurrency, businessId: string): Promise<CheckoutStart> {
+  if (!businessId) throw new Error('Choose an active workspace before starting checkout.')
   const provider = checkoutProviderForCurrency(currency)
   const functionName = provider === 'paddle' ? 'paddle-checkout' : 'subscription-management'
   const requestBody = provider === 'paddle'
     ? {
+        business_id: businessId,
         planCode,
         billingCycle,
         attribution: attributionPayload(),
@@ -91,6 +93,7 @@ export async function startPlanCheckout(planCode: string, billingCycle: 'monthly
       }
     : {
         action: 'createCheckout',
+        business_id: businessId,
         planCode,
         billingCycle,
         currency,
@@ -122,9 +125,10 @@ export async function verifyPaymentReturn(reference: string, provider: 'paystack
   }
 }
 
-export async function cancelSubscriptionAtPeriodEnd(): Promise<{ ok: boolean; message: string }> {
+export async function cancelSubscriptionAtPeriodEnd(businessId: string): Promise<{ ok: boolean; message: string }> {
+  if (!businessId) return { ok: false, message: 'Choose an active workspace before managing billing' }
   try {
-    const data = await callPaymentFunction<{ message?: string }>('subscription-management', { action: 'cancel' })
+    const data = await callPaymentFunction<{ message?: string }>('subscription-management', { action: 'cancel', business_id: businessId })
     return { ok: true, message: data?.message || 'Subscription will cancel at the end of the paid period' }
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : 'Could not cancel the subscription' }
