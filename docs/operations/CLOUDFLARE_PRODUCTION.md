@@ -77,7 +77,7 @@ the exact release SHA.
 
 ## Current cutover state
 
-Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is already proxied through Cloudflare. The live routes are attached to `fabric`; the separate `avenize` Worker is present but has no routes. The repository deployment target now matches the live route owner. R2 object delivery and live HTTPS smoke checks remain unverified until a controlled promotion and post-deploy verification.
+Cloudflare API inspection on 2026-12-04 found the `fabric` Worker owns the live `avenize.com/*` and `app.avenize.com/*` routes; its latest deployment was 2026-11-13. A separate `avenize` Worker has deployments through 2026-12-03 but no routes or workers.dev exposure, so it is not serving customer traffic. `wrangler.jsonc`, the production verifier, and release workflow now target `fabric` and preserve the existing routes. Do not delete the unrouted `avenize` Worker or move production routes as part of this source-only correction. R2 object delivery and live HTTPS release-SHA verification remain unverified until a controlled promotion and post-deploy verification.
 
 As observed on 2026-10-08, every live probe of all three hosts returns
 `HTTP 403` with `cf-mitigated: challenge`. Production is therefore shielded
