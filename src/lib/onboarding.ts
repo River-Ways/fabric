@@ -64,30 +64,15 @@ async function resolveExistingMembership(): Promise<string | null> {
  */
 async function queueWelcomeEmail(businessId: string, input: BusinessCreationInput): Promise<void> {
   try {
-    const { data: { user }, error: userError } = await supabase.auth.getUser()
-    if (userError || !user?.id || !user.email) return
-
-    const fallbackName = user.user_metadata?.full_name || user.user_metadata?.name || user.email.split('@')[0]
-    const { data: eventId, error } = await supabase.rpc('queue_email', {
-      p_business_id: businessId,
-      p_template: 'welcome',
-      p_recipient: user.email,
-      p_data: {
-        product_name: 'Avenize',
-        name: input.staffName?.trim() || fallbackName,
-        business_name: input.businessName.trim(),
-        app_url: 'https://app.avenize.com/app',
+    const { data, error } = await supabase.functions.invoke('queue-transactional-email', {
+      body: {
+        business_id: businessId,
+        template: 'welcome',
+        data: { business_name: input.businessName.trim() },
       },
-      p_user_id: user.id,
     })
-
-    if (error) {
-      console.warn('Welcome email could not be queued:', error.message)
-    } else if (!eventId) {
-      // The production template registry must contain an active welcome
-      // template. A missing template is a configuration gap, not a reason
-      // to undo a successfully created business.
-      console.warn('Welcome email was not queued because the welcome template is not active.')
+    if (error || !data?.queued) {
+      console.warn('Welcome email was not queued:', error?.message || data?.error || 'template or delivery configuration unavailable')
     }
   } catch (error) {
     console.warn('Welcome email queueing failed; workspace creation remains successful:', error)
