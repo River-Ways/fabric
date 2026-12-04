@@ -20,14 +20,16 @@ const formatDuration=(seconds:number)=>{const m=Math.floor(seconds/60);const s=s
 export default function MeetingCapture(){
  const [params]=useSearchParams(); const meetingId=params.get('meeting'); const {staff,}=useAuth(); const {showToast}=useToast()
  const [meeting,setMeeting]=useState<any|null>(null); const [captures,setCaptures]=useState<Capture[]>([]); const [participants,setParticipants]=useState<Participant[]>([]); const [loading,setLoading]=useState(true)
+ const [isMeetingHost,setIsMeetingHost]=useState(false); const [recordingStatus,setRecordingStatus]=useState<string>('none'); const [recordingConsentOpen,setRecordingConsentOpen]=useState(false); const [recordingConsentChecked,setRecordingConsentChecked]=useState(false)
  const [sideTab,setSideTab]=useState<'chat'|'capture'>('capture'); const [chatUnread,setChatUnread]=useState(0)
  const [micOn,setMicOn]=useState(true); const [cameraOn,setCameraOn]=useState(true); const [sharing,setSharing]=useState(false); const [recording,setRecording]=useState(false); const [recordingSeconds,setRecordingSeconds]=useState(0); const [mediaReady,setMediaReady]=useState(false); const [connectionState,setConnectionState]=useState<'online'|'offline'|'reconnecting'>('online')
  const [captureKind,setCaptureKind]=useState<'note'|'decision'|'action'>('note')
  const [decisions,setDecisions]=useState<MeetingDecision[]>([])
  const [actions,setActions]=useState<MeetingAction[]>([])
  const [note,setNote]=useState(''); const [voiceText,setVoiceText]=useState(''); const [voiceListening,setVoiceListening]=useState(false); const [remoteStreams,setRemoteStreams]=useState<Record<string,MediaStream>>({})
- const participantIdRef=useRef<string|null>(null)
- const localVideoRef=useRef<HTMLVideoElement|null>(null); const recordingSecondsRef=useRef(0); const recordCanvasRef=useRef<HTMLCanvasElement|null>(null); const recordAnimationRef=useRef<number|null>(null); const recordAudioContextRef=useRef<AudioContext|null>(null); const recordAudioDestinationRef=useRef<MediaStreamAudioDestinationNode|null>(null); const recordAudioSourcesRef=useRef<Set<MediaStreamTrack>>(new Set()); const recordingAutoStartedRef=useRef(false); const recordingStopResolverRef=useRef<(()=>void)|null>(null); const recordingFinalizePromiseRef=useRef<Promise<string|null>|null>(null); const localStreamRef=useRef<MediaStream|null>(null); const screenStreamRef=useRef<MediaStream|null>(null); const channelRef=useRef<any>(null); const channelConnectedRef=useRef(false); const peersRef=useRef<Record<string,RTCPeerConnection>>({}); const candidateQueueRef=useRef<Record<string,RTCIceCandidateInit[]>>({}); const remoteVideoRefs=useRef<Record<string,HTMLVideoElement|null>>({}); const recorderRef=useRef<MediaRecorder|null>(null); const recordChunks=useRef<Blob[]>([]); const recognitionRef=useRef<any>(null); const recordTimerRef=useRef<ReturnType<typeof setInterval>|null>(null)
+ const participantIdRef=useRef<string|null>(null); const recordingRef=useRef(false); const isMeetingHostRef=useRef(false); const stopRecordingRef=useRef<(skipServer?:boolean)=>Promise<void>>(async()=>{})
+ const localVideoRef=useRef<HTMLVideoElement|null>(null); const recordingSecondsRef=useRef(0); const recordCanvasRef=useRef<HTMLCanvasElement|null>(null); const recordAnimationRef=useRef<number|null>(null); const recordAudioContextRef=useRef<AudioContext|null>(null); const recordAudioDestinationRef=useRef<MediaStreamAudioDestinationNode|null>(null); const recordAudioSourcesRef=useRef<Set<MediaStreamTrack>>(new Set()); const recordingStopResolverRef=useRef<(()=>void)|null>(null); const recordingFinalizePromiseRef=useRef<Promise<string|null>|null>(null); const localStreamRef=useRef<MediaStream|null>(null); const screenStreamRef=useRef<MediaStream|null>(null); const channelRef=useRef<any>(null); const channelConnectedRef=useRef(false); const peersRef=useRef<Record<string,RTCPeerConnection>>({}); const candidateQueueRef=useRef<Record<string,RTCIceCandidateInit[]>>({}); const remoteVideoRefs=useRef<Record<string,HTMLVideoElement|null>>({}); const recorderRef=useRef<MediaRecorder|null>(null); const recordChunks=useRef<Blob[]>([]); const recognitionRef=useRef<any>(null); const recordTimerRef=useRef<ReturnType<typeof setInterval>|null>(null)
+ recordingRef.current=recording;isMeetingHostRef.current=isMeetingHost
 
  const load=useCallback(async()=>{
   if(!meetingId||!staff?.business_id){setLoading(false);return}
@@ -37,9 +39,9 @@ export default function MeetingCapture(){
   ])
   if(me){showToast('Meeting could not be loaded','error');setLoading(false);return}
   if(ce)console.error(ce)
-  setMeeting(m);setCaptures(c||[]);setLoading(false)
+  setMeeting(m);setRecordingStatus(m?.recording_status||'none');setIsMeetingHost(Boolean(m&&(m.staff_id===staff.id||m.created_by===staff.id)));setCaptures(c||[]);setLoading(false)
   if(meetingId){setDecisions(await fetchMeetingDecisions(meetingId));setActions(await fetchMeetingActions(meetingId))}
- },[meetingId,staff?.business_id,showToast])
+ },[meetingId,staff?.business_id,staff?.id,showToast])
  useEffect(()=>{void load()},[load])
 
  const sendSignal=useCallback(async(payload:Signal)=>{const ch=channelRef.current;if(ch)await ch.send({type:'broadcast',event:'signal',payload})},[])
@@ -83,7 +85,9 @@ export default function MeetingCapture(){
      setParticipants(list)
      list.filter(p=>myId<p.user_id).forEach(p=>void negotiate(p))
     })
-    .on('presence',{event:'join'},()=>{})
+    .on('broadcast',{event:'recording-status'},({payload}:{payload:{status?:string}})=>{if(payload?.status)setRecordingStatus(payload.status)})
+     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'meetings',filter:`id=eq.${meetingId}`},(payload:any)=>{const status=String(payload.new?.recording_status||'none');setRecordingStatus(status);if(status==='paused'&&recordingRef.current&&isMeetingHostRef.current)void stopRecordingRef.current(true)})
+     .on('presence',{event:'join'},()=>{if(recordingRef.current&&isMeetingHostRef.current)void stopRecordingRef.current(true)})
     .on('presence',{event:'leave'},({key}:{key:string})=>closePeer(key))
    void recordMeetingJoinAttempt(meetingId).then(a=>{if(a?.participantId)participantIdRef.current=a.participantId})
    ch.subscribe(async status=>{
@@ -122,7 +126,7 @@ export default function MeetingCapture(){
 
  const startMedia=async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:true});localStreamRef.current=stream;if(localVideoRef.current)localVideoRef.current.srcObject=stream;setMicOn(true);setCameraOn(true);setMediaReady(true);Object.values(peersRef.current).forEach(pc=>stream.getTracks().forEach(track=>{const sender=pc.getSenders().find(s=>s.track?.kind===track.kind);if(sender)sender.replaceTrack(track)}));}catch(e){console.error(e);setMediaReady(false);showToast('Camera and microphone permission is required for an Avenize meeting','error')}}
  useEffect(()=>{if(meeting)void startMedia();return()=>{if(recorderRef.current?.state==='recording')recorderRef.current.stop();localStreamRef.current?.getTracks().forEach(t=>t.stop())}},[meeting])
- useEffect(()=>{if(!meeting||!mediaReady||connectionState!=='online'||recording||recordingAutoStartedRef.current)return;recordingAutoStartedRef.current=true;startRecording()},[meeting,mediaReady,connectionState,recording])
+
 
 
  const toggleMic=()=>{const next=!micOn;localStreamRef.current?.getAudioTracks().forEach(t=>t.enabled=next);setMicOn(next)}
