@@ -16,6 +16,8 @@ The `scripts/security/replication-surface-gate.mjs` check has three modes:
 
 The source-only check is part of `security:all`. The artifact check is part of the production `build` chain after Vite has generated `dist/`. A missing build artifact is a failure, not a pass.
 
+A `.map` file is always rejected. Inline source maps and remote source-map URLs are rejected. A relative `sourceMappingURL` is rejected when its target actually exists in the public build; dangling vendor references to absent map files are tolerated because they do not expose source-map content.
+
 ## Hardening requirements
 
 1. Never place private API keys, payment secrets, signing keys, service-role credentials, or privileged tokens in frontend code or public assets.
