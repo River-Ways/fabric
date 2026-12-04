@@ -68,7 +68,6 @@ async function queueWelcomeEmail(businessId: string, input: BusinessCreationInpu
       body: {
         business_id: businessId,
         template: 'welcome',
-        data: { business_name: input.businessName.trim() },
       },
     })
     if (error || !data?.queued) {
