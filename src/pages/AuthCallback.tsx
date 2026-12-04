@@ -53,6 +53,8 @@ export default function AuthCallback() {
   const navigate = useNavigate()
   const { session, membership, refreshStaff } = useAuth()
   const [searchParams] = useSearchParams()
+  // Preserve the one-time invite token before the callback URL is scrubbed.
+  const inviteTokenRef = useRef(searchParams.get('token'))
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string>('')
   const [callbackReady, setCallbackReady] = useState(false)
@@ -177,6 +179,25 @@ export default function AuthCallback() {
     }
 
     const metadata = user.user_metadata || {}
+
+    // Email-confirmation invite tokens are carried in the callback URL, not
+    // browser storage. The server RPC remains authoritative for membership.
+    const inviteToken = inviteTokenRef.current
+    if (inviteToken) {
+      setMessage('Accepting your invitation…')
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: metadata.full_name || metadata.name || '',
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'We could not accept this invitation. Please contact the workspace administrator.')
+        return
+      }
+      inviteTokenRef.current = null
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
+    }
 
     if (metadata?.provider === 'google' || metadata?.provider === 'github' || metadata?.avatar_url) {
       await hydratePreSignupContext()
