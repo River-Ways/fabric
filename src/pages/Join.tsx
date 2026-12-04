@@ -151,13 +151,16 @@ export default function Join() {
       return
     }
 
-    // No email confirmation - accept invite immediately
+    // No email confirmation - accept invite immediately. Guard the automatic
+    // existing-session effect so it cannot submit the same token concurrently.
+    existingInviteAttempt.current = true
     const { error: rpcError } = await supabase.rpc('accept_invite', {
       p_token: inviteId,
       p_staff_name: fullName,
     })
 
     if (rpcError) {
+      existingInviteAttempt.current = false
       setError(rpcError.message)
       setSubmitting(false)
       return
