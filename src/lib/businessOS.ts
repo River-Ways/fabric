@@ -1567,7 +1567,7 @@ async function queueTeamInviteEmail(
     const { data: eventId, error } = await supabase.rpc('queue_email', {
       p_business_id: businessId,
       p_template: 'invite',
-      p_recipient: email,
+      p_recipient: email.trim().toLowerCase(),
       p_data: {
         inviter_name: inviterName,
         business_name: businessName || 'your organization',
