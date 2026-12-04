@@ -91,6 +91,10 @@ describe('pre-Ads public-surface gate', () => {
       expect(clean.status).toBe(0)
       expect(clean.stdout).toContain('PASS (artifacts)')
 
+      writeFileSync(join(root, 'dist', 'assets-app.js'), '//# sourceMappingURL=worker.min.js.map')
+      const danglingReference = run(root, '--artifacts-only')
+      expect(danglingReference.status).toBe(0)
+
       writeFileSync(join(root, 'dist', 'assets-app.js.map'), '{"version":3,"sources":[],"mappings":""}')
       const exposedMap = run(root, '--artifacts-only')
       expect(exposedMap.status).toBe(1)
