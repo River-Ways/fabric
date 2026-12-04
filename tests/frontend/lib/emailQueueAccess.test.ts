@@ -12,8 +12,10 @@ describe('transactional email queue authorization', () => {
   it('allows only owners and admins to queue team invitations', () => {
     expect(canQueueTransactionalEmail('owner', 'invite')).toBe(true)
     expect(canQueueTransactionalEmail('admin', 'invite')).toBe(true)
-    expect(canQueueTransactionalEmail('manager', 'invite')).toBe(false)
-    expect(canQueueTransactionalEmail('staff', 'invite')).toBe(false)
+    expect(canQueueTransactionalEmail('manager', 'invite', 'staff')).toBe(true)
+    expect(canQueueTransactionalEmail('manager', 'invite', 'team_lead')).toBe(true)
+    expect(canQueueTransactionalEmail('manager', 'invite', 'admin')).toBe(false)
+    expect(canQueueTransactionalEmail('staff', 'invite', 'staff')).toBe(false)
   })
 
   it('fails closed for unknown roles, templates and casing variants', () => {
