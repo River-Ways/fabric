@@ -11,7 +11,6 @@ import { captureAttribution } from '../lib/attribution'
 import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
-import { createBusinessAndOwner } from '../lib/onboarding'
 import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
 import SignupEntryChoice from '../components/SignupEntryChoice'
 
@@ -45,7 +44,7 @@ function readPreSignupContext(): PreSignupContext | null {
 export default function Signup() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { session, membership, refreshStaff } = useAuth()
+  const { session, membership } = useAuth()
   const { translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
   const [step, setStep] = useState<'form' | 'success'>('form')
@@ -113,21 +112,9 @@ export default function Signup() {
     }
     try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
     if (!authData.session) { setStep('success'); setLoading(false); return }
-    await createBusiness()
-  }
-
-  const createBusiness = async () => {
-    const result = await createBusinessAndOwner({ businessName, industry: industry || null, staffName: fullName })
-    if (!result.ok) {
-      if (result.reason === 'already_member') { await refreshStaff(); navigate(consumePostAuthRedirect('/app'), { replace: true }); return }
-      setError(result.reason === 'unavailable' ? 'The business creation service is not yet configured on this deployment. Please contact support.' : result.message || 'Failed to create business. Please contact support.'); setLoading(false); return
-    }
-    const resolved = await refreshStaff()
-    if (resolved?.business_id) {
-
-      navigate(consumePostAuthRedirect('/app'), { replace: true }); return
-    }
-    navigate(consumePostAuthRedirect('/app'), { replace: true })
+    // AuthContext resolves the new account's membership state and routes owners
+    // through the same guided onboarding wizard as email-confirmed signups.
+    setLoading(false)
   }
 
   const handleResendEmail = async () => {
