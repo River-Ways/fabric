@@ -13,8 +13,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Refresh only the overridden DOMPurify lock entry
-        run: npm update dompurify --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Apply non-breaking audited dependency fixes
+        run: npm audit fix --ignore-scripts --no-fund
       - name: Verify complete dependency audit
         run: npm audit --audit-level=high
       - name: Verify clean lockfile install
