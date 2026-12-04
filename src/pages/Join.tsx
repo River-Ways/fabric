@@ -95,7 +95,6 @@ export default function Join() {
           existingInviteAttempt.current = false
           return
         }
-        try { localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
         await refreshStaff()
         navigate('/app', { replace: true })
       }, (requestError: unknown) => {
