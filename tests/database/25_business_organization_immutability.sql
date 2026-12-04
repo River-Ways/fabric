@@ -33,6 +33,34 @@ INSERT INTO organization_transfer_probe (id, organization_id)
 VALUES (1, 'a2500000-0000-4000-8000-000000000001');
 
 GRANT SELECT, UPDATE ON organization_transfer_probe TO authenticated;
+CREATE OR REPLACE FUNCTION public.test_organization_transfer_definer()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE pg_temp.organization_transfer_probe
+     SET organization_id = 'b2500000-0000-4000-8000-000000000002'
+   WHERE id = 1;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.test_organization_transfer_definer() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.test_organization_transfer_definer() TO authenticated;
+CREATE OR REPLACE FUNCTION public.test_organization_transfer_definer()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE pg_temp.organization_transfer_probe
+     SET organization_id = 'b2500000-0000-4000-8000-000000000002'
+   WHERE id = 1;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.test_organization_transfer_definer() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.test_organization_transfer_definer() TO authenticated;
 SET LOCAL ROLE authenticated;
 SELECT set_config(
   'request.jwt.claims',
@@ -65,9 +93,30 @@ BEGIN
     RAISE EXCEPTION 'Business organization_id changed despite the transfer guard';
   END IF;
 
+  v_rejected := false;
+  BEGIN
+    PERFORM public.test_organization_transfer_definer();
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'SECURITY DEFINER function bypassed authenticated organization immutability';
+  END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.test_organization_transfer_definer();
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'SECURITY DEFINER function bypassed authenticated organization immutability';
+  END IF;
+
   RAISE NOTICE 'PASS: cross-organization transfer is denied for authenticated browser roles';
 END;
 $behavior$;
 
 RESET ROLE;
+DROP FUNCTION public.test_organization_transfer_definer();
 ROLLBACK;

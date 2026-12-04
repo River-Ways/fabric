@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 653,
+    "functions": 658,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -6032,7 +6032,7 @@
     {
       "kind": "function",
       "name": "create_recording_upload_path",
-      "defined_in": "20260926193000_meeting_recording_rpc_reconcile.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6585,7 +6585,7 @@
     {
       "kind": "function",
       "name": "end_meeting",
-      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6891,7 +6891,7 @@
     {
       "kind": "function",
       "name": "finalize_recording",
-      "defined_in": "20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7957,6 +7957,17 @@
     },
     {
       "kind": "function",
+      "name": "invite_meeting_participant",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_meeting_id uuid, p_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "is_approval_required",
       "defined_in": "20260818170000_business_approval_config.sql",
       "repairable": false,
@@ -8629,6 +8640,15 @@
       "signatures": [
         "p_incident_id uuid, p_severity text"
       ]
+    },
+    {
+      "kind": "function",
+      "name": "pause_meeting_recording_on_participant_join",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9363,6 +9383,15 @@
       "signatures": [
         "p_run_id uuid, p_reason text"
       ]
+    },
+    {
+      "kind": "function",
+      "name": "reject_unverified_meeting_guest",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10517,12 +10546,23 @@
     {
       "kind": "function",
       "name": "start_meeting",
-      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
         "p_meeting_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "start_meeting_recording",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_meeting_id uuid, p_consent_confirmed boolean"
       ]
     },
     {
@@ -10555,6 +10595,17 @@
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": []
+    },
+    {
+      "kind": "function",
+      "name": "stop_meeting_recording",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_meeting_id uuid"
+      ]
     },
     {
       "kind": "function",
@@ -12239,6 +12290,9 @@
     "investigate_business_incident": [
       "p_incident_id uuid, p_business_id uuid, p_reason text, p_accessed_tables text[]"
     ],
+    "invite_meeting_participant": [
+      "p_meeting_id uuid, p_staff_id uuid"
+    ],
     "is_approval_required": [
       "p_business_id uuid, p_amount numeric, p_category_id uuid"
     ],
@@ -12402,6 +12456,7 @@
     "page_platform_oncall": [
       "p_incident_id uuid, p_severity text"
     ],
+    "pause_meeting_recording_on_participant_join": [],
     "payment_closeout_report": [
       "p_days int4"
     ],
@@ -12584,6 +12639,7 @@
     "reject_sarah_action": [
       "p_run_id uuid, p_reason text"
     ],
+    "reject_unverified_meeting_guest": [],
     "release_organization_legal_hold": [
       "p_hold_id uuid"
     ],
@@ -12865,6 +12921,9 @@
     "start_meeting": [
       "p_meeting_id uuid"
     ],
+    "start_meeting_recording": [
+      "p_meeting_id uuid, p_consent_confirmed boolean"
+    ],
     "start_privacy_processing_run": [
       "p_organization_id uuid, p_notes text"
     ],
@@ -12872,6 +12931,9 @@
       "p_description text, p_task_id uuid, p_project_id uuid, p_tags text[]"
     ],
     "start_trial_on_new_entitlement": [],
+    "stop_meeting_recording": [
+      "p_meeting_id uuid"
+    ],
     "stop_time_tracking": [],
     "strategic_alignment": [
       "p_business_id uuid"
@@ -13458,6 +13520,7 @@
       "increment_user_learning",
       "intelligence_indexes",
       "investigate_business_incident",
+      "invite_meeting_participant",
       "is_approval_required",
       "is_riverways_admin",
       "join_channel",

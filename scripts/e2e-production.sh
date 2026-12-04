@@ -4,19 +4,28 @@
 set -u
 APP_URL="${APP_URL:-https://app.avenize.com/app}"
 BASE="${SUPABASE_URL:-}"; KEY="${SUPABASE_KEY:-}"; SERVICE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-}"
-EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; BUSINESS_ID=""; PASS=0; FAIL=0
+EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; BUSINESS_ID=""; CREATED_BUSINESS_ID=""; CONTACT_ID=""; DEAL_ID=""; TASK_ID=""; EVENT_ID=""; PASS=0; FAIL=0; BLOCKED=0
 cleanup(){
-  if [ -n "$BUSINESS_ID" ] && [ -n "$SERVICE_KEY" ]; then
-    curl -sS -X DELETE "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
-  fi
-  if [ -n "$DISPOSABLE_USER" ] && [ -n "$SERVICE_KEY" ]; then
-    curl -sS -X DELETE "$BASE/auth/v1/admin/users/$DISPOSABLE_USER" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+  if [ -n "$SERVICE_KEY" ]; then
+    [ -n "$EVENT_ID" ] && curl -sS -X DELETE "$BASE/rest/v1/events?id=eq.${EVENT_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+    [ -n "$TASK_ID" ] && curl -sS -X DELETE "$BASE/rest/v1/tasks?id=eq.${TASK_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+    [ -n "$DEAL_ID" ] && curl -sS -X DELETE "$BASE/rest/v1/deals?id=eq.${DEAL_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+    [ -n "$CONTACT_ID" ] && curl -sS -X DELETE "$BASE/rest/v1/contacts?id=eq.${CONTACT_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+    [ -n "$CREATED_BUSINESS_ID" ] && curl -sS -X DELETE "$BASE/rest/v1/businesses?id=eq.${CREATED_BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+    [ -n "$DISPOSABLE_USER" ] && curl -sS -X DELETE "$BASE/auth/v1/admin/users/$DISPOSABLE_USER" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
   fi
 }
 trap cleanup EXIT
 pass(){ PASS=$((PASS+1)); printf '%-30s PASS  %s\n' "$1" "$2"; }
 fail(){ FAIL=$((FAIL+1)); printf '%-30s FAIL  %s\n' "$1" "$2"; }
+block(){ BLOCKED=$((BLOCKED+1)); printf '%-30s BLOCKED  %s\n' "$1" "$2"; }
 FRONTEND_URL="$APP_URL"; [[ "$FRONTEND_URL" == */app ]] || FRONTEND_URL="${FRONTEND_URL%/}/app"
+if [ "${ALLOW_MUTATING_PRODUCTION_E2E:-0}" != "1" ]; then
+  block "production-writes" "Production write journey is disabled by default; explicit approval is required."
+  printf '\nPASS=%s FAIL=%s BLOCKED=%s\n' "$PASS" "$FAIL" "$BLOCKED"
+  printf 'RESULT: E2E BLOCKED\n'
+  exit 2
+fi
 if [ -z "$BASE" ] || [ -z "$KEY" ]; then
   INDEX=$(curl -fsSL "$FRONTEND_URL/" 2>/dev/null || true)
   BUNDLE=$(printf '%s' "$INDEX" | grep -oE '/assets/[A-Za-z0-9_-]+\.js' | head -1)
@@ -60,6 +69,7 @@ if [ -n "$TOKEN" ]; then
   fi
   STAFF=$(curl -sS "$BASE/rest/v1/staff?select=id,business_id,active,is_active,user_id&user_id=eq.${USER_ID}&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN")
   BUSINESS_ID=$(printf '%s' "$STAFF" | python3 -c "import sys,json; rows=json.load(sys.stdin); print((rows[0].get('business_id') if rows else '') or '')" 2>/dev/null || true)
+  if [ -n "$DISPOSABLE_USER" ] && [ -n "$BUSINESS_ID" ]; then CREATED_BUSINESS_ID="$BUSINESS_ID"; fi
   if [ -n "$BUSINESS_ID" ]; then pass "auth/membership" "authenticated user's own staff membership resolves"; else fail "auth/membership" "authenticated user's business membership did not resolve"; fi
   if [ -n "$BUSINESS_ID" ]; then
     for SPEC in "business_brain|{\"p_business_id\":\"$BUSINESS_ID\"}" "current_metrics|{\"p_business_id\":\"$BUSINESS_ID\"}" "open_recommendations|{\"p_business_id\":\"$BUSINESS_ID\",\"p_limit\":10}"; do
@@ -80,16 +90,6 @@ if [ -n "$TOKEN" ]; then
     [ -n "$EVENT_ID" ] && pass "calendar/create" "calendar event persists through RLS" || fail "calendar/create" "calendar event create failed"
   fi
   for SPEC in 'my_payment_request|{}' 'resolve_current_user_context|{}'; do FN="${SPEC%%|*}"; BODY="${SPEC#*|}"; RESP=$(rpc "$FN" "$TOKEN" "$BODY"); if printf '%s' "$RESP" | grep -qiE 'schema cache|PGRST202|does not exist|function .* does not exist'; then fail "rpc/$FN" "missing or argument mismatch"; else pass "rpc/$FN" "callable for authenticated member"; fi; done
-  IFS=',' read -r -a E2E_CURRENCIES <<< "${PRODUCTION_E2E_CURRENCIES:-NGN}"
-  for CURRENCY in "${E2E_CURRENCIES[@]}"; do
-    CURRENCY=$(printf '%s' "$CURRENCY" | tr '[:lower:]' '[:upper:]' | xargs)
-    [ -n "$CURRENCY" ] || continue
-    CHECKOUT=$(curl -sS -X POST "$BASE/functions/v1/subscription-management" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"action\":\"createCheckout\",\"planCode\":\"starter\",\"billingCycle\":\"monthly\",\"currency\":\"$CURRENCY\"}")
-    if printf '%s' "$CHECKOUT" | grep -q 'authorizationUrl' && printf '%s' "$CHECKOUT" | grep -q 'reference'; then
-      pass "payments/$CURRENCY" "canonical Paystack checkout initialized"
-    else
-      fail "payments/$CURRENCY" "canonical Paystack checkout failed: $(printf '%s' "$CHECKOUT" | head -c 180)"
-    fi
-  done
+  block "payments" "Production smoke never creates a live Paystack checkout; prove payment lifecycle separately with sandbox credentials and explicit approval."
 fi
-printf '\nPASS=%s FAIL=%s\n' "$PASS" "$FAIL"; [ "$FAIL" -eq 0 ] && printf 'RESULT: E2E READY\n' && exit 0; printf 'RESULT: E2E NOT READY\n'; exit 1
+printf '\nPASS=%s FAIL=%s BLOCKED=%s\n' "$PASS" "$FAIL" "$BLOCKED"; [ "$FAIL" -gt 0 ] && printf 'RESULT: E2E NOT READY\n' && exit 1; [ "$BLOCKED" -gt 0 ] && printf 'RESULT: E2E BLOCKED\n' && exit 2; printf 'RESULT: E2E READY\n'; exit 0
