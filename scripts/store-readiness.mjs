@@ -46,9 +46,10 @@ requireText(
   iosProject,
   /A11CE0000FAD202600000001\s*\/\* PrivacyInfo\.xcprivacy in Resources \*\//,
 )
-requireText('Cloudflare Worker config exists', wrangler, /"name"\s*:\s*"avenize"/)
+requireText('Cloudflare Worker targets the live routed Worker', wrangler, /"name"\s*:\s*"fabric"/)
 requireText('Cloudflare SPA asset routing', wrangler, /"not_found_handling"\s*:\s*"single-page-application"/)
-requireText('Cloudflare production domains', wrangler, /avenize\.com|app\.avenize\.com/)
+requireText('Cloudflare apex production route', wrangler, /"pattern"\s*:\s*"avenize\.com\/\*"/)
+requireText('Cloudflare app production route', wrangler, /"pattern"\s*:\s*"app\.avenize\.com\/\*"/)
 requireText('Public privacy route', appRoutes, /path="\/privacy"/)
 requireText('Public terms route', appRoutes, /path="\/terms"/)
 requireText('In-app deletion control', profile, /Delete Account|Request account deletion|requestDeletion/)
