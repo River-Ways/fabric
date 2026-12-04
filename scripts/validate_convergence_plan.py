@@ -123,11 +123,12 @@ def _live_converged() -> tuple[bool, str]:
     }
     try:
         proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
+            [sys.executable, "scripts/probe_convergence_state.py"],
             capture_output=True,
             text=True,
             timeout=300,
             env=env,
+            cwd=ROOT,
         )
     except Exception as e:  # noqa: BLE001
         return False, f"live probe could not run: {e}"
