@@ -43,3 +43,11 @@ tests/ux/screenshots/
 
 # convergence apply ledger (runtime artifact, per-run)
 supabase/convergence_apply_ledger.txt
+
+# Secrets, private keys, and certificates must never enter version control.
+.env.*
+!*.example
+*.pem
+*.key
+*.p12
+*.pfx
