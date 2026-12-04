@@ -45,6 +45,18 @@ describe('pre-Ads public-surface gate', () => {
     }
   })
 
+  it('fails when production source maps are enabled in Vite configuration', () => {
+    const root = fixture()
+    try {
+      writeFileSync(join(root, 'vite.config.ts'), 'export default { build: { sourcemap: true } }\\n')
+      const result = run(root, '--source-only')
+      expect(result.status).toBe(1)
+      expect(result.stderr).toContain('Vite must explicitly disable production source maps')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   it('fails when an environment file is placed in public assets', () => {
     const root = fixture()
     try {
