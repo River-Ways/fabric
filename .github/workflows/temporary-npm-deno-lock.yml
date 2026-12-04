@@ -1,0 +1,32 @@
+name: Temporary npm-based Deno lock regeneration
+on:
+  push:
+    branches: [fix/continuous-operationalization-customer-one-final-20261204]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: true
+      - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb
+        with:
+          deno-version: v2.x
+      - name: Regenerate lock from pinned npm dependency and verify all functions
+        run: |
+          rm -f deno.lock
+          deno check --node-modules-dir=none supabase/functions/*/index.ts
+          if grep -q 'https://esm.sh/' deno.lock; then
+            echo 'Unexpected esm.sh remote dependency remains in Deno lock'
+            exit 1
+          fi
+          bash scripts/check_edge_functions.sh
+      - name: Commit regenerated integrity lock
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deno.lock
+          git commit -m "chore(deno): regenerate lock from pinned npm Supabase client"
+          git push origin HEAD
