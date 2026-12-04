@@ -9,12 +9,15 @@ export type PreSignupContext = {
 
 /**
  * Preserve pre-signup discovery context while adding fields collected on the
- * credential form before an OAuth redirect. This data is only onboarding
- * personalization; it is never used for authorization.
+ * credential form before an OAuth redirect. Blank values do not erase a
+ * previously captured answer. This data is personalization, never authZ.
  */
 export function mergePreSignupContext(
   current: PreSignupContext | null,
   updates: Partial<PreSignupContext>,
 ): PreSignupContext {
-  return { ...(current ?? {}), ...updates }
+  const nonBlankUpdates = Object.fromEntries(
+    Object.entries(updates).filter(([, value]) => typeof value === 'string' && value.trim().length > 0),
+  ) as Partial<PreSignupContext>
+  return { ...(current ?? {}), ...nonBlankUpdates }
 }
