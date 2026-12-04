@@ -36,9 +36,9 @@ export type Branding = {
 const DEFAULT_BRANDING: Branding = {
   brand_name: null, tagline: null, custom_name: null, custom_tagline: null,
   logo_url: null, logo_dark_url: null, favicon_url: null, og_image_url: null,
-  primary_color: 'rgb(6, 74, 143)', accent_color: 'rgb(22, 138, 85)',
-  background_color: 'rgb(247, 249, 252)', surface_color: 'rgb(255, 255, 255)', text_color: 'rgb(17, 24, 39)',
-  dark_primary_color: 'rgb(96, 165, 250)', dark_accent_color: 'rgb(74, 222, 128)', dark_background_color: 'rgb(11, 18, 32)', dark_surface_color: 'rgb(17, 24, 39)', dark_text_color: 'rgb(248, 250, 252)',
+  primary_color: 'rgb(17, 17, 17)', accent_color: 'rgb(198, 255, 0)',
+  background_color: 'rgb(250, 250, 247)', surface_color: 'rgb(255, 255, 255)', text_color: 'rgb(17, 17, 17)',
+  dark_primary_color: 'rgb(250, 250, 247)', dark_accent_color: 'rgb(198, 255, 0)', dark_background_color: 'rgb(17, 17, 17)', dark_surface_color: 'rgb(31, 31, 31)', dark_text_color: 'rgb(250, 250, 247)',
   theme_mode: 'system', border_radius: 'lg', font_family: 'default', button_style: 'rounded',
   website: null, phone: null, email: null, address: null, social_links: {},
 }
@@ -104,13 +104,39 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       const { data: urlData } = supabase.storage.from('brand-assets').getPublicUrl(fileName); const fieldMap = { logo: 'logo_url', logo_dark: 'logo_dark_url', favicon: 'favicon_url' } as const; await updateBranding({ [fieldMap[type]]: urlData.publicUrl }); return urlData.publicUrl
     } catch (err) { console.error('Error uploading logo:', err); return null }
   }, [updateBranding])
-  const resetBranding = useCallback(async () => { brandingRef.current = DEFAULT_BRANDING; setBranding(DEFAULT_BRANDING); if (businessIdRef.current) {
-    // Supabase resolves with { error }; the try/catch that used to be here could
-    // never fire, so a failed delete left the stored branding in place while the
-    // UI showed the defaults — it reappeared on the next load.
-    const { error: resetError } = await supabase.from('business_branding').delete().eq('business_id', businessIdRef.current)
-    if (resetError) { console.error('Error resetting branding:', resetError); throw resetError }
-  } }, [])
+  const resetBranding = useCallback(async () => {
+    const nextBranding: Branding = {
+      ...brandingRef.current,
+      logo_url: null,
+      logo_dark_url: null,
+      favicon_url: null,
+      og_image_url: null,
+      primary_color: DEFAULT_BRANDING.primary_color,
+      accent_color: DEFAULT_BRANDING.accent_color,
+      background_color: DEFAULT_BRANDING.background_color,
+      surface_color: DEFAULT_BRANDING.surface_color,
+      text_color: DEFAULT_BRANDING.text_color,
+      dark_primary_color: DEFAULT_BRANDING.dark_primary_color,
+      dark_accent_color: DEFAULT_BRANDING.dark_accent_color,
+      dark_background_color: DEFAULT_BRANDING.dark_background_color,
+      dark_surface_color: DEFAULT_BRANDING.dark_surface_color,
+      dark_text_color: DEFAULT_BRANDING.dark_text_color,
+      theme_mode: DEFAULT_BRANDING.theme_mode,
+      border_radius: DEFAULT_BRANDING.border_radius,
+      font_family: DEFAULT_BRANDING.font_family,
+      button_style: DEFAULT_BRANDING.button_style,
+    }
+    brandingRef.current = nextBranding
+    setBranding(nextBranding)
+    if (!businessIdRef.current) return
+    const { error: resetError } = await supabase.from('business_branding')
+      .upsert(toBusinessBrandingPayload(businessIdRef.current, nextBranding), { onConflict: 'business_id' })
+    if (resetError) {
+      console.error('Error resetting branding:', resetError)
+      setError('Failed to reset branding')
+      throw resetError
+    }
+  }, [])
   return <BrandingContext.Provider value={{ branding, loading, saving, error, updateBranding, uploadLogo, resetBranding, saveBranding }}>{children}</BrandingContext.Provider>
 }
 export function useBranding() { const context = useContext(BrandingContext); if (!context) throw new Error('useBranding must be used within BrandingProvider'); return context }
