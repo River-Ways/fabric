@@ -363,17 +363,6 @@ jobs:
       - run: npm ci
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
-      - name: Capture accessible-name baseline for review
-        run: |
-          node scripts/check-accessible-button-names.mjs --baseline
-          cat scripts/accessible_button_baseline.json
-      - name: Upload accessible-name baseline artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: accessible-button-baseline
-          path: scripts/accessible_button_baseline.json
-          if-no-files-found: error
-          retention-days: 7
       - name: Accessibility
         run: npx playwright test tests/ux/accessibility.spec.ts
       - name: Keyboard navigation
