@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 404
+    "policies": 402
   },
   "policies": [
     {
@@ -432,16 +432,6 @@
       "defined_in": "058_business_event_bus.sql",
       "policy": "business_events_viewable",
       "table": "business_events"
-    },
-    {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_core_module_role_authority.sql",
-      "policy": "Business overrides admin only",
-      "table": "business_feature_overrides"
-    },
-    {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_core_module_role_authority.sql",
-      "policy": "Business overrides same business",
-      "table": "business_feature_overrides"
     },
     {
       "defined_in": "20260817110000_presence_field_schema.sql",
