@@ -127,6 +127,20 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       headers: {},
     },
     {
+      label: 'WWW marketing alias redirects to canonical apex',
+      url: 'https://www.avenize.com/',
+      status: 308,
+      headers: { location: /^https:\/\/avenize\.com\/(?:\?|$)/i },
+      external: true,
+    },
+    {
+      label: 'Public LLM discovery file is reachable',
+      url: 'https://avenize.com/llms.txt',
+      status: 200,
+      headers: {},
+      external: true,
+    },
+    {
       label: 'App root redirects to /app',
       url: 'https://app.avenize.com/',
       status: 307,
