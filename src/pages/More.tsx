@@ -167,7 +167,7 @@ export default function More() {
                   <div key={item.to} className="av-direct-manipulation bg-[var(--av-surface)] rounded-[var(--av-radius-lg)] border border-[var(--av-border)] p-4 flex flex-col gap-2 opacity-60">
                     <div className="flex items-start justify-between"><div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--av-surface-3)] text-[var(--av-text-secondary)]"><Icon size={18} strokeWidth={2} /></div><Lock size={14} className="text-[var(--av-text-muted)]" /></div>
                     <div><span className="text-sm font-medium text-[var(--av-text)]">{item.label}</span><p className="text-xs text-[var(--av-text-muted)]">{item.desc}</p></div>
-                    <Link to="/upgrade" className="text-xs text-[var(--av-primary)] font-medium">Upgrade to unlock →</Link>
+                    {canManageBilling ? <Link to="/upgrade" className="text-xs text-[var(--av-primary)] font-medium">Upgrade to unlock →</Link> : <p className="text-xs text-[var(--av-text-muted)]">Ask your workspace owner to upgrade.</p>}
                   </div>
                 ) : (
                   <Link key={item.to} to={item.to} className="av-direct-manipulation bg-[var(--av-surface)] rounded-[var(--av-radius-lg)] border border-[var(--av-border)] p-4 flex flex-col gap-2 hover:border-[var(--av-border-strong)] hover:shadow-[var(--av-shadow-sm)] transition">
