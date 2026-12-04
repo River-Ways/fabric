@@ -56,7 +56,7 @@ async function hydratePreSignupContext(): Promise<void> {
 
 export default function AuthCallback() {
   const navigate = useNavigate()
-  const { session, membership, refreshStaff } = useAuth()
+  const { session, membership, refreshStaff, signOut } = useAuth()
   const [searchParams] = useSearchParams()
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string>('')
@@ -275,6 +275,9 @@ export default function AuthCallback() {
         <div className="w-full max-w-md bg-[var(--av-surface,#fff)] rounded-2xl border border-black/[0.06] p-8 text-center space-y-6">
           <div className="w-16 h-16 rounded-full bg-[var(--av-danger-soft)] flex items-center justify-center mx-auto"><svg className="w-8 h-8 text-[var(--av-danger)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></div>
           <div><h2 className="text-xl font-semibold text-[var(--av-text)]">Something went wrong</h2><p className="text-sm text-[var(--av-text-secondary)] mt-2">{error}</p></div>
+          {error.includes('different email address') && session && (
+            <button onClick={async () => { await signOut(); window.location.assign('/login') }} className="inline-block px-6 py-3 rounded-xl border border-[var(--av-border)] text-[var(--av-text)] font-medium">Switch account</button>
+          )}
           <button onClick={() => window.location.assign('/login')} className="inline-block px-6 py-3 rounded-xl avenize-gradient text-white font-medium">Back to Sign In</button>
         </div>
       </div>
