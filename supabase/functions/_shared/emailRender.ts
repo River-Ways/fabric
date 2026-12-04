@@ -24,6 +24,17 @@ export function renderTemplate(template: string, data: Record<string, unknown>):
   return out
 }
 
+export function renderEmailEvent(
+  template: EmailTemplate,
+  event: { subject?: string | null; payload?: Record<string, unknown> | null },
+): { subject: string; html: string; text: string } {
+  const payload = event.payload ?? {}
+  // Dynamic event payload subjects (notifications/campaigns) take precedence
+  // over the stored subject template. Static event subjects remain the fallback.
+  const subject = typeof payload.subject === 'string' ? payload.subject : event.subject ?? template.subject
+  return renderEmail(template, { ...payload, subject })
+}
+
 export function renderEmail(template: EmailTemplate, data: Record<string, unknown>): { subject: string; html: string; text: string } {
   return {
     subject: renderTemplate(template.subject, data),
