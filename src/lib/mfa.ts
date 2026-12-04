@@ -43,7 +43,7 @@ export async function getNativeMfaState(): Promise<NativeMfaState> {
     nextLevel,
     verifiedFactors,
     hasVerifiedFactor: verifiedFactors.length > 0,
-    requiresChallenge: verifiedFactors.length > 0 && nextLevel === 'aal2' && currentLevel !== 'aal2',
+    requiresChallenge: verifiedFactors.length > 0 && currentLevel !== 'aal2',
   }
 }
 
