@@ -12,8 +12,7 @@ AS $function$
 BEGIN
   -- Trusted service-role and direct database maintenance workflows may perform
   -- controlled migrations/transfers. Browser roles (anon/authenticated) may not.
-  IF auth.role() IS NULL OR auth.role() = 'service_role'
-     OR current_user IN ('postgres', 'supabase_admin') THEN
+  IF auth.role() IS NULL OR auth.role() = 'service_role' THEN
     RETURN NEW;
   END IF;
 
