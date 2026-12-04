@@ -86,8 +86,8 @@ export default function MeetingCapture(){
      list.filter(p=>myId<p.user_id).forEach(p=>void negotiate(p))
     })
     .on('broadcast',{event:'recording-status'},({payload}:{payload:{status?:string}})=>{if(payload?.status)setRecordingStatus(payload.status)})
-     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'meetings',filter:`id=eq.${meetingId}`},(payload:any)=>{const status=String(payload.new?.recording_status||'none');setRecordingStatus(status);if(status==='paused'&&recordingRef.current&&isMeetingHostRef.current)void stopRecordingRef.current(true)})
-     .on('presence',{event:'join'},()=>{if(recordingRef.current&&isMeetingHostRef.current)void stopRecordingRef.current(true)})
+     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'meetings',filter:`id=eq.${meetingId}`},(payload:any)=>{const status=String(payload.new?.recording_status||'none');setRecordingStatus(status);if(status==='paused'&&recordingRef.current&&isMeetingHostRef.current){setRecordingConsentChecked(false);void stopRecordingRef.current(true);showToast('A participant joined. Recording paused; confirm consent again before resuming.','error')}})
+     .on('presence',{event:'join'},({key}:{key:string})=>{if(key!==myId&&recordingRef.current&&isMeetingHostRef.current){setRecordingConsentChecked(false);void stopRecordingRef.current(true);showToast('A participant joined. Recording paused; confirm consent again before resuming.','error')}})
     .on('presence',{event:'leave'},({key}:{key:string})=>closePeer(key))
    void recordMeetingJoinAttempt(meetingId).then(a=>{if(a?.participantId)participantIdRef.current=a.participantId})
    ch.subscribe(async status=>{
@@ -125,7 +125,7 @@ export default function MeetingCapture(){
  useEffect(()=>{Object.entries(remoteStreams).forEach(([id,stream])=>{const el=remoteVideoRefs.current[id];if(el&&el.srcObject!==stream)el.srcObject=stream;if(recording)addRecordAudioStream(stream)})},[remoteStreams,recording])
 
  const startMedia=async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:true});localStreamRef.current=stream;if(localVideoRef.current)localVideoRef.current.srcObject=stream;setMicOn(true);setCameraOn(true);setMediaReady(true);Object.values(peersRef.current).forEach(pc=>stream.getTracks().forEach(track=>{const sender=pc.getSenders().find(s=>s.track?.kind===track.kind);if(sender)sender.replaceTrack(track)}));}catch(e){console.error(e);setMediaReady(false);showToast('Camera and microphone permission is required for an Avenize meeting','error')}}
- useEffect(()=>{if(meeting)void startMedia();return()=>{if(recorderRef.current?.state==='recording')recorderRef.current.stop();localStreamRef.current?.getTracks().forEach(t=>t.stop())}},[meeting])
+ useEffect(()=>{if(meeting)void startMedia();return()=>{if(recorderRef.current?.state==='recording')void stopRecordingRef.current(false);localStreamRef.current?.getTracks().forEach(t=>t.stop())}},[meeting])
 
 
 
