@@ -59,7 +59,7 @@ export default function Signup() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [confirmTouched, setConfirmTouched] = useState(false)
-  const [preSignupContext] = useState<PreSignupContext | null>(() => readPreSignupContext())
+  const [preSignupContext, setPreSignupContext] = useState<PreSignupContext | null>(() => readPreSignupContext())
   const [industry, setIndustry] = useState(() => preSignupContext?.industry ?? '')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -146,13 +146,26 @@ export default function Signup() {
     navigate(consumePostAuthRedirect('/app'), { replace: true })
   }
 
+  const handleCreateWorkspace = (context?: { teamSize?: string | null; firstWin?: string | null }) => {
+    const existing = preSignupContext ?? {}
+    const next: PreSignupContext = {
+      ...existing,
+      teamSize: context?.teamSize ?? existing.teamSize ?? null,
+      firstWin: context?.firstWin ?? existing.firstWin ?? null,
+      capturedAt: new Date().toISOString(),
+    }
+    setPreSignupContext(next)
+    try { window.localStorage.setItem('avenize_pre_signup', JSON.stringify(next)) } catch { /* email signup metadata remains the fallback */ }
+    setEntryChoiceDone(true)
+  }
+
   const handleResendEmail = async () => {
     try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } }); if (resendError) throw resendError; setError(null) }
     catch { setError('Failed to resend email') }
   }
 
   if (step !== 'success' && !entryChoiceDone) {
-    return <SignupEntryChoice onCreateWorkspace={() => setEntryChoiceDone(true)} />
+    return <SignupEntryChoice onCreateWorkspace={handleCreateWorkspace} />
   }
 
   if (step === 'success') return (
