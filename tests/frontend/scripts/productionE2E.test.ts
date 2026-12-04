@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
 
 describe('production payment proof tooling', () => {
-  it('keeps the production E2E shell script syntactically valid', () => {
+  it.skipIf(process.platform === 'win32')('keeps the production E2E shell script syntactically valid', () => {
     expect(() => execFileSync('bash', ['-n', 'scripts/e2e-production.sh'])).not.toThrow()
   })
 
