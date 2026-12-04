@@ -8,6 +8,7 @@ import {
   Megaphone, Building, UserRound, Crown, HeartHandshake, Gauge,
 } from 'lucide-react'
 import { useSubscription } from '../lib/useSubscription'
+import { useAuth } from '../lib/AuthContext'
 import CustomerSuccess from './CustomerSuccess'
 import CapacityPlanning from './CapacityPlanning'
 
@@ -129,6 +130,9 @@ const SECTIONS: MoreSection[] = [
 
 export default function More() {
   const { plan, hasFeature } = useSubscription()
+  const { staff } = useAuth()
+  const canManageBilling = staff?.role === 'owner' || staff?.role === 'admin'
+  const visibleSections = canManageBilling ? SECTIONS : SECTIONS.map(section => ({ ...section, items: section.items.filter(item => item.to !== '/app/subscription') })).filter(section => section.items.length > 0)
   const [params] = useSearchParams()
   const surface = params.get('surface')
   if (surface === 'customer-success') return <CustomerSuccess />
@@ -152,7 +156,7 @@ export default function More() {
       </div>
 
       <div className="space-y-8">
-        {SECTIONS.map((section) => (
+        {visibleSections.map((section) => (
           <div key={section.title}>
             <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--av-text-muted)] mb-3">{section.title}</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -177,11 +181,14 @@ export default function More() {
         ))}
       </div>
 
+      {canManageBilling && (
       <div className="mt-8 rounded-[var(--av-radius-xl)] bg-[var(--av-primary)] p-6 text-white flex items-center gap-4">
         <Crown size={28} />
         <div className="flex-1"><p className="font-semibold">Get more from Avenize</p><p className="text-sm text-white/80">Unlock automations, advanced reports, and every module with Pro.</p></div>
         <Link to="/upgrade" className="bg-white text-[var(--av-primary)] text-sm font-medium px-4 py-2 rounded-lg hover:bg-white/90 transition">Upgrade</Link>
       </div>
-    </div>
+ 
+      )}
+   </div>
   )
 }
