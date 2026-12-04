@@ -522,10 +522,10 @@ $$;
 
 CREATE OR REPLACE FUNCTION public.finalize_recording(
   p_storage_path text,
-  p_duration_seconds integer,
-  p_size_bytes bigint,
-  p_meeting_id uuid,
-  p_capture_id uuid
+  p_duration_seconds integer DEFAULT NULL,
+  p_size_bytes bigint DEFAULT NULL,
+  p_meeting_id uuid DEFAULT NULL,
+  p_capture_id uuid DEFAULT NULL
 )
 RETURNS boolean
 LANGUAGE plpgsql
