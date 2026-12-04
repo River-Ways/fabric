@@ -57,7 +57,7 @@ export default function People() {
   const [showBulk, setShowBulk] = useState(false)
   const [bulkEmails, setBulkEmails] = useState('')
   const [bulkRole, setBulkRole] = useState('staff')
-  const [bulkResults, setBulkResults] = useState<{ email: string; ok: boolean; url?: string }[]>([])
+  const [bulkResults, setBulkResults] = useState<{ email: string; ok: boolean; url?: string; emailQueued?: boolean }[]>([])
   const [sendingBulk, setSendingBulk] = useState(false)
   const [editingRoles, setEditingRoles] = useState<string | null>(null)
   const [selectedRoles, setSelectedRoles] = useState<string[]>([])
@@ -166,7 +166,7 @@ export default function People() {
       const fullUrl = `${window.location.origin}${result.joinUrl}`
       setLastInviteUrl(fullUrl)
       await navigator.clipboard?.writeText(fullUrl).catch(() => {})
-      showToast(`Invite link ready — copied to clipboard. Send it to ${inviteEmail}.`, 'success')
+      showToast(result.emailQueued ? `Invitation email queued for ${inviteEmail}; the link was also copied.` : `Invite created and link copied. Automated email is not configured yet; send the link to ${inviteEmail}.`, result.emailQueued ? 'success' : 'error')
       await loadPendingInvites()
       setInviteEmail('')
       setInviteRole('staff')
@@ -204,7 +204,7 @@ export default function People() {
     for (const email of emails) {
       const result = await createInvite(email, bulkRole, currentStaff?.business_id)
       if (result && result.seatAvailable && result.joinUrl) {
-        results.push({ email, ok: true, url: `${window.location.origin}${result.joinUrl}` })
+        results.push({ email, ok: true, url: `${window.location.origin}${result.joinUrl}`, emailQueued: result.emailQueued })
       } else {
         results.push({ email, ok: false })
       }
@@ -213,7 +213,9 @@ export default function People() {
     const succeeded = results.filter(r => r.ok).length
     const failed = results.length - succeeded
     if (succeeded > 0) {
-      showToast(`${succeeded} invite(s) created${failed > 0 ? `, ${failed} failed (seat limit or duplicate)` : ''}.`, succeeded === results.length ? 'success' : 'error')
+      const queued = results.filter(r => r.ok && r.emailQueued).length
+      const manual = succeeded - queued
+      showToast(`${succeeded} invite(s) created; ${queued} email(s) queued${manual > 0 ? `; ${manual} link(s) need manual delivery` : ''}${failed > 0 ? `; ${failed} failed (seat limit or duplicate)` : ''}.`, succeeded === results.length && manual === 0 ? 'success' : 'error')
     } else {
       showToast('No invites created — seat limit reached or all emails already have pending invites.', 'error')
     }
