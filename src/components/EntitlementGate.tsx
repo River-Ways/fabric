@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Card, CardContent } from '@/components/ui/card'
 import { useEntitlement, FeatureKey, FEATURES } from '../lib/useEntitlement'
 import { useAuth } from '../lib/AuthContext'
+import { hasBillingManagementAccess } from '../lib/billingAccess'
 
 interface EntitlementGateProps {
   feature: FeatureKey
@@ -23,7 +24,7 @@ interface EntitlementGateProps {
 export default function EntitlementGate({ feature, children, fallback, showUpgradePrompt = true, modal = false }: EntitlementGateProps) {
   const { hasAccess, loading, plan } = useEntitlement(feature)
   const { staff } = useAuth()
-  const canManageBilling = staff?.role === 'owner' || staff?.role === 'admin'
+  const canManageBilling = hasBillingManagementAccess(staff?.role)
   const navigate = useNavigate()
   const featureInfo = FEATURES[feature]
 
