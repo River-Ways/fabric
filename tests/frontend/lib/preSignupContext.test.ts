@@ -5,7 +5,7 @@ describe('pre-signup context', () => {
   it('merges team size and first priority while preserving industry', () => {
     expect(mergePreSignupContext(
       { industry: 'professional_services', capturedAt: 'old' },
-      { teamSize: '2-5', firstWin: 'sales' },
+      { teamSize: '6-15', firstWin: 'sales' },
       '2026-12-04T12:00:00.000Z',
     )).toEqual({
       industry: 'professional_services',
@@ -17,7 +17,7 @@ describe('pre-signup context', () => {
 
   it('keeps existing optional context when the visitor skips the questions', () => {
     expect(mergePreSignupContext(
-      { industry: 'services', teamSize: 'solo', firstWin: 'finance' },
+      { industry: 'services', teamSize: '1-5', firstWin: 'finance' },
       undefined,
       '2026-12-04T12:00:00.000Z',
     )).toEqual({
