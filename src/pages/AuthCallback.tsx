@@ -166,12 +166,25 @@ export default function AuthCallback() {
     if (membership === 'onboarding_required' && activeSession && pendingInviteToken) {
       setMessage('Accepting your team invitation…')
       const inviteName = activeSession.user.user_metadata?.full_name || activeSession.user.user_metadata?.name || ''
-      const { data: acceptedInvite, error: inviteError } = await supabase.rpc('accept_invite', {
-        p_token: pendingInviteToken,
-        p_staff_name: inviteName,
-      })
+      let acceptedInvite: unknown = null
+      let inviteError: { message?: string } | null = null
+      try {
+        const result = await supabase.rpc('accept_invite', {
+          p_token: pendingInviteToken,
+          p_staff_name: inviteName,
+        })
+        acceptedInvite = result.data
+        inviteError = result.error
+      } catch (requestError) {
+        console.warn('Invitation acceptance request failed:', requestError)
+        setError('We could not reach Avenize to accept this invitation. Check your connection and reopen the invitation link.')
+        return
+      }
       if (inviteError || !acceptedInvite || (Array.isArray(acceptedInvite) && acceptedInvite.length === 0)) {
         const detail = inviteError?.message || 'The invitation could not be accepted.'
+        if (/invalid or expired|already accepted/i.test(detail)) {
+          try { window.localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
+        }
         setError(/email mismatch/i.test(detail)
           ? 'This invitation belongs to a different email address. Sign in using the email the invitation was sent to.'
           : /invalid or expired|already accepted/i.test(detail)
@@ -180,6 +193,7 @@ export default function AuthCallback() {
         return
       }
       try { window.localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
+      consumePendingPostLoginDestination()
       await refreshStaff()
       window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
       navigate('/app', { replace: true })
