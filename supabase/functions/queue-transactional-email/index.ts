@@ -108,6 +108,26 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Prevent repeated direct calls from generating a burst of duplicate
+  // welcome/invitation messages for the same tenant, template and recipient.
+  const dedupeSince = new Date(Date.now() - 5 * 60 * 1000).toISOString()
+  const { data: recentEvent, error: recentEventError } = await admin
+    .from('email_events')
+    .select('id')
+    .eq('business_id', businessId)
+    .eq('template', template)
+    .eq('recipient', recipient)
+    .gte('created_at', dedupeSince)
+    .limit(1)
+    .maybeSingle()
+  if (recentEventError) {
+    console.error('Transactional email deduplication check failed:', recentEventError.message)
+    return json({ error: 'Unable to verify recent email activity' }, 503, headers)
+  }
+  if (recentEvent) {
+    return json({ queued: true, event_id: recentEvent.id, deduplicated: true }, 200, headers)
+  }
+
   const { data: eventId, error: queueError } = await admin.rpc('queue_email', {
     p_business_id: businessId,
     p_template: template,
