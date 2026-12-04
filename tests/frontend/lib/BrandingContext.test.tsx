@@ -22,9 +22,11 @@ vi.mock('../../../src/lib/supabase', () => ({
 }))
 
 function RapidBrandingUpdates() {
-  const { updateBranding } = useBranding()
+  const { updateBranding, loading } = useBranding()
   return (
-    <button
+    <>
+      <span>{loading ? 'loading' : 'ready'}</span>
+      <button
       type="button"
       onClick={() => {
         void updateBranding({ brand_name: 'Avenize Services' })
@@ -32,7 +34,8 @@ function RapidBrandingUpdates() {
       }}
     >
       Apply rapid updates
-    </button>
+      </button>
+    </>
   )
 }
 
@@ -53,6 +56,9 @@ describe('BrandingProvider autosave', () => {
         <RapidBrandingUpdates />
       </BrandingProvider>,
     )
+
+    await act(async () => { await Promise.resolve(); await Promise.resolve() })
+    expect(screen.getByText('ready')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Apply rapid updates' }))
 
