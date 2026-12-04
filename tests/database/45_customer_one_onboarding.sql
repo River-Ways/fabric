@@ -7,6 +7,13 @@ INSERT INTO auth.users (id, email)
 VALUES ('45000000-0000-4000-8000-000000000001', 'customer-one-onboarding@avenize.test')
 ON CONFLICT (id) DO NOTHING;
 
+UPDATE auth.users
+SET email_confirmed_at = now()
+WHERE id = '45000000-0000-4000-8000-000000000001';
+
+CREATE TEMP TABLE customer_one_welcome_result (event_id uuid NOT NULL);
+GRANT INSERT, SELECT ON customer_one_welcome_result TO authenticated;
+
 CREATE TEMP TABLE customer_one_onboarding_result (
   business_id uuid NOT NULL,
   staff_id uuid NOT NULL
