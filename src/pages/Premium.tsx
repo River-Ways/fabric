@@ -27,7 +27,7 @@ const formatMoney = (value: number, currency: CheckoutCurrency) => formatCurrenc
 
 export default function Premium() {
   const [params] = useSearchParams()
-  const { session } = useAuth()
+  const { session, staff } = useAuth()
   const planCode = params.get('plan') || 'starter'
   const invalidPlan = params.has('plan') && !FALLBACK.some(item => item.plan_code === planCode)
   const billing = params.get('billing') === 'yearly' ? 'yearly' : 'monthly'
@@ -67,10 +67,14 @@ export default function Premium() {
       window.location.assign(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`)
       return
     }
+    if (!staff?.business_id) {
+      setError('Choose an active workspace before starting checkout.')
+      return
+    }
     setBusy(true)
     setError(null)
     try {
-      const checkout = await startPlanCheckout(planCode, billing, currency)
+      const checkout = await startPlanCheckout(planCode, billing, currency, staff.business_id)
       trackInitiateCheckout(total ?? 0, currency)
       trackCheckoutStarted({ plan: planCode, billingCycle: billing, value: total ?? 0, currency })
       window.location.assign(checkout.authorizationUrl!)
