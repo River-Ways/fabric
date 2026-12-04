@@ -1546,6 +1546,49 @@ export interface InviteResult {
   joinUrl: string | null
   businessName: string | null
   seatAvailable: boolean
+  emailQueued: boolean
+}
+
+async function queueTeamInviteEmail(
+  email: string,
+  businessId: string,
+  businessName: string | null,
+  joinUrl: string | null,
+): Promise<boolean> {
+  if (!joinUrl) return false
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    if (userError || !user?.id) return false
+
+    const inviteUrl = new URL(joinUrl, 'https://app.avenize.com')
+    if (inviteUrl.origin !== 'https://app.avenize.com') return false
+
+    const inviterName = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Your teammate'
+    const { data: eventId, error } = await supabase.rpc('queue_email', {
+      p_business_id: businessId,
+      p_template: 'invite',
+      p_recipient: email,
+      p_data: {
+        inviter_name: inviterName,
+        business_name: businessName || 'your organization',
+        invite_url: inviteUrl.toString(),
+      },
+      p_user_id: user.id,
+    })
+
+    if (error) {
+      console.warn('Team invitation email could not be queued:', error.message)
+      return false
+    }
+    if (!eventId) {
+      console.warn('Team invitation email was not queued because the invite template is not active.')
+      return false
+    }
+    return true
+  } catch (error) {
+    console.warn('Team invitation email queueing failed:', error)
+    return false
+  }
 }
 
 export async function createInvite(
@@ -1563,12 +1606,17 @@ export async function createInvite(
     })
     if (error) throw error
     if (!data) return null
-    return {
+    const result = {
       token: data.p_token,
       joinUrl: data.p_join_url,
       businessName: data.p_business_name,
       seatAvailable: data.p_seat_available,
+      emailQueued: false,
     }
+    if (result.seatAvailable && businessId && result.token && result.joinUrl) {
+      result.emailQueued = await queueTeamInviteEmail(email, businessId, result.businessName, result.joinUrl)
+    }
+    return result
   } catch (e) {
     console.error('createInvite failed:', e)
     return null
