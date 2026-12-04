@@ -9,7 +9,7 @@ describe('pre-signup context', () => {
       '2026-12-04T12:00:00.000Z',
     )).toEqual({
       industry: 'professional_services',
-      teamSize: '2-5',
+      teamSize: '6-15',
       firstWin: 'sales',
       capturedAt: '2026-12-04T12:00:00.000Z',
     })
@@ -22,7 +22,7 @@ describe('pre-signup context', () => {
       '2026-12-04T12:00:00.000Z',
     )).toEqual({
       industry: 'services',
-      teamSize: 'solo',
+      teamSize: '1-5',
       firstWin: 'finance',
       capturedAt: '2026-12-04T12:00:00.000Z',
     })
