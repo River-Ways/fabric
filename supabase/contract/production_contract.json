@@ -10560,7 +10560,7 @@
       "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_meeting_id uuid, p_consent_confirmed boolean"
       ]
@@ -10602,7 +10602,7 @@
       "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_meeting_id uuid"
       ]
@@ -13643,8 +13643,10 @@
       "staff_visible_birthdays",
       "start_approval_protocol",
       "start_meeting",
+      "start_meeting_recording",
       "start_privacy_processing_run",
       "start_time_tracking",
+      "stop_meeting_recording",
       "stop_time_tracking",
       "submit_requisition",
       "submit_timesheet",

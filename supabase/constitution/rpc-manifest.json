@@ -4072,7 +4072,7 @@
     },
     {
       "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "name": "start_meeting_recording",
       "security_sensitive": true,
       "signature": ""
@@ -4100,7 +4100,7 @@
     },
     {
       "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "name": "stop_meeting_recording",
       "security_sensitive": true,
       "signature": ""
