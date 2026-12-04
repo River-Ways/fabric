@@ -71,7 +71,7 @@ export default function Signup() {
   useEffect(() => {
     if (loading || step !== 'form' || error || !session) return
     if (membership === 'member' || membership === 'deactivated') navigate(membership === 'member' ? consumePostAuthRedirect('/app') : '/app', { replace: true })
-    else if (membership === 'onboarding_required') navigate('/onboarding', { replace: true })
+    else if (membership === 'onboarding_required') navigate('/auth/callback', { replace: true })
   }, [membership, session, loading, step, error, navigate])
 
   const validatePassword = (candidatePassword = password, candidateConfirm = confirmPassword) => {
