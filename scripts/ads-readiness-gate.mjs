@@ -61,8 +61,10 @@ const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
 else fail('Authoritative deploy path is Cloudflare')
 
-if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler?.includes('"custom_domain": true')) pass('app.avenize.com is declared as a Cloudflare custom domain')
-else fail('app.avenize.com Cloudflare route declaration')
+const hasApexWorkerRoute = /"pattern"\s*:\s*"avenize\.com\/\*"\s*,\s*"zone_id"\s*:\s*"[a-f0-9-]+"/i.test(wrangler ?? '')
+const hasAppWorkerRoute = /"pattern"\s*:\s*"app\.avenize\.com\/\*"\s*,\s*"zone_id"\s*:\s*"[a-f0-9-]+"/i.test(wrangler ?? '')
+if (hasApexWorkerRoute && hasAppWorkerRoute) pass('Apex and app hosts are routed to the authoritative Cloudflare Worker')
+else fail('Apex and app Cloudflare Worker route declarations')
 
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
