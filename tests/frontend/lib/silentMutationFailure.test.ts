@@ -93,14 +93,13 @@ describe('no mutation reports success it did not verify', () => {
     expect(src).toMatch(/role="alert"/)
   })
 
-  it('mfa: a backup code that fails to persist is not reported as consumed', () => {
+  it('mfa: native verification must reach signed AAL2 before access is granted', () => {
     const src = read('src/lib/mfa.ts')
-    const at = src.indexOf('export async function consumeBackupCode')
-    const fn = src.slice(at, at + 700)
-    // A backup code must be single-use: a discarded error would let the caller
-    // proceed while the code stayed valid for reuse.
-    expect(fn).toMatch(/const \{ error \} = await supabase/)
-    expect(fn).toMatch(/if \(error\) throw error/)
+    const verify = src.slice(src.indexOf('export async function verifyNativeMfaChallenge'))
+    expect(verify).toMatch(/supabase\.auth\.mfa\.verify/)
+    expect(verify).toMatch(/state\.currentLevel !== 'aal2'/)
+    expect(verify).toMatch(/throw new Error/)
+    expect(src).not.toMatch(/sessionStorage|localStorage/)
   })
 
   it('approvalWorkflow: a failed decision row is not left as an unexplained approval', () => {
