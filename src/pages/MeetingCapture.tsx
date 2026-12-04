@@ -205,7 +205,30 @@ export default function MeetingCapture(){
   recorderRef.current=r;recordingSecondsRef.current=0;setRecording(true);setRecordingSeconds(0);recordTimerRef.current=setInterval(()=>{recordingSecondsRef.current+=1;setRecordingSeconds(recordingSecondsRef.current)},1000)
    return true
  }
- const stopRecording=async()=>{if(!recorderRef.current||recorderRef.current.state==='inactive')return;return new Promise<void>(resolve=>{recordingStopResolverRef.current=resolve;recorderRef.current?.stop();setRecording(false);if(recordTimerRef.current)clearInterval(recordTimerRef.current)})}
+ const stopRecording=async(skipServer=false)=>{
+  const recorder=recorderRef.current
+  if(!recorder||recorder.state==='inactive'){
+   if(!skipServer&&meeting?.id){const {error}=await supabase.rpc('stop_meeting_recording',{p_meeting_id:meeting.id});if(error)showToast('Recording is stopped locally, but the server status could not be updated. Refresh before resuming.','error');else setRecordingStatus('paused')}
+   return
+  }
+  recordingRef.current=false
+  const stopped=new Promise<void>(resolve=>{recordingStopResolverRef.current=resolve;try{recorder.stop()}catch(error){console.error(error);recordingStopResolverRef.current=null;resolve()}setRecording(false);if(recordTimerRef.current)clearInterval(recordTimerRef.current)})
+  if(!skipServer&&meeting?.id){const {error}=await supabase.rpc('stop_meeting_recording',{p_meeting_id:meeting.id});if(error)showToast('Recording stopped locally, but the server status could not be updated. Refresh before resuming.','error');else setRecordingStatus('paused')}
+  return stopped
+ }
+ stopRecordingRef.current=stopRecording
+ const startRecording=()=>{if(!isMeetingHost){showToast('Only the meeting host can start a recording','error');return}if(!mediaReady){showToast('Camera and microphone must be ready before recording','error');return}setRecordingConsentChecked(false);setRecordingConsentOpen(true)}
+ const confirmStartRecording=async()=>{
+  if(!meeting?.id||!recordingConsentChecked)return
+  const {data,error}=await supabase.rpc('start_meeting_recording',{p_meeting_id:meeting.id,p_consent_confirmed:true})
+  if(error||data!==true){showToast(error?.message||'Recording could not be authorized. Confirm that every current participant has consented.','error');return}
+  setRecordingStatus('recording')
+  const started=await startRecordingMedia()
+  if(!started){const {error:stopError}=await supabase.rpc('stop_meeting_recording',{p_meeting_id:meeting.id});if(stopError)console.error(stopError);setRecordingStatus('paused');return}
+  setRecordingConsentOpen(false);setRecordingConsentChecked(false)
+  void channelRef.current?.send({type:'broadcast',event:'recording-status',payload:{status:'recording'}})
+ }
+
  const endMeeting=async()=>{if(meetingId){
    if(recording)await stopRecording()
    if(participantIdRef.current)await leaveMeeting(meetingId,participantIdRef.current)
