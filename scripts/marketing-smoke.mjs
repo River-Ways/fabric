@@ -11,7 +11,7 @@ page.on('console', (message) => { if (message.type() === 'error') consoleErrors.
 page.on('pageerror', (error) => pageErrors.push(error.message))
 try {
   const response = await page.goto(baseUrl, { waitUntil: 'networkidle' })
-  if (!response || !response.ok()) throw new Error(`Marketing page returned ${response?.status() ?? 'no response'}`)
+  if (!response || !response.ok()) throw new Error('Marketing page returned ' + (response?.status() ?? 'no response'))
   await page.getByRole('heading', { name: /Your business is connected/i }).waitFor()
   await page.locator('#why').waitFor()
   await page.locator('#business').waitFor()
@@ -30,12 +30,11 @@ try {
   await expect(page.locator('input[type="email"]').first()).toBeVisible()
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
   const expectedPreviewConfigWarning = /^\[Avenize\] Missing VITE_SUPABASE_URL \/ VITE_SUPABASE_ANON_KEY\./
-  // The performance workflow intentionally builds a public-only preview with no
-  // Supabase credentials. This warning is expected in that isolated harness;
-  // auth/session behavior is certified separately by environment-backed tests.
+  // This isolated performance preview deliberately omits Supabase credentials;
+  // authenticated behavior is certified by environment-backed auth tests.
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) =>
     !/favicon/i.test(message) && !expectedPreviewConfigWarning.test(message)
   )
-  if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
-  console.log(`Marketing smoke passed for ${baseUrl}`)
+  if (blockingErrors.length) throw new Error('Marketing smoke found runtime errors:\n' + blockingErrors.join('\n'))
+  console.log('Marketing smoke passed for ' + baseUrl)
 } finally { await browser.close() }
