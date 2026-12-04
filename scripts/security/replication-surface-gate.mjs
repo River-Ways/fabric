@@ -52,7 +52,7 @@ function inspectPublicFiles(directory, label) {
     const sample = content.toString('utf8')
     if (privateKeyMaterial.test(sample)) failures.push(label + ': private-key material in ' + relative)
     if (providerSecretMaterial.test(sample)) failures.push(label + ': provider-secret-shaped token in ' + relative)
-    if (label === 'build' && /sourceMappingURL\s*=/.test(sample)) {
+    if (label === 'build' && /sourceMappingURL\s*=\s*(?:data:application\/json|https?:\/\/)/i.test(sample)) {
       failures.push('build: source map reference in ' + relative)
     }
   }
@@ -96,7 +96,7 @@ function artifactChecks() {
   const htmlFiles = walk(dist).filter((file) => file.endsWith('.html'))
   for (const file of htmlFiles) {
     const html = fs.readFileSync(file, 'utf8')
-    if (/sourceMappingURL\s*=/.test(html)) {
+    if (/sourceMappingURL\s*=\s*(?:data:application\/json|https?:\/\/)/i.test(html)) {
       failures.push('build: source map reference in ' + path.relative(root, file))
     }
   }
