@@ -1546,6 +1546,36 @@ export interface InviteResult {
   joinUrl: string | null
   businessName: string | null
   seatAvailable: boolean
+  emailQueued: boolean
+}
+
+async function queueTeamInviteEmail(
+  businessId: string,
+  joinUrl: string | null,
+): Promise<boolean> {
+  if (!joinUrl) return false
+  try {
+    const inviteUrl = new URL(joinUrl, 'https://app.avenize.com')
+    if (inviteUrl.origin !== 'https://app.avenize.com') return false
+    const match = /^\/join\/([0-9a-f]{64})$/i.exec(inviteUrl.pathname)
+    if (!match) return false
+
+    const { data, error } = await supabase.functions.invoke('queue-transactional-email', {
+      body: {
+        business_id: businessId,
+        template: 'invite',
+        invite_token: match[1],
+      },
+    })
+    if (error || !data?.queued) {
+      console.warn('Team invitation email could not be queued:', error?.message || data?.error || 'template or delivery configuration unavailable')
+      return false
+    }
+    return true
+  } catch (error) {
+    console.warn('Team invitation email queueing failed:', error)
+    return false
+  }
 }
 
 export async function createInvite(
@@ -1563,12 +1593,17 @@ export async function createInvite(
     })
     if (error) throw error
     if (!data) return null
-    return {
+    const result = {
       token: data.p_token,
       joinUrl: data.p_join_url,
       businessName: data.p_business_name,
       seatAvailable: data.p_seat_available,
+      emailQueued: false,
     }
+    if (result.seatAvailable && businessId && result.token && result.joinUrl) {
+      result.emailQueued = await queueTeamInviteEmail(businessId, result.joinUrl)
+    }
+    return result
   } catch (e) {
     console.error('createInvite failed:', e)
     return null
