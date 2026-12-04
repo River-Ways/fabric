@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Gradle android/variables.gradle sets targetSdkVersion = 36; mirror it for source scanners. -->
+    <uses-sdk android:targetSdkVersion="36" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
