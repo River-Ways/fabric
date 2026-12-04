@@ -160,15 +160,6 @@ export default function AuthCallback() {
       ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
       : '/onboarding'
 
-    if (membership === 'member' || membership === 'deactivated') {
-      if (exchangedSession) {
-        const provider = exchangedSession.user.user_metadata?.provider
-        if (provider === 'google' || provider === 'github') trackLogin(provider)
-      }
-      navigate(resolvePostLoginDestination(pendingRedirect, membership), { replace: true })
-      return
-    }
-
     const user = activeSession?.user
     if (!user) {
       const loginDestination = pendingRedirect
@@ -196,6 +187,15 @@ export default function AuthCallback() {
       inviteTokenRef.current = null
       await refreshStaff()
       navigate('/app', { replace: true })
+      return
+    }
+
+    if (membership === 'member' || membership === 'deactivated') {
+      if (exchangedSession) {
+        const provider = exchangedSession.user.user_metadata?.provider
+        if (provider === 'google' || provider === 'github') trackLogin(provider)
+      }
+      navigate(resolvePostLoginDestination(pendingRedirect, membership), { replace: true })
       return
     }
 
