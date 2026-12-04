@@ -42,13 +42,12 @@ async function loginAccount(cfg,email,password,businessId){
   return{headers,auth,userId,businessId:staff.business_id}
 }
 async function main(){
-  const cfg=await config(),headers={apikey:cfg.key,'Content-Type':'application/json'}
+  const cfg=await config()
   if(INIT_ONLY&&REFERENCE)throw Error('PRODUCTION_E2E_INIT_ONLY and PRODUCTION_E2E_REFERENCE cannot be used together')
   const email=process.env.E2E_EMAIL||'',password=process.env.E2E_PASSWORD||''
   if(!email||!password)throw Error('Set E2E_EMAIL and E2E_PASSWORD for a dedicated production E2E account; this proof never provisions fake production users')
   if(!BUSINESS_ID)throw Error('Set PRODUCTION_E2E_BUSINESS_ID to the exact business being certified')
-  if(INIT_ONLY&&REFERENCE)throw Error('PRODUCTION_E2E_INIT_ONLY and PRODUCTION_E2E_REFERENCE cannot be used together')
-    const session=await loginAccount(cfg,email,password,BUSINESS_ID),auth=session.auth
+  const session=await loginAccount(cfg,email,password,BUSINESS_ID),auth=session.auth
     let ref=REFERENCE
     if(!ref){
       const functionName=PROVIDER==='paddle'?'paddle-checkout':'subscription-management'
