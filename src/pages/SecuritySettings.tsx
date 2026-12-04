@@ -355,10 +355,10 @@ export default function SecuritySettings() {
                           </p>
                         </div>
                         <div className="flex-1 p-4 rounded-xl bg-black/[0.02]">
-                          <Key className="w-6 h-6 text-[var(--av-primary)] mb-2" />
-                          <h3 className="text-sm font-medium mb-1">Backup Codes</h3>
+                          <Shield className="w-6 h-6 text-[var(--av-primary)] mb-2" />
+                          <h3 className="text-sm font-medium mb-1">Server-verified</h3>
                           <p className="text-xs text-[var(--av-text)]">
-                            10 one-time use codes for emergency access
+                            Sensitive routes verify the signed Supabase AAL2 session.
                           </p>
                         </div>
                       </div>
