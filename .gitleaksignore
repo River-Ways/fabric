@@ -47,6 +47,8 @@ b00712f750c95de78f935b4e6effdce6cdbba1cd:docs/operations/AVZ-29_RELEASE_EVIDENCE
 d2c6fbb3e3e35912a30f16ff832dc060057fcb49:scripts/security_launch_audit.py:aws-access-token:36
 1a27daf2e8db335d4ad42d7e4736419897bc1ce2:docs/operations/CLOSURE_LEDGER_2026-10-16.md:aws-access-token:1583
 
+6f6eb58dbccd29802e178f285d27531206c672e1:AGENTS.md:aws-access-token:6632
+
 # Long migration filenames, generated digests and release metadata triggered generic-key heuristics.
 3a5fafc5d2ff3130d2415a44bd2e1ffccdc4f140:.artifacts/release-gate.json:generic-api-key:221
 2c0ad625ad770dccb18d1efc458649f307fc999e:supabase/contract/convergence_plan.approved.json:generic-api-key:73
