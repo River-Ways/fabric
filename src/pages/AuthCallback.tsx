@@ -11,6 +11,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
+import { resolvePendingInviteToken } from '../lib/pendingInvite'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
@@ -153,6 +154,36 @@ export default function AuthCallback() {
         navigate('/login?mfa=1', { replace: true })
         return
       }
+    }
+
+    // Invite signup confirmation must accept the invitation before the
+    // generic new-account path can route the user into workspace creation.
+    // The token is preserved in the canonical callback URL and also stored
+    // locally as a same-device recovery fallback.
+    let storedInvite: string | null = null
+    try { storedInvite = window.localStorage.getItem('avenize_pending_invite') } catch { /* storage may be unavailable */ }
+    const pendingInviteToken = resolvePendingInviteToken(searchParams.get('token'), storedInvite)
+    if (membership === 'onboarding_required' && activeSession && pendingInviteToken) {
+      setMessage('Accepting your team invitation…')
+      const inviteName = activeSession.user.user_metadata?.full_name || activeSession.user.user_metadata?.name || ''
+      const { data: acceptedInvite, error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: pendingInviteToken,
+        p_staff_name: inviteName,
+      })
+      if (inviteError || !acceptedInvite || (Array.isArray(acceptedInvite) && acceptedInvite.length === 0)) {
+        const detail = inviteError?.message || 'The invitation could not be accepted.'
+        setError(/email mismatch/i.test(detail)
+          ? 'This invitation belongs to a different email address. Sign in using the email the invitation was sent to.'
+          : /invalid or expired|already accepted/i.test(detail)
+            ? 'This invitation has expired or was already used. Ask your organization administrator for a new invitation.'
+            : detail)
+        return
+      }
+      try { window.localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
+      await refreshStaff()
+      window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
+      navigate('/app', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
