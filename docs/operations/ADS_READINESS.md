@@ -34,7 +34,7 @@ The pre-Ads public-surface gate runs the source scan as part of
 runs the source scan and checks existing `dist/` artifacts when present.
 
 The checks reject credential-like public paths, private-key/certificate
-material, provider-secret-shaped tokens, public source-map files/references,
+material, provider-secret-shaped tokens, public source-map files, inline maps and remote source-map URLs,
 missing Vite source-map hardening, and missing secret/certificate ignore rules.
 The gate is intentionally defensive: it does not claim that browser code can be
 hidden or replace server-side authorization, RLS, secret scanning, or production
