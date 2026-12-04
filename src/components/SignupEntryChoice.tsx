@@ -54,11 +54,11 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
 
   if (path === 'create') {
     const teamSizes = [
-      { value: 'solo', label: 'Just me' },
-      { value: '2-5', label: '2–5 people' },
-      { value: '6-20', label: '6–20 people' },
-      { value: '21-50', label: '21–50 people' },
-      { value: '50+', label: 'More than 50' },
+      { value: '1-5', label: '1–5 people' },
+      { value: '6-15', label: '6–15 people' },
+      { value: '16-30', label: '16–30 people' },
+      { value: '31-75', label: '31–75 people' },
+      { value: '76+', label: 'More than 75' },
     ]
     const firstWins = [
       { value: 'visibility', label: 'Understand how my business is doing' },
