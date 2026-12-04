@@ -1,10 +1,10 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 import { getCorsHeaders } from '../_shared/security.ts'
+import { canQueueTransactionalEmail, createTeamInviteUrl } from '../_shared/emailQueue.ts'
 
 const APP_URL = 'https://app.avenize.com'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-const TOKEN_RE = /^[0-9a-f]{64}$/i
 
 function json(body: unknown, status = 200, headers: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
@@ -53,11 +53,8 @@ Deno.serve(async (req) => {
   }
 
   const role = String(staff.role || '').toLowerCase()
-  if (template === 'welcome' && role !== 'owner') {
-    return json({ error: 'Only the workspace owner can queue its welcome email' }, 403, headers)
-  }
-  if (template === 'invite' && role !== 'owner' && role !== 'admin') {
-    return json({ error: 'Only an owner or admin can send team invitations' }, 403, headers)
+  if (!canQueueTransactionalEmail(role, template)) {
+    return json({ error: 'Your role cannot queue this transactional email' }, 403, headers)
   }
 
   const data = body.data && typeof body.data === 'object' && !Array.isArray(body.data)
@@ -81,7 +78,7 @@ Deno.serve(async (req) => {
     }
   } else {
     const inviteToken = typeof body.invite_token === 'string' ? body.invite_token.trim() : ''
-    if (!TOKEN_RE.test(inviteToken)) return json({ error: 'A valid invitation token is required' }, 400, headers)
+    const inviteUrl = createTeamInviteUrl(inviteToken)\n    if (!inviteUrl) return json({ error: 'A valid invitation token is required' }, 400, headers)
 
     const { data: invite, error: inviteError } = await admin
       .from('invites')
@@ -102,7 +99,7 @@ Deno.serve(async (req) => {
     payload = {
       inviter_name: inviterName,
       business_name: businessName,
-      invite_url: `${APP_URL}/join/${inviteToken}`,
+      invite_url: inviteUrl,
     }
   }
 
