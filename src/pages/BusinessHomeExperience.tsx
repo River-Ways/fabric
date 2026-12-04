@@ -31,7 +31,7 @@ export default function BusinessHomeExperience() {
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
   const [ledger, setLedger] = useState<ValueLedger | null>(null)
   const [actions, setActions] = useState<ActionItem[]>([])
-  const [showFirstWin, setShowFirstWin] = useState(false)
+  const [dismissedFirstWinFor, setDismissedFirstWinFor] = useState<string | null>(null)
   const firstWin = typeof session?.user?.user_metadata?.first_win === 'string' ? session.user.user_metadata.first_win : ''
   const firstWinGuide = getFirstWinGuidance(firstWin)
   const firstWinToolActive = firstWinGuide ? ctx.isToolActive(firstWinGuide.tool) : false
@@ -42,14 +42,14 @@ export default function BusinessHomeExperience() {
   const sen = useMemo(() => deriveSeniority(staff?.active_role ?? staff?.role ?? null), [staff?.active_role, staff?.role])
   const homeConfig = useMemo(() => getFunctionHome(fn, sen), [fn, sen])
 
-  useEffect(() => {
-    if (!session?.user?.id || !firstWinGuide) { setShowFirstWin(false); return }
+  const showFirstWin = useMemo(() => {
+    if (!session?.user?.id || !firstWinGuide) return false
     try {
-      setShowFirstWin(window.localStorage.getItem(`avenize_first_win_dismissed_${session.user.id}`) !== 'true')
+      return window.localStorage.getItem(`avenize_first_win_dismissed_${session.user.id}`) !== 'true'
     } catch {
-      setShowFirstWin(true)
+      return true
     }
-  }, [session?.user?.id, firstWinGuide])
+  }, [session?.user?.id, firstWinGuide]) && dismissedFirstWinFor !== session?.user?.id
 
   useEffect(() => {
     // Membership resolution is authoritative. Do not start tenant-scoped
@@ -110,7 +110,7 @@ export default function BusinessHomeExperience() {
               <button type="button" onClick={() => navigate(firstWinDestination || '/app')} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--av-primary)] px-4 text-sm font-semibold text-white">
                 {firstWinAction} <ArrowRight size={16} />
               </button>
-              <button type="button" onClick={() => { try { window.localStorage.setItem(`avenize_first_win_dismissed_${session?.user?.id}`, 'true') } catch { /* best effort */ }; setShowFirstWin(false) }} className="inline-flex min-h-11 w-11 items-center justify-center rounded-lg border border-[var(--av-border)] text-[var(--av-text-muted)]" aria-label="Dismiss first win guidance">
+              <button type="button" onClick={() => { try { window.localStorage.setItem(`avenize_first_win_dismissed_${session?.user?.id}`, 'true') } catch { /* best effort */ }; setDismissedFirstWinFor(session?.user?.id ?? null) }} className="inline-flex min-h-11 w-11 items-center justify-center rounded-lg border border-[var(--av-border)] text-[var(--av-text-muted)]" aria-label="Dismiss first win guidance">
                 <X size={16} />
               </button>
             </div>
