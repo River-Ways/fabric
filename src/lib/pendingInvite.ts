@@ -15,3 +15,17 @@ export function resolvePendingInviteToken(
     return null
   }
 }
+
+export function preserveInviteTokenInRedirect(canonical: string, requested?: string): string {
+  if (!requested) return canonical
+  try {
+    const requestedUrl = new URL(requested, canonical)
+    const token = requestedUrl.searchParams.get('token')
+    if (!token || !INVITE_TOKEN_PATTERN.test(token)) return canonical
+    const destination = new URL(canonical)
+    destination.searchParams.set('token', token)
+    return destination.toString()
+  } catch {
+    return canonical
+  }
+}
