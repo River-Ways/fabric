@@ -68,6 +68,9 @@ jobs:
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
 
+      - name: Verify production Worker route configuration
+        run: npm run verify:cloudflare-config
+
       - name: Verify the preview artifact
         run: npm run verify:cloudflare-build
 
