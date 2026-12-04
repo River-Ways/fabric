@@ -118,7 +118,7 @@ functions → `SECURITY_REPAIR_REQUIRED` until the chain applies, 22 tables,
 - Renumbered both duplicate migration pairs; regenerated all derived
   artifacts (`production_contract.json`, `rpc-manifest.json`,
   `ordered_migrations.json`, `production_plan.json`,
-  `20260822160000_contract_integrity_seed.sql`, `verify_governance_schema.py`);
+  `20260822160000_contract_integrity_seed.sql` (historical initial seed; never regenerate in place), `verify_governance_schema.py`);
   confirmed governor gate RELEASE APPROVED after fix.
 - Governance duplicate-migration detector written + CI-registered (existing
   governance job automatically runs it;it blocks on any future duplicate number).

@@ -50,6 +50,19 @@ jobs:
             git diff --stat
             exit 1
           fi
+      - name: Preserve generated operationalization patch for review
+        if: always()
+        run: |
+          git diff --binary HEAD > /tmp/operationalization.patch
+          test -s /tmp/operationalization.patch || printf 'No generated tracked-file changes.\n' > /tmp/operationalization.patch
+      - name: Upload generated operationalization evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: operationalization-generated-patch
+          path: /tmp/operationalization.patch
+          if-no-files-found: error
+          retention-days: 7
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
