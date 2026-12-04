@@ -4,24 +4,24 @@
 
 - `transactional_email_templates` has no rows for `welcome` or `invite` (the table was empty when checked).
 - `email_events` has no rows.
-- `queue_email(...)` returns NULL when the requested template is absent or inactive, so the onboarding code intentionally treats the missing template as a non-blocking delivery failure.
+- `queue_email(...)` returns NULL when the requested template is absent or inactive, so the onboarding code intentionally treats the missing template as a non-blocking delivery failure.\n- The live function ACL also denies EXECUTE to `authenticated` while granting it to `service_role`. The browser onboarding client calls this RPC as `authenticated`, so it currently cannot queue welcome/invite events even if templates are added.
 - The `email_events_fanout` trigger calls `email-service` using the Postgres settings `app.avenize_edge_url` and `app.avenize_service_key`. Both settings were absent in the read-only check.
 - The `avenize-email-service-recovery` cron job exists on a five-minute schedule, but it only calls the worker when Vault contains `email_service_cron_secret`. That Vault secret was absent in the read-only check.
 - The worker code also requires the Edge Function secret `RESEND_API_KEY`. Edge Function secret values were not inspected; their presence is not certified here.
 
 ## Review-only template SQL
 
-See `transactional-email-templates.sql`. It inserts the two canonical onboarding templates and activates existing rows without overwriting customized copy. It is a review artifact, not a migration, and was not executed.
+See `transactional-email-templates.sql`. It inserts the two canonical onboarding templates and activates existing rows without overwriting customized copy. See `transactional-email-queue-access.sql` for the required authenticated RPC grant and membership check. Both are review artifacts, not migrations, and were not executed.
 
 ## Required operator work before real onboarding
 
-1. Confirm the approved sending provider and verified sender domain. The current worker is Resend-backed; this does not satisfy a self-owned mail-infrastructure requirement.
-2. Add the provider API key as an Edge Function secret named `RESEND_API_KEY` and configure `EMAIL_FROM` to an authenticated sender address. Do not put either value in frontend config, repository files or chat.
-3. Provision `email_service_cron_secret` in Supabase Vault using the approved secret-management process, then verify the scheduled worker can authenticate.
-4. Configure the database fanout settings or explicitly rely on the cron recovery path. Do not store the service-role key in ordinary application tables or expose it to clients.
-5. Convert the reviewed template SQL into a new Supabase CLI-generated migration. Never edit an already-applied migration.
-6. Send one controlled test to an operator-owned mailbox; verify queue row, provider message ID, delivery webhook, final status, retry behavior and bounce/complaint handling.
-7. Verify the welcome and invitation journeys independently, including a real invite acceptance and the no-email/manual-link fallback.
+1. Review and apply the queue RPC access remediation through a new CLI-generated migration. Verify anonymous EXECUTE is denied, authenticated EXECUTE is granted, authenticated users can queue only for their own active business, and service-role callers remain functional.\n2. Confirm the approved sending provider and verified sender domain. The current worker is Resend-backed; this does not satisfy a self-owned mail-infrastructure requirement.
+3. Add the provider API key as an Edge Function secret named `RESEND_API_KEY` and configure `EMAIL_FROM` to an authenticated sender address. Do not put either value in frontend config, repository files or chat.
+4. Provision `email_service_cron_secret` in Supabase Vault using the approved secret-management process, then verify the scheduled worker can authenticate.
+5. Configure the database fanout settings or explicitly rely on the cron recovery path. Do not store the service-role key in ordinary application tables or expose it to clients.
+6. Convert the reviewed template SQL into a new Supabase CLI-generated migration. Never edit an already-applied migration.
+7. Send one controlled test to an operator-owned mailbox; verify queue row, provider message ID, delivery webhook, final status, retry behavior and bounce/complaint handling.
+8. Verify the welcome and invitation journeys independently, including a real invite acceptance and the no-email/manual-link fallback.
 
 ## Release boundary
 
