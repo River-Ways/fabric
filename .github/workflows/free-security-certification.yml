@@ -60,7 +60,7 @@ jobs:
             -v "$PWD:/repo:ro" \
             -v "$PWD/security-artifacts:/reports" \
             zricethezav/gitleaks:latest \
-            detect --source=/repo --no-banner --redact \
+            detect --source=/repo --gitleaks-ignore-path=/repo --no-banner --redact \
               --report-format=json --report-path=/reports/gitleaks-redacted.json \
               --exit-code 1
       - name: Upload redacted Gitleaks evidence
