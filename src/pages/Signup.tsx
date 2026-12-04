@@ -3,6 +3,7 @@ import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { mergePreSignupContext, type PreSignupContext } from '../lib/preSignupContext'
 import PasswordStrength from '../components/PasswordStrength'
 import GoogleMark from '../components/GoogleMark'
 import GitHubMark from '../components/GitHubMark'
@@ -20,13 +21,6 @@ const FEATURES = [
   { icon: Network, textKey: 'signupFeatureOrg', text: 'Set up teams and roles around the way your business works' },
   { icon: Shield, textKey: 'signupFeatureSecurity', text: 'Clear access controls and a record of important actions' },
 ]
-
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
 
 function readPreSignupContext(): PreSignupContext | null {
   if (typeof window === 'undefined') return null
@@ -58,7 +52,7 @@ export default function Signup() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [confirmTouched, setConfirmTouched] = useState(false)
-  const [preSignupContext] = useState<PreSignupContext | null>(() => readPreSignupContext())
+  const [preSignupContext, setPreSignupContext] = useState<PreSignupContext | null>(() => readPreSignupContext())
   const [industry, setIndustry] = useState(() => preSignupContext?.industry ?? '')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -119,13 +113,20 @@ export default function Signup() {
   }
 
 
+  const handleCreateWorkspace = (context?: { teamSize?: string | null; firstWin?: string | null }) => {
+    const next = mergePreSignupContext(preSignupContext, context)
+    setPreSignupContext(next)
+    try { window.localStorage.setItem('avenize_pre_signup', JSON.stringify(next)) } catch { /* email signup metadata remains the fallback */ }
+    setEntryChoiceDone(true)
+  }
+
   const handleResendEmail = async () => {
     try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } }); if (resendError) throw resendError; setError(null) }
     catch { setError('Failed to resend email') }
   }
 
   if (step !== 'success' && !entryChoiceDone) {
-    return <SignupEntryChoice onCreateWorkspace={() => setEntryChoiceDone(true)} />
+    return <SignupEntryChoice onCreateWorkspace={handleCreateWorkspace} />
   }
 
   if (step === 'success') return (
