@@ -71,6 +71,11 @@ jobs:
       - name: Verify production Worker route configuration
         run: npm run verify:cloudflare-config
 
+      - name: Dry-run production Wrangler config (no publish)
+        run: npx --yes wrangler@4.133.0 deploy --dry-run --config wrangler.jsonc
+        env:
+          CLOUDFLARE_ACCOUNT_ID: 176c48525a48ecc8a3c35c4a22308353
+
       - name: Verify the preview artifact
         run: npm run verify:cloudflare-build
 
