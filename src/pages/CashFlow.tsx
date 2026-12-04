@@ -1,6 +1,6 @@
 import { formatCurrency as formatCurrencyI18n, formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
-import { fetchPaginatedCashflowEntries } from '../lib/executiveCashflow'
+import { fetchPaginatedCashflowEntries, summarizeCashflow } from '../lib/executiveCashflow'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { TrendingUp, TrendingDown, DollarSign } from 'lucide-react'
@@ -63,9 +63,10 @@ export default function CashFlow() {
     return () => { active = false }
   }, [staff?.business_id, authLoading])
 
-  const totalIncome = entries.filter(e => e.type === 'income').reduce((sum, e) => sum + Number(e.amount || 0), 0)
-  const totalExpenses = entries.filter(e => e.type === 'expense').reduce((sum, e) => sum + (e.amount || 0), 0)
-  const netFlow = totalIncome - totalExpenses
+  const cashflowSummary = summarizeCashflow(entries)
+  const totalIncome = cashflowSummary.totalIncome ?? 0
+  const totalExpenses = cashflowSummary.totalExpenses ?? 0
+  const netFlow = cashflowSummary.netCash ?? 0
 
   const formatCurrency = (value: number) => {
     if (Math.abs(value) >= 1000000) return `\u20a6${(value / 1000000).toFixed(1)}M`
