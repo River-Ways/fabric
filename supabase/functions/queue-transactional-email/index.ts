@@ -108,6 +108,23 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Bound invitation/welcome bursts per authenticated actor and tenant.
+  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+  const { count: hourlyCount, error: rateLimitError } = await admin
+    .from('email_events')
+    .select('id', { count: 'exact', head: true })
+    .eq('business_id', businessId)
+    .eq('user_id', user.id)
+    .in('template', ['welcome', 'invite'])
+    .gte('created_at', oneHourAgo)
+  if (rateLimitError) {
+    console.error('Transactional email rate-limit check failed:', rateLimitError.message)
+    return json({ error: 'Unable to verify email sending limits' }, 503, headers)
+  }
+  if ((hourlyCount ?? 0) >= 100) {
+    return json({ error: 'Transactional email hourly limit reached' }, 429, { ...headers, 'Retry-After': '3600' })
+  }
+
   // Prevent repeated direct calls from generating a burst of duplicate
   // welcome/invitation messages for the same tenant, template and recipient.
   const dedupeSince = new Date(Date.now() - 5 * 60 * 1000).toISOString()
