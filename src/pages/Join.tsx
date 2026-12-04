@@ -104,6 +104,12 @@ export default function Join() {
         setAcceptingExisting(false)
         existingInviteAttempt.current = false
       })
+      .catch((requestError: unknown) => {
+        console.warn('Existing-account invitation refresh failed:', requestError)
+        setError('Your invitation was accepted, but we could not refresh workspace access. Reload the page to continue.')
+        setAcceptingExisting(false)
+        existingInviteAttempt.current = false
+      })
   }, [inviteId, info?.valid, info?.email, session?.user?.id, session?.user?.email, session?.user?.user_metadata, membership, staff?.business_id, refreshStaff, navigate, step])
 
   const handleSignUp = async (e: FormEvent) => {
