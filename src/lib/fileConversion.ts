@@ -55,11 +55,34 @@ export function convertText(source: string, from: FileFormat, to: FileFormat): s
     return JSON.stringify({ content: source, source_format: from }, null, 2)
   }
   if (from === 'json' && to === 'txt') return JSON.stringify(JSON.parse(source), null, 2)
+  if (from === 'html' && to === 'html') return source
+  if (from === 'md' && to === 'html') {
+    const safe = escapeHtml(source)
+    const rendered = safe
+      .replace(/^###### (.+)$/gm, '<h6>$1</h6>')
+      .replace(/^##### (.+)$/gm, '<h5>$1</h5>')
+      .replace(/^#### (.+)$/gm, '<h4>$1</h4>')
+      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+      .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+      .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/\`([^\`]+)\`/g, '<code>$1</code>')
+      .replace(/\n{2,}/g, '</p><p>')
+      .replace(/\n/g, '<br>')
+    return '<!doctype html><html lang="en"><meta charset="utf-8"><body><p>' + rendered + '</p></body></html>'
+  }
+  if (from === 'csv' && to === 'html') {
+    const rows = parseCsv(source)
+    if (!rows.length) return '<!doctype html><html lang="en"><meta charset="utf-8"><body></body></html>'
+    const [header, ...body] = rows
+    const headings = header.map(cell => '<th scope="col">' + escapeHtml(cell) + '</th>').join('')
+    const records = body.map(row => '<tr>' + header.map((_, index) => '<td>' + escapeHtml(row[index] || '') + '</td>').join('') + '</tr>').join('')
+    return '<!doctype html><html lang="en"><meta charset="utf-8"><body><table><thead><tr>' + headings + '</tr></thead><tbody>' + records + '</tbody></table></body></html>'
+  }
   if (to === 'html') {
-    const body = from === 'md'
-      ? '<pre>' + escapeHtml(source) + '</pre>'
-      : '<pre>' + escapeHtml(source) + '</pre>'
-    return '<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Converted document</title></head>\n<body>\n' + body + '\n</body>\n</html>'
+    const body = '<pre>' + escapeHtml(source) + '</pre>'
+    return '<!doctype html><html lang="en"><meta charset="utf-8"><body>' + body + '</body></html>'
   }
   if (from === 'html' && (to === 'txt' || to === 'md')) {
     const doc = new DOMParser().parseFromString(source, 'text/html')
