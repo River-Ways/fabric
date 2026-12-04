@@ -62,7 +62,7 @@ async function resolveExistingMembership(): Promise<string | null> {
 /** Queue the welcome message through the canonical transactional email ledger.
  * Best-effort: email delivery must never roll back or block workspace creation.
  */
-async function queueWelcomeEmail(businessId: string, input: BusinessCreationInput): Promise<void> {
+async function queueWelcomeEmail(businessId: string): Promise<void> {
   try {
     const { data, error } = await supabase.functions.invoke('queue-transactional-email', {
       body: {
@@ -154,7 +154,7 @@ export async function createBusinessAndOwner(input: BusinessCreationInput): Prom
   }
 
   await persistSignupAttribution(businessId)
-  void queueWelcomeEmail(businessId, input)
+  void queueWelcomeEmail(businessId)
   trackBusinessCreated()
   trackOnboardingComplete()
   return { ok: true, businessId }
