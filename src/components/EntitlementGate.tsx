@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Card, CardContent } from '@/components/ui/card'
 import { useEntitlement, FeatureKey, FEATURES } from '../lib/useEntitlement'
+import { useAuth } from '../lib/AuthContext'
 
 interface EntitlementGateProps {
   feature: FeatureKey
@@ -21,6 +22,8 @@ interface EntitlementGateProps {
 
 export default function EntitlementGate({ feature, children, fallback, showUpgradePrompt = true, modal = false }: EntitlementGateProps) {
   const { hasAccess, loading, plan } = useEntitlement(feature)
+  const { staff } = useAuth()
+  const canManageBilling = staff?.role === 'owner' || staff?.role === 'admin'
   const navigate = useNavigate()
   const featureInfo = FEATURES[feature]
 
@@ -43,10 +46,14 @@ export default function EntitlementGate({ feature, children, fallback, showUpgra
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           <Button variant="outline" onClick={() => navigate('/app/settings')}>Maybe Later</Button>
-          <Button onClick={() => navigate('/app/subscription')}>
-            <Crown className="h-4 w-4" aria-hidden="true" />
-            Upgrade Plan
-          </Button>
+          {canManageBilling ? (
+            <Button onClick={() => navigate('/app/subscription')}>
+              <Crown className="h-4 w-4" aria-hidden="true" />
+              Upgrade Plan
+            </Button>
+          ) : (
+            <p className="text-xs text-[var(--av-text-muted)]">Ask your workspace owner or admin to upgrade this workspace.</p>
+          )}
         </div>
       </CardContent>
     </Card>
@@ -93,6 +100,8 @@ interface FeatureBannerProps {
 
 export function FeatureBanner({ feature, requiredPlan }: FeatureBannerProps) {
   const { hasAccess } = useEntitlement(feature)
+  const { staff } = useAuth()
+  const canManageBilling = staff?.role === 'owner' || staff?.role === 'admin'
   const navigate = useNavigate()
   if (hasAccess) return null
 
@@ -106,10 +115,14 @@ export function FeatureBanner({ feature, requiredPlan }: FeatureBannerProps) {
             <strong>{FEATURES[feature]?.label}</strong> is available on {planLabel}+ plans
           </span>
         </div>
-        <Button variant="link" size="sm" onClick={() => navigate('/app/subscription')}>
-          <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-          Upgrade
-        </Button>
+        {canManageBilling ? (
+          <Button variant="link" size="sm" onClick={() => navigate('/app/subscription')}>
+            <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+            Upgrade
+          </Button>
+        ) : (
+          <span className="text-xs text-[var(--av-text-muted)]">Ask your workspace owner to upgrade</span>
+        )}
       </div>
     </div>
   )
