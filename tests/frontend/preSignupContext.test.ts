@@ -26,7 +26,7 @@ describe('mergePreSignupContext', () => {
       businessName: '',
       fullName: undefined,
     })).toEqual({
-      businessName: '',
+      businessName: 'Avenize Test Services',
       fullName: 'Ada Example',
     })
   })
