@@ -18,9 +18,12 @@ import {
 
 // Professional brand colors - hardcoded for reliability
 const BRAND_COLORS = [
-  { id: 'midnight', name: 'Midnight', hex: '#111827', previewBg: '#1F2937', previewText: '#FFFFFF' },
-  { id: 'slate', name: 'Slate', hex: '#0f172a', previewBg: '#1e293b', previewText: '#FFFFFF' },
-  { id: 'cloud', name: 'Cloud', hex: '#FFFFFF', previewBg: '#F3F4F6', previewText: '#111827' },
+  { id: 'obsidian-lime', name: 'Obsidian + Electric Lime', primary: '#111827', accent: '#B7F000', previewBg: '#111827', previewText: '#B7F000' },
+  { id: 'ocean-sky', name: 'Ocean + Sky', primary: '#075985', accent: '#38BDF8', previewBg: '#075985', previewText: '#E0F2FE' },
+  { id: 'emerald-mint', name: 'Emerald + Mint', primary: '#065F46', accent: '#34D399', previewBg: '#065F46', previewText: '#D1FAE5' },
+  { id: 'violet-orchid', name: 'Violet + Orchid', primary: '#5B21B6', accent: '#C4B5FD', previewBg: '#5B21B6', previewText: '#F5F3FF' },
+  { id: 'amber-sun', name: 'Amber + Sun', primary: '#92400E', accent: '#F59E0B', previewBg: '#92400E', previewText: '#FFFBEB' },
+  { id: 'mono', name: 'Monochrome', primary: '#18181B', accent: '#A1A1AA', previewBg: '#18181B', previewText: '#FAFAFA' },
 ]
 
 // Shared brand tokens — routed through the --av-* design system so the public
@@ -54,7 +57,7 @@ const STEPS = [
   {
     icon: Palette,
     title: 'Your Theme',
-    description: 'Choose your look',
+    description: 'Choose your brand palette',
   },
   {
     icon: TrendingUp,
@@ -165,6 +168,9 @@ export default function Onboarding() {
   const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
 
   const [businessName, setBusinessName] = useState('')
+  const [businessWebsite, setBusinessWebsite] = useState('')
+  const [businessPhone, setBusinessPhone] = useState('')
+  const [businessAddress, setBusinessAddress] = useState('')
   const [fullName, setFullName] = useState(() => {
     // OAuth signups: AuthCallback stashes the provider profile so the wizard
     // opens with the person's name already filled. Consumed once here.
@@ -290,9 +296,22 @@ export default function Onboarding() {
         payload: { industry, teamSize, firstWin },
       })
 
+      // Persist the workspace profile and selected brand palette on the
+      // canonical business_branding record. BrandingProvider loads this
+      // tenant-scoped record after refreshStaff resolves membership.
       if (selectedColor) {
-        localStorage.setItem('avenize_theme_bg', selectedColor.hex)
-        localStorage.setItem('avenize_theme_text', selectedColor.previewText)
+        const { error: brandingError } = await supabase.from('business_branding').upsert({
+          business_id: businessId,
+          brand_name: businessName.trim(),
+          website: businessWebsite.trim() || null,
+          phone: businessPhone.trim() || null,
+          address: businessAddress.trim() || null,
+          industry: industry || null,
+          team_size: teamSize || null,
+          primary_color: selectedColor.primary,
+          secondary_color: selectedColor.accent,
+        }, { onConflict: 'business_id' })
+        if (brandingError) console.warn('Workspace profile and brand palette could not be saved:', brandingError.message)
       }
       // Persist the workspace tool selection (best-effort — if the table is
       // missing on this deployment, the cache + show-all default keep things
@@ -504,8 +523,8 @@ export default function Onboarding() {
           {step === 2 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[var(--av-text)]">Choose your theme</h2>
-                <p className="text-[var(--av-text-secondary)] mt-2">Pick a background color for your workspace.</p>
+                <h2 className="text-2xl font-bold text-[var(--av-text)]">Choose your brand palette</h2>
+                <p className="text-[var(--av-text-secondary)] mt-2">Choose a primary and accent color for your workspace. Your team will see the same brand.</p>
               </div>
               <div className="grid grid-cols-3 gap-4">
                 {BRAND_COLORS.map((color) => (
@@ -517,7 +536,7 @@ export default function Onboarding() {
                         ? 'shadow-lg ring-2 ring-[var(--av-primary)] ring-offset-2'
                         : 'hover:shadow-md'
                     }`}
-                    style={{ backgroundColor: color.hex }}
+                    style={{ backgroundColor: color.primary }}
                   >
                     <div 
                       className="w-full h-12 rounded-lg mb-2 flex items-center justify-center text-lg font-bold shadow-sm"
