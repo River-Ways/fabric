@@ -1557,31 +1557,21 @@ async function queueTeamInviteEmail(
 ): Promise<boolean> {
   if (!joinUrl) return false
   try {
-    const { data: { user }, error: userError } = await supabase.auth.getUser()
-    if (userError || !user?.id) return false
-
     const inviteUrl = new URL(joinUrl, 'https://app.avenize.com')
     if (inviteUrl.origin !== 'https://app.avenize.com') return false
+    const match = /^\/join\/([0-9a-f]{64})$/i.exec(inviteUrl.pathname)
+    if (!match) return false
 
-    const inviterName = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Your teammate'
-    const { data: eventId, error } = await supabase.rpc('queue_email', {
-      p_business_id: businessId,
-      p_template: 'invite',
-      p_recipient: email.trim().toLowerCase(),
-      p_data: {
-        inviter_name: inviterName,
-        business_name: businessName || 'your organization',
-        invite_url: inviteUrl.toString(),
+    const { data, error } = await supabase.functions.invoke('queue-transactional-email', {
+      body: {
+        business_id: businessId,
+        template: 'invite',
+        invite_token: match[1],
+        data: { business_name: businessName || 'your organization' },
       },
-      p_user_id: user.id,
     })
-
-    if (error) {
-      console.warn('Team invitation email could not be queued:', error.message)
-      return false
-    }
-    if (!eventId) {
-      console.warn('Team invitation email was not queued because the invite template is not active.')
+    if (error || !data?.queued) {
+      console.warn('Team invitation email could not be queued:', error?.message || data?.error || 'template or delivery configuration unavailable')
       return false
     }
     return true
