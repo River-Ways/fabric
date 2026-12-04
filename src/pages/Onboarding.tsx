@@ -330,7 +330,7 @@ export default function Onboarding() {
         moduleKey: 'onboarding',
         action: 'onboarding_complete',
         context: {
-          steps_reached: step,
+          steps_reached: step + 1,
           duration_seconds: Math.round((Date.now() - startedAtRef.current) / 1000),
           industry,
           team_size: teamSize,
@@ -363,7 +363,7 @@ export default function Onboarding() {
       // RequireAuth would see the stale 'onboarding_required' state and bounce
       // the brand-new owner straight back here.
       await refreshStaff()
-      localStorage.removeItem('avenize_oauth_pending')
+      try { localStorage.removeItem('avenize_oauth_pending') } catch { /* best effort */ }
       navigate(postSetupDestination, { replace: true })
     } catch (err: any) {
       console.error('Setup error:', err)
