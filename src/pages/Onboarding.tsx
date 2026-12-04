@@ -583,7 +583,7 @@ export default function Onboarding() {
               </div>
               <div className="bg-[var(--av-primary)]/8 border border-[var(--av-primary)]/30 rounded-lg px-4 py-3">
                 <p className="text-xs text-[var(--av-primary)] text-center">
-                  Your primary and accent colors are saved to this workspace for the whole team.
+                  Choose a starting palette for your workspace. You can refine it later in Branding Settings.
                 </p>
               </div>
             </div>
