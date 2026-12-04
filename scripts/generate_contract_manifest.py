@@ -14,10 +14,14 @@ contain, derived from the canonical sources:
      FAILS (this is the generalized schema-drift gate).
 
 Outputs:
-  supabase/contract/production_contract.json   - the machine-readable contract
-  supabase/migrations/20260822160000_contract_integrity_seed.sql
-      - seeds integrity_rules rows (one per contract object) so the DB-side
-        scanner (run_integrity_scan) checks the SAME contract server-side.
+  supabase/contract/production_contract.json - the machine-readable contract
+  supabase/contract/integrity_rules_seed.sql - optional reviewable SQL snapshot,
+      emitted only when --emit-integrity-seed is explicitly supplied.
+
+The initial integrity seed migration is historical/applied migration history.
+Normal contract generation must never rewrite an existing migration. To create
+a production change, generate the optional SQL snapshot, review it, then use the
+Supabase CLI to create a new migration; do not edit the historical seed file.
 
 Classification (used by the verifier + the DB scanner):
   repairable=True            -> missing object may be restored by applying the
@@ -39,7 +43,7 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
-SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"
+SEED_OUTPUT = CONTRACT_DIR / "integrity_rules_seed.sql"
 
 RE_TABLE = re.compile(
     r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -406,7 +410,7 @@ def main():
         + f" and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
-    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
+    if "--emit-integrity-seed" in sys.argv:\n        SEED_OUTPUT.write_text("\n".join(lines), encoding="utf-8")\n        print(f"wrote review-only integrity seed: {SEED_OUTPUT.relative_to(ROOT)}")\n    else:\n        print("integrity seed unchanged (use --emit-integrity-seed for a review-only SQL snapshot)")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "
