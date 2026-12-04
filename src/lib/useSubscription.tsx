@@ -1,4 +1,5 @@
 import { useAuth } from './AuthContext'
+import { hasBillingManagementAccess } from './billingAccess'
 
 export type Plan = 'free' | 'starter' | 'pro' | 'enterprise'
 
@@ -61,7 +62,7 @@ export function useSubscription() {
     needsUpgrade,
     isPro: plan === 'pro' || plan === 'enterprise',
     isEnterprise: plan === 'enterprise',
-    canManageBilling: staff?.role === 'owner' || staff?.role === 'admin',
+    canManageBilling: hasBillingManagementAccess(staff?.role),
   }
 }
 
