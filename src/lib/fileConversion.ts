@@ -71,8 +71,6 @@ export function convertText(source: string, from: FileFormat, to: FileFormat): s
   if (from === 'txt' && to === 'md') return source
   if (from === 'csv' && to === 'txt') return parseCsv(source).map(row => row.join(' | ')).join('\n')
   if (from === 'txt' && to === 'csv') return source.split(/\r?\n/).map(line => '"' + line.replace(/"/g, '""') + '"').join('\r\n')
-  if (from === 'md' && to === 'html') return '<!doctype html><html lang="en"><meta charset="utf-8"><body><pre>' + escapeHtml(source) + '</pre></body></html>'
-  if (from === 'csv' && to === 'html') return '<!doctype html><html lang="en"><meta charset="utf-8"><body><pre>' + escapeHtml(source) + '</pre></body></html>'
   if (to === 'txt' || to === 'md') return source
   throw new Error('This conversion pair is not supported yet.')
 }
