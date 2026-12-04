@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, Building2, Compass, KeyRound, UsersRound, type L
 type EntryPath = 'create' | 'join' | 'return' | 'explore'
 
 type Props = {
-  onCreateWorkspace: () => void
+  onCreateWorkspace: (context?: { teamSize?: string | null; firstWin?: string | null }) => void
 }
 
 /**
@@ -16,6 +16,8 @@ type Props = {
  */
 export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
   const [path, setPath] = useState<EntryPath | null>(null)
+  const [teamSize, setTeamSize] = useState('')
+  const [firstWin, setFirstWin] = useState('')
 
   const choices: Array<{
     id: EntryPath
@@ -48,6 +50,51 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
       description: 'I want to understand Avenize before I decide how to use it.',
     },
   ]
+
+
+  if (path === 'create') {
+    const teamSizes = [
+      { value: 'solo', label: 'Just me' },
+      { value: '2-5', label: '2–5 people' },
+      { value: '6-20', label: '6–20 people' },
+      { value: '21-50', label: '21–50 people' },
+      { value: '50+', label: 'More than 50' },
+    ]
+    const firstWins = [
+      { value: 'visibility', label: 'Understand how my business is doing' },
+      { value: 'sales', label: 'Win and manage more customers' },
+      { value: 'operations', label: 'Organize projects and daily work' },
+      { value: 'finance', label: 'Track money, costs and cash flow' },
+      { value: 'people', label: 'Bring my team and responsibilities together' },
+    ]
+    return <div className="min-h-screen bg-[var(--av-home-bg)] px-5 py-12 flex items-center justify-center">
+      <section className="w-full max-w-2xl rounded-3xl border border-[var(--av-border)] bg-white p-7 sm:p-9 shadow-sm">
+        <button type="button" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">
+          <ArrowLeft size={16} /> Back to choices
+        </button>
+        <div className="mb-5"><AvenizeMark size={42} aria-label="Avenize" className="text-[var(--av-primary)]" /></div>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Set up your workspace</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--av-text)]">What would make Avenize useful first?</h1>
+        <p className="mt-3 text-sm leading-6 text-[var(--av-text-secondary)]">A couple of optional choices help us point you to a useful first action. You can skip these and configure everything later.</p>
+        <div className="mt-7 space-y-3">
+          <h2 className="text-sm font-semibold text-[var(--av-text)]">How big is your team?</h2>
+          <div className="flex flex-wrap gap-2">
+            {teamSizes.map(option => <button key={option.value} type="button" aria-pressed={teamSize === option.value} onClick={() => setTeamSize(option.value)} className={teamSize === option.value ? 'min-h-10 rounded-full border border-[var(--av-primary)] bg-[var(--av-primary)] px-4 text-sm font-medium text-white' : 'min-h-10 rounded-full border border-[var(--av-border)] px-4 text-sm font-medium text-[var(--av-text-secondary)] hover:border-[var(--av-primary)]'}>{option.label}</button>)}
+          </div>
+        </div>
+        <div className="mt-7 space-y-3">
+          <h2 className="text-sm font-semibold text-[var(--av-text)]">What is your first priority?</h2>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {firstWins.map(option => <button key={option.value} type="button" aria-pressed={firstWin === option.value} onClick={() => setFirstWin(option.value)} className={firstWin === option.value ? 'min-h-14 rounded-xl border border-[var(--av-primary)] bg-[var(--av-primary)]/5 px-4 py-3 text-left text-sm text-[var(--av-text)] ring-1 ring-[var(--av-primary)]' : 'min-h-14 rounded-xl border border-[var(--av-border)] px-4 py-3 text-left text-sm text-[var(--av-text-secondary)] hover:border-[var(--av-primary)]'}>{option.label}</button>)}
+          </div>
+        </div>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <button type="button" onClick={() => onCreateWorkspace({ teamSize: teamSize || null, firstWin: firstWin || null })} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 text-sm font-semibold text-white hover:opacity-90">Continue to account setup <ArrowRight size={16} /></button>
+          <button type="button" onClick={() => onCreateWorkspace()} className="min-h-12 rounded-xl border border-[var(--av-border)] px-5 text-sm font-semibold text-[var(--av-text-secondary)] hover:bg-[var(--av-home-bg)]">Skip for now</button>
+        </div>
+      </section>
+    </div>
+  }
 
   if (path === 'return') {
     return <div className="min-h-screen bg-[var(--av-home-bg)] px-5 py-12 flex items-center justify-center">
@@ -123,7 +170,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
       <div className="mt-9 grid gap-4 sm:grid-cols-2">
         {choices.map((choice, index) => {
           const Icon = choice.icon
-          return <button key={choice.id} type="button" onClick={() => choice.id === 'create' ? onCreateWorkspace() : setPath(choice.id)} className="group relative flex min-h-40 items-start gap-4 rounded-2xl border border-[var(--av-border)] bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--av-primary)]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2">
+          return <button key={choice.id} type="button" onClick={() => setPath(choice.id)} className="group relative flex min-h-40 items-start gap-4 rounded-2xl border border-[var(--av-border)] bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--av-primary)]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--av-home-bg)] text-[var(--av-primary)]"><Icon size={23} strokeWidth={1.8} /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-xs font-semibold tracking-[0.14em] text-[var(--av-text-secondary)]">0{index + 1}</span>
