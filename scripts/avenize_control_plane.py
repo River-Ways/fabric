@@ -25,7 +25,7 @@ def run(name: str, command: list[str], *, required: bool = True, env: dict[str, 
     try:
         proc = subprocess.run(command, cwd=ROOT, env={**os.environ, **(env or {})}, text=True, capture_output=True, timeout=900)
         output = (proc.stdout + "\n" + proc.stderr).strip()
-        return {"name": name, "status": "PASS" if proc.returncode == 0 else ("FAIL" if required else "WARN"), "exit_code": proc.returncode, "duration_seconds": round(time.time() - started, 2), "output_tail": output[-3000:]}
+        return {"name": name, "status": "PASS" if proc.returncode == 0 else ("BLOCKED" if proc.returncode == 2 else ("FAIL" if required else "WARN")), "exit_code": proc.returncode, "duration_seconds": round(time.time() - started, 2), "output_tail": output[-3000:]}
     except Exception as exc:
         return {"name": name, "status": "FAIL" if required else "WARN", "exit_code": None, "duration_seconds": round(time.time() - started, 2), "output_tail": f"{type(exc).__name__}: {exc}"}
 
@@ -49,17 +49,17 @@ def main() -> int:
     checks.append(run("unit-tests", ["npm", "run", "test:unit"]))
     checks.append(run("build", ["npm", "run", "build"]))
 
-    if configured("SUPABASE_URL", "SUPABASE_KEY"):
+    if configured("APP_URL", "E2E_EMAIL", "E2E_PASSWORD", "SUPABASE_SERVICE_ROLE_KEY"):
         checks.append(run("production-certification", [sys.executable, "scripts/governance/production_certification.py"]))
     else:
-        checks.append({"name": "production-certification", "status": "BLOCKED", "required": True, "output_tail": "Live certification is not configured. SUPABASE_URL and SUPABASE_KEY are required; production state must not be inferred."})
+        checks.append({"name": "production-certification", "status": "BLOCKED", "required": True, "output_tail": "Dedicated operator E2E credentials are required. No temporary production admin identity is provisioned automatically."})
 
     app_url = os.environ.get("APP_URL", DEFAULT_APP_URL)
-    e2e_ready = configured("SUPABASE_URL", "SUPABASE_KEY", "SUPABASE_SERVICE_ROLE_KEY") or configured("APP_URL", "E2E_EMAIL", "E2E_PASSWORD")
+    e2e_ready = configured("APP_URL", "E2E_EMAIL", "E2E_PASSWORD", "SUPABASE_SERVICE_ROLE_KEY") and os.environ.get("ALLOW_MUTATING_PRODUCTION_E2E", "0") == "1"
     if e2e_ready:
         checks.append(run("production-e2e", ["bash", "scripts/e2e-production.sh"], env={"APP_URL": app_url}))
     else:
-        checks.append({"name": "production-e2e", "status": "BLOCKED", "required": True, "output_tail": "Live E2E is not configured. Provide disposable-account credentials or dedicated E2E credentials; do not treat missing credentials as a passing journey."})
+        checks.append({"name": "production-e2e", "status": "BLOCKED", "required": True, "output_tail": "Production write-journey is disabled by default. Provide dedicated E2E credentials and explicitly set ALLOW_MUTATING_PRODUCTION_E2E=1 after approving temporary test-data writes; missing credentials never count as a passing journey."})
 
     blocking = [c for c in checks if c["status"] in {"FAIL", "BLOCKED"}]
     failed = [c for c in checks if c["status"] == "FAIL"]
