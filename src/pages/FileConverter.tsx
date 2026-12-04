@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowDownToLine, ArrowRightLeft, FileImage, FileJson, FileText, Upload, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowRightLeft, FileImage, Upload, X } from 'lucide-react'
 import jsPDF from 'jspdf'
 
 type Format = 'txt' | 'md' | 'html' | 'json' | 'csv' | 'pdf' | 'png' | 'jpg' | 'webp'
@@ -192,7 +192,7 @@ export default function FileConverter() {
 
         <div className="grid gap-4 md:grid-cols-[1fr_auto_1fr] md:items-end">
           <label className="space-y-2 text-sm font-medium text-[var(--av-text)]">Convert from
-            <select value={from} onChange={event => { setFrom(event.target.value as Format); setError('') }} className="w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-3">
+            <select value={from} disabled={!!file} onChange={event => { setFrom(event.target.value as Format); setError('') }} className="w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-3">
               {[...TEXT_FORMATS, ...IMAGE_FORMATS].map(format => <option key={format} value={format}>{LABELS[format]}</option>)}
             </select>
           </label>
