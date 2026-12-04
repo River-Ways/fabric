@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Production gate: fail closed, provision a disposable confirmed account only
-# when admin credentials are available, and clean it up on exit.
+# Production gate: fail closed, require explicit opt-in for temporary test accounts,
+# and never delete an existing business or successful payment ledger entry.
 set -u
 APP_URL="${APP_URL:-https://app.avenize.com/app}"
 BASE="${SUPABASE_URL:-}"; KEY="${SUPABASE_KEY:-}"; SERVICE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-}"
@@ -122,6 +122,7 @@ if [ -n "$TOKEN" ]; then
       pass "payments/$CURRENCY" "canonical provider checkout initialized for exact business"
     else
       fail "payments/$CURRENCY" "canonical checkout failed: $(printf '%s' "$CHECKOUT" | head -c 180)"
-    fi  done
+    fi
+  done
 fi
 printf '\nPASS=%s FAIL=%s\n' "$PASS" "$FAIL"; [ "$FAIL" -eq 0 ] && printf 'RESULT: E2E READY\n' && exit 0; printf 'RESULT: E2E NOT READY\n'; exit 1
