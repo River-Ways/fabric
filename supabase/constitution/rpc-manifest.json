@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 653
+    "functions": 658
   },
   "functions": [
     {
@@ -1061,7 +1061,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260926193000_meeting_recording_rpc_reconcile.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
       "frontend_referenced": true,
       "name": "create_recording_upload_path",
       "security_sensitive": true,
@@ -1432,7 +1432,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
       "frontend_referenced": true,
       "name": "end_meeting",
       "security_sensitive": true,
@@ -1649,7 +1649,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
       "frontend_referenced": true,
       "name": "finalize_recording",
       "security_sensitive": true,
@@ -2349,6 +2349,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
+      "frontend_referenced": true,
+      "name": "invite_meeting_participant",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260818170000_business_approval_config.sql",
       "frontend_referenced": true,
       "name": "is_approval_required",
@@ -2793,6 +2800,13 @@
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "frontend_referenced": false,
       "name": "page_platform_oncall",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
+      "frontend_referenced": false,
+      "name": "pause_meeting_recording_on_participant_join",
       "security_sensitive": true,
       "signature": ""
     },
@@ -3276,6 +3290,13 @@
       "defined_in": "20260913030000_sarah_action_approval_layer.sql",
       "frontend_referenced": false,
       "name": "reject_sarah_action",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
+      "frontend_referenced": false,
+      "name": "reject_unverified_meeting_guest",
       "security_sensitive": true,
       "signature": ""
     },
@@ -4043,9 +4064,16 @@
       "signature": ""
     },
     {
-      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
       "frontend_referenced": true,
       "name": "start_meeting",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
+      "frontend_referenced": false,
+      "name": "start_meeting_recording",
       "security_sensitive": true,
       "signature": ""
     },
@@ -4067,6 +4095,13 @@
       "defined_in": "20260902102000_restore_7_day_trial.sql",
       "frontend_referenced": false,
       "name": "start_trial_on_new_entitlement",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
+      "frontend_referenced": false,
+      "name": "stop_meeting_recording",
       "security_sensitive": true,
       "signature": ""
     },

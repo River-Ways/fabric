@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 402
+    "policies": 404
   },
   "policies": [
     {
@@ -1234,6 +1234,11 @@
       "table": "meeting_transcripts"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
+      "policy": "meetings_delete_creator_or_manager",
+      "table": "meetings"
+    },
+    {
       "defined_in": "20260820210000_native_meetings.sql",
       "policy": "meetings_delete_member",
       "table": "meetings"
@@ -1246,6 +1251,11 @@
     {
       "defined_in": "20260820210000_native_meetings.sql",
       "policy": "meetings_select_member",
+      "table": "meetings"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
+      "policy": "meetings_update_creator_or_manager",
       "table": "meetings"
     },
     {

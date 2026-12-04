@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 315
+    "triggers": 317
   },
   "triggers": [
     {
@@ -827,6 +827,16 @@
       "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
       "table": "meeting_participants",
       "trigger": "trg_meeting_participants_updated_at"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
+      "table": "meeting_participants",
+      "trigger": "trg_pause_meeting_recording_on_participant_join"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_zz_meeting_privacy_authority.sql",
+      "table": "meeting_participants",
+      "trigger": "trg_reject_unverified_meeting_guest"
     },
     {
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
