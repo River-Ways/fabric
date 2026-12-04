@@ -57,20 +57,32 @@ export function convertText(source: string, from: FileFormat, to: FileFormat): s
   if (from === 'json' && to === 'txt') return JSON.stringify(JSON.parse(source), null, 2)
   if (from === 'html' && to === 'html') return source
   if (from === 'md' && to === 'html') {
-    const safe = escapeHtml(source)
-    const rendered = safe
-      .replace(/^###### (.+)$/gm, '<h6>$1</h6>')
-      .replace(/^##### (.+)$/gm, '<h5>$1</h5>')
-      .replace(/^#### (.+)$/gm, '<h4>$1</h4>')
-      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-      .replace(/^## (.+)$/gm, '<h2>$1</h2>')
-      .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    const inline = (value: string) => escapeHtml(value)
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.+?)\*/g, '<em>$1</em>')
-      .replace(/\`([^\`]+)\`/g, '<code>$1</code>')
-      .replace(/\n{2,}/g, '</p><p>')
-      .replace(/\n/g, '<br>')
-    return '<!doctype html><html lang="en"><meta charset="utf-8"><body><p>' + rendered + '</p></body></html>'
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+    const blocks: string[] = []
+    let paragraph: string[] = []
+    const flushParagraph = () => {
+      if (paragraph.length) {
+        blocks.push('<p>' + paragraph.map(inline).join('<br>') + '</p>')
+        paragraph = []
+      }
+    }
+    for (const line of source.replace(/\r\n?/g, '\n').split('\n')) {
+      const heading = /^(#{1,6})\s+(.+)$/.exec(line)
+      if (!line.trim() || heading) {
+        flushParagraph()
+        if (heading) {
+          const level = heading[1].length
+          blocks.push('<h' + level + '>' + inline(heading[2]) + '</h' + level + '>')
+        }
+      } else {
+        paragraph.push(line)
+      }
+    }
+    flushParagraph()
+    return '<!doctype html><html lang="en"><meta charset="utf-8"><body>' + blocks.join('') + '</body></html>'
   }
   if (from === 'csv' && to === 'html') {
     const rows = parseCsv(source)
