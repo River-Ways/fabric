@@ -126,6 +126,8 @@ export default function DocumentsHub() {
   const [showNewFolderModal, setShowNewFolderModal] = useState(false)
   const [newFolderName, setNewFolderName] = useState('')
   const [selectedDocuments, setSelectedDocuments] = useState<string[]>([])
+  const [previewDocument, setPreviewDocument] = useState<Document | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
   useEffect(() => {
     fetchDocuments()
@@ -279,7 +281,13 @@ export default function DocumentsHub() {
       showToast('This document could not be opened. Please try again.', 'error')
       return
     }
-    window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
+    setPreviewDocument(doc)
+    setPreviewUrl(data.signedUrl)
+  }
+
+  const closeDocumentPreview = () => {
+    setPreviewDocument(null)
+    setPreviewUrl(null)
   }
 
   const downloadDocument = async (doc: Document) => {
@@ -757,6 +765,52 @@ export default function DocumentsHub() {
           </button>
         </div>
       </Modal>
+
+      {previewDocument && previewUrl && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-2 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="document-preview-title"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeDocumentPreview()
+          }}
+        >
+          <section className="flex h-[92vh] max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-[var(--av-surface-elevated)] shadow-2xl">
+            <header className="flex items-center justify-between gap-3 border-b border-[var(--av-border)] px-4 py-3">
+              <div className="min-w-0">
+                <h2 id="document-preview-title" className="truncate text-sm font-semibold text-[var(--av-text)]">{previewDocument.name}</h2>
+                <p className="text-xs text-[var(--av-text-muted)]">{formatFileSize(previewDocument.size)} · Private preview link expires shortly</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button type="button" onClick={() => void downloadDocument(previewDocument)} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">Download</button>
+                <button type="button" onClick={closeDocumentPreview} className="rounded-lg bg-[var(--av-primary)] px-3 py-2 text-sm font-semibold text-white">Close</button>
+              </div>
+            </header>
+            <div className="min-h-0 flex-1 bg-[var(--av-surface)]">
+              {previewDocument.mime_type === 'application/pdf' || previewDocument.type.toLowerCase() === 'pdf' ? (
+                <iframe
+                  src={previewUrl}
+                  title={`Preview of ${previewDocument.name}`}
+                  className="h-full w-full border-0"
+                  referrerPolicy="no-referrer"
+                />
+              ) : previewDocument.mime_type.startsWith('image/') ? (
+                <div className="flex h-full items-center justify-center overflow-auto p-4">
+                  <img src={previewUrl} alt={previewDocument.name} className="max-h-full max-w-full object-contain" />
+                </div>
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
+                  <FileText size={40} className="text-[var(--av-text-muted)]" />
+                  <h3 className="font-semibold text-[var(--av-text)]">Preview for this format is not available yet</h3>
+                  <p className="max-w-md text-sm text-[var(--av-text-muted)]">This file remains securely stored. Download it to open it with a compatible application. Office document preview and editing are planned for a later integration.</p>
+                  <button type="button" onClick={() => void downloadDocument(previewDocument)} className="rounded-lg bg-[var(--av-primary)] px-4 py-2 text-sm font-semibold text-white">Download document</button>
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }
