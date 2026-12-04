@@ -71,7 +71,7 @@ if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then
   DISPOSABLE_USER=$(printf '%s' "$CREATED" | python3 -c "import sys,json; print(json.load(sys.stdin).get('id') or '')" 2>/dev/null || true)
   [ -n "$DISPOSABLE_USER" ] && pass "auth/provision" "disposable confirmed E2E user created" || fail "auth/provision" "Admin API could not create disposable user"
 else
-  EVENT_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  STAMP=$(date +%s); EVENT_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 fi
 LOGIN=$(curl -sS -X POST "$BASE/auth/v1/token?grant_type=password" "${AUTH[@]}" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")
 TOKEN=$(printf '%s' "$LOGIN" | python3 -c "import sys,json; print(json.load(sys.stdin).get('access_token') or '')" 2>/dev/null || true)
@@ -80,6 +80,7 @@ USER_ID=$(printf '%s' "$LOGIN" | python3 -c "import sys,json; print(json.load(sy
 if [ -n "$TOKEN" ]; then
   if [ -n "$DISPOSABLE_USER" ]; then
     NAME="Avenize E2E ${STAMP}"; ONBOARD=$(rpc create_business_and_owner "$TOKEN" "{\"p_business_name\":\"$NAME\",\"p_industry\":\"testing\",\"p_staff_name\":\"E2E Bot\",\"p_job_title\":\"Owner\"}")
+    BUSINESS_ID=$(printf '%s' "$ONBOARD" | python3 -c "import sys,json; d=json.load(sys.stdin); r=d[0] if isinstance(d,list) and d else d; print((r.get('business_id') if isinstance(r,dict) else '') or '')" 2>/dev/null || true)
     if printf '%s' "$ONBOARD" | grep -qiE 'business_id|success|created'; then pass "auth/onboarding" "new account can complete onboarding"; else fail "auth/onboarding" "onboarding failed: $(printf '%s' "$ONBOARD" | head -c 180)"; fi
   fi
   if [ -n "$DISPOSABLE_USER" ]; then
