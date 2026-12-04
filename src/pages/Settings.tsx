@@ -7,6 +7,7 @@ import { CURRENCY_CATALOG } from '../lib/currencyCatalog'
 
 export default function Settings() {
   const { staff } = useAuth()
+  const canManageBilling = staff?.role === 'owner' || staff?.role === 'admin'
   const { locale, currency, setCurrency, setLanguage, translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
 
@@ -42,7 +43,7 @@ export default function Settings() {
 
       {/* Settings Links */}
       <div className="space-y-3">
-        {SETTINGS_ITEMS.map((item) => {
+        {SETTINGS_ITEMS.filter(item => item.to !== '/app/subscription' || canManageBilling).map((item) => {
           const Icon = item.icon
           return (
             <Link
