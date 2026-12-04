@@ -14,7 +14,7 @@ export type BusinessBrandingInput = {
   phone: string | null
   email: string | null
   address: string | null
-  social_links: Record<string, string | undefined>
+  social_links: { linkedin?: string; twitter?: string; facebook?: string; instagram?: string; youtube?: string }
 }
 
 export function toBusinessBrandingPayload(
