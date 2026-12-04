@@ -3120,7 +3120,7 @@
     },
     {
       "defined_in": "012_custom_branding.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "kind": "table",
       "name": "user_mfa"
     },
