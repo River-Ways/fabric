@@ -93,13 +93,13 @@ export default function Login() {
   }, [navigate, searchParams])
 
   useEffect(() => {
-    if (postLoginNavigationStarted.current || mfaChallenge) return
+    if (postLoginNavigationStarted.current || mfaChallenge || loading) return
     if (!ctxSession) return
     if (membership === 'loading' || membership === 'anonymous') return
     postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctxSession, membership, mfaChallenge])
+  }, [ctxSession, membership, mfaChallenge, loading])
 
   const handlePasskeyLogin = async () => {
     setError(null)
