@@ -4,7 +4,8 @@
 
 - `transactional_email_templates` has no rows for `welcome` or `invite` (the table was empty when checked).
 - `email_events` has no rows.
-- `queue_email(...)` returns NULL when the requested template is absent or inactive, so the onboarding code intentionally treats the missing template as a non-blocking delivery failure.\n- The live function ACL denies EXECUTE to `authenticated` and grants it to `service_role`. This is retained as the safe boundary: the browser must call the new `queue-transactional-email` Edge Function, which verifies the Supabase user, active business membership, role, invitation token and recipient before calling the RPC with the service key. The new function source is in the PR but is not deployed.
+- `queue_email(...)` returns NULL when the requested template is absent or inactive, so the onboarding code intentionally treats the missing template as a non-blocking delivery failure.
+- The live function ACL denies EXECUTE to `authenticated` and grants it to `service_role`. This is retained as the safe boundary: the browser must call the new `queue-transactional-email` Edge Function, which verifies the Supabase user, active business membership, role, invitation token and recipient before calling the RPC with the service key. The new function source is in the PR but is not deployed.
 - The `email_events_fanout` trigger calls `email-service` using the Postgres settings `app.avenize_edge_url` and `app.avenize_service_key`. Both settings were absent in the read-only check.
 - The `avenize-email-service-recovery` cron job exists on a five-minute schedule, but it only calls the worker when Vault contains `email_service_cron_secret`. That Vault secret was absent in the read-only check.
 - The worker code also requires the Edge Function secret `RESEND_API_KEY`. Edge Function secret values were not inspected; their presence is not certified here.
@@ -15,7 +16,8 @@ See `transactional-email-templates.sql`. It inserts the two canonical onboarding
 
 ## Required operator work before real onboarding
 
-1. Review and deploy the new `queue-transactional-email` Edge Function after verifying anonymous requests are rejected, authenticated users can queue only for their own active business, invitations are checked against the database, and owner/admin can queue any supported invite role and managers can queue only staff/team_lead invitations. Keep direct `queue_email` EXECUTE denied to anon/authenticated.\n2. Confirm the approved sending provider and verified sender domain. The current worker is Resend-backed; this does not satisfy a self-owned mail-infrastructure requirement.
+1. Review and deploy the new `queue-transactional-email` Edge Function after verifying anonymous requests are rejected, authenticated users can queue only for their own active business, invitations are checked against the database, and owner/admin can queue any supported invite role and managers can queue only staff/team_lead invitations. Keep direct `queue_email` EXECUTE denied to anon/authenticated.
+2. Confirm the approved sending provider and verified sender domain. The current worker is Resend-backed; this does not satisfy a self-owned mail-infrastructure requirement.
 3. Add the provider API key as an Edge Function secret named `RESEND_API_KEY` and configure `EMAIL_FROM` to an authenticated sender address. Do not put either value in frontend config, repository files or chat.
 4. Provision `email_service_cron_secret` in Supabase Vault using the approved secret-management process, then verify the scheduled worker can authenticate.
 5. Configure the database fanout settings or explicitly rely on the cron recovery path. Do not store the service-role key in ordinary application tables or expose it to clients.
