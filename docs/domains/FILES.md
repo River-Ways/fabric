@@ -58,3 +58,25 @@ boundary, cross-business denial).
 
 **Definition of Done:** no file is publicly addressable; every file traces to a
 tenant; retention and deletion are real, not aspirational.
+
+
+## Workspace & meeting integration update (2026-12-04)
+
+- The existing `DocumentsHub` is the canonical library UI backed by `documents`,
+  `document_folders`, and the private `documents` storage bucket. Reuse it; do not
+  introduce another file store.
+- The current open action mints a short-lived signed URL. The
+  `feat/customer-one-files-meeting-intelligence` branch changes PDF and image opening to an
+  in-app preview. Office formats retain an explicit download fallback until an approved
+  document engine is integrated. This branch change is not yet independently tested or
+  production-released.
+- Meeting attachments remain meeting evidence in `meeting_captures`; they are not a
+  substitute for a first-class relationship to a canonical business document.
+- Meeting document sharing must link a `documents.id` to a `meetings.id`, preserve the
+  original file, and enforce same-business membership, meeting participation, explicit guest
+  grants, expiry and revocation. Proposed schema is documented in
+  `docs/architecture/AVENIZE_WORKSPACE_DOCUMENT_INTELLIGENCE.md`; no migration is authorised
+  or applied by this workstream.
+- AI extraction and summaries inherit the source document's access controls. Derived text,
+  page references, embeddings and summaries are tenant-scoped; all outputs remain AI INFERRED
+  until a person confirms them.
