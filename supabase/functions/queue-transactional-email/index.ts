@@ -29,6 +29,7 @@ Deno.serve(async (req) => {
   const admin = createClient(supabaseUrl, serviceKey)
   const { data: { user }, error: authError } = await admin.auth.getUser(token)
   if (authError || !user) return json({ error: 'Unauthorized' }, 401, headers)
+  if (!user.email_confirmed_at) return json({ error: 'Verify your account email before sending workspace emails' }, 403, headers)
 
   const parsed = await parseStrictJsonObject(req)
   if (!parsed.ok) return json({ error: parsed.error }, parsed.status, headers)
@@ -134,6 +135,7 @@ Deno.serve(async (req) => {
     .eq('business_id', businessId)
     .eq('template', template)
     .eq('recipient', recipient)
+    .in('status', ['queued', 'processing', 'sent', 'delivered', 'opened', 'bounced', 'complained'])
     .gte('created_at', dedupeSince)
     .limit(1)
     .maybeSingle()
