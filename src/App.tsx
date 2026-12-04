@@ -348,7 +348,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 
 function RequireBillingAdmin({ children }: { children: React.ReactNode }) {
   const { staff } = useAuth()
-  if (staff?.role !== 'owner' && staff?.role !== 'admin') return <Navigate to="/app" replace />
+  if (!hasBillingManagementAccess(staff?.role)) return <Navigate to="/app" replace />
   return <>{children}</>
 }
 
