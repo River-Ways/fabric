@@ -19,7 +19,7 @@ import { useOnlineStatus } from './hooks/useOnlineStatus'
 import { PageSkeleton } from './components/Skeleton'
 import RequireModule from './components/RequireModule'
 import type { ModuleKey } from './lib/useModuleAccess'
-import { getUserMfaStrict, mfaRequired, isMfaVerified } from './lib/mfa'
+import { getUserMfaStrict, mfaRequired } from './lib/mfa'
 import { KeyboardShortcutsModal } from './components/KeyboardShortcuts'
 import OnboardingGate from './components/OnboardingGate'
 
@@ -210,11 +210,6 @@ function MfaGate({ children }: { children: React.ReactNode }) {
     const check = async () => {
       if (!session?.user?.id) {
         if (!cancelled) setChecking(false)
-        return
-      }
-      // Already verified this session (e.g. came through the login challenge).
-      if (isMfaVerified(session.user.id)) {
-        if (!cancelled) { setChecking(false); setBlocked(false) }
         return
       }
       let mfa
