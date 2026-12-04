@@ -164,3 +164,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_privileged_function_execute_lockdown.sql
+      - name: Meeting host authority and recording consent
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_meeting_host_recording_authority.sql
