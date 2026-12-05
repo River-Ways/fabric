@@ -172,20 +172,11 @@ export default function Onboarding() {
   const [businessWebsite, setBusinessWebsite] = useState('')
   const [businessPhone, setBusinessPhone] = useState('')
   const [businessAddress, setBusinessAddress] = useState('')
-  const [fullName, setFullName] = useState(() => {
-    // OAuth signups: AuthCallback stashes the provider profile so the wizard
-    // opens with the person's name already filled. Consumed once here.
-    const metaName = (session?.user.user_metadata?.full_name as string | undefined) ?? ''
-    if (metaName) return metaName
-    try {
-      const pending = localStorage.getItem('avenize_oauth_pending')
-      if (!pending) return ''
-      const parsed = JSON.parse(pending) as { fullName?: string }
-      return parsed.fullName ?? ''
-    } catch {
-      return ''
-    }
-  })
+  // OAuth profile details come from the authenticated provider metadata.
+  // Do not persist profile/identity data in browser storage.
+  const [fullName, setFullName] = useState(
+    () => (session?.user.user_metadata?.full_name as string | undefined) ?? '',
+  )
   const [jobTitle, setJobTitle] = useState('')
   const [industry, setIndustry] = useState(initialIndustry)
   const [teamSize] = useState(initialTeamSize)
@@ -390,7 +381,6 @@ export default function Onboarding() {
       // RequireAuth would see the stale 'onboarding_required' state and bounce
       // the brand-new owner straight back here.
       await refreshStaff()
-      try { localStorage.removeItem('avenize_oauth_pending') } catch { /* best effort */ }
       navigate(postSetupDestination, { replace: true })
     } catch (err: any) {
       console.error('Setup error:', err)
