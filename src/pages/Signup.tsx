@@ -148,7 +148,16 @@ export default function Signup() {
   const createBusiness = async () => {
     const result = await createBusinessAndOwner({ businessName: businessName.trim(), industry: industry || null, staffName: fullName.trim() })
     if (!result.ok) {
-      if (result.reason === 'already_member') { await refreshStaff(); navigate(consumePostAuthRedirect('/app'), { replace: true }); return }
+      if (result.reason === 'already_member') {
+        const refreshedStaff = await refreshStaff()
+        if (!refreshedStaff?.business_id) {
+          setError('You already have a workspace, but we could not refresh your access. Sign in again to continue.')
+          setLoading(false)
+          return
+        }
+        navigate(consumePostAuthRedirect('/app'), { replace: true })
+        return
+      }
       setError(result.reason === 'unavailable' ? 'The business creation service is not yet configured on this deployment. Please contact support.' : result.message || 'Failed to create business. Please contact support.'); setLoading(false); return
     }
     const resolved = await refreshStaff()
