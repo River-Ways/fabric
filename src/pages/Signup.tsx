@@ -134,7 +134,15 @@ export default function Signup() {
     }
     try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
     if (!authData.session) { setStep('success'); setLoading(false); return }
-    await createBusiness()
+    try {
+      await createBusiness()
+    } catch (setupFailure) {
+      console.error('Signup completed, but workspace setup could not be confirmed:', setupFailure)
+      setError(setupFailure instanceof Error
+        ? `Your account was created, but workspace setup could not be confirmed: ${setupFailure.message}. Please sign in to continue.`
+        : 'Your account was created, but workspace setup could not be confirmed. Please sign in to continue.')
+      setLoading(false)
+    }
   }
 
   const createBusiness = async () => {
