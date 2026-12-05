@@ -11,8 +11,8 @@ const PRIVILEGED_ROLES = ['owner', 'admin', 'business_owner', 'super_admin']
 
 /** Tools available on every plan; paid capabilities must still be explicitly entitled. */
 export const BASE_TOOLS: ToolKey[] = [
-  'dashboard', 'crm', 'people', 'tasks', 'calendar',
-  'chat', 'knowledge', 'settings', 'notifications',
+  'dashboard', 'crm', 'projects', 'people', 'tasks', 'calendar',
+  'chat', 'settings', 'notifications',
 ]
 
 /** Resolve plan entitlements from the business subscription feature flags. */
@@ -20,15 +20,36 @@ export function derivePlanTools(features: Record<string, boolean> | null | undef
   const enabled = new Set<ToolKey>(BASE_TOOLS)
   if (!features) return enabled
 
-  const featureToTool: Record<string, ToolKey> = {
-    inventory: 'inventory', accounting: 'accounting', finance: 'finance',
-    projects: 'projects', tickets: 'tickets', reports: 'reports',
-    automations: 'automations', campaigns: 'campaigns', api: 'api',
-    sso: 'sso', branding: 'branding', portal: 'portal',
+  const featureToTools: Record<string, ToolKey[]> = {
+    inventory: ['inventory'],
+    accounting: ['accounting'],
+    finance: ['finance'],
+    projects: ['projects'],
+    tickets: ['tickets'],
+    reports: ['reports'],
+    automations: ['automations'],
+    campaigns: ['campaigns'],
+    api: ['api'],
+    sso: ['sso'],
+    branding: ['branding'],
+    portal: ['portal'],
+    // Canonical plan-feature keys used by get_plan_features().
+    time_tracking: ['time-tracking'],
+    invoicing: ['finance', 'payments', 'accounting'],
+    payments: ['payments'],
+    multi_currency: ['cashflow'],
+    social_media: ['social'],
+    support_tickets: ['tickets'],
+    live_chat: ['chat'],
+    knowledge_base: ['knowledge'],
+    recognition: ['merit', 'social-recognition'],
+    api_access: ['api'],
+    custom_branding: ['branding'],
+    advanced_analytics: ['reports'],
   }
 
-  for (const [feature, tool] of Object.entries(featureToTool)) {
-    if (features[feature] === true) enabled.add(tool)
+  for (const [feature, tools] of Object.entries(featureToTools)) {
+    if (features[feature] === true) tools.forEach(tool => enabled.add(tool))
   }
   return enabled
 }
@@ -78,24 +99,25 @@ export function useToolAccess(tool: ToolKey) {
         .eq('business_id', staff.business_id)
         .maybeSingle()
 
-      const planTools = derivePlanTools(ent?.features as Record<string, boolean> | null)
-      if (entitlementError) {
-        if (!cancelled) {
-          setHasAccess(BASE_TOOLS.includes(tool))
-          setError('Avenize could not verify this workspace subscription. Paid tools remain unavailable until access is confirmed.')
-          setLoading(false)
-        }
-        return
-      }
+      const entitlementWarning = entitlementError
+        ? 'Avenize could not verify this workspace subscription. Only core plan tools can be considered until access is confirmed.'
+        : null
+      const planTools = entitlementError
+        ? new Set<ToolKey>(BASE_TOOLS)
+        : derivePlanTools(ent?.features as Record<string, boolean> | null)
 
       if (!planTools.has(tool)) {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setError(entitlementWarning)
+          setLoading(false)
+        }
         return
       }
 
       if (privileged) {
         if (!cancelled) {
           setHasAccess(true)
+          setError(entitlementWarning)
           setLoading(false)
         }
         return
@@ -110,9 +132,10 @@ export function useToolAccess(tool: ToolKey) {
         if (!cancelled) {
           const missingSchema = isMissingRoleSchema(roleError)
           setHasAccess(missingSchema && BASE_TOOLS.includes(tool) && planTools.has(tool))
-          setError(missingSchema
+          const roleWarning = missingSchema
             ? 'Role permissions are not available in this workspace yet. Only core tools are available until they are configured.'
-            : 'Avenize could not verify your role permissions. This tool is temporarily unavailable; refresh to try again.')
+            : 'Avenize could not verify your role permissions. This tool is temporarily unavailable; refresh to try again.'
+          setError([entitlementWarning, roleWarning].filter(Boolean).join(' '))
           setLoading(false)
         }
         return
@@ -122,6 +145,7 @@ export function useToolAccess(tool: ToolKey) {
       const allowed = resolveAuthorizedTools(planTools, roleToolKeys(roleData), hasAssignments, false)
       if (!cancelled) {
         setHasAccess(allowed.includes(tool))
+        setError(entitlementWarning)
         setLoading(false)
       }
     }
@@ -159,19 +183,17 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean; erro
         .eq('business_id', staff.business_id)
         .maybeSingle()
 
-      const planTools = derivePlanTools(ent?.features as Record<string, boolean> | null)
-      if (entitlementError) {
-        if (!cancelled) {
-          setTools(BASE_TOOLS)
-          setError('Avenize could not verify this workspace subscription. Only core tools are shown until access is confirmed.')
-          setLoading(false)
-        }
-        return
-      }
+      const entitlementWarning = entitlementError
+        ? 'Avenize could not verify this workspace subscription. Only core plan tools can be considered until access is confirmed.'
+        : null
+      const planTools = entitlementError
+        ? new Set<ToolKey>(BASE_TOOLS)
+        : derivePlanTools(ent?.features as Record<string, boolean> | null)
 
       if (privileged) {
         if (!cancelled) {
           setTools([...planTools])
+          setError(entitlementWarning)
           setLoading(false)
         }
         return
@@ -186,9 +208,10 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean; erro
         if (!cancelled) {
           const missingSchema = isMissingRoleSchema(roleError)
           setTools(missingSchema ? BASE_TOOLS.filter(tool => planTools.has(tool)) : [])
-          setError(missingSchema
+          const roleWarning = missingSchema
             ? 'Role permissions are not configured in this workspace yet. Only core tools are shown until they are available.'
-            : 'Avenize could not verify your role permissions. Workspace tools are temporarily hidden; refresh to try again.')
+            : 'Avenize could not verify your role permissions. Workspace tools are temporarily hidden; refresh to try again.'
+          setError([entitlementWarning, roleWarning].filter(Boolean).join(' '))
           setLoading(false)
         }
         return
@@ -198,6 +221,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean; erro
       const allowed = resolveAuthorizedTools(planTools, roleToolKeys(roleData), hasAssignments, false)
       if (!cancelled) {
         setTools(allowed)
+        setError(entitlementWarning)
         setLoading(false)
       }
     }
