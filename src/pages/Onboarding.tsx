@@ -164,7 +164,12 @@ export default function Onboarding() {
   const initialTeamSize = metadataTeamSize || preSignupContext?.teamSize || null
   const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
 
-  const [businessName, setBusinessName] = useState('')
+export function getInitialBusinessName(userMetadata?: Record<string, unknown> | null): string {
+  const value = userMetadata?.business_name
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+  const [businessName, setBusinessName] = useState(() => getInitialBusinessName(session?.user.user_metadata))
   const [fullName, setFullName] = useState(() => {
     // OAuth signups: AuthCallback stashes the provider profile so the wizard
     // opens with the person's name already filled. Consumed once here.
