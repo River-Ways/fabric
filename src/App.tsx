@@ -216,11 +216,19 @@ function MfaGate({ children }: { children: React.ReactNode }) {
         if (!cancelled) { setChecking(false); setBlocked(false) }
         return
       }
-      const mfa = await getUserMfa(session)
-      if (cancelled) return
-      if (mfaRequired(mfa)) {
-        // Session exists but second factor not supplied — bounce to login,
-        // which will present the challenge UI.
+      try {
+        const mfa = await getUserMfa(session)
+        if (cancelled) return
+        if (mfaRequired(mfa)) {
+          // Session exists but second factor not supplied — bounce to login,
+          // which will present the challenge UI.
+          setBlocked(true)
+        }
+      } catch (mfaLookupFailure) {
+        if (cancelled) return
+        // Fail closed: a failed MFA lookup is not proof that MFA is disabled.
+        // The login route can retry the lookup and show an actionable error.
+        console.error('MFA gate could not verify the account security state:', mfaLookupFailure)
         setBlocked(true)
       }
       setChecking(false)
