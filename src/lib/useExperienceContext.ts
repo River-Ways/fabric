@@ -67,6 +67,7 @@ export interface ExperienceContext {
   activeTools: ToolKey[]
   activeToolCount: number
   loading: boolean
+  accessError: string | null
   // Helper: is a given tool active (authorized AND selected)?
   isToolActive: (key: ToolKey) => boolean
   // Helper: is a given tool authorized (regardless of selection)?
