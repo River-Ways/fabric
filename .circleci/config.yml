@@ -8,6 +8,9 @@ jobs:
   app:
     docker:
       - image: cimg/base:stable
+    environment:
+      VITE_SUPABASE_URL: https://example.supabase.co
+      VITE_SUPABASE_ANON_KEY: ci-test-key
     steps:
       - checkout
       - setup-node:
