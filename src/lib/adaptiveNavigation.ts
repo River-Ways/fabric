@@ -164,3 +164,36 @@ export function filterVisibleNavigationGroups<T extends AdaptiveNavigationItem, 
     .filter((group) => group.items.length > 0)
     .map((group, index) => ({ ...group, defaultOpen: index === 0 }))
 }
+
+
+/**
+ * Apply a user's explicit tool order after role/industry composition. This is
+ * presentation-only; callers still filter every item through entitlement,
+ * role and module authorization before rendering.
+ */
+export function prioritizeNavigationGroupsByUserOrder<T extends AdaptiveNavigationItem, G extends AdaptiveNavigationGroup<T>>(
+  groups: G[],
+  toolOrder: string[],
+): G[] {
+  if (toolOrder.length === 0) return groups
+  const order = new Map(toolOrder.map((key, index) => [key, index]))
+
+  return groups
+    .map((group, index) => {
+      const items = [...group.items].sort((a, b) => {
+        const aRank = a.toolKey ? order.get(a.toolKey) : undefined
+        const bRank = b.toolKey ? order.get(b.toolKey) : undefined
+        if (aRank === undefined && bRank === undefined) return 0
+        if (aRank === undefined) return 1
+        if (bRank === undefined) return -1
+        return aRank - bRank
+      })
+      const groupRank = items.reduce((rank, item) => {
+        const itemRank = item.toolKey ? order.get(item.toolKey) : undefined
+        return itemRank === undefined ? rank : Math.min(rank, itemRank)
+      }, Number.POSITIVE_INFINITY)
+      return { group: { ...group, items }, index, groupRank }
+    })
+    .sort((a, b) => a.groupRank - b.groupRank || a.index - b.index)
+    .map(({ group }) => group)
+}
