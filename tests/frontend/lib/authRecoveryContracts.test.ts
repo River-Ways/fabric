@@ -112,4 +112,9 @@ describe('authentication recovery and invitation contracts', () => {
     expect(authCallback).toContain('!inviteAcceptedRef.current')
   })
 
+  it('rejects malformed invitation tokens before account creation', () => {
+    expect(join).toContain('/^[a-f0-9]{64}$/i.test(inviteId)')
+    expect(join).toContain('if (!inviteId || !/^[a-f0-9]{64}$/i.test(inviteId)')
+  })
+
 })
