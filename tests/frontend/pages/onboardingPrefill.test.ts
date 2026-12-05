@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getInitialBusinessName } from '../../../src/pages/Onboarding'
+import { getInitialBusinessName } from '../../../src/lib/onboardingPrefill'
 
 describe('onboarding business-name recovery', () => {
   it('prefills the business name saved during email signup', () => {
