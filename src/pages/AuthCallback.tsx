@@ -225,6 +225,15 @@ export default function AuthCallback() {
         return
       }
 
+      const acceptedInvite = Array.isArray(inviteResult) ? inviteResult[0] : inviteResult
+      if (typeof acceptedInvite?.p_business_id === 'string') {
+        await queueWorkspaceWelcomeEmail({
+          businessId: acceptedInvite.p_business_id,
+          recipient: activeSession.user.email,
+          name: staffName,
+          businessName: 'your organization',
+        })
+      }
       try { window.localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
       const refreshedStaff = await refreshStaff()
       if (!refreshedStaff?.business_id) {
