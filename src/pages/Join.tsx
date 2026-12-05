@@ -4,6 +4,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { queueWorkspaceWelcomeEmail } from '../lib/onboarding'
+import { getUserMfa, isMfaVerified, mfaRequired } from '../lib/mfa'
 
 type InviteInfo = {
   business_id: string
@@ -139,6 +140,13 @@ export default function Join() {
     setSubmitting(true)
     setError(null)
     try {
+      if (session) {
+        const mfa = await getUserMfa(session)
+        if (mfaRequired(mfa) && !isMfaVerified(session.user.id)) {
+          navigate(`/login?mfa=1&redirect=${encodeURIComponent(`/join/${inviteId}`)}`, { replace: true })
+          return
+        }
+      }
       const { data: acceptedRows, error: rpcError } = await supabase.rpc('accept_invite', {
         p_token: inviteId,
         p_staff_name: staffName.trim() || null,
