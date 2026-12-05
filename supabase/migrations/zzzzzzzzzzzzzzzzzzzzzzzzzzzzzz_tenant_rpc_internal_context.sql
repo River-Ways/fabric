@@ -31,7 +31,10 @@ BEGIN
     nullif(current_setting('request.jwt.claims', true), ''),
     '{}'
   )::jsonb;
-  v_subject := nullif(v_claims ->> 'sub', '');
+  v_subject := coalesce(
+    nullif(v_claims ->> 'sub', ''),
+    nullif(current_setting('request.jwt.claim.sub', true), '')
+  );
 
   -- No JWT subject is the trusted internal execution context for SECURITY
   -- DEFINER functions called by triggers, cron, webhooks and service-role
