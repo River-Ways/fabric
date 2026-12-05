@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { resolvePostLoginDestination } from '../lib/loginRedirect'
 import { createBusinessAndOwner } from '../lib/onboarding'
+import { getInitialBusinessName } from '../lib/onboardingPrefill'
 import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
 import { logUsageEvent } from '../lib/useUsageTracking'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
@@ -164,10 +165,6 @@ export default function Onboarding() {
   const initialTeamSize = metadataTeamSize || preSignupContext?.teamSize || null
   const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
 
-export function getInitialBusinessName(userMetadata?: Record<string, unknown> | null): string {
-  const value = userMetadata?.business_name
-  return typeof value === 'string' ? value.trim() : ''
-}
 
   const [businessName, setBusinessName] = useState(() => getInitialBusinessName(session?.user.user_metadata))
   const [fullName, setFullName] = useState(() => {
