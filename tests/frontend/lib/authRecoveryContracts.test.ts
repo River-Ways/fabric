@@ -52,4 +52,18 @@ describe('authentication recovery and invitation contracts', () => {
     expect(join).toContain("localStorage.setItem('avenize_pending_invite'")
   })
 
+  it('uses the authenticated invite-preview RPC response contract', () => {
+    expect(join).toContain('p_business_id')
+    expect(join).toContain('p_business_name')
+    expect(join).toContain('p_valid')
+    expect(join).toContain('if (!session?.user)')
+  })
+
+  it('does not request invite details as an anonymous visitor', () => {
+    const anonymousGuard = join.indexOf('if (!session?.user)')
+    const previewCall = join.indexOf("supabase.rpc('get_invite_info'")
+    expect(anonymousGuard).toBeGreaterThan(-1)
+    expect(previewCall).toBeGreaterThan(anonymousGuard)
+  })
+
 })
