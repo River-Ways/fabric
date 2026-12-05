@@ -314,9 +314,11 @@ export default function Join() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">Email</label>
+              <label className="block text-sm font-medium text-black/70 mb-1.5">Email *</label>
               <input
                 type="email"
+                required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={!!info?.email}
@@ -413,7 +415,13 @@ export default function Join() {
           <div className="pt-4 border-t border-black/5 text-center">
             <p className="text-sm text-black">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link
+                to={`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`}
+                onClick={() => {
+                  try { localStorage.setItem('avenize_pending_invite', JSON.stringify({ token: inviteId })) } catch { /* redirect still preserves token */ }
+                }}
+                className="text-[var(--av-primary, #4285F4)] font-medium hover:underline"
+              >
                 Sign in
               </Link>
             </p>
