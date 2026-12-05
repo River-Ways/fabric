@@ -165,8 +165,25 @@ jobs:
           name: Runtime writes and column contract
           command: psql -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
+
+  edge-functions:
+    docker:
+      - image: cimg/base:stable
+    steps:
+      - checkout
+      - run:
+          name: Install Deno
+          command: |
+            curl -fsSL https://deno.land/install.sh | sh
+            echo 'export DENO_INSTALL="$HOME/.deno"' >> "$BASH_ENV"
+            echo 'export PATH="$HOME/.deno/bin:$PATH"' >> "$BASH_ENV"
+      - run:
+          name: Type-check every Supabase Edge Function
+          command: bash scripts/check_edge_functions.sh
+
 workflows:
   main:
     jobs:
       - app
       - database-tests
+      - edge-functions
