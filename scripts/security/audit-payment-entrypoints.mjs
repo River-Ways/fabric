@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { resolve } from 'node:path'
 const paystackLegacy = readFileSync('supabase/functions/paystack-initialize/index.ts', 'utf8')
 const subscriptionLegacy = readFileSync('supabase/functions/subscription-checkout/index.ts', 'utf8')
 const canonical = readFileSync('supabase/functions/subscription-management/index.ts', 'utf8')
@@ -15,7 +17,10 @@ const cloudflareWorker = readFileSync('cloudflare/worker.ts', 'utf8')
 const nativeReturn = readFileSync('src/lib/nativeCheckoutReturn.ts', 'utf8')
 const paddleClient = readFileSync('src/lib/paddle.ts', 'utf8')
 const paymentProof = readFileSync('scripts/payment-production-proof.mjs', 'utf8')
+const paymentProofSyntax = spawnSync(process.execPath, ['--check', resolve('scripts/payment-production-proof.mjs')], { encoding: 'utf8' })
 const failures = []
+if (paymentProofSyntax.status !== 0) failures.push('payment-production-proof.mjs must pass Node syntax validation')
+if (/SUPABASE_SERVICE_ROLE_KEY|auth\/v1\/admin\/users/.test(paymentProof)) failures.push('payment-production-proof must not use service-role credentials or production admin-user provisioning')
 // RETIRED is asserted as a marker anywhere in the file, and the retirement is
 // confirmed by the 410 status plus the successor named in the response. This
 // avoids coupling the gate to a particular import order or line layout.
