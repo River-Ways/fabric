@@ -141,8 +141,12 @@ export async function createBusinessAndOwner(input: BusinessCreationInput): Prom
     }
   
     await persistSignupAttribution(businessId)
-    trackBusinessCreated()
-    trackOnboardingComplete()
+    try {
+      trackBusinessCreated()
+      trackOnboardingComplete()
+    } catch (trackingError) {
+      console.warn('Business created, but onboarding analytics could not be recorded:', trackingError)
+    }
     return { ok: true, businessId }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error || 'Unexpected onboarding failure')
