@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { resolvePostLoginDestination } from '../lib/loginRedirect'
+import { readPreSignupContext, persistPreSignupContext } from '../lib/preSignupContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { buildWorkspaceBrandingPayload, normalizeWebsite } from '../lib/workspaceProfile'
 import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
@@ -105,25 +106,6 @@ const INDUSTRIES = [
   { id: 'services', name: 'Professional Services', emoji: '💼' },
   { id: 'other', name: 'Other', emoji: '📋' },
 ]
-
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
-
-function readPreSignupContext(): PreSignupContext | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as PreSignupContext
-    return parsed && typeof parsed === 'object' ? parsed : null
-  } catch {
-    return null
-  }
-}
 
 function teamSizeLabel(value?: string | null): string | null {
   if (!value) return null
@@ -374,7 +356,7 @@ export default function Onboarding() {
 
       // Clear the pre-signup context only after onboarding succeeds so it can
       // safely act as a fallback across auth/callback transitions.
-      try { localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
+      persistPreSignupContext(null)
 
       // Wait for AuthContext to resolve the new membership, then enter the
       // app via the router (no full-page reload). Without the refresh,
