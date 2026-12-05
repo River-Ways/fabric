@@ -108,6 +108,7 @@ export default function Signup() {
     if (!validatePassword()) return
     setLoading(true); setError(null)
     let authData: Awaited<ReturnType<typeof supabase.auth.signUp>>['data']
+    const callbackReturn = postAuthRedirect ? `?returnTo=${encodeURIComponent(postAuthRedirect)}` : ''
     try {
       const result = await supabase.auth.signUp({
         email: email.trim(),
@@ -121,7 +122,7 @@ export default function Signup() {
             first_win: preSignupContext?.firstWin ?? null,
             pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
           },
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: `${window.location.origin}/auth/callback${callbackReturn}`,
         },
       })
       if (result.error) {
