@@ -281,7 +281,11 @@ export default function Onboarding() {
         // record and go to the app, NOT to attempt direct inserts (RLS denies
         // those by design post-074) and show a misleading error.
         if (result.reason === 'already_member') {
-          await refreshStaff()
+          const refreshedStaff = await refreshStaff()
+          if (!refreshedStaff?.business_id) {
+            setError('You already have a workspace, but we could not refresh your access. Sign in again to continue.')
+            return
+          }
           navigate(postSetupDestination, { replace: true })
           return
         }
