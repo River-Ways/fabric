@@ -61,12 +61,8 @@ function readCallbackInviteToken(params: URLSearchParams): string | null {
 function persistPendingInviteToken(token: string): void {
   if (typeof window === 'undefined' || !token.trim()) return
   const value = JSON.stringify({ token: token.trim() })
-  try {
-    window.localStorage.setItem('avenize_pending_invite', value)
-    return
-  } catch {
-    try { window.sessionStorage.setItem('avenize_pending_invite', value) } catch { /* callback URL remains available */ }
-  }
+  try { window.localStorage.setItem('avenize_pending_invite', value) } catch { /* use session storage fallback */ }
+  try { window.sessionStorage.setItem('avenize_pending_invite', value) } catch { /* callback URL remains available */ }
 }
 
 function clearPendingInviteToken(): void {
