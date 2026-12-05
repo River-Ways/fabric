@@ -3,7 +3,7 @@ import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { mergePreSignupContext, type PreSignupContext } from '../lib/preSignupContext'
+import { mergePreSignupContext, persistPreSignupContext, type PreSignupContext } from '../lib/preSignupContext'
 import PasswordStrength from '../components/PasswordStrength'
 import GoogleMark from '../components/GoogleMark'
 import GitHubMark from '../components/GitHubMark'
@@ -116,10 +116,7 @@ export default function Signup() {
   const handleCreateWorkspace = (context?: { teamSize?: string | null; firstWin?: string | null }) => {
     const next = mergePreSignupContext(preSignupContext, context)
     setPreSignupContext(next)
-    try {
-      if (next) window.localStorage.setItem('avenize_pre_signup', JSON.stringify(next))
-      else window.localStorage.removeItem('avenize_pre_signup')
-    } catch { /* email signup metadata remains the fallback */ }
+    persistPreSignupContext(next)
     setEntryChoiceDone(true)
   }
 
