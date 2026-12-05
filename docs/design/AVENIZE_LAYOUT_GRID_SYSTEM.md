@@ -44,8 +44,8 @@ Existing `.av-editorial-bento` and `.av-editorial-span-*` classes remain support
 
 ## Adoption sequence
 
-- First: use the shared page frame and grid primitives on the executive command centre.
-- Next: apply the same primitives to CRM, finance, inventory, service operations and reports.
+- Initial adoption: executive command centre, CRM, finance, cash flow, inventory, projects and reports now use the shared page frame; KPI groups use content-first responsive metric grids.
+- Next: apply the same primitives to service operations, tickets, meeting intelligence and remaining role-specific workspaces.
 - Then: migrate remaining legacy page layouts in small, visually verified slices.
 - For each migrated page, verify desktop, tablet, narrow phone and large-text / zoom layouts before closing the work.
 
