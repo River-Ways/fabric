@@ -207,8 +207,12 @@ export default function AuthCallback() {
 
       if (inviteError) {
         if (/already a member/i.test(inviteError.message || '')) {
-          await refreshStaff()
+          const refreshedStaff = await refreshStaff()
           try { window.localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
+          if (!refreshedStaff?.business_id) {
+            setError('You are already a member, but we could not refresh your workspace access. Sign in again to retry.')
+            return
+          }
           navigate('/app', { replace: true })
           return
         }
@@ -222,7 +226,11 @@ export default function AuthCallback() {
       }
 
       try { window.localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
-      await refreshStaff()
+      const refreshedStaff = await refreshStaff()
+      if (!refreshedStaff?.business_id) {
+        setError('Your invitation was accepted, but we could not refresh your workspace access. Sign in again to finish.')
+        return
+      }
       navigate('/app', { replace: true })
       return
     }
@@ -284,7 +292,11 @@ export default function AuthCallback() {
       const result = await createBusinessAndOwner({ businessName, industry, staffName: fullName })
       if (!result.ok) {
         if (result.reason === 'already_member') {
-          await refreshStaff()
+          const refreshedStaff = await refreshStaff()
+          if (!refreshedStaff?.business_id) {
+            setError('Your account is already connected to this workspace, but access could not be refreshed. Sign in again to retry.')
+            return
+          }
           navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
           return
         }
@@ -295,7 +307,11 @@ export default function AuthCallback() {
         setError(result.message || 'Your email was confirmed, but we could not finish setting up your business. Please try again.')
         return
       }
-      await refreshStaff()
+      const refreshedStaff = await refreshStaff()
+      if (!refreshedStaff?.business_id) {
+        setError('Your business was created, but workspace access could not be refreshed. Sign in again to finish.')
+        return
+      }
       navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
       return
     }
