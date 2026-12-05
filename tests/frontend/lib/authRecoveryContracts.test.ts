@@ -84,4 +84,12 @@ describe('authentication recovery and invitation contracts', () => {
     }
   })
 
+  it('requires MFA before accepting an invitation from an existing session', () => {
+    const mfaCheck = join.indexOf('const mfa = await getUserMfa(session)')
+    const acceptCall = join.indexOf("supabase.rpc('accept_invite'")
+    expect(mfaCheck).toBeGreaterThan(-1)
+    expect(acceptCall).toBeGreaterThan(mfaCheck)
+    expect(join).toContain('isMfaVerified(session.user.id)')
+  })
+
 })
