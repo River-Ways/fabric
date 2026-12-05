@@ -81,7 +81,7 @@ jobs:
           command: npm run build
       - run:
           name: Unit tests
-          command: circleci testsuite run "unit tests"
+          command: npm run test:unit
       - run:
           name: Lint
           command: npm run lint
@@ -91,6 +91,9 @@ jobs:
       - run:
           name: UX and onboarding browser tests
           command: npm run test:ux
+      - run:
+          name: End-to-end browser tests
+          command: npm run test:e2e
 
 
   database-tests:
