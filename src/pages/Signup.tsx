@@ -94,24 +94,33 @@ export default function Signup() {
     if (!businessName.trim() || !fullName.trim()) { setError('Enter your business name and full name.'); return }
     if (!validatePassword()) return
     setLoading(true); setError(null)
-    const { data: authData, error: signUpError } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        data: {
-          full_name: fullName.trim(),
-          business_name: businessName.trim(),
-          industry,
-          team_size: preSignupContext?.teamSize ?? null,
-          first_win: preSignupContext?.firstWin ?? null,
-          pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
+    let authData: Awaited<ReturnType<typeof supabase.auth.signUp>>['data']
+    try {
+      const result = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            full_name: fullName.trim(),
+            business_name: businessName.trim(),
+            industry,
+            team_size: preSignupContext?.teamSize ?? null,
+            first_win: preSignupContext?.firstWin ?? null,
+            pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
+          },
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
-    })
-    if (signUpError) {
-      const message = signUpError.message || 'Could not create the account. Please try again.'
-      setError(message); setLoading(false); return
+      })
+      if (result.error) {
+        setError(result.error.message || 'Could not create the account. Please try again.')
+        setLoading(false)
+        return
+      }
+      authData = result.data
+    } catch (signUpFailure) {
+      setError(signUpFailure instanceof Error ? signUpFailure.message : 'Could not reach the signup service. Check your connection and try again.')
+      setLoading(false)
+      return
     }
     try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
     if (!authData.session) { setStep('success'); setLoading(false); return }
