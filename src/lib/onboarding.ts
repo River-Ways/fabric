@@ -37,7 +37,7 @@ export async function queueWorkspaceWelcomeEmail(input: {
   if (!input.businessId || !recipient || !recipient.includes('@')) return
 
   try {
-    const { error } = await supabase.rpc('queue_email', {
+    const { data: emailEventId, error } = await supabase.rpc('queue_email', {
       p_business_id: input.businessId,
       p_template: 'welcome',
       p_recipient: recipient,
@@ -47,7 +47,9 @@ export async function queueWorkspaceWelcomeEmail(input: {
         app_url: 'https://app.avenize.com/app',
       },
     })
-    if (error) console.warn('Workspace was created, but its welcome email could not be queued:', error)
+    if (error || !emailEventId) {
+      console.warn('Workspace was created, but its welcome email was not queued:', error || 'No email event was created')
+    }
   } catch (queueFailure) {
     console.warn('Workspace was created, but its welcome email could not be queued:', queueFailure)
   }
