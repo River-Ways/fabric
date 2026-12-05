@@ -142,8 +142,10 @@ export function useExperienceContext(): ExperienceContext {
   // active = all authorized (show everything they're allowed to see).
   const activeTools = useMemo(() => {
     if (!selectionCompleted || selectedTools.length === 0) return authorizedTools
-    const selectedSet = new Set(selectedTools)
-    return authorizedTools.filter((t) => selectedSet.has(t))
+    const authorizedSet = new Set(authorizedTools)
+    // Preserve the order chosen by the user, while dropping anything no
+    // longer authorised by the current role or business subscription.
+    return selectedTools.filter((tool): tool is ToolKey => authorizedSet.has(tool as ToolKey))
   }, [authorizedTools, selectedTools, selectionCompleted])
 
   const complexity = deriveComplexity(companySize, activeTools.length)
