@@ -151,8 +151,8 @@ describe('Multi-Role Switching (§K)', () => {
       expect(activeRole).toBe('owner')
     })
 
-    it('a privileged user (owner/admin primary) bypasses the switcher (sees everything already)', () => {
-      // The owner already sees everything; the switcher is redundant. The
+    it('a privileged user (owner/admin primary) bypasses the switcher (sees all plan-enabled tools)', () => {
+      // The owner already sees all plan-enabled, ready tools; the switcher is redundant. The
       // switcher is for multi-persona users (e.g. owner + sales) who want to
       // focus the dashboard on a specific lens.
       const isPrivileged = (role: UserRole) => role === 'owner' || role === 'admin'
