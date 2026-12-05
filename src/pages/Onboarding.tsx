@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { resolvePostLoginDestination } from '../lib/loginRedirect'
-import { createBusinessAndOwner } from '../lib/onboarding'
+import { createBusinessAndOwner, queueWorkspaceWelcomeEmail } from '../lib/onboarding'
 import { getInitialBusinessName } from '../lib/onboardingPrefill'
 import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
 import { logUsageEvent } from '../lib/useUsageTracking'
@@ -298,6 +298,13 @@ export default function Onboarding() {
       }
 
       const businessId = result.businessId
+
+      await queueWorkspaceWelcomeEmail({
+        businessId,
+        recipient: session.user.email,
+        name: fullName,
+        businessName,
+      })
 
       logPlatformActivity('onboarding.completed', {
         feature: 'onboarding',
