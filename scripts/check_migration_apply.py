@@ -100,7 +100,7 @@ def assert_fresh_database() -> None:
             "psql",
             "-tAc",
             "select count(*) from information_schema.tables "
-            "where table_schema = 'public' and table_name in ('businesses', 'staff')",
+            "where table_schema = 'public' and table_type = 'BASE TABLE'",
         ],
         capture_output=True,
         text=True,
@@ -111,10 +111,10 @@ def assert_fresh_database() -> None:
         raise SystemExit(1)
     if result.stdout.strip() not in {"0"}:
         print(
-            "Refusing to run: this database already contains the schema.\n"
-            "Migration checks must start from an empty database or the results "
-            "are meaningless (and a baseline written from them would excuse "
-            "real failures)."
+            "Refusing to run: this database already contains public tables.\n"
+            "Migration checks must start from an empty public schema; checking "
+            "only selected canonical tables could miss a partially migrated "
+            "database and produce misleading results."
         )
         raise SystemExit(1)
 
