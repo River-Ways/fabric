@@ -46,6 +46,9 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const [oauthLoading, setOauthLoading] = useState<string | null>(null)
   const [mfaChallenge, setMfaChallenge] = useState<UserMfaRow | null>(null)
+  const [mfaPreflightComplete, setMfaPreflightComplete] = useState(false)
+  const [mfaPreflightFailed, setMfaPreflightFailed] = useState(false)
+  const mfaPreflightCompleteRef = useRef(false)
   const [mfaCode, setMfaCode] = useState('')
   const [mfaVerifying, setMfaVerifying] = useState(false)
   const [useBackupCode, setUseBackupCode] = useState(false)
@@ -88,6 +91,9 @@ export default function Login() {
 
   useEffect(() => {
     let cancelled = false
+    mfaPreflightCompleteRef.current = false
+    setMfaPreflightComplete(false)
+    setMfaPreflightFailed(false)
     const checkSession = async () => {
       try {
         const { data: { session }, error: sessionError } = await supabase.auth.getSession()
@@ -99,9 +105,14 @@ export default function Login() {
       } catch (lookupFailure) {
         if (cancelled) return
         console.error('Could not verify the existing session security state:', lookupFailure)
+        setMfaPreflightFailed(true)
         setError('We could not verify your security settings. Your workspace remains protected. Check your connection and try again.')
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          mfaPreflightCompleteRef.current = true
+          setMfaPreflightComplete(true)
+          setLoading(false)
+        }
       }
     }
     void checkSession()
@@ -111,23 +122,40 @@ export default function Login() {
 
   useEffect(() => {
     if (postLoginNavigationStarted.current || mfaChallenge) return
+    if (!mfaPreflightComplete || !mfaPreflightCompleteRef.current || mfaPreflightFailed || error) return
     if (!ctxSession) return
     if (membership === 'loading' || membership === 'anonymous') return
     postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctxSession, membership, mfaChallenge])
+  }, [ctxSession, membership, mfaChallenge, mfaPreflightComplete, mfaPreflightFailed, error])
 
   const handlePasskeyLogin = async () => {
     setError(null)
+    setMfaPreflightFailed(false)
+    setMfaPreflightComplete(false)
+    mfaPreflightCompleteRef.current = false
     setLoading(true)
     try {
       const ok = await loginWithPasskey(email || undefined)
-      if (!ok) setError('Passkey sign-in failed. Use your password instead.')
+      if (!ok) {
+        setError('Passkey sign-in failed. Use your password instead.')
+      } else {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (session) {
+          const mfa = await getUserMfa(session)
+          if (mfaRequired(mfa)) setMfaChallenge(mfa)
+        }
+      }
     } catch (e) {
       const msg = (e as Error)?.message || ''
-      if (!/cancel|abort|notallowed/i.test(msg)) setError(msg || 'Passkey sign-in failed. Use your password instead.')
+      if (!/cancel|abort|notallowed/i.test(msg)) {
+        setMfaPreflightFailed(true)
+        setError(msg || 'Passkey sign-in failed. Use your password instead.')
+      }
     } finally {
+      mfaPreflightCompleteRef.current = true
+      setMfaPreflightComplete(true)
       setLoading(false)
     }
   }
@@ -136,6 +164,9 @@ export default function Login() {
     e.preventDefault()
     setLoading(true)
     setError(null)
+    setMfaPreflightFailed(false)
+    setMfaPreflightComplete(false)
+    mfaPreflightCompleteRef.current = false
     const identifier = email.trim().toLowerCase()
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -156,10 +187,13 @@ export default function Login() {
       }
     } catch (signInFailure) {
       console.error('Password sign-in failed unexpectedly:', signInFailure)
+      setMfaPreflightFailed(true)
       setError(signInFailure instanceof Error
         ? signInFailure.message
         : 'Could not reach the sign-in service. Check your connection and try again.')
     } finally {
+      mfaPreflightCompleteRef.current = true
+      setMfaPreflightComplete(true)
       setLoading(false)
     }
   }
