@@ -6,6 +6,16 @@ DECLARE
   v_definition TEXT;
   v_config TEXT;
 BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'invites'
+      AND column_name = 'used_at'
+  ) THEN
+    RAISE EXCEPTION 'public.invites.used_at is required for successful invite redemption';
+  END IF;
+
   v_function_oid := to_regprocedure('public.accept_invite(text,text)');
   IF v_function_oid IS NULL THEN
     RAISE EXCEPTION 'public.accept_invite(text,text) is missing';
