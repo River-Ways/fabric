@@ -200,7 +200,7 @@ export default function Shell() {
     return key ? t(key as any, label) : label
   }
   const { branding } = useBranding()
-  const { isPrivileged, isToolAuthorized, isToolActive, activeTools, industry, role, loading: experienceLoading, accessError } = useExperienceContext()
+  const { isToolAuthorized, isToolActive, activeTools, industry, role, loading: experienceLoading, accessError } = useExperienceContext()
   const { modules: accessibleModules, loading: modulesLoading, error: moduleAccessError } = useAccessibleModules()
   useUsageTracking()
   const { events: pulseEvents, live: pulseLive } = useBusinessPulse(staff?.business_id)
