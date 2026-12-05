@@ -48,7 +48,7 @@ describe('authentication recovery and invitation contracts', () => {
     expect(updatePassword).toMatch(/catch \(sessionFailure\)/)
   })
   it('returns existing invitees to the invitation after sign-in', () => {
-    expect(join).toMatch(/redirect=\\$\\{encodeURIComponent\\(\\`\/join\\/\\$\\{inviteId\\}\\`\\)\\}/)
+    expect(join).toContain('redirect=${encodeURIComponent(`/join/${inviteId}`)}')
     expect(join).toContain("localStorage.setItem('avenize_pending_invite'")
   })
 
