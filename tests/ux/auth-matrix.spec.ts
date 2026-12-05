@@ -45,6 +45,14 @@ test.describe('Auth launch matrix — public surface', () => {
     await expect(page.getByRole('button', { name: /update password/i })).toBeDisabled()
   })
 
+  test('invite link lets an unauthenticated invitee create an account without public invite lookup', async ({ page }) => {
+    await page.goto(`/join/${'a'.repeat(64)}`)
+    await expect(page.getByRole('heading', { name: /create your account/i })).toBeVisible({ timeout: 15000 })
+    await expect(page.locator('input[type="email"]')).toBeVisible()
+    await expect(page.getByText(/use the email address your organization invited/i)).toBeVisible()
+    await expect(page.getByText(/invalid invitation/i)).not.toBeVisible()
+  })
+
   test('/auth/callback renders a completing state (not a crash)', async ({ page }) => {
     await page.goto('/auth/callback')
     await expect(page.locator('body')).not.toContainText('Cannot read')
