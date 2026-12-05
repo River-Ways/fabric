@@ -20,7 +20,6 @@ import { useBranding } from '../lib/BrandingContext'
 import { useAccessibleModules, type ModuleKey } from '../lib/useModuleAccess'
 import { deriveFunction, deriveSeniority, type BusinessFunction } from '../lib/functionHome'
 import { useExperienceContext } from '../lib/useExperienceContext'
-import { useWorkspaceSelection } from '../lib/useWorkspaceSelection'
 import { useUsageTracking } from '../lib/useUsageTracking'
 import { useBusinessPulse } from '../lib/useBusinessPulse'
 import { useDbState } from '../lib/useDbState'
@@ -201,9 +200,8 @@ export default function Shell() {
     return key ? t(key as any, label) : label
   }
   const { branding } = useBranding()
-  const { isPrivileged, isToolAuthorized, isToolActive, activeTools, industry, role } = useExperienceContext()
-  const { modules: accessibleModules, loading: modulesLoading } = useAccessibleModules()
-  const { loading: roleSelLoading } = useWorkspaceSelection()
+  const { isPrivileged, isToolAuthorized, isToolActive, activeTools, industry, role, loading: experienceLoading, accessError } = useExperienceContext()
+  const { modules: accessibleModules, loading: modulesLoading, error: moduleAccessError } = useAccessibleModules()
   useUsageTracking()
   const { events: pulseEvents, live: pulseLive } = useBusinessPulse(staff?.business_id)
   const dbState = useDbState()
@@ -257,14 +255,13 @@ export default function Shell() {
 
   const itemVisible = (item: NavItem) => {
     if (item.ownerOnly && !(staff?.role === 'owner' || staff?.role === 'admin')) return false
-    if (roleSelLoading || modulesLoading) return true
-    if (!item.toolKey || item.toolKey === 'settings') return true
-    const roleOk = isToolAuthorized(item.toolKey as any)
-    if (!roleOk) return false
+    if (!item.toolKey || item.toolKey === 'settings' || item.toolKey === 'dashboard') return true
+    if (experienceLoading || modulesLoading) return false
+    if (!isToolAuthorized(item.toolKey as any)) return false
     if (!isToolActive(item.toolKey as any)) return false
     const mod = ROUTE_MODULE[item.to]
     if (!mod) return true
-    return isPrivileged || accessibleModules.has(mod)
+    return accessibleModules.has(mod)
   }
 
   const visibleAdaptiveGroups = filterVisibleNavigationGroups(adaptiveGroups, itemVisible)
@@ -307,7 +304,13 @@ export default function Shell() {
       </aside>
       <header className={`av-shell-header hidden md:flex items-center gap-3 fixed top-0 h-14 px-6 border-b z-20 ${sidebarCollapsed ? (sidebarPosition === 'right' ? 'left-0 right-16' : 'left-16 right-0') : (sidebarPosition === 'right' ? 'left-0 right-60' : 'left-60 right-0')}`}><button onClick={handleSearch} className="av-shell-search flex items-center gap-2 flex-1 max-w-xl rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-sm text-[var(--av-text-muted)] hover:border-[var(--av-border-strong)] transition"><Search size={16} /><span>{shellLabel('Search or jump to…')}</span><kbd className="ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--av-surface-3)] text-[var(--av-text-muted)]">⌘K</kbd></button><div className="ml-auto flex items-center gap-1">{pulseEvents.length > 0 && <a href="/app/activity" title={pulseLive ? 'Live — business is active' : 'Recent activity'} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)] transition"><span className={`inline-block h-2 w-2 rounded-full ${pulseLive ? 'bg-[var(--av-success)] animate-pulse' : 'bg-[var(--av-text-disabled)]'}`} />{pulseEvents.length}</a>}<SubsidiarySwitcher /><button onClick={() => navigate('/app/ask')} className="hidden sm:inline-flex items-center gap-1.5 av-ask-button rounded-xl px-4 min-h-10 text-sm font-semibold text-white transition hover:shadow-md"><Sparkles size={14} />Ask Avenize</button><NotificationBell /></div></header>
       <header className="av-shell-header md:hidden flex min-h-14 items-center justify-between gap-2 px-3 py-2 border-b sticky top-0 z-10"><div className="min-w-0 flex-1 flex items-center gap-2">{branding.logo_url ? <img src={branding.logo_url} alt="Company logo" className="h-5 w-auto object-contain" /> : <AvenizeMark size={20} aria-label="Avenize" className="text-[var(--av-primary)] shrink-0" />}<span className="text-sm font-semibold tracking-tight truncate text-[var(--av-text)]">{companyName}</span></div><div className="shrink-0 flex items-center gap-0.5"><SubsidiarySwitcher /><NotificationBell /><button onClick={() => navigate('/app/ask')} title={shellLabel('Ask Avenize')} aria-label={shellLabel('Ask Avenize')} className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full px-2 text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)]"><Sparkles size={17} strokeWidth={2} /><span className="sr-only">Ask</span></button></div></header>
-      <main data-avenize-surface="workspace" data-avenize-perspective="see-understand-decide-act-learn-improve" className={`md:mt-14 p-4 md:p-6 pb-28 md:pb-8 ${sidebarCollapsed ? (sidebarPosition === 'right' ? 'md:ml-0 md:mr-16' : 'md:ml-16 md:mr-0') : (sidebarPosition === 'right' ? 'md:ml-0 md:mr-60' : 'md:ml-60 md:mr-0')}`}><Outlet /></main>
+      <main data-avenize-surface="workspace" data-avenize-perspective="see-understand-decide-act-learn-improve" className={`md:mt-14 p-4 md:p-6 pb-28 md:pb-8 ${sidebarCollapsed ? (sidebarPosition === 'right' ? 'md:ml-0 md:mr-16' : 'md:ml-16 md:mr-0') : (sidebarPosition === 'right' ? 'md:ml-0 md:mr-60' : 'md:ml-60 md:mr-0')}`}>
+        {(accessError || moduleAccessError) && <div role="status" aria-live="polite" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-2)] px-4 py-3 text-sm">
+          <div className="min-w-0"><p className="font-medium text-[var(--av-text)]">Some workspace tools are temporarily hidden</p><p className="mt-1 text-[var(--av-text-muted)]">{accessError || moduleAccessError}</p></div>
+          <button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-lg border border-[var(--av-border)] px-3 font-medium text-[var(--av-text)] hover:bg-[var(--av-surface-muted)]">Retry verification</button>
+        </div>}
+        <Outlet />
+      </main>
       <ToolOnboardingPopup toolKey={TOOL_KEY_MAP[location.pathname] || ''} />
       <nav className="av-shell-nav md:hidden fixed bottom-0 left-0 right-0 border-t px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] z-20"><div className="flex items-center justify-around">{mobileNavItems.map((item) => { const Icon = item.icon; return (<NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `av-direct-manipulation av-mobile-nav-item flex min-h-11 min-w-16 flex-1 flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl transition ${isActive ? 'text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'}`}><Icon size={20} strokeWidth={2} /><span className="text-[10px] font-medium">{shellLabel(item.label)}</span></NavLink>) })}</div></nav>
     </div>
