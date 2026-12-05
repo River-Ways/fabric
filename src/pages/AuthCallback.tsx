@@ -38,19 +38,25 @@ async function hydratePreSignupContext(): Promise<void> {
   const context = readPreSignupContext()
   if (!context) return
 
-  const { error } = await supabase.auth.updateUser({
-    data: {
-      industry: context.industry ?? null,
-      team_size: context.teamSize ?? null,
-      first_win: context.firstWin ?? null,
-      pre_signup_captured_at: context.capturedAt ?? null,
-    },
-  })
+  try {
+    const { error } = await supabase.auth.updateUser({
+      data: {
+        industry: context.industry ?? null,
+        team_size: context.teamSize ?? null,
+        first_win: context.firstWin ?? null,
+        pre_signup_captured_at: context.capturedAt ?? null,
+      },
+    })
 
-  // Keep the local copy until onboarding completes. That gives Onboarding a
-  // reliable fallback when AuthContext has not yet observed the updated user
-  // metadata returned by updateUser().
-  if (error) console.warn('Could not persist pre-signup context for OAuth user:', error)
+    // Keep the local copy until onboarding completes. That gives Onboarding a
+    // reliable fallback when AuthContext has not yet observed the updated user
+    // metadata returned by updateUser().
+    if (error) console.warn('Could not persist pre-signup context for OAuth user:', error)
+  } catch (failure) {
+    // Pre-signup enrichment is optional. A transient metadata-write failure
+    // must not strand a user after successful authentication.
+    console.warn('Could not persist pre-signup context for OAuth user:', failure)
+  }
 }
 
 export default function AuthCallback() {
