@@ -27,7 +27,7 @@ export default function MeetingCapture(){
  const [decisions,setDecisions]=useState<MeetingDecision[]>([])
  const [actions,setActions]=useState<MeetingAction[]>([])
  const [note,setNote]=useState(''); const [voiceText,setVoiceText]=useState(''); const [voiceListening,setVoiceListening]=useState(false); const [remoteStreams,setRemoteStreams]=useState<Record<string,MediaStream>>({})
- const participantIdRef=useRef<string|null>(null); const recordingRef=useRef(false); const isMeetingHostRef=useRef(false); const stopRecordingRef=useRef<(skipServer?:boolean)=>Promise<void>>(async()=>{})
+ const participantIdRef=useRef<string|null>(null); const recordingRef=useRef(false); const isMeetingHostRef=useRef(false); const stopRecordingRef=useRef<(skipServer?:boolean)=>Promise<boolean>>(async()=>false)
  const localVideoRef=useRef<HTMLVideoElement|null>(null); const recordingSecondsRef=useRef(0); const recordCanvasRef=useRef<HTMLCanvasElement|null>(null); const recordAnimationRef=useRef<number|null>(null); const recordAudioContextRef=useRef<AudioContext|null>(null); const recordAudioDestinationRef=useRef<MediaStreamAudioDestinationNode|null>(null); const recordAudioSourcesRef=useRef<Set<MediaStreamTrack>>(new Set()); const recordingStopResolverRef=useRef<(()=>void)|null>(null); const recordingFinalizePromiseRef=useRef<Promise<string|null>|null>(null); const localStreamRef=useRef<MediaStream|null>(null); const screenStreamRef=useRef<MediaStream|null>(null); const channelRef=useRef<any>(null); const channelConnectedRef=useRef(false); const peersRef=useRef<Record<string,RTCPeerConnection>>({}); const candidateQueueRef=useRef<Record<string,RTCIceCandidateInit[]>>({}); const remoteVideoRefs=useRef<Record<string,HTMLVideoElement|null>>({}); const recorderRef=useRef<MediaRecorder|null>(null); const recordChunks=useRef<Blob[]>([]); const recognitionRef=useRef<any>(null); const recordTimerRef=useRef<ReturnType<typeof setInterval>|null>(null)
  recordingRef.current=recording;isMeetingHostRef.current=isMeetingHost
 
@@ -224,11 +224,34 @@ export default function MeetingCapture(){
    await channelRef.current?.send({type:'broadcast',event:'recording-status',payload:{status:'paused'}})
   }
  }
- const stopRecording=async(skipServer=false)=>{
-  if(meetingId&&isMeetingHost&&!skipServer){const {error}=await supabase.rpc('stop_meeting_recording',{p_meeting_id:meetingId});if(error)showToast('Recording stop could not be confirmed by the server','error')}
-  setRecordingStatus('paused');await channelRef.current?.send({type:'broadcast',event:'recording-status',payload:{status:'paused'}})
-  if(!recorderRef.current||recorderRef.current.state==='inactive'){setRecording(false);return}
-  return new Promise<void>(resolve=>{recordingStopResolverRef.current=resolve;recorderRef.current?.stop();setRecording(false);if(recordTimerRef.current)clearInterval(recordTimerRef.current)})
+ const stopRecording=async(skipServer=false):Promise<boolean>=>{
+  let serverConfirmed=true
+  if(meetingId&&isMeetingHost&&!skipServer){
+   const {error}=await supabase.rpc('stop_meeting_recording',{p_meeting_id:meetingId})
+   if(error){
+    serverConfirmed=false
+    showToast('Recording stop could not be confirmed by the server. Refresh the meeting status before continuing.','error')
+   }
+  }
+  if(serverConfirmed){
+   setRecordingStatus('paused')
+   await channelRef.current?.send({type:'broadcast',event:'recording-status',payload:{status:'paused'}})
+  }else{
+   setRecordingStatus('error')
+  }
+  // Stop local capture even when the server response is uncertain. Never
+  // broadcast "paused" or allow the meeting to end until the server confirms.
+  if(!recorderRef.current||recorderRef.current.state==='inactive'){
+   setRecording(false)
+   return serverConfirmed
+  }
+  await new Promise<void>(resolve=>{
+   recordingStopResolverRef.current=resolve
+   recorderRef.current?.stop()
+   setRecording(false)
+   if(recordTimerRef.current)clearInterval(recordTimerRef.current)
+  })
+  return serverConfirmed
  }
  stopRecordingRef.current=stopRecording
  const endMeeting=async()=>{
@@ -238,7 +261,10 @@ export default function MeetingCapture(){
    showToast('Refresh the meeting status before ending it. The server recording state is not confirmed.','error')
    return
   }
-  if(recording||recordingStatus==='recording')await stopRecording()
+  if(recording||recordingStatus==='recording'){
+   const stopped=await stopRecording()
+   if(!stopped)return
+  }
   const ok=await endMeetingRpc(meetingId)
   if(!ok){showToast('Meeting could not be ended. The server rejected the request.','error');return}
   try{await generateMeetingReport(meetingId,true)}catch{}
