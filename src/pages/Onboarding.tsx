@@ -353,6 +353,8 @@ export default function Onboarding() {
           landingPath: attribution.landingPath,
           entityType: 'business',
           entityId: businessId,
+        }).catch((attributionError) => {
+          console.warn('Onboarding succeeded, but signup attribution could not be recorded:', attributionError)
         }).finally(() => clearStoredAttribution())
       }
 
