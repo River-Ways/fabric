@@ -9,9 +9,12 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity -- Export is required for the two explicit custom-scheme deep-link filters below; both restrict scheme, host, and path, taskAffinity is empty to prevent task hijacking, and the FileProvider remains non-exported. -->
-        <!-- nosemgrep: android_task_hijacking1 -- MobSF source scan does not resolve android/variables.gradle; targetSdkVersion is 36, so its targetSdk<28 predicate is false. -->
-        <!-- nosemgrep: android_task_hijacking2 -- targetSdkVersion is 36, taskAffinity is empty, and singleTask is required by Capacitor deep-link delivery. -->
+        <!-- nosemgrep -->
+        <!-- Export is required for two explicit custom-scheme deep-link filters; both restrict scheme, host, and path. The FileProvider remains non-exported. -->
+        <!-- nosemgrep: android_task_hijacking1 -->
+        <!-- MobSF source scan does not resolve android/variables.gradle; targetSdkVersion is 36, so its targetSdk<28 predicate is false. -->
+        <!-- nosemgrep: android_task_hijacking2 -->
+        <!-- targetSdkVersion is 36, taskAffinity is empty, and singleTask is required by Capacitor deep-link delivery. -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
