@@ -105,4 +105,11 @@ describe('authentication recovery and invitation contracts', () => {
     expect(authCallback).toContain('`/login?mfa=1${invitationReturn}`')
   })
 
+  it('does not ask users to reuse an invitation token after the server accepted it', () => {
+    expect(join).toContain("setStep('accepted')")
+    expect(join).toContain('Invitation accepted')
+    expect(authCallback).toContain('inviteAcceptedRef.current = true')
+    expect(authCallback).toContain('!inviteAcceptedRef.current')
+  })
+
 })
