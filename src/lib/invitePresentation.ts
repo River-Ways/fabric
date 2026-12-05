@@ -50,3 +50,7 @@ export function inviteRoleLabel(role: string): string {
   }
   return labels[role] ?? role.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
 }
+
+export function inviteRoleAllowed(role: string): boolean {
+  return ['admin', 'manager', 'team_lead', 'staff'].includes(role.trim().toLowerCase())
+}
