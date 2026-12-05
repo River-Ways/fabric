@@ -22,7 +22,7 @@ export function resolveAuthorizedTools(
 export function isToolActiveForUser(
   key: ToolKey,
   authorizedTools: ToolKey[],
-  selectedTools: ToolKey[],
+  selectedTools: string[],
   selectionCompleted: boolean,
 ): boolean {
   return authorizedTools.includes(key) &&
