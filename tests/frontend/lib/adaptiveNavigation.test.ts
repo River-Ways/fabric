@@ -72,7 +72,7 @@ describe('adaptNavigationGroups', () => {
   })
 
 
-  it('orders groups and their items by the user's explicit tool stack', () => {
+  it("orders groups and their items by the user's explicit tool stack", () => {
     const result = prioritizeNavigationGroupsByUserOrder(groups, ['finance', 'chat', 'crm', 'dashboard'])
     expect(result[0].id).toBe('money')
     expect(result[1].id).toBe('reach')
