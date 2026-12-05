@@ -6,6 +6,15 @@ import { useAuth } from '../lib/AuthContext'
 import { queueWorkspaceWelcomeEmail } from '../lib/onboarding'
 import { getUserMfa, isMfaVerified, mfaRequired } from '../lib/mfa'
 
+function persistPendingInviteToken(token: string): void {
+  const value = JSON.stringify({ token })
+  try {
+    localStorage.setItem('avenize_pending_invite', value)
+  } catch {
+    try { sessionStorage.setItem('avenize_pending_invite', value) } catch { /* callback URL retains token */ }
+  }
+}
+
 type InviteInfo = {
   business_id: string
   business_name: string
@@ -214,11 +223,7 @@ export default function Join() {
       if (!authData.session) {
         // The callback URL also carries the opaque token as a recovery path if
         // browser storage is unavailable; the server still validates it.
-        try {
-          localStorage.setItem('avenize_pending_invite', JSON.stringify({ token: inviteId }))
-        } catch {
-          /* callback query parameter remains available */
-        }
+        persistPendingInviteToken(inviteId)
         setStep('success')
         return
       }
@@ -496,7 +501,7 @@ export default function Join() {
               <Link
                 to={`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`}
                 onClick={() => {
-                  try { localStorage.setItem('avenize_pending_invite', JSON.stringify({ token: inviteId })) } catch { /* redirect still preserves token */ }
+                  persistPendingInviteToken(inviteId)
                 }}
                 className="text-[var(--av-primary, #4285F4)] font-medium hover:underline"
               >
