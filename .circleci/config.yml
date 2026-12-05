@@ -16,12 +16,49 @@ jobs:
       - setup-node/install-packages
       - setup-python:
           with:
-            python-version: "3.13"
+            python-version: "3.12"
+
+      # Static release and security contracts. Keep these in CircleCI rather
+      # than relying on the retired GitHub Actions runner pool.
+      - run:
+          name: Schema drift contract
+          command: python3 scripts/check_schema_drift.py
+      - run:
+          name: Session lifecycle security contract
+          command: python3 scripts/check_session_lifecycle.py
+      - run:
+          name: Design constitution
+          command: python3 scripts/check_design_constitution.py
+      - run:
+          name: Design skill stack
+          command: npm run avenize:design:skill-stack
+      - run:
+          name: Brand constitution
+          command: npm run avenize:brand:check
+      - run:
+          name: Anti-slop release gate
+          command: npm run avenize:anti-slop
+      - run:
+          name: UI and UX constitution
+          command: npm run avenize:ui:constitution
+      - run:
+          name: UI contract
+          command: npm run test:ui-contract
+      - run:
+          name: Localization catalog gate
+          command: npm run avenize:localization:gate
+      - run:
+          name: Localization format gate
+          command: npm run avenize:localization:format-gate
+      - run:
+          name: Agent harness contract
+          command: npm run avenize:harness
+
       - run:
           name: Type check
           command: npm run typecheck
       - run:
-          name: Production build
+          name: Production build and security gates
           command: npm run build
       - run:
           name: Unit tests
@@ -29,6 +66,12 @@ jobs:
       - run:
           name: Lint
           command: npm run lint
+      - run:
+          name: Install Playwright browsers
+          command: npx playwright install --with-deps chromium webkit
+      - run:
+          name: UX and onboarding browser tests
+          command: npm run test:ux
 
 workflows:
   main:
