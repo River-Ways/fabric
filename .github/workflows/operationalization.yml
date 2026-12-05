@@ -157,7 +157,7 @@ jobs:
           done < <(git apply --numstat "$patch" | awk '{print $3}')
 
           git apply --3way "$patch"
-          git diff --check
+          git diff --check HEAD
 
           while IFS= read -r changed; do
             [[ -z "$changed" ]] && continue
@@ -165,9 +165,9 @@ jobs:
               echo "Refusing to commit generated change outside the allowlist: $changed"
               exit 1
             fi
-          done < <(git diff --name-only)
+          done < <(git diff --name-only HEAD)
 
-          if [[ -z "$(git diff --name-only)" ]]; then
+          if [[ -z "$(git diff --name-only HEAD)" ]]; then
             echo "Generated artifact patch made no changes."
             exit 0
           fi
