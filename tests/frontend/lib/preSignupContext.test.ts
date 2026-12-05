@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { mergePreSignupContext, persistPreSignupContext } from '../../../src/lib/preSignupContext'
+import { mergePreSignupContext, readPreSignupContext, persistPreSignupContext } from '../../../src/lib/preSignupContext'
 
 describe('pre-signup context', () => {
   it('merges team size and first priority while preserving industry', () => {
@@ -31,8 +31,10 @@ describe('pre-signup context', () => {
   it('persists optional context for OAuth round-trips and clears it after use', () => {
     const context = { teamSize: '6-15', firstWin: 'sales' }
     expect(persistPreSignupContext(context)).toBe(true)
-    expect(JSON.parse(localStorage.getItem('avenize_pre_signup') || 'null')).toEqual(context)
+    expect(readPreSignupContext()).toEqual(context)
+    expect(JSON.parse(sessionStorage.getItem('avenize_pre_signup') || 'null')).toEqual(context)
     expect(persistPreSignupContext(null)).toBe(true)
+    expect(sessionStorage.getItem('avenize_pre_signup')).toBeNull()
     expect(localStorage.getItem('avenize_pre_signup')).toBeNull()
   })
 
