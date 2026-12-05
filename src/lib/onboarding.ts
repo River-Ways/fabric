@@ -37,14 +37,16 @@ export async function queueWorkspaceWelcomeEmail(input: {
   if (!input.businessId || !recipient || !recipient.includes('@')) return
 
   try {
+    const recipientName = input.name?.trim() || recipient.split('@')[0]
+    const businessName = input.businessName.trim()
+    const subject = `Welcome to Avenize, ${recipientName}`
     const { data: emailEventId, error } = await supabase.rpc('queue_email', {
       p_business_id: input.businessId,
-      p_template: 'welcome',
+      p_template: 'notification',
       p_recipient: recipient,
       p_data: {
-        name: input.name?.trim() || recipient.split('@')[0],
-        business_name: input.businessName.trim(),
-        app_url: 'https://app.avenize.com/app',
+        subject,
+        message: `Hello ${recipientName}, your workspace for ${businessName} is ready. Open Avenize: https://app.avenize.com/app`,
       },
     })
     if (error || !emailEventId) {
