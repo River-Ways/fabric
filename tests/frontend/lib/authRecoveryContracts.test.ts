@@ -72,8 +72,10 @@ describe('authentication recovery and invitation contracts', () => {
   })
 
   it('queues transactional welcome email after successful workspace creation', () => {
-    expect(onboardingLib).toContain("p_template: 'welcome'")
+    expect(onboardingLib).toContain("p_template: 'notification'")
     expect(onboardingLib).toContain("supabase.rpc('queue_email'")
+    expect(onboardingLib).toContain('subject,')
+    expect(onboardingLib).toContain('message:')
     expect(signup).toContain('queueWorkspaceWelcomeEmail({')
     expect(onboardingPage).toContain('queueWorkspaceWelcomeEmail({')
   })
