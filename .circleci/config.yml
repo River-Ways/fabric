@@ -61,6 +61,12 @@ jobs:
           name: Type check
           command: npm run typecheck
       - run:
+          name: Launch security audit
+          command: npm run avenize:security-audit
+      - run:
+          name: Production dependency vulnerability audit
+          command: npm audit --omit=dev --audit-level=high
+      - run:
           name: Production build and security gates
           command: npm run build
       - run:
