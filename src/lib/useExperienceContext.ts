@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
-import { isToolActiveForUser, useAccessibleTools, type ToolKey, TOOLS } from './useToolAccess'
+import { useAccessibleTools, type ToolKey, TOOLS } from './useToolAccess'
+import { isToolActiveForUser } from './toolAccessPolicy'
 import { useWorkspaceSelection } from './useWorkspaceSelection'
 
 /**
