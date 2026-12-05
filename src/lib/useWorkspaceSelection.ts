@@ -25,7 +25,7 @@ import { useAuth } from './AuthContext'
 import { logUsageEvent } from './useUsageTracking'
 import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from './schemaAvailability'
 
-import { workspaceSelectionStorageKey } from './workspaceSelectionScope'
+import { workspaceSelectionStorageKey, WORKSPACE_SELECTION_CONFLICT_TARGET } from './workspaceSelectionScope'
 const TABLE = 'user_workspace_selections'
 
 export interface WorkspaceSelectionState {
@@ -154,7 +154,7 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
           .from('user_workspace_selections')
           .upsert(
             { user_id: userId, business_id: businessId, selected_tools: tools, selection_completed: completed },
-            { onConflict: 'user_id,business_id' },
+            { onConflict: WORKSPACE_SELECTION_CONFLICT_TARGET },
           )
         if (error && isPermanentSchemaError(error)) markSchemaUnavailable(TABLE)
       } catch {
