@@ -32,12 +32,12 @@ Green only when **every** line below is true, verified against **production** (n
 ## The P0 execution sequence (frozen)
 
 ```bash
-export SUPABASE_DB_URL='postgresql://postgres:****@db.<ref>.supabase.co:5432/postgres'
-export SUPABASE_ACCESS_TOKEN='sbp_****'
-export PAYSTACK_SECRET_KEY='sk_live_****'
-export RESEND_API_KEY='re_****'
+export SUPABASE_DB_URL='postgresql://postgres:****@db.<ref>.supabase.co:5432/postgres' # trufflehog:ignore
+export SUPABASE_ACCESS_TOKEN='sbp_****' # trufflehog:ignore
+export PAYSTACK_SECRET_KEY='sk_live_****' # trufflehog:ignore
+export RESEND_API_KEY='re_****' # trufflehog:ignore
 export EMAIL_FROM='Avenize <hello@avenize.app>'
-export RESEND_WEBHOOK_SECRET='whsec_****'
+export RESEND_WEBHOOK_SECRET='whsec_****' # trufflehog:ignore
 export APP_URL='https://app.avenize.com'
 export E2E_EMAIL='...'
 export E2E_PASSWORD='...'

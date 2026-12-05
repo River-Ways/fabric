@@ -23,6 +23,8 @@ import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from security.safe_http import safe_urlopen
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
 
 # A function whose parameter list is known but whose name never appears here is
@@ -60,7 +62,7 @@ def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
+        with safe_urlopen(req, timeout=20, allowed_suffixes=(".supabase.co",), allow_local=True) as res:
             return res.status, res.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read().decode("utf-8", errors="replace")

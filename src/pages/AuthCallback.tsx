@@ -10,8 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { createBusinessAndOwner } from '../lib/onboarding'
-import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
+import { getUserMfaStrict, mfaRequired } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
@@ -55,7 +54,7 @@ async function hydratePreSignupContext(): Promise<void> {
 
 export default function AuthCallback() {
   const navigate = useNavigate()
-  const { session, membership, refreshStaff } = useAuth()
+  const { session, membership } = useAuth()
   const [searchParams] = useSearchParams()
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string>('')
@@ -121,6 +120,10 @@ export default function AuthCallback() {
   useEffect(() => {
     if (!callbackReady || routeStartedRef.current) return
     if (membership === 'loading') return
+    // Wait for AuthContext's canonical membership lookup after PKCE exchange.
+    // A new authenticated user briefly appears anonymous before becoming
+    // onboarding_required; routing during that window can misroute invitees.
+    if (membership === 'anonymous' && (exchangedSession || session)) return
     routeStartedRef.current = true
     void routeAfterCallback(exchangedSession || session)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,6 +132,7 @@ export default function AuthCallback() {
   const routeAfterCallback = async (activeSession: typeof session) => {
     const type = searchParams.get('type')
     const hadCode = !!searchParams.get('code') || !!exchangedSession
+    const inviteToken = searchParams.get('token')
 
     if (type === 'recovery') {
       if (activeSession) navigate('/update-password', { replace: true })
@@ -136,7 +140,9 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
+    // An email-confirmed invitee has a valid session but no membership yet.
+    // Keep that path alive so the one-time invite token can be accepted below.
+    if (membership === 'anonymous' && !activeSession) {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
       return
@@ -148,9 +154,16 @@ export default function AuthCallback() {
     }
 
     if (activeSession) {
-      const mfa = await getUserMfa(activeSession)
-      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
+      let mfa
+      try {
+        mfa = await getUserMfaStrict(activeSession)
+      } catch {
+        setError('We could not verify your security settings. Please retry sign in before continuing.')
+        return
+      }
+      if (mfaRequired(mfa)) {
+        const inviteRedirect = inviteToken ? `&redirect=${encodeURIComponent(`/join/${inviteToken}`)}` : ''
+        navigate(`/login?mfa=1${inviteRedirect}`, { replace: true })
         return
       }
     }
@@ -158,9 +171,20 @@ export default function AuthCallback() {
     // Consume only after the MFA gate so the selected destination survives a
     // required second factor and is then removed from tab storage exactly once.
     const pendingRedirect = consumePendingPostLoginDestination()
-    const onboardingDestination = pendingRedirect
-      ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
-      : '/onboarding'
+    const isInviteRedirect = !!pendingRedirect && /^\/join\/[A-Za-z0-9_-]{32,256}$/.test(pendingRedirect)
+    const onboardingDestination = isInviteRedirect
+      ? pendingRedirect
+      : pendingRedirect
+        ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
+        : '/onboarding'
+
+    if (inviteToken && activeSession) {
+      // Authentication is complete, but accepting an invitation must remain
+      // an explicit user action. Join performs strict MFA and calls the RPC
+      // only after the invitee presses its acceptance button.
+      navigate(`/join/${encodeURIComponent(inviteToken)}`, { replace: true })
+      return
+    }
 
     if (membership === 'member' || membership === 'deactivated') {
       if (exchangedSession) {
@@ -192,31 +216,8 @@ export default function AuthCallback() {
       return
     }
 
-    const businessName = metadata.business_name
-    const industry = metadata.industry ?? null
-    const fullName = metadata.full_name || metadata.name || ''
-
-    if (businessName) {
-      setMessage(`Setting up ${businessName}…`)
-      const result = await createBusinessAndOwner({ businessName, industry, staffName: fullName })
-      if (!result.ok) {
-        if (result.reason === 'already_member') {
-          await refreshStaff()
-          navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
-          return
-        }
-        if (result.reason === 'unavailable') {
-          navigate(onboardingDestination, { replace: true })
-          return
-        }
-        setError(result.message || 'Your email was confirmed, but we could not finish setting up your business. Please try again.')
-        return
-      }
-      await refreshStaff()
-      navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
-      return
-    }
-
+    // All new owners complete the same authenticated six-step workspace wizard.
+    // Business creation remains in the guided wizard after setup confirmation.
     navigate(onboardingDestination, { replace: true })
   }
 

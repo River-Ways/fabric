@@ -50,7 +50,8 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(os.environ.get("REPO_ROOT", str(Path(__file__).resolve().parent.parent))).resolve()
+SCRIPT_ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(os.environ.get("REPO_ROOT", str(SCRIPT_ROOT))).resolve()
 MIGRATIONS = ROOT / "supabase" / "migrations"
 PLAN = Path(os.environ.get("PLAN_FILE", str(ROOT / "supabase" / "contract" / "convergence_plan.json")))
 APPROVED = Path(os.environ.get("APPROVED_FILE", str(ROOT / "supabase" / "contract" / "convergence_plan.approved.json")))
@@ -118,16 +119,17 @@ def _live_converged() -> tuple[bool, str]:
     """
     import subprocess
 
-    env = {
-        **{k: v for k, v in __import__("os").environ.items()},
-    }
+    # The probe reads SUPABASE_URL / VITE_SUPABASE_URL and
+    # SUPABASE_KEY / SUPABASE_SERVICE_ROLE_KEY directly from its inherited
+    # environment. Do not construct or forward an environment from external
+    # values here: shell=False plus a fixed argv keeps this subprocess boundary
+    # non-interpreting, and the child already owns its narrow credential mapping.
     try:
         proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
+            [sys.executable, str(SCRIPT_ROOT / "scripts" / "probe_convergence_state.py")],
             capture_output=True,
             text=True,
             timeout=300,
-            env=env,
         )
     except Exception as e:  # noqa: BLE001
         return False, f"live probe could not run: {e}"

@@ -97,16 +97,23 @@ otherwise, so a silent regression fails the migration rather than the next reque
 | Invitation acceptance | invite token entrypoint inserts staff with the invite's role, membership guarded | accept-invite route | source-reviewed |
 | First business / bootstrap | bootstrap RPC creates the owner staff row | `OnboardingGate` | source-reviewed |
 | Role change | `set_member_kind` / role update, owner/admin guarded | People | source-reviewed |
-| Business switching | scoping always derives from `get_current_staff()` keyed on `auth.uid()`; `user_workspace_selections` is presentation state | `useWorkspaceSelection`, `BusinessContext` | verified working (server-authoritative) |
+| Business switching | authorization derives from `get_current_staff()` keyed on `auth.uid()`; however, self/creator UPDATE policies plus direct `business_id` column grants allowed tenant reassignment on selected rows | `useWorkspaceSelection`, `BusinessContext` | production tenant-identity gaps found; candidate immutability migrations await exact-head CI and approval |
 | Suspension / deactivation | `deactivate_staff`, `offboard_staff` set both flags | `AuthContext` `deactivated` state → `App.tsx` gate | fixed and tested |
-| Reactivation | `reactivate_staff` sets both flags | — | source-reviewed |
+| Reactivation | `reactivate_staff` sets both flags; candidate lifecycle trigger requires a different active manager and blocks self-reactivation | — | production self-reactivation guard absent; candidate migration/test pending |
 | Session revocation | sign-out + revoke-all | `AuthContext` | verified working (session-lifecycle gate) |
 | Offboarding data continuity | `offboard_staff` reassigns owned records within the business, preserves history | — | source-reviewed |
 
-Server-authority principle confirmed: no row-level scoping trusts a client-sent
-`business_id`. Every tenant policy and helper resolves the caller's business from
-`auth.uid()` via `get_current_staff()` / `get_current_membership()`. The client
-`business_id` is presentation state only.
+Tenant authorization generally derives the caller's business from
+`auth.uid()` via `get_current_staff()` / `get_current_membership()`, but that
+does **not** by itself make every row's tenant binding immutable. Read-only
+production catalog inspection found authenticated UPDATE grants on
+`staff.business_id` / `staff.user_id` and on `business_id` for nine shared
+tables whose self/creator policies can remain true after a tenant reassignment.
+A separate self-update policy also leaves a staff member able to attempt to
+restore their own lifecycle flags. Candidate migrations now add staff identity,
+staff lifecycle, and shared-record tenant immutability triggers. Until those
+migrations pass exact-head tests and are approved/applied, tenant isolation is
+not certified.
 
 ### Blocked (P0-4)
 
@@ -117,6 +124,27 @@ Server-authority principle confirmed: no row-level scoping trusts a client-sent
   offboarding before expiry?) needs a live project — **BLOCKED**.
 
 ## P0-3 residuals — tenant isolation beyond direct `business_id`
+
+- **Mutable staff membership identity and shared-record tenant binding.** Production
+  grants authenticated UPDATE on `staff.business_id` and `staff.user_id` under
+  `staff_self_update`; it also grants `business_id` UPDATE on `channels`,
+  `kb_spaces`, `events`, `meeting_chat_messages`, `notifications`, `time_blocks`,
+  `time_entries`, `time_off_requests`, `timesheets`, `onboarding_progress`,
+  `user_ai_memory`, `user_goals`, `user_learning`, `user_pinned_items`, and
+  `user_xp` (where those business-scoped tables exist). Several self/creator
+  policies do not constrain the new row's tenant binding. Candidate migrations
+  `20261203220000_staff_tenant_identity_immutability.sql` and
+  `20261203230000_tenant_business_id_immutability.sql` block these mutations.
+  Production has none of these triggers at present; exact-head replay and
+  authenticated-session tests remain mandatory.
+- **Business organization reassignment.** Production also grants authenticated UPDATE on `businesses.organization_id` and has no `businesses_organization_transfer_guard`. Candidate migration `20261203250000_business_organization_immutability.sql` prevents browser roles from attaching a business to an unrelated organization, which could otherwise inherit organization-level visibility. Test `25_business_organization_immutability.sql` must pass before certification.
+- **Business-row privilege overreach.** Production also has the permissive `businesses_own_update` policy alongside an owner/manager policy, plus table-level UPDATE grants to authenticated and anon. Because permissive RLS policies are OR-combined, any active member can attempt changes to the full business row, including plan/subscription fields. Candidate migration `20261203260000_business_update_authority_closure.sql` removes the broad policy, limits editable profile/locale fields to owner/admin/manager, and revokes browser updates to billing, plan, identity and hierarchy fields. Test `26_business_update_authority_closure.sql` verifies the boundary.
+- **Staff self-reactivation.** Production's self-update policy permits a member
+  to attempt to change their own active flags. Candidate migration
+  `20261203240000_staff_lifecycle_self_update_guard.sql` requires a different
+  active owner/admin/manager for lifecycle changes. The production trigger is
+  not installed; the dedicated negative/positive regression test must pass
+  before the control can be certified.
 
 - **Export authorization does not enforce a role-wise export permission.**
   `supabase/functions/export-business-data/index.ts` authorizes on membership only

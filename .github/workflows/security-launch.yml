@@ -23,6 +23,18 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
+      - name: Verify full Git history for secret audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$(git rev-parse --is-shallow-repository)" == "true" ]]; then
+            git fetch --unshallow --no-tags origin
+          fi
+          if [[ "$(git rev-parse --is-shallow-repository)" != "false" ]]; then
+            echo "::error::Historical secret audit requires a complete Git history."
+            exit 1
+          fi
+          echo "Reachable commits: $(git rev-list --all --count)"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
@@ -31,7 +43,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
+      - name: Mass-assignment privilege audit
+        run: node scripts/security/audit-mass-assignment.mjs
       - name: Static 20-point audit
+        env:
+          MASS_ASSIGNMENT_AUDIT_PASSED: '1'
         run: npm run avenize:security-audit
       - name: Dependency vulnerability audit
         run: npm audit --omit=dev --audit-level=high

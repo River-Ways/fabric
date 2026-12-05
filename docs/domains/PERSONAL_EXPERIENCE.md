@@ -224,3 +224,20 @@ holds: only responsibility-relevant, never spammy, never duplicated per event.
 - Owner, staff, manager, sales, accountant, operations each get a visibly different
   home surface with zero code duplication.
 - RLS/other-tenant denial proven by test.
+
+---
+
+## Adaptive navigation composition
+
+The authenticated shell composes navigation from the canonical experience context:
+
+- `deriveFunction(job_title, department, active_tools)` identifies the primary work function.
+- `adaptNavigationGroups()` re-groups the existing navigation catalogue into function-specific workflows for sales, marketing, finance, HR, operations and projects.
+- Seniority (executive, manager, lead, individual) and business industry influence group prominence; they never change feature availability or permissions.
+- The general/whole-business experience retains the existing broad grouping.
+- Specialist mobile navigation surfaces the user's most relevant destinations first; the complete authorized catalogue remains reachable through More.
+- Workspace selection remains a removal/presentation preference. It cannot add an unauthorized tool.
+- Module entitlement/readiness checks and route-level `RequireModule` boundaries remain independent. Navigation composition is never an authorization mechanism.
+- New or unmapped catalogue entries fall back into their existing group so a profile change cannot silently make a feature undiscoverable.
+
+No new preference table, entitlement path, role grant or tenant boundary is introduced by adaptive navigation.

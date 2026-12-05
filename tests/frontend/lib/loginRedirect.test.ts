@@ -88,4 +88,22 @@ describe('post-login destination', () => {
   it('uses the normal member destination when no redirect is requested', () => {
     expect(resolvePostLoginDestination(null, 'member')).toBe('/app')
   })
+
+  it('routes immediate-session owner signup through the guided onboarding wizard', () => {
+    const signup = readFileSync('src/pages/Signup.tsx', 'utf8')
+    const submit = signup.slice(signup.indexOf('const handleSubmit'), signup.indexOf('const handleResendEmail'))
+    expect(submit).not.toContain('createBusinessAndOwner')
+    expect(submit).toContain('setLoading(false)')
+    expect(signup).toContain("membership === 'onboarding_required') navigate('/onboarding'")
+  })
+
+  it('preserves only a validated invite token on the canonical signup callback', () => {
+    const supabase = readFileSync('src/lib/supabase.ts', 'utf8')
+    const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
+    expect(supabase).toContain('function getAvenizeSignupRedirect')
+    expect(supabase).toContain("requested.pathname !== '/auth/callback'")
+    expect(supabase).toContain("redirect.searchParams.set('token', token)")
+    expect(supabase).toContain('emailRedirectTo: getAvenizeSignupRedirect(credentials.options?.emailRedirectTo)')
+    expect(callback).toContain('navigate(`/join/')
+  })
 })

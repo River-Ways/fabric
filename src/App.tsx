@@ -19,7 +19,7 @@ import { useOnlineStatus } from './hooks/useOnlineStatus'
 import { PageSkeleton } from './components/Skeleton'
 import RequireModule from './components/RequireModule'
 import type { ModuleKey } from './lib/useModuleAccess'
-import { getUserMfa, mfaRequired, isMfaVerified } from './lib/mfa'
+import { getUserMfaStrict, mfaRequired } from './lib/mfa'
 import { KeyboardShortcutsModal } from './components/KeyboardShortcuts'
 import OnboardingGate from './components/OnboardingGate'
 
@@ -203,6 +203,7 @@ function MfaGate({ children }: { children: React.ReactNode }) {
   const { session } = useAuth()
   const [checking, setChecking] = useState(true)
   const [blocked, setBlocked] = useState(false)
+  const [verificationError, setVerificationError] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -211,12 +212,16 @@ function MfaGate({ children }: { children: React.ReactNode }) {
         if (!cancelled) setChecking(false)
         return
       }
-      // Already verified this session (e.g. came through the login challenge).
-      if (isMfaVerified(session.user.id)) {
-        if (!cancelled) { setChecking(false); setBlocked(false) }
+      let mfa
+      try {
+        mfa = await getUserMfaStrict(session)
+      } catch {
+        if (!cancelled) {
+          setVerificationError(true)
+          setChecking(false)
+        }
         return
       }
-      const mfa = await getUserMfa(session)
       if (cancelled) return
       if (mfaRequired(mfa)) {
         // Session exists but second factor not supplied — bounce to login,
@@ -233,6 +238,16 @@ function MfaGate({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
         <div className="w-8 h-8 border-2 border-black border-t-blue-600 rounded-full animate-spin" />
+      </div>
+    )
+  }
+  if (verificationError) {
+    return (
+      <div role="alert" className="min-h-screen flex flex-col items-center justify-center gap-4 bg-white px-6 text-center">
+        <p>We could not verify your security settings. The app is blocked until verification succeeds.</p>
+        <button type="button" onClick={() => window.location.assign('/login')} className="rounded-xl px-5 py-3 font-medium bg-black text-white">
+          Return to sign in
+        </button>
       </div>
     )
   }

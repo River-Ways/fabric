@@ -1,0 +1,9 @@
+# Exclude repository metadata and generated/vendor output only.
+(^|/)\.git/
+(^|/)node_modules/
+(^|/)dist/
+(^|/)coverage/
+(^|/)\.wrangler/
+(^|/)\.vercel/
+(^|/)android/\.gradle/
+(^|/)ios/Pods/

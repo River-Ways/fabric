@@ -15,8 +15,8 @@ const PUBLIC_PREFIXES = ['/book/', '/lead/', '/alternatives/', '/answers/', '/co
 
 const SEO: Record<string, RouteSeo> = {
   '/': {
-    title: 'Avenize — The Business Operating System',
-    description: 'Avenize is the Business Operating System. See what matters, understand what is connected, and move the business forward.',
+    title: 'Avenize — The Avenue for Business | Business Operating System',
+    description: 'Avenize — The Avenue for Business. The Business Operating System: see what matters, understand what is connected, and move the business forward.',
   },
   '/pricing': {
     title: 'Avenize Pricing — Business Operating System Plans',

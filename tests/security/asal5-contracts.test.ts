@@ -71,4 +71,29 @@ describe('ASAL-5 repository security contracts', () => {
     expect(read('supabase/security/SECURITY_DEFINER_INVENTORY.md')).toContain('SECURITY DEFINER')
     expect(read('supabase/security/RPC_ATTACK_MATRIX.md')).toContain('SECURITY DEFINER')
   })
+
+
+  it('limits the Android exported surface to the launcher and allowlisted callbacks', () => {
+    const manifest = read('android/app/src/main/AndroidManifest.xml')
+    expect(manifest).toContain('android:allowBackup="false"')
+
+    const activities = [...manifest.matchAll(/<activity\b([\s\S]*?)<\/activity>/g)]
+    expect(activities).toHaveLength(1)
+    const activity = activities[0][1]
+    expect(activity).toContain('android:name=".MainActivity"')
+    expect(activity).toContain('android:exported="true"')
+
+    const filters = activity.match(/<intent-filter>[\s\S]*?<\/intent-filter>/g) ?? []
+    expect(filters).toHaveLength(3)
+    expect(filters[0]).toContain('android.intent.action.MAIN')
+    expect(filters[0]).toContain('android.intent.category.LAUNCHER')
+    expect(filters[1]).toContain('android:scheme="com.avenize.app"')
+    expect(filters[1]).toContain('android:host="auth"')
+    expect(filters[1]).toContain('android:pathPrefix="/callback"')
+    expect(filters[2]).toContain('android:scheme="com.avenize.app"')
+    expect(filters[2]).toContain('android:host="checkout"')
+    expect(filters[2]).toContain('android:pathPrefix="/return"')
+    expect(manifest).toMatch(/android:name="androidx\.core\.content\.FileProvider"[\s\S]*?android:exported="false"/)
+    expect(manifest).not.toMatch(/<(?:service|receiver|provider)\b[^>]*android:exported="true"/)
+  })
 })

@@ -6,6 +6,18 @@
 */
 @import './avenize-design-constitution.css';
 
+/* Avenize product identity and editorial typography contract. */
+:root {
+  --av-font-family: var(--av-font-product, 'Hanken Grotesk Variable', system-ui, sans-serif);
+  --av-product-obsidian: #08070C;
+  --av-product-lime: #C9FA00;
+  --av-brand-accent-text: #5A6E00;
+  --av-editorial-canvas: #F5F5F0;
+  --av-editorial-dark-canvas: #0D0B12;
+  --av-editorial-surface: #FFFFFF;
+  --av-editorial-dark-surface: #1B1920;
+}
+
 
 
 

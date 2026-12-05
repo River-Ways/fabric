@@ -76,10 +76,21 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (businessId) void loadStats()
+    if (businessId) {
+      void loadStats()
+    } else {
+      setStats({ totalDebtors: 0, totalCreditors: 0, pendingVAT: 0, pendingWHT: 0, bankBalance: 0 })
+      setLoadError('Choose a business workspace to view finance data.')
+      setLoading(false)
+    }
   }, [businessId])
 
   async function loadStats() {
+    if (!businessId) {
+      setLoadError('Choose a business workspace to view finance data.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setLoadError(null)
     try {

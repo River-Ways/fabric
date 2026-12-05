@@ -16,3 +16,7 @@
 @import "./avenize-homepage-excellence.css";
 @import "./avenize-design-refinement.css";
 @import "./avenize-marketing-site-refinement.css";
+@import "./avenize-editorial-system.css";
+/* Responsive 12 / 8 / 4 layout primitives are last so they can harmonise
+   legacy editorial spans without changing component behaviour or semantics. */
+@import "./avenize-layout-grid.css";

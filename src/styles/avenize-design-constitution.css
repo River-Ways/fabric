@@ -6,9 +6,12 @@
 
 /* ===== src/styles/avenize-surfaces.css ===== */
 :root {
-  --av-brand-navy: #0B1F44;
-  --av-brand-gold: #D4AF37;
+  /* Legacy semantic aliases now resolve to the current Obsidian + Electric Lime identity. */
+  --av-brand-navy: #08070C;
+  --av-brand-gold: #C9FA00;
   /* Temporary canonical Avenize mark palette; intentionally isolated from module accents. */
+  --av-mark-obsidian: #08070C;
+  --av-mark-lime: #C9FA00;
   --av-mark-navy: #0B1F44;
   --av-mark-blue: #086CFF;
   --av-mark-cyan: #0ED7FF;
