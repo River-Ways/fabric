@@ -53,3 +53,26 @@ export function getCanonicalAuthRedirect(path = '/auth/callback'): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
   return `${getCanonicalProductionOrigin()}${normalizedPath}`
 }
+
+/**
+ * Preserve callback query parameters supplied by a same-origin auth flow
+ * (for example, an invitation token) without allowing callers to redirect
+ * credentials or PKCE codes to another origin or path.
+ */
+export function preserveAuthRedirectQuery(
+  canonicalRedirect: string,
+  requestedRedirect: string | null | undefined,
+  runtimeOrigin: string | null | undefined,
+): string {
+  if (!requestedRedirect || !runtimeOrigin) return canonicalRedirect
+  try {
+    const runtime = new URL(runtimeOrigin)
+    const requested = new URL(requestedRedirect, runtimeOrigin)
+    if (requested.origin !== runtime.origin || requested.pathname !== '/auth/callback') {
+      return canonicalRedirect
+    }
+    return `${canonicalRedirect}${requested.search}`
+  } catch {
+    return canonicalRedirect
+  }
+}
