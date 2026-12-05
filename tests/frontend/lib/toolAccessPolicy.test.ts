@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isToolActiveForUser, resolveAuthorizedTools } from '../../../src/lib/toolAccessPolicy'
 import type { ToolKey } from '../../../src/lib/toolRegistry'
+import { BASE_TOOLS, derivePlanTools } from '../../../src/lib/useToolAccess'
+import { TOOLS } from '../../../src/lib/toolRegistry'
 
 const root = process.cwd()
 const shellSource = readFileSync(join(root, 'src/components/Shell.tsx'), 'utf8')
@@ -11,6 +13,44 @@ const workspaceSettingsSource = readFileSync(join(root, 'src/pages/WorkspaceSett
 const shellNavigationSource = readFileSync(join(root, 'src/components/Shell.tsx'), 'utf8')
 
 describe('workspace tool access boundaries', () => {
+  it('maps canonical subscription feature flags to the corresponding Avenize tools', () => {
+    const enabled = derivePlanTools({
+      time_tracking: true,
+      invoicing: true,
+      payments: true,
+      multi_currency: true,
+      social_media: true,
+      support_tickets: true,
+      live_chat: true,
+      knowledge_base: true,
+      recognition: true,
+      api_access: true,
+      custom_branding: true,
+      advanced_analytics: true,
+    })
+    for (const key of [
+      'time-tracking', 'finance', 'payments', 'accounting', 'cashflow',
+      'social', 'tickets', 'chat', 'knowledge', 'merit',
+      'social-recognition', 'api', 'branding', 'reports',
+    ] as ToolKey[]) {
+      expect(enabled.has(key)).toBe(true)
+    }
+    expect([...enabled].every(key => TOOLS.some(tool => tool.key === key))).toBe(true)
+  })
+
+  it('keeps the no-entitlement-row fallback aligned with the free plan core', () => {
+    const fallback = derivePlanTools(null)
+    expect(fallback.has('crm')).toBe(true)
+    expect(fallback.has('projects')).toBe(true)
+    expect(fallback.has('knowledge')).toBe(false)
+    expect([...BASE_TOOLS].every(key => TOOLS.some(tool => tool.key === key))).toBe(true)
+  })
+
+  it('still intersects core fallback tools with functional-role grants', () => {
+    expect(resolveAuthorizedTools(BASE_TOOLS, ['crm'], true, false)).toEqual(['crm'])
+    expect(resolveAuthorizedTools(BASE_TOOLS, [], true, false)).toEqual([])
+  })
+
   const planTools = ['dashboard', 'crm', 'finance'] as ToolKey[]
 
   it('does not expose module navigation before access verification completes', () => {
