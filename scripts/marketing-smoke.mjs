@@ -16,7 +16,8 @@ try {
   // Choose the privacy-preserving option so this smoke test does not grant
   // analytics/marketing consent merely to exercise the signup journey.
   const rejectConsent = page.getByRole('button', { name: 'Reject All', exact: true })
-  if (await rejectConsent.isVisible({ timeout: 5000 }).catch(() => false)) {
+  const consentVisible = await rejectConsent.waitFor({ state: 'visible', timeout: 5000 }).then(() => true).catch(() => false)
+  if (consentVisible) {
     await rejectConsent.click()
     await expect(rejectConsent).toBeHidden()
   }
