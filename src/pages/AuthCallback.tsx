@@ -183,18 +183,22 @@ export default function AuthCallback() {
       return
     }
 
-    if (activeSession) {
-      const mfa = await getUserMfa(activeSession)
-      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
-        return
-      }
-    }
-
     // Invitation tokens are opaque, untrusted browser input. The database
     // accept_invite RPC remains authoritative for expiry, one-time use,
     // invited-email matching, seat limits and the role granted.
     const pendingInviteToken = searchParams.get('token') || readPendingInviteToken()
+
+    if (activeSession) {
+      const mfa = await getUserMfa(activeSession)
+      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
+        const invitationReturn = pendingInviteToken
+          ? `&redirect=${encodeURIComponent(`/join/${pendingInviteToken}`)}`
+          : ''
+        navigate(`/login?mfa=1${invitationReturn}`, { replace: true })
+        return
+      }
+    }
+
     if (activeSession && pendingInviteToken) {
       const userMetadata = activeSession.user.user_metadata || {}
       const staffName = [userMetadata.full_name, userMetadata.name]
