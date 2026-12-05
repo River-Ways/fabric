@@ -125,4 +125,11 @@ describe('authentication recovery and invitation contracts', () => {
     expect(join).toContain('sessionStorage.setItem')
   })
 
+  it('preserves safe post-auth destinations in OAuth callback URLs', () => {
+    expect(login).toContain('?returnTo=')
+    expect(signup).toContain('?returnTo=')
+    expect(authCallback).toContain("const returnTo = searchParams.get('returnTo')")
+    expect(authCallback).toContain('isSafePostLoginDestination(returnTo)')
+  })
+
 })
