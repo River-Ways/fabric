@@ -24,6 +24,35 @@ export interface BusinessCreationInput {
   jobTitle?: string | null
 }
 
+/** Queue a transactional welcome message after membership is authoritatively created.
+ * Delivery is asynchronous and best-effort; the email ledger/recovery worker owns retries.
+ */
+export async function queueWorkspaceWelcomeEmail(input: {
+  businessId: string
+  recipient?: string | null
+  name?: string | null
+  businessName: string
+}): Promise<void> {
+  const recipient = input.recipient?.trim()
+  if (!input.businessId || !recipient || !recipient.includes('@')) return
+
+  try {
+    const { error } = await supabase.rpc('queue_email', {
+      p_business_id: input.businessId,
+      p_template: 'welcome',
+      p_recipient: recipient,
+      p_data: {
+        name: input.name?.trim() || recipient.split('@')[0],
+        business_name: input.businessName.trim(),
+        app_url: 'https://app.avenize.com/app',
+      },
+    })
+    if (error) console.warn('Workspace was created, but its welcome email could not be queued:', error)
+  } catch (queueFailure) {
+    console.warn('Workspace was created, but its welcome email could not be queued:', queueFailure)
+  }
+}
+
 function isFunctionMissing(message: string, code?: string): boolean {
   return code === 'PGRST202' || /could not find the function|no matches found/i.test(message)
 }
