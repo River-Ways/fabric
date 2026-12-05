@@ -31,6 +31,8 @@ export const TOOLS = [
   { key: 'merit', label: 'Merit', category: 'hr', description: 'Recognize team members for good work.' },
   { key: 'social-recognition', label: 'Recognition', category: 'hr', description: 'Public recognition and kudos for your team.' },
   { key: 'api', label: 'API & Webhooks', category: 'settings', description: 'Programmatic access for developers.' },
+  { key: 'sso', label: 'Single sign-on', category: 'settings', description: 'Configure identity-provider access for your workspace.' },
+  { key: 'portal', label: 'Customer Portal', category: 'support', description: 'Give customers a secure place to manage their requests and account.' },
   { key: 'branding', label: 'Branding', category: 'settings', description: 'Customize colors, logo, and appearance.' },
   { key: 'settings', label: 'Settings', category: 'settings', description: 'Account and workspace configuration.' },
   { key: 'notifications', label: 'Notifications', category: 'core', description: 'Your assigned alerts, updates and reminders.' },
