@@ -37,7 +37,8 @@
     "Leaked-password protection remains disabled in the Supabase project; no production setting was changed.",
     "Production Edge Function inventory: 26/39 use gateway JWT verification; all 13 verify_jwt=false functions were classified by deployed source hash as signed webhooks, service/cron-secret endpoints, manually authenticated handlers, or a retired 410 endpoint.",
     "Among 323 authenticated-executable SECURITY DEFINER functions, 310 contain explicit auth, tenant, platform-admin, or token guard markers. Thirteen lack those common markers; twelve are read-only/catalog/helper paths and one is the public booking RPC. The public booking RPC is hardened in this PR but that migration is not deployed.",
-    "Read-only payment lifecycle query found 31 failed Paystack subscription checkout transactions, 29 pending provider attempts, and zero successful/verified payment transactions, subscription records, subscription-payment records, or webhook-event records. No payment was initiated or modified."
+    "Read-only payment lifecycle query found 31 failed Paystack subscription checkout transactions, 29 pending provider attempts, and zero successful/verified payment transactions, subscription records, subscription-payment records, or webhook-event records. No payment was initiated or modified.",
+    "Of 31 Paystack payment_transactions, 29 are explicitly marked test=true with a reserved E2E identity reason and Paystack status abandoned; the other two are fraud-system-denied or awaiting-transfer/abandoned. This is not real-customer revenue evidence."
   ],
   "no_production_changes": true,
   "edge_functions": {
@@ -183,7 +184,20 @@
       "failed": 31,
       "succeeded": 0,
       "with_paid_at": 0,
-      "verified": 0
+      "verified": 0,
+      "test_classification": {
+        "test_flagged": 29,
+        "test_reason": "reserved E2E identity",
+        "paystack_status": "abandoned",
+        "other_failed": 2,
+        "other_statuses": [
+          "failed: fraud-system-denied",
+          "abandoned: awaiting-transfer"
+        ],
+        "with_provider_reference": 31,
+        "with_paid_at": 0,
+        "with_verified_at": 0
+      }
     },
     "subscription_provider_attempts": {
       "pending": 29,
@@ -198,6 +212,6 @@
     "payment_webhook_events": {
       "records": 0
     },
-    "release_evidence": "NO-GO: no successful production transaction, verified payment, webhook event, or subscription lifecycle was observed. Do not substitute synthetic/test rows; complete one real customer payment lifecycle and reconcile attribution before certification."
+    "release_evidence": "NO-GO: 31 Paystack transaction records exist, but 29 are explicitly classified as reserved E2E test identity and abandoned; the remaining two are fraud-system-denied or awaiting-transfer/abandoned. There are 29 pending provider attempts, zero paid_at/verified_at transactions, zero subscription records, zero subscription-payment records, and zero webhook events. No real successful customer payment lifecycle or revenue attribution is evidenced. Do not substitute synthetic/test rows; complete one real customer payment lifecycle and reconcile attribution before certification."
   }
 }
