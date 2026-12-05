@@ -36,7 +36,8 @@
     "188 UPDATE/ALL policies omit an explicit WITH CHECK expression; this is recorded for policy review and is not counted as an RLS-disabled table.",
     "Leaked-password protection remains disabled in the Supabase project; no production setting was changed.",
     "Production Edge Function inventory: 26/39 use gateway JWT verification; all 13 verify_jwt=false functions were classified by deployed source hash as signed webhooks, service/cron-secret endpoints, manually authenticated handlers, or a retired 410 endpoint.",
-    "Among 323 authenticated-executable SECURITY DEFINER functions, 310 contain explicit auth, tenant, platform-admin, or token guard markers. Thirteen lack those common markers; twelve are read-only/catalog/helper paths and one is the public booking RPC. The public booking RPC is hardened in this PR but that migration is not deployed."
+    "Among 323 authenticated-executable SECURITY DEFINER functions, 310 contain explicit auth, tenant, platform-admin, or token guard markers. Thirteen lack those common markers; twelve are read-only/catalog/helper paths and one is the public booking RPC. The public booking RPC is hardened in this PR but that migration is not deployed.",
+    "Read-only payment lifecycle query found 31 failed Paystack subscription checkout transactions, 29 pending provider attempts, and zero successful/verified payment transactions, subscription records, subscription-payment records, or webhook-event records. No payment was initiated or modified."
   ],
   "no_production_changes": true,
   "edge_functions": {
@@ -175,5 +176,28 @@
     "public_booking_rpc_hardened_in_pr": true,
     "public_booking_rpc_migration_pending_production": true,
     "note": "The deployed book_appointment_by_slug definition is older than the PR hardening migration. Do not certify production booking writes until that migration is approved and applied."
+  },
+  "payments": {
+    "observed_at": "2026-12-05",
+    "payment_transactions": {
+      "failed": 31,
+      "succeeded": 0,
+      "with_paid_at": 0,
+      "verified": 0
+    },
+    "subscription_provider_attempts": {
+      "pending": 29,
+      "completed": 0
+    },
+    "business_subscriptions": {
+      "records": 0
+    },
+    "subscription_payments": {
+      "records": 0
+    },
+    "payment_webhook_events": {
+      "records": 0
+    },
+    "release_evidence": "NO-GO: no successful production transaction, verified payment, webhook event, or subscription lifecycle was observed. Do not substitute synthetic/test rows; complete one real customer payment lifecycle and reconcile attribution before certification."
   }
 }
