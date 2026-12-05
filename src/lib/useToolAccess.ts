@@ -3,6 +3,7 @@ import { useAuth } from './AuthContext'
 import { supabase } from './supabase'
 import { TOOLS, type ToolKey } from './toolRegistry'
 import { resolveAuthorizedTools } from './toolAccessPolicy'
+export { TOOLS, type ToolKey } from './toolRegistry'
 export { resolveAuthorizedTools, isToolActiveForUser } from './toolAccessPolicy'
 
 /** Roles that bypass functional-role filtering, but never subscription entitlements. */
@@ -41,8 +42,14 @@ function isMissingRoleSchema(error: unknown): boolean {
     /could not find the table|relation .* does not exist|schema cache.*staff_functional_roles/i.test(message)
 }
 
-function roleToolKeys(rows: Array<{ functional_roles?: { tools?: string[] } | null }> | null): string[] {
-  return (rows ?? []).flatMap(row => row.functional_roles?.tools ?? [])
+type RoleToolRow = {
+  functional_roles?: Array<{ tools?: string[] | null }> | null
+}
+
+function roleToolKeys(rows: RoleToolRow[] | null): string[] {
+  return (rows ?? []).flatMap(row =>
+    (row.functional_roles ?? []).flatMap(role => role.tools ?? []),
+  )
 }
 
 /** Check whether the current staff member may access a tool. */
