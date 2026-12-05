@@ -28,7 +28,7 @@ import NotificationBell from './NotificationBell'
 import { SubsidiarySwitcher } from './SubsidiarySwitcher'
 import ToolOnboardingPopup from './ToolOnboardingPopup'
 import { RoleSwitcher } from './RoleSwitcher'
-import { adaptNavigationGroups, filterVisibleNavigationGroups } from '../lib/adaptiveNavigation'
+import { adaptNavigationGroups, filterVisibleNavigationGroups, prioritizeNavigationGroupsByUserOrder } from '../lib/adaptiveNavigation'
 
 const TOOL_KEY_MAP: Record<string, string> = {
   '/app': 'dashboard',
@@ -200,7 +200,7 @@ export default function Shell() {
     return key ? t(key as any, label) : label
   }
   const { branding } = useBranding()
-  const { isToolAuthorized, isToolActive, activeTools, industry, role, loading: experienceLoading, accessError } = useExperienceContext()
+  const { isToolAuthorized, isToolActive, activeTools, industry, role, selectionCompleted, loading: experienceLoading, accessError } = useExperienceContext()
   const { modules: accessibleModules, loading: modulesLoading, error: moduleAccessError } = useAccessibleModules()
   useUsageTracking()
   const { events: pulseEvents, live: pulseLive } = useBusinessPulse(staff?.business_id)
@@ -248,10 +248,12 @@ export default function Shell() {
       : [...orderedGroups, { id: 'secondary', label: 'More', icon: LayoutGrid, items: SECONDARY_LINKS }],
     [orderedGroups, businessFunction],
   )
-  const adaptiveGroups = useMemo(
-    () => adaptNavigationGroups(adaptiveSourceGroups, businessFunction, { seniority, industry }),
-    [adaptiveSourceGroups, businessFunction, seniority, industry],
-  )
+  const adaptiveGroups = useMemo(() => {
+    const roleAndIndustryGroups = adaptNavigationGroups(adaptiveSourceGroups, businessFunction, { seniority, industry })
+    return selectionCompleted && activeTools.length > 0
+      ? prioritizeNavigationGroupsByUserOrder(roleAndIndustryGroups, activeTools)
+      : roleAndIndustryGroups
+  }, [adaptiveSourceGroups, businessFunction, seniority, industry, selectionCompleted, activeTools])
 
   const itemVisible = (item: NavItem) => {
     if (item.ownerOnly && !(staff?.role === 'owner' || staff?.role === 'admin')) return false
