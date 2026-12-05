@@ -30,3 +30,10 @@ SET active = true;
 
 COMMENT ON COLUMN public.email_events.user_id IS
   'Authenticated actor that queued the transactional email; nullable for system-generated messages.';
+
+-- The RPC is an internal service boundary. PostgreSQL grants EXECUTE to
+-- PUBLIC by default unless explicitly revoked; revoke inherited access too.
+REVOKE ALL ON FUNCTION public.queue_email(uuid, text, text, jsonb, uuid)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.queue_email(uuid, text, text, jsonb, uuid)
+  TO service_role;
