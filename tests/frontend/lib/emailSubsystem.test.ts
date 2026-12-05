@@ -42,6 +42,21 @@ describe('template rendering', () => {
     expect(rendered.text).toContain('Welcome to Avenize, Ada')
   })
 
+  it('escapes untrusted payload values in HTML while preserving text content', () => {
+    const rendered = renderEmail(
+      {
+        key: 'notification',
+        subject: 'Welcome {{name}}',
+        body_html: '<p>{{message}}</p>',
+        body_text: '{{message}}',
+      },
+      { name: 'Ada', message: '<img src=x onerror=alert(1)> & welcome' },
+    )
+    expect(rendered.subject).toBe('Welcome Ada')
+    expect(rendered.html).toBe('&lt;img src=x onerror=alert(1)&gt; &amp; welcome')
+    expect(rendered.text).toBe('<img src=x onerror=alert(1)> & welcome')
+  })
+
   it('renders the full email (subject + html + text)', () => {
     const rendered = renderEmail(
       { key: 'payment_receipt', subject: 'Receipt {{reference}}', body_html: '<b>{{amount}}</b>', body_text: '{{amount}}' },
