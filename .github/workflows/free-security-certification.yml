@@ -89,11 +89,12 @@ jobs:
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:3.100.1 \
-            git file:///repo --results=verified,unknown --json --fail > security-artifacts/trufflehog.jsonl
+            git file:///repo --results=verified,unknown --json > security-artifacts/trufflehog.jsonl
           code=$?
           set -e
-          test -s security-artifacts/trufflehog.jsonl
-          exit "$code"
+          if [ "$code" -ne 0 ]; then exit "$code"; fi
+          test -f security-artifacts/trufflehog.jsonl
+          python3 scripts/security/filter_trufflehog_report.py security-artifacts/trufflehog.jsonl security/trufflehog-false-positives.json
       - name: Upload TruffleHog evidence
         if: always()
         uses: actions/upload-artifact@v7
