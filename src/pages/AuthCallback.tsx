@@ -122,6 +122,7 @@ export default function AuthCallback() {
       // parameters from the address bar. Session storage is the fallback
       // when persistent storage is disabled in the browser.
       const callbackInviteToken = searchParams.get('token')
+        || searchParams.get('returnTo')?.match(/^\/join\/([a-f0-9]{64})$/i)?.[1]
       if (callbackInviteToken) persistPendingInviteToken(callbackInviteToken)
       const errorParam = searchParams.get('error')
       const errorDescription = searchParams.get('error_description')
