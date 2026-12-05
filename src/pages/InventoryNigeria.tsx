@@ -133,7 +133,7 @@ export default function InventoryNigeria() {
   const value = products.reduce((sum, product) => sum + Number(product.stock ?? 0) * Number(product.cost ?? 0), 0)
 
   return (
-    <div className="pb-20">
+    <div className="av-page-container pb-20">
       <div className="flex flex-wrap justify-between gap-3 mb-6">
         <div>
           <h1 className="text-xl font-medium">Inventory</h1>
@@ -147,7 +147,7 @@ export default function InventoryNigeria() {
       {error && <div className="p-4 mb-5 rounded-xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{error}</div>}
 
       {!error && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+        <div className="av-layout-grid av-layout-grid--metrics mb-5">
           <div className="rounded-2xl border p-4"><p className="text-xs opacity-60">Products</p><p className="text-2xl font-semibold">{products.length}</p></div>
           <div className="rounded-2xl border p-4"><p className="text-xs opacity-60">Low stock</p><p className="text-2xl font-semibold">{lowCount}</p></div>
           <div className="rounded-2xl border p-4"><p className="text-xs opacity-60">Stock cost value</p><p className="text-2xl font-semibold">{money(value)}</p><p className="text-[11px] opacity-50">Current quantity × recorded unit cost</p></div>
