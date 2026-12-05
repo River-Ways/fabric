@@ -29,6 +29,11 @@ describe('workspace-scoped personal tool selection', () => {
     expect(hook).toContain('workspaceSelectionStorageKey(userId, businessId)')
   })
 
+  it('does not expose a previous workspace selection while the new scope loads', () => {
+    expect(hook).toContain('const scopeReady = loadedScope === scopeKey')
+    expect(hook).toContain('loading: loading || !scopeReady')
+  })
+
   it('uses the composite key during first-workspace onboarding', () => {
     expect(onboarding).toContain('WORKSPACE_SELECTION_CONFLICT_TARGET')
     expect(onboarding).not.toContain("onConflict: 'user_id'")
