@@ -82,6 +82,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Test governance HTTPS destination policy
+        run: python3 scripts/security/test_safe_http.py
       - name: Scan Git history
         run: |
           mkdir -p security-artifacts
