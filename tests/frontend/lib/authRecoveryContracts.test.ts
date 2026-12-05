@@ -10,6 +10,7 @@ const updatePassword = readFileSync('src/pages/UpdatePassword.tsx', 'utf8')
 const onboardingLib = readFileSync('src/lib/onboarding.ts', 'utf8')
 const signup = readFileSync('src/pages/Signup.tsx', 'utf8')
 const onboardingPage = readFileSync('src/pages/Onboarding.tsx', 'utf8')
+const authCallback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
 
 describe('authentication recovery and invitation contracts', () => {
   it('does not interpret an MFA lookup error as MFA being disabled', () => {
@@ -74,6 +75,13 @@ describe('authentication recovery and invitation contracts', () => {
     expect(onboardingLib).toContain("supabase.rpc('queue_email'")
     expect(signup).toContain('queueWorkspaceWelcomeEmail({')
     expect(onboardingPage).toContain('queueWorkspaceWelcomeEmail({')
+  })
+
+  it('does not block signup, onboarding or invitation acceptance on welcome email delivery', () => {
+    for (const source of [signup, onboardingPage, authCallback, join]) {
+      expect(source).toContain('void queueWorkspaceWelcomeEmail({')
+      expect(source).not.toContain('await queueWorkspaceWelcomeEmail({')
+    }
   })
 
 })
