@@ -248,7 +248,7 @@ export default function Join() {
     )
   }
 
-  if (session?.user && !info?.valid) {
+  if (!inviteId || !/^[a-f0-9]{64}$/i.test(inviteId) || (session?.user && !info?.valid)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4">
         <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-6">
