@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
 import {
   mapResendEventType,
   renderEmail,
@@ -24,6 +25,21 @@ describe('template rendering', () => {
     const tpl = 'Task: {{title}}{{#due_date}}, due {{due_date}}{{/due_date}}'
     expect(renderTemplate(tpl, { title: 'Call the supplier' })).toBe('Task: Call the supplier')
     expect(renderTemplate(tpl, { title: 'Call the supplier', due_date: 'Friday' })).toBe('Task: Call the supplier, due Friday')
+  })
+
+  it('renders generic notification subjects and welcome messages from the payload', () => {
+    const rendered = renderEmail(
+      {
+        key: 'notification',
+        subject: '{{subject}}',
+        body_html: '<p><strong>{{subject}}</strong></p><p>{{message}}</p>',
+        body_text: '{{subject}}\\n\\n{{message}}',
+      },
+      { subject: 'Welcome to Avenize, Ada', message: 'Your Acme workspace is ready.' },
+    )
+    expect(rendered.subject).toBe('Welcome to Avenize, Ada')
+    expect(rendered.html).toContain('Your Acme workspace is ready.')
+    expect(rendered.text).toContain('Welcome to Avenize, Ada')
   })
 
   it('renders the full email (subject + html + text)', () => {
@@ -106,5 +122,14 @@ describe('svix signature verification', () => {
   it('rejects missing headers', async () => {
     await expect(verifySvixSignature('{}', 'whsec_x', null, '1', 'v1,x')).resolves.toBe(false)
     await expect(verifySvixSignature('{}', '', 'a', '1', 'v1,x')).resolves.toBe(false)
+  })
+})
+
+
+describe('email service payload rendering contract', () => {
+  it('does not overwrite template variables with the cached raw event subject', () => {
+    const source = readFileSync('supabase/functions/email-service/index.ts', 'utf8')
+    expect(source).toContain('renderEmail(template, event.payload ?? {})')
+    expect(source).not.toContain('renderEmail(template, { ...(event.payload ?? {}), subject: event.subject })')
   })
 })
