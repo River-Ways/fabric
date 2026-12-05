@@ -33,7 +33,7 @@ export default function Join() {
   const [submitting, setSubmitting] = useState(false)
   const [resending, setResending] = useState(false)
   const [resendMessage, setResendMessage] = useState<string | null>(null)
-  const [step, setStep] = useState<'review' | 'account' | 'success'>('review')
+  const [step, setStep] = useState<'review' | 'account' | 'success' | 'accepted'>('review')
 
   const validatePassword = () => {
     if (password.length < 8) {
@@ -161,7 +161,12 @@ export default function Join() {
           businessName: info?.business_name || 'your organization',
         })
       }
-      await refreshStaff()
+      const refreshedStaff = await refreshStaff()
+      if (!refreshedStaff?.business_id) {
+        setStep('accepted')
+        setError('Your invitation was accepted, but workspace access is still syncing. Reload the workspace to finish.')
+        return
+      }
       navigate('/app', { replace: true })
     } catch (acceptFailure) {
       console.error('Invitation acceptance failed:', acceptFailure)
@@ -278,6 +283,24 @@ export default function Join() {
               Already have an account? Sign in
             </Link>
           </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (step === 'accepted') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-5">
+          <h2 className="text-2xl font-bold">Invitation accepted</h2>
+          <p className="text-sm text-black/60">{error || 'Your membership is ready.'}</p>
+          <button
+            type="button"
+            onClick={() => window.location.assign('/app')}
+            className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold"
+          >
+            Open workspace
+          </button>
         </div>
       </div>
     )
