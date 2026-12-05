@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { resolveAuthRedirectOrigin } from '../../../src/lib/productionDomain'
+import { resolveAuthRedirectOrigin, preserveAuthRedirectQuery } from '../../../src/lib/productionDomain'
 
 // P0 incident: "PKCE code verifier not found in storage" on Google sign-in at
 // app.avenize.com.
@@ -52,6 +52,42 @@ describe('auth redirect origin — PKCE verifier continuity', () => {
       .toBe('https://app.avenize.com')
     expect(resolveAuthRedirectOrigin('', 'https://app.avenize.com/', true))
       .toBe('https://app.avenize.com')
+  })
+})
+
+describe('auth redirect query preservation — invitation continuity', () => {
+  const canonical = 'https://app.avenize.com/auth/callback'
+
+  it('preserves a same-origin invitation token', () => {
+    expect(preserveAuthRedirectQuery(
+      canonical,
+      'https://app.avenize.com/auth/callback?token=abc123',
+      'https://app.avenize.com',
+    )).toBe(`${canonical}?token=abc123`)
+  })
+
+  it('preserves same-origin recovery and flow parameters', () => {
+    expect(preserveAuthRedirectQuery(
+      canonical,
+      '/auth/callback?type=recovery&token=abc123',
+      'https://app.avenize.com',
+    )).toBe(`${canonical}?type=recovery&token=abc123`)
+  })
+
+  it('rejects a cross-origin callback query', () => {
+    expect(preserveAuthRedirectQuery(
+      canonical,
+      'https://attacker.example/auth/callback?token=secret',
+      'https://app.avenize.com',
+    )).toBe(canonical)
+  })
+
+  it('rejects a non-callback path even on the same origin', () => {
+    expect(preserveAuthRedirectQuery(
+      canonical,
+      'https://app.avenize.com/other?token=secret',
+      'https://app.avenize.com',
+    )).toBe(canonical)
   })
 })
 
