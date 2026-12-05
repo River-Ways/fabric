@@ -1,7 +1,7 @@
 ---
 name: unit tests
-discover: npx vitest list --filesOnly
-run: npx vitest run --reporter=junit --outputFile="<< outputs.junit >>" --bail=0 << test.atoms >>
+discover: node ./node_modules/vitest/vitest.mjs list --filesOnly
+run: node ./node_modules/vitest/vitest.mjs run --reporter=junit --outputFile="<< outputs.junit >>" --bail=0 << test.atoms >>
 outputs:
   junit: test-results/vitest/junit.xml
 options:
