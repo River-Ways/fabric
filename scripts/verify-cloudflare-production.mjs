@@ -45,8 +45,13 @@ requireText('Cloudflare SPA fallback', wrangler, /"not_found_handling":\s*"singl
 // the whole JS/CSS bundle on every page load. Assert the exclusion cannot return.
 requireText('Cloudflare worker-first routing covers static assets', wrangler, /"run_worker_first":\s*\[\s*"\/\*"\s*\]/)
 requireAbsent('Cloudflare worker-first routing does not bypass /assets/*', wrangler, /"run_worker_first":\s*\[[^\]]*"!\/assets\/\*"/)
-requireText('Apex custom domain', wrangler, /"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
-requireText('App custom domain', wrangler, /"pattern":\s*"app\.avenize\.com"\s*,\s*"custom_domain":\s*true/)
+// Existing proxied DNS records are managed separately. Bind the Worker to
+// Cloudflare zone routes instead of asking Wrangler to provision custom-domain
+// DNS records; this avoids the custom-domain records API path and preserves
+// the existing apex, www and app DNS records.
+requireText('Apex Worker route', wrangler, /"pattern":\s*"avenize\.com\/\*"\s*,\s*"zone_name":\s*"avenize\.com"/)
+requireText('WWW Worker route', wrangler, /"pattern":\s*"www\.avenize\.com\/\*"\s*,\s*"zone_name":\s*"avenize\.com"/)
+requireText('App Worker route', wrangler, /"pattern":\s*"app\.avenize\.com\/\*"\s*,\s*"zone_name":\s*"avenize\.com"/)
 requireText('Cloudflare asset binding', wrangler, /"binding":\s*"ASSETS"/)
 requireText('Worker source exists', worker, /env\.ASSETS\.fetch/)
 requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'/)
