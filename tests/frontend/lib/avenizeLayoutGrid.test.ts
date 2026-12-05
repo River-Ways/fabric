@@ -6,6 +6,8 @@ const root = process.cwd()
 const gridCss = readFileSync(join(root, 'src/styles/avenize-layout-grid.css'), 'utf8')
 const entrypoint = readFileSync(join(root, 'src/styles/avenize.css'), 'utf8')
 const gridDocs = readFileSync(join(root, 'docs/design/AVENIZE_LAYOUT_GRID_SYSTEM.md'), 'utf8')
+const businessHome = readFileSync(join(root, 'src/pages/BusinessHomeExperience.tsx'), 'utf8')
+const commandCenter = readFileSync(join(root, 'src/components/BusinessCommandCenter.tsx'), 'utf8')
 
 describe('Avenize responsive layout grid contract', () => {
   it('loads the grid layer from the single canonical stylesheet entrypoint', () => {
@@ -38,6 +40,12 @@ describe('Avenize responsive layout grid contract', () => {
     expect(gridCss).toContain('.av-grid-table-region')
     expect(gridCss).toContain('.av-grid-chart-region')
     expect(gridCss).toContain('overscroll-behavior-inline: contain')
+  })
+
+
+  it('adopts the shared page frame and adaptive grid in the executive workspace', () => {
+    expect(businessHome).toContain('av-page-container')
+    expect(commandCenter).toContain('av-layout-grid av-layout-grid--auto')
   })
 
   it('documents layout adoption and accessibility constraints', () => {
