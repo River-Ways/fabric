@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+
+const mfa = readFileSync('src/lib/mfa.ts', 'utf8')
+const app = readFileSync('src/App.tsx', 'utf8')
+const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
+const join = readFileSync('src/pages/Join.tsx', 'utf8')
+const forgotPassword = readFileSync('src/pages/ForgotPassword.tsx', 'utf8')
+const updatePassword = readFileSync('src/pages/UpdatePassword.tsx', 'utf8')
+
+describe('authentication recovery and invitation contracts', () => {
+  it('does not interpret an MFA lookup error as MFA being disabled', () => {
+    expect(mfa).toMatch(/if \(error\)[\s\S]*throw error/)
+  })
+
+  it('blocks protected app access when the MFA status cannot be verified', () => {
+    expect(app).toMatch(/MFA gate could not verify[\s\S]*setBlocked\(true\)/)
+  })
+
+  it('accepts a pending invite only through the authoritative server RPC after MFA', () => {
+    const mfaGate = callback.indexOf('if (activeSession) {')
+    const invitation = callback.indexOf("supabase.rpc('accept_invite'")
+    const redirectConsume = callback.indexOf('consumePendingPostLoginDestination()')
+    expect(mfaGate).toBeGreaterThan(-1)
+    expect(invitation).toBeGreaterThan(mfaGate)
+    expect(redirectConsume).toBeGreaterThan(invitation)
+    expect(callback).toContain('avenize_pending_invite')
+    expect(callback).toContain("removeItem('avenize_pending_invite')")
+  })
+
+  it('does not trust browser-stored invitation role or business identity', () => {
+    expect(callback).toContain("supabase.rpc('accept_invite'")
+    expect(callback).not.toMatch(/pendingInvite\.(?:role|businessName)/)
+  })
+
+  it('keeps the invitation token available through email confirmation', () => {
+    expect(join).toMatch(/emailRedirectTo:[\s\S]*\/auth\/callback\?token=/)
+    expect(join).toMatch(/localStorage\.setItem\('avenize_pending_invite'/)
+  })
+
+  it('handles thrown password-reset requests and always releases loading state', () => {
+    expect(forgotPassword).toMatch(/catch \(requestFailure\)/)
+    expect(forgotPassword).toMatch(/finally[\s\S]*setLoading\(false\)/)
+  })
+
+  it('handles thrown password-update and recovery-session requests', () => {
+    expect(updatePassword).toMatch(/catch \(updateFailure\)/)
+    expect(updatePassword).toMatch(/catch \(sessionFailure\)/)
+  })
+})
