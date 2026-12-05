@@ -207,10 +207,11 @@ export default function Signup() {
     setResending(true)
     setResendMessage(null)
     try {
+      const callbackReturn = postAuthRedirect ? `?returnTo=${encodeURIComponent(postAuthRedirect)}` : ''
       const { error: resendError } = await supabase.auth.resend({
         type: 'signup',
         email: email.trim(),
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback${callbackReturn}` },
       })
       if (resendError) throw resendError
       setResendMessage('A new confirmation link has been sent. Use the latest email to finish setting up your workspace.')
