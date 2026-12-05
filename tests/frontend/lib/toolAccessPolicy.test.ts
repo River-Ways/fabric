@@ -1,9 +1,23 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { isToolActiveForUser, resolveAuthorizedTools } from '../../../src/lib/toolAccessPolicy'
 import type { ToolKey } from '../../../src/lib/toolRegistry'
 
+const root = process.cwd()
+const shellSource = readFileSync(join(root, 'src/components/Shell.tsx'), 'utf8')
+const experienceSource = readFileSync(join(root, 'src/lib/useExperienceContext.ts'), 'utf8')
+
 describe('workspace tool access boundaries', () => {
   const planTools = ['dashboard', 'crm', 'finance'] as ToolKey[]
+
+  it('does not expose module navigation before access verification completes', () => {
+    expect(shellSource).toContain('if (experienceLoading || modulesLoading) return false')
+    expect(shellSource).toContain('return accessibleModules.has(mod)')
+    expect(shellSource).not.toContain('isPrivileged || accessibleModules.has(mod)')
+    expect(experienceSource).toContain('authorizedTools.includes(key)')
+    expect(experienceSource).not.toContain('isPrivileged || authorizedTools.includes(key)')
+  })
 
   it('lets owners bypass functional-role filtering without bypassing the business plan', () => {
     expect(resolveAuthorizedTools(planTools, ['inventory'], true, true)).toEqual(planTools)
