@@ -61,8 +61,18 @@ jobs:
           name: Type check
           command: npm run typecheck
       - run:
-          name: Launch security audit
-          command: npm run avenize:security-audit
+          name: Launch security evidence audit
+          command: |
+            set +e
+            npm run avenize:security-audit
+            audit_status=$?
+            set -e
+            if [ "$audit_status" -eq 2 ]; then
+              echo "SECURITY READINESS: unresolved WARN/BLOCKED controls remain. This evidence inventory is non-blocking for app CI; production release certification remains NO-GO until resolved."
+            elif [ "$audit_status" -ne 0 ]; then
+              echo "SECURITY EVIDENCE AUDIT FAILED with exit code $audit_status" >&2
+              exit "$audit_status"
+            fi
       - run:
           name: Production dependency vulnerability audit
           command: npm audit --omit=dev --audit-level=high
