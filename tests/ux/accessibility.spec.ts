@@ -29,9 +29,9 @@ for (const pageConfig of PAGES_TO_TEST) {
     if (blockingViolations.length > 0) {
       const violationsText = blockingViolations
         .map(violation => `  - ${violation.id}: ${violation.description} (${violation.nodes.length} nodes)`)
-        .join('\\n')
+        .join('\n')
 
-      console.error(`Blocking accessibility violations on ${pageConfig.name}:\\n${violationsText}`)
+      console.error(`Blocking accessibility violations on ${pageConfig.name}:\n${violationsText}`)
     }
 
     expect(
