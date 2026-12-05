@@ -7,6 +7,8 @@ import type { ToolKey } from '../../../src/lib/toolRegistry'
 const root = process.cwd()
 const shellSource = readFileSync(join(root, 'src/components/Shell.tsx'), 'utf8')
 const experienceSource = readFileSync(join(root, 'src/lib/useExperienceContext.ts'), 'utf8')
+const workspaceSettingsSource = readFileSync(join(root, 'src/pages/WorkspaceSettings.tsx'), 'utf8')
+const shellNavigationSource = readFileSync(join(root, 'src/components/Shell.tsx'), 'utf8')
 
 describe('workspace tool access boundaries', () => {
   const planTools = ['dashboard', 'crm', 'finance'] as ToolKey[]
@@ -17,6 +19,9 @@ describe('workspace tool access boundaries', () => {
     expect(shellSource).not.toContain('isPrivileged || accessibleModules.has(mod)')
     expect(experienceSource).toContain('authorizedTools.includes(key)')
     expect(experienceSource).not.toContain('isPrivileged || authorizedTools.includes(key)')
+    expect(shellNavigationSource).toContain('prioritizeNavigationGroupsByUserOrder')
+    expect(workspaceSettingsSource).toContain('Navigation order')
+    expect(workspaceSettingsSource).toContain('moveTool(index, -1)')
   })
 
   it('lets owners bypass functional-role filtering without bypassing the business plan', () => {
