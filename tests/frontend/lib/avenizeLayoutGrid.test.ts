@@ -24,6 +24,8 @@ describe('Avenize responsive layout grid contract', () => {
   })
 
   it('defines the 12-column desktop, 8-column tablet and 4-column phone model', () => {
+    expect(gridCss).toContain('.av-page-container--guttered')
+    expect(gridCss).toContain('padding-inline: var(--av-layout-page-gutter)')
     expect(gridCss).toContain('grid-template-columns: repeat(12, minmax(0, 1fr));')
     expect(gridCss).toContain('@media (min-width: 768px) and (max-width: 1199px)')
     expect(gridCss).toContain('grid-template-columns: repeat(8, minmax(0, 1fr));')
