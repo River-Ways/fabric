@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { createBusinessAndOwner } from '../lib/onboarding'
+import { createBusinessAndOwner, queueWorkspaceWelcomeEmail } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
@@ -307,6 +307,12 @@ export default function AuthCallback() {
         setError(result.message || 'Your email was confirmed, but we could not finish setting up your business. Please try again.')
         return
       }
+      await queueWorkspaceWelcomeEmail({
+        businessId: result.businessId,
+        recipient: user.email,
+        name: fullName,
+        businessName,
+      })
       const refreshedStaff = await refreshStaff()
       if (!refreshedStaff?.business_id) {
         setError('Your business was created, but workspace access could not be refreshed. Sign in again to finish.')
