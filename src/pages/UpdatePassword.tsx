@@ -18,13 +18,22 @@ export default function UpdatePassword() {
 
   useEffect(() => {
     let mounted = true
-    void supabase.auth.getSession().then(({ data, error }) => {
-      if (!mounted) return
-      if (error || !data.session) {
-        setError('This password reset link is expired or invalid. Please request a new reset link.')
+    const checkRecoverySession = async () => {
+      try {
+        const { data, error: sessionError } = await supabase.auth.getSession()
+        if (!mounted) return
+        if (sessionError || !data.session) {
+          setError('This password reset link is expired or invalid. Please request a new reset link.')
+        }
+      } catch (sessionFailure) {
+        if (!mounted) return
+        console.error('Could not validate password recovery session:', sessionFailure)
+        setError('We could not verify this reset link. Check your connection and reopen the link, or request a new one.')
+      } finally {
+        if (mounted) setSessionReady(true)
       }
-      setSessionReady(true)
-    })
+    }
+    void checkRecoverySession()
     return () => {
       mounted = false
     }
@@ -52,23 +61,26 @@ export default function UpdatePassword() {
     setLoading(true)
     setError(null)
 
-    const passwordCheck = await checkPasswordCompromised(password)
-    const passwordSecurityError = passwordSecurityMessage(passwordCheck)
-    if (passwordSecurityError) {
-      setError(passwordSecurityError)
-      setLoading(false)
-      return
-    }
+    try {
+      const passwordCheck = await checkPasswordCompromised(password)
+      const passwordSecurityError = passwordSecurityMessage(passwordCheck)
+      if (passwordSecurityError) {
+        setError(passwordSecurityError)
+        return
+      }
 
-    const { error } = await supabase.auth.updateUser({
-      password,
-    })
-
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-    } else {
+      const { error: updateError } = await supabase.auth.updateUser({ password })
+      if (updateError) {
+        setError(updateError.message)
+        return
+      }
       setSuccess(true)
+    } catch (updateFailure) {
+      console.error('Password update failed unexpectedly:', updateFailure)
+      setError(updateFailure instanceof Error
+        ? updateFailure.message
+        : 'Could not update your password. Check your connection and try again.')
+    } finally {
       setLoading(false)
     }
   }
