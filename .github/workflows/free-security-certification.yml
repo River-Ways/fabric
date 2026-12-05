@@ -55,10 +55,24 @@ jobs:
           persist-credentials: false
       - name: Run Gitleaks
         run: |
+          mkdir -p security-artifacts
+          set +e
           docker run --rm \
-            -v "$PWD:/repo:ro" \
-            zricethezav/gitleaks:latest \
-            detect --source=/repo --no-banner --redact --exit-code 1
+            -v "$PWD:/repo" \
+            zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            detect --source=/repo --no-banner --redact --report-format json --report-path /repo/security-artifacts/gitleaks.json --exit-code 1
+          code=$?
+          set -e
+          test -s security-artifacts/gitleaks.json
+          exit "$code"
+      - name: Upload Gitleaks evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: avenize-gitleaks-${{ github.run_id }}
+          path: security-artifacts/gitleaks.json
+          if-no-files-found: warn
+          retention-days: 7
 
   trufflehog:
     name: TruffleHog verified/unknown secret scan
@@ -70,10 +84,24 @@ jobs:
           persist-credentials: false
       - name: Scan Git history
         run: |
+          mkdir -p security-artifacts
+          set +e
           docker run --rm \
             -v "$PWD:/repo:ro" \
-            trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            trufflesecurity/trufflehog:3.100.1 \
+            git file:///repo --results=verified,unknown --json --fail > security-artifacts/trufflehog.jsonl
+          code=$?
+          set -e
+          test -s security-artifacts/trufflehog.jsonl
+          exit "$code"
+      - name: Upload TruffleHog evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: avenize-trufflehog-${{ github.run_id }}
+          path: security-artifacts/trufflehog.jsonl
+          if-no-files-found: warn
+          retention-days: 7
 
   dependency-review:
     name: Dependency Review
