@@ -18,7 +18,7 @@ describe('authentication recovery and invitation contracts', () => {
   })
 
   it('accepts a pending invite only through the authoritative server RPC after MFA', () => {
-    const mfaGate = callback.indexOf('if (activeSession) {')
+    const mfaGate = callback.indexOf('const mfa = await getUserMfa(activeSession)')
     const invitation = callback.indexOf("supabase.rpc('accept_invite'")
     const redirectConsume = callback.indexOf('consumePendingPostLoginDestination()')
     expect(mfaGate).toBeGreaterThan(-1)
