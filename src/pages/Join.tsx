@@ -4,7 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { getUserMfaStrict, mfaRequired } from '../lib/mfa'
-import { inviteEmailMatches, inviteRoleLabel, normalizeInviteInfo, type VerifiedInviteInfo } from '../lib/invitePresentation'
+import { inviteEmailMatches, inviteRoleAllowed, inviteRoleLabel, normalizeInviteInfo, type VerifiedInviteInfo } from '../lib/invitePresentation'
 
 export default function Join() {
   const { inviteId } = useParams()
@@ -44,7 +44,7 @@ export default function Join() {
       const { data, error: lookupError } = await supabase.rpc('get_invite_info', { invite_id: inviteId })
       if (lookupError) throw lookupError
       const normalized = normalizeInviteInfo(data)
-      if (!normalized || !normalized.valid) {
+      if (!normalized || !normalized.valid || !inviteRoleAllowed(normalized.role)) {
         if (!cancelled) {
           setInviteInfo(null)
           setInviteInfoError('This invitation is invalid, expired or has already been used. Ask the workspace owner for a new invitation.')
@@ -89,7 +89,7 @@ export default function Join() {
       const { data: inviteData, error: inviteLookupError } = await supabase.rpc('get_invite_info', { invite_id: inviteId })
       if (inviteLookupError) throw inviteLookupError
       const currentInvite = normalizeInviteInfo(inviteData)
-      if (!currentInvite?.valid) {
+      if (!currentInvite?.valid || !inviteRoleAllowed(currentInvite.role)) {
         setError('This invitation is invalid, expired or has already been used. Ask the workspace owner for a new invitation.')
         setSubmitting(false)
         return
