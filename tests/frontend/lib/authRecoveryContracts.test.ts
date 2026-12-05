@@ -7,6 +7,9 @@ const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
 const join = readFileSync('src/pages/Join.tsx', 'utf8')
 const forgotPassword = readFileSync('src/pages/ForgotPassword.tsx', 'utf8')
 const updatePassword = readFileSync('src/pages/UpdatePassword.tsx', 'utf8')
+const onboardingLib = readFileSync('src/lib/onboarding.ts', 'utf8')
+const signup = readFileSync('src/pages/Signup.tsx', 'utf8')
+const onboardingPage = readFileSync('src/pages/Onboarding.tsx', 'utf8')
 
 describe('authentication recovery and invitation contracts', () => {
   it('does not interpret an MFA lookup error as MFA being disabled', () => {
@@ -64,6 +67,13 @@ describe('authentication recovery and invitation contracts', () => {
     const previewCall = join.indexOf("supabase.rpc('get_invite_info'")
     expect(anonymousGuard).toBeGreaterThan(-1)
     expect(previewCall).toBeGreaterThan(anonymousGuard)
+  })
+
+  it('queues transactional welcome email after successful workspace creation', () => {
+    expect(onboardingLib).toContain("p_template: 'welcome'")
+    expect(onboardingLib).toContain("supabase.rpc('queue_email'")
+    expect(signup).toContain('queueWorkspaceWelcomeEmail({')
+    expect(onboardingPage).toContain('queueWorkspaceWelcomeEmail({')
   })
 
 })
