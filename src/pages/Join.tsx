@@ -1,14 +1,15 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { getUserMfaStrict, mfaRequired } from '../lib/mfa'
+import { inviteEmailMatches, inviteRoleLabel, normalizeInviteInfo, type VerifiedInviteInfo } from '../lib/invitePresentation'
 
 export default function Join() {
   const { inviteId } = useParams()
   const navigate = useNavigate()
-  const { refreshStaff, session, loading: authLoading } = useAuth()
+  const { refreshStaff, session, loading: authLoading, signOut } = useAuth()
   const [email, setEmail] = useState('')
   const [fullName, setFullName] = useState('')
   const [password, setPassword] = useState('')
@@ -17,8 +18,62 @@ export default function Join() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
+  const [inviteInfo, setInviteInfo] = useState<VerifiedInviteInfo | null>(null)
+  const [inviteInfoError, setInviteInfoError] = useState<string | null>(null)
+  const [loadingInviteInfo, setLoadingInviteInfo] = useState(false)
+  const [inviteRefresh, setInviteRefresh] = useState(0)
 
   const validInviteToken = !!inviteId && /^[A-Za-z0-9_-]{32,256}$/.test(inviteId)
+  const inviteMatchesAccount = !!inviteInfo && inviteEmailMatches(inviteInfo, session?.user.email)
+
+  // get_invite_info is authenticated-only. Do not reveal workspace name, role,
+  // inviter or invited email to an anonymous bearer-link visitor.
+  useEffect(() => {
+    if (!validInviteToken || !inviteId || authLoading || !session?.user.id) {
+      setInviteInfo(null)
+      setInviteInfoError(null)
+      setLoadingInviteInfo(false)
+      return
+    }
+
+    let cancelled = false
+    setLoadingInviteInfo(true)
+    setInviteInfoError(null)
+
+    const loadInvite = async () => {
+      const { data, error: lookupError } = await supabase.rpc('get_invite_info', { invite_id: inviteId })
+      if (lookupError) throw lookupError
+      const normalized = normalizeInviteInfo(data)
+      if (!normalized || !normalized.valid) {
+        if (!cancelled) {
+          setInviteInfo(null)
+          setInviteInfoError('This invitation is invalid, expired or has already been used. Ask the workspace owner for a new invitation.')
+        }
+        return
+      }
+
+      if (!cancelled) {
+        setInviteInfo(normalized)
+        setInviteInfoError(inviteEmailMatches(normalized, session.user.email)
+          ? null
+          : `This invitation was sent to ${normalized.email}. Sign out and use that email address to continue.`)
+      }
+    }
+
+    void loadInvite()
+      .catch((lookupError: unknown) => {
+        if (!cancelled) {
+          console.warn('Could not verify invitation details:', lookupError)
+          setInviteInfo(null)
+          setInviteInfoError('We could not verify this invitation. Check your connection and retry before accepting it.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingInviteInfo(false)
+      })
+
+    return () => { cancelled = true }
+  }, [inviteId, validInviteToken, session?.user.id, session?.user.email, authLoading, inviteRefresh])
 
   const acceptInvitation = async (activeSession: Session, staffName: string) => {
     if (!validInviteToken || !inviteId) {
@@ -29,6 +84,22 @@ export default function Join() {
     setSubmitting(true)
     setError(null)
     try {
+      // Revalidate the bearer token and invited email at the moment of use.
+      // The database RPC independently enforces the same email boundary.
+      const { data: inviteData, error: inviteLookupError } = await supabase.rpc('get_invite_info', { invite_id: inviteId })
+      if (inviteLookupError) throw inviteLookupError
+      const currentInvite = normalizeInviteInfo(inviteData)
+      if (!currentInvite?.valid) {
+        setError('This invitation is invalid, expired or has already been used. Ask the workspace owner for a new invitation.')
+        setSubmitting(false)
+        return
+      }
+      if (!inviteEmailMatches(currentInvite, activeSession.user.email)) {
+        setError(`This invitation was sent to ${currentInvite.email}. Sign out and use that email address to continue.`)
+        setSubmitting(false)
+        return
+      }
+
       const mfa = await getUserMfaStrict(activeSession)
       if (mfaRequired(mfa)) {
         setSubmitting(false)
@@ -36,20 +107,37 @@ export default function Join() {
         return
       }
 
-      const { error: acceptError } = await supabase.rpc('accept_invite', {
+      const { data: accepted, error: acceptError } = await supabase.rpc('accept_invite', {
         p_token: inviteId,
         p_staff_name: staffName,
       })
       if (acceptError) {
-        setError('We could not accept this invitation. Sign in with the email address it was sent to, or ask the workspace owner to send a fresh invitation.')
+        if (/already a member/i.test(acceptError.message)) {
+          await refreshStaff()
+          navigate('/app', { replace: true })
+          return
+        }
+        if (/email mismatch/i.test(acceptError.message)) {
+          setError('This invitation belongs to a different email address. Sign out and use the invited account.')
+        } else {
+          setError('We could not accept this invitation. Retry or ask the workspace owner to send a fresh invitation.')
+        }
+        setSubmitting(false)
+        return
+      }
+
+      const acceptedRows = Array.isArray(accepted) ? accepted : accepted ? [accepted] : []
+      if (acceptedRows.length === 0) {
+        setError('Avenize could not confirm that the invitation was accepted. Refresh and check your workspace before retrying.')
         setSubmitting(false)
         return
       }
 
       await refreshStaff()
       navigate('/app', { replace: true })
-    } catch {
-      setError('We could not complete invitation acceptance. Please retry or ask the workspace owner to send a fresh invitation.')
+    } catch (acceptError) {
+      console.warn('Invitation acceptance failed:', acceptError)
+      setError('We could not complete invitation acceptance. Check your connection and retry.')
       setSubmitting(false)
     }
   }
@@ -131,7 +219,7 @@ export default function Join() {
         <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-5">
           <h1 className="text-2xl font-bold">Check your email</h1>
           <p className="text-sm text-black/70">We sent a confirmation link to <strong>{email.trim()}</strong>. Open it on this device to finish joining the workspace.</p>
-          <p className="text-sm text-black/60">After confirming, you'll return here. Review the invitation and press Accept invitation to join.</p>
+          <p className="text-sm text-black/60">After confirming, you'll return here. Sign in with the invited email, review the verified workspace details and accept the invitation.</p>
           <Link to="/login" className="text-sm text-[var(--av-primary,#08070C)] font-medium hover:underline">Back to sign in</Link>
         </div>
       </div>
@@ -146,7 +234,7 @@ export default function Join() {
             <span className="text-white font-bold text-3xl">A</span>
           </div>
           <h1 className="text-2xl font-bold">Join a workspace</h1>
-          <p className="text-sm text-black/60 mt-2">Use the email address that received this invitation. We verify the invitation after you sign in; no workspace details are exposed by the public link.</p>
+          <p className="text-sm text-black/60 mt-2">Use the email address that received this invitation. Workspace details are shown only after you sign in with the invited account.</p>
         </div>
 
         {error && (
@@ -157,8 +245,40 @@ export default function Join() {
 
         {session ? (
           <div className="space-y-4">
-            <p className="text-sm text-black/70">You're signed in as <strong>{session.user.email}</strong>. Accept this invitation with this account.</p>
-            <button type="button" onClick={() => void acceptInvitation(session, String(session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'Avenize User'))} className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold">Accept invitation</button>
+            <p className="text-sm text-black/70">You're signed in as <strong>{session.user.email}</strong>.</p>
+            {loadingInviteInfo ? (
+              <div role="status" className="rounded-xl border border-black/10 p-4 text-sm text-black/60">Verifying the invitation and workspace details…</div>
+            ) : inviteMatchesAccount && inviteInfo ? (
+              <div className="rounded-2xl border border-black/10 bg-[var(--av-bg,#F5F5F0)] p-4 space-y-3">
+                <div>
+                  <p className="text-xs uppercase tracking-wide text-black/50">Workspace</p>
+                  <h2 className="mt-1 text-lg font-semibold text-black">{inviteInfo.businessName}</h2>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-white p-3">
+                    <p className="text-xs text-black/50">Invited by</p>
+                    <p className="mt-1 text-sm font-medium text-black">{inviteInfo.invitedByName}</p>
+                  </div>
+                  <div className="rounded-xl bg-white p-3">
+                    <p className="text-xs text-black/50">Your role</p>
+                    <p className="mt-1 text-sm font-medium text-black">{inviteRoleLabel(inviteInfo.role)}</p>
+                  </div>
+                </div>
+                <p className="text-xs text-black/60">You'll enter this workspace with tools and actions allowed by your assigned role and the business's enabled capabilities. You do not need to create or configure a new business.</p>
+                {inviteInfo.expiresAt && <p className="text-xs text-black/50">Invitation expires {new Date(inviteInfo.expiresAt).toLocaleString()}.</p>}
+              </div>
+            ) : (
+              <div role="status" className="rounded-xl border border-black/10 p-4 text-sm text-black/60">
+                {inviteInfoError || 'We could not verify this invitation for the signed-in account.'}
+                <button type="button" onClick={() => setInviteRefresh((value) => value + 1)} className="block mt-3 text-sm font-semibold text-[var(--av-primary,#08070C)]">Retry verification</button>
+              </div>
+            )}
+
+            {inviteMatchesAccount && inviteInfo ? (
+              <button type="button" onClick={() => void acceptInvitation(session, String(session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'Avenize User'))} className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold">Accept invitation & join workspace</button>
+            ) : inviteInfoError?.includes('Sign out and use that email') ? (
+              <button type="button" onClick={() => { void signOut(); navigate(`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`, { replace: true }) }} className="w-full rounded-xl border border-black/10 py-3.5 text-sm font-semibold">Sign out and use invited email</button>
+            ) : null}
           </div>
         ) : (
           <form onSubmit={handleSignUp} className="space-y-4">
@@ -179,7 +299,7 @@ export default function Join() {
               <label htmlFor="invite-confirm-password" className="block text-sm font-medium text-black/70 mb-1.5">Confirm password</label>
               <input id="invite-confirm-password" type="password" required minLength={8} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm" />
             </div>
-            <button type="submit" disabled={!email.trim() || !fullName.trim() || !password || !confirmPassword} className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold disabled:opacity-50">Create account & accept invitation</button>
+            <button type="submit" disabled={!email.trim() || !fullName.trim() || !password || !confirmPassword} className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold disabled:opacity-50">Create account & continue</button>
           </form>
         )}
 
