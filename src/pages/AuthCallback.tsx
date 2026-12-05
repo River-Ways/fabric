@@ -69,6 +69,7 @@ export default function AuthCallback() {
     exchangeStartedRef.current = true
 
     const completeCallback = async () => {
+      try {
       const errorParam = searchParams.get('error')
       const errorDescription = searchParams.get('error_description')
       const code = searchParams.get('code')
@@ -113,6 +114,12 @@ export default function AuthCallback() {
       }
 
       setCallbackReady(true)
+      } catch (callbackFailure) {
+        console.error('Auth callback could not be completed:', callbackFailure)
+        setError(callbackFailure instanceof Error
+          ? callbackFailure.message
+          : 'We could not complete sign in because the connection failed. Please start a fresh sign-in attempt.')
+      }
     }
 
     void completeCallback()
@@ -122,7 +129,12 @@ export default function AuthCallback() {
     if (!callbackReady || routeStartedRef.current) return
     if (membership === 'loading') return
     routeStartedRef.current = true
-    void routeAfterCallback(exchangedSession || session)
+    void routeAfterCallback(exchangedSession || session).catch((routeFailure) => {
+      console.error('Auth callback routing failed:', routeFailure)
+      setError(routeFailure instanceof Error
+        ? routeFailure.message
+        : 'Your account was verified, but we could not finish routing your session. Please try signing in again.')
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [callbackReady, membership, exchangedSession])
 
