@@ -132,9 +132,6 @@ jobs:
             exit 0
           fi
 
-          git apply --3way "$patch"
-          git diff --check
-
           allowed=(
             governance/enforcement-registry.json
             scripts/store-readiness.mjs
@@ -149,6 +146,18 @@ jobs:
             supabase/contract/production_contract_seed.sql
             tests/frontend/lib/productionCrashRegression.test.ts
           )
+
+          # Validate every patch path before touching the checkout or write token.
+          while IFS= read -r changed; do
+            [[ -z "$changed" ]] && continue
+            if [[ ! " ${allowed[*]} " =~ " $changed " ]]; then
+              echo "Refusing patch path outside the allowlist: $changed"
+              exit 1
+            fi
+          done < <(git apply --numstat "$patch" | awk '{print $3}')
+
+          git apply --3way "$patch"
+          git diff --check
 
           while IFS= read -r changed; do
             [[ -z "$changed" ]] && continue
