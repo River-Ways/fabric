@@ -34,6 +34,20 @@ function readPreSignupContext(): PreSignupContext | null {
   }
 }
 
+function readPendingInviteToken(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem('avenize_pending_invite')
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { token?: unknown }
+    return typeof parsed?.token === 'string' && parsed.token.trim()
+      ? parsed.token.trim()
+      : null
+  } catch {
+    return null
+  }
+}
+
 async function hydratePreSignupContext(): Promise<void> {
   const context = readPreSignupContext()
   if (!context) return
@@ -175,6 +189,42 @@ export default function AuthCallback() {
         navigate('/login?mfa=1', { replace: true })
         return
       }
+    }
+
+    // Invitation tokens are opaque, untrusted browser input. The database
+    // accept_invite RPC remains authoritative for expiry, one-time use,
+    // invited-email matching, seat limits and the role granted.
+    const pendingInviteToken = searchParams.get('token') || readPendingInviteToken()
+    if (activeSession && pendingInviteToken) {
+      const userMetadata = activeSession.user.user_metadata || {}
+      const staffName = [userMetadata.full_name, userMetadata.name]
+        .find((value): value is string => typeof value === 'string' && !!value.trim())
+        ?.trim() || ''
+      const { data: inviteResult, error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: pendingInviteToken,
+        p_staff_name: staffName || null,
+      })
+
+      if (inviteError) {
+        if (/already a member/i.test(inviteError.message || '')) {
+          await refreshStaff()
+          try { window.localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
+          navigate('/app', { replace: true })
+          return
+        }
+        setError(inviteError.message || 'Your email was confirmed, but this invitation could not be accepted. Contact the organization administrator.')
+        return
+      }
+
+      if (!inviteResult || (Array.isArray(inviteResult) && inviteResult.length === 0)) {
+        setError('Your email was confirmed, but the invitation response could not be verified. Contact the organization administrator before retrying.')
+        return
+      }
+
+      try { window.localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
