@@ -60,11 +60,12 @@ jobs:
           docker run --rm \
             -v "$PWD:/repo" \
             zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
-            detect --source=/repo --no-banner --redact --report-format json --report-path /repo/security-artifacts/gitleaks.json --exit-code 1
+            detect --source=/repo --no-banner --redact --report-format json --report-path /repo/security-artifacts/gitleaks.json --exit-code 0
           code=$?
           set -e
-          test -s security-artifacts/gitleaks.json
-          exit "$code"
+          if [ "$code" -ne 0 ]; then exit "$code"; fi
+          test -f security-artifacts/gitleaks.json
+          python3 scripts/security/filter_gitleaks_report.py security-artifacts/gitleaks.json security/gitleaks-false-positives.json
       - name: Upload Gitleaks evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
