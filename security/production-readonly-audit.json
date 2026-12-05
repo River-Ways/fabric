@@ -34,7 +34,146 @@
     "The 14 anon-executable SECURITY DEFINER functions were inspected and were limited to token-based workflows or public read operations.",
     "The 323 authenticated-executable SECURITY DEFINER functions were not exhaustively reviewed one by one; the Supabase advisor findings remain subject to function-level authorization review.",
     "188 UPDATE/ALL policies omit an explicit WITH CHECK expression; this is recorded for policy review and is not counted as an RLS-disabled table.",
-    "Leaked-password protection remains disabled in the Supabase project; no production setting was changed."
+    "Leaked-password protection remains disabled in the Supabase project; no production setting was changed.",
+    "Production Edge Function inventory: 26/39 use gateway JWT verification; all 13 verify_jwt=false functions were classified by deployed source hash as signed webhooks, service/cron-secret endpoints, manually authenticated handlers, or a retired 410 endpoint.",
+    "Among 323 authenticated-executable SECURITY DEFINER functions, 310 contain explicit auth, tenant, platform-admin, or token guard markers. Thirteen lack those common markers; twelve are read-only/catalog/helper paths and one is the public booking RPC. The public booking RPC is hardened in this PR but that migration is not deployed."
   ],
-  "no_production_changes": true
+  "no_production_changes": true,
+  "edge_functions": {
+    "total": 39,
+    "verify_jwt_enabled": 26,
+    "verify_jwt_disabled": 13,
+    "disabled_endpoints": {
+      "signed_webhooks": [
+        {
+          "slug": "paystack-webhook",
+          "version": 27,
+          "source_sha256": "7dabe3dbef5e48298e3d7820f6d6f1bb5310bc07881ce76aca39d336ad84f49e",
+          "control": "Paystack HMAC signature verification"
+        },
+        {
+          "slug": "paddle-webhook",
+          "version": 9,
+          "source_sha256": "78f914bef65cec25574708ac8e07be20a3e56aa5e9afb895dd09e057e4a0d58c",
+          "control": "Paddle webhook signature verification"
+        },
+        {
+          "slug": "resend-webhook",
+          "version": 7,
+          "source_sha256": "2a26b17ed0fcfa7d001d1a9e9d1a9e663dc8559ce23a8ad81dbce99bd1ef28f8",
+          "control": "Resend webhook signature verification"
+        }
+      ],
+      "service_or_cron_secret": [
+        {
+          "slug": "platform-health-check",
+          "version": 7,
+          "source_sha256": "0f3988db743e3f8ee0d8fbfdae6a85fcd4eb6eed8a937e76cc4ff4c682591718",
+          "control": "x-cron-secret checked against dedicated configured secret"
+        },
+        {
+          "slug": "dispatch-webhooks",
+          "version": 8,
+          "source_sha256": "53646177f174f8fe489204794019682deadb469d046f2a9691b36fd8e9c6e0e4",
+          "control": "business_id plus active webhook secret match"
+        },
+        {
+          "slug": "dispatch-webhook-deliveries",
+          "version": 5,
+          "source_sha256": "c77d058607e6c674cba14602873c8b92e0e819cf0548ad83c28a194768a01e08",
+          "control": "x-internal-secret verified by database RPC"
+        },
+        {
+          "slug": "email-service",
+          "version": 5,
+          "source_sha256": "f55ce6feabd46690f4215556a80ba06fe26cb829ace21658bba7edadc88cba12",
+          "control": "service-role bearer or dedicated x-cron-secret"
+        },
+        {
+          "slug": "process-account-deletions",
+          "version": 4,
+          "source_sha256": "5e0ba91c62ca3e177d7aee1b36c4d06204b385cc5cf4cccaea3ee816fdbdca0c",
+          "control": "x-cron-secret verified by Vault-backed authorization RPC"
+        },
+        {
+          "slug": "paystack-reconcile-cron",
+          "version": 5,
+          "source_sha256": "3982d03425c52659c3bdc4460cb8f822dbd00c3af8c40ce81051b61bf6d0f27a",
+          "control": "x-cron-secret verified by authorization RPC"
+        }
+      ],
+      "manual_user_auth": [
+        {
+          "slug": "subscription-management",
+          "version": 15,
+          "source_sha256": "a9003c40af881bc860d8b3150f194d9c6a1e71b7830820dc5d292c74d7590dae",
+          "control": "manual Supabase user JWT verification"
+        },
+        {
+          "slug": "paystack-plan-catalog-sync",
+          "version": 6,
+          "source_sha256": "e3877093fe201901b5f1adc50f2a5a212e6be0b348886bc526d3a6df91898262",
+          "control": "manual Supabase user JWT verification"
+        },
+        {
+          "slug": "execute-automation",
+          "version": 11,
+          "source_sha256": "30b2fbd2bc7d5227d1684666819fb1307f6e2e724dc82a713b774800fa40c12c",
+          "control": "manual Supabase user JWT verification and internal authorization"
+        }
+      ],
+      "retired_410": [
+        {
+          "slug": "subscription-checkout",
+          "version": 15,
+          "source_sha256": "24d239a3633ff5b077d3c93bcd36e0184328454df1b98073296a0a50504f2868",
+          "control": "retired endpoint returns HTTP 410"
+        }
+      ]
+    }
+  },
+  "security_definer_review": {
+    "authenticated_executable": 323,
+    "with_auth_tenant_platform_or_token_guard_markers": 310,
+    "without_common_guard_marker": 13,
+    "unmarked_functions": [
+      "book_appointment_by_slug",
+      "convert_currency",
+      "get_automation_actions",
+      "get_enabled_sso_providers",
+      "get_exchange_rate",
+      "get_invite_info",
+      "get_pricing_tiers",
+      "get_public_country_options",
+      "get_public_regional_pricing",
+      "get_sso_login_options",
+      "integrity_dependency_exists",
+      "plan_price_usd_cents",
+      "verify_api_key"
+    ],
+    "unmarked_mutating_functions": 1,
+    "anon_executable": 14,
+    "anon_functions_reviewed": 14,
+    "anon_token_workflows": [
+      "accept_portal_invitation",
+      "decline_signature",
+      "get_quote_by_token",
+      "get_signature_request_by_token",
+      "mark_signature_viewed",
+      "record_signature",
+      "respond_to_quote",
+      "verify_portal_session"
+    ],
+    "anon_public_read_functions": [
+      "convert_currency",
+      "get_exchange_rate",
+      "get_enabled_sso_providers",
+      "get_pricing_tiers",
+      "get_public_country_options",
+      "get_public_regional_pricing"
+    ],
+    "public_booking_rpc_hardened_in_pr": false,
+    "public_booking_rpc_migration_pending_production": true,
+    "note": "The deployed book_appointment_by_slug definition is older than the PR hardening migration. Do not certify production booking writes until that migration is approved and applied."
+  }
 }
