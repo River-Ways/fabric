@@ -175,12 +175,21 @@ export default function Join() {
             </svg>
           </div>
           <div>
-            <h2 className="text-2xl font-bold">Invalid Invitation</h2>
+            <h2 className="text-2xl font-bold">{error ? 'Invitation unavailable' : 'Invalid Invitation'}</h2>
             <p className="text-black/60 mt-2">
-              This invitation link has expired or has already been used.
+              {error || 'This invitation link has expired or has already been used.'}
             </p>
           </div>
           <div className="space-y-3">
+            {error && (
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="block w-full px-6 py-3 rounded-xl border border-black/10 text-black font-medium"
+              >
+                Retry invitation lookup
+              </button>
+            )}
             <Link 
               to="/signup" 
               className="block w-full px-6 py-3 rounded-xl avenize-gradient text-white font-medium text-center"
