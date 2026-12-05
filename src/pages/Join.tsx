@@ -146,7 +146,7 @@ export default function Join() {
       if (rpcError) throw rpcError
       const acceptedInvite = Array.isArray(acceptedRows) ? acceptedRows[0] : acceptedRows
       if (typeof acceptedInvite?.p_business_id === 'string') {
-        await queueWorkspaceWelcomeEmail({
+        void queueWorkspaceWelcomeEmail({
           businessId: acceptedInvite.p_business_id,
           recipient: session?.user.email || email,
           name: staffName,
