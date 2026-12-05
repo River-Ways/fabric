@@ -143,6 +143,7 @@ export async function createBusinessAndOwner(input: BusinessCreationInput): Prom
     await persistSignupAttribution(businessId)
     trackBusinessCreated()
     trackOnboardingComplete()
+    return { ok: true, businessId }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error || 'Unexpected onboarding failure')
     const code = error && typeof error === 'object' && 'code' in error
@@ -152,5 +153,4 @@ export async function createBusinessAndOwner(input: BusinessCreationInput): Prom
     return classifyRpcError(message, code)
   }
 
-  return { ok: true, businessId }
 }
