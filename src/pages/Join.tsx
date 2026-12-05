@@ -17,10 +17,11 @@ type InviteInfo = {
 export default function Join() {
   const { inviteId } = useParams()
   const navigate = useNavigate()
-  const { session, refreshStaff } = useAuth()
+  const { session, membership, refreshStaff } = useAuth()
   const [info, setInfo] = useState<InviteInfo | null>(null)
   const [loadingInfo, setLoadingInfo] = useState(true)
   const [fullName, setFullName] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -48,6 +49,17 @@ export default function Join() {
     const loadInvitation = async () => {
       if (!inviteId) {
         setInfo(null)
+        setError('This invitation link is incomplete.')
+        setLoadingInfo(false)
+        return
+      }
+      // The hardened get_invite_info RPC is authenticated-only. Do not call it
+      // as anon: new invitees can create/verify their account first, then the
+      // accept_invite RPC validates token, invited email, expiry and seat cap.
+      if (membership === 'loading') return
+      if (!session?.user) {
+        setInfo(null)
+        setStep('account')
         setLoadingInfo(false)
         return
       }
@@ -57,17 +69,35 @@ export default function Join() {
         if (rpcError || !data || data.length === 0) {
           setInfo(null)
         } else {
-          const invite = data[0] as InviteInfo
+          const row = data[0] as {
+            p_business_id: string
+            p_business_name: string
+            p_role: string
+            p_email: string
+            p_invited_by_name?: string
+            p_valid: boolean
+            p_expires_at?: string
+          }
+          const invite: InviteInfo = {
+            business_id: row.p_business_id,
+            business_name: row.p_business_name,
+            role: row.p_role,
+            email: row.p_email,
+            invited_by_name: row.p_invited_by_name,
+            valid: row.p_valid,
+            expires_at: row.p_expires_at,
+          }
           setInfo({
             ...invite,
             valid: !!invite.valid && (!invite.expires_at || new Date(invite.expires_at) > new Date()),
           })
+          setEmail(invite.email)
         }
       } catch (lookupFailure) {
         if (!cancelled) {
           console.error('Invitation lookup failed:', lookupFailure)
           setInfo(null)
-          setError('We could not load this invitation. Check your connection and reopen the invitation link.')
+          setError('We could not load this invitation. Check your connection and retry.')
         }
       } finally {
         if (!cancelled) setLoadingInfo(false)
@@ -75,10 +105,10 @@ export default function Join() {
     }
     void loadInvitation()
     return () => { cancelled = true }
-  }, [inviteId])
+  }, [inviteId, membership, session?.user?.id])
 
   const acceptInvitation = async (staffName: string) => {
-    if (!inviteId || !info) return
+    if (!inviteId) return
     setSubmitting(true)
     setError(null)
     try {
@@ -101,7 +131,11 @@ export default function Join() {
 
   const handleSignUp = async (e: FormEvent) => {
     e.preventDefault()
-    if (!inviteId || !info) return
+    if (!inviteId) return
+    if (!session?.user && !email.trim()) {
+      setError('Enter the email address your organization invited.')
+      return
+    }
     if (!validatePassword()) return
     if (!fullName.trim()) {
       setError('Enter your full name to continue.')
@@ -119,7 +153,7 @@ export default function Join() {
       }
 
       const { data: authData, error: signUpError } = await supabase.auth.signUp({
-        email: info.email.trim(),
+        email: email.trim(),
         password,
         options: {
           data: { full_name: fullName.trim() },
@@ -165,7 +199,7 @@ export default function Join() {
     )
   }
 
-  if (!info?.valid) {
+  if (session?.user && !info?.valid) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4">
         <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-6">
@@ -219,7 +253,7 @@ export default function Join() {
             <p className="text-black/60 mt-2">
               We sent a confirmation link to
             </p>
-            <p className="font-semibold text-[var(--av-primary, #4285F4)] mt-1">{info.email}</p>
+            <p className="font-semibold text-[var(--av-primary, #4285F4)] mt-1">{email}</p>
           </div>
           
           <div className="bg-[var(--av-primary-subtle)] rounded-2xl p-5 text-left">
@@ -233,7 +267,7 @@ export default function Join() {
               </li>
               <li className="flex gap-2">
                 <span className="w-5 h-5 rounded-full bg-[var(--av-primary, #4285F4)] text-white text-xs flex items-center justify-center flex-shrink-0">2</span>
-                You'll automatically join <strong>{info.business_name}</strong>
+                Your invitation will be checked and accepted after your email is confirmed.
               </li>
             </ol>
           </div>
@@ -258,7 +292,7 @@ export default function Join() {
             </div>
             <h2 className="text-xl font-bold">Create your account</h2>
             <p className="text-sm text-black mt-1">
-              Join <span className="font-semibold">{info.business_name}</span> as <span className="font-semibold capitalize">{info.role}</span>
+              {info ? <>Join <span className="font-semibold">{info.business_name}</span> as <span className="font-semibold capitalize">{info.role}</span></> : 'Use the email address your organization invited. We will verify the invitation after email confirmation.'}
             </p>
           </div>
 
@@ -283,8 +317,9 @@ export default function Join() {
               <label className="block text-sm font-medium text-black/70 mb-1.5">Email</label>
               <input
                 type="email"
-                value={info.email}
-                disabled
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={!!info?.email}
                 className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm bg-white text-black"
               />
             </div>
