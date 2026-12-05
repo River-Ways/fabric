@@ -1864,6 +1864,11 @@
       "table": "meeting_participants"
     },
     {
+      "defined_in": "20261205170000_meeting_participant_conflict_arbiter.sql",
+      "index": "meeting_participants_meeting_staff_conflict_key",
+      "table": "meeting_participants"
+    },
+    {
       "defined_in": "20260926152856_meeting_attendance_participant_identity_fix.sql",
       "index": "meeting_participants_meeting_staff_key",
       "table": "meeting_participants"
