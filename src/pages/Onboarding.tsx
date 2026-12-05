@@ -303,8 +303,12 @@ export default function Onboarding() {
       })
 
       if (selectedColor) {
-        localStorage.setItem('avenize_theme_bg', selectedColor.hex)
-        localStorage.setItem('avenize_theme_text', selectedColor.previewText)
+        try {
+          localStorage.setItem('avenize_theme_bg', selectedColor.hex)
+          localStorage.setItem('avenize_theme_text', selectedColor.previewText)
+        } catch {
+          console.warn('Workspace created, but local theme preferences could not be saved.')
+        }
       }
       // Persist the workspace tool selection (best-effort — if the table is
       // missing on this deployment, the cache + show-all default keep things
@@ -376,8 +380,12 @@ export default function Onboarding() {
       // app via the router (no full-page reload). Without the refresh,
       // RequireAuth would see the stale 'onboarding_required' state and bounce
       // the brand-new owner straight back here.
-      await refreshStaff()
-      localStorage.removeItem('avenize_oauth_pending')
+      const refreshedStaff = await refreshStaff()
+      if (!refreshedStaff?.business_id) {
+        setError('Your workspace was created, but we could not confirm your membership yet. Refresh this page or sign in again; do not create another workspace.')
+        return
+      }
+      try { localStorage.removeItem('avenize_oauth_pending') } catch { /* best effort */ }
       navigate(postSetupDestination, { replace: true })
     } catch (err: any) {
       console.error('Setup error:', err)
