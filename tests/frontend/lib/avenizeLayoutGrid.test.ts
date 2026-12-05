@@ -9,6 +9,13 @@ const gridDocs = readFileSync(join(root, 'docs/design/AVENIZE_LAYOUT_GRID_SYSTEM
 const businessHome = readFileSync(join(root, 'src/pages/BusinessHomeExperience.tsx'), 'utf8')
 const commandCenter = readFileSync(join(root, 'src/components/BusinessCommandCenter.tsx'), 'utf8')
 const workspaceSettings = readFileSync(join(root, 'src/pages/WorkspaceSettings.tsx'), 'utf8')
+const dashboard = readFileSync(join(root, 'src/pages/Dashboard.tsx'), 'utf8')
+const crm = readFileSync(join(root, 'src/pages/CRM.tsx'), 'utf8')
+const finance = readFileSync(join(root, 'src/pages/FinanceCenter.tsx'), 'utf8')
+const cashFlow = readFileSync(join(root, 'src/pages/CashFlow.tsx'), 'utf8')
+const inventory = readFileSync(join(root, 'src/pages/InventoryNigeria.tsx'), 'utf8')
+const projects = readFileSync(join(root, 'src/pages/ProjectsNigeria.tsx'), 'utf8')
+const reports = readFileSync(join(root, 'src/pages/Reports.tsx'), 'utf8')
 
 describe('Avenize responsive layout grid contract', () => {
   it('loads the grid layer from the single canonical stylesheet entrypoint', () => {
@@ -50,6 +57,15 @@ describe('Avenize responsive layout grid contract', () => {
     expect(commandCenter).toContain('av-layout-grid av-layout-grid--auto')
     expect(workspaceSettings).toContain('av-readable-container')
     expect(workspaceSettings).toContain('av-layout-grid av-layout-grid--auto')
+  })
+
+  it('adopts shared page frames and responsive metric grids across core workspaces', () => {
+    for (const page of [dashboard, crm, finance, cashFlow, inventory, projects, reports]) {
+      expect(page).toContain('av-page-container')
+    }
+    for (const page of [dashboard, crm, finance, cashFlow, inventory, projects]) {
+      expect(page).toContain('av-layout-grid av-layout-grid--metrics')
+    }
   })
 
   it('documents layout adoption and accessibility constraints', () => {
