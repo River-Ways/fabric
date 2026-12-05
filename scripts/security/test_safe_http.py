@@ -18,6 +18,12 @@ class SafeHttpDestinationTests(unittest.TestCase):
             ("api.supabase.com", "/v1/projects/example/advisors"),
         )
 
+    def test_accepts_canonical_application_origin(self):
+        self.assertEqual(
+            _validate_destination("https://app.avenize.com/"),
+            ("app.avenize.com", "/"),
+        )
+
     def test_rejects_non_https_and_file_schemes(self):
         for url in ("http://kgsgqvatyleetyquffya.supabase.co/rest/v1", "file:///etc/passwd"):
             with self.subTest(url=url), self.assertRaises(ValueError):
