@@ -30,6 +30,7 @@ describe('Avenize responsive layout grid contract', () => {
     expect(gridCss).toContain('.av-layout-grid.av-layout-grid--auto')
     expect(gridCss).toContain('.av-layout-grid.av-layout-grid--metrics')
     expect(gridCss).toContain('.av-layout-grid.av-layout-grid--compact')
+    expect(gridCss).toContain('.av-layout-grid.av-layout-grid--compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }')
     expect(gridCss).toContain('repeat(auto-fit, minmax(')
     expect(gridCss).toContain('container-name: av-layout')
     expect(gridCss).toContain('@container av-layout')
