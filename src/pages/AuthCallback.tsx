@@ -255,7 +255,7 @@ export default function AuthCallback() {
         if (/already a member/i.test(inviteError.message || '')) {
           inviteAcceptedRef.current = true
           const refreshedStaff = await refreshStaff()
-          try { window.localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
+          clearPendingInviteToken()
           if (!refreshedStaff?.business_id) {
             setError('You are already a member, but we could not refresh your workspace access. Sign in again to retry.')
             return
@@ -282,7 +282,7 @@ export default function AuthCallback() {
           businessName: 'your organization',
         })
       }
-      try { window.localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
+      clearPendingInviteToken()
       const refreshedStaff = await refreshStaff()
       if (!refreshedStaff?.business_id) {
         setError('Your invitation was accepted, but we could not refresh your workspace access. Sign in again to finish.')
