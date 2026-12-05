@@ -138,4 +138,11 @@ describe('authentication recovery and invitation contracts', () => {
     expect(signup).toContain('const callbackReturn = postAuthRedirect')
   })
 
+  it('supports token-hash email confirmation without relying on a PKCE verifier from another device', () => {
+    expect(authCallback).toContain("const tokenHash = searchParams.get('token_hash')")
+    expect(authCallback).toContain("supabase.auth.verifyOtp({")
+    expect(authCallback).toContain("type: otpType")
+    expect(authCallback).toContain("!!searchParams.get('token_hash')")
+  })
+
 })
