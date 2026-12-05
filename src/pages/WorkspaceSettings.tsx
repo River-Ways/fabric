@@ -63,7 +63,7 @@ export default function WorkspaceSettings() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto p-6">
+    <div className="av-readable-container py-6">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-[var(--av-text,#202124)]">Your Workspace</h1>
         <p className="text-sm text-[var(--av-text-muted,#5F6368)] mt-1">
@@ -84,7 +84,7 @@ export default function WorkspaceSettings() {
             <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--av-text-muted,#5F6368)]">
               {CATEGORY_LABELS[cat] || cat}
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="av-layout-grid av-layout-grid--auto">
               {tools.map((tool) => {
                 const authorized = isAuthorized(tool.key)
                 const selected = isSelected(tool.key)
@@ -115,7 +115,7 @@ export default function WorkspaceSettings() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-sm font-medium text-[var(--av-text,#202124)]">{tool.label}</p>
-                        {locked && <span className="text-[10px] uppercase tracking-wide text-[var(--av-text-muted,#9AA0A6)]">Not in your plan</span>}
+                        {locked && <span className="text-[10px] uppercase tracking-wide text-[var(--av-text-muted,#9AA0A6)]">Not available for your role or plan</span>}
                       </div>
                       <p className="mt-0.5 text-xs text-[var(--av-text-muted,#5F6368)] leading-snug">{tool.description}</p>
                     </div>
