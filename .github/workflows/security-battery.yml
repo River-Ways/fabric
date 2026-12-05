@@ -52,9 +52,14 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.active_scan
     runs-on: ubuntu-latest
     steps:
-      - name: Install Nuclei
+      - name: Install Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.27.3"
+      - name: Install pinned Nuclei release
         run: |
-          curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
+          go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.11.1
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
           nuclei -version
       - name: Run Nuclei against authorized Avenize target
         env:
