@@ -83,7 +83,8 @@ def main() -> int:
     history_scans_configured = (
         'gitleaks detect --source=/repo' in certification
         and 'filter_gitleaks_report.py' in certification
-        and 'trufflehog git file:///repo --results=verified,unknown --json' in certification
+        and 'trufflesecurity/trufflehog:' in certification
+        and 'git file:///repo --results=verified,unknown --json' in certification
         and 'filter_trufflehog_report.py' in certification
         and (ROOT / 'security/gitleaks-false-positives.json').exists()
         and (ROOT / 'security/trufflehog-false-positives.json').exists()
