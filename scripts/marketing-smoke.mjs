@@ -12,6 +12,14 @@ page.on('pageerror', (error) => pageErrors.push(error.message))
 try {
   const response = await page.goto(baseUrl, { waitUntil: 'networkidle' })
   if (!response || !response.ok()) throw new Error('Marketing page returned ' + (response?.status() ?? 'no response'))
+  // The first-visit consent banner is intentionally modal over page actions.
+  // Choose the privacy-preserving option so this smoke test does not grant
+  // analytics/marketing consent merely to exercise the signup journey.
+  const rejectConsent = page.getByRole('button', { name: 'Reject All', exact: true })
+  if (await rejectConsent.isVisible({ timeout: 5000 }).catch(() => false)) {
+    await rejectConsent.click()
+    await expect(rejectConsent).toBeHidden()
+  }
   await page.getByRole('heading', { name: /Your business is connected/i }).waitFor()
   await page.locator('#why').waitFor()
   await page.locator('#business').waitFor()
