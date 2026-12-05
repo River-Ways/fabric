@@ -172,7 +172,7 @@
       "get_public_country_options",
       "get_public_regional_pricing"
     ],
-    "public_booking_rpc_hardened_in_pr": false,
+    "public_booking_rpc_hardened_in_pr": true,
     "public_booking_rpc_migration_pending_production": true,
     "note": "The deployed book_appointment_by_slug definition is older than the PR hardening migration. Do not certify production booking writes until that migration is approved and applied."
   }
