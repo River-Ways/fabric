@@ -76,7 +76,97 @@ jobs:
           name: UX and onboarding browser tests
           command: npm run test:ux
 
+
+  database-tests:
+    docker:
+      - image: cimg/base:stable
+      - image: postgres:15
+        environment:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_avenize
+    environment:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: test_avenize
+    steps:
+      - checkout
+      - setup-python:
+          with:
+            python-version: "3.12"
+      - run:
+          name: Install PostgreSQL client
+          command: |
+            sudo apt-get update -y
+            sudo apt-get install -y --no-install-recommends postgresql-client
+      - run:
+          name: Wait for PostgreSQL
+          command: |
+            for attempt in $(seq 1 60); do
+              if pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER"; then
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "PostgreSQL did not become ready" >&2
+            exit 1
+      - run:
+          name: Apply Supabase compatibility shim
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
+      - run:
+          name: Apply every migration and fail on new migration errors
+          no_output_timeout: 20m
+          command: python3 scripts/check_migration_apply.py
+      - run:
+          name: Assert canonical schema exists
+          command: psql -v ON_ERROR_STOP=1 -c "SELECT count(*) AS businesses FROM businesses; SELECT count(*) AS staff FROM staff; SELECT count(*) AS migrations FROM supabase_migrations.schema_migrations;"
+      - run:
+          name: Cross-tenant RLS attack suite
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/04_rls_attack_suite.sql
+      - run:
+          name: Money table write lockdown
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/17_money_table_write_lockdown.sql
+      - run:
+          name: Auth rate-limit RPC lockdown
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/18_auth_rate_limit_rpc_lockdown.sql
+      - run:
+          name: Legacy public RPC lockdown
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/19_public_legacy_rpc_lockdown.sql
+      - run:
+          name: Public quote portal contract
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/20_quote_portal_contract.sql
+      - run:
+          name: Passkey rate-limit RPC regression
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/21_passkey_rate_limit_rpc.sql
+      - run:
+          name: Platform error ingest scope and rate limit
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/20_platform_error_ingest_scope.sql
+      - run:
+          name: Payment E2E closeout contract
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
+      - run:
+          name: Security event isolation
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/08_security_event_isolation.sql
+      - run:
+          name: Trigger field resolution
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/09_trigger_field_resolution.sql
+      - run:
+          name: Notification email canonical route
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/36_notification_email_canonical_route.sql
+      - run:
+          name: Export runtime context
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/40_export_runtime_context.sql
+      - run:
+          name: Multi-user organisation journeys
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/41_multi_user_journeys.sql
+      - run:
+          name: Runtime writes and column contract
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+
 workflows:
   main:
     jobs:
       - app
+      - database-tests
