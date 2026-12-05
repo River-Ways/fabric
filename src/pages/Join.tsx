@@ -17,7 +17,7 @@ type InviteInfo = {
 export default function Join() {
   const { inviteId } = useParams()
   const navigate = useNavigate()
-  const { refreshStaff } = useAuth()
+  const { session, refreshStaff } = useAuth()
   const [info, setInfo] = useState<InviteInfo | null>(null)
   const [loadingInfo, setLoadingInfo] = useState(true)
   const [fullName, setFullName] = useState('')
@@ -44,80 +44,111 @@ export default function Join() {
   }
 
   useEffect(() => {
-    if (!inviteId) return
-    
-    supabase.rpc('get_invite_info', { invite_id: inviteId }).then(({ data, error: rpcError }) => {
-      if (rpcError || !data || data.length === 0) {
+    let cancelled = false
+    const loadInvitation = async () => {
+      if (!inviteId) {
         setInfo(null)
-      } else {
-        const invite = data[0] as InviteInfo
-        // Check if expired
-        if (invite.expires_at && new Date(invite.expires_at) < new Date()) {
-          setInfo({ ...invite, valid: false })
-        } else {
-          setInfo(invite)
-        }
+        setLoadingInfo(false)
+        return
       }
-      setLoadingInfo(false)
-    })
+      try {
+        const { data, error: rpcError } = await supabase.rpc('get_invite_info', { invite_id: inviteId })
+        if (cancelled) return
+        if (rpcError || !data || data.length === 0) {
+          setInfo(null)
+        } else {
+          const invite = data[0] as InviteInfo
+          setInfo({
+            ...invite,
+            valid: !!invite.valid && (!invite.expires_at || new Date(invite.expires_at) > new Date()),
+          })
+        }
+      } catch (lookupFailure) {
+        if (!cancelled) {
+          console.error('Invitation lookup failed:', lookupFailure)
+          setInfo(null)
+          setError('We could not load this invitation. Check your connection and reopen the invitation link.')
+        }
+      } finally {
+        if (!cancelled) setLoadingInfo(false)
+      }
+    }
+    void loadInvitation()
+    return () => { cancelled = true }
   }, [inviteId])
+
+  const acceptInvitation = async (staffName: string) => {
+    if (!inviteId || !info) return
+    setSubmitting(true)
+    setError(null)
+    try {
+      const { error: rpcError } = await supabase.rpc('accept_invite', {
+        p_token: inviteId,
+        p_staff_name: staffName.trim() || null,
+      })
+      if (rpcError) throw rpcError
+      await refreshStaff()
+      navigate('/app', { replace: true })
+    } catch (acceptFailure) {
+      console.error('Invitation acceptance failed:', acceptFailure)
+      setError(acceptFailure instanceof Error
+        ? acceptFailure.message
+        : 'We could not accept this invitation. Check your connection and try again.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   const handleSignUp = async (e: FormEvent) => {
     e.preventDefault()
     if (!inviteId || !info) return
-    
-    if (!validatePassword()) {
-      setSubmitting(false)
+    if (!validatePassword()) return
+    if (!fullName.trim()) {
+      setError('Enter your full name to continue.')
       return
     }
-    
+
     setSubmitting(true)
     setError(null)
+    try {
+      // Existing authenticated users accept the invitation directly. The RPC
+      // validates the invited email, token, expiry and seat limit server-side.
+      if (session?.user) {
+        await acceptInvitation(fullName)
+        return
+      }
 
-    // Sign up new user
-    const { data: authData, error: signUpError } = await supabase.auth.signUp({
-      email: info.email,
-      password,
-      options: {
-        data: { full_name: fullName },
-        emailRedirectTo: `${window.location.origin}/auth/callback?token=${inviteId}`
-      },
-    })
+      const { data: authData, error: signUpError } = await supabase.auth.signUp({
+        email: info.email.trim(),
+        password,
+        options: {
+          data: { full_name: fullName.trim() },
+          emailRedirectTo: `${window.location.origin}/auth/callback?token=${encodeURIComponent(inviteId)}`,
+        },
+      })
+      if (signUpError) throw signUpError
 
-    if (signUpError) {
-      setError(signUpError.message)
+      if (!authData.session) {
+        // The callback URL also carries the opaque token as a recovery path if
+        // browser storage is unavailable; the server still validates it.
+        try {
+          localStorage.setItem('avenize_pending_invite', JSON.stringify({ token: inviteId }))
+        } catch {
+          /* callback query parameter remains available */
+        }
+        setStep('success')
+        return
+      }
+
+      await acceptInvitation(fullName)
+    } catch (signUpFailure) {
+      console.error('Invitation signup failed:', signUpFailure)
+      setError(signUpFailure instanceof Error
+        ? signUpFailure.message
+        : 'We could not create your account. Check your connection and try again.')
+    } finally {
       setSubmitting(false)
-      return
     }
-
-    if (!authData.session) {
-      // Email confirmation required - store invite token
-      localStorage.setItem('avenize_pending_invite', JSON.stringify({
-        token: inviteId,
-        businessName: info.business_name,
-        role: info.role,
-      }))
-      setStep('success')
-      setSubmitting(false)
-      return
-    }
-
-    // No email confirmation - accept invite immediately
-    const { error: rpcError } = await supabase.rpc('accept_invite', {
-      p_token: inviteId,
-      p_staff_name: fullName,
-    })
-
-    if (rpcError) {
-      setError(rpcError.message)
-      setSubmitting(false)
-      return
-    }
-
-    // Refresh the canonical membership so RequireAuth sees the new staff row,
-    // then enter the app via the router (no full-page reload).
-    await refreshStaff()
-    navigate('/app', { replace: true })
   }
 
   if (loadingInfo) {
@@ -398,10 +429,11 @@ export default function Join() {
         {/* Actions */}
         <div className="space-y-3">
           <button
-            onClick={() => setStep('account')}
-            className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold"
+            onClick={() => session?.user ? void acceptInvitation(session.user.user_metadata?.full_name || '') : setStep('account')}
+            disabled={submitting}
+            className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold disabled:opacity-50"
           >
-            Accept Invitation
+            {submitting ? 'Accepting…' : 'Accept Invitation'}
           </button>
           
           <div className="text-center">
