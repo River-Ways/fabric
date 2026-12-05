@@ -213,7 +213,16 @@ export default function MeetingCapture(){
   setRecordingConsentOpen(false);setRecordingConsentChecked(false);setRecordingStatus('recording')
   await channelRef.current?.send({type:'broadcast',event:'recording-status',payload:{status:'recording'}})
   const started=await startRecordingMedia()
-  if(!started){await supabase.rpc('stop_meeting_recording',{p_meeting_id:meeting.id});setRecordingStatus('paused');await channelRef.current?.send({type:'broadcast',event:'recording-status',payload:{status:'paused'}})}
+  if(!started){
+   const {error:stopError}=await supabase.rpc('stop_meeting_recording',{p_meeting_id:meeting.id})
+   if(stopError){
+    showToast('Recording could not start and the server state could not be reset. Please retry before starting again.','error')
+    setRecordingStatus('recording')
+    return
+   }
+   setRecordingStatus('paused')
+   await channelRef.current?.send({type:'broadcast',event:'recording-status',payload:{status:'paused'}})
+  }
  }
  const stopRecording=async(skipServer=false)=>{
   if(meetingId&&isMeetingHost&&!skipServer){const {error}=await supabase.rpc('stop_meeting_recording',{p_meeting_id:meetingId});if(error)showToast('Recording stop could not be confirmed by the server','error')}
