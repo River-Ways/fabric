@@ -42,14 +42,32 @@ export RESEND_API_KEY='re_****'
 export EMAIL_FROM='Avenize <hello@avenize.app>'
 export RESEND_WEBHOOK_SECRET='whsec_****'
 export APP_URL='https://app.avenize.com'
-export E2E_EMAIL='...'
+export E2E_EMAIL='...'                 # auth-flow tests only; never payment proof
 export E2E_PASSWORD='...'
+
+# Real-customer payment proof: configure locally/through the approved secret manager.
+# Never commit or paste customer credentials into chat. Do not set the approval flag
+# until the customer has explicitly agreed to complete a live charge.
+export PRODUCTION_PAYMENT_CUSTOMER_EMAIL='...'
+export PRODUCTION_PAYMENT_CUSTOMER_PASSWORD='...'
+export PRODUCTION_PAYMENT_CUSTOMER_IS_REAL='1'
+export PRODUCTION_PAYMENT_CURRENCY='NGN'       # or USD
+export PRODUCTION_PAYMENT_PLAN='starter'
+export PRODUCTION_PAYMENT_BILLING='monthly'    # or yearly
+export PRODUCTION_PAYMENT_ATTRIBUTION_SOURCE='...'  # actual acquisition source
+export PRODUCTION_PAYMENT_ATTRIBUTION_MEDIUM='...'  # actual acquisition medium
+# Only when starting a NEW live checkout after explicit customer approval:
+export PRODUCTION_LIVE_PAYMENT_APPROVAL='I_APPROVE_LIVE_PAYMENT'
+# To verify an already completed reference without starting another charge:
+# export PRODUCTION_PAYMENT_REFERENCE='...'
 
 bash scripts/apply_migrations_live.sh        # → Database/RPC gate
 bash scripts/deploy_edge_functions.sh       # → Email + all edge fns
 supabase secrets set ... --project-ref kgsgqvatyleetyquffya
 bash scripts/verify-production.sh          # → PRODUCTION READY
 bash scripts/e2e-production.sh            # → CLIENT PAYMENT GATE PASS
+# Only after explicit approval and real-customer credentials are configured:
+node scripts/payment-production-proof.mjs
 ```
 
 ## Enhancements start only after gate green
