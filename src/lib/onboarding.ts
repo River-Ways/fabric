@@ -108,15 +108,20 @@ export async function createBusinessAndOwner(input: BusinessCreationInput): Prom
     return { ok: false, reason: 'already_member', message: 'User already belongs to a business' }
   }
 
+  const businessName = input.businessName.trim()
+  if (!businessName) {
+    return { ok: false, reason: 'error', message: 'Please enter your business name.' }
+  }
+
   const baseArgs = {
-    p_business_name: input.businessName,
-    p_industry: input.industry ?? null,
-    p_staff_name: input.staffName ?? null,
+    p_business_name: businessName,
+    p_industry: input.industry?.trim() || null,
+    p_staff_name: input.staffName?.trim() || null,
   }
 
   let { data, error } = await supabase.rpc('create_business_and_owner', {
     ...baseArgs,
-    p_job_title: input.jobTitle ?? null,
+    p_job_title: input.jobTitle?.trim() || null,
   })
 
   if (error && isFunctionMissing(error.message, error.code)) {
