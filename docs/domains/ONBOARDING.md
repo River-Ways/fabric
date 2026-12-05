@@ -85,6 +85,26 @@ progressive presentation only: RLS, role checks, plan entitlements and server-si
 membership remain authoritative. Do not use job title or the selected entry path
 to grant access.
 
+### Invitation security and email-confirmation continuity
+
+- `get_invite_info` is authenticated-only. Anonymous invitees must not call it or
+  depend on public disclosure of the invited business, role, or email address.
+- An anonymous invitee enters the email address they were invited at, creates an
+  account, and verifies that address. The opaque 256-bit invitation token travels
+  through the same-origin `/auth/callback?token=...` redirect.
+- The auth redirect wrapper preserves query parameters only from the same runtime
+  origin and exact callback path; cross-origin redirects are rejected.
+- After the callback restores the authenticated session and passes the MFA gate,
+  `accept_invite` is the sole authority for token validity, one-time use, invited
+  email matching, seat limits, business membership and role assignment.
+- Existing users sign in with a safe `/join/<64-hex-token>` return destination;
+  they must not be redirected into new-workspace onboarding.
+- Browser-stored invitation tokens are recovery hints only. Never trust stored
+  business names or roles, and never use client state to grant membership.
+- New workspace owners and accepted invitees are queued a transactional
+  `welcome` email through `queue_email`. Queue/delivery failure is non-blocking;
+  actual delivery still requires the email-service worker and provider setup.
+
 ### Acceptance scenarios
 
 1. A new workspace creator reaches the existing signup and canonical
