@@ -87,11 +87,12 @@ export default function Signup() {
 
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
     setError(null)
+    const callbackReturn = postAuthRedirect ? `?returnTo=${encodeURIComponent(postAuthRedirect)}` : ''
     try {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: `${window.location.origin}/auth/callback${callbackReturn}`,
           scopes: provider === 'github' ? 'read:user user:email' : undefined,
         },
       })
