@@ -87,16 +87,25 @@ export default function Login() {
   }
 
   useEffect(() => {
+    let cancelled = false
     const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session) return
-      const mfa = await getUserMfa(session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
-        setLoading(false)
+      try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+        if (sessionError) throw sessionError
+        if (!session) return
+        const mfa = await getUserMfa(session)
+        if (cancelled) return
+        if (mfaRequired(mfa)) setMfaChallenge(mfa)
+      } catch (lookupFailure) {
+        if (cancelled) return
+        console.error('Could not verify the existing session security state:', lookupFailure)
+        setError('We could not verify your security settings. Your workspace remains protected. Check your connection and try again.')
+      } finally {
+        if (!cancelled) setLoading(false)
       }
     }
-    checkSession()
+    void checkSession()
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, searchParams.get('mfa')])
 
