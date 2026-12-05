@@ -103,44 +103,54 @@ async function persistSignupAttribution(businessId: string): Promise<void> {
 }
 
 export async function createBusinessAndOwner(input: BusinessCreationInput): Promise<BusinessCreationResult> {
-  const existingBusinessId = await resolveExistingMembership()
-  if (existingBusinessId) {
-    return { ok: false, reason: 'already_member', message: 'User already belongs to a business' }
-  }
-
   const businessName = input.businessName.trim()
   if (!businessName) {
     return { ok: false, reason: 'error', message: 'Please enter your business name.' }
   }
 
-  const baseArgs = {
-    p_business_name: businessName,
-    p_industry: input.industry?.trim() || null,
-    p_staff_name: input.staffName?.trim() || null,
+  try {
+    const existingBusinessId = await resolveExistingMembership()
+    if (existingBusinessId) {
+      return { ok: false, reason: 'already_member', message: 'User already belongs to a business' }
+    }
+  
+    const baseArgs = {
+      p_business_name: businessName,
+      p_industry: input.industry?.trim() || null,
+      p_staff_name: input.staffName?.trim() || null,
+    }
+  
+    let { data, error } = await supabase.rpc('create_business_and_owner', {
+      ...baseArgs,
+      p_job_title: input.jobTitle?.trim() || null,
+    })
+  
+    if (error && isFunctionMissing(error.message, error.code)) {
+      ;({ data, error } = await supabase.rpc('create_business_and_owner', baseArgs))
+    }
+  
+    if (error) {
+      console.error('create_business_and_owner RPC failed:', error)
+      return classifyRpcError(error.message ?? '', error.code)
+    }
+  
+    const businessId = extractBusinessId(data)
+    if (!businessId) {
+      console.error('create_business_and_owner returned an unexpected shape:', data)
+      return { ok: false, reason: 'error', message: 'Business was created but its id could not be read. Please sign in again.' }
+    }
+  
+    await persistSignupAttribution(businessId)
+    trackBusinessCreated()
+    trackOnboardingComplete()
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error || 'Unexpected onboarding failure')
+    const code = error && typeof error === 'object' && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '')
+      : undefined
+    console.error('Unexpected create_business_and_owner failure:', error)
+    return classifyRpcError(message, code)
   }
 
-  let { data, error } = await supabase.rpc('create_business_and_owner', {
-    ...baseArgs,
-    p_job_title: input.jobTitle?.trim() || null,
-  })
-
-  if (error && isFunctionMissing(error.message, error.code)) {
-    ;({ data, error } = await supabase.rpc('create_business_and_owner', baseArgs))
-  }
-
-  if (error) {
-    console.error('create_business_and_owner RPC failed:', error)
-    return classifyRpcError(error.message ?? '', error.code)
-  }
-
-  const businessId = extractBusinessId(data)
-  if (!businessId) {
-    console.error('create_business_and_owner returned an unexpected shape:', data)
-    return { ok: false, reason: 'error', message: 'Business was created but its id could not be read. Please sign in again.' }
-  }
-
-  await persistSignupAttribution(businessId)
-  trackBusinessCreated()
-  trackOnboardingComplete()
   return { ok: true, businessId }
 }
