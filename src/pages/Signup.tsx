@@ -139,7 +139,7 @@ export default function Signup() {
     try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
     if (!authData.session) { setStep('success'); setLoading(false); return }
     try {
-      await createBusiness()
+      await createBusiness(authData.user?.email ?? email)
     } catch (setupFailure) {
       console.error('Signup completed, but workspace setup could not be confirmed:', setupFailure)
       setError(setupFailure instanceof Error
@@ -149,7 +149,7 @@ export default function Signup() {
     }
   }
 
-  const createBusiness = async () => {
+  const createBusiness = async (recipientEmail?: string) => {
     const result = await createBusinessAndOwner({ businessName: businessName.trim(), industry: industry || null, staffName: fullName.trim() })
     if (!result.ok) {
       if (result.reason === 'already_member') {
@@ -166,7 +166,7 @@ export default function Signup() {
     }
     void queueWorkspaceWelcomeEmail({
       businessId: result.businessId,
-      recipient: session?.user.email,
+      recipient: recipientEmail ?? session?.user.email,
       name: fullName,
       businessName,
     })
