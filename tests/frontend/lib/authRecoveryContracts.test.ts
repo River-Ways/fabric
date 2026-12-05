@@ -133,4 +133,9 @@ describe('authentication recovery and invitation contracts', () => {
     expect(authCallback).toContain('isSafePostLoginDestination(returnTo)')
   })
 
+  it('preserves return destinations for email signup and confirmation resend', () => {
+    expect(signup).toContain('emailRedirectTo: `${window.location.origin}/auth/callback${callbackReturn}`')
+    expect(signup).toContain('const callbackReturn = postAuthRedirect')
+  })
+
 })
