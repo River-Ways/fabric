@@ -4430,7 +4430,7 @@
     {
       "kind": "function",
       "name": "accept_invite",
-      "defined_in": "20260914171401_security_harden_invite_token_entrypoints_v1.sql",
+      "defined_in": "20261205203000_invite_acceptance_role_boundary.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
