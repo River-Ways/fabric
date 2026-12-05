@@ -2,6 +2,7 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { WORKSPACE_SELECTION_CONFLICT_TARGET } from '../lib/workspaceSelectionScope'
 import { useAuth } from '../lib/AuthContext'
 import { resolvePostLoginDestination } from '../lib/loginRedirect'
 import { createBusinessAndOwner } from '../lib/onboarding'
@@ -300,7 +301,7 @@ export default function Onboarding() {
                   selected_tools: selectedTools,
                   selection_completed: true,
                 },
-                { onConflict: 'user_id' },
+                { onConflict: WORKSPACE_SELECTION_CONFLICT_TARGET },
               )
             if (selectionError && isPermanentSchemaError(selectionError)) {
               markSchemaUnavailable('user_workspace_selections')
