@@ -27,7 +27,7 @@ export default function FinanceCenter() {
   ]
 
   return (
-    <div className="pb-20" data-avenize-surface="finance" data-avenize-perspective="see-understand-decide-act-learn-improve">
+    <div className="av-page-container pb-20" data-avenize-surface="finance" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-semibold text-[var(--av-text)]">Finance Center</h1>
@@ -119,7 +119,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
 
   return (
     <div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="av-layout-grid av-layout-grid--metrics">
         <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-danger-soft)]/10 flex items-center justify-center">
