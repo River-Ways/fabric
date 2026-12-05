@@ -4951,7 +4951,7 @@
     {
       "kind": "function",
       "name": "book_appointment_by_slug",
-      "defined_in": "20260822000000_public_booking_rpc.sql",
+      "defined_in": "20261203190000_public_booking_rpc_read_boundary.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
