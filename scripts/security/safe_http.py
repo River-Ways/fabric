@@ -17,14 +17,7 @@ _SUPABASE_HOST = re.compile(r"^[a-z0-9-]+\.supabase\.co$")
 _ALLOWED_EXACT_HOSTS = {"api.supabase.com"}
 
 
-def request(
-    url: str,
-    *,
-    headers: dict[str, str] | None = None,
-    method: str = "GET",
-    body: bytes | None = None,
-    timeout: int = 20,
-) -> tuple[int, object, str]:
+def _validate_destination(url: str) -> tuple[str, str]:
     parsed = urlsplit(url)
     host = (parsed.hostname or "").lower()
     if (
@@ -42,7 +35,18 @@ def request(
         raise ValueError("Refusing an invalid HTTPS request path")
     if parsed.query:
         path = f"{path}?{parsed.query}"
+    return host, path
 
+
+def request(
+    url: str,
+    *,
+    headers: dict[str, str] | None = None,
+    method: str = "GET",
+    body: bytes | None = None,
+    timeout: int = 20,
+) -> tuple[int, object, str]:
+    host, path = _validate_destination(url)
     context = ssl.create_default_context()
     # nosemgrep: python.lang.security.audit.httpsconnection-detected.httpsconnection-detected -- Explicit verified SSL context and strict HTTPS host allowlist above.
     connection = http.client.HTTPSConnection(host, context=context, timeout=timeout)
