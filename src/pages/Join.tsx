@@ -439,7 +439,13 @@ export default function Join() {
           <div className="text-center">
             <p className="text-sm text-black">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link
+                to={`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`}
+                onClick={() => {
+                  try { localStorage.setItem('avenize_pending_invite', JSON.stringify({ token: inviteId })) } catch { /* redirect still preserves token */ }
+                }}
+                className="text-[var(--av-primary, #4285F4)] font-medium hover:underline"
+              >
                 Sign in
               </Link>
             </p>
