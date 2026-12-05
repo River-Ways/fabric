@@ -299,7 +299,7 @@ export default function Onboarding() {
 
       const businessId = result.businessId
 
-      await queueWorkspaceWelcomeEmail({
+      void queueWorkspaceWelcomeEmail({
         businessId,
         recipient: session.user.email,
         name: fullName,
