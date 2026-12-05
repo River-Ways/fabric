@@ -30,6 +30,8 @@ export default function Join() {
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [resendMessage, setResendMessage] = useState<string | null>(null)
   const [step, setStep] = useState<'review' | 'account' | 'success'>('review')
 
   const validatePassword = () => {
@@ -107,6 +109,30 @@ export default function Join() {
     void loadInvitation()
     return () => { cancelled = true }
   }, [inviteId, membership, session?.user?.id])
+
+  const handleResendConfirmation = async () => {
+    if (!inviteId || !email.trim()) return
+    setResending(true)
+    setResendMessage(null)
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback?token=${encodeURIComponent(inviteId)}`,
+        },
+      })
+      if (resendError) throw resendError
+      setResendMessage('A new confirmation link has been sent. Use the latest email to finish joining.')
+    } catch (resendFailure) {
+      console.error('Invitation confirmation email could not be resent:', resendFailure)
+      setResendMessage(resendFailure instanceof Error
+        ? resendFailure.message
+        : 'We could not resend the confirmation email. Check your connection and try again.')
+    } finally {
+      setResending(false)
+    }
+  }
 
   const acceptInvitation = async (staffName: string) => {
     if (!inviteId) return
@@ -282,6 +308,17 @@ export default function Join() {
             </ol>
           </div>
 
+          {resendMessage && <p role="status" className="text-sm text-black/70">{resendMessage}</p>}
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => void handleResendConfirmation()}
+              disabled={resending}
+              className="text-sm text-[var(--av-primary, #4285F4)] hover:underline font-medium disabled:opacity-50"
+            >
+              {resending ? 'Sending…' : 'Resend confirmation email'}
+            </button>
+          </div>
           <div className="pt-4 border-t border-black/5">
             <Link to="/login" className="text-sm text-[var(--av-primary, #4285F4)] hover:underline font-medium">
               ← Back to sign in
