@@ -8,11 +8,8 @@ import { getUserMfa, isMfaVerified, mfaRequired } from '../lib/mfa'
 
 function persistPendingInviteToken(token: string): void {
   const value = JSON.stringify({ token })
-  try {
-    localStorage.setItem('avenize_pending_invite', value)
-  } catch {
-    try { sessionStorage.setItem('avenize_pending_invite', value) } catch { /* callback URL retains token */ }
-  }
+  try { localStorage.setItem('avenize_pending_invite', value) } catch { /* use session storage fallback */ }
+  try { sessionStorage.setItem('avenize_pending_invite', value) } catch { /* callback URL retains token */ }
 }
 
 type InviteInfo = {
