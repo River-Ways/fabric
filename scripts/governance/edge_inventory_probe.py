@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 APP_HOST = "app.avenize.com"
-SUPABASE_HOST_RE = re.compile(r"^[a-z0-9-]+\\.supabase\\.co$")
+SUPABASE_HOST_RE = re.compile(r"^[a-z0-9-]+\.supabase\.co$")
 
 
 def _https_request(host: str, method: str, path: str, headers: dict[str, str] | None = None, timeout: int = 30):
@@ -100,7 +100,7 @@ def parse_deployed(url: str) -> tuple[str, str]:
     try:
         _, html_bytes = _https_request(APP_HOST, "GET", "/", timeout=30)
         html = html_bytes.decode("utf-8", errors="replace")
-        assets = re.findall(r'src=["\\']([^"\\']+\\.js)(?:\\?[^"\\']*)?["\\']', html)
+        assets = re.findall(r"""src=["']([^"']+\.js)(?:\?[^"']*)?["']""", html)
         for asset in assets[:50]:
             asset_url = urllib.parse.urljoin(f"https://{APP_HOST}/", asset)
             asset_parts = urllib.parse.urlsplit(asset_url)
@@ -108,7 +108,7 @@ def parse_deployed(url: str) -> tuple[str, str]:
                 continue
             _, data_bytes = _https_request(APP_HOST, "GET", asset_parts.path, timeout=30)
             data = data_bytes.decode("utf-8", errors="replace")
-            project = re.search(r"https://([a-z0-9-]+)\\.supabase\\.co", data)
+            project = re.search(r"https://([a-z0-9-]+)\.supabase\.co", data)
             publishable_key = re.search(r"sb_publishable_[A-Za-z0-9]+", data)
             if project and publishable_key:
                 supabase_host = f"{project.group(1)}.supabase.co"
