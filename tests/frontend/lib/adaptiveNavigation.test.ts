@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adaptNavigationGroups, filterVisibleNavigationGroups } from '../../../src/lib/adaptiveNavigation'
+import { adaptNavigationGroups, filterVisibleNavigationGroups, prioritizeNavigationGroupsByUserOrder } from '../../../src/lib/adaptiveNavigation'
 
 const groups = [
   { id: 'home', label: 'Home', icon: 'home', items: [
@@ -71,6 +71,17 @@ describe('adaptNavigationGroups', () => {
     expect(routes).toContain('/app/inventory')
   })
 
+
+  it('orders groups and their items by the user's explicit tool stack', () => {
+    const result = prioritizeNavigationGroupsByUserOrder(groups, ['finance', 'chat', 'crm', 'dashboard'])
+    expect(result[0].id).toBe('money')
+    expect(result[1].id).toBe('reach')
+    expect(result[1].items.map((item) => item.toolKey)).toEqual(['chat', 'crm'])
+  })
+
+  it('preserves role and industry order when no personal order is configured', () => {
+    expect(prioritizeNavigationGroupsByUserOrder(groups, [])).toEqual(groups)
+  })
 
   it('opens the first group that remains after access filtering', () => {
     const groupsWithContext = adaptNavigationGroups(groups, 'sales', { seniority: 'executive' })
