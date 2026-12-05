@@ -85,12 +85,12 @@ export default function CashFlow() {
   if (loadError) return <AvenizeState kind="error" title="Cash flow is unavailable" description={loadError} action={{ label: 'Try again', onClick: () => window.location.reload() }} />
 
   return (
-    <div className="max-w-5xl">
+    <div className="av-page-container">
       <h1 className="text-xl font-medium text-[var(--av-text)] mb-6">Cash Flow</h1>
 
       {invalidAmountCount > 0 && <div role="status" className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-[var(--av-text)]">{invalidAmountCount} transaction amount(s) could not be parsed. Affected totals are marked unavailable rather than reported as zero.</div>}
       {/* Summary Cards */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      <div className="av-layout-grid av-layout-grid--metrics mb-6">
         <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-5 border border-[var(--av-border-strong)]/[0.06]">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-success-soft)] flex items-center justify-center">
