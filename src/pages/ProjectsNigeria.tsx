@@ -201,7 +201,12 @@ export default function ProjectsNigeria() {
   }
 
   const loadJobs = useCallback(async () => {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      setJobs([])
+      setError('Choose a business workspace to view projects.')
+      setLoading(false)
+      return
+    }
     
     setLoading(true)
     setError(null)

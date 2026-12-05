@@ -1,4 +1,4 @@
-import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { assertEquals } from './test_assert.ts'
 import { parseStrictJsonObject, rejectUnknownFields } from "./strictJsonObject.ts";
 
 Deno.test("strict JSON parser accepts a JSON object", async () => {

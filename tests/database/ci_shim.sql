@@ -80,7 +80,14 @@ $$;
 -- auth.role() — Supabase returns the current role string. In CI return
 -- 'authenticated' so role-checking expressions resolve without erroring.
 CREATE OR REPLACE FUNCTION auth.role() RETURNS TEXT
-LANGUAGE sql STABLE AS $$ SELECT 'authenticated'; $$;
+LANGUAGE sql STABLE AS $auth_role$ SELECT 'authenticated'; $auth_role$;
+
+-- Supabase exposes the auth schema and identity helper functions to browser
+-- roles. Mirror that contract so RLS/identity tests run as authenticated.
+GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION auth.jwt() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION auth.role() TO anon, authenticated, service_role;
 
 -- update_updated_at_column() — defined in 025/026/027 but referenced by
 -- 023 (which sorts before 025). Provide it here so 023's triggers apply.
@@ -97,6 +104,7 @@ $$;
 CREATE TABLE IF NOT EXISTS auth.users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email TEXT UNIQUE,
+  email_confirmed_at TIMESTAMPTZ,
   encrypted_password TEXT,
   raw_user_meta_data JSONB DEFAULT '{}'::JSONB,
   created_at TIMESTAMPTZ DEFAULT NOW()

@@ -42,7 +42,10 @@ describe('delivery status precedence', () => {
     expect(shouldAdvanceEmailStatus('queued', 'sent')).toBe(true)
     expect(shouldAdvanceEmailStatus('sent', 'delivered')).toBe(true)
     expect(shouldAdvanceEmailStatus('delivered', 'sent')).toBe(false)
-    expect(shouldAdvanceEmailStatus('opened', 'bounced')).toBe(false)
+    expect(shouldAdvanceEmailStatus('opened', 'bounced')).toBe(true)
+    expect(shouldAdvanceEmailStatus('opened', 'complained')).toBe(true)
+    expect(shouldAdvanceEmailStatus('bounced', 'complained')).toBe(true)
+    expect(shouldAdvanceEmailStatus('complained', 'bounced')).toBe(false)
     expect(shouldAdvanceEmailStatus('delivered', 'opened')).toBe(true)
   })
 

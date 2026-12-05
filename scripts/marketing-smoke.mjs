@@ -9,26 +9,28 @@ const pageErrors = []
 await mkdir('artifacts/perf', { recursive: true })
 page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()) })
 page.on('pageerror', (error) => pageErrors.push(error.message))
+
 try {
-  const response = await page.goto(baseUrl, { waitUntil: 'networkidle' })
+  // The canonical landing page is a React route. Do not wait for networkidle:
+  // analytics, fonts, or other long-lived requests must not stall this smoke.
+  const response = await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
   if (!response || !response.ok()) throw new Error(`Marketing page returned ${response?.status() ?? 'no response'}`)
-  await page.getByRole('heading', { name: /You built the business/i }).waitFor()
-  await page.locator('#stories').waitFor()
-  await page.locator('#capabilities').waitFor()
-  await page.locator('#pricing').waitFor()
-  if (await page.getByRole('link', { name: /see pricing/i }).count() < 1) throw new Error('Expected canonical /pricing CTA on the marketing page')
-  await page.getByRole('link', { name: /get started/i }).first().click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('heading', { name: /what kind of business are you running/i }).waitFor()
-  await dialog.getByRole('button', { name: /services & consulting/i }).click()
-  await dialog.getByRole('button', { name: /^Next$/i }).click()
-  await dialog.getByRole('button', { name: /1–5 people/i }).click()
-  await dialog.getByRole('button', { name: /^Next$/i }).click()
-  await dialog.getByRole('button', { name: /Know what is happening/i }).click()
-  await dialog.getByRole('button', { name: /Continue to free setup/i }).click()
-  await page.waitForURL(/\/signup\?from=marketing-onboarding/)
+
+  await page.getByRole('heading', { name: /Your business is connected\.? Now make it clear\./i }).waitFor()
+  await page.locator('#why').waitFor()
+  await page.locator('#business').waitFor()
+  await page.locator('#experience').waitFor()
+  if (await page.locator('a[href="/pricing"]').count() < 1) {
+    throw new Error('Expected the canonical /pricing navigation link on the marketing page')
+  }
+
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
+  await page.locator('a[href="/signup"]').first().click()
+  await page.waitForURL((url) => url.pathname === '/signup')
+
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
-  console.log(`Marketing smoke passed for ${baseUrl}`)
-} finally { await browser.close() }
+  console.log(`Marketing smoke passed for ${baseUrl}; canonical signup route opened`)
+} finally {
+  await browser.close()
+}

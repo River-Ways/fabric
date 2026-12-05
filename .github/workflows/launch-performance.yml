@@ -22,6 +22,12 @@ jobs:
   performance:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Public Supabase configuration is required to render the SPA during the
+    # marketing smoke. This publishable key is intentionally browser-safe; the
+    # smoke visits public routes only and never creates users or writes data.
+    env:
+      VITE_SUPABASE_URL: https://kgsgqvatyleetyquffya.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_wHJngzsKSXZkgRnsEC7mzg_ovZ5GKtS
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262

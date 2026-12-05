@@ -15,8 +15,8 @@ describe('deployment contract', () => {
   describe('Cloudflare is the production path', () => {
     it('wrangler routes both production custom domains', () => {
       const wrangler = read('wrangler.jsonc')
-      expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
-      expect(wrangler).toMatch(/"pattern":\s*"app\.avenize\.com"\s*,\s*"custom_domain":\s*true/)
+      expect(wrangler).toMatch(/"pattern":\s*"avenize\.com\/\*"\s*,\s*"zone_id":\s*"[a-f0-9-]+"/)
+      expect(wrangler).toMatch(/"pattern":\s*"app\.avenize\.com\/\*"\s*,\s*"zone_id":\s*"[a-f0-9-]+"/)
       expect(wrangler).toMatch(/"not_found_handling":\s*"single-page-application"/)
     })
 

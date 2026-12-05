@@ -12,6 +12,7 @@
 import { supabase } from './supabase'
 import { getStoredAttribution, clearStoredAttribution } from './attribution'
 import { trackBusinessCreated, trackOnboardingComplete } from './ga4'
+import { queueWelcomeEmail } from './onboardingEmail'
 
 export type BusinessCreationResult =
   | { ok: true; businessId: string }
@@ -135,6 +136,21 @@ export async function createBusinessAndOwner(input: BusinessCreationInput): Prom
   }
 
   await persistSignupAttribution(businessId)
+
+  // The canonical creation path is shared by email signup, OAuth callback and
+  // the guided onboarding wizard. Queue the owner welcome event here so no
+  // successful entry path silently skips it. Delivery remains asynchronous.
+  try {
+    const welcome = await queueWelcomeEmail(
+      async () => await supabase.rpc('queue_owner_welcome_email'),
+    )
+    if (!welcome.queued) {
+      console.warn('Workspace created, but the verified owner welcome email was not queued.')
+    }
+  } catch (welcomeError) {
+    console.warn('Workspace created, but welcome email queueing failed:', welcomeError)
+  }
+
   trackBusinessCreated()
   trackOnboardingComplete()
   return { ok: true, businessId }
