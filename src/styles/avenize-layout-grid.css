@@ -69,19 +69,8 @@
 .av-grid-span-11 { grid-column: span 11; }
 .av-grid-span-12 { grid-column: span 12; }
 
-/* Named responsive spans are available when a page needs explicit control. */
-.av-grid-span-tablet-1 { }
-.av-grid-span-tablet-2 { }
-.av-grid-span-tablet-3 { }
-.av-grid-span-tablet-4 { }
-.av-grid-span-tablet-5 { }
-.av-grid-span-tablet-6 { }
-.av-grid-span-tablet-7 { }
-.av-grid-span-tablet-8 { }
-.av-grid-span-mobile-1 { }
-.av-grid-span-mobile-2 { }
-.av-grid-span-mobile-3 { }
-.av-grid-span-mobile-4 { }
+/* Named responsive spans are available when a page needs explicit control.
+   They are activated at their corresponding viewport breakpoints below. */
 
 /* Content-first grids are useful for cards, app launchers and metric groups. */
 .av-layout-grid--auto {
