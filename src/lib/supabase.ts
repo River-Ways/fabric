@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { getCanonicalAuthRedirect } from './productionDomain'
+import { getCanonicalAuthRedirect, preserveAuthRedirectQuery } from './productionDomain'
 import { trackSignUp } from './ga4'
 import { checkPasswordCompromised, passwordSecurityMessage } from './passwordSecurity'
 
@@ -31,16 +31,19 @@ export const supabase: SupabaseClient = createClient(
   }
 )
 
-export function getAvenizeAuthRedirect(): string {
-  if (Capacitor.isNativePlatform()) return 'com.avenize.app://auth/callback'
-  return getCanonicalAuthRedirect('/auth/callback')
+export function getAvenizeAuthRedirect(requestedRedirect?: string | null): string {
+  const canonical = Capacitor.isNativePlatform()
+    ? 'com.avenize.app://auth/callback'
+    : getCanonicalAuthRedirect('/auth/callback')
+  const runtimeOrigin = typeof window !== 'undefined' ? window.location.origin : ''
+  return preserveAuthRedirectQuery(canonical, requestedRedirect, runtimeOrigin)
 }
 
 const originalSignInWithOAuth = supabase.auth.signInWithOAuth.bind(supabase.auth)
 supabase.auth.signInWithOAuth = (credentials) =>
   originalSignInWithOAuth({
     ...credentials,
-    options: { ...credentials.options, redirectTo: getAvenizeAuthRedirect() },
+    options: { ...credentials.options, redirectTo: getAvenizeAuthRedirect(credentials.options?.redirectTo) },
   })
 
 const originalSignUp = supabase.auth.signUp.bind(supabase.auth)
@@ -64,7 +67,7 @@ supabase.auth.signUp = async (credentials) => {
 
   const result = await originalSignUp({
     ...credentials,
-    options: { ...credentials.options, emailRedirectTo: getAvenizeAuthRedirect() },
+    options: { ...credentials.options, emailRedirectTo: getAvenizeAuthRedirect(credentials.options?.emailRedirectTo) },
   })
   if (!result.error && result.data.user) {
     const metadata = credentials.options?.data as Record<string, unknown> | undefined
@@ -84,7 +87,7 @@ supabase.auth.resend = (credentials) => {
     ...emailCredentials,
     options: {
       ...emailCredentials.options,
-      emailRedirectTo: getAvenizeAuthRedirect(),
+      emailRedirectTo: getAvenizeAuthRedirect(emailCredentials.options?.emailRedirectTo),
     },
   } as Parameters<typeof originalResend>[0])
 }
