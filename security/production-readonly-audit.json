@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "environment": "production",
+  "scope": "public",
+  "generated_at": "2026-12-05",
+  "source": "Read-only Supabase SQL catalog inspection; no application rows read and no database writes performed.",
+  "latest_applied_migration_version": "20261203110734",
+  "relations": {
+    "total": 546,
+    "tables": 538,
+    "tables_rls_enabled": 538,
+    "tables_rls_forced": 104,
+    "tables_without_rls": 0,
+    "public_select_tables": 4,
+    "authenticated_select_tables": 509,
+    "views": 8,
+    "views_security_invoker": 8,
+    "exposed_views_without_invoker": 0
+  },
+  "policies": {
+    "total": 1289,
+    "update_or_all_without_explicit_with_check": 188
+  },
+  "functions": {
+    "total": 661,
+    "security_definer": 560,
+    "definer_anon_executable": 14,
+    "definer_authenticated_executable": 323
+  },
+  "auth_leaked_password_protection": "disabled",
+  "scope_notes": [
+    "All 538 public tables had RLS enabled at inspection time; 104 also had FORCE ROW LEVEL SECURITY.",
+    "All 8 public views used security_invoker=true; no exposed view without security_invoker was found.",
+    "The 14 anon-executable SECURITY DEFINER functions were inspected and were limited to token-based workflows or public read operations.",
+    "The 323 authenticated-executable SECURITY DEFINER functions were not exhaustively reviewed one by one; the Supabase advisor findings remain subject to function-level authorization review.",
+    "188 UPDATE/ALL policies omit an explicit WITH CHECK expression; this is recorded for policy review and is not counted as an RLS-disabled table.",
+    "Leaked-password protection remains disabled in the Supabase project; no production setting was changed."
+  ],
+  "no_production_changes": true
+}
