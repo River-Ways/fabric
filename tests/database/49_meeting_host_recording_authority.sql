@@ -86,9 +86,10 @@ SELECT set_config(
   true
 );
 
-UPDATE meeting_privacy_fixture f
-SET meeting_id = (
-  public.create_meeting(
+WITH created_meeting AS (
+  SELECT created.meeting_id
+  FROM meeting_privacy_fixture f
+  CROSS JOIN LATERAL public.create_meeting(
     p_business_id => f.business_id,
     p_title => 'Meeting Host Authority Test',
     p_scheduled_start => now(),
@@ -97,8 +98,11 @@ SET meeting_id = (
     p_visibility => 'business',
     p_description => 'Ephemeral database security test',
     p_created_by => f.owner_staff_id
-  )->>'meeting_id'
-)::uuid;
+  ) AS created
+)
+UPDATE meeting_privacy_fixture f
+SET meeting_id = created_meeting.meeting_id
+FROM created_meeting;
 
 SELECT public.join_meeting(meeting_id, NULL)
 FROM meeting_privacy_fixture;
