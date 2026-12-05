@@ -19,10 +19,11 @@ import json
 import pathlib
 import re
 import sys
-import urllib.error
-import urllib.request
+import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from security.safe_http import request as safe_https_request
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
 
 # A function whose parameter list is known but whose name never appears here is
@@ -49,21 +50,21 @@ def load_signatures(name: str):
 
 
 def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
-    req = urllib.request.Request(
-        f"{base}/rest/v1/rpc/{name}",
-        data=json.dumps(payload).encode("utf-8"),
-        method="POST",
-        headers={
-            "apikey": key,
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-        },
-    )
+    if not re.fullmatch(r"[a-z_][a-z0-9_]*", name):
+        return 0, ""
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
-            return res.status, res.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as exc:
-        return exc.code, exc.read().decode("utf-8", errors="replace")
+        status, _, body = safe_https_request(
+            f"{base}/rest/v1/rpc/{name}",
+            data=json.dumps(payload).encode("utf-8"),
+            method="POST",
+            headers={
+                "apikey": key,
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+            },
+            timeout=20,
+        )
+        return status, body
     except Exception:
         return 0, ""
 
