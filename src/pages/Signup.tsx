@@ -160,7 +160,7 @@ export default function Signup() {
       }
       setError(result.reason === 'unavailable' ? 'The business creation service is not yet configured on this deployment. Please contact support.' : result.message || 'Failed to create business. Please contact support.'); setLoading(false); return
     }
-    await queueWorkspaceWelcomeEmail({
+    void queueWorkspaceWelcomeEmail({
       businessId: result.businessId,
       recipient: session?.user.email,
       name: fullName,
