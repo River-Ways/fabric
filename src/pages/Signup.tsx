@@ -152,7 +152,12 @@ export default function Signup() {
       setError(result.reason === 'unavailable' ? 'The business creation service is not yet configured on this deployment. Please contact support.' : result.message || 'Failed to create business. Please contact support.'); setLoading(false); return
     }
     const resolved = await refreshStaff()
-    if (resolved?.business_id) {
+    if (!resolved?.business_id) {
+      setError('Your workspace was created, but we could not confirm your membership yet. Refresh this page or sign in again; do not create another workspace.')
+      setLoading(false)
+      return
+    }
+    {
       const attribution = getStoredAttribution()
       if (attribution) {
         const last = attribution.lastTouch
@@ -176,7 +181,6 @@ export default function Signup() {
       }
       navigate(consumePostAuthRedirect('/app'), { replace: true }); return
     }
-    navigate(consumePostAuthRedirect('/app'), { replace: true })
   }
 
   const handleResendEmail = async () => {
