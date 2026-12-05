@@ -36,16 +36,34 @@ function readPreSignupContext(): PreSignupContext | null {
 
 function readPendingInviteToken(): string | null {
   if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem('avenize_pending_invite')
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as { token?: unknown }
-    return typeof parsed?.token === 'string' && parsed.token.trim()
-      ? parsed.token.trim()
-      : null
-  } catch {
-    return null
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    try {
+      const raw = storage.getItem('avenize_pending_invite')
+      if (!raw) continue
+      const parsed = JSON.parse(raw) as { token?: unknown }
+      if (typeof parsed?.token === 'string' && parsed.token.trim()) return parsed.token.trim()
+    } catch {
+      // Try the other browser storage area; the callback URL is the initial source.
+    }
   }
+  return null
+}
+
+function persistPendingInviteToken(token: string): void {
+  if (typeof window === 'undefined' || !token.trim()) return
+  const value = JSON.stringify({ token: token.trim() })
+  try {
+    window.localStorage.setItem('avenize_pending_invite', value)
+    return
+  } catch {
+    try { window.sessionStorage.setItem('avenize_pending_invite', value) } catch { /* callback URL remains available */ }
+  }
+}
+
+function clearPendingInviteToken(): void {
+  if (typeof window === 'undefined') return
+  clearPendingInviteToken()
+  try { window.sessionStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
 }
 
 async function hydratePreSignupContext(): Promise<void> {
@@ -91,6 +109,11 @@ export default function AuthCallback() {
 
     const completeCallback = async () => {
       try {
+      // Preserve the invitation token before removing one-time callback
+      // parameters from the address bar. Session storage is the fallback
+      // when persistent storage is disabled in the browser.
+      const callbackInviteToken = searchParams.get('token')
+      if (callbackInviteToken) persistPendingInviteToken(callbackInviteToken)
       const errorParam = searchParams.get('error')
       const errorDescription = searchParams.get('error_description')
       const code = searchParams.get('code')
