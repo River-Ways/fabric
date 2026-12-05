@@ -4,3 +4,5 @@ discover: npx vitest list --filesOnly
 run: npx vitest run --reporter=junit --outputFile="<< outputs.junit >>" --bail=0 << test.atoms >>
 outputs:
   junit: test-results/vitest/junit.xml
+options:
+  store-test-results: true
