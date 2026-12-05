@@ -18,7 +18,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260914171401_security_harden_invite_token_entrypoints_v1.sql",
+      "defined_in": "20261205203000_invite_acceptance_role_boundary.sql",
       "frontend_referenced": true,
       "name": "accept_invite",
       "security_sensitive": true,
