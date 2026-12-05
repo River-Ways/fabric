@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   inviteEmailMatches,
+  inviteRoleAllowed,
   inviteRoleLabel,
   normalizeInviteInfo,
 } from '../../../src/lib/invitePresentation'
@@ -39,6 +40,15 @@ describe('verified invitation presentation', () => {
     expect(inviteEmailMatches(invite, ' PERSON@EXAMPLE.COM ')).toBe(true)
     expect(inviteEmailMatches(invite, 'other@example.com')).toBe(false)
     expect(inviteEmailMatches(invite, null)).toBe(false)
+  })
+
+  it('never permits owner or unknown roles through invitation acceptance', () => {
+    expect(inviteRoleAllowed('admin')).toBe(true)
+    expect(inviteRoleAllowed('manager')).toBe(true)
+    expect(inviteRoleAllowed('team_lead')).toBe(true)
+    expect(inviteRoleAllowed('staff')).toBe(true)
+    expect(inviteRoleAllowed('owner')).toBe(false)
+    expect(inviteRoleAllowed('super_admin')).toBe(false)
   })
 
   it('presents supported workspace roles with human-readable labels', () => {
