@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { queueWorkspaceWelcomeEmail } from '../lib/onboarding'
 
 type InviteInfo = {
   business_id: string
@@ -112,11 +113,20 @@ export default function Join() {
     setSubmitting(true)
     setError(null)
     try {
-      const { error: rpcError } = await supabase.rpc('accept_invite', {
+      const { data: acceptedRows, error: rpcError } = await supabase.rpc('accept_invite', {
         p_token: inviteId,
         p_staff_name: staffName.trim() || null,
       })
       if (rpcError) throw rpcError
+      const acceptedInvite = Array.isArray(acceptedRows) ? acceptedRows[0] : acceptedRows
+      if (typeof acceptedInvite?.p_business_id === 'string') {
+        await queueWorkspaceWelcomeEmail({
+          businessId: acceptedInvite.p_business_id,
+          recipient: session?.user.email || email,
+          name: staffName,
+          businessName: info?.business_name || 'your organization',
+        })
+      }
       await refreshStaff()
       navigate('/app', { replace: true })
     } catch (acceptFailure) {
