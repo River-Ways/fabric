@@ -36,9 +36,12 @@ function readPreSignupContext(): PreSignupContext | null {
 
 function readPendingInviteToken(): string | null {
   if (typeof window === 'undefined') return null
-  for (const storage of [window.localStorage, window.sessionStorage]) {
+  for (const read of [
+    () => window.localStorage.getItem('avenize_pending_invite'),
+    () => window.sessionStorage.getItem('avenize_pending_invite'),
+  ]) {
     try {
-      const raw = storage.getItem('avenize_pending_invite')
+      const raw = read()
       if (!raw) continue
       const parsed = JSON.parse(raw) as { token?: unknown }
       if (typeof parsed?.token === 'string' && parsed.token.trim()) return parsed.token.trim()
