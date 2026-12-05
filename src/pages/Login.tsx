@@ -131,6 +131,7 @@ export default function Login() {
   }, [ctxSession, membership, mfaChallenge, mfaPreflightComplete, mfaPreflightFailed, error])
 
   const handlePasskeyLogin = async () => {
+    if (!mfaPreflightCompleteRef.current) return
     setError(null)
     setMfaPreflightFailed(false)
     setMfaPreflightComplete(false)
@@ -162,6 +163,7 @@ export default function Login() {
 
   const handleSubmit = async (e: FormEvent | KeyboardEvent<HTMLInputElement>) => {
     e.preventDefault()
+    if (!mfaPreflightCompleteRef.current) return
     setLoading(true)
     setError(null)
     setMfaPreflightFailed(false)
@@ -259,7 +261,7 @@ export default function Login() {
         ) : (
           <>
             <div className="space-y-3 mb-6">
-              <button type="button" onClick={() => handleOAuthSignIn('google')} disabled={!!oauthLoading} className="w-full flex items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-medium transition" style={{ border: 'none', backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)' }}>
+              <button type="button" onClick={() => handleOAuthSignIn('google')} disabled={!!oauthLoading || !mfaPreflightComplete} className="w-full flex items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-medium transition" style={{ border: 'none', backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)' }}>
                 {oauthLoading === 'google' ? <div className="w-5 h-5 border-2 rounded-full animate-spin" style={{ borderColor: BRAND.textMuted, borderTopColor: BRAND.text }} /> : <GoogleMark size={20} />}
                 Continue with Google
               </button>
@@ -272,10 +274,10 @@ export default function Login() {
             <form onSubmit={handleSubmit} className="space-y-3 mb-4">
               <input type="email" required aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
               <input type="password" required aria-label="Password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={handlePasswordKeyDown} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
-              <button type="submit" aria-busy={loading} disabled={loading} className="w-full rounded-lg text-white py-2 text-sm font-medium transition" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
+              <button type="submit" aria-busy={loading} disabled={loading || !mfaPreflightComplete} className="w-full rounded-lg text-white py-2 text-sm font-medium transition" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
             </form>
             <div className="flex items-center justify-between mb-4"><Link to="/forgot-password" className="text-xs transition inline-flex items-center justify-center" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Forgot password?</Link></div>
-            {passkeysSupported && !mfaChallenge && <button type="button" onClick={handlePasskeyLogin} disabled={loading} className="w-full rounded-lg py-2 text-sm font-medium transition mt-2 flex items-center justify-center gap-2" style={{ backgroundColor: 'transparent', border: `1px solid ${BRAND.border}`, color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Sign in with a passkey</button>}
+            {passkeysSupported && !mfaChallenge && <button type="button" onClick={handlePasskeyLogin} disabled={loading || !mfaPreflightComplete} className="w-full rounded-lg py-2 text-sm font-medium transition mt-2 flex items-center justify-center gap-2" style={{ backgroundColor: 'transparent', border: `1px solid ${BRAND.border}`, color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Sign in with a passkey</button>}
             <p className="text-xs text-center mt-4" style={{ color: BRAND.textSecondary }}>New to Avenize?{' '}<Link to={searchParams.get('redirect') ? `/signup?redirect=${encodeURIComponent(searchParams.get('redirect')!)}` : '/signup'} className="transition inline-flex items-center justify-center align-middle" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Choose your starting point</Link></p>
             <div className="mt-4 rounded-lg px-3 py-3 text-xs leading-5" style={{ color: BRAND.textSecondary, backgroundColor: BRAND.surface2 }}>
               <strong style={{ color: BRAND.text }}>Joining a team?</strong> Open the invitation link from your organization. Your membership determines your workspace and permissions.
