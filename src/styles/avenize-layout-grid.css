@@ -73,15 +73,15 @@
    They are activated at their corresponding viewport breakpoints below. */
 
 /* Content-first grids are useful for cards, app launchers and metric groups. */
-.av-layout-grid--auto {
+.av-layout-grid.av-layout-grid--auto {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--av-layout-card-min)), 1fr));
 }
 
-.av-layout-grid--metrics {
+.av-layout-grid.av-layout-grid--metrics {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }
 
-.av-layout-grid--compact {
+.av-layout-grid.av-layout-grid--compact {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
 }
 
