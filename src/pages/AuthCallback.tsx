@@ -13,7 +13,7 @@ import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner, queueWorkspaceWelcomeEmail } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
-import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { consumePendingPostLoginDestination, isSafePostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 type PreSignupContext = {
   industry?: string | null
@@ -213,7 +213,9 @@ export default function AuthCallback() {
     // Invitation tokens are opaque, untrusted browser input. The database
     // accept_invite RPC remains authoritative for expiry, one-time use,
     // invited-email matching, seat limits and the role granted.
-    const pendingInviteToken = searchParams.get('token') || readPendingInviteToken()
+    const returnTo = searchParams.get('returnTo')
+    const inviteTokenFromReturn = returnTo?.match(/^\/join\/([a-f0-9]{64})$/i)?.[1]
+    const pendingInviteToken = searchParams.get('token') || readPendingInviteToken() || inviteTokenFromReturn
 
     if (activeSession) {
       const mfa = await getUserMfa(activeSession)
@@ -279,7 +281,9 @@ export default function AuthCallback() {
 
     // Consume only after the MFA gate so the selected destination survives a
     // required second factor and is then removed from tab storage exactly once.
-    const pendingRedirect = consumePendingPostLoginDestination()
+    const pendingRedirect = isSafePostLoginDestination(returnTo)
+      ? returnTo
+      : consumePendingPostLoginDestination()
     const onboardingDestination = pendingRedirect && /^\/join\/[a-f0-9]{64}$/i.test(pendingRedirect)
       ? pendingRedirect
       : pendingRedirect
