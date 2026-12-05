@@ -93,6 +93,7 @@ describe('auth redirect query preservation — invitation continuity', () => {
 
 describe('source guards — no second origin is introduced', () => {
   const domainSrc = read('src/lib/productionDomain.ts')
+  const supabaseSrc = read('src/lib/supabase.ts')
 
   it('does not hardcode the marketing host as a production constant', () => {
     // The previous defect: `const CANONICAL_PRODUCTION_ORIGIN = 'https://avenize.com'`
@@ -102,6 +103,12 @@ describe('source guards — no second origin is introduced', () => {
 
   it('derives the redirect from the runtime origin', () => {
     expect(domainSrc).toMatch(/window\.location\.origin/)
+  })
+
+  it('preserves caller-supplied safe query strings through auth wrappers', () => {
+    expect(supabaseSrc).toContain('getAvenizeAuthRedirect(credentials.options?.redirectTo)')
+    expect(supabaseSrc).toContain('getAvenizeAuthRedirect(credentials.options?.emailRedirectTo)')
+    expect(supabaseSrc).toContain('getAvenizeAuthRedirect(emailCredentials.options?.emailRedirectTo)')
   })
 })
 
