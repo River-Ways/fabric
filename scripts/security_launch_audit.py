@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import date
 import subprocess
 from pathlib import Path
 
@@ -101,7 +102,36 @@ def main() -> int:
 
     sql = '\n'.join(read(p) for p in files if p.suffix.lower()=='.sql')
     rls_evidence = 'security_launch_hardening' in sql and 'ENABLE ROW LEVEL SECURITY' in sql
-    results.append({'id':4,'name':'Enable row-level security','status':'WARN','evidence':'A hardening migration exists, but a migration marker does not prove effective RLS and grants for every exposed table/view/function. The full live schema and effective-policy inventory must be verified.'})
+    rls_snapshot = {}
+    try:
+        rls_snapshot = json.loads(read(ROOT / 'security/production-readonly-audit.json'))
+        snapshot_date = date.fromisoformat(rls_snapshot.get('generated_at', ''))
+        snapshot_fresh = 0 <= (date.today() - snapshot_date).days <= 7
+        relations = rls_snapshot.get('relations', {})
+        rls_verified = (
+            snapshot_fresh
+            and rls_snapshot.get('environment') == 'production'
+            and rls_snapshot.get('scope') == 'public'
+            and rls_snapshot.get('no_production_changes') is True
+            and relations.get('tables', 0) > 0
+            and relations.get('tables_rls_enabled') == relations.get('tables')
+            and relations.get('tables_without_rls') == 0
+            and relations.get('views_security_invoker') == relations.get('views')
+            and relations.get('exposed_views_without_invoker') == 0
+        )
+    except (ValueError, TypeError, json.JSONDecodeError):
+        rls_verified = False
+    if rls_verified:
+        rls_evidence = (
+            f"Fresh read-only production snapshot {rls_snapshot['generated_at']}: "
+            f"{relations['tables_rls_enabled']}/{relations['tables']} public tables have RLS; "
+            f"{relations['views_security_invoker']}/{relations['views']} public views use security_invoker; "
+            f"{relations['exposed_views_without_invoker']} exposed views lack security_invoker. "
+            "Pending PR migrations remain covered by the independent fresh-chain security gate."
+        )
+    else:
+        rls_evidence = 'No fresh, complete read-only production RLS snapshot is available; live schema and effective-policy inventory must be verified.'
+    results.append({'id':4,'name':'Enable row-level security','status':'PASS' if rls_verified else 'WARN','evidence':rls_evidence})
     results.append({'id':5,'name':'Encrypt sensitive data','status':'PASS','evidence':'Supabase provides TLS in transit and encrypted-at-rest database/storage infrastructure; API keys are stored as key_hash/key_prefix rather than recoverable plaintext.'})
 
     auth_rpc = 'auth.uid()' in sql and 'get_current_staff' in sql
