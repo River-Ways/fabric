@@ -211,4 +211,86 @@ BEGIN
 END;
 $non_ng_tax_assertions$;
 
+
+-- Owner authority must never be transferred through an invitation, even if a
+-- legacy or manually inserted invite row contains role='owner'.
+INSERT INTO auth.users (id, email)
+VALUES ('45000000-0000-4000-8000-000000000002', 'owner-invitee@avenize.test')
+ON CONFLICT (id) DO NOTHING;
+
+UPDATE auth.users
+SET email_confirmed_at = now()
+WHERE id = '45000000-0000-4000-8000-000000000002';
+
+INSERT INTO public.invites (
+  business_id, email, role, member_kind, token, created_by, expires_at, used
+)
+SELECT
+  business_id,
+  'owner-invitee@avenize.test',
+  'owner',
+  'staff',
+  repeat('b', 64),
+  staff_id,
+  now() + interval '1 day',
+  false
+FROM customer_one_onboarding_result;
+
+-- The supported invite-creation RPC must reject owner as a requested role.
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"45000000-0000-4000-8000-000000000001","role":"authenticated"}',
+  true
+);
+DO $owner_invite_creation$
+DECLARE v_business_id uuid;
+BEGIN
+  SELECT business_id INTO v_business_id FROM customer_one_onboarding_result;
+  BEGIN
+    PERFORM * FROM public.create_invite(
+      'owner-invite-create@avenize.test',
+      'owner',
+      'staff',
+      v_business_id,
+      7
+    );
+    RAISE EXCEPTION 'Owner role was unexpectedly accepted by create_invite';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%Invalid role%' THEN RAISE; END IF;
+  END;
+END;
+$owner_invite_creation$;
+RESET ROLE;
+
+-- Acceptance must independently reject a forged/legacy owner-role row.
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"45000000-0000-4000-8000-000000000002","role":"authenticated"}',
+  true
+);
+DO $owner_invite_acceptance$
+BEGIN
+  BEGIN
+    PERFORM * FROM public.accept_invite(repeat('b', 64), 'Owner Invitee');
+    RAISE EXCEPTION 'Owner role was unexpectedly granted through accept_invite';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%invitation role cannot be granted%' THEN RAISE; END IF;
+  END;
+END;
+$owner_invite_acceptance$;
+RESET ROLE;
+
+DO $owner_invite_no_membership$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.staff
+    WHERE user_id = '45000000-0000-4000-8000-000000000002'
+  ) THEN
+    RAISE EXCEPTION 'Rejected owner invitation must not create a staff membership';
+  END IF;
+END;
+$owner_invite_no_membership$;
+
 ROLLBACK;
