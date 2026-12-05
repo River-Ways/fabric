@@ -29,10 +29,12 @@ function validateCustomerAndProofInputs(){
   if(!CUSTOMER_EMAIL||!CUSTOMER_PASSWORD)throw Error('Set PRODUCTION_PAYMENT_CUSTOMER_EMAIL and PRODUCTION_PAYMENT_CUSTOMER_PASSWORD for the real customer account')
   if(!CUSTOMER_IS_REAL)throw Error('Set PRODUCTION_PAYMENT_CUSTOMER_IS_REAL=1 only after confirming this is the real customer, not an E2E/test account')
   const [localPart,domain='']=CUSTOMER_EMAIL.toLowerCase().split('@')
-  if(!localPart||!domain||RESERVED_DOMAINS.has(domain)||/(^|[._+-])(e2e|test|qa|automation|bot|demo)([._+-]|$)/i.test(localPart)){
+  const reservedDomain=[...RESERVED_DOMAINS].some(value=>domain===value||domain.endsWith('.'+value))
+  if(!localPart||!domain||reservedDomain||/(^|[._+-])(e2e|test|qa|automation|bot|demo)([._+-]|$)/i.test(localPart)){
     throw Error('Reserved E2E/test identities cannot satisfy production payment proof')
   }
-  if(!ATTRIBUTION_SOURCE||!ATTRIBUTION_MEDIUM||RESERVED_ATTRIBUTION.has(ATTRIBUTION_SOURCE)||RESERVED_ATTRIBUTION.has(ATTRIBUTION_MEDIUM)){
+  const reservedAttribution=value=>RESERVED_ATTRIBUTION.has(value)||/(^|[._-])(test|e2e|qa|automation|internal|production-proof|demo)([._-]|$)/.test(value)
+  if(!ATTRIBUTION_SOURCE||!ATTRIBUTION_MEDIUM||reservedAttribution(ATTRIBUTION_SOURCE)||reservedAttribution(ATTRIBUTION_MEDIUM)){
     throw Error('Provide real PRODUCTION_PAYMENT_ATTRIBUTION_SOURCE and PRODUCTION_PAYMENT_ATTRIBUTION_MEDIUM; test/E2E attribution is not accepted')
   }
   if(!/^[a-z0-9][a-z0-9._-]{1,39}$/.test(ATTRIBUTION_SOURCE)||!/^[a-z0-9][a-z0-9._-]{1,39}$/.test(ATTRIBUTION_MEDIUM)){
