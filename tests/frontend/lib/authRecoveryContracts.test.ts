@@ -119,4 +119,10 @@ describe('authentication recovery and invitation contracts', () => {
     expect(join).toContain('if (!inviteId || !/^[a-f0-9]{64}$/i.test(inviteId)')
   })
 
+  it('retains invite tokens in session storage when persistent storage is unavailable', () => {
+    expect(authCallback).toContain('window.sessionStorage')
+    expect(authCallback).toContain('persistPendingInviteToken(callbackInviteToken)')
+    expect(join).toContain('sessionStorage.setItem')
+  })
+
 })
