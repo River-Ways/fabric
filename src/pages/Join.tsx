@@ -51,9 +51,9 @@ export default function Join() {
   useEffect(() => {
     let cancelled = false
     const loadInvitation = async () => {
-      if (!inviteId) {
+      if (!inviteId || !/^[a-f0-9]{64}$/i.test(inviteId)) {
         setInfo(null)
-        setError('This invitation link is incomplete.')
+        setError('This invitation link is incomplete or malformed. Ask your organization administrator for a new invitation.')
         setLoadingInfo(false)
         return
       }
