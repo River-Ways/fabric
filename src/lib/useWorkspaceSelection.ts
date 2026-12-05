@@ -25,7 +25,7 @@ import { useAuth } from './AuthContext'
 import { logUsageEvent } from './useUsageTracking'
 import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from './schemaAvailability'
 
-const STORAGE_KEY = (userId: string) => `avenize_workspace_selection_${userId}`
+import { workspaceSelectionStorageKey } from './workspaceSelectionScope'
 const TABLE = 'user_workspace_selections'
 
 export interface WorkspaceSelectionState {
@@ -46,9 +46,9 @@ export interface WorkspaceSelectionState {
   isToolSelected: (tool: string) => boolean
 }
 
-function readCache(userId: string): { selectedTools: string[]; selectionCompleted: boolean } | null {
+function readCache(cacheKey: string): { selectedTools: string[]; selectionCompleted: boolean } | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY(userId))
+    const raw = localStorage.getItem(cacheKey)
     if (!raw) return null
     const parsed = JSON.parse(raw)
     return {
@@ -60,9 +60,9 @@ function readCache(userId: string): { selectedTools: string[]; selectionComplete
   }
 }
 
-function writeCache(userId: string, selectedTools: string[], selectionCompleted: boolean) {
+function writeCache(cacheKey: string, selectedTools: string[], selectionCompleted: boolean) {
   try {
-    localStorage.setItem(STORAGE_KEY(userId), JSON.stringify({ selectedTools, selectionCompleted }))
+    localStorage.setItem(cacheKey, JSON.stringify({ selectedTools, selectionCompleted }))
   } catch {
     /* ignore quota errors */
   }
@@ -71,13 +71,14 @@ function writeCache(userId: string, selectedTools: string[], selectionCompleted:
 export function useWorkspaceSelection(): WorkspaceSelectionState {
   const { staff } = useAuth()
   const userId = staff?.user_id || ''
+  const businessId = staff?.business_id || ''
   const [selectedTools, setSelectedToolsState] = useState<string[]>([])
   const [selectionCompleted, setSelectionCompleted] = useState(false)
   const [loading, setLoading] = useState(true)
 
   // Load from DB (authoritative), seeded by localStorage cache for instant paint.
   useEffect(() => {
-    if (!userId) {
+    if (!userId || !businessId) {
       setSelectedToolsState([])
       setSelectionCompleted(false)
       setLoading(false)
@@ -85,7 +86,8 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
     }
     let cancelled = false
     ;(async () => {
-      const cached = readCache(userId)
+      const cacheKey = workspaceSelectionStorageKey(userId, businessId)
+      const cached = readCache(cacheKey)
       if (cached && !cancelled) {
         setSelectedToolsState(cached.selectedTools)
         setSelectionCompleted(cached.selectionCompleted)
@@ -104,6 +106,7 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
           .from('user_workspace_selections')
           .select('selected_tools, selection_completed')
           .eq('user_id', userId)
+          .eq('business_id', businessId)
           .maybeSingle()
         if (cancelled) return
         if (error && isPermanentSchemaError(error)) markSchemaUnavailable(TABLE)
@@ -122,12 +125,12 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
           const done = !!data.selection_completed
           setSelectedToolsState(tools)
           setSelectionCompleted(done)
-          writeCache(userId, tools, done)
+          writeCache(cacheKey, tools, done)
         } else {
           // No row yet — no curation made (show all authorized).
           setSelectedToolsState([])
           setSelectionCompleted(false)
-          writeCache(userId, [], false)
+          writeCache(cacheKey, [], false)
         }
       } catch {
         if (!cancelled && !cached) {
@@ -139,50 +142,47 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
       }
     })()
     return () => { cancelled = true }
-  }, [userId])
+  }, [userId, businessId])
 
   const persist = useCallback(
     async (tools: string[], completed: boolean) => {
-      if (!userId) return
-      writeCache(userId, tools, completed)
+      if (!userId || !businessId) return
+      writeCache(workspaceSelectionStorageKey(userId, businessId), tools, completed)
       if (!isSchemaAvailable(TABLE)) return
       try {
         const { error } = await supabase
           .from('user_workspace_selections')
           .upsert(
-            { user_id: userId, business_id: staff?.business_id, selected_tools: tools, selection_completed: completed },
-            { onConflict: 'user_id' },
+            { user_id: userId, business_id: businessId, selected_tools: tools, selection_completed: completed },
+            { onConflict: 'user_id,business_id' },
           )
         if (error && isPermanentSchemaError(error)) markSchemaUnavailable(TABLE)
       } catch {
         /* DB may be unavailable (drift) — cache already updated, non-blocking */
       }
     },
-    [userId, staff?.business_id],
+    [userId, businessId],
   )
 
   const toggleTool = useCallback(
     async (tool: string) => {
-      setSelectedToolsState((prev) => {
-        const wasSelected = prev.includes(tool)
-        const next = wasSelected ? prev.filter((t) => t !== tool) : [...prev, tool]
-        persist(next, true) // any manual toggle marks curation as complete
-        // #14 self-instrumentation: log select/deselect (fire-and-forget). The
-        // quick_turnoff RPC pairs tool_select→tool_deselect within 7d to surface
-        // "modules switched off quickly" (PRD #14 item 1).
-        if (staff?.business_id) {
-          logUsageEvent({
-            businessId: staff.business_id,
-            staffId: staff.id,
-            moduleKey: 'workspace',
-            action: wasSelected ? 'tool_deselect' : 'tool_select',
-            context: { tool },
-          })
-        }
-        return next
-      })
+      // Keep state updaters pure: React may replay them in StrictMode.
+      const wasSelected = selectedTools.includes(tool)
+      const next = wasSelected ? selectedTools.filter((t) => t !== tool) : [...selectedTools, tool]
+      setSelectedToolsState(next)
+      await persist(next, true)
+      // #14 self-instrumentation: log select/deselect (fire-and-forget).
+      if (businessId) {
+        logUsageEvent({
+          businessId,
+          staffId: staff?.id,
+          moduleKey: 'workspace',
+          action: wasSelected ? 'tool_deselect' : 'tool_select',
+          context: { tool },
+        })
+      }
     },
-    [persist, staff?.business_id, staff?.id],
+    [persist, selectedTools, businessId, staff?.id],
   )
 
   const setSelectedTools = useCallback(
