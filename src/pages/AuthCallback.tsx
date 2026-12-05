@@ -227,7 +227,7 @@ export default function AuthCallback() {
 
       const acceptedInvite = Array.isArray(inviteResult) ? inviteResult[0] : inviteResult
       if (typeof acceptedInvite?.p_business_id === 'string') {
-        await queueWorkspaceWelcomeEmail({
+        void queueWorkspaceWelcomeEmail({
           businessId: acceptedInvite.p_business_id,
           recipient: activeSession.user.email,
           name: staffName,
@@ -316,7 +316,7 @@ export default function AuthCallback() {
         setError(result.message || 'Your email was confirmed, but we could not finish setting up your business. Please try again.')
         return
       }
-      await queueWorkspaceWelcomeEmail({
+      void queueWorkspaceWelcomeEmail({
         businessId: result.businessId,
         recipient: user.email,
         name: fullName,
