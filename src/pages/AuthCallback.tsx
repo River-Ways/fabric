@@ -214,9 +214,18 @@ export default function AuthCallback() {
       return
     }
 
-    const businessName = metadata.business_name
-    const industry = metadata.industry ?? null
-    const fullName = metadata.full_name || metadata.name || ''
+    // Auth metadata is user-controlled input. Normalize its shape before
+    // passing it into the business-creation contract; malformed or whitespace
+    // values should continue through the onboarding form, not fail the callback.
+    const businessName = typeof metadata.business_name === 'string'
+      ? metadata.business_name.trim()
+      : ''
+    const industry = typeof metadata.industry === 'string'
+      ? metadata.industry.trim() || null
+      : null
+    const fullName = [metadata.full_name, metadata.name]
+      .find((value): value is string => typeof value === 'string' && !!value.trim())
+      ?.trim() || ''
 
     if (businessName) {
       setMessage(`Setting up ${businessName}…`)
