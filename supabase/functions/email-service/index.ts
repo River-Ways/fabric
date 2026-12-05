@@ -123,7 +123,11 @@ serve(async (req) => {
       return { id: eventId, status: 'failed', error: 'RESEND_API_KEY not configured' }
     }
 
-    const rendered = renderEmail(template, { ...(event.payload ?? {}), subject: event.subject })
+    // The event subject is a cached, unrendered template string. Rendering
+    // must use the original payload so placeholders in the subject and body
+    // resolve together (including custom subjects for the generic notification
+    // template) instead of re-inserting raw {{placeholders}}.
+    const rendered = renderEmail(template, event.payload ?? {})
     let res: Response
     try {
       res = await fetchWithTimeout('https://api.resend.com/emails', {
