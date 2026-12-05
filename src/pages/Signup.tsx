@@ -148,8 +148,8 @@ export default function Signup() {
       const attribution = getStoredAttribution()
       if (attribution) {
         const last = attribution.lastTouch
-        const contentUrl = last.landingPath ? new URL(last.landingPath, window.location.origin).toString() : null
         try {
+          const contentUrl = last.landingPath ? new URL(last.landingPath, window.location.origin).toString() : null
           const { error: attributionError } = await supabase.rpc('record_discovery_referral', {
             p_business_id: resolved.business_id,
             p_source: last.source,
