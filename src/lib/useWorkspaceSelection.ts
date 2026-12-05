@@ -24,7 +24,6 @@ import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
 import { logUsageEvent } from './useUsageTracking'
 import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from './schemaAvailability'
-
 import { workspaceSelectionStorageKey, WORKSPACE_SELECTION_CONFLICT_TARGET } from './workspaceSelectionScope'
 const TABLE = 'user_workspace_selections'
 
@@ -72,25 +71,30 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
   const { staff } = useAuth()
   const userId = staff?.user_id || ''
   const businessId = staff?.business_id || ''
+  const scopeKey = userId && businessId ? `${userId}:${businessId}` : ''
+  const [loadedScope, setLoadedScope] = useState('')
   const [selectedTools, setSelectedToolsState] = useState<string[]>([])
   const [selectionCompleted, setSelectionCompleted] = useState(false)
   const [loading, setLoading] = useState(true)
 
   // Load from DB (authoritative), seeded by localStorage cache for instant paint.
   useEffect(() => {
-    if (!userId || !businessId) {
+    if (!scopeKey) {
       setSelectedToolsState([])
       setSelectionCompleted(false)
+      setLoadedScope('')
       setLoading(false)
       return
     }
     let cancelled = false
+    setLoading(true)
     ;(async () => {
       const cacheKey = workspaceSelectionStorageKey(userId, businessId)
       const cached = readCache(cacheKey)
-      if (cached && !cancelled) {
-        setSelectedToolsState(cached.selectedTools)
-        setSelectionCompleted(cached.selectionCompleted)
+      if (!cancelled) {
+        setSelectedToolsState(cached?.selectedTools ?? [])
+        setSelectionCompleted(cached?.selectionCompleted ?? false)
+        setLoadedScope(scopeKey)
       }
       if (!isSchemaAvailable(TABLE)) {
         // Table known missing this session (drift) — no round trip, no curation.
@@ -142,7 +146,7 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
       }
     })()
     return () => { cancelled = true }
-  }, [userId, businessId])
+  }, [userId, businessId, scopeKey])
 
   const persist = useCallback(
     async (tools: string[], completed: boolean) => {
@@ -194,14 +198,24 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
     [persist],
   )
 
+  const scopeReady = loadedScope === scopeKey
+  const scopedSelectedTools = scopeReady ? selectedTools : []
+  const scopedSelectionCompleted = scopeReady ? selectionCompleted : false
   const isToolSelected = useCallback(
     (tool: string) => {
       // No curation yet → show all (selection is a removal filter only).
-      if (!selectionCompleted || selectedTools.length === 0) return true
-      return selectedTools.includes(tool)
+      if (!scopedSelectionCompleted || scopedSelectedTools.length === 0) return true
+      return scopedSelectedTools.includes(tool)
     },
-    [selectedTools, selectionCompleted],
+    [scopedSelectedTools, scopedSelectionCompleted],
   )
 
-  return { selectedTools, selectionCompleted, loading, toggleTool, setSelectedTools, isToolSelected }
+  return {
+    selectedTools: scopedSelectedTools,
+    selectionCompleted: scopedSelectionCompleted,
+    loading: loading || !scopeReady,
+    toggleTool,
+    setSelectedTools,
+    isToolSelected,
+  }
 }
