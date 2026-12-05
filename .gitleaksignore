@@ -1,0 +1,61 @@
+# Reviewed 2026-12-04 against the redacted Gitleaks history report.
+# Exact historical fingerprints only; new findings remain blocking.
+# Public Supabase publishable/anon key references in CI and example configuration.
+cf2bfcc4dc47d8e9735f068da33e3a3c91085ea5:.github/workflows/cloudflare-preview.yml:generic-api-key:56
+cf2bfcc4dc47d8e9735f068da33e3a3c91085ea5:.github/workflows/cloudflare-preview.yml:generic-api-key:67
+44780267880336c017d91bbd31e115f7308afd30:.github/workflows/mobile-native-build.yml:generic-api-key:64
+44780267880336c017d91bbd31e115f7308afd30:.github/workflows/mobile-native-build.yml:generic-api-key:102
+36c6feaaa22a03f157f903a9d2abbf3610e3acfa:.github/workflows/launch-performance.yml:generic-api-key:30
+e4c93035edf655b928209afc4f7b06fd69d1086b:.github/workflows/cloudflare-preview.yml:generic-api-key:56
+e4c93035edf655b928209afc4f7b06fd69d1086b:.github/workflows/cloudflare-preview.yml:generic-api-key:67
+25b4413d74c887f9045ca30d716994943f83d671:.github/workflows/cloudflare-production.yml:generic-api-key:104
+25b4413d74c887f9045ca30d716994943f83d671:.github/workflows/cloudflare-production.yml:generic-api-key:145
+4a64c88c679faf80a47427fd11240b6b35543df8:.github/workflows/cloudflare-production.yml:generic-api-key:112
+4a64c88c679faf80a47427fd11240b6b35543df8:.github/workflows/cloudflare-production.yml:generic-api-key:145
+f6bb4ef2726ba236c0091622dc15dff6d58ea878:.github/workflows/cloudflare-preview.yml:generic-api-key:56
+f6bb4ef2726ba236c0091622dc15dff6d58ea878:.github/workflows/cloudflare-preview.yml:generic-api-key:67
+e8ef3235070eaa17f2b5f90b42c43d4f0dc283ea:.github/workflows/pr-validation.yml:jwt:18
+342b3df698f8ad5b91a42f084ca55f21422ac876:.env.example:generic-api-key:2
+
+# Public Cloudflare beacon identifier and fixed test fixtures, not credentials.
+b69797f13a7779e276e5a6a79ca4e3ea9fea672c:src/components/CookieConsent.tsx:generic-api-key:30
+a4355648c04fc3ba0fada13b085609c28be29314:src/components/CookieConsent.tsx:generic-api-key:31
+99c79ccfea2e679e8781fae77619bee35fbaab9a:infra/mail/gateway/tests/test_gateway.py:generic-api-key:30
+fac09b57acec983f3bf69a4a6d21e1b1885ec660:tests/frontend/lib/pendingInvite.test.ts:generic-api-key:16
+fac09b57acec983f3bf69a4a6d21e1b1885ec660:tests/frontend/lib/pendingInvite.test.ts:generic-api-key:25
+fac09b57acec983f3bf69a4a6d21e1b1885ec660:tests/frontend/lib/pendingInvite.test.ts:generic-api-key:36
+fac09b57acec983f3bf69a4a6d21e1b1885ec660:tests/frontend/lib/pendingInvite.test.ts:generic-api-key:47
+fac09b57acec983f3bf69a4a6d21e1b1885ec660:tests/frontend/lib/pendingInvite.test.ts:generic-api-key:71
+cc889bc7225829db262e0329ab2030f1da405a5e:tests/frontend/lib/apiKeyGateway.test.ts:generic-api-key:30
+cc889bc7225829db262e0329ab2030f1da405a5e:tests/frontend/lib/apiKeyGateway.test.ts:generic-api-key:35
+cc889bc7225829db262e0329ab2030f1da405a5e:tests/frontend/lib/apiKeyGateway.test.ts:generic-api-key:39
+82caaf805562faaedd98d79aa1491826a4f34398:supabase/functions/send-sms/README.md:curl-auth-header:57
+
+# Synthetic Stripe test patterns and placeholder Paystack values in documentation/config examples.
+d5c8247cdd1c70f2c438742cd3dd8cde0c94d47b:docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md:stripe-access-token:405
+6f6eb58dbccd29802e178f285d27531206c672e1:AGENTS.md:stripe-access-token:6640
+be8195722d1f56bb40f62039d065168e8660e235:.env.example:stripe-access-token:9
+
+# Exact known false-positive AWS-shaped byte sequence embedded in vendored Tesseract WASM
+# and described in the security-audit reconciliation documents.
+d031585641ed19d59242f2ad2b8f5fef9f2548da:scripts/security_launch_audit.py:aws-access-token:22
+d031585641ed19d59242f2ad2b8f5fef9f2548da:scripts/security_launch_audit.py:aws-access-token:26
+25b9819a7c0bd1e8c3e421a19788aac3c0d092f9:scripts/security/audit-infrastructure.mjs:aws-access-token:16
+d5c8247cdd1c70f2c438742cd3dd8cde0c94d47b:docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md:aws-access-token:396
+8879956773b64872bf2da8aef8fdf9e2652f47d2:docs/operations/AVZ-29_REVIEWER_PACKAGE.md:aws-access-token:26
+b00712f750c95de78f935b4e6effdce6cdbba1cd:docs/operations/AVZ-29_RELEASE_EVIDENCE.md:aws-access-token:54
+d2c6fbb3e3e35912a30f16ff832dc060057fcb49:scripts/security_launch_audit.py:aws-access-token:36
+1a27daf2e8db335d4ad42d7e4736419897bc1ce2:docs/operations/CLOSURE_LEDGER_2026-10-16.md:aws-access-token:1583
+
+6f6eb58dbccd29802e178f285d27531206c672e1:AGENTS.md:aws-access-token:6632
+
+# Long migration filenames, generated digests and release metadata triggered generic-key heuristics.
+3a5fafc5d2ff3130d2415a44bd2e1ffccdc4f140:.artifacts/release-gate.json:generic-api-key:221
+2c0ad625ad770dccb18d1efc458649f307fc999e:supabase/contract/convergence_plan.approved.json:generic-api-key:73
+2c0ad625ad770dccb18d1efc458649f307fc999e:supabase/contract/convergence_plan.approved.json:generic-api-key:91
+76d4b76ac9b8dc424c7ef94a167c19a91addb1f5:supabase/contract/convergence_plan.approved.json:generic-api-key:37
+6109855601802cd9cc2f1668b1a4f53f2fdad3e8:supabase/contract/convergence_plan.approved.json:generic-api-key:17
+6109855601802cd9cc2f1668b1a4f53f2fdad3e8:supabase/contract/convergence_plan.approved.json:generic-api-key:35
+c4370df4a3215a5c687c9c3648126fe8070362c8:supabase/contract/convergence_plan.approved.json:generic-api-key:51
+a7caa64c5ee9f4cba1c27488081d47e39678e8e3:supabase/contract/convergence_plan.approved.json:generic-api-key:17
+a7caa64c5ee9f4cba1c27488081d47e39678e8e3:supabase/contract/convergence_plan.approved.json:generic-api-key:35

@@ -1,0 +1,269 @@
+/*
+ * Avenize Editorial Interface System
+ * Architectural Swiss-editorial surfaces layered over the canonical brand
+ * tokens. Workspace colours are injected by BrandingContext; Avenize's master
+ * mark and product identity remain Obsidian + Electric Lime.
+ */
+:root {
+  --av-editorial-canvas: #F5F5F0;
+  --av-editorial-surface: #FFFFFF;
+  --av-editorial-ink: #08070C;
+  --av-editorial-muted: #6E6D6A;
+  --av-editorial-line: #E4E2DD;
+  --av-editorial-card-radius: 18px;
+  --av-editorial-inner-radius: 12px;
+  --av-editorial-pill-radius: 999px;
+  --av-editorial-gap: 14px;
+  --av-editorial-card-padding: 1rem;
+  --av-editorial-control-height: 44px;
+  --av-editorial-shadow: 0 8px 28px rgba(8, 7, 12, .055), 0 1px 3px rgba(8, 7, 12, .035);
+  --av-editorial-shadow-focus: 0 14px 38px rgba(8, 7, 12, .10);
+  --av-editorial-font: 'Hanken Grotesk Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+:root[data-appearance-density="compact"] {
+  --av-editorial-gap: 10px;
+  --av-editorial-card-padding: 0.75rem;
+  --av-editorial-control-height: 36px;
+}
+
+[data-avenize-surface="app"] body {
+  background: var(--av-bg, var(--av-editorial-canvas));
+  color: var(--av-text, var(--av-editorial-ink));
+  font-family: var(--av-font-family, var(--av-editorial-font));
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+[data-avenize-surface="app"] :is(.av-card-base, .av-visual-card, .av-surface-card) {
+  border-radius: var(--av-editorial-card-radius);
+  border-color: var(--av-border, var(--av-editorial-line));
+  box-shadow: var(--av-editorial-shadow);
+}
+
+[data-avenize-surface="app"] .av-card-base {
+  background: var(--av-surface-elevated, var(--av-editorial-surface));
+  color: var(--av-text, var(--av-editorial-ink));
+}
+[data-avenize-surface="app"] :is(.av-card-base, .av-visual-card, .av-surface-card, .av-editorial-card) {
+  padding: var(--av-editorial-card-padding, 1rem);
+}
+[data-avenize-surface="app"] .av-editorial-pill {
+  min-height: var(--av-editorial-control-height, 32px);
+}
+
+[data-avenize-surface="app"] .av-visual-card {
+  background: var(--av-surface-elevated, var(--av-editorial-surface));
+  color: var(--av-text, var(--av-editorial-ink));
+  border: 1px solid var(--av-border, var(--av-editorial-line));
+  transition: transform 180ms cubic-bezier(.2, 0, 0, 1), box-shadow 180ms cubic-bezier(.2, 0, 0, 1), border-color 180ms cubic-bezier(.2, 0, 0, 1);
+}
+
+[data-avenize-surface="app"] .av-visual-card--interactive:hover,
+[data-avenize-surface="app"] .av-visual-card--interactive:focus-within {
+  transform: translateY(-2px);
+  box-shadow: var(--av-editorial-shadow-focus);
+  border-color: color-mix(in srgb, var(--av-primary) 28%, var(--av-border));
+}
+
+[data-avenize-surface="app"] .av-editorial-inverse {
+  background: var(--av-product-obsidian, #08070C);
+  color: #F5F5F0;
+  border-color: transparent;
+}
+
+[data-avenize-surface="app"] .av-editorial-inverse :is(h1,h2,h3,h4,p,span,label,small) {
+  color: inherit;
+}
+
+.av-editorial-bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--av-editorial-gap);
+  align-items: start;
+}
+
+.av-editorial-span-3 { grid-column: span 3; }
+.av-editorial-span-4 { grid-column: span 4; }
+.av-editorial-span-5 { grid-column: span 5; }
+.av-editorial-span-6 { grid-column: span 6; }
+.av-editorial-span-7 { grid-column: span 7; }
+.av-editorial-span-8 { grid-column: span 8; }
+.av-editorial-span-9 { grid-column: span 9; }
+.av-editorial-span-12 { grid-column: span 12; }
+
+.av-editorial-card {
+  min-width: 0;
+  border: 1px solid var(--av-border, var(--av-editorial-line));
+  border-radius: var(--av-editorial-card-radius);
+  background: var(--av-surface-elevated, var(--av-editorial-surface));
+  color: var(--av-text, var(--av-editorial-ink));
+  box-shadow: var(--av-editorial-shadow);
+}
+
+[data-avenize-surface="app"] .av-editorial-card :is(.av-card-base, .av-visual-card, .av-surface-card) {
+  border-radius: var(--av-editorial-inner-radius);
+}
+
+.av-editorial-pill,
+.av-editorial-schedule-block {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 6px 13px;
+  border-radius: var(--av-editorial-pill-radius);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.av-editorial-pill--active,
+.av-editorial-schedule-block[data-status="booked"] {
+  background: var(--av-primary, var(--av-product-obsidian, #08070C));
+  color: var(--av-on-primary, #FFFFFF);
+}
+
+.av-editorial-schedule-block[data-status="tentative"] {
+  background: var(--av-surface-3, #E4E2DD);
+  color: var(--av-text, #08070C);
+}
+
+.av-editorial-schedule-block[data-status="completed"] {
+  background: var(--av-surface-elevated, #FFFFFF);
+  color: var(--av-text, #08070C);
+  border: 1px solid var(--av-border-strong, #C7C7C0);
+}
+
+.av-editorial-current-time {
+  width: 1.5px;
+  background: var(--av-primary, #08070C);
+  position: absolute;
+  inset-block: 0;
+  pointer-events: none;
+}
+
+.av-editorial-current-time::before {
+  content: attr(data-time);
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 7px;
+  border-radius: var(--av-editorial-pill-radius);
+  background: var(--av-primary, #08070C);
+  color: var(--av-on-primary, #FFFFFF);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.av-editorial-progress-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--av-editorial-pill-radius);
+  background: var(--av-surface-3, #E4E2DD);
+}
+
+.av-editorial-progress-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--av-primary, #08070C);
+}
+
+[data-avenize-branding-settings] {
+  color: var(--av-text, var(--av-editorial-ink));
+}
+
+[data-avenize-branding-settings] :is(h1,h2,h3,p,label) { color: inherit; }
+[data-avenize-branding-settings] .text-black { color: var(--av-text, #08070C) !important; }
+[data-avenize-branding-settings] .bg-white { background-color: var(--av-surface-elevated, #FFFFFF) !important; }
+[data-avenize-branding-settings] [class*="border-black"] { border-color: var(--av-border, #E4E2DD) !important; }
+[data-avenize-branding-settings] .text-xs { color: var(--av-text-secondary, #6E6D6A); }
+
+[data-avenize-branding-settings] > div > :is(button, a),
+[data-avenize-branding-settings] button {
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+[data-avenize-branding-settings] :is(input,select,textarea) {
+  color: var(--av-text, #08070C);
+  background: var(--av-surface-elevated, #FFFFFF);
+  border-color: var(--av-border, #E4E2DD);
+}
+
+[data-avenize-branding-settings] :is(input,select,textarea):focus-visible,
+[data-avenize-branding-settings] button:focus-visible {
+  outline: 2px solid var(--av-primary, #08070C);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .av-editorial-span-3,
+  .av-editorial-span-4,
+  .av-editorial-span-5,
+  .av-editorial-span-6,
+  .av-editorial-span-7,
+  .av-editorial-span-8,
+  .av-editorial-span-9 { grid-column: span 6; }
+}
+
+@media (max-width: 600px) {
+  .av-editorial-bento { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .av-editorial-span-3,
+  .av-editorial-span-4,
+  .av-editorial-span-5,
+  .av-editorial-span-6,
+  .av-editorial-span-7,
+  .av-editorial-span-8,
+  .av-editorial-span-9,
+  .av-editorial-span-12 { grid-column: 1 / -1; }
+}
+
+:root[data-reduced-motion="true"] *,
+:root[data-reduced-motion="true"] *::before,
+:root[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-avenize-surface="app"] .av-visual-card,
+  [data-avenize-branding-settings] button { transition: none; }
+  [data-avenize-surface="app"] .av-visual-card--interactive:hover { transform: none; }
+}
+
+/* Executive Command Centre: preserve the existing data-driven dashboard while
+   applying the reference's warm-stone canvas, crisp bento surfaces and one
+   high-contrast anchor KPI. */
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] {
+  max-width: 1440px;
+  padding-inline: clamp(16px, 2.2vw, 32px);
+  color: var(--av-text, var(--av-editorial-ink));
+}
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] > header {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--av-border, var(--av-editorial-line));
+}
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] > header h1 {
+  letter-spacing: -.035em;
+  font-weight: 600;
+}
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] .av-visual-card {
+  border-radius: var(--av-editorial-card-radius);
+}
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] > .grid.grid-cols-2 > .av-visual-card:first-child {
+  background: var(--av-product-obsidian, #08070C);
+  color: #F5F5F0;
+  border-color: transparent;
+  box-shadow: 0 12px 30px rgba(8,7,12,.14);
+}
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] > .grid.grid-cols-2 > .av-visual-card:first-child :is(p,h2,h3,span,svg) {
+  color: inherit;
+}
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] > .grid.grid-cols-2 > .av-visual-card:first-child .text-emerald-600 {
+  color: var(--av-product-lime, #C9FA00) !important;
+}
+[data-avenize-surface="app"] .av-business-home[data-avenize-editorial="command-centre"] :is(input,button,a):focus-visible {
+  outline-color: var(--av-primary);
+}

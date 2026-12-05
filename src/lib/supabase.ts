@@ -36,6 +36,26 @@ export function getAvenizeAuthRedirect(): string {
   return getCanonicalAuthRedirect('/auth/callback')
 }
 
+function getAvenizeSignupRedirect(requestedRedirect?: string): string {
+  const canonical = getAvenizeAuthRedirect()
+  if (!requestedRedirect || typeof window === 'undefined' || Capacitor.isNativePlatform()) return canonical
+
+  try {
+    const requested = new URL(requestedRedirect, window.location.origin)
+    if (requested.pathname !== '/auth/callback') return canonical
+    const token = requested.searchParams.get('token')
+    if (!token || !/^[A-Za-z0-9_-]{32,256}$/.test(token)) return canonical
+
+    // Preserve only the opaque invitation token, never the caller's origin
+    // or arbitrary query parameters. The redirect host remains canonical.
+    const redirect = new URL(canonical)
+    redirect.searchParams.set('token', token)
+    return redirect.toString()
+  } catch {
+    return canonical
+  }
+}
+
 const originalSignInWithOAuth = supabase.auth.signInWithOAuth.bind(supabase.auth)
 supabase.auth.signInWithOAuth = (credentials) =>
   originalSignInWithOAuth({
@@ -64,7 +84,7 @@ supabase.auth.signUp = async (credentials) => {
 
   const result = await originalSignUp({
     ...credentials,
-    options: { ...credentials.options, emailRedirectTo: getAvenizeAuthRedirect() },
+    options: { ...credentials.options, emailRedirectTo: getAvenizeSignupRedirect(credentials.options?.emailRedirectTo) },
   })
   if (!result.error && result.data.user) {
     const metadata = credentials.options?.data as Record<string, unknown> | undefined

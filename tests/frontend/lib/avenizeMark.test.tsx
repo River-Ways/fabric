@@ -10,7 +10,11 @@ describe('AvenizeMark', () => {
     expect(svg).toHaveAttribute('viewBox', '0 0 64 64')
     expect(svg).toHaveAttribute('width', '48')
     expect(svg?.querySelectorAll('path')).toHaveLength(3)
-    expect(svg?.querySelector('linearGradient')).toBeTruthy()
+    expect(svg?.querySelector('linearGradient')).toBeNull()
+    expect(svg?.querySelectorAll('path')[0]).toHaveAttribute('fill', 'var(--av-mark-obsidian)')
+    expect(svg?.querySelectorAll('path')[1]).toHaveAttribute('fill', 'var(--av-mark-lime)')
+    expect(svg?.querySelectorAll('path')[2]).toHaveAttribute('fill', 'var(--av-mark-obsidian)')
+    expect(svg).toHaveAttribute('focusable', 'false')
     expect(svg?.querySelector('title')).toHaveTextContent('Avenize')
   })
 

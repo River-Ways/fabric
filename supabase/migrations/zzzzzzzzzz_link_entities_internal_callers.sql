@@ -1,111 +1,46 @@
--- link_entities: make the relationship graph reachable from internal callers.
+-- Internal relationship-graph writer.
 --
--- FOUND BY: tests/database/16_cross_module_journeys.sql. The journey test drove
--- a real DealWon through the event bus and asserted the cross-module edges it
--- must produce. It found zero edges. This was not a fixture problem.
---
--- THE DEFECT
--- link_entities carried the canonical tenant guard added by the Session-33
--- closure (zz_rpc_tenant_guards_closure.sql):
---
---     IF NOT EXISTS (SELECT 1 FROM public.get_current_staff() cs
---                    WHERE cs.business_id = p_business_id) THEN
---       RETURN;
---     END IF;
---
--- get_current_staff() resolves the caller through auth.uid(). That is exactly
--- right for a browser session and exactly wrong for an internal one: a
--- trigger, a cron job, an edge function running as the service role, or a
--- webhook has NO JWT, so auth.uid() is NULL and the guard returns early.
---
--- The only caller of link_entities is handler_derive_relationships, which runs
--- inside process_business_event() on the event bus. So the guard made the
--- relationship graph unreachable from the very path that builds it. MEASURED:
--- a service-role payment insert produced 0 edges; the same write with a JWT
--- present produced 1. The CRM -> Project -> Finance graph was silently empty
--- for every webhook- and cron-driven event, and nothing reported an error
--- because the guard RETURNS instead of raising.
---
--- THE FIX
--- Follow the pattern already established by zzzzzzzz_internal_writer_
--- reachability_guards.sql for save_meeting_decisions: a server-side session
--- with no JWT is authorized by design and is allowed through; a browser
--- session must still prove membership of the business it is writing to. This
--- closes the internal path without opening the client path.
---
--- WHY NOT "allow any caller with no JWT": in a SECURITY DEFINER body
--- current_user is always the owner, so no owner-based test can tell an
--- unauthenticated caller apart from a trigger. A blanket no-JWT allowance
--- would have let any caller write relationship rows into any business had the
--- grant not also been revoked. Both halves are needed: the revoke stops
--- unauthenticated callers from reaching the function, and the claims check
--- stops an authenticated non-member from writing across tenants.
---
--- WHY NOT restrict to pg_trigger_depth() > 0: that would fix the trigger path
--- but break the cron and edge-function path, which run at depth 0. The claims
--- setting is the discriminator instead, because it is absent for every
--- internal caller class rather than only for triggers.
+-- This RPC is called by trusted event-bus handlers and server-side workflows.
+-- It is not a browser API: authenticated and anonymous roles must not execute
+-- it directly. Keeping the writer service-role-only preserves the production
+-- boundary and allows trusted no-JWT event/cron/edge callers to create edges.
 
-create or replace function public.link_entities(
+CREATE OR REPLACE FUNCTION public.link_entities(
   p_business_id uuid,
   p_source_type text,
   p_source_id uuid,
   p_relationship text,
   p_target_type text,
   p_target_id uuid,
-  p_origin text default 'derived',
-  p_confidence numeric default null,
-  p_metadata jsonb default '{}'::jsonb
+  p_origin text DEFAULT 'derived',
+  p_confidence numeric DEFAULT NULL,
+  p_metadata jsonb DEFAULT '{}'::jsonb
 )
-returns void
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $fn$
-declare
-  v_has_claims boolean;
-begin
-  -- Server-side sessions (no JWT: triggers, cron, edge functions, webhooks)
-  -- are authorized by design. A browser session — which always presents
-  -- claims, even an empty set — must be a member of the target business.
-  v_has_claims :=
-    (coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb->>'sub')
-    is not null;
-
-  if v_has_claims then
-    if not exists (
-      select 1 from public.get_current_staff() cs
-      where cs.business_id = p_business_id
-    ) then
-      return;
-    end if;
-  end if;
-
-  insert into public.entity_relationships (
-    business_id, source_type, source_id,
-    relationship, target_type, target_id,
-    origin, confidence, metadata
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+BEGIN
+  INSERT INTO public.entity_relationships (
+    business_id, source_type, source_id, relationship,
+    target_type, target_id, origin, confidence, metadata
   )
-  values (
-    p_business_id, p_source_type, p_source_id,
-    p_relationship, p_target_type, p_target_id,
-    p_origin, p_confidence, p_metadata
+  VALUES (
+    p_business_id, p_source_type, p_source_id, p_relationship,
+    p_target_type, p_target_id, p_origin, p_confidence, p_metadata
   )
-  on conflict (business_id, source_type, source_id, relationship, target_type, target_id)
-  do update set
-    metadata = excluded.metadata,
-    confidence = coalesce(excluded.confidence, entity_relationships.confidence);
-end;
-$fn$;
+  ON CONFLICT (business_id, source_type, source_id, relationship, target_type, target_id)
+  DO UPDATE SET
+    metadata = EXCLUDED.metadata,
+    confidence = COALESCE(EXCLUDED.confidence, entity_relationships.confidence);
+END;
+$function$;
 
-comment on function public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb) is
-  'Create or update a relationship edge in the context graph. Internal server-side callers (no JWT) are authorized by design; browser callers must be members of the target business.';
+COMMENT ON FUNCTION public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)
+  IS 'Internal relationship graph writer. EXECUTE is restricted to service_role; browser roles cannot call this RPC directly.';
 
--- anon has no legitimate use for this writer and there is no client caller
--- anywhere in the repository. Removing the grant means an unauthenticated
--- caller cannot even reach the guard, so the graph cannot be written without
--- either a membership or an internal (no-JWT) context. This matches the
--- precedent set for save_meeting_decisions. authenticated keeps EXECUTE
--- because a future in-app graph edit would be membership-guarded above.
-revoke all on function public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)
-  from public, anon;
+REVOKE ALL ON FUNCTION public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)
+  TO service_role;

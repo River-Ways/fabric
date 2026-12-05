@@ -29,7 +29,7 @@ FAIL=0
 COUNT=0
 for f in supabase/functions/*/index.ts; do
   COUNT=$((COUNT+1))
-  if "$DENO" check --node-modules-dir=none "$f" > /tmp/edge-check.log 2>&1; then
+  if "$DENO" check --config deno.json --node-modules-dir=none "$f" > /tmp/edge-check.log 2>&1; then
     echo "PASS  $f"
   else
     echo "FAIL  $f"
@@ -48,7 +48,7 @@ fi
 # Run the edge-function unit tests. Without this they are never executed by any
 # workflow, so a stale fixture or a routing regression can sit in the repository
 # indefinitely while CI reports green.
-if "$DENO" test --node-modules-dir=none --allow-all supabase/functions/_shared/; then
+if "$DENO" test --config deno.json --node-modules-dir=none --allow-all supabase/functions/_shared/; then
   echo "edge function tests: PASS"
 else
   echo "edge function tests: FAILED — fix before merging"

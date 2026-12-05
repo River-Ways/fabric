@@ -162,6 +162,20 @@ SELECT tests.assert_true(
      'avenize_country_rules', 'avenize_country_localizations')),
   'RLS is enabled on all seven previously-unprotected tables');
 
+-- Anonymous callers must not retain direct grants on private tenant/identity data.
+SELECT tests.assert_true(
+  NOT has_table_privilege('anon', 'public.businesses', 'SELECT')
+  AND NOT has_table_privilege('anon', 'public.businesses', 'INSERT')
+  AND NOT has_table_privilege('anon', 'public.businesses', 'UPDATE')
+  AND NOT has_table_privilege('anon', 'public.businesses', 'DELETE')
+  AND NOT has_table_privilege('anon', 'public.businesses', 'TRUNCATE')
+  AND NOT has_table_privilege('anon', 'public.user_xp', 'SELECT')
+  AND NOT has_table_privilege('anon', 'public.user_xp', 'INSERT')
+  AND NOT has_table_privilege('anon', 'public.user_xp', 'UPDATE')
+  AND NOT has_table_privilege('anon', 'public.user_xp', 'DELETE')
+  AND NOT has_table_privilege('anon', 'public.user_xp', 'TRUNCATE'),
+  'anon has no direct access or write grants on businesses or user_xp');
+
 -- ---------------------------------------------------------------------------
 -- GROUP 2: cross-tenant read/update/delete is denied on business-scoped tables.
 -- Owner B is a member of business B only.

@@ -1986,17 +1986,15 @@ export async function inviteMeetingParticipant(
   staffId: string
 ): Promise<boolean> {
   try {
-    const { error } = await supabase
-      .from('meeting_participants')
-      .upsert(
-        { meeting_id: meetingId, staff_id: staffId, role: 'participant', status: 'invited' },
-        { onConflict: 'meeting_id,staff_id' }
-      )
+    const { data, error } = await supabase.rpc('invite_meeting_participant', {
+      p_meeting_id: meetingId,
+      p_staff_id: staffId,
+    })
     if (error) {
       console.warn('[meetings] invite participant failed:', error.message)
       return false
     }
-    return true
+    return data === true
   } catch (e) {
     console.warn('[meetings] invite participant error:', e)
     return false

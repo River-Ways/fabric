@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 544,
     "views": 6,
-    "functions": 644,
+    "functions": 658,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -213,7 +213,7 @@
       "defined_in": "043_signatures_appointments_schema.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -965,7 +965,7 @@
       "defined_in": "046_missing_table_backfill.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -973,7 +973,7 @@
       "defined_in": "004_tasks_merit_cashflow.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -3481,6 +3481,14 @@
     },
     {
       "kind": "table",
+      "name": "sarah_daily_usage",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "sarah_specialist_runs",
       "defined_in": "20260914145841_sarah_specialist_runs_audit.sql",
       "repairable": true,
@@ -4061,7 +4069,7 @@
       "defined_in": "001_initial_schema.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -4149,7 +4157,7 @@
       "defined_in": "012_custom_branding.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -4157,7 +4165,7 @@
       "defined_in": "012_custom_branding.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -4417,9 +4425,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -4496,9 +4502,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -4562,9 +4566,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -4573,9 +4575,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -4650,9 +4650,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -4672,9 +4670,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -4694,9 +4690,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -4705,9 +4699,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -4716,9 +4708,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -4727,9 +4717,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -4943,7 +4931,7 @@
     {
       "kind": "function",
       "name": "book_appointment_by_slug",
-      "defined_in": "20260822000000_public_booking_rpc.sql",
+      "defined_in": "20261203180000_public_booking_read_boundary.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -4970,9 +4958,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -4992,9 +4978,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -5179,9 +5163,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -5190,9 +5172,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -5311,9 +5291,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -5344,9 +5322,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -5366,9 +5342,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -5377,9 +5351,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -5421,9 +5393,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -5432,9 +5402,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -5575,9 +5543,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -5632,6 +5598,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_sarah_daily_quota",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
       ]
     },
     {
@@ -5802,7 +5779,7 @@
     {
       "kind": "function",
       "name": "create_business_and_owner",
-      "defined_in": "zzz_auth_protocol_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_onboarding_locale_final_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5839,9 +5816,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -5850,9 +5825,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -5874,6 +5847,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_other_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "create_draft_timesheet",
+      "defined_in": "20261204140000_customer_one_rls_boundary_hardening.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_week_start date, p_week_end date"
       ]
     },
     {
@@ -5970,7 +5954,7 @@
     {
       "kind": "function",
       "name": "create_meeting",
-      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_rpc_execute_lockdown.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6048,7 +6032,7 @@
     {
       "kind": "function",
       "name": "create_recording_upload_path",
-      "defined_in": "20260926193000_meeting_recording_rpc_reconcile.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_rpc_execute_lockdown.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6130,9 +6114,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6141,9 +6123,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6185,9 +6165,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6296,9 +6274,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6494,9 +6470,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6505,9 +6479,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6516,9 +6488,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6527,9 +6497,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6538,9 +6506,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6549,9 +6515,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6560,9 +6524,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6571,9 +6533,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6593,9 +6553,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6604,9 +6562,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6615,9 +6571,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6626,14 +6580,12 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
       "name": "end_meeting",
-      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_rpc_execute_lockdown.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6659,9 +6611,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6670,9 +6620,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6681,9 +6629,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6692,9 +6638,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6703,9 +6647,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6714,9 +6656,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6725,9 +6665,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6736,9 +6674,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6747,9 +6683,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6769,9 +6703,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6780,9 +6712,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6802,9 +6732,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6813,9 +6741,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6824,9 +6750,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6835,9 +6759,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6880,9 +6802,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6891,9 +6811,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6909,13 +6827,11 @@
     {
       "kind": "function",
       "name": "fanout_email_event",
-      "defined_in": "20261008201000_notification_fanout_type_repair.sql",
+      "defined_in": "20261203190000_customer_one_welcome_email.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -6975,7 +6891,7 @@
     {
       "kind": "function",
       "name": "finalize_recording",
-      "defined_in": "20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_rpc_execute_lockdown.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7045,9 +6961,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -7056,9 +6970,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -7123,7 +7035,6 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        "",
         "p_staff_id uuid"
       ]
     },
@@ -7156,9 +7067,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -7167,9 +7076,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -7200,9 +7107,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -7222,9 +7127,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -7233,9 +7136,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -7244,9 +7145,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -7255,9 +7154,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -7354,7 +7251,7 @@
       "defined_in": "20260914171401_security_harden_invite_token_entrypoints_v1.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "signatures": [
         "p_token text",
         "invite_id text"
@@ -7412,8 +7309,7 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        "p_user_id uuid",
-        ""
+        "p_user_id uuid"
       ]
     },
     {
@@ -7423,9 +7319,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -7435,7 +7329,6 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        "",
         "p_business_id uuid"
       ]
     },
@@ -7479,9 +7372,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -7512,8 +7403,28 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
+      "signatures": []
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_availability",
+      "defined_in": "20261203180000_public_booking_read_boundary.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
       "signatures": [
-        ""
+        "p_business_slug text, p_service_id uuid, p_start_time timestamptz, p_end_time timestamptz, p_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_data_by_slug",
+      "defined_in": "20261203180000_public_booking_read_boundary.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text"
       ]
     },
     {
@@ -7633,9 +7544,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -7679,7 +7588,6 @@
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
-        "",
         "p_user_id uuid"
       ]
     },
@@ -7701,9 +7609,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -7712,9 +7618,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -7723,9 +7627,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -7767,20 +7669,16 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
       "name": "handle_new_business_defaults",
-      "defined_in": "20260909232000_seed_default_nigeria_vat_configuration.sql",
+      "defined_in": "20261203200000_onboarding_inherit_organization_locale_defaults.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8059,6 +7957,17 @@
     },
     {
       "kind": "function",
+      "name": "invite_meeting_participant",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_rpc_execute_lockdown.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_meeting_id uuid, p_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "is_approval_required",
       "defined_in": "20260818170000_business_approval_config.sql",
       "repairable": false,
@@ -8119,9 +8028,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8130,9 +8037,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8141,9 +8046,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8236,7 +8139,7 @@
     {
       "kind": "function",
       "name": "link_entities",
-      "defined_in": "zzzzzzzzzz_link_entities_internal_callers.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_restore_service_role_writer.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8284,9 +8187,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8306,9 +8207,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8317,9 +8216,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8405,9 +8302,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8517,8 +8412,7 @@
       "frontend_referenced": true,
       "signatures": [
         "p_period_days int4",
-        "p_business_id uuid",
-        ""
+        "p_business_id uuid"
       ]
     },
     {
@@ -8539,9 +8433,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8550,9 +8442,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8572,9 +8462,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8594,9 +8482,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8605,9 +8491,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8616,9 +8500,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8682,9 +8564,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8693,9 +8573,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8765,6 +8643,15 @@
     },
     {
       "kind": "function",
+      "name": "pause_meeting_recording_on_participant_join",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_rpc_execute_lockdown.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": []
+    },
+    {
+      "kind": "function",
       "name": "payment_closeout_report",
       "defined_in": "20260925160000_payment_e2e_test_classification.sql",
       "repairable": false,
@@ -8814,9 +8701,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8880,9 +8765,43 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
+    },
+    {
+      "kind": "function",
+      "name": "prevent_business_id_transfer",
+      "defined_in": "20261203230000_tenant_business_id_immutability.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": []
+    },
+    {
+      "kind": "function",
+      "name": "prevent_business_organization_transfer",
+      "defined_in": "20261203250000_business_organization_immutability.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": []
+    },
+    {
+      "kind": "function",
+      "name": "prevent_staff_identity_transfer",
+      "defined_in": "20261203220000_staff_tenant_identity_immutability.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": []
+    },
+    {
+      "kind": "function",
+      "name": "prevent_staff_self_lifecycle_update",
+      "defined_in": "20261203240000_staff_lifecycle_self_update_guard.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8924,9 +8843,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -8968,9 +8885,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9018,14 +8933,21 @@
     },
     {
       "kind": "function",
+      "name": "queue_owner_welcome_email",
+      "defined_in": "20261203280000_restrict_email_queue_to_owner_welcome.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": []
+    },
+    {
+      "kind": "function",
       "name": "queue_payment_lifecycle_email",
       "defined_in": "20261005080000_canonical_email_app_host.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9034,9 +8956,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9067,9 +8987,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9133,9 +9051,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9422,9 +9338,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9434,8 +9348,7 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        "p_business_id uuid",
-        ""
+        "p_business_id uuid"
       ]
     },
     {
@@ -9473,6 +9386,15 @@
     },
     {
       "kind": "function",
+      "name": "reject_unverified_meeting_guest",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_rpc_execute_lockdown.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": []
+    },
+    {
+      "kind": "function",
       "name": "release_organization_legal_hold",
       "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
       "repairable": false,
@@ -9489,9 +9411,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9555,9 +9475,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9666,9 +9584,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9776,9 +9692,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9809,9 +9723,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9820,9 +9732,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9864,9 +9774,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9875,9 +9783,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9886,9 +9792,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9941,9 +9845,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9974,9 +9876,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9985,9 +9885,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -9996,9 +9894,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10007,9 +9903,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10018,9 +9912,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10073,9 +9965,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10161,9 +10051,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10271,9 +10159,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10282,9 +10168,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10348,14 +10232,12 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10502,9 +10384,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10513,9 +10393,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10557,9 +10435,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10590,9 +10466,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10645,9 +10519,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10674,12 +10546,23 @@
     {
       "kind": "function",
       "name": "start_meeting",
-      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_rpc_execute_lockdown.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
         "p_meeting_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "start_meeting_recording",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_rpc_execute_lockdown.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_meeting_id uuid, p_consent_confirmed boolean"
       ]
     },
     {
@@ -10711,8 +10594,17 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
+      "signatures": []
+    },
+    {
+      "kind": "function",
+      "name": "stop_meeting_recording",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_customer_one_rpc_execute_lockdown.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
       "signatures": [
-        ""
+        "p_meeting_id uuid"
       ]
     },
     {
@@ -10722,9 +10614,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10751,7 +10641,7 @@
     {
       "kind": "function",
       "name": "submit_timesheet",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "20261204140000_customer_one_rls_boundary_hardening.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10777,9 +10667,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10788,9 +10676,7 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10799,9 +10685,7 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10810,9 +10694,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10821,9 +10703,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10843,9 +10723,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10854,9 +10732,7 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10865,9 +10741,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10876,9 +10750,7 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10887,9 +10759,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10898,9 +10768,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10909,9 +10777,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10920,9 +10786,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10931,9 +10795,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10942,9 +10804,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -10953,9 +10813,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -11031,9 +10889,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -11053,9 +10909,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -11163,9 +11017,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -11207,9 +11059,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -11262,9 +11112,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -11273,9 +11121,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -11284,9 +11130,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -11340,9 +11184,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -11384,9 +11226,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -11395,9 +11235,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -11406,9 +11244,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -11417,9 +11253,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -11439,9 +11273,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -11473,9 +11305,7 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
+      "signatures": []
     },
     {
       "kind": "function",
@@ -11595,9 +11425,7 @@
     "_ensure_test_auth_user": [
       "p_email text"
     ],
-    "_governance_guard": [
-      ""
-    ],
+    "_governance_guard": [],
     "accept_invite": [
       "p_token text, p_user_id uuid, p_name text, p_email text, p_password_hash text",
       "p_invite_id text, p_staff_full_name text, p_user_id uuid",
@@ -11618,9 +11446,7 @@
     "action_authority_rung_rank": [
       "p_rung text"
     ],
-    "action_protocol_steps": [
-      ""
-    ],
+    "action_protocol_steps": [],
     "add_manual_time_entry": [
       "p_description text, p_start_time timestamptz, p_end_time timestamptz, p_billable boolean, p_tags text[]"
     ],
@@ -11636,12 +11462,8 @@
     "advance_migration": [
       "p_job_id uuid, p_stage text"
     ],
-    "apply_goods_receipt": [
-      ""
-    ],
-    "approval_requests_update": [
-      ""
-    ],
+    "apply_goods_receipt": [],
+    "approval_requests_update": [],
     "approve_expense_claim": [
       "p_claim_id uuid, p_approved_by uuid, p_comments text"
     ],
@@ -11660,30 +11482,18 @@
     "assert_business_access": [
       "p_business_id uuid"
     ],
-    "assert_posted_journal_entry_balanced": [
-      ""
-    ],
+    "assert_posted_journal_entry_balanced": [],
     "assess_four_reality_discrepancy": [
       "p_assessment_id uuid"
     ],
-    "attendance_max_session_hours": [
-      ""
-    ],
+    "attendance_max_session_hours": [],
     "attribution_revenue": [
       "p_business_id uuid"
     ],
-    "audit_procurement_event": [
-      ""
-    ],
-    "audit_property_commission": [
-      ""
-    ],
-    "audit_row_change": [
-      ""
-    ],
-    "audit_signature_event": [
-      ""
-    ],
+    "audit_procurement_event": [],
+    "audit_property_commission": [],
+    "audit_row_change": [],
+    "audit_signature_event": [],
     "automation_health": [
       "p_business_id uuid"
     ],
@@ -11748,15 +11558,11 @@
       "p_business_name text, p_owner_name text, p_email text, p_password_hash text",
       "p_business_name text, p_staff_full_name text, p_user_id uuid"
     ],
-    "br_set_risk_score": [
-      ""
-    ],
+    "br_set_risk_score": [],
     "broadcast_notification": [
       "p_business_id uuid, p_type text, p_title text, p_body text, p_data jsonb"
     ],
-    "builder_dashboard": [
-      ""
-    ],
+    "builder_dashboard": [],
     "bulk_transition_operational_intelligence_cases": [
       "p_case_ids uuid[], p_status text, p_owner_user_id uuid, p_note text"
     ],
@@ -11805,12 +11611,8 @@
     "can_react_to_message": [
       "p_message_id uuid"
     ],
-    "cancel_account_deletion": [
-      ""
-    ],
-    "cancel_payment_request": [
-      ""
-    ],
+    "cancel_account_deletion": [],
+    "cancel_payment_request": [],
     "cancel_registration": [
       "p_registration_id uuid"
     ],
@@ -11841,27 +11643,19 @@
     "check_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
     ],
-    "check_deal_automations": [
-      ""
-    ],
+    "check_deal_automations": [],
     "check_edge_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4"
     ],
     "check_in_attendee": [
       "p_registration_id uuid"
     ],
-    "check_invoice_automations": [
-      ""
-    ],
+    "check_invoice_automations": [],
     "check_separation_of_duties": [
       "p_business_id uuid, p_staff_id uuid, p_entity_type text, p_entity_id uuid, p_action text"
     ],
-    "check_staff_automations": [
-      ""
-    ],
-    "check_task_automations": [
-      ""
-    ],
+    "check_staff_automations": [],
+    "check_task_automations": [],
     "claim_account_deletion_requests": [
       "p_limit int4"
     ],
@@ -11871,12 +11665,8 @@
     "classify_business_state": [
       "p_business_id uuid"
     ],
-    "cleanup_expired_rate_limits": [
-      ""
-    ],
-    "cleanup_golden_datasets": [
-      ""
-    ],
+    "cleanup_expired_rate_limits": [],
+    "cleanup_golden_datasets": [],
     "clear_active_role": [
       "p_staff_id uuid"
     ],
@@ -11913,9 +11703,7 @@
     "compose_business_review": [
       "p_business_id uuid, p_period_start date, p_period_end date"
     ],
-    "compute_all_business_health": [
-      ""
-    ],
+    "compute_all_business_health": [],
     "compute_business_health": [
       "p_business_id uuid"
     ],
@@ -11930,6 +11718,9 @@
     ],
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+    ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
     ],
     "continuity_status": [
       "p_business_id uuid"
@@ -11985,17 +11776,16 @@
     "create_capture_attachment": [
       "p_kind text, p_file_name text, p_mime_type text, p_size_bytes int8"
     ],
-    "create_default_channel": [
-      ""
-    ],
-    "create_default_kb_space": [
-      ""
-    ],
+    "create_default_channel": [],
+    "create_default_kb_space": [],
     "create_default_notification_preferences": [
       "p_user_id uuid"
     ],
     "create_direct_channel": [
       "p_other_staff_id uuid"
+    ],
+    "create_draft_timesheet": [
+      "p_week_start date, p_week_end date"
     ],
     "create_field_visit": [
       "p_assigned_staff_id uuid, p_customer_name text, p_customer_phone text, p_customer_address text, p_lat numeric, p_lng numeric, p_radius_meters numeric, p_scheduled_at timestamptz, p_notes text"
@@ -12068,12 +11858,8 @@
     "current_metrics": [
       "p_business_id uuid"
     ],
-    "current_visible_approval_ids": [
-      ""
-    ],
-    "data_exports_default_owner": [
-      ""
-    ],
+    "current_visible_approval_ids": [],
+    "data_exports_default_owner": [],
     "data_integrity_scores": [
       "p_business_id uuid"
     ],
@@ -12083,9 +11869,7 @@
     "db_is_current": [
       "p_expected_min int4"
     ],
-    "db_schema_version": [
-      ""
-    ],
+    "db_schema_version": [],
     "deactivate_staff": [
       "p_staff_id uuid, p_reason text"
     ],
@@ -12114,9 +11898,7 @@
     "demand_funnel": [
       "p_business uuid, p_from timestamptz, p_to timestamptz"
     ],
-    "demand_notify": [
-      ""
-    ],
+    "demand_notify": [],
     "demand_pipeline": [
       "p_business uuid"
     ],
@@ -12168,102 +11950,48 @@
     "emit_business_event": [
       "p_business_id uuid, p_event_type text, p_entity_type text, p_entity_id uuid, p_payload jsonb, p_related_entities jsonb, p_source text, p_actor_id uuid, p_capture_mode text, p_confidence numeric"
     ],
-    "emit_business_lifecycle_event": [
-      ""
-    ],
-    "emit_campaign_converted": [
-      ""
-    ],
-    "emit_deal_lost": [
-      ""
-    ],
-    "emit_deal_won": [
-      ""
-    ],
-    "emit_due_operational_events": [
-      ""
-    ],
-    "emit_inventory_low": [
-      ""
-    ],
-    "emit_invoice_overdue": [
-      ""
-    ],
-    "emit_payment_received": [
-      ""
-    ],
+    "emit_business_lifecycle_event": [],
+    "emit_campaign_converted": [],
+    "emit_deal_lost": [],
+    "emit_deal_won": [],
+    "emit_due_operational_events": [],
+    "emit_inventory_low": [],
+    "emit_invoice_overdue": [],
+    "emit_payment_received": [],
     "emit_platform_activity": [
       "p_event_type text, p_feature text, p_business_id uuid, p_result text, p_severity text, p_service text, p_correlation_id text, p_payload jsonb"
     ],
-    "emit_project_delayed": [
-      ""
-    ],
-    "emit_staff_event": [
-      ""
-    ],
-    "emit_staff_joined": [
-      ""
-    ],
-    "emit_task_completed": [
-      ""
-    ],
+    "emit_project_delayed": [],
+    "emit_staff_event": [],
+    "emit_staff_joined": [],
+    "emit_task_completed": [],
     "end_meeting": [
       "p_meeting_id uuid"
     ],
     "enforce_approval": [
       "p_business_id uuid, p_approver_id uuid, p_entity_type text, p_entity_id uuid, p_amount numeric, p_blocking boolean"
     ],
-    "enforce_approval_on_status_change": [
-      ""
-    ],
-    "enforce_business_structural_immutability": [
-      ""
-    ],
-    "enforce_content_quality_gate": [
-      ""
-    ],
-    "enforce_notification_recipient_tenant": [
-      ""
-    ],
-    "enforce_operational_insert_boundary": [
-      ""
-    ],
-    "enforce_payment_transaction_transition": [
-      ""
-    ],
-    "enforce_staff_role_immutability": [
-      ""
-    ],
-    "enforce_subscription_checkout_rate_limit": [
-      ""
-    ],
-    "enforce_tenant_insert_ownership": [
-      ""
-    ],
+    "enforce_approval_on_status_change": [],
+    "enforce_business_structural_immutability": [],
+    "enforce_content_quality_gate": [],
+    "enforce_notification_recipient_tenant": [],
+    "enforce_operational_insert_boundary": [],
+    "enforce_payment_transaction_transition": [],
+    "enforce_staff_role_immutability": [],
+    "enforce_subscription_checkout_rate_limit": [],
+    "enforce_tenant_insert_ownership": [],
     "enqueue_avenize_workflow": [
       "p_business_id uuid, p_workflow_key text, p_reference_type text, p_reference_id uuid, p_input jsonb, p_idempotency_key text"
     ],
-    "enqueue_meeting_capture_media": [
-      ""
-    ],
-    "ensure_business_approval_config": [
-      ""
-    ],
+    "enqueue_meeting_capture_media": [],
+    "ensure_business_approval_config": [],
     "ensure_business_default_accounts": [
       "p_business_id uuid, p_currency text"
     ],
-    "ensure_business_organization": [
-      ""
-    ],
-    "ensure_meeting_analytics_contract": [
-      ""
-    ],
-    "ensure_scheduled_automation_first_run": [
-      ""
-    ],
-    "evaluate_platform_alerts": [
-      ""
-    ],
+    "ensure_business_organization": [],
+    "ensure_meeting_analytics_contract": [],
+    "ensure_scheduled_automation_first_run": [],
+    "evaluate_platform_alerts": [],
     "execute_automation_action": [
       "p_automation_id uuid, p_trigger_event jsonb"
     ],
@@ -12274,18 +12002,12 @@
     "execute_business_workflow_core": [
       "p_workflow_id uuid, p_actor_staff_id uuid, p_input jsonb"
     ],
-    "execute_due_automations": [
-      ""
-    ],
-    "expire_recordings": [
-      ""
-    ],
+    "execute_due_automations": [],
+    "expire_recordings": [],
     "export_authority_for_user": [
       "p_user_id uuid"
     ],
-    "fanout_email_event": [
-      ""
-    ],
+    "fanout_email_event": [],
     "feature_activation": [
       "p_business_id uuid"
     ],
@@ -12319,12 +12041,8 @@
     "generate_meeting_token": [
       "p_meeting_id uuid, p_guest_email text, p_guest_name text"
     ],
-    "generate_mfa_backup_codes": [
-      ""
-    ],
-    "generate_po_number": [
-      ""
-    ],
+    "generate_mfa_backup_codes": [],
+    "generate_po_number": [],
     "generate_portal_invitation": [
       "p_email text, p_name text, p_can_view_invoices boolean, p_can_view_quotes boolean, p_can_view_projects boolean, p_can_submit_tickets boolean"
     ],
@@ -12341,7 +12059,6 @@
       "p_account_id uuid"
     ],
     "get_active_time_entry": [
-      "",
       "p_staff_id uuid"
     ],
     "get_alert_actions": [
@@ -12350,36 +12067,22 @@
     "get_auth_error_message": [
       "p_error_code text"
     ],
-    "get_automation_actions": [
-      ""
-    ],
-    "get_automation_triggers": [
-      ""
-    ],
+    "get_automation_actions": [],
+    "get_automation_triggers": [],
     "get_business_branding": [
       "p_business_id uuid"
     ],
     "get_business_subscription": [
       "p_business_id uuid"
     ],
-    "get_campaign_stats": [
-      ""
-    ],
+    "get_campaign_stats": [],
     "get_contact_count_by_tags": [
       "p_tags text[]"
     ],
-    "get_current_accessible_businesses": [
-      ""
-    ],
-    "get_current_membership": [
-      ""
-    ],
-    "get_current_organization_memberships": [
-      ""
-    ],
-    "get_current_staff": [
-      ""
-    ],
+    "get_current_accessible_businesses": [],
+    "get_current_membership": [],
+    "get_current_organization_memberships": [],
+    "get_current_staff": [],
     "get_direct_reports": [
       "p_staff_id uuid"
     ],
@@ -12422,14 +12125,10 @@
       "p_business_id uuid"
     ],
     "get_my_channels": [
-      "p_user_id uuid",
-      ""
+      "p_user_id uuid"
     ],
-    "get_next_entry_number": [
-      ""
-    ],
+    "get_next_entry_number": [],
     "get_org_chart": [
-      "",
       "p_business_id uuid"
     ],
     "get_organization_consolidated_metrics": [
@@ -12441,17 +12140,19 @@
     "get_organization_operating_structure": [
       "p_organization_id uuid"
     ],
-    "get_pending_approvals": [
-      ""
-    ],
+    "get_pending_approvals": [],
     "get_plan_features": [
       "p_plan text"
     ],
     "get_portal_invitation": [
       "p_token text"
     ],
-    "get_pricing_tiers": [
-      ""
+    "get_pricing_tiers": [],
+    "get_public_booking_availability": [
+      "p_business_slug text, p_service_id uuid, p_start_time timestamptz, p_end_time timestamptz, p_staff_id uuid"
+    ],
+    "get_public_booking_data_by_slug": [
+      "p_business_slug text"
     ],
     "get_public_profile": [
       "p_business_id uuid"
@@ -12483,9 +12184,7 @@
     "get_team_count": [
       "p_business_id uuid"
     ],
-    "get_ticket_stats": [
-      ""
-    ],
+    "get_ticket_stats": [],
     "get_ticket_with_replies": [
       "p_ticket_id uuid"
     ],
@@ -12497,21 +12196,14 @@
       "p_business_id uuid"
     ],
     "get_unread_notification_count": [
-      "",
       "p_user_id uuid"
     ],
     "get_upcoming_events": [
       "p_limit int4"
     ],
-    "get_webhook_events": [
-      ""
-    ],
-    "governance_overview": [
-      ""
-    ],
-    "governance_self_health": [
-      ""
-    ],
+    "get_webhook_events": [],
+    "governance_overview": [],
+    "governance_self_health": [],
     "grant_business_plan": [
       "p_business_id uuid, p_plan text, p_billing_cycle text, p_amount numeric, p_source text, p_paystack_reference text, p_granted_by uuid"
     ],
@@ -12521,12 +12213,8 @@
     "growth_unit_economics": [
       "p_business_id uuid, p_days int4"
     ],
-    "guard_handoff_status_transition": [
-      ""
-    ],
-    "handle_new_business_defaults": [
-      ""
-    ],
+    "guard_handoff_status_transition": [],
+    "handle_new_business_defaults": [],
     "handler_derive_relationships": [
       "p_event_id uuid"
     ],
@@ -12602,6 +12290,9 @@
     "investigate_business_incident": [
       "p_incident_id uuid, p_business_id uuid, p_reason text, p_accessed_tables text[]"
     ],
+    "invite_meeting_participant": [
+      "p_meeting_id uuid, p_staff_id uuid"
+    ],
     "is_approval_required": [
       "p_business_id uuid, p_amount numeric, p_category_id uuid"
     ],
@@ -12617,15 +12308,9 @@
     "is_feature_enabled": [
       "p_business_id uuid, p_flag_key text"
     ],
-    "is_platform_admin": [
-      ""
-    ],
-    "is_riverways_admin": [
-      ""
-    ],
-    "is_scheduler_context": [
-      ""
-    ],
+    "is_platform_admin": [],
+    "is_riverways_admin": [],
+    "is_scheduler_context": [],
     "issue_recommendation": [
       "p_business_id uuid, p_rule_id text, p_severity text, p_subject_type text, p_subject_id uuid, p_statement text, p_evidence jsonb, p_expected_impact jsonb, p_confidence numeric"
     ],
@@ -12662,18 +12347,12 @@
     "list_capture_attachments": [
       "p_event_id uuid, p_limit int4"
     ],
-    "list_exportable_business_tables": [
-      ""
-    ],
+    "list_exportable_business_tables": [],
     "list_metric_targets": [
       "p_business_id uuid"
     ],
-    "list_platform_oncall": [
-      ""
-    ],
-    "list_platform_thresholds": [
-      ""
-    ],
+    "list_platform_oncall": [],
+    "list_platform_thresholds": [],
     "list_recordings": [
       "p_meeting_id uuid"
     ],
@@ -12695,9 +12374,7 @@
     "log_ticket_activity": [
       "p_ticket_id uuid, p_action text, p_details jsonb"
     ],
-    "maintain_task_actual_hours": [
-      ""
-    ],
+    "maintain_task_actual_hours": [],
     "mark_automation_run_failed": [
       "p_run_id uuid, p_error text"
     ],
@@ -12727,36 +12404,23 @@
     ],
     "meeting_analytics": [
       "p_period_days int4",
-      "p_business_id uuid",
-      ""
+      "p_business_id uuid"
     ],
     "monthly_review": [
       "p_business_id uuid, p_period_start date, p_period_end date"
     ],
-    "my_context": [
-      ""
-    ],
-    "my_payment_request": [
-      ""
-    ],
+    "my_context": [],
+    "my_payment_request": [],
     "my_security_events": [
       "p_limit int4"
     ],
-    "my_workspace_arrangement": [
-      ""
-    ],
+    "my_workspace_arrangement": [],
     "next_best_action": [
       "p_business_id uuid"
     ],
-    "notify_comment_mentions": [
-      ""
-    ],
-    "notify_critical_recommendation": [
-      ""
-    ],
-    "notify_email_channel": [
-      ""
-    ],
+    "notify_comment_mentions": [],
+    "notify_critical_recommendation": [],
+    "notify_email_channel": [],
     "objective_cascade_tree": [
       "p_root_objective_id uuid"
     ],
@@ -12772,12 +12436,8 @@
     "offboard_staff": [
       "p_staff_id uuid, p_successor_staff_id uuid, p_reason text, p_effective_at timestamptz"
     ],
-    "on_business_created": [
-      ""
-    ],
-    "onboarding_conversion": [
-      ""
-    ],
+    "on_business_created": [],
+    "onboarding_conversion": [],
     "onboarding_funnel": [
       "p_business_id uuid"
     ],
@@ -12796,6 +12456,7 @@
     "page_platform_oncall": [
       "p_incident_id uuid, p_severity text"
     ],
+    "pause_meeting_recording_on_participant_join": [],
     "payment_closeout_report": [
       "p_days int4"
     ],
@@ -12808,9 +12469,7 @@
     "paystack_reconcile_cron_authorized": [
       "p_secret text"
     ],
-    "pending_payment_requests": [
-      ""
-    ],
+    "pending_payment_requests": [],
     "people_index": [
       "p_business_id uuid"
     ],
@@ -12826,9 +12485,11 @@
     "plan_price_usd_cents": [
       "p_plan_code text, p_billing_cycle text"
     ],
-    "platform_ops": [
-      ""
-    ],
+    "platform_ops": [],
+    "prevent_business_id_transfer": [],
+    "prevent_business_organization_transfer": [],
+    "prevent_staff_identity_transfer": [],
+    "prevent_staff_self_lifecycle_update": [],
     "pricing_opportunities": [
       "p_business_id uuid"
     ],
@@ -12838,9 +12499,7 @@
     "process_business_event": [
       "p_event_id uuid"
     ],
-    "process_due_business_workflows": [
-      ""
-    ],
+    "process_due_business_workflows": [],
     "profitability_by_segment": [
       "p_business_id uuid, p_segment text, p_period_start date, p_period_end date"
     ],
@@ -12850,9 +12509,7 @@
     "propagate_impact": [
       "p_business_id uuid, p_start_type text, p_start_id uuid, p_scenario_delta numeric, p_scenario_label text"
     ],
-    "propagate_metric_target": [
-      ""
-    ],
+    "propagate_metric_target": [],
     "provision_sso_user": [
       "p_connection_id uuid, p_provider_user_id text, p_email text, p_name text, p_provider_data jsonb"
     ],
@@ -12865,21 +12522,16 @@
     "queue_email": [
       "p_business_id uuid, p_template text, p_recipient text, p_data jsonb, p_user_id uuid"
     ],
-    "queue_payment_lifecycle_email": [
-      ""
-    ],
-    "queue_subscription_lifecycle_email": [
-      ""
-    ],
+    "queue_owner_welcome_email": [],
+    "queue_payment_lifecycle_email": [],
+    "queue_subscription_lifecycle_email": [],
     "quick_turnoff": [
       "p_business_id uuid"
     ],
     "reactivate_staff": [
       "p_staff_id uuid"
     ],
-    "recalc_po_total": [
-      ""
-    ],
+    "recalc_po_total": [],
     "recall_similar_problems": [
       "p_business_id uuid, p_rule_id text, p_symptom_metric text"
     ],
@@ -12895,9 +12547,7 @@
     "reconcile_email_campaign": [
       "p_campaign_id uuid"
     ],
-    "reconcile_staff_offboarding_active_configuration": [
-      ""
-    ],
+    "reconcile_staff_offboarding_active_configuration": [],
     "record_ai_memory": [
       "p_business_id uuid, p_subject_type text, p_subject_id uuid, p_predicate text, p_object_text text, p_object_id uuid, p_source_type text, p_source_id uuid, p_confidence numeric, p_valid_from timestamptz, p_valid_to timestamptz, p_metadata jsonb"
     ],
@@ -12976,12 +12626,9 @@
     "recursive_neighbors": [
       "p_business_id uuid, p_start_type text, p_start_id uuid, p_max_depth int4"
     ],
-    "refresh_all_business_metrics": [
-      ""
-    ],
+    "refresh_all_business_metrics": [],
     "refresh_business_metrics": [
-      "p_business_id uuid",
-      ""
+      "p_business_id uuid"
     ],
     "register_for_event": [
       "p_event_id uuid, p_email text, p_full_name text, p_phone text, p_company text, p_custom_answers jsonb"
@@ -12992,12 +12639,11 @@
     "reject_sarah_action": [
       "p_run_id uuid, p_reason text"
     ],
+    "reject_unverified_meeting_guest": [],
     "release_organization_legal_hold": [
       "p_hold_id uuid"
     ],
-    "reprocess_failed_automations": [
-      ""
-    ],
+    "reprocess_failed_automations": [],
     "request_account_deletion": [
       "p_reason text"
     ],
@@ -13013,9 +12659,7 @@
     "resolve_canonical": [
       "p_business_id uuid, p_alias text"
     ],
-    "resolve_current_user_context": [
-      ""
-    ],
+    "resolve_current_user_context": [],
     "resolve_feature_flag": [
       "p_key text, p_business_id uuid, p_is_beta boolean"
     ],
@@ -13044,9 +12688,7 @@
     "resubmit_requisition": [
       "p_requisition_id uuid, p_changes jsonb"
     ],
-    "retry_failed_workflows": [
-      ""
-    ],
+    "retry_failed_workflows": [],
     "revenue_forecast": [
       "p_business_id uuid, p_horizon_months int4"
     ],
@@ -13074,21 +12716,15 @@
     "riverways_admin_list_accounts": [
       "p_search text"
     ],
-    "riverways_admin_overview": [
-      ""
-    ],
+    "riverways_admin_overview": [],
     "riverways_ai_activity": [
       "p_limit int4"
     ],
     "riverways_assign_account_type": [
       "p_user_id uuid, p_account_type text"
     ],
-    "riverways_billing_activity": [
-      ""
-    ],
-    "riverways_error_center": [
-      ""
-    ],
+    "riverways_billing_activity": [],
+    "riverways_error_center": [],
     "riverways_global_search": [
       "p_q text"
     ],
@@ -13098,15 +12734,9 @@
     "riverways_payment_investigation": [
       "p_reference text, p_email text, p_days int4"
     ],
-    "riverways_platform_analytics": [
-      ""
-    ],
-    "riverways_security_center": [
-      ""
-    ],
-    "riverways_self_healing": [
-      ""
-    ],
+    "riverways_platform_analytics": [],
+    "riverways_security_center": [],
+    "riverways_self_healing": [],
     "riverways_user_activity": [
       "p_email text"
     ],
@@ -13119,30 +12749,18 @@
     "run_agent_guardrail": [
       "p_business_id uuid, p_agent_id uuid, p_capability text, p_rung text, p_policy jsonb, p_requires_simulation boolean"
     ],
-    "run_all_recommendation_rules": [
-      ""
-    ],
+    "run_all_recommendation_rules": [],
     "run_behavior_recommendation_rules": [
       "p_business_id uuid"
     ],
     "run_business_health_audit": [
       "p_business_id uuid"
     ],
-    "run_due_automations": [
-      ""
-    ],
-    "run_integrity_repairs_internal": [
-      ""
-    ],
-    "run_integrity_scan": [
-      ""
-    ],
-    "run_operational_intelligence_escalations": [
-      ""
-    ],
-    "run_platform_health_check": [
-      ""
-    ],
+    "run_due_automations": [],
+    "run_integrity_repairs_internal": [],
+    "run_integrity_scan": [],
+    "run_operational_intelligence_escalations": [],
+    "run_platform_health_check": [],
     "run_recommendation_rules": [
       "p_business_id uuid"
     ],
@@ -13155,9 +12773,7 @@
     "run_scenario_rehearsal": [
       "p_business_id uuid, p_scenario text, p_inputs jsonb"
     ],
-    "run_scheduled_workflows": [
-      ""
-    ],
+    "run_scheduled_workflows": [],
     "run_simulation": [
       "p_business_id uuid, p_scenario text, p_inputs jsonb"
     ],
@@ -13179,9 +12795,7 @@
     "sales_performance_intelligence": [
       "p_business_id uuid"
     ],
-    "sanitize_comment_mentions": [
-      ""
-    ],
+    "sanitize_comment_mentions": [],
     "sanitize_platform_payload": [
       "p_payload jsonb"
     ],
@@ -13209,12 +12823,8 @@
     "save_transcript": [
       "p_meeting_id uuid, p_full_text text, p_language text, p_duration_seconds int4, p_segments jsonb, p_summary text, p_key_points text[]"
     ],
-    "scan_all_business_data_quality": [
-      ""
-    ],
-    "scan_all_business_exceptions": [
-      ""
-    ],
+    "scan_all_business_data_quality": [],
+    "scan_all_business_exceptions": [],
     "scan_data_quality": [
       "p_business_id uuid"
     ],
@@ -13230,9 +12840,7 @@
     "sector_benchmark": [
       "p_business_id uuid"
     ],
-    "sector_module_usage": [
-      ""
-    ],
+    "sector_module_usage": [],
     "seed_ai_roles": [
       "p_business_id uuid"
     ],
@@ -13272,12 +12880,8 @@
     "set_active_role": [
       "p_staff_id uuid, p_role text"
     ],
-    "set_avenize_meeting_room": [
-      ""
-    ],
-    "set_first_response": [
-      ""
-    ],
+    "set_avenize_meeting_room": [],
+    "set_first_response": [],
     "set_member_kind": [
       "p_staff_id uuid, p_member_kind text"
     ],
@@ -13287,18 +12891,14 @@
     "set_operational_intelligence_case_owner": [
       "p_case_id uuid, p_owner_user_id uuid"
     ],
-    "set_operational_intelligence_cases_updated_at": [
-      ""
-    ],
+    "set_operational_intelligence_cases_updated_at": [],
     "set_recommendation_decision": [
       "p_claim_id uuid, p_accepted boolean, p_by uuid"
     ],
     "set_reporting_manager": [
       "p_staff_id uuid, p_manager_id uuid, p_position_title text, p_department text"
     ],
-    "set_updated_at": [
-      ""
-    ],
+    "set_updated_at": [],
     "similar_decisions": [
       "p_business_id uuid, p_query text, p_tags text[]"
     ],
@@ -13311,9 +12911,7 @@
     "staff_hr_sensitive": [
       "p_staff_id uuid"
     ],
-    "staff_visible_birthdays": [
-      ""
-    ],
+    "staff_visible_birthdays": [],
     "start_approval_protocol": [
       "p_business_id uuid, p_approval_id uuid, p_initiator_id uuid"
     ],
@@ -13323,18 +12921,20 @@
     "start_meeting": [
       "p_meeting_id uuid"
     ],
+    "start_meeting_recording": [
+      "p_meeting_id uuid, p_consent_confirmed boolean"
+    ],
     "start_privacy_processing_run": [
       "p_organization_id uuid, p_notes text"
     ],
     "start_time_tracking": [
       "p_description text, p_task_id uuid, p_project_id uuid, p_tags text[]"
     ],
-    "start_trial_on_new_entitlement": [
-      ""
+    "start_trial_on_new_entitlement": [],
+    "stop_meeting_recording": [
+      "p_meeting_id uuid"
     ],
-    "stop_time_tracking": [
-      ""
-    ],
+    "stop_time_tracking": [],
     "strategic_alignment": [
       "p_business_id uuid"
     ],
@@ -13347,57 +12947,25 @@
     "supersede_abandoned_attendance_sessions": [
       "p_staff_id uuid, p_except_record_id uuid"
     ],
-    "sync_business_location_point": [
-      ""
-    ],
-    "sync_contact_name": [
-      ""
-    ],
-    "sync_department_duplicate_columns": [
-      ""
-    ],
-    "sync_entitlement_from_subscription": [
-      ""
-    ],
-    "sync_field_visit_point": [
-      ""
-    ],
+    "sync_business_location_point": [],
+    "sync_contact_name": [],
+    "sync_department_duplicate_columns": [],
+    "sync_entitlement_from_subscription": [],
+    "sync_field_visit_point": [],
     "sync_kr_from_metric": [
       "p_business_id uuid"
     ],
-    "sync_legacy_attendance_writer": [
-      ""
-    ],
-    "sync_notification_message": [
-      ""
-    ],
-    "sync_organogram": [
-      ""
-    ],
-    "sync_payment_aliases": [
-      ""
-    ],
-    "sync_staff_active_flag": [
-      ""
-    ],
-    "timesheet_recompute_on_entry_change": [
-      ""
-    ],
-    "touch_account_deletion_requests": [
-      ""
-    ],
-    "touch_conversation_on_message": [
-      ""
-    ],
-    "touch_email_events_updated_at": [
-      ""
-    ],
-    "touch_quotes_updated_at": [
-      ""
-    ],
-    "touch_workspace_selections_updated_at": [
-      ""
-    ],
+    "sync_legacy_attendance_writer": [],
+    "sync_notification_message": [],
+    "sync_organogram": [],
+    "sync_payment_aliases": [],
+    "sync_staff_active_flag": [],
+    "timesheet_recompute_on_entry_change": [],
+    "touch_account_deletion_requests": [],
+    "touch_conversation_on_message": [],
+    "touch_email_events_updated_at": [],
+    "touch_quotes_updated_at": [],
+    "touch_workspace_selections_updated_at": [],
     "track_analytics_event": [
       "p_event_name text, p_meta jsonb, p_business_id uuid, p_staff_id uuid"
     ],
@@ -13417,15 +12985,11 @@
     "trial_assistance": [
       "p_business_id uuid"
     ],
-    "trigger_deal_automation": [
-      ""
-    ],
+    "trigger_deal_automation": [],
     "trigger_escalation": [
       "p_trigger_type text, p_entity_type text, p_entity_id uuid, p_metadata jsonb"
     ],
-    "trigger_task_automation": [
-      ""
-    ],
+    "trigger_task_automation": [],
     "trigger_webhook": [
       "p_event_type text, p_payload jsonb"
     ],
@@ -13453,9 +13017,7 @@
     "update_email_template": [
       "p_business_id uuid, p_template_type text, p_subject text, p_heading text, p_body text, p_cta_text text, p_cta_url text"
     ],
-    "update_feature_flag_timestamp": [
-      ""
-    ],
+    "update_feature_flag_timestamp": [],
     "update_leave_balance": [
       "p_staff_id uuid, p_leave_type_id uuid, p_days numeric, p_type text"
     ],
@@ -13465,9 +13027,7 @@
     "update_platform_threshold": [
       "p_key text, p_warning_value numeric, p_critical_value numeric, p_enabled boolean"
     ],
-    "update_property_status": [
-      ""
-    ],
+    "update_property_status": [],
     "update_sms_status": [
       "p_message_id text, p_status text, p_error_message text"
     ],
@@ -13480,15 +13040,9 @@
     "update_subscription_from_webhook": [
       "p_business_id uuid, p_provider text, p_provider_subscription_id text, p_status text, p_next_billing_date timestamptz, p_amount_cents int4, p_plan_code text, p_plan_name text"
     ],
-    "update_subsidiary_profile_timestamp": [
-      ""
-    ],
-    "update_updated_at": [
-      ""
-    ],
-    "update_updated_at_column": [
-      ""
-    ],
+    "update_subsidiary_profile_timestamp": [],
+    "update_updated_at": [],
+    "update_updated_at_column": [],
     "update_user_engagement": [
       "p_user_id uuid, p_session_id text, p_event_type text, p_feature_name text, p_duration_seconds int4",
       "p_user_id uuid, p_session_id text, p_event_type text, p_duration_seconds int4"
@@ -13502,9 +13056,7 @@
     "upsert_platform_oncall": [
       "p_id uuid, p_name text, p_email text, p_phone text, p_channel text, p_is_active boolean"
     ],
-    "usage_cross_business_adoption": [
-      ""
-    ],
+    "usage_cross_business_adoption": [],
     "usage_module_adoption": [
       "p_business_id uuid, p_since timestamptz"
     ],
@@ -13514,24 +13066,14 @@
     "user_is_admin": [
       "p_business_id uuid"
     ],
-    "validate_customer_success_action_tenant_links": [
-      ""
-    ],
-    "validate_customer_success_tenant_links": [
-      ""
-    ],
-    "validate_finance_global_dimensions": [
-      ""
-    ],
-    "validate_global_business_structure_links": [
-      ""
-    ],
+    "validate_customer_success_action_tenant_links": [],
+    "validate_customer_success_tenant_links": [],
+    "validate_finance_global_dimensions": [],
+    "validate_global_business_structure_links": [],
     "validate_invite_token": [
       "p_token text"
     ],
-    "validate_resource_allocation_tenant_links": [
-      ""
-    ],
+    "validate_resource_allocation_tenant_links": [],
     "verify_api_key": [
       "p_key text",
       "p_raw_key text, p_ip inet"
@@ -13539,9 +13081,7 @@
     "verify_custom_domain": [
       "p_domain text"
     ],
-    "verify_full_app_readiness": [
-      ""
-    ],
+    "verify_full_app_readiness": [],
     "verify_portal_session": [
       "p_token text"
     ],
@@ -13603,7 +13143,6 @@
       "announcements",
       "anomaly_events",
       "api_keys",
-      "appointments",
       "approval_actions",
       "approval_decisions",
       "approval_requests",
@@ -13644,7 +13183,7 @@
       "business_risks",
       "business_subscriptions",
       "businesses",
-      "cashflow",
+      "cashflow_entries",
       "channel_members",
       "channels",
       "chat_conversations",
@@ -13834,13 +13373,12 @@
       "time_entries",
       "timesheets",
       "training_records",
-      "transactions",
       "usage_events",
       "user_achievements",
       "user_ai_memory",
       "user_goals",
       "user_learning",
-      "user_mfa",
+      "user_locale",
       "user_pinned_items",
       "user_workspace_selections",
       "user_xp",
@@ -13957,7 +13495,6 @@
       "get_current_staff",
       "get_events_in_range",
       "get_exchange_rate",
-      "get_invite_info",
       "get_meeting_intelligence",
       "get_meeting_reports",
       "get_monitoring_summary",
@@ -13967,6 +13504,8 @@
       "get_organization_consolidation_scope",
       "get_organization_operating_structure",
       "get_pricing_tiers",
+      "get_public_booking_availability",
+      "get_public_booking_data_by_slug",
       "get_quote_by_token",
       "get_signature_request_by_token",
       "get_staff_roles",
@@ -13980,6 +13519,7 @@
       "increment_user_learning",
       "intelligence_indexes",
       "investigate_business_incident",
+      "invite_meeting_participant",
       "is_approval_required",
       "is_riverways_admin",
       "join_channel",
@@ -14018,6 +13558,7 @@
       "profitability_by_segment",
       "profitability_leakage",
       "propagate_impact",
+      "queue_owner_welcome_email",
       "reactivate_staff",
       "recall_similar_problems",
       "recommend_plan",
@@ -14101,8 +13642,10 @@
       "staff_visible_birthdays",
       "start_approval_protocol",
       "start_meeting",
+      "start_meeting_recording",
       "start_privacy_processing_run",
       "start_time_tracking",
+      "stop_meeting_recording",
       "stop_time_tracking",
       "submit_requisition",
       "submit_timesheet",

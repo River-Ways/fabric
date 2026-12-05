@@ -59,8 +59,9 @@ jobs:
       - name: Build web assets
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          # Public browser-safe project configuration; no service-role secret is used.
+          VITE_SUPABASE_URL: https://kgsgqvatyleetyquffya.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_wHJngzsKSXZkgRnsEC7mzg_ovZ5GKtS
 
       - name: Verify the build carries a real Supabase project (not the placeholder)
         run: node scripts/verify-native-bundle-env.mjs
@@ -96,8 +97,9 @@ jobs:
       - name: Build web assets
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          # Public browser-safe project configuration; no service-role secret is used.
+          VITE_SUPABASE_URL: https://kgsgqvatyleetyquffya.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_wHJngzsKSXZkgRnsEC7mzg_ovZ5GKtS
 
       - name: Verify the build carries a real Supabase project (not the placeholder)
         run: node scripts/verify-native-bundle-env.mjs
