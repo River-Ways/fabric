@@ -13,7 +13,7 @@ import ssl
 from urllib.parse import urlsplit
 
 
-_SUPABASE_HOST = re.compile(r"^[a-z0-9-]+\\.supabase\\.co$")
+_SUPABASE_HOST = re.compile(r"^[a-z0-9-]+\.supabase\.co$")
 _ALLOWED_EXACT_HOSTS = {"api.supabase.com"}
 
 
