@@ -14,15 +14,22 @@ export default function ForgotPassword() {
     setLoading(true)
     setError(null)
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
-    })
+    try {
+      const { error: requestError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
+      })
 
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-    } else {
+      if (requestError) {
+        setError(requestError.message)
+        return
+      }
       setSuccess(true)
+    } catch (requestFailure) {
+      console.error('Password reset request failed unexpectedly:', requestFailure)
+      setError(requestFailure instanceof Error
+        ? requestFailure.message
+        : 'Could not reach the password reset service. Check your connection and try again.')
+    } finally {
       setLoading(false)
     }
   }
