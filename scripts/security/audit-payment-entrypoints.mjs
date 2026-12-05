@@ -54,7 +54,20 @@ if (!/AbortController/.test(canonical) || !/signal:\s*controller\.signal/.test(c
 if (!/callback_url:\s*`\$\{appUrl\}\/app\/subscription\?reference=\$\{reference\}/.test(canonical)) failures.push('Paystack checkout must use the canonical /app/subscription?reference= return destination')
 if (!/checkout:\s*\{\s*url:\s*`\$\{appUrl\}\/app\/subscription\?provider=paddle&reference=/.test(paddleCheckout)) failures.push('Paddle server checkout must use the canonical /app/subscription?provider=paddle&reference= return destination')
 if (!/successUrl:\s*`\$\{window\.location\.origin\}\/app\/subscription\?provider=paddle&reference=\$\{encodeURIComponent\(transactionId\)\}/.test(paddleClient)) failures.push('Paddle.js checkout must preserve the Paddle transaction reference on return')
-if (!/tx\.metadata\?\.attribution/.test(paymentProof) || !/attribution\.source !== 'production-proof'/.test(paymentProof) || !/attribution\.medium !== 'e2e'/.test(paymentProof)) failures.push('production payment proof must fail unless E2E attribution is persisted in the settled ledger row')
+if (!/PRODUCTION_PAYMENT_CUSTOMER_IS_REAL/.test(paymentProof)
+  || !/PRODUCTION_LIVE_PAYMENT_APPROVAL/.test(paymentProof)
+  || !/PRODUCTION_PAYMENT_ATTRIBUTION_SOURCE/.test(paymentProof)
+  || !/PRODUCTION_PAYMENT_ATTRIBUTION_MEDIUM/.test(paymentProof)
+  || !/tx\.metadata\?\.test===true/.test(paymentProof)
+  || !/tx\.paid_at/.test(paymentProof)
+  || !/tx\.verified_at/.test(paymentProof)
+  || !/attribution\.source!==ATTRIBUTION_SOURCE/.test(paymentProof)
+  || !/attribution\.medium!==ATTRIBUTION_MEDIUM/.test(paymentProof)) {
+  failures.push('production payment proof must require a confirmed real customer, explicit live-charge approval, real acquisition attribution, and a non-test settled ledger row')
+}
+if (/auth\/v1\/admin\/users/.test(paymentProof) || /disposable/.test(paymentProof)) {
+  failures.push('production payment proof must never provision or delete disposable production users')
+}
 if (!/PaymentReturnLanding/.test(appRoot) || !/params\.get\('reference'\) \|\| params\.get\('trxref'\)/.test(appRoot)) failures.push('App root must deterministically forward provider references to Subscription & Billing')
 if (!/verifyPaymentReturn\(reference, provider\)/.test(subscriptionPage)) failures.push('Subscription & Billing must verify returned payment references server-side')
 if (!/url\.pathname === '\/'/.test(cloudflareWorker) || !/url\.searchParams\.get\('reference'\) \|\| url\.searchParams\.get\('trxref'\)/.test(cloudflareWorker)) failures.push('Cloudflare marketing root must bridge provider returns instead of stranding customers on homepage')
