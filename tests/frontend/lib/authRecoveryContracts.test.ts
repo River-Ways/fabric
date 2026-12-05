@@ -11,6 +11,7 @@ const onboardingLib = readFileSync('src/lib/onboarding.ts', 'utf8')
 const signup = readFileSync('src/pages/Signup.tsx', 'utf8')
 const onboardingPage = readFileSync('src/pages/Onboarding.tsx', 'utf8')
 const authCallback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
+const login = readFileSync('src/pages/Login.tsx', 'utf8')
 
 describe('authentication recovery and invitation contracts', () => {
   it('does not interpret an MFA lookup error as MFA being disabled', () => {
@@ -90,6 +91,12 @@ describe('authentication recovery and invitation contracts', () => {
     expect(mfaCheck).toBeGreaterThan(-1)
     expect(acceptCall).toBeGreaterThan(mfaCheck)
     expect(join).toContain('isMfaVerified(session.user.id)')
+  })
+
+  it('waits for MFA preflight before allowing post-login routing', () => {
+    expect(login).toContain('mfaPreflightCompleteRef.current')
+    expect(login).toMatch(/if \(!mfaPreflightComplete[\s\S]*mfaPreflightFailed[\s\S]*error\) return/)
+    expect(login).toContain('const mfa = await getUserMfa(session)')
   })
 
 })
