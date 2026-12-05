@@ -103,3 +103,12 @@ to grant access.
 6. Run `npm run typecheck`, the focused entry-choice unit test, existing auth
    and onboarding tests, UI contract/constitution gates, then the full local
    verification route. Verify deployed behavior separately before release.
+
+
+## Verified invited-member entry
+
+Invitation details are fetched only after the invitee has an authenticated session because `get_invite_info(text)` is authenticated-only. The join page normalizes the RPC's `p_*` return columns, confirms the signed-in email matches the invited address, and only then shows the business name, inviter and assigned role. A mismatch requires the user to switch accounts; workspace details are not shown to an unrelated signed-in account.
+
+The invitation is revalidated immediately before acceptance. `accept_invite(text,text)` independently checks authentication, token validity, invited-email equality and the permitted member-role allowlist. Business ownership is never assignable through an invitation, including legacy or manually inserted rows. Successful acceptance refreshes the user's membership and routes directly into the invited workspace; it never starts owner/business-creation onboarding. The role-aware dashboard, authorized tool list and contextual first-win guidance then determine the invitee's first workspace actions.
+
+Acceptance tests cover RPC field normalization, case-insensitive invited-email matching, role presentation, owner-role rejection at both invitation creation and acceptance, and absence of a staff membership after a rejected owner invite.
