@@ -102,8 +102,14 @@ to grant access.
 - Browser-stored invitation tokens are recovery hints only. Never trust stored
   business names or roles, and never use client state to grant membership.
 - New workspace owners and accepted invitees are queued a transactional
-  `welcome` email through `queue_email`. Queue/delivery failure is non-blocking;
+  notification through `queue_email`. Queue/delivery failure is non-blocking;
   actual delivery still requires the email-service worker and provider setup.
+- Treat queue acceptance as distinct from delivery. Release verification must
+  confirm an `email_events` row advances through `sent` and `delivered`, with
+  the Resend webhook updating the ledger.
+- Production fanout and scheduled recovery require the secure
+  `app.avenize_service_key` and `email_service_cron_secret` settings. Never
+  place either value in source control or expose it in diagnostics.
 
 ### Acceptance scenarios
 
