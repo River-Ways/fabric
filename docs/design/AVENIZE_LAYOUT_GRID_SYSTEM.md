@@ -16,7 +16,8 @@ The content frame is capped at 1440px by default. Page gutters and grid gaps are
 
 ## Shared primitives
 
-- `.av-page-container`: centred page frame with responsive gutters.
+- `.av-page-container`: centred, width-capped page frame; authenticated Shell routes receive gutters from the Shell content frame.
+- `.av-page-container--guttered`: adds responsive gutters for standalone/public surfaces outside the Shell.
 - `.av-readable-container`: readable text measure.
 - `.av-page-section`: consistent vertical section rhythm.
 - `.av-layout-grid`: explicit column grid.
