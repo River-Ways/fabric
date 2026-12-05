@@ -5,28 +5,30 @@ Writes governance/edge_inventory.json.
 """
 from __future__ import annotations
 
-import http.client
+import sys
 import json
 import re
 import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from security.safe_http import request as safe_https_request
 APP_HOST = "app.avenize.com"
 SUPABASE_HOST_RE = re.compile(r"^[a-z0-9-]+\.supabase\.co$")
 
 
 def _https_request(host: str, method: str, path: str, headers: dict[str, str] | None = None, timeout: int = 30):
-    """Make HTTPS requests only to a host validated by the caller."""
+    """Use the shared strict HTTPS client for an allowlisted host and path."""
     if not re.fullmatch(r"[a-z0-9.-]+", host) or not path.startswith("/") or path.startswith("//"):
         raise ValueError("Refusing an invalid HTTPS destination")
-    connection = http.client.HTTPSConnection(host, timeout=timeout)
-    try:
-        connection.request(method, path, headers=headers or {})
-        response = connection.getresponse()
-        return response.status, response.read()
-    finally:
-        connection.close()
+    status, _, body = safe_https_request(
+        f"https://{host}{path}",
+        method=method,
+        headers=headers,
+        timeout=timeout,
+    )
+    return status, body.encode("utf-8")
 
 
 # Authoritative production dashboard inventory (user-verified Supabase dashboard
