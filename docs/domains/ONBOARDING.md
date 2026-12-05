@@ -94,6 +94,11 @@ to grant access.
   through the same-origin `/auth/callback?token=...` redirect.
 - The auth redirect wrapper preserves query parameters only from the same runtime
   origin and exact callback path; cross-origin redirects are rejected.
+- The callback accepts Supabase `token_hash` verification for signup and recovery
+  when the Auth email templates are configured to send that parameter. The
+  standard PKCE `code` path remains origin-scoped; cross-device confirmation is
+  not certified until the deployed Auth template and a real confirmation journey
+  are verified together.
 - After the callback restores the authenticated session and passes the MFA gate,
   `accept_invite` is the sole authority for token validity, one-time use, invited
   email matching, seat limits, business membership and role assignment.
