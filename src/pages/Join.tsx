@@ -577,7 +577,7 @@ export default function Join() {
               <Link
                 to={`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`}
                 onClick={() => {
-                  try { localStorage.setItem('avenize_pending_invite', JSON.stringify({ token: inviteId })) } catch { /* redirect still preserves token */ }
+                  persistPendingInviteToken(inviteId)
                 }}
                 className="text-[var(--av-primary, #4285F4)] font-medium hover:underline"
               >
