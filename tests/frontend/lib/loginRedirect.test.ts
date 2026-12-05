@@ -88,4 +88,15 @@ describe('post-login destination', () => {
   it('uses the normal member destination when no redirect is requested', () => {
     expect(resolvePostLoginDestination(null, 'member')).toBe('/app')
   })
+  it('preserves a validated invitation destination for existing accounts', () => {
+    const inviteRoute = `/join/${'a'.repeat(64)}`
+    expect(resolvePostLoginDestination(inviteRoute, 'member')).toBe(inviteRoute)
+    expect(resolvePostLoginDestination(inviteRoute, 'onboarding_required')).toBe(inviteRoute)
+  })
+
+  it('rejects malformed invitation destinations', () => {
+    expect(resolvePostLoginDestination(`/join/${'a'.repeat(63)}`, 'member')).toBe('/app')
+    expect(resolvePostLoginDestination(`/join/${'g'.repeat(64)}`, 'member')).toBe('/app')
+  })
+
 })
