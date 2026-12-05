@@ -1,0 +1,45 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const root = process.cwd()
+const gridCss = readFileSync(join(root, 'src/styles/avenize-layout-grid.css'), 'utf8')
+const entrypoint = readFileSync(join(root, 'src/styles/avenize.css'), 'utf8')
+const gridDocs = readFileSync(join(root, 'docs/design/AVENIZE_LAYOUT_GRID_SYSTEM.md'), 'utf8')
+
+describe('Avenize responsive layout grid contract', () => {
+  it('loads the grid layer from the single canonical stylesheet entrypoint', () => {
+    expect(entrypoint).toContain('@import "./avenize-layout-grid.css";')
+    expect(entrypoint).toContain('@import "./avenize-editorial-system.css";')
+  })
+
+  it('defines the 12-column desktop, 8-column tablet and 4-column phone model', () => {
+    expect(gridCss).toContain('grid-template-columns: repeat(12, minmax(0, 1fr));')
+    expect(gridCss).toContain('@media (min-width: 768px) and (max-width: 1199px)')
+    expect(gridCss).toContain('grid-template-columns: repeat(8, minmax(0, 1fr));')
+    expect(gridCss).toContain('@media (max-width: 767px)')
+    expect(gridCss).toContain('grid-template-columns: repeat(4, minmax(0, 1fr));')
+  })
+
+  it('provides responsive spans, auto-fit grids and container-query primitives', () => {
+    expect(gridCss).toContain('.av-grid-span-12')
+    expect(gridCss).toContain('.av-grid-span-tablet-8')
+    expect(gridCss).toContain('.av-grid-span-mobile-4')
+    expect(gridCss).toContain('repeat(auto-fit, minmax(')
+    expect(gridCss).toContain('container-name: av-layout')
+    expect(gridCss).toContain('@container av-layout')
+  })
+
+  it('protects grid children and data visualisations from intrinsic-width overflow', () => {
+    expect(gridCss).toContain('min-width: 0')
+    expect(gridCss).toContain('.av-grid-table-region')
+    expect(gridCss).toContain('.av-grid-chart-region')
+    expect(gridCss).toContain('overscroll-behavior-inline: contain')
+  })
+
+  it('documents layout adoption and accessibility constraints', () => {
+    expect(gridDocs).toContain('Do not globally flatten every grid to one column')
+    expect(gridDocs).toContain('keyboard focus')
+    expect(gridDocs).toContain('visual certification')
+  })
+})
