@@ -228,6 +228,13 @@ export default function AuthCallback() {
       }
     }
 
+    // Consume the tab-scoped fallback only after MFA has passed. The URL
+    // returnTo value is independently validated and also survives storage loss.
+    const storedPendingRedirect = consumePendingPostLoginDestination()
+    const pendingRedirect = isSafePostLoginDestination(returnTo)
+      ? returnTo
+      : storedPendingRedirect
+
     if (activeSession && pendingInviteToken) {
       const userMetadata = activeSession.user.user_metadata || {}
       const staffName = [userMetadata.full_name, userMetadata.name]
@@ -279,11 +286,6 @@ export default function AuthCallback() {
       return
     }
 
-    // Consume only after the MFA gate so the selected destination survives a
-    // required second factor and is then removed from tab storage exactly once.
-    const pendingRedirect = isSafePostLoginDestination(returnTo)
-      ? returnTo
-      : consumePendingPostLoginDestination()
     const onboardingDestination = pendingRedirect && /^\/join\/[a-f0-9]{64}$/i.test(pendingRedirect)
       ? pendingRedirect
       : pendingRedirect
