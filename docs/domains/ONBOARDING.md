@@ -102,6 +102,10 @@ to grant access.
 - After the callback restores the authenticated session and passes the MFA gate,
   `accept_invite` is the sole authority for token validity, one-time use, invited
   email matching, seat limits, business membership and role assignment.
+- The additive migration `20261205180000_restore_invite_seat_enforcement.sql`
+  restores the missing `invites.used_at` column and enforces plan seats inside
+  the SECURITY DEFINER RPC. Do not release the invitation UI before this
+  migration has passed database CI and has been explicitly approved for production.
 - Existing users sign in with a safe `/join/<64-hex-token>` return destination;
   they must not be redirected into new-workspace onboarding.
 - Browser-stored invitation tokens are recovery hints only. Never trust stored
