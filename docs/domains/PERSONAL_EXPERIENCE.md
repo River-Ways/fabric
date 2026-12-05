@@ -241,3 +241,10 @@ The authenticated shell composes navigation from the canonical experience contex
 - New or unmapped catalogue entries fall back into their existing group so a profile change cannot silently make a feature undiscoverable.
 
 No new preference table, entitlement path, role grant or tenant boundary is introduced by adaptive navigation.
+
+
+## Workspace-scoped personal tool selection
+
+A person's tool stack is a preference attached to a **user + business membership**, not a global user setting. The same person can therefore keep a different visible tool set in each workspace. The database uniqueness target, read query, upsert, and browser cache all use the same composite scope (`user_id`, `business_id`). RLS additionally verifies that the signed-in user is still a member of the row's business through `get_current_staff()`.
+
+Workspace changes are treated as a loading boundary: preferences from the previous workspace are not exposed while the new membership's selection is being loaded. Selection remains a presentation-only removal filter and never grants plan entitlements, functional-role permissions, or route access.
