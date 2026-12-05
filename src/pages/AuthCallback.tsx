@@ -123,6 +123,8 @@ export default function AuthCallback() {
       const errorParam = searchParams.get('error')
       const errorDescription = searchParams.get('error_description')
       const code = searchParams.get('code')
+      const tokenHash = searchParams.get('token_hash')
+      const otpType = searchParams.get('type')
       const flowId = searchParams.get('sb_flow_id')
 
       if (errorParam) {
@@ -130,7 +132,19 @@ export default function AuthCallback() {
         return
       }
 
-      if (code) {
+      if (tokenHash && (otpType === 'signup' || otpType === 'recovery')) {
+        setMessage('Verifying your email securely…')
+        const { data, error: verifyError } = await supabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type: otpType,
+        })
+        if (verifyError) {
+          setError(verifyError.message || 'This confirmation link is expired or invalid. Request a new email and try again.')
+          return
+        }
+        if (data.session) setExchangedSession(data.session)
+        window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
+      } else if (code) {
         setMessage('Completing secure sign in…')
         const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(
           code,
@@ -190,7 +204,7 @@ export default function AuthCallback() {
 
   const routeAfterCallback = async (activeSession: typeof session) => {
     const type = searchParams.get('type')
-    const hadCode = !!searchParams.get('code') || !!exchangedSession
+    const hadCode = !!searchParams.get('code') || !!searchParams.get('token_hash') || !!exchangedSession
 
     if (type === 'recovery') {
       if (activeSession) navigate('/update-password', { replace: true })
