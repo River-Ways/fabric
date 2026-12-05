@@ -52,6 +52,12 @@ function readPendingInviteToken(): string | null {
   return null
 }
 
+function readCallbackInviteToken(params: URLSearchParams): string | null {
+  const returnTo = params.get('returnTo')
+  const inviteTokenFromReturn = returnTo?.match(/^\/join\/([a-f0-9]{64})$/i)?.[1]
+  return params.get('token') || readPendingInviteToken() || inviteTokenFromReturn || null
+}
+
 function persistPendingInviteToken(token: string): void {
   if (typeof window === 'undefined' || !token.trim()) return
   const value = JSON.stringify({ token: token.trim() })
@@ -214,8 +220,7 @@ export default function AuthCallback() {
     // accept_invite RPC remains authoritative for expiry, one-time use,
     // invited-email matching, seat limits and the role granted.
     const returnTo = searchParams.get('returnTo')
-    const inviteTokenFromReturn = returnTo?.match(/^\/join\/([a-f0-9]{64})$/i)?.[1]
-    const pendingInviteToken = searchParams.get('token') || readPendingInviteToken() || inviteTokenFromReturn
+    const pendingInviteToken = readCallbackInviteToken(searchParams)
 
     if (activeSession) {
       const mfa = await getUserMfa(activeSession)
@@ -379,10 +384,10 @@ export default function AuthCallback() {
         <div className="w-full max-w-md bg-[var(--av-surface,#fff)] rounded-2xl border border-black/[0.06] p-8 text-center space-y-6">
           <div className="w-16 h-16 rounded-full bg-[var(--av-danger-soft)] flex items-center justify-center mx-auto"><svg className="w-8 h-8 text-[var(--av-danger)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></div>
           <div><h2 className="text-xl font-semibold text-[var(--av-text)]">Something went wrong</h2><p className="text-sm text-[var(--av-text-secondary)] mt-2">{error}</p></div>
-          {(searchParams.get('token') || readPendingInviteToken()) && !inviteAcceptedRef.current && (
+          {readCallbackInviteToken(searchParams) && !inviteAcceptedRef.current && (
             <button
               onClick={() => {
-                const token = searchParams.get('token') || readPendingInviteToken()
+                const token = readCallbackInviteToken(searchParams)
                 if (token) navigate(`/join/${encodeURIComponent(token)}`, { replace: true })
               }}
               className="inline-block px-6 py-3 rounded-xl border border-[var(--av-border)] text-[var(--av-text)] font-medium"
