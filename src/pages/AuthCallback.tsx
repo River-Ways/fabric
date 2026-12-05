@@ -78,6 +78,7 @@ export default function AuthCallback() {
   const { session, membership, refreshStaff } = useAuth()
   const [searchParams] = useSearchParams()
   const [error, setError] = useState<string | null>(null)
+  const inviteAcceptedRef = useRef(false)
   const [message, setMessage] = useState<string>('')
   const [callbackReady, setCallbackReady] = useState(false)
   const [exchangedSession, setExchangedSession] = useState<typeof session>(null)
@@ -211,6 +212,7 @@ export default function AuthCallback() {
 
       if (inviteError) {
         if (/already a member/i.test(inviteError.message || '')) {
+          inviteAcceptedRef.current = true
           const refreshedStaff = await refreshStaff()
           try { window.localStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
           if (!refreshedStaff?.business_id) {
@@ -230,6 +232,7 @@ export default function AuthCallback() {
       }
 
       const acceptedInvite = Array.isArray(inviteResult) ? inviteResult[0] : inviteResult
+      inviteAcceptedRef.current = true
       if (typeof acceptedInvite?.p_business_id === 'string') {
         void queueWorkspaceWelcomeEmail({
           businessId: acceptedInvite.p_business_id,
@@ -344,7 +347,7 @@ export default function AuthCallback() {
         <div className="w-full max-w-md bg-[var(--av-surface,#fff)] rounded-2xl border border-black/[0.06] p-8 text-center space-y-6">
           <div className="w-16 h-16 rounded-full bg-[var(--av-danger-soft)] flex items-center justify-center mx-auto"><svg className="w-8 h-8 text-[var(--av-danger)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></div>
           <div><h2 className="text-xl font-semibold text-[var(--av-text)]">Something went wrong</h2><p className="text-sm text-[var(--av-text-secondary)] mt-2">{error}</p></div>
-          {(searchParams.get('token') || readPendingInviteToken()) && (
+          {(searchParams.get('token') || readPendingInviteToken()) && !inviteAcceptedRef.current && (
             <button
               onClick={() => {
                 const token = searchParams.get('token') || readPendingInviteToken()
