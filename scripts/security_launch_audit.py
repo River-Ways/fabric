@@ -74,7 +74,7 @@ def main() -> int:
                 if (
                     relative in known_tesseract_blobs
                     and blob_sha == known_tesseract_blobs[relative]
-                    and match.group(0) == 'AKIA' + 'TYCACAMLQCQAUEBR'
+                    and pattern.pattern == r'AKIA[0-9A-Z]{16}'
                 ):
                     continue
                 hits.append(f'{relative}:{match.start()}')
