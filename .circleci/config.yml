@@ -183,6 +183,9 @@ jobs:
       - run:
           name: Runtime writes and column contract
           command: psql -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+      - run:
+          name: Server-side invitation seat enforcement
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/43_invite_seat_enforcement.sql
 
 
   edge-functions:
