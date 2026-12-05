@@ -1,3 +1,18 @@
+-- Restore the missing redemption timestamp before replacing the function.
+-- The deployed accept_invite function already writes used_at, but the live
+-- invites table did not contain the column; every redemption therefore failed.
+ALTER TABLE public.invites
+  ADD COLUMN IF NOT EXISTS used_at TIMESTAMPTZ;
+
+UPDATE public.invites
+SET used_at = created_at
+WHERE used = TRUE
+  AND used_at IS NULL
+  AND created_at IS NOT NULL;
+
+COMMENT ON COLUMN public.invites.used_at IS
+  'When the invite was redeemed. Written by accept_invite; NULL until accepted.';
+
 -- Restore server-side seat enforcement in the live invitation acceptance path.
 -- The deployed SECURITY DEFINER function had drifted from the seat-governance
 -- contract and could add staff even when the business had exhausted its plan.
