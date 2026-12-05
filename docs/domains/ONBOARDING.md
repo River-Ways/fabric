@@ -106,6 +106,12 @@ to grant access.
   they must not be redirected into new-workspace onboarding.
 - Browser-stored invitation tokens are recovery hints only. Never trust stored
   business names or roles, and never use client state to grant membership.
+- The current custom MFA challenge is enforced by the application UI. It is not
+  equivalent to server-enforced Supabase AAL2: the current `accept_invite`
+  SECURITY DEFINER RPC checks authentication, invited email and seat limits,
+  but does not itself require AAL2. Do not certify MFA as a backend security
+  boundary until native MFA/AAL2 enforcement is implemented and safely migrated
+  for existing enrolled users.
 - New workspace owners and accepted invitees are queued a transactional
   notification through `queue_email`. Queue/delivery failure is non-blocking;
   actual delivery still requires the email-service worker and provider setup.
