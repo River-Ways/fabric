@@ -27,7 +27,11 @@ describe('SignupEntryChoice', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: /Set up a workspace/ }))
-    expect(onCreateWorkspace).toHaveBeenCalledTimes(1)
+    expect(onCreateWorkspace).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /6–15 people/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Win and manage more customers/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Continue to account setup/ }))
+    expect(onCreateWorkspace).toHaveBeenCalledWith({ teamSize: '6-15', firstWin: 'sales' })
   })
 
   it('explains that organization access comes from an invitation and membership', () => {

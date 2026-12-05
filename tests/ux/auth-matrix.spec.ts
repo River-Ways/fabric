@@ -26,6 +26,9 @@ test.describe('Auth launch matrix — public surface', () => {
     // Visitors now choose a starting point first; the workspace path leads to
     // the credential form. Walk the guided entry, then assert the form.
     await page.getByRole('button', { name: /set up a workspace/i }).first().click()
+    await page.getByRole('button', { name: /6–15 people/i }).click()
+    await page.getByRole('button', { name: /Win and manage more customers/i }).click()
+    await page.getByRole('button', { name: /continue to account setup/i }).click()
     await expect(page.locator('input[type="email"]').first()).toBeVisible()
     await expect(page.getByText(/google/i).first()).toBeVisible()
   })

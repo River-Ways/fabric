@@ -24,9 +24,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
-  SUPABASE_TEST_KEY: ${{ secrets.SUPABASE_TEST_KEY }}
 
 jobs:
   agent-harness:
@@ -51,7 +48,7 @@ jobs:
         run: node scripts/check-ci-burn-budget.mjs
       - name: Upload harness evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: avenize-agent-harness-evidence-${{ github.run_id }}
           path: .artifacts/agent-harness-evidence.json
@@ -335,6 +332,12 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+
+      - name: Transactional onboarding email queue contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/43_transactional_email_queue_contract.sql
 
   edge-functions:
     name: Edge Functions Type Check
