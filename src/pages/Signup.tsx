@@ -11,7 +11,7 @@ import { captureAttribution, clearStoredAttribution, getStoredAttribution } from
 import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
-import { createBusinessAndOwner } from '../lib/onboarding'
+import { createBusinessAndOwner, queueWorkspaceWelcomeEmail } from '../lib/onboarding'
 import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
 import SignupEntryChoice from '../components/SignupEntryChoice'
 
@@ -160,6 +160,13 @@ export default function Signup() {
       }
       setError(result.reason === 'unavailable' ? 'The business creation service is not yet configured on this deployment. Please contact support.' : result.message || 'Failed to create business. Please contact support.'); setLoading(false); return
     }
+    await queueWorkspaceWelcomeEmail({
+      businessId: result.businessId,
+      recipient: session?.user.email,
+      name: fullName,
+      businessName,
+    })
+
     const resolved = await refreshStaff()
     if (!resolved?.business_id) {
       setError('Your workspace was created, but we could not confirm your membership yet. Refresh this page or sign in again; do not create another workspace.')
