@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
-import { useAccessibleTools, type ToolKey, TOOLS } from './useToolAccess'
+import { isToolActiveForUser, useAccessibleTools, type ToolKey, TOOLS } from './useToolAccess'
 import { useWorkspaceSelection } from './useWorkspaceSelection'
 
 /**
@@ -84,7 +84,7 @@ const businessProfileCache = new Map<string, BusinessProfile>()
 
 export function useExperienceContext(): ExperienceContext {
   const { staff } = useAuth()
-  const { tools: authorizedTools, loading: toolsLoading } = useAccessibleTools()
+  const { tools: authorizedTools, loading: toolsLoading, error: accessError } = useAccessibleTools()
   const { selectedTools, selectionCompleted, loading: selLoading } = useWorkspaceSelection()
   const [profile, setProfile] = useState<BusinessProfile | null>(
     staff?.business_id ? businessProfileCache.get(staff.business_id) ?? null : null,
@@ -148,14 +148,14 @@ export function useExperienceContext(): ExperienceContext {
   const complexity = deriveComplexity(companySize, activeTools.length)
 
   const isToolActive = (key: ToolKey) =>
-    (isPrivileged || authorizedTools.includes(key)) &&
-    (!selectionCompleted || selectedTools.length === 0 || selectedTools.includes(key))
-  const isToolAuthorized = (key: ToolKey) => isPrivileged || authorizedTools.includes(key)
+    isToolActiveForUser(key, authorizedTools, selectedTools, selectionCompleted)
+  const isToolAuthorized = (key: ToolKey) => authorizedTools.includes(key)
 
   return {
     staff,
     role: staff?.role ?? null,
     isPrivileged,
+    accessError,
     businessId: staff?.business_id ?? null,
     industry: profile?.industry ?? null,
     companySize,
