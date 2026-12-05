@@ -154,7 +154,11 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
+    // The callback's exchanged session can become available one render
+    // before AuthContext finishes deriving membership from its auth event.
+    // Only classify the callback as anonymous when there is no authenticated
+    // session at all; otherwise this race can reject a valid confirmation.
+    if (membership === 'anonymous' && !activeSession) {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
       return
