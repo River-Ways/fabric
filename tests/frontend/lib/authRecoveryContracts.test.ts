@@ -99,4 +99,10 @@ describe('authentication recovery and invitation contracts', () => {
     expect(login).toContain('const mfa = await getUserMfa(session)')
   })
 
+  it('returns MFA-protected invitees to their invitation after verification', () => {
+    expect(authCallback).toContain('const invitationReturn = pendingInviteToken')
+    expect(authCallback).toContain('encodeURIComponent(`/join/${pendingInviteToken}`)')
+    expect(authCallback).toContain('`/login?mfa=1${invitationReturn}`')
+  })
+
 })
