@@ -196,7 +196,7 @@
 
 @media (max-width: 359px) {
   :root { --av-layout-page-gutter: 12px; }
-  .av-layout-grid--compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .av-layout-grid.av-layout-grid--compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
