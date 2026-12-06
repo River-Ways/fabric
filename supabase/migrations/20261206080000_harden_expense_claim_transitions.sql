@@ -347,7 +347,8 @@ EXECUTE FUNCTION public.enforce_expense_claim_transition_authorization();
 
 REVOKE ALL ON FUNCTION public.enforce_expense_claim_transition_authorization() FROM PUBLIC;
 
-DO $
+DO $revoke$
+
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
     REVOKE ALL ON FUNCTION public.enforce_expense_claim_transition_authorization() FROM anon;
@@ -356,6 +357,6 @@ BEGIN
     REVOKE ALL ON FUNCTION public.enforce_expense_claim_transition_authorization() FROM authenticated;
   END IF;
 END;
-$;
+$revoke$;
 
 COMMIT;
