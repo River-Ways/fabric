@@ -35,6 +35,7 @@ const Onboarding = lazy(() => import('./pages/Onboarding'))
 const Join = lazy(() => import('./pages/Join'))
 const AuthCallback = lazy(() => import('./pages/AuthCallback'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
+const BusinessWrapped = lazy(() => import('./pages/BusinessWrapped'))
 const CRM = lazy(() => import('./pages/CRM'))
 const HumanResources = lazy(() => import('./pages/HumanResources'))
 const Operations = lazy(() => import('./pages/Operations'))
@@ -508,6 +509,7 @@ function AppRoutes() {
         <Route path="lab" element={mg('inventory', <LabQC />)} />
         <Route path="inventory" element={mg('inventory', <InventoryNigeria />)} />
         <Route path="reports" element={mg('reports', <Reports />)} />
+        <Route path="wrapped" element={mg('reports', <BusinessWrapped />)} />
         <Route path="settings" element={guarded(<Settings />)} />
         <Route path="settings/projects" element={guarded(<ProjectSettings />)} />
         <Route path="settings/roles" element={guarded(<RoleSettings />)} />
