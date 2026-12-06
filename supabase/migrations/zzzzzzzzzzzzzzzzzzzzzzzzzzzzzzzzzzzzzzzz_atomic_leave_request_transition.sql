@@ -84,6 +84,14 @@ BEGIN
     RAISE EXCEPTION 'Leave request is missing valid balance information' USING ERRCODE = '23514';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM public.leave_types lt
+     WHERE lt.id = v_request.leave_type_id
+       AND lt.business_id = v_business_id
+  ) THEN
+    RAISE EXCEPTION 'Leave type is outside the request business' USING ERRCODE = '42501';
+  END IF;
+
   v_year := EXTRACT(YEAR FROM v_request.start_date)::INTEGER;
 
   SELECT lb.id INTO v_balance_id
@@ -196,6 +204,14 @@ BEGIN
   IF v_request.total_days IS NULL OR v_request.total_days <= 0
      OR v_request.leave_type_id IS NULL OR v_request.start_date IS NULL THEN
     RAISE EXCEPTION 'Leave request is missing valid balance information' USING ERRCODE = '23514';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.leave_types lt
+     WHERE lt.id = v_request.leave_type_id
+       AND lt.business_id = v_business_id
+  ) THEN
+    RAISE EXCEPTION 'Leave type is outside the request business' USING ERRCODE = '42501';
   END IF;
 
   v_year := EXTRACT(YEAR FROM v_request.start_date)::INTEGER;
