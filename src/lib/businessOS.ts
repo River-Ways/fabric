@@ -1575,6 +1575,18 @@ export async function createInvite(
   }
 }
 
+export async function queueInviteEmail(token: string): Promise<boolean> {
+  if (!token) return false
+  try {
+    const { data, error } = await supabase.rpc('queue_invite_email', { p_token: token })
+    if (error) throw error
+    return typeof data === 'string' && data.length > 0
+  } catch (e) {
+    console.error('queueInviteEmail failed:', e)
+    return false
+  }
+}
+
 export async function setMemberKind(staffId: string, memberKind: string): Promise<boolean> {
   try {
     const { data, error } = await supabase.rpc('set_member_kind', {
