@@ -99,6 +99,32 @@ jobs:
             applied=$((applied + 1))
           done < <(find supabase/migrations -maxdepth 1 -name '*.sql' -type f | sort)
           echo "Applied $applied migrations successfully."
+      # Assert the exact function body installed by the complete migration chain
+      # before behavioral tests call it. This catches stale/overloaded definitions
+      # and prints the catalog-resolved body in the job log for diagnosis.
+      - name: Verify canonical meeting end RPC definition
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -c \\
+            "SELECT pg_get_functiondef('public.end_meeting(uuid)'::regprocedure);"
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 <<'SQL'
+          DO $meeting_rpc_definition$
+          DECLARE
+            v_definition text;
+          BEGIN
+            SELECT pg_get_functiondef('public.end_meeting(uuid)'::regprocedure)
+              INTO v_definition;
+            IF v_definition NOT ILIKE '%actual_end%'
+               OR v_definition ILIKE '%ended_at%'
+               OR v_definition ILIKE '%started_at%' THEN
+              RAISE EXCEPTION
+                'Canonical public.end_meeting(uuid) definition is stale after migration chain: %',
+                v_definition;
+            END IF;
+          END;
+          $meeting_rpc_definition$;
+          SQL
       - name: Run RLS attack suite
         env:
           PGPASSWORD: postgres
