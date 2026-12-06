@@ -1,6 +1,6 @@
 # Avenize Human Business Layer
 
-**Status:** Initial domain foundation implemented; application wiring and persistence are not yet included.  
+**Status:** Domain primitives, canonical event adapter and bounded tenant-scoped read service implemented. Customer-facing story UI, source-specific verification adapters and persistence remain outstanding.  
 **Branch:** `feat/avenize-human-business-layer-20261206`
 
 ## Product intent
@@ -33,12 +33,19 @@ Avenize should help businesses understand performance while respecting the peopl
 ## Implementation sequence
 
 1. Domain primitives and deterministic unit tests (this change).
-2. Map canonical CRM, finance, tasks, projects, people, tickets and event sources into this contract without duplicating source records.
-3. Add read-only application services and report/story UI for weekly, monthly, quarterly and yearly Wrapped.
+2. Map canonical CRM, finance, tasks, projects, people, tickets and event sources into this contract without duplicating source records. The initial `business_events` adapter deliberately treats rows as unverified unless explicit verification and source-reference metadata exist.
+3. Add read-only application services and report/story UI for weekly, monthly, quarterly and yearly Wrapped. The initial read service scopes queries by `business_id`, applies half-open period bounds, caps reads at 1,000 events and distinguishes unavailable data from an empty period.
 4. Add relationship timeline, Promise Keeper, follow-up recommendations and Moments.
 5. Add recognition review/consent workflow and streak views.
 6. Add Sarah contextual explanations and approved actions.
 7. Only after code contracts and read paths are verified, propose Supabase schema/RLS/RPC changes with migration rehearsal and independent review.
+
+## Current implementation boundaries
+
+- The canonical event adapter currently recognizes only the explicitly mapped event types; unknown types are ignored rather than guessed.
+- Existing event payloads do not establish verification merely by existing. Rows without explicit `verified: true` and a non-empty `source_ref` remain unverified.
+- The read service is read-only and relies on existing Supabase RLS plus an explicit tenant predicate. No new permissions or schema are assumed.
+- A capped result is marked `truncated`; callers must not present it as a complete period summary.
 
 ## Not included in this change
 
