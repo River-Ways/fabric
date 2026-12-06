@@ -228,24 +228,121 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) FROM PUBLIC;
+CREATE OR REPLACE FUNCTION public.submit_leave_request(
+  p_business_id UUID,
+  p_leave_type_id UUID,
+  p_start_date DATE,
+  p_end_date DATE,
+  p_total_days NUMERIC,
+  p_half_day BOOLEAN DEFAULT FALSE,
+  p_half_day_period TEXT DEFAULT NULL,
+  p_reason TEXT DEFAULT NULL
+) RETURNS public.leave_requests
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, auth, storage, pg_temp
+AS $
+DECLARE
+  v_actor public.staff%ROWTYPE;
+  v_actor_count INTEGER;
+  v_leave_type public.leave_types%ROWTYPE;
+  v_request public.leave_requests%ROWTYPE;
+  v_year INTEGER;
+BEGIN
+  IF auth.uid() IS NULL OR p_business_id IS NULL OR p_leave_type_id IS NULL
+     OR p_start_date IS NULL OR p_end_date IS NULL
+     OR p_end_date < p_start_date OR p_total_days IS NULL OR p_total_days <= 0 THEN
+    RAISE EXCEPTION 'Invalid leave request' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_half_day IS TRUE AND (p_total_days <> 0.5 OR p_half_day_period NOT IN ('morning', 'afternoon')) THEN
+    RAISE EXCEPTION 'Invalid half-day leave details' USING ERRCODE = '22023';
+  END IF;
+  IF COALESCE(p_half_day, FALSE) IS FALSE AND p_half_day_period IS NOT NULL THEN
+    RAISE EXCEPTION 'Half-day period is only valid for half-day requests' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT COUNT(*) INTO v_actor_count
+    FROM public.staff s
+   WHERE s.user_id = auth.uid()
+     AND s.business_id = p_business_id
+     AND COALESCE(s.is_active, TRUE)
+     AND COALESCE(s.active, TRUE);
+
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Not authorized in target business' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_actor
+    FROM public.staff s
+   WHERE s.user_id = auth.uid()
+     AND s.business_id = p_business_id
+     AND COALESCE(s.is_active, TRUE)
+     AND COALESCE(s.active, TRUE)
+   FOR UPDATE;
+
+  IF v_actor.id IS NULL THEN
+    RAISE EXCEPTION 'Active staff membership required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_leave_type
+    FROM public.leave_types lt
+   WHERE lt.id = p_leave_type_id
+     AND lt.business_id = p_business_id
+     AND lt.is_active IS TRUE
+   FOR SHARE;
+
+  IF v_leave_type.id IS NULL THEN
+    RAISE EXCEPTION 'Leave type is not available in this business' USING ERRCODE = '42501';
+  END IF;
+
+  v_year := EXTRACT(YEAR FROM p_start_date)::INTEGER;
+
+  INSERT INTO public.leave_requests (
+    business_id, staff_id, leave_type_id, start_date, end_date,
+    total_days, half_day, half_day_period, reason, status
+  ) VALUES (
+    p_business_id, v_actor.id, p_leave_type_id, p_start_date, p_end_date,
+    p_total_days, COALESCE(p_half_day, FALSE), p_half_day_period, p_reason, 'pending'
+  )
+  RETURNING * INTO v_request;
+
+  INSERT INTO public.leave_balances (
+    staff_id, leave_type_id, year, total_days, used_days, pending_days
+  ) VALUES (
+    v_actor.id, p_leave_type_id, v_year, COALESCE(v_leave_type.days_per_year, 0), 0, p_total_days
+  )
+  ON CONFLICT (staff_id, leave_type_id, year)
+  DO UPDATE SET
+    pending_days = COALESCE(public.leave_balances.pending_days, 0) + EXCLUDED.pending_days,
+    total_days = CASE
+      WHEN COALESCE(public.leave_balances.total_days, 0) = 0 THEN EXCLUDED.total_days
+      ELSE public.leave_balances.total_days
+    END,
+    updated_at = NOW();
+
+  RETURN v_request;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, NUMERIC, BOOLEAN, TEXT, TEXT) FROM PUBLIC;\nREVOKE ALL ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.reject_leave_request(UUID, UUID, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.update_leave_balance(UUID, UUID, NUMERIC, TEXT) FROM PUBLIC;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-    REVOKE ALL ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) FROM anon;
+    REVOKE ALL ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, NUMERIC, BOOLEAN, TEXT, TEXT) FROM anon;\n    REVOKE ALL ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) FROM anon;
     REVOKE ALL ON FUNCTION public.reject_leave_request(UUID, UUID, TEXT) FROM anon;
     REVOKE ALL ON FUNCTION public.update_leave_balance(UUID, UUID, NUMERIC, TEXT) FROM anon;
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
-    GRANT EXECUTE ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) TO authenticated;
+    GRANT EXECUTE ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, NUMERIC, BOOLEAN, TEXT, TEXT) TO authenticated;\n    GRANT EXECUTE ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) TO authenticated;
     GRANT EXECUTE ON FUNCTION public.reject_leave_request(UUID, UUID, TEXT) TO authenticated;
     REVOKE ALL ON FUNCTION public.update_leave_balance(UUID, UUID, NUMERIC, TEXT) FROM authenticated;
   END IF;
 END $$;
 
-COMMENT ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) IS
+COMMENT ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, NUMERIC, BOOLEAN, TEXT, TEXT) IS\n  'Atomically creates a same-business leave request and increments its matching annual pending balance.';\nCOMMENT ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) IS
   'Atomically approves a pending same-business leave request and adjusts its matching annual balance.';
 COMMENT ON FUNCTION public.reject_leave_request(UUID, UUID, TEXT) IS
   'Atomically rejects a pending same-business leave request and releases its matching annual pending balance.';
