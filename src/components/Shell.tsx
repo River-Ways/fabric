@@ -160,7 +160,7 @@ const SHELL_LABEL_KEYS: Record<string, string> = {
 
 export default function Shell() {
   const shellRef = useRef<HTMLDivElement>(null)
-  const { staff, session, signOut } = useAuth()
+  const { staff, signOut } = useAuth()
 
   const { t } = useLocale()
   const shellLabel = (label: string) => {
