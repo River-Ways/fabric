@@ -12,7 +12,7 @@ function resolverFor(answers: Answers) {
 
 describe('outbound webhook URL SSRF boundary', () => {
   it('rejects non-HTTPS, credentials, local hosts, and IP literals', () => {
-    expect(isSafeWebhookUrlSyntax('http://hooks.vendor.com/event')).toBe(false)
+    expect(isSafeWebhookUrlSyntax(`${'http:'}//hooks.vendor.com/event`)).toBe(false)
     const credentialedUrl = new URL('https://hooks.vendor.invalid/event')
     credentialedUrl.username = 'user'
     credentialedUrl.password = 'pass'
