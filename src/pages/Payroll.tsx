@@ -2,7 +2,7 @@ import { formatCurrency, formatDate as formatDateLocale } from '../lib/format'
 // Payroll Page
 // Payroll runs, salary calculations, and payment management
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
@@ -76,7 +76,7 @@ export default function PayrollPage() {
   const [,setAllStaff] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
-  const [requestVersion, setRequestVersion] = useState(0)
+  const loadRequestRef = useRef(0)
   const [searchQuery, setSearchQuery] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [showDetailModal, setShowDetailModal] = useState(false)
@@ -93,6 +93,7 @@ export default function PayrollPage() {
   const canApprove = staff ? hasPermission(staff.role || 'staff', 'payroll', 'approve') : false
 
   useEffect(() => {
+    loadRequestRef.current += 1
     setPayrollRuns([])
     setSelectedRun(null)
     setSelectedItems([])
@@ -105,7 +106,9 @@ export default function PayrollPage() {
   }, [staff?.business_id, staff?.id, staff?.role])
 
   async function fetchPayrollRuns() {
-    if (!staff?.business_id) return
+    const businessId = staff?.business_id
+    if (!businessId) return
+    const requestId = ++loadRequestRef.current
 
     try {
       setLoading(true)
@@ -116,18 +119,20 @@ export default function PayrollPage() {
           *,
           payroll_items(count)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
-      if (staff?.business_id !== data?.[0]?.business_id && data?.length) return
+      if (requestId !== loadRequestRef.current || staff?.business_id !== businessId) return
       setPayrollRuns(data || [])
     } catch (error) {
       console.error('Error fetching payroll runs:', error)
-      setLoadError(true)
-      showToast('Failed to load payroll runs', 'error')
+      if (requestId === loadRequestRef.current) {
+        setLoadError(true)
+        showToast('Failed to load payroll runs', 'error')
+      }
     } finally {
-      setLoading(false)
+      if (requestId === loadRequestRef.current) setLoading(false)
     }
   }
 
