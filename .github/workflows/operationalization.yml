@@ -45,8 +45,9 @@ jobs:
       - name: Package operationalization diff for maintainer review
         if: always()
         run: |
+          git ls-files -m -o --exclude-standard -z > /tmp/generated-files
           mkdir -p .artifacts
-          git ls-files -m -o --exclude-standard -z | tar --null -T - -czf .artifacts/operationalization-diff.tar.gz
+          if [ -s /tmp/generated-files ]; then tar --null -T /tmp/generated-files -czf .artifacts/operationalization-diff.tar.gz; else tar -czf .artifacts/operationalization-diff.tar.gz --files-from /dev/null; fi
       - name: Reject uncommitted automated changes
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
