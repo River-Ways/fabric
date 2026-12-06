@@ -8,7 +8,7 @@ import { CURRENCY_CATALOG } from '../lib/currencyCatalog'
 
 export default function Settings() {
   const { staff } = useAuth()
-  const { accent, reduceMotion, setAccent, setReduceMotion, resetAppearance } = useAppearance()
+  const { accent, reduceMotion, theme, setAccent, setReduceMotion, setTheme, resetAppearance } = useAppearance()
   const { locale, currency, setCurrency, setLanguage, translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
 
@@ -88,6 +88,19 @@ export default function Settings() {
             ))}
           </div>
           <p className="mt-2 text-xs text-[var(--av-text-muted)]">This is a personal highlight color; workspace branding remains unchanged.</p>
+        </fieldset>
+        <fieldset className="mt-5">
+          <legend className="text-sm font-medium mb-3">Appearance mode</legend>
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Appearance mode">
+            {(['system', 'light', 'dark'] as const).map((mode) => (
+              <button key={mode} type="button" onClick={() => setTheme(mode)} aria-pressed={theme === mode}
+                className="rounded-lg border px-3 py-2 text-sm capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                style={{ borderColor: theme === mode ? 'var(--av-user-accent)' : 'var(--av-border-strong)', backgroundColor: theme === mode ? 'color-mix(in srgb, var(--av-user-accent) 12%, transparent)' : 'transparent' }}>
+                {mode}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-[var(--av-text-muted)]">Your personal display mode takes precedence over the workspace’s default theme. System follows this device’s appearance setting.</p>
         </fieldset>
         <label className="mt-5 flex items-center justify-between gap-4 cursor-pointer">
           <span>
