@@ -13,6 +13,7 @@ const TOOL_DESTINATIONS: Record<string, string> = {
   crm: '/app/crm?action=create-contact',
   projects: '/app/projects',
   finance: '/app/invoices?action=create-invoice',
+  people: '/app/people?action=invite',
   meetings: '/app/meetings',
 }
 
