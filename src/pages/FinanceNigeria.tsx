@@ -5,6 +5,7 @@ import { formatCurrency as formatCurrencyLocale, formatDate } from '../lib/forma
 // ============================================
 
 import { useState, useEffect, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
@@ -104,6 +105,19 @@ export default function FinanceNigeria() {
   const [showRecordPayment, setShowRecordPayment] = useState(false)
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null)
   const [activeTab, setActiveTab] = useState<'invoices' | 'payments'>('invoices')
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  // The finance coachmark opens the existing invoice form only after the
+  // authenticated staff and business context are available.
+  useEffect(() => {
+    if (searchParams.get('action') !== 'create-invoice' || !staff?.id || !staff?.business_id) return
+
+    setActiveTab('invoices')
+    setShowNewInvoice(true)
+    const next = new URLSearchParams(searchParams)
+    next.delete('action')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams, staff?.id, staff?.business_id])
   
   // New invoice form
   const [newInvoice, setNewInvoice] = useState({
