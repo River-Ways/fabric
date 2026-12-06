@@ -227,6 +227,12 @@ export default function CRM() {
         company: newContactForm.company || null,
       }).select().single()
       if (error) throw error
+      logPlatformActivity('activation.value_action', {
+        feature: 'activation',
+        businessId: bid,
+        result: 'completed',
+        payload: { action: 'contact_created' },
+      })
       setContacts(prev => [data, ...prev])
       setNewContactForm({ full_name: '', email: '', phone: '', company: '' })
       setShowAddContact(false)
