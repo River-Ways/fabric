@@ -230,6 +230,12 @@ export default function FinanceNigeria() {
         .single()
       if (fetchErr) throw fetchErr
 
+      logPlatformActivity('activation.value_action', {
+        feature: 'activation',
+        businessId: staff.business_id,
+        result: 'completed',
+        payload: { action: 'invoice_created' },
+      })
       setInvoices(prev => [created as Invoice, ...prev])
       setShowNewInvoice(false)
       setNewInvoice({
