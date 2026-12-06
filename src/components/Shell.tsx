@@ -15,7 +15,7 @@ import {
   PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
-import { applyOnboardingTheme, resolveOnboardingThemePreset } from '../lib/onboardingTheme'
+import { applyOnboardingTheme } from '../lib/onboardingTheme'
 import { useLocale } from '../lib/LocaleContext'
 import { useBranding } from '../lib/BrandingContext'
 import { useAccessibleModules, type ModuleKey } from '../lib/useModuleAccess'
@@ -162,23 +162,6 @@ export default function Shell() {
   const shellRef = useRef<HTMLDivElement>(null)
   const { staff, session, signOut } = useAuth()
 
-  // Apply the authenticated user's validated onboarding appearance choice.
-  // The preference is user-scoped and never grants workspace capabilities.
-  useEffect(() => {
-    if (!session?.user.id) {
-      applyOnboardingTheme(document.documentElement, null)
-      return
-    }
-    let savedPreset: string | null = null
-    try {
-      savedPreset = localStorage.getItem(`avenize_theme_preset:${session.user.id}`)
-    } catch {
-      // Browser storage may be disabled; fall back to the default theme.
-    }
-    const preset = resolveOnboardingThemePreset(savedPreset)
-    applyOnboardingTheme(document.documentElement, preset)
-    return () => applyOnboardingTheme(document.documentElement, null)
-  }, [session?.user.id])
   const { t } = useLocale()
   const shellLabel = (label: string) => {
     const key = SHELL_LABEL_KEYS[label]
