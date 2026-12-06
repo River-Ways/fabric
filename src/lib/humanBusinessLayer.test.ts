@@ -80,7 +80,7 @@ describe('Avenize Human Business Layer', () => {
       { date: '2026-12-03', isOperatingDay: false, observed: true, targetMet: false },
       { date: '2026-12-04', isOperatingDay: true, observed: true, targetMet: true },
       { date: '2026-12-05', isOperatingDay: true, observed: false, targetMet: false },
-    ], '2026-12-05')
+    ], '2026-12-05', ['2026-12-01', '2026-12-02', '2026-12-04', '2026-12-05'])
     expect(result.current).toBe(0)
     expect(result.longest).toBe(3)
     expect(result.longestStartDate).toBe('2026-12-01')
@@ -119,9 +119,9 @@ describe('Avenize Human Business Layer', () => {
       sourceRef: 'task:123',
       verified: true,
     }
-    expect(assessCommitment(base, '2026-12-06T12:00:00Z').state).toBe('overdue')
-    expect(assessCommitment(base, '2026-12-06T12:00:00Z').requiresAttention).toBe(true)
-    expect(assessCommitment({ ...base, verified: false }, '2026-12-06T12:00:00Z').state).toBe('unknown')
+    expect(assessCommitment(base, '2026-12-06T12:00:00Z', 'Africa/Lagos').state).toBe('overdue')
+    expect(assessCommitment(base, '2026-12-06T12:00:00Z', 'Africa/Lagos').requiresAttention).toBe(true)
+    expect(assessCommitment({ ...base, verified: false }, '2026-12-06T12:00:00Z', 'Africa/Lagos').state).toBe('unknown')
   })
 
   it('builds Avenize Moments from verified, source-backed events for the requested business', async () => {
