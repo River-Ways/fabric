@@ -107,7 +107,6 @@ export default function PublicAppointmentsPage() {
       }
 
       setBusiness({
-        id: page.business_id,
         slug: page.slug,
         business_name: page.business_name,
       })
