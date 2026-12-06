@@ -289,6 +289,14 @@ export default function Onboarding() {
         result: 'completed',
         payload: { industry, teamSize, firstWin },
       })
+      if (firstWin) {
+        logPlatformActivity('onboarding.first_win_selected', {
+          feature: 'onboarding',
+          businessId,
+          result: 'completed',
+          payload: { first_win: firstWin },
+        })
+      }
 
       if (selectedColor) {
         localStorage.setItem('avenize_theme_bg', selectedColor.hex)
