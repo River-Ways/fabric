@@ -140,18 +140,19 @@ export default function PayrollPage() {
   }
 
   async function fetchStaff() {
-    if (!staff?.business_id) return
+    const businessId = staff?.business_id
+    if (!businessId) return
 
     try {
       const { data, error } = await supabase
         .from('staff')
         .select('id, full_name, email')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
         .order('full_name')
 
       if (error) throw error
-      if (staff?.business_id === staff.business_id && data) setAllStaff(data)
+      if (staff?.business_id === businessId && data) setAllStaff(data)
     } catch (error) {
       console.error('Error fetching staff:', error)
     }
