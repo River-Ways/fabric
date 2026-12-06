@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 541,
+    "tables": 543,
     "views": 6
   },
   "tables": [
@@ -2151,6 +2151,12 @@
       "frontend_referenced": false,
       "kind": "table",
       "name": "platform_error_events"
+    },
+    {
+      "defined_in": "20261014152000_platform_error_ingest_reconciliation.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "platform_error_ingest_limits"
     },
     {
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
