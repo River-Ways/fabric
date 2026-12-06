@@ -267,9 +267,10 @@ export default function PayrollPage() {
 
   async function updateRunStatus(run: PayrollRun, newStatus: string) {
     if (!staff?.business_id || run.business_id !== staff.business_id) return
+    // "Paid" is a financial assertion. Until a payment provider/bank reconciliation
+    // flow exists, the UI must not let a user mark an approved run as paid.
     const allowed = run.status === 'draft' && newStatus === 'calculated' && canManage
       || run.status === 'calculated' && newStatus === 'approved' && canApprove
-      || run.status === 'approved' && newStatus === 'paid' && canManage
     if (!allowed) {
       showToast('You cannot make this payroll status transition.', 'error')
       return
@@ -278,7 +279,6 @@ export default function PayrollPage() {
     try {
       const updateData: Record<string, unknown> = { status: newStatus }
       if (newStatus === 'approved') updateData.approved_by = staff.id
-      if (newStatus === 'paid') updateData.paid_at = new Date().toISOString()
 
       const { data, error } = await supabase
         .from('payroll_runs')
@@ -517,13 +517,13 @@ export default function PayrollPage() {
                             </button>
                           )}
                           {run.status === 'approved' && canManage && (
-                            <button
-                              onClick={() => updateRunStatus(run, 'paid')}
-                              className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-text)] hover:bg-[var(--av-primary-subtle)] rounded"
-                              title="Mark as Paid"
+                            <span
+                              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-[var(--av-text-muted)]"
+                              title="Payment confirmation is unavailable until bank or payment-provider reconciliation is connected."
                             >
-                              <Wallet className="w-4 h-4" />
-                            </button>
+                              <Wallet className="h-3.5 w-3.5" />
+                              Payment verification required
+                            </span>
                           )}
                           {run.status === 'draft' && canManage && (
                             <button
