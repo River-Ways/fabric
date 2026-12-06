@@ -343,6 +343,7 @@ export default function Onboarding() {
       })
 
       if (selectedColor) {
+        localStorage.setItem('avenize_theme_preset', selectedColor.id)
         localStorage.setItem('avenize_theme_bg', selectedColor.hex)
         localStorage.setItem('avenize_theme_text', selectedColor.previewText)
       }
