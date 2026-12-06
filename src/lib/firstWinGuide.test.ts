@@ -3,15 +3,16 @@ import { getFirstWinGuide, getFirstWinPresentation } from './firstWinGuide'
 
 describe('first-win guidance', () => {
   it.each([
-    ['visibility', '/app/reports', 'reports'],
-    ['sales', '/app/leads', 'crm'],
-    ['operations', '/app/tasks', 'tasks'],
-    ['finance', '/app/finance', 'finance'],
-    ['people', '/app/people', 'people'],
-  ] as const)('maps %s to a concrete first action', (key, destination, requiredTool) => {
+    ['visibility', '/app/reports', 'reports', 'reports'],
+    ['sales', '/app/leads', 'crm', 'crm'],
+    ['operations', '/app/tasks', 'tasks', 'tasks'],
+    ['finance', '/app/finance', 'finance', 'finance'],
+    ['people', '/app/people', 'people', 'hr'],
+   ] as const)('maps %s to a concrete first action', (key, destination, requiredTool, requiredModule) => {
     const guide = getFirstWinGuide(key)
     expect(guide?.destination).toBe(destination)
     expect(guide?.requiredTool).toBe(requiredTool)
+    expect(guide?.requiredModule).toBe(requiredModule)
   })
 
   it('does not invent a guide for missing or unknown goals', () => {
