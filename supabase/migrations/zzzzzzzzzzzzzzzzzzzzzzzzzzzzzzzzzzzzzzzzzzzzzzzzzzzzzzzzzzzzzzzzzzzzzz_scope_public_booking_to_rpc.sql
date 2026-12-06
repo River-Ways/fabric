@@ -276,7 +276,9 @@ BEGIN
   SELECT * INTO v_actor FROM public.staff s
   WHERE s.user_id = auth.uid()
     AND s.business_id = p_business_id
+    AND s.role IN ('owner', 'admin', 'manager')
     AND COALESCE(s.is_active, s.active, true)
+  ORDER BY CASE s.role WHEN 'owner' THEN 1 WHEN 'admin' THEN 2 ELSE 3 END
   LIMIT 1;
   IF NOT FOUND OR v_actor.role NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Not authorized to send invitations' USING ERRCODE = '42501';
