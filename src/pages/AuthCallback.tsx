@@ -162,9 +162,9 @@ export default function AuthCallback() {
       navigate(`/join/${inviteToken}`, { replace: true })
       return
     }
-    const onboardingDestination = pendingRedirect
-      ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
-      : '/onboarding'
+    // Resolve invitation and upgrade destinations through the same
+    // allowlisted membership-aware policy used by password/passkey login.
+    const onboardingDestination = resolvePostLoginDestination(pendingRedirect, membership)
 
     if (membership === 'member' || membership === 'deactivated') {
       if (exchangedSession) {
