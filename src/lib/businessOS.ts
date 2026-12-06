@@ -2596,8 +2596,8 @@ export async function fetchReceipts(): Promise<ReceiptDocument[]> {
     if (error) throw error
     return (data || []) as ReceiptDocument[]
   } catch (e) {
-    console.warn('[receipts] fetch failed (migration may not be deployed):', e)
-    return []
+    console.error('[receipts] fetch failed:', e)
+    throw e
   }
 }
 
