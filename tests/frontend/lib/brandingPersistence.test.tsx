@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 
 const { maybeSingle, upsert, deleteEq, selectEq, from } = vi.hoisted(() => {
   const maybeSingle = vi.fn()
@@ -30,7 +30,7 @@ describe('BrandingProvider persistence', () => {
     upsert.mockResolvedValue({ error: null })
     deleteEq.mockResolvedValue({ error: null })
     selectEq.mockReturnValue({ maybeSingle })
-    from.mockImplementation((table: string) => ({
+    from.mockImplementation(() => ({
       select: vi.fn(() => ({ eq: selectEq })),
       upsert,
       delete: vi.fn(() => ({ eq: deleteEq })),
@@ -43,13 +43,20 @@ describe('BrandingProvider persistence', () => {
     vi.clearAllMocks()
   })
 
-  it('persists the latest value after rapid consecutive updates', async () => {
-    const { result } = renderHook(() => useBranding(), {
+  async function renderBrandingHook() {
+    const rendered = renderHook(() => useBranding(), {
       wrapper: ({ children }) => <BrandingProvider>{children}</BrandingProvider>,
     })
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(rendered.result.current.loading).toBe(false)
+    return rendered
+  }
 
-    await act(async () => { await Promise.resolve() })
-    await waitFor(() => expect(result.current.loading).toBe(false))
+  it('persists the latest value after rapid consecutive updates', async () => {
+    const { result } = await renderBrandingHook()
 
     act(() => {
       void result.current.updateBranding({ brand_name: 'First name' })
@@ -68,12 +75,7 @@ describe('BrandingProvider persistence', () => {
   })
 
   it('cancels a pending autosave when branding is reset', async () => {
-    const { result } = renderHook(() => useBranding(), {
-      wrapper: ({ children }) => <BrandingProvider>{children}</BrandingProvider>,
-    })
-
-    await act(async () => { await Promise.resolve() })
-    await waitFor(() => expect(result.current.loading).toBe(false))
+    const { result } = await renderBrandingHook()
 
     act(() => { void result.current.updateBranding({ brand_name: 'Temporary name' }) })
     await act(async () => { await result.current.resetBranding() })
