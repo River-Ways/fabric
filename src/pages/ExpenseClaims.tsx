@@ -38,6 +38,7 @@ export default function ExpenseClaimsPage() {
   const [claims, setClaims] = useState<ExpenseClaim[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<ExpenseClaim[]>([])
+  const [approvedForReimbursement, setApprovedForReimbursement] = useState<ExpenseClaim[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
@@ -67,6 +68,7 @@ export default function ExpenseClaimsPage() {
         .from('expense_claims')
         .select('*, category:expense_categories(*)')
         .eq('staff_id', staff.id)
+        .eq('business_id', staff.business_id)
         .order('created_at', { ascending: false })
         .limit(50)
 
@@ -86,6 +88,18 @@ export default function ExpenseClaimsPage() {
           .order('created_at', { ascending: false })
 
         setPendingApprovals(pending || [])
+
+        const { data: approved } = await supabase
+          .from('expense_claims')
+          .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
+          .eq('business_id', staff.business_id)
+          .eq('status', 'approved')
+          .order('approved_at', { ascending: false })
+
+        setApprovedForReimbursement(approved || [])
+      } else {
+        setPendingApprovals([])
+        setApprovedForReimbursement([])
       }
 
       setCategories(cats || [])
@@ -367,12 +381,6 @@ export default function ExpenseClaimsPage() {
                         >
                           Reject
                         </button>
-                        <button
-                          onClick={() => handleMarkReimbursed(claim.id)}
-                          className="px-4 py-2 rounded-lg bg-[var(--av-primary-soft)] text-[var(--av-primary)] text-sm font-medium"
-                        >
-                          Mark Paid
-                        </button>
                       </div>
                     </div>
                   </div>
@@ -380,6 +388,32 @@ export default function ExpenseClaimsPage() {
               ))}
             </div>
           )}
+          <div className="border-t border-black/[0.06] p-4">
+            <h2 className="font-semibold">Ready for reimbursement ({approvedForReimbursement.length})</h2>
+            {approvedForReimbursement.length === 0 ? (
+              <p className="mt-2 text-sm text-black/60">Approved claims will appear here when they are ready to be paid.</p>
+            ) : (
+              <div className="mt-3 divide-y divide-black/[0.06]">
+                {approvedForReimbursement.map(claim => (
+                  <div key={claim.id} className="flex items-center justify-between gap-4 py-3">
+                    <div className="min-w-0">
+                      <div className="font-medium">{claim.description}</div>
+                      <div className="text-sm text-black/60">
+                        {claim.staff?.full_name || 'Staff'} · {claim.currency} {formatNumber(claim.amount)} · {formatDate(claim.expense_date)}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleMarkReimbursed(claim.id)}
+                      className="shrink-0 rounded-lg bg-[var(--av-primary-soft)] px-4 py-2 text-sm font-medium text-[var(--av-primary)]"
+                    >
+                      Mark paid
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
