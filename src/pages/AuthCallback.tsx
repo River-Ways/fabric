@@ -10,52 +10,29 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
-
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
-
-function readPreSignupContext(): PreSignupContext | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as PreSignupContext
-    return parsed && typeof parsed === 'object' ? parsed : null
-  } catch {
-    return null
-  }
-}
+import { clearPreSignupContext, readPreSignupContext } from '../lib/preSignupContext'
 
 async function hydratePreSignupContext(): Promise<void> {
   const context = readPreSignupContext()
   if (!context) return
 
-  const { error } = await supabase.auth.updateUser({
-    data: {
-      industry: context.industry ?? null,
-      team_size: context.teamSize ?? null,
-      first_win: context.firstWin ?? null,
-      pre_signup_captured_at: context.capturedAt ?? null,
-    },
-  })
+  const data: Record<string, string> = {}
+  if (context.businessName) data.business_name = context.businessName
+  if (context.fullName) data.full_name = context.fullName
+  if (context.industry) data.industry = context.industry
+  if (context.capturedAt) data.pre_signup_captured_at = context.capturedAt
+  if (Object.keys(data).length === 0) return
 
-  // Keep the local copy until onboarding completes. That gives Onboarding a
-  // reliable fallback when AuthContext has not yet observed the updated user
-  // metadata returned by updateUser().
+  const { error } = await supabase.auth.updateUser({ data })
   if (error) console.warn('Could not persist pre-signup context for OAuth user:', error)
 }
 
 export default function AuthCallback() {
   const navigate = useNavigate()
-  const { session, membership, refreshStaff } = useAuth()
+  const { session, membership } = useAuth()
   const [searchParams] = useSearchParams()
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string>('')
@@ -157,12 +134,19 @@ export default function AuthCallback() {
 
     // Consume only after the MFA gate so the selected destination survives a
     // required second factor and is then removed from tab storage exactly once.
-    const pendingRedirect = consumePendingPostLoginDestination()
-    const onboardingDestination = pendingRedirect
-      ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
-      : '/onboarding'
+    const pendingRedirect = consumePendingPostLoginDestination() ?? searchParams.get('returnTo')
+    const inviteToken = searchParams.get('token')
+    if (inviteToken && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(inviteToken)) {
+      clearPreSignupContext()
+      navigate(`/join/${inviteToken}`, { replace: true })
+      return
+    }
+    // Resolve invitation and upgrade destinations through the same
+    // allowlisted membership-aware policy used by password/passkey login.
+    const onboardingDestination = resolvePostLoginDestination(pendingRedirect, membership)
 
     if (membership === 'member' || membership === 'deactivated') {
+      clearPreSignupContext()
       if (exchangedSession) {
         const provider = exchangedSession.user.user_metadata?.provider
         if (provider === 'google' || provider === 'github') trackLogin(provider)
@@ -192,30 +176,6 @@ export default function AuthCallback() {
       return
     }
 
-    const businessName = metadata.business_name
-    const industry = metadata.industry ?? null
-    const fullName = metadata.full_name || metadata.name || ''
-
-    if (businessName) {
-      setMessage(`Setting up ${businessName}…`)
-      const result = await createBusinessAndOwner({ businessName, industry, staffName: fullName })
-      if (!result.ok) {
-        if (result.reason === 'already_member') {
-          await refreshStaff()
-          navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
-          return
-        }
-        if (result.reason === 'unavailable') {
-          navigate(onboardingDestination, { replace: true })
-          return
-        }
-        setError(result.message || 'Your email was confirmed, but we could not finish setting up your business. Please try again.')
-        return
-      }
-      await refreshStaff()
-      navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
-      return
-    }
 
     navigate(onboardingDestination, { replace: true })
   }

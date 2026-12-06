@@ -38,7 +38,7 @@ test.describe('Production acquisition telemetry gate', () => {
       return resources.some((url) => url.includes('googletagmanager.com/gtm.js'))
     }).toBe(true)
 
-    const consent = await page.evaluate(() => JSON.parse(localStorage.getItem('cookie_consent') || '{}'))
+    const consent = await page.evaluate(() => JSON.parse(localStorage.getItem('avenize_consent_preferences_v2') || '{}'))
     expect(consent.analytics).toBe(true)
     expect(consent.marketing).toBe(true)
 

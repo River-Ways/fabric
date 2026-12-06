@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 544,
     "views": 6,
-    "functions": 644,
+    "functions": 651,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -213,7 +213,7 @@
       "defined_in": "043_signatures_appointments_schema.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -2053,7 +2053,7 @@
       "defined_in": "001_initial_schema.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -3478,6 +3478,14 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "sarah_daily_usage",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -4943,7 +4951,7 @@
     {
       "kind": "function",
       "name": "book_appointment_by_slug",
-      "defined_in": "20260822000000_public_booking_rpc.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_scope_public_booking_to_rpc.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5632,6 +5640,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_sarah_daily_quota",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
       ]
     },
     {
@@ -7362,6 +7381,17 @@
     },
     {
       "kind": "function",
+      "name": "get_invite_join_url",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_scope_public_booking_to_rpc.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_invite_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "get_meeting_intelligence",
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
       "repairable": false,
@@ -7514,6 +7544,28 @@
       "frontend_referenced": true,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_availability",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_scope_public_booking_to_rpc.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text, p_service_id uuid, p_window_start timestamptz, p_window_end timestamptz, p_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_page",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_scope_public_booking_to_rpc.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text"
       ]
     },
     {
@@ -8236,7 +8288,7 @@
     {
       "kind": "function",
       "name": "link_entities",
-      "defined_in": "zzzzzzzzzz_link_entities_internal_callers.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_restore_link_entities_internal_authorization.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8292,6 +8344,17 @@
       "kind": "function",
       "name": "list_metric_targets",
       "defined_in": "20260924210420_metric_target_governance.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "list_pending_invites",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_scope_public_booking_to_rpc.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9014,6 +9077,28 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid, p_template text, p_recipient text, p_data jsonb, p_user_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "queue_invite_email",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_scope_public_booking_to_rpc.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid, p_email text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "queue_owner_welcome_email",
+      "defined_in": "20261206090000_onboarding_welcome_email_enqueue.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -10355,7 +10440,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11931,6 +12016,9 @@
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
     ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
+    ],
     "continuity_status": [
       "p_business_id uuid"
     ],
@@ -12409,6 +12497,9 @@
       "p_token text",
       "invite_id text"
     ],
+    "get_invite_join_url": [
+      "p_invite_id uuid"
+    ],
     "get_meeting_intelligence": [
       "p_meeting_id uuid"
     ],
@@ -12452,6 +12543,12 @@
     ],
     "get_pricing_tiers": [
       ""
+    ],
+    "get_public_booking_availability": [
+      "p_business_slug text, p_service_id uuid, p_window_start timestamptz, p_window_end timestamptz, p_staff_id uuid"
+    ],
+    "get_public_booking_page": [
+      "p_business_slug text"
     ],
     "get_public_profile": [
       "p_business_id uuid"
@@ -12668,6 +12765,9 @@
     "list_metric_targets": [
       "p_business_id uuid"
     ],
+    "list_pending_invites": [
+      "p_business_id uuid"
+    ],
     "list_platform_oncall": [
       ""
     ],
@@ -12864,6 +12964,12 @@
     ],
     "queue_email": [
       "p_business_id uuid, p_template text, p_recipient text, p_data jsonb, p_user_id uuid"
+    ],
+    "queue_invite_email": [
+      "p_business_id uuid, p_email text"
+    ],
+    "queue_owner_welcome_email": [
+      ""
     ],
     "queue_payment_lifecycle_email": [
       ""

@@ -89,12 +89,25 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Verify production contract coverage
         run: python3 scripts/generate_contract_manifest.py
+      - name: Package generated contract artifact diff
+        if: always()
+        run: |
+          git ls-files -m -o --exclude-standard -z > /tmp/generated-files
+          mkdir -p .artifacts
+          if [ -s /tmp/generated-files ]; then tar --null -T /tmp/generated-files -czf .artifacts/generated-contract.tar.gz; else tar -czf .artifacts/generated-contract.tar.gz --files-from /dev/null; fi
       - name: Verify generated contract artifacts are committed
         run: |
           if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql; then
             echo "::error::Contract artifacts are stale. Run: python3 scripts/generate_contract_manifest.py and commit the result."
             exit 1
           fi
+      - name: Upload generated contract artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: generated-contract-artifacts-${{ github.run_id }}
+          path: .artifacts/generated-contract.tar.gz
+          if-no-files-found: warn
 
   pricing-constitution:
     runs-on: ubuntu-latest
@@ -153,11 +166,25 @@ jobs:
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
         with:
           deno-version: v2.x
-      - name: Verify governance registries are committed
+      - name: Regenerate governance registries
         run: |
           python3 scripts/governance/emit_enforcement_registry.py
           python3 scripts/generate_supabase_manifests.py
-          git diff --exit-code -- governance/ supabase/constitution/
+      - name: Package generated governance artifact diff
+        if: always()
+        run: |
+          git ls-files -m -o --exclude-standard -z > /tmp/generated-files
+          mkdir -p .artifacts
+          if [ -s /tmp/generated-files ]; then tar --null -T /tmp/generated-files -czf .artifacts/generated-governance.tar.gz; else tar -czf .artifacts/generated-governance.tar.gz --files-from /dev/null; fi
+      - name: Verify governance registries are committed
+        run: git diff --exit-code -- governance/ supabase/constitution/
+      - name: Upload generated governance artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: generated-governance-artifacts-${{ github.run_id }}
+          path: .artifacts/generated-governance.tar.gz
+          if-no-files-found: warn
       - name: Governance contracts gate
         run: python3 scripts/governance/avenize_governance.py contracts
       - name: Governance meta + security gates
@@ -264,6 +291,16 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/16_cross_module_journeys.sql
+      - name: Public booking RPC security boundary
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/17_public_booking_rpc_security.sql
+      - name: Staff invitation email security
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/18_staff_invite_email_security.sql
       - name: RPC authorization audit
         env:
           AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize

@@ -7,13 +7,13 @@ import GoogleMark from '../components/GoogleMark'
 import GitHubMark from '../components/GitHubMark'
 import { Check, Brain, MessageSquare, Shield, Network } from 'lucide-react'
 import { useLocale } from '../lib/LocaleContext'
-import { captureAttribution, clearStoredAttribution, getStoredAttribution } from '../lib/attribution'
+import { captureAttribution } from '../lib/attribution'
 import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
-import { createBusinessAndOwner } from '../lib/onboarding'
 import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
 import SignupEntryChoice from '../components/SignupEntryChoice'
+import { clearPreSignupContext, readPreSignupContext, writePreSignupContext } from '../lib/preSignupContext'
 
 const FEATURES = [
   { icon: Brain, textKey: 'signupFeatureBrain', text: 'One system — CRM, finance, HR, projects, all connected' },
@@ -22,30 +22,16 @@ const FEATURES = [
   { icon: Shield, textKey: 'signupFeatureSecurity', text: 'Clear access controls and a record of important actions' },
 ]
 
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
-
-function readPreSignupContext(): PreSignupContext | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as PreSignupContext
-    if (!parsed || typeof parsed !== 'object') return null
-    return parsed
-  } catch {
-    return null
-  }
+function buildAuthCallbackUrl(returnTo?: string | null): string {
+  const callback = new URL('/auth/callback', window.location.origin)
+  if (returnTo) callback.searchParams.set('returnTo', returnTo)
+  return callback.toString()
 }
 
 export default function Signup() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { session, membership, refreshStaff } = useAuth()
+  const { session, membership } = useAuth()
   const { translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
   const [step, setStep] = useState<'form' | 'success'>('form')
@@ -59,7 +45,7 @@ export default function Signup() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [confirmTouched, setConfirmTouched] = useState(false)
-  const [preSignupContext] = useState<PreSignupContext | null>(() => readPreSignupContext())
+  const [preSignupContext] = useState(() => readPreSignupContext())
   const [industry, setIndustry] = useState(() => preSignupContext?.industry ?? '')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -85,6 +71,11 @@ export default function Signup() {
 
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
     setError(null)
+    writePreSignupContext({
+      businessName,
+      fullName,
+      industry,
+    })
     const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/auth/callback`, scopes: provider === 'github' ? 'read:user user:email' : undefined } })
     if (oauthError) setError(oauthError.message)
   }
@@ -100,54 +91,21 @@ export default function Signup() {
           full_name: fullName,
           business_name: businessName,
           industry,
-          team_size: preSignupContext?.teamSize ?? null,
-          first_win: preSignupContext?.firstWin ?? null,
-          pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
         },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: buildAuthCallbackUrl(postAuthRedirect),
       },
     })
     if (signUpError) {
       const message = signUpError.message || 'Could not create the account. Please try again.'
       setError(message); setLoading(false); return
     }
-    try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
+    clearPreSignupContext()
     if (!authData.session) { setStep('success'); setLoading(false); return }
-    await createBusiness()
-  }
-
-  const createBusiness = async () => {
-    const result = await createBusinessAndOwner({ businessName, industry: industry || null, staffName: fullName })
-    if (!result.ok) {
-      if (result.reason === 'already_member') { await refreshStaff(); navigate(consumePostAuthRedirect('/app'), { replace: true }); return }
-      setError(result.reason === 'unavailable' ? 'The business creation service is not yet configured on this deployment. Please contact support.' : result.message || 'Failed to create business. Please contact support.'); setLoading(false); return
-    }
-    const resolved = await refreshStaff()
-    if (resolved?.business_id) {
-      const attribution = getStoredAttribution()
-      if (attribution) {
-        const last = attribution.lastTouch
-        const contentUrl = last.landingPath ? new URL(last.landingPath, window.location.origin).toString() : null
-        const { error: attributionError } = await supabase.rpc('record_discovery_referral', {
-          p_business_id: resolved.business_id,
-          p_source: last.source,
-          p_medium: last.medium,
-          p_campaign: last.campaign,
-          p_content_url: contentUrl,
-          p_referrer: last.referrer,
-          p_landing_path: last.landingPath,
-          p_entity_type: 'business',
-          p_entity_id: resolved.business_id,
-        })
-        if (!attributionError) clearStoredAttribution()
-      }
-      navigate(consumePostAuthRedirect('/app'), { replace: true }); return
-    }
-    navigate(consumePostAuthRedirect('/app'), { replace: true })
+    navigate('/onboarding', { replace: true })
   }
 
   const handleResendEmail = async () => {
-    try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } }); if (resendError) throw resendError; setError(null) }
+    try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: buildAuthCallbackUrl(postAuthRedirect) } }); if (resendError) throw resendError; setError(null) }
     catch { setError('Failed to resend email') }
   }
 

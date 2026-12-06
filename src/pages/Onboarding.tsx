@@ -1,16 +1,17 @@
 import { AvenizeMark } from '../components/AvenizeMark'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { resolvePostLoginDestination } from '../lib/loginRedirect'
 import { createBusinessAndOwner } from '../lib/onboarding'
+import { clearOnboardingDraft, readOnboardingDraft, saveOnboardingDraft } from '../lib/onboardingDraft'
+import { clearPreSignupContext, readPreSignupContext } from '../lib/preSignupContext'
+import { getFirstWinGuide, type FirstWinKey } from '../lib/firstWinGuide'
 import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
 import { logUsageEvent } from '../lib/useUsageTracking'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
-import { recordDiscoveryReferral } from '../lib/businessOS'
 import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from '../lib/schemaAvailability'
-import { getStoredAttribution, clearStoredAttribution } from '../lib/attribution'
 import { TOOLS, type ToolKey } from '../lib/useToolAccess'
 import {
   Building2, Users, Wrench, TrendingUp, ArrowRight, Check, Loader2, Palette
@@ -102,24 +103,13 @@ const INDUSTRIES = [
   { id: 'other', name: 'Other', emoji: '📋' },
 ]
 
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
-
-function readPreSignupContext(): PreSignupContext | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as PreSignupContext
-    return parsed && typeof parsed === 'object' ? parsed : null
-  } catch {
-    return null
-  }
-}
+const FIRST_WIN_OPTIONS: Array<{ id: FirstWinKey; title: string; description: string }> = [
+  { id: 'visibility', title: 'Understand what is happening', description: 'See the activity and work that needs your attention.' },
+  { id: 'sales', title: 'Grow customer relationships', description: 'Keep prospects, customers and follow-ups organized.' },
+  { id: 'operations', title: 'Deliver work reliably', description: 'Coordinate tasks, ownership and day-to-day execution.' },
+  { id: 'finance', title: 'Get clearer on money', description: 'Review invoices, payments and financial activity.' },
+  { id: 'people', title: 'Bring the team together', description: 'Clarify roles, responsibilities and collaboration.' },
+]
 
 function teamSizeLabel(value?: string | null): string | null {
   if (!value) return null
@@ -142,7 +132,10 @@ export default function Onboarding() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { session, refreshStaff, signOut } = useAuth()
-  const postSetupDestination = resolvePostLoginDestination(searchParams.get('returnTo'), 'member')
+  const [postSetupDestination] = useState(() => {
+    const returnTo = searchParams.get('returnTo') ?? consumePostAuthRedirect('/app')
+    return resolvePostLoginDestination(returnTo, 'member')
+  })
   const [step, setStep] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -157,37 +150,72 @@ export default function Onboarding() {
 
   // Form data
   const preSignupContext = readPreSignupContext()
+  const metadataBusinessName = session?.user.user_metadata?.business_name as string | undefined
+  const metadataFullName = (session?.user.user_metadata?.full_name as string | undefined) ?? (session?.user.user_metadata?.name as string | undefined)
   const metadataIndustry = session?.user.user_metadata?.industry as string | undefined
   const metadataTeamSize = session?.user.user_metadata?.team_size as string | undefined
   const metadataFirstWin = session?.user.user_metadata?.first_win as string | undefined
   const initialIndustry = metadataIndustry || preSignupContext?.industry || ''
   const initialTeamSize = metadataTeamSize || preSignupContext?.teamSize || null
-  const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
+  const initialFirstWin = getFirstWinGuide(metadataFirstWin || preSignupContext?.firstWin)?.key ?? ''
 
-  const [businessName, setBusinessName] = useState('')
-  const [fullName, setFullName] = useState(() => {
-    // OAuth signups: AuthCallback stashes the provider profile so the wizard
-    // opens with the person's name already filled. Consumed once here.
-    const metaName = (session?.user.user_metadata?.full_name as string | undefined) ?? ''
-    if (metaName) return metaName
-    try {
-      const pending = localStorage.getItem('avenize_oauth_pending')
-      if (!pending) return ''
-      const parsed = JSON.parse(pending) as { fullName?: string }
-      return parsed.fullName ?? ''
-    } catch {
-      return ''
-    }
-  })
-  const [jobTitle, setJobTitle] = useState('')
+  const [businessName, setBusinessName] = useState(metadataBusinessName || preSignupContext?.businessName || '')
+  const [fullName, setFullName] = useState(metadataFullName || preSignupContext?.fullName || '')
+  const [jobTitle, setJobTitle] = useState(() => (session?.user.user_metadata?.job_title as string | undefined) ?? '')
   const [industry, setIndustry] = useState(initialIndustry)
   const [teamSize] = useState(initialTeamSize)
-  const [firstWin] = useState(initialFirstWin)
+  const [firstWin, setFirstWin] = useState<FirstWinKey | ''>(initialFirstWin)
   const [selectedColor, setSelectedColor] = useState<typeof BRAND_COLORS[0] | null>(null)
   // Tools the user chose to surface in their workspace. Seeded with sensible
   // industry defaults once they pick an industry (step 4); the user can toggle
   // on the tools step (step 3). Persisted after business creation succeeds.
   const [selectedTools, setSelectedToolsState] = useState<ToolKey[]>(() => INDUSTRY_DEFAULT_TOOLS[initialIndustry] || [])
+
+  // Resume the same user's setup after refresh, browser close or an OAuth
+  // callback. Drafts are account-scoped and contain no passwords/tokens.
+  const onboardingUserId = session?.user.id ?? null
+  const [draftOwner, setDraftOwner] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!onboardingUserId) {
+      setDraftOwner(null)
+      return
+    }
+
+    const draft = readOnboardingDraft(onboardingUserId)
+    if (draft) {
+      setStep(draft.step)
+      setBusinessName(draft.businessName)
+      if (draft.fullName) setFullName(draft.fullName)
+      setJobTitle(draft.jobTitle)
+      setIndustry(draft.industry || initialIndustry)
+      setFirstWin(draft.firstWin === undefined ? initialFirstWin : draft.firstWin ?? '')
+      setSelectedColor(draft.selectedColorId
+        ? BRAND_COLORS.find((color) => color.id === draft.selectedColorId) ?? null
+        : null)
+      setSelectedToolsState(draft.selectedTools.length
+        ? draft.selectedTools as ToolKey[]
+        : INDUSTRY_DEFAULT_TOOLS[draft.industry || initialIndustry] || [])
+    }
+    setDraftOwner(onboardingUserId)
+  // The draft is loaded once for each authenticated identity. Later edits are
+  // handled by the persistence effect below.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onboardingUserId])
+
+  useEffect(() => {
+    if (!onboardingUserId || draftOwner !== onboardingUserId) return
+    saveOnboardingDraft(onboardingUserId, {
+      step,
+      businessName,
+      fullName,
+      jobTitle,
+      industry,
+      firstWin: firstWin || null,
+      selectedColorId: selectedColor ? selectedColor.id as 'midnight' | 'slate' | 'cloud' : null,
+      selectedTools,
+    })
+  }, [onboardingUserId, draftOwner, step, businessName, fullName, jobTitle, industry, firstWin, selectedColor, selectedTools])
 
   const handleNext = async () => {
     if (step === 0 && !businessName.trim()) {
@@ -246,7 +274,7 @@ export default function Onboarding() {
         data: {
           industry: industry || null,
           team_size: teamSize,
-          first_win: firstWin,
+          first_win: firstWin || null,
           pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
         },
       })
@@ -269,6 +297,8 @@ export default function Onboarding() {
         // record and go to the app, NOT to attempt direct inserts (RLS denies
         // those by design post-074) and show a misleading error.
         if (result.reason === 'already_member') {
+          clearOnboardingDraft(onboardingUserId)
+          clearPreSignupContext()
           await refreshStaff()
           navigate(postSetupDestination, { replace: true })
           return
@@ -291,8 +321,11 @@ export default function Onboarding() {
       })
 
       if (selectedColor) {
-        localStorage.setItem('avenize_theme_bg', selectedColor.hex)
-        localStorage.setItem('avenize_theme_text', selectedColor.previewText)
+        try {
+          localStorage.setItem(`avenize_theme_preset:${session.user.id}`, selectedColor.id)
+        } catch {
+          // Local appearance preference is optional and must not block setup.
+        }
       }
       // Persist the workspace tool selection (best-effort — if the table is
       // missing on this deployment, the cache + show-all default keep things
@@ -338,32 +371,17 @@ export default function Onboarding() {
         },
       })
 
-      // B14 attribution: if this signup arrived with UTM/referrer provenance
-      // (captured on the public surface), record it linked to the new
-      // business so Discovery Intelligence can close discovery → revenue.
-      const attribution = getStoredAttribution()
-      if (attribution) {
-        recordDiscoveryReferral(businessId, {
-          source: attribution.source,
-          medium: attribution.medium,
-          campaign: attribution.campaign,
-          referrer: attribution.referrer,
-          landingPath: attribution.landingPath,
-          entityType: 'business',
-          entityId: businessId,
-        }).finally(() => clearStoredAttribution())
-      }
 
       // Clear the pre-signup context only after onboarding succeeds so it can
       // safely act as a fallback across auth/callback transitions.
-      try { localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
+      clearPreSignupContext()
+      clearOnboardingDraft(onboardingUserId)
 
       // Wait for AuthContext to resolve the new membership, then enter the
       // app via the router (no full-page reload). Without the refresh,
       // RequireAuth would see the stale 'onboarding_required' state and bounce
       // the brand-new owner straight back here.
       await refreshStaff()
-      localStorage.removeItem('avenize_oauth_pending')
       navigate(postSetupDestination, { replace: true })
     } catch (err: any) {
       console.error('Setup error:', err)
@@ -571,6 +589,33 @@ export default function Onboarding() {
                     <span className="text-sm font-medium">{ind.name}</span>
                   </button>
                 ))}
+              </div>
+              <div className="space-y-3 pt-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-[var(--av-text)]">What would make Avenize useful first?</h3>
+                  <p className="mt-1 text-xs text-[var(--av-text-secondary)]">Optional: choose a starting focus. It guides your next steps; it does not change your access or create records.</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {FIRST_WIN_OPTIONS.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={firstWin === option.id}
+                      onClick={() => setFirstWin(option.id)}
+                      className={`rounded-xl border-2 p-3 text-left transition-colors ${
+                        firstWin === option.id
+                          ? 'border-[var(--av-primary)] bg-[var(--av-primary)]/8'
+                          : 'border-[var(--av-border)] hover:border-[var(--av-primary)]/40'
+                      }`}
+                    >
+                      <span className="block text-sm font-medium text-[var(--av-text)]">{option.title}</span>
+                      <span className="mt-1 block text-xs leading-relaxed text-[var(--av-text-secondary)]">{option.description}</span>
+                    </button>
+                  ))}
+                </div>
+                <button type="button" onClick={() => setFirstWin('')} className="text-xs font-medium text-[var(--av-text-muted)] underline underline-offset-2">
+                  {firstWin ? 'Clear my starting focus' : 'Skip for now'}
+                </button>
               </div>
             </div>
           )}

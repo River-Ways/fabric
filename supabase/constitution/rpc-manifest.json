@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 622
+    "functions": 644
   },
   "functions": [
     {
@@ -147,6 +147,13 @@
       "defined_in": "018_time_tracking.sql",
       "frontend_referenced": false,
       "name": "approve_time_off",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
+      "frontend_referenced": false,
+      "name": "assert_business_access",
       "security_sensitive": true,
       "signature": ""
     },
@@ -417,6 +424,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "frontend_referenced": false,
+      "name": "can_access_channel",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
       "frontend_referenced": true,
       "name": "can_access_marketplace",
@@ -431,6 +445,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "frontend_referenced": false,
+      "name": "can_act_on_approval",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260818330000_board_members_seats_invites.sql",
       "frontend_referenced": false,
       "name": "can_add_team_member",
@@ -441,6 +462,34 @@
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "frontend_referenced": false,
       "name": "can_approve",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "frontend_referenced": false,
+      "name": "can_export_business_data",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "frontend_referenced": false,
+      "name": "can_export_scoped_data",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "frontend_referenced": false,
+      "name": "can_manage_handoff",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "frontend_referenced": false,
+      "name": "can_react_to_message",
       "security_sensitive": true,
       "signature": ""
     },
@@ -728,6 +777,13 @@
       "defined_in": "20260819025000_receipt_ocr.sql",
       "frontend_referenced": true,
       "name": "confirm_receipt",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzz_passkey_ip_rate_limit.sql",
+      "frontend_referenced": false,
+      "name": "consume_auth_rate_limit",
       "security_sensitive": true,
       "signature": ""
     },
@@ -1036,6 +1092,20 @@
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "frontend_referenced": true,
       "name": "current_metrics",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "frontend_referenced": false,
+      "name": "current_visible_approval_ids",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "frontend_referenced": false,
+      "name": "data_exports_default_owner",
       "security_sensitive": true,
       "signature": ""
     },
@@ -1383,6 +1453,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_recipient_tenant_guard.sql",
+      "frontend_referenced": false,
+      "name": "enforce_notification_recipient_tenant",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
       "frontend_referenced": false,
       "name": "enforce_operational_insert_boundary",
@@ -1505,6 +1582,13 @@
       "defined_in": "20260818500000_meeting_recording_capture_phase_b.sql",
       "frontend_referenced": false,
       "name": "expire_recordings",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "frontend_referenced": false,
+      "name": "export_authority_for_user",
       "security_sensitive": true,
       "signature": ""
     },
@@ -2048,6 +2132,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "frontend_referenced": false,
+      "name": "guard_handoff_status_transition",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260909232000_seed_default_nigeria_vat_configuration.sql",
       "frontend_referenced": false,
       "name": "handle_new_business_defaults",
@@ -2275,6 +2366,13 @@
       "defined_in": "20260821000000_riverways_admin.sql",
       "frontend_referenced": true,
       "name": "is_riverways_admin",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzz_scheduler_context_intelligence_jobs.sql",
+      "frontend_referenced": false,
+      "name": "is_scheduler_context",
       "security_sensitive": true,
       "signature": ""
     },
@@ -2891,6 +2989,13 @@
       "defined_in": "055_timesheets_approval_cycle.sql",
       "frontend_referenced": false,
       "name": "recompute_timesheet_totals",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261010100000_email_events_processing_claim.sql",
+      "frontend_referenced": false,
+      "name": "reconcile_email_campaign",
       "security_sensitive": true,
       "signature": ""
     },
@@ -3623,6 +3728,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20261008213000_observer_exception_scan_schedule.sql",
+      "frontend_referenced": false,
+      "name": "scan_all_business_exceptions",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "frontend_referenced": true,
       "name": "scan_data_quality",
@@ -3840,6 +3952,20 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+      "frontend_referenced": true,
+      "name": "staff_hr_sensitive",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+      "frontend_referenced": true,
+      "name": "staff_visible_birthdays",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "frontend_referenced": true,
       "name": "start_approval_protocol",
@@ -3931,6 +4057,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_departments_duplicate_column_guard.sql",
+      "frontend_referenced": false,
+      "name": "sync_department_duplicate_columns",
+      "security_sensitive": false,
+      "signature": ""
+    },
+    {
       "defined_in": "20260821170000_payment_entitlement_sync.sql",
       "frontend_referenced": false,
       "name": "sync_entitlement_from_subscription",
@@ -3980,6 +4113,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql",
+      "frontend_referenced": false,
+      "name": "sync_staff_active_flag",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "055_timesheets_approval_cycle.sql",
       "frontend_referenced": false,
       "name": "timesheet_recompute_on_entry_change",
@@ -4001,6 +4141,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20261010100000_email_events_processing_claim.sql",
+      "frontend_referenced": false,
+      "name": "touch_email_events_updated_at",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "048_quotes_table.sql",
       "frontend_referenced": false,
       "name": "touch_quotes_updated_at",
@@ -4018,6 +4165,13 @@
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "frontend_referenced": false,
       "name": "track_analytics_event",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "019_reports_analytics.sql",
+      "frontend_referenced": false,
+      "name": "track_event",
       "security_sensitive": true,
       "signature": ""
     },

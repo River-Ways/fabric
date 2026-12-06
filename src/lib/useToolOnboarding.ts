@@ -1,43 +1,77 @@
 import { useState, useEffect, useCallback } from 'react'
 
-const STORAGE_KEY = 'avenize_tool_onboarding'
+const STORAGE_PREFIX = 'avenize_tool_onboarding_v2:'
+type SeenTools = Record<string, true>
 
-type SeenTools = Record<string, boolean>
+export function getToolOnboardingStorageKey(userId: string): string {
+  return STORAGE_PREFIX + encodeURIComponent(userId)
+}
 
-function getSeen(): SeenTools {
+const TOOL_ONBOARDING_DESTINATIONS: Record<string, string> = {
+  dashboard: '/app',
+  chat: '/app/chat',
+  tasks: '/app/tasks',
+  calendar: '/app/calendar',
+  crm: '/app/crm',
+  projects: '/app/projects',
+  finance: '/app/finance',
+  meetings: '/app/calendar',
+}
+
+export function getToolOnboardingDestination(toolKey: string): string | null {
+  return TOOL_ONBOARDING_DESTINATIONS[toolKey] ?? null
+}
+
+export function sanitizeSeenTools(parsed: unknown): SeenTools {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+  return Object.fromEntries(
+    Object.entries(parsed as Record<string, unknown>)
+      .filter(([key, value]) => key.length > 0 && key.length <= 100 && value === true)
+      .slice(0, 200),
+  ) as SeenTools
+}
+
+function getSeen(userId: string): SeenTools {
+  if (typeof window === 'undefined') return {}
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(getToolOnboardingStorageKey(userId)) || '{}')
+    return sanitizeSeenTools(parsed)
   } catch {
     return {}
   }
 }
 
-function saveSeen(seen: SeenTools) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(seen))
+function saveSeen(userId: string, seen: SeenTools) {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(getToolOnboardingStorageKey(userId), JSON.stringify(seen))
+  } catch {
+    // A storage failure must never block access to a workspace tool.
+  }
 }
 
 /**
- * Tracks whether a user has seen the onboarding popup for a given tool.
- * First visit returns `true` (should show); subsequent visits return `false`.
- * Call `markSeen(toolKey)` to dismiss and persist.
+ * Tracks first-visit guidance per authenticated account, not per browser.
+ * A different user on a shared device receives their own guidance state.
  */
-export function useToolOnboarding(toolKey: string) {
+export function useToolOnboarding(toolKey: string, userId: string | null) {
   const [shouldShow, setShouldShow] = useState(false)
 
   useEffect(() => {
-    if (!toolKey) return
-    const seen = getSeen()
-    if (!seen[toolKey]) {
-      setShouldShow(true)
+    if (!toolKey || !userId) {
+      setShouldShow(false)
+      return
     }
-  }, [toolKey])
+    setShouldShow(!getSeen(userId)[toolKey])
+  }, [toolKey, userId])
 
   const markSeen = useCallback(() => {
-    const seen = getSeen()
+    if (!toolKey || !userId) return
+    const seen = getSeen(userId)
     seen[toolKey] = true
-    saveSeen(seen)
+    saveSeen(userId, seen)
     setShouldShow(false)
-  }, [toolKey])
+  }, [toolKey, userId])
 
   return { shouldShow, markSeen }
 }
@@ -46,85 +80,87 @@ export function useToolOnboarding(toolKey: string) {
  * Onboarding content for each tool, written in the persona's voice.
  * Kept short — one headline, one line of guidance, one suggested action.
  */
+/**
+ * Tool guidance describes safe starting points, not guaranteed automation.
+ * Keep copy accurate when modules, integrations or plan entitlements vary.
+ */
 export const TOOL_ONBOARDING_CONTENT: Record<string, { title: string; body: string; cta?: string }> = {
   dashboard: {
-    title: 'Your command center',
-    body: 'See revenue, deals, and team activity at a glance. The numbers here are live from your invoices, CRM, and projects.',
-    cta: 'Explore your dashboard',
+    title: 'Your business overview',
+    body: 'Review the activity and work available to your role. Check dates and source details before acting.',
   },
   chat: {
-    title: 'Team chat — pick up where email left off',
-    body: 'Create channels for projects or departments, send messages in real time, and @mention teammates. Try creating a channel for your team.',
-    cta: 'Create a channel',
+    title: 'Keep team conversations together',
+    body: 'Use channels to share context, questions and decisions where the right teammates can find them.',
   },
   tasks: {
-    title: 'Turn conversations into action',
-    body: 'Create tasks, assign them to teammates, and track them to completion. Tasks link to projects and deals automatically.',
-    cta: 'Create your first task',
+    title: 'Turn work into clear next steps',
+    body: 'Capture a task, assign an owner and set a due date so everyone knows what needs to happen next.',
+    cta: 'Create a task',
   },
   calendar: {
-    title: 'Your shared calendar',
-    body: 'Schedule meetings, set reminders, and see everyone\u2019s availability. Meeting invites notify attendees automatically.',
-    cta: 'Schedule a meeting',
+    title: 'Plan the work ahead',
+    body: 'Keep important dates and meetings visible. Check the time, attendees and details before sending an invitation.',
+    cta: 'Open calendar',
   },
   'time-tracking': {
-    title: 'Track time, automatically',
-    body: 'Clock in and out, and your hours flow straight to payroll. Project time is billed to the right client without spreadsheets.',
+    title: 'Keep a record of work time',
+    body: 'Record time where this feature is enabled. Review entries before using them for payroll or client billing.',
   },
   knowledge: {
-    title: 'Your team\u2019s playbook',
-    body: 'Write SOPs, policies, and guides here. Search across all documents, and share the right doc with the right person.',
+    title: 'Keep useful knowledge close',
+    body: 'Store operating notes and reference material your team can access according to workspace permissions.',
   },
   tickets: {
-    title: 'Support tickets, organized',
-    body: 'Customer issues land here as tickets. Assign, prioritize, and resolve \u2014 every response is tracked for quality.',
+    title: 'Keep requests visible',
+    body: 'Track requests and issues, assign responsibility and keep the current status understandable.',
   },
   crm: {
-    title: 'Your sales pipeline',
-    body: 'Add contacts, create deals, and watch them move from lead to won. Every interaction is logged automatically.',
-    cta: 'Add a contact',
+    title: 'Keep customer relationships organized',
+    body: 'Organize customer and prospect records. Record conversations and the next follow-up when they happen.',
+    cta: 'Open CRM',
   },
   social: {
-    title: 'Social media, scheduled',
-    body: 'Plan and schedule posts across platforms. See engagement and respond to comments without leaving Avenize.',
+    title: 'Prepare social content carefully',
+    body: 'Prepare content for connected channels. Review the copy, audience and schedule before publishing.',
   },
   projects: {
-    title: 'Projects that stay on track',
-    body: 'Create projects, break them into tasks, assign owners, and track progress. Budgets and timelines update in real time.',
-    cta: 'Create a project',
+    title: 'Give delivery a clear shape',
+    body: 'Organize work with projects, tasks, owners and milestones. Keep scope and progress current.',
+    cta: 'Open projects',
   },
   finance: {
-    title: 'Invoices, payments, and cash flow',
-    body: 'Create invoices, record payments, and see your cash position. VAT and WHT are calculated automatically for Nigerian businesses.',
-    cta: 'Create an invoice',
+    title: 'Understand your financial records',
+    body: 'Review invoices, payments and financial records available to your role. Confirm amounts and source records before making decisions.',
+    cta: 'Open finance',
   },
   people: {
-    title: 'Your team, organized',
-    body: 'Manage staff records, departments, and roles. Onboard new hires and track performance \u2014 all in one place.',
+    title: 'Make team responsibilities clear',
+    body: 'Manage team information and invitations according to your role and workspace permissions.',
   },
   inventory: {
-    title: 'Stock and procurement',
-    body: 'Track products, receive purchase orders, and monitor stock levels. Low-stock alerts keep you ahead of shortages.',
+    title: 'Keep stock records trustworthy',
+    body: 'Maintain inventory and purchasing records. Verify quantities against actual receipts and movements.',
   },
   meetings: {
-    title: 'Plan and run meetings',
-    body: 'Create meetings with agendas, invite attendees, and send reminders. Notes and action items are saved automatically.',
-    cta: 'Schedule a meeting',
+    title: 'Make meetings lead to clear actions',
+    body: 'Prepare meetings, record decisions and track follow-up actions where these capabilities are enabled.',
+    cta: 'Open calendar',
   },
   payroll: {
-    title: 'Payroll, simplified',
-    body: 'Run payroll based on time tracking and salary records. Payslips are generated and taxes are calculated automatically.',
+    title: 'Review payroll information carefully',
+    body: 'Check source hours, salary details and approvals before finalizing payroll information.',
   },
   approvals: {
-    title: 'Approval workflows',
-    body: 'Requests for purchases, leave, and expenses flow here for approval. Set up multi-level approval rules per amount.',
+    title: 'Make decisions with the right context',
+    body: 'Review the request, supporting information and your delegated authority before approving or declining.',
   },
   reports: {
-    title: 'Reports and insights',
-    body: 'See how your business is doing across sales, finance, and operations. Export reports for board meetings or accountants.',
+    title: 'Read reports with context',
+    body: 'Check the reporting period and source coverage. Missing information is unknown, not zero.',
   },
   settings: {
-    title: 'Configure Avenize',
-    body: 'Manage billing, security, and your workspace setup. Only admins see this section.',
+    title: 'Configure your workspace safely',
+    body: 'Manage settings available to your role. Sensitive changes may require an owner or administrator.',
   },
 }

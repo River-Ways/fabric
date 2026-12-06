@@ -1575,6 +1575,21 @@ export async function createInvite(
   }
 }
 
+export async function queueInviteEmail(businessId: string, email: string): Promise<boolean> {
+  if (!businessId || !email) return false
+  try {
+    const { data, error } = await supabase.rpc('queue_invite_email', {
+      p_business_id: businessId,
+      p_email: email,
+    })
+    if (error) throw error
+    return typeof data === 'string' && data.length > 0
+  } catch (e) {
+    console.error('queueInviteEmail failed:', e)
+    return false
+  }
+}
+
 export async function setMemberKind(staffId: string, memberKind: string): Promise<boolean> {
   try {
     const { data, error } = await supabase.rpc('set_member_kind', {
@@ -1604,19 +1619,27 @@ export interface PendingInvite {
   id: string
   email: string
   role: string
-  token: string
   expires_at: string | null
   created_at: string
 }
 
+export async function getInviteJoinUrl(inviteId: string): Promise<string | null> {
+  if (!inviteId) return null
+  try {
+    const { data, error } = await supabase.rpc('get_invite_join_url', { p_invite_id: inviteId })
+    if (error) throw error
+    return typeof data === 'string' && data.startsWith('/join/') ? data : null
+  } catch (e) {
+    console.error('getInviteJoinUrl failed:', e)
+    return null
+  }
+}
+
 export async function fetchPendingInvites(businessId: string): Promise<PendingInvite[]> {
   try {
-    const { data, error } = await supabase
-      .from('invites')
-      .select('id, email, role, token, expires_at, created_at')
-      .eq('business_id', businessId)
-      .eq('used', false)
-      .order('created_at', { ascending: false })
+    const { data, error } = await supabase.rpc('list_pending_invites', {
+      p_business_id: businessId,
+    })
     if (error) throw error
     return (data as PendingInvite[]) ?? []
   } catch (e) {

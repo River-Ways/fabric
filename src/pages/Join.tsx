@@ -17,7 +17,7 @@ type InviteInfo = {
 export default function Join() {
   const { inviteId } = useParams()
   const navigate = useNavigate()
-  const { refreshStaff } = useAuth()
+  const { session, refreshStaff, signOut } = useAuth()
   const [info, setInfo] = useState<InviteInfo | null>(null)
   const [loadingInfo, setLoadingInfo] = useState(true)
   const [fullName, setFullName] = useState('')
@@ -41,6 +41,42 @@ export default function Join() {
     }
     setPasswordError(null)
     return true
+  }
+
+  const acceptInvitation = async (staffName: string) => {
+    if (!inviteId || !info) return
+    setSubmitting(true)
+    setError(null)
+
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getSession()
+      const activeSession = authData.session
+      if (authError || !activeSession) {
+        setError('Please sign in with the email address this invitation was sent to.')
+        return
+      }
+      if (activeSession.user.email?.toLowerCase() !== info.email.toLowerCase()) {
+        setError(`This invitation was sent to ${info.email}. Sign in with that email address to join.`)
+        return
+      }
+
+      const { error: rpcError } = await supabase.rpc('accept_invite', {
+        p_token: inviteId,
+        p_staff_name: staffName.trim() || activeSession.user.user_metadata?.full_name || activeSession.user.email?.split('@')[0] || 'Team member',
+      })
+
+      if (rpcError) {
+        setError(rpcError.message || 'We could not accept this invitation. Please try again.')
+        return
+      }
+
+      await refreshStaff()
+      navigate('/app', { replace: true })
+    } catch {
+      setError('We could not complete the invitation because the connection was interrupted. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   useEffect(() => {
@@ -80,7 +116,7 @@ export default function Join() {
       password,
       options: {
         data: { full_name: fullName },
-        emailRedirectTo: `${window.location.origin}/auth/callback?token=${inviteId}`
+        emailRedirectTo: `${window.location.origin}/auth/callback?token=${encodeURIComponent(inviteId)}`
       },
     })
 
@@ -91,33 +127,14 @@ export default function Join() {
     }
 
     if (!authData.session) {
-      // Email confirmation required - store invite token
-      localStorage.setItem('avenize_pending_invite', JSON.stringify({
-        token: inviteId,
-        businessName: info.business_name,
-        role: info.role,
-      }))
+      // The invitation token returns in the verified auth callback URL. Keep this
+      // bearer credential out of persistent browser storage.
       setStep('success')
       setSubmitting(false)
       return
     }
 
-    // No email confirmation - accept invite immediately
-    const { error: rpcError } = await supabase.rpc('accept_invite', {
-      p_token: inviteId,
-      p_staff_name: fullName,
-    })
-
-    if (rpcError) {
-      setError(rpcError.message)
-      setSubmitting(false)
-      return
-    }
-
-    // Refresh the canonical membership so RequireAuth sees the new staff row,
-    // then enter the app via the router (no full-page reload).
-    await refreshStaff()
-    navigate('/app', { replace: true })
+    await acceptInvitation(fullName)
   }
 
   if (loadingInfo) {
@@ -193,13 +210,13 @@ export default function Join() {
               </li>
               <li className="flex gap-2">
                 <span className="w-5 h-5 rounded-full bg-[var(--av-primary, #4285F4)] text-white text-xs flex items-center justify-center flex-shrink-0">2</span>
-                You'll automatically join <strong>{info.business_name}</strong>
+                Avenize will reopen this invitation so you can confirm joining <strong>{info.business_name}</strong>
               </li>
             </ol>
           </div>
 
           <div className="pt-4 border-t border-black/5">
-            <Link to="/login" className="text-sm text-[var(--av-primary, #4285F4)] hover:underline font-medium">
+            <Link to={`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`} className="text-sm text-[var(--av-primary, #4285F4)] hover:underline font-medium">
               ← Back to sign in
             </Link>
           </div>
@@ -338,7 +355,7 @@ export default function Join() {
           <div className="pt-4 border-t border-black/5 text-center">
             <p className="text-sm text-black">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link to={`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`} className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
                 Sign in
               </Link>
             </p>
@@ -397,17 +414,33 @@ export default function Join() {
 
         {/* Actions */}
         <div className="space-y-3">
+          {session && session.user.email?.toLowerCase() !== info.email.toLowerCase() && (
+            <div className="rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] px-4 py-3 text-sm text-[var(--av-text)]" role="alert">
+              This invitation was sent to <strong>{info.email}</strong>, but you are signed in as <strong>{session.user.email || 'another account'}</strong>.
+              <button
+                type="button"
+                onClick={async () => {
+                  await signOut()
+                  navigate(`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`, { replace: true })
+                }}
+                className="ml-1 font-semibold text-[var(--av-primary)] underline"
+              >
+                Switch account
+              </button>
+            </div>
+          )}
           <button
-            onClick={() => setStep('account')}
-            className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold"
+            onClick={() => session ? void acceptInvitation(fullName || session.user.user_metadata?.full_name || '') : setStep('account')}
+            disabled={submitting || (!!session?.user.email && session.user.email.toLowerCase() !== info.email.toLowerCase())}
+            className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold disabled:opacity-50"
           >
-            Accept Invitation
+            {submitting ? 'Joining…' : session ? 'Join organization' : 'Accept Invitation'}
           </button>
           
           <div className="text-center">
             <p className="text-sm text-black">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link to={`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`} className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
                 Sign in
               </Link>
             </p>

@@ -31,7 +31,7 @@ array/object/scalar normalization + already-member recovery).
 **Events:** onboarding.completed → platform_activity_events; onboarding_complete
 usage event (steps_reached, duration_seconds, industry).
 
-**Notifications:** welcome email (transactional templates).
+**Notifications:** the transactional `welcome` template is enqueued once by `staff_owner_welcome_email` when the canonical business-creation RPC inserts the owner staff row. The trigger resolves the recipient from `auth.users`, uses the canonical `queue_email` ledger, and is best-effort so mail infrastructure can never roll back workspace creation. Existing businesses are not retroactively emailed. Email-service deployment, Resend secrets/domain verification, fanout configuration and delivery evidence remain explicit environment/approval gates; a queued row is not proof of delivery. Staff invitations now use the canonical `queue_invite_email` RPC and email_events fanout. The RPC authorizes an active owner/admin/manager in the target business, derives the pending invite from server-side rows and queues only `invite_id`; the trusted email-service resolves the bearer URL at send time after rechecking the invitation. `list_pending_invites` returns metadata without tokens and `get_invite_join_url` returns a link only to authorized managers. Direct client table grants and the legacy unconditional `OR TRUE` policy are removed. Invite-template ledger rows are hidden from ordinary member reads. The UI still copies a join link as a fallback; sender configuration, actual delivery and webhook evidence remain environment gates.
 
 **Analytics:** onboarding_funnel (per business), onboarding_conversion (builder-only).
 
@@ -103,3 +103,62 @@ to grant access.
 6. Run `npm run typecheck`, the focused entry-choice unit test, existing auth
    and onboarding tests, UI contract/constitution gates, then the full local
    verification route. Verify deployed behavior separately before release.
+
+
+## Unified signup, invitation and recovery contract (2026-12-06)
+
+- New owner signup paths converge on the same guided /onboarding wizard, whether Supabase returns an immediate session, the user confirms email, or the user completes OAuth. Signup and AuthCallback do not create businesses independently.
+- The submitted business name, full name and industry are carried as non-authoritative auth metadata to prefill the wizard. The canonical authenticated create_business_and_owner RPC remains the only business-creation boundary.
+- The wizard saves non-secret setup progress under a key scoped to the authenticated user. Drafts expire after 30 days, malformed drafts are discarded, and successful creation/already-member recovery clears the draft. No password, session token or invitation token is persisted in the draft.
+- Invitation confirmation callbacks return to /join/:inviteId; they do not enter owner onboarding. The join page accepts an invitation only for the invited email through accept_invite. Existing members can sign in and return to the exact invitation route; that route is allowlisted only for a canonical UUID, never as an arbitrary redirect.
+- Invitation bearer tokens are carried in the verified callback URL or, for an existing-account OAuth return, briefly inside the validated same-tab sessionStorage redirect. They are never copied to persistent localStorage. Server-side invite validation, expiry, role assignment and membership remain authoritative.
+
+### Additional acceptance scenarios
+
+7. Email/password signup with immediate session and with email confirmation both reach the same wizard; business details are prefilled and are not created before the wizard is completed.
+8. OAuth signup reaches the same wizard and retains the safe post-auth destination.
+9. A verified invitee returns to the invitation acceptance page, and the accept_invite RPC is called only for the email address bound to the invitation.
+10. An existing account can sign in from an invitation and return to /join/:inviteId; external, malformed and non-UUID redirect targets are rejected.
+11. A refresh or interrupted browser session restores the same user's non-secret onboarding draft; another account cannot read that draft through the app's scoped key.
+12. Invitation tokens are not written to localStorage, and invitation acceptance failures remain visible and retryable without discarding the auth session.
+
+
+13. The selected first-win goal is translated into one contextual next action on business home (visibility → reports, sales → lead capture, operations → task, finance → finance, people → team). The CTA requires both active tool access and the matching entitled/ready module, and falls back to the business overview when either boundary is unavailable; the suggestion is dismissible and creates no sample records.
+
+
+14. The selected appearance preset is applied to the authenticated workspace shell using validated CSS tokens and an account-scoped local preference. This is a device-local appearance choice, not a substitute for workspace business branding or cross-device preference sync; those remain separate settings/environment work.
+
+
+15. A welcome event is enqueued once for a newly inserted owner staff row through the canonical email ledger, with a duplicate guard; email delivery failure does not roll back business creation. Existing customers receive no retroactive email. Verify queued, sent, delivered and failure states separately in the environment after the email service is configured.
+
+
+16. Tool coachmarks are shown at most once per authenticated user and tool, are dismissible, avoid unverified automation claims, and are positioned above mobile navigation. The dashboard uses the first-win guide instead of stacking a second coachmark.
+
+
+## Implementation closeout status (2026-12-06)
+
+The implementation below is prepared in draft PR #922 and is not yet merged or certified.
+
+| Workstream | Code status | Remaining proof |
+|---|---|---|
+| Owner signup convergence | Implemented: immediate-session, email-confirmed and OAuth paths enter the same wizard | Execute signup and email-confirmation E2E against the target Supabase project |
+| Workspace creation | Single canonical frontend caller retained | Confirm create_business_and_owner exists in the target database; test tenant isolation and rollback/retry |
+| Event-bus relationship writes | Forward-only migration restores trusted no-JWT internal writes while retaining authenticated membership checks and revoking anon/PUBLIC execution | Re-run the cross-module journey matrix and independently review the security boundary before any Supabase application |
+| Public booking tenant boundary | New RPC-only read/write path; anonymous table privileges revoked; public page exposes only business display name, active service fields and busy intervals | Fresh migration-chain, anonymous privilege, RPC authorization and real public booking journey must pass before Supabase application |
+| Interrupted setup recovery | Account-scoped draft, expiry, sanitization and cleanup implemented with unit tests | Execute tests and verify refresh/re-auth recovery in a browser |
+| Invitation acceptance | Verified callback returns to the invitation; existing-account return and invited-email check implemented | Test new invitee, existing invitee, wrong-email, expired/revoked and cross-tenant cases against Supabase |
+| Staff invitation delivery | Guarded queue_invite_email RPC queues only invite_id; service-role email-service resolves the current bearer link at send time; direct invites table access is revoked and metadata/link retrieval use authorised RPCs | Verify sender configuration, email-service fanout, Resend delivery/webhook, expiry/revocation and no token disclosure end to end |
+| First meaningful action | Goal-specific, access-aware guide and per-tool coachmarks implemented | Verify a real first workflow using real customer data; confirm mobile and assistive-technology behavior |
+| Appearance | Three validated account-scoped local presets applied to the workspace shell | Full theme preferences, cross-device sync and business branding remain separate work; verify contrast across all launch surfaces |
+| Relationship continuity | Source-backed Wrapped, Promise Keeper, relationship-care, recognition and Moments primitives are prepared separately in draft PR #920 | Integrate source adapters, consent/review UX and tenant-safe persistence; PR #920 remains unmerged and unverified |
+| Welcome communication | Best-effort enqueue migration prepared; no retroactive send; confirmed-email and new-business guards | Apply only after explicit approval; deploy email service and sender configuration; verify queued, sent, delivered, retry and failure states |
+| CI and certification | Unit tests added; partial CI evidence available | Required checks must finish green; regenerate and commit contract/governance manifests; resolve the operationalization drift gate; run local typecheck/build and the target CircleCI workflow |
+| Production onboarding | No production changes made | Explicit approval for migration/deployment and a supervised real-customer journey |
+
+**Stage exit rule:** do not mark onboarding closed until the owner signup, verified email, workspace creation, invitation acceptance, tenant-boundary tests, first real workflow, accessible/mobile experience and transactional communication evidence have all passed. A queued email event, a draft PR or an unexecuted test is not completion.
+
+
+17. The onboarding wizard asks for an optional first-win focus alongside industry. The choice is validated, included in the resumable draft and saved to non-authoritative user metadata; the home guide appears only when the value maps to a known goal. Transient pre-signup profile context is kept in same-tab session storage for OAuth continuity, not persistent browser storage.
+18. Consent preferences use the versioned avenize_consent_preferences_v2 key. Existing visitors are asked to confirm their choices again rather than silently migrating an older browser-storage record; marketing tracking remains denied until consent is explicitly granted.
+
+19. Staff invitations use the canonical transactional email queue. Invite bearer tokens are removed from direct table access and member-readable email payloads; authorised owner/admin/manager RPCs list safe metadata and retrieve one link on demand, while the email service resolves the token server-side. Delivery still requires configured sender credentials and sent/delivered evidence.

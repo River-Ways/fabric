@@ -123,7 +123,34 @@ serve(async (req) => {
       return { id: eventId, status: 'failed', error: 'RESEND_API_KEY not configured' }
     }
 
-    const rendered = renderEmail(template, { ...(event.payload ?? {}), subject: event.subject })
+    const renderData: Record<string, unknown> = { ...(event.payload ?? {}) }
+    if (event.template === 'invite') {
+      const inviteId = typeof event.payload?.invite_id === 'string' ? event.payload.invite_id : ''
+      if (!/^[0-9a-f-]{36}$/i.test(inviteId)) {
+        await admin.from('email_events').update({ status: 'failed', error: 'Invitation reference is missing or invalid' }).eq('id', eventId).eq('status', 'processing')
+        await syncCampaignDelivery(event, 'failed')
+        return { id: eventId, status: 'failed', error: 'Invitation reference is missing or invalid' }
+      }
+
+      // Resolve the bearer token only inside this service-role process. It is
+      // never copied into email_events.payload, which is member-readable.
+      const { data: invite, error: inviteError } = await admin.from('invites')
+        .select('token, email, business_id, used, expires_at')
+        .eq('id', inviteId)
+        .eq('business_id', event.business_id)
+        .maybeSingle()
+      const inviteExpired = invite?.expires_at && new Date(invite.expires_at).getTime() <= Date.now()
+      if (inviteError || !invite || invite.used || inviteExpired || invite.email?.toLowerCase() !== event.recipient?.toLowerCase()) {
+        await admin.from('email_events').update({ status: 'failed', error: 'Invitation is no longer valid for this delivery' }).eq('id', eventId).eq('status', 'processing')
+        await syncCampaignDelivery(event, 'failed')
+        return { id: eventId, status: 'failed', error: 'Invitation is no longer valid for this delivery' }
+      }
+
+      const appUrl = (Deno.env.get('APP_URL') || 'https://app.avenize.com').replace(/\/+$/, '')
+      renderData.invite_url = `${appUrl}/join/${encodeURIComponent(invite.token)}`
+    }
+
+    const rendered = renderEmail(template, { ...renderData, subject: event.subject })
     let res: Response
     try {
       res = await fetchWithTimeout('https://api.resend.com/emails', {

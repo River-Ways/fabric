@@ -7,7 +7,7 @@ import { useAuth, MEMBER_KIND_CONFIG, memberKindLabel, type MemberKind } from '.
 import { useToast } from '../components/Toast'
 import { useTeamLimit } from '../lib/useEntitlement'
 import FeatureSuggestions from '../components/FeatureSuggestions'
-import { createInvite, revokeInvite, fetchPendingInvites, setMemberKind, type PendingInvite } from '../lib/businessOS'
+import { createInvite, queueInviteEmail, getInviteJoinUrl, revokeInvite, fetchPendingInvites, setMemberKind, type PendingInvite } from '../lib/businessOS'
 import AvenizeState from '../components/AvenizeState'
 import { Avatar } from '../components/ImageComponents'
 
@@ -68,9 +68,12 @@ export default function People() {
   const [reactivating, setReactivating] = useState<string | null>(null)
 
   useEffect(() => {
-    loadData()
-    loadPendingInvites()
-  }, [])
+    if (!currentStaff?.business_id) return
+    void loadData()
+    void loadPendingInvites()
+    // Both loaders are scoped only to the active business ID.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStaff?.business_id])
 
   const loadPendingInvites = async () => {
     if (!currentStaff?.business_id) return
@@ -166,7 +169,13 @@ export default function People() {
       const fullUrl = `${window.location.origin}${result.joinUrl}`
       setLastInviteUrl(fullUrl)
       await navigator.clipboard?.writeText(fullUrl).catch(() => {})
-      showToast(`Invite link ready — copied to clipboard. Send it to ${inviteEmail}.`, 'success')
+      const emailQueued = currentStaff?.business_id ? await queueInviteEmail(currentStaff.business_id, inviteEmail) : false
+      showToast(
+        emailQueued
+          ? `Invitation email queued for ${inviteEmail}; the link is also copied as a backup.`
+          : `Invite created, but email could not be queued. The link is copied so you can share it with ${inviteEmail}.`,
+        emailQueued ? 'success' : 'error',
+      )
       await loadPendingInvites()
       setInviteEmail('')
       setInviteRole('staff')
@@ -201,9 +210,11 @@ export default function People() {
     setSendingBulk(true)
     setBulkResults([])
     const results: { email: string; ok: boolean; url?: string }[] = []
+    let queuedEmails = 0
     for (const email of emails) {
       const result = await createInvite(email, bulkRole, currentStaff?.business_id)
       if (result && result.seatAvailable && result.joinUrl) {
+        if (currentStaff?.business_id && await queueInviteEmail(currentStaff.business_id, email)) queuedEmails += 1
         results.push({ email, ok: true, url: `${window.location.origin}${result.joinUrl}` })
       } else {
         results.push({ email, ok: false })
@@ -213,7 +224,7 @@ export default function People() {
     const succeeded = results.filter(r => r.ok).length
     const failed = results.length - succeeded
     if (succeeded > 0) {
-      showToast(`${succeeded} invite(s) created${failed > 0 ? `, ${failed} failed (seat limit or duplicate)` : ''}.`, succeeded === results.length ? 'success' : 'error')
+      showToast(`${succeeded} invite(s) created; ${queuedEmails} invitation email(s) queued${succeeded > queuedEmails ? `, ${succeeded - queuedEmails} link(s) need manual sharing` : ''}${failed > 0 ? `, ${failed} failed (seat limit or duplicate)` : ''}.`, succeeded === results.length && queuedEmails === succeeded ? 'success' : 'error')
     } else {
       showToast('No invites created — seat limit reached or all emails already have pending invites.', 'error')
     }
@@ -221,8 +232,13 @@ export default function People() {
     setSendingBulk(false)
   }
 
-  const copyInviteUrl = async (token: string) => {
-    const url = `${window.location.origin}/join/${token}`
+  const copyInviteUrl = async (inviteId: string) => {
+    const joinUrl = await getInviteJoinUrl(inviteId)
+    if (!joinUrl) {
+      showToast('This invitation link is unavailable or has expired.', 'error')
+      return
+    }
+    const url = `${window.location.origin}${joinUrl}`
     await navigator.clipboard?.writeText(url).catch(() => {})
     showToast('Invite link copied to clipboard.', 'success')
   }
@@ -873,7 +889,7 @@ export default function People() {
                     {inv.role} {inv.expires_at && `• expires ${formatDate(new Date(inv.expires_at))}`}
                   </p>
                 </div>
-                <button onClick={() => copyInviteUrl(inv.token)} className="text-[var(--av-primary)] p-1" title="Copy join link">
+                <button onClick={() => copyInviteUrl(inv.id)} className="text-[var(--av-primary)] p-1" title="Copy join link">
                   <Copy size={14} />
                 </button>
                 {isAdmin && (
