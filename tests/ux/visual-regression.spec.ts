@@ -143,3 +143,44 @@ test.describe('Responsive layout regression', () => {
     expect(tabbable).toBe(1)
   })
 })
+
+  test('homepage disables non-essential motion when reduced motion is requested', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+
+    const motion = await page.evaluate(() => {
+      const selectors = [
+        '.av-business-stage__halo',
+        '.av-business-stage__ring',
+        '.av-business-core',
+        '.av-flow-node',
+        '.av-map-path',
+      ]
+      const transitions = [
+        '.av-home-primary',
+        '.av-home-secondary',
+        '.av-perspective-tab',
+        '.av-map-node',
+        '.av-module-tile',
+      ]
+
+      return {
+        animations: selectors.map((selector) => {
+          const element = document.querySelector(selector)
+          return element ? getComputedStyle(element).animationName : null
+        }),
+        transitionDurations: transitions.map((selector) => {
+          const element = document.querySelector(selector)
+          return element ? getComputedStyle(element).transitionDuration : null
+        }),
+      }
+    })
+
+    expect(motion.animations.filter(Boolean).every((name) => name === 'none')).toBe(true)
+    expect(
+      motion.transitionDurations.filter(Boolean).every((duration) =>
+        duration.split(',').every((value) => Number.parseFloat(value) <= 0.001)
+      )
+    ).toBe(true)
+  })
