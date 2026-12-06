@@ -53,7 +53,7 @@ BEGIN
   INSERT INTO public.leave_types (id, business_id, code, name, days_per_year, is_paid, is_active)
   VALUES ('e7000000-0000-7000-8000-000000000011',
           'e7000000-0000-7000-8000-000000000003',
-          'ANNUAL', 'Annual Leave', 20, true, true)
+          'PROBE_ANNUAL_B', 'Annual Leave', 20, true, true)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.leave_balances (id, staff_id, leave_type_id, year, total_days, used_days, pending_days)
