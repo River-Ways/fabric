@@ -36,7 +36,7 @@ describe('leave transitions use atomic, server-authorized RPCs', () => {
     expect(body).toContain('p_request_id: requestId')
     expect(body).toContain('p_rejected_by: staff.id')
     expect(body).toContain('p_rejection_reason: reason.trim()')
-    expect(src).toMatch(/if (!reason\.trim\(\)\)/)
+    expect(src).toContain('if (!reason.trim())')
     expect(src).toContain("This leave request could not be rejected.")
   })
 })
