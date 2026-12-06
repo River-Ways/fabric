@@ -143,6 +143,7 @@ The implementation below is prepared in draft PR #922 and is not yet merged or c
 |---|---|---|
 | Owner signup convergence | Implemented: immediate-session, email-confirmed and OAuth paths enter the same wizard | Execute signup and email-confirmation E2E against the target Supabase project |
 | Workspace creation | Single canonical frontend caller retained | Confirm create_business_and_owner exists in the target database; test tenant isolation and rollback/retry |
+| Event-bus relationship writes | Forward-only migration restores trusted no-JWT internal writes while retaining authenticated membership checks and revoking anon/PUBLIC execution | Re-run the cross-module journey matrix and independently review the security boundary before any Supabase application |
 | Database authorization | No schema/RLS changes applied in this PR | Current source security audit reports broad anonymous policies/privileges on clients, appointments, businesses, services and staff; review and revoke only after schema evidence, then run anonymous and cross-tenant negative tests |
 | Interrupted setup recovery | Account-scoped draft, expiry, sanitization and cleanup implemented with unit tests | Execute tests and verify refresh/re-auth recovery in a browser |
 | Invitation acceptance | Verified callback returns to the invitation; existing-account return and invited-email check implemented | Test new invitee, existing invitee, wrong-email, expired/revoked and cross-tenant cases against Supabase |
