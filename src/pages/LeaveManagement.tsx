@@ -154,8 +154,8 @@ export default function LeaveManagementPage() {
       })
 
       if (error) throw error
-      if (!data?.success) {
-        showToast(data?.message || 'This leave request could not be approved.', 'error')
+      if (!data) {
+        showToast('This leave request could not be approved.', 'error')
         return
       }
 
@@ -186,8 +186,8 @@ export default function LeaveManagementPage() {
       })
 
       if (error) throw error
-      if (!data?.success) {
-        showToast(data?.message || 'This leave request could not be rejected.', 'error')
+      if (!data) {
+        showToast('This leave request could not be rejected.', 'error')
         return
       }
 
