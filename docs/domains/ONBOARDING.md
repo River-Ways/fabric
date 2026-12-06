@@ -133,3 +133,23 @@ to grant access.
 
 
 16. Tool coachmarks are shown at most once per authenticated user and tool, are dismissible, avoid unverified automation claims, and are positioned above mobile navigation. The dashboard uses the first-win guide instead of stacking a second coachmark.
+
+
+## Implementation closeout status (2026-12-06)
+
+The implementation below is prepared in draft PR #922 and is not yet merged or certified.
+
+| Workstream | Code status | Remaining proof |
+|---|---|---|
+| Owner signup convergence | Implemented: immediate-session, email-confirmed and OAuth paths enter the same wizard | Execute signup and email-confirmation E2E against the target Supabase project |
+| Workspace creation | Single canonical frontend caller retained | Confirm create_business_and_owner exists in the target database; test tenant isolation and rollback/retry |
+| Interrupted setup recovery | Account-scoped draft, expiry, sanitization and cleanup implemented with unit tests | Execute tests and verify refresh/re-auth recovery in a browser |
+| Invitation acceptance | Verified callback returns to the invitation; existing-account return and invited-email check implemented | Test new invitee, existing invitee, wrong-email, expired/revoked and cross-tenant cases against Supabase |
+| Staff invitation delivery | Manual secure-link sharing remains the current behavior | Build a sender that does not expose invitation bearer tokens through member-readable email logs |
+| First meaningful action | Goal-specific, access-aware guide and per-tool coachmarks implemented | Verify a real first workflow using real customer data; confirm mobile and assistive-technology behavior |
+| Appearance | Three validated account-scoped local presets applied to the workspace shell | Full theme preferences, cross-device sync and business branding remain separate work; verify contrast across all launch surfaces |
+| Welcome communication | Best-effort enqueue migration prepared; no retroactive send; confirmed-email and new-business guards | Apply only after explicit approval; deploy email service and sender configuration; verify queued, sent, delivered, retry and failure states |
+| CI and certification | Unit tests added; repository checks triggered | All required checks must finish green; run local typecheck/build and the target CircleCI workflow |
+| Production onboarding | No production changes made | Explicit approval for migration/deployment and a supervised real-customer journey |
+
+**Stage exit rule:** do not mark onboarding closed until the owner signup, verified email, workspace creation, invitation acceptance, tenant-boundary tests, first real workflow, accessible/mobile experience and transactional communication evidence have all passed. A queued email event, a draft PR or an unexecuted test is not completion.
