@@ -1616,19 +1616,15 @@ export interface PendingInvite {
   id: string
   email: string
   role: string
-  token: string
   expires_at: string | null
   created_at: string
 }
 
 export async function fetchPendingInvites(businessId: string): Promise<PendingInvite[]> {
   try {
-    const { data, error } = await supabase
-      .from('invites')
-      .select('id, email, role, token, expires_at, created_at')
-      .eq('business_id', businessId)
-      .eq('used', false)
-      .order('created_at', { ascending: false })
+    const { data, error } = await supabase.rpc('list_pending_invites', {
+      p_business_id: businessId,
+    })
     if (error) throw error
     return (data as PendingInvite[]) ?? []
   } catch (e) {
