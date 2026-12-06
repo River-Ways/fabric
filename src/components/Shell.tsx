@@ -32,8 +32,6 @@ import ToolOnboardingPopup from './ToolOnboardingPopup'
 import { RoleSwitcher } from './RoleSwitcher'
 
 const TOOL_KEY_MAP: Record<string, string> = {
-  '/app': 'dashboard',
-  '/app/capture': 'dashboard',
   '/app/chat': 'chat',
   '/app/tasks': 'tasks',
   '/app/calendar': 'calendar',
