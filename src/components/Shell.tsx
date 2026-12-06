@@ -18,9 +18,8 @@ import { useAuth } from '../lib/AuthContext'
 import { useLocale } from '../lib/LocaleContext'
 import { useBranding } from '../lib/BrandingContext'
 import { useAccessibleModules, type ModuleKey } from '../lib/useModuleAccess'
-import { deriveFunction, type BusinessFunction } from '../lib/functionHome'
+import { deriveFunction, deriveSeniority, type BusinessFunction } from '../lib/functionHome'
 import { useExperienceContext } from '../lib/useExperienceContext'
-import { useWorkspaceSelection } from '../lib/useWorkspaceSelection'
 import { useUsageTracking } from '../lib/useUsageTracking'
 import { useBusinessPulse } from '../lib/useBusinessPulse'
 import { useDbState } from '../lib/useDbState'
@@ -29,6 +28,7 @@ import NotificationBell from './NotificationBell'
 import { SubsidiarySwitcher } from './SubsidiarySwitcher'
 import ToolOnboardingPopup from './ToolOnboardingPopup'
 import { RoleSwitcher } from './RoleSwitcher'
+import { adaptNavigationGroups, filterVisibleNavigationGroups, prioritizeNavigationGroupsByUserOrder } from '../lib/adaptiveNavigation'
 
 const TOOL_KEY_MAP: Record<string, string> = {
   '/app': 'dashboard',
@@ -103,7 +103,7 @@ const NAV_GROUPS: NavGroup[] = [
     { to: '/app/finance', label: 'Finance & Invoices', icon: Wallet, toolKey: 'finance' }, { to: '/app/invoices', label: 'Invoices', icon: FileTextIcon, toolKey: 'finance' },
     { to: '/app/payments', label: 'Payments', icon: DollarSign, toolKey: 'finance' }, { to: '/app/budgets', label: 'Budgets', icon: Target, toolKey: 'finance' },
     { to: '/app/expenses', label: 'Expenses', icon: Receipt, toolKey: 'finance' }, { to: '/app/receipts', label: 'Receipts', icon: ScanLine, toolKey: 'finance' },
-    { to: '/app/payroll', label: 'Payroll', icon: CreditCard, toolKey: 'payroll' }, { to: '/app/accounting', label: 'Accounting', icon: Calculator, toolKey: 'finance' },
+    { to: '/app/payroll', label: 'Payroll', icon: CreditCard, toolKey: 'finance' }, { to: '/app/accounting', label: 'Accounting', icon: Calculator, toolKey: 'finance' },
   ] },
   { id: 'people', label: 'People', icon: Contact, defaultOpen: false, items: [
     { to: '/app/organization', label: 'Organization', icon: Landmark, toolKey: 'people' }, { to: '/app/hr', label: 'Team', icon: Contact, toolKey: 'people' },
@@ -132,10 +132,45 @@ const SECONDARY_LINKS: NavItem[] = [
   { to: '/app/control', label: 'Audit Log', icon: ShieldCheck, toolKey: 'dashboard' }, { to: '/app/api', label: 'API & Webhooks', icon: FileTextIcon, toolKey: 'api' },
 ]
 
-const MOBILE_NAV_ITEMS = [
-  { to: '/app', end: true, icon: Home, label: 'Home' }, { to: '/app/capture', end: false, icon: Sparkles, label: 'Capture' },
-  { to: '/app/chat', end: false, icon: ChatIcon, label: 'Chat' }, { to: '/app/more', end: false, icon: LayoutGrid, label: 'More' },
+const MOBILE_NAV_ITEMS: NavItem[] = [
+  { to: '/app', end: true, icon: Home, label: 'Home', toolKey: 'dashboard' },
+  { to: '/app/capture', end: false, icon: Sparkles, label: 'Capture', toolKey: 'dashboard' },
+  { to: '/app/chat', end: false, icon: ChatIcon, label: 'Chat', toolKey: 'chat' },
+  { to: '/app/more', end: false, icon: LayoutGrid, label: 'More' },
 ]
+
+const MOBILE_NAV_PROFILES: Partial<Record<BusinessFunction, NavItem[]>> = {
+  sales: [
+    { to: '/app/crm', label: 'Customers', icon: Users2, toolKey: 'crm' },
+    { to: '/app/leads', label: 'Leads', icon: UserPlus, toolKey: 'crm' },
+    { to: '/app/tasks', label: 'Tasks', icon: CheckSquare, toolKey: 'tasks' },
+  ],
+  marketing: [
+    { to: '/app/social', label: 'Growth', icon: Share2, toolKey: 'social' },
+    { to: '/app/crm', label: 'Customers', icon: Users2, toolKey: 'crm' },
+    { to: '/app/reports', label: 'Insights', icon: BarChart3, toolKey: 'reports' },
+  ],
+  finance: [
+    { to: '/app/finance', label: 'Finance', icon: Wallet, toolKey: 'finance' },
+    { to: '/app/invoices', label: 'Invoices', icon: FileText, toolKey: 'finance' },
+    { to: '/app/reports', label: 'Reports', icon: BarChart3, toolKey: 'reports' },
+  ],
+  hr: [
+    { to: '/app/hr', label: 'People', icon: Contact, toolKey: 'people' },
+    { to: '/app/leave', label: 'Leave', icon: CalendarIcon, toolKey: 'people' },
+    { to: '/app/calendar', label: 'Calendar', icon: CalendarIcon, toolKey: 'calendar' },
+  ],
+  operations: [
+    { to: '/app/projects', label: 'Delivery', icon: FolderKanban, toolKey: 'projects' },
+    { to: '/app/tasks', label: 'Tasks', icon: CheckSquare, toolKey: 'tasks' },
+    { to: '/app/inventory', label: 'Resources', icon: Boxes, toolKey: 'inventory' },
+  ],
+  projects: [
+    { to: '/app/projects', label: 'Projects', icon: FolderKanban, toolKey: 'projects' },
+    { to: '/app/tasks', label: 'Tasks', icon: CheckSquare, toolKey: 'tasks' },
+    { to: '/app/calendar', label: 'Calendar', icon: CalendarIcon, toolKey: 'calendar' },
+  ],
+}
 
 const FUNCTION_GROUP_PRIORITY: Record<BusinessFunction, string[]> = {
   general: ['home', 'reach', 'money', 'operations', 'people'],
@@ -165,9 +200,8 @@ export default function Shell() {
     return key ? t(key as any, label) : label
   }
   const { branding } = useBranding()
-  const { isPrivileged, isToolAuthorized, isToolActive, activeTools } = useExperienceContext()
-  const { modules: accessibleModules, loading: modulesLoading } = useAccessibleModules()
-  const { loading: roleSelLoading } = useWorkspaceSelection()
+  const { isToolAuthorized, isToolActive, activeTools, industry, role, selectionCompleted, loading: experienceLoading, accessError } = useExperienceContext()
+  const { modules: accessibleModules, loading: modulesLoading, error: moduleAccessError } = useAccessibleModules()
   useUsageTracking()
   const { events: pulseEvents, live: pulseLive } = useBusinessPulse(staff?.business_id)
   const dbState = useDbState()
@@ -203,23 +237,45 @@ export default function Shell() {
   }
 
   const businessFunction = useMemo(() => deriveFunction(staff?.job_title, staff?.department, activeTools ?? []), [staff?.job_title, staff?.department, activeTools])
+  const seniority = useMemo(() => deriveSeniority(role), [role])
   const orderedGroups = useMemo(() => {
     const order = FUNCTION_GROUP_PRIORITY[businessFunction] ?? FUNCTION_GROUP_PRIORITY.general
     return [...NAV_GROUPS].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
   }, [businessFunction])
+  const adaptiveSourceGroups = useMemo<NavGroup[]>(
+    () => businessFunction === 'general'
+      ? orderedGroups
+      : [...orderedGroups, { id: 'secondary', label: 'More', icon: LayoutGrid, items: SECONDARY_LINKS }],
+    [orderedGroups, businessFunction],
+  )
+  const adaptiveGroups = useMemo(() => {
+    const roleAndIndustryGroups = adaptNavigationGroups(adaptiveSourceGroups, businessFunction, { seniority, industry })
+    return selectionCompleted && activeTools.length > 0
+      ? prioritizeNavigationGroupsByUserOrder(roleAndIndustryGroups, activeTools)
+      : roleAndIndustryGroups
+  }, [adaptiveSourceGroups, businessFunction, seniority, industry, selectionCompleted, activeTools])
 
   const itemVisible = (item: NavItem) => {
     if (item.ownerOnly && !(staff?.role === 'owner' || staff?.role === 'admin')) return false
-    if (roleSelLoading || modulesLoading) return true
     if (!item.toolKey || item.toolKey === 'settings' || item.toolKey === 'dashboard') return true
-    const roleOk = isToolAuthorized(item.toolKey as any)
-    if (!roleOk) return false
-    if (!isPrivileged && !isToolActive(item.toolKey as any)) return false
+    if (experienceLoading || modulesLoading) return false
+    if (!isToolAuthorized(item.toolKey as any)) return false
+    if (!isToolActive(item.toolKey as any)) return false
     const mod = ROUTE_MODULE[item.to]
     if (!mod) return true
-    return isPrivileged || accessibleModules.has(mod)
+    return accessibleModules.has(mod)
   }
 
+  const visibleAdaptiveGroups = filterVisibleNavigationGroups(adaptiveGroups, itemVisible)
+
+  const mobileProfileItems = MOBILE_NAV_PROFILES[businessFunction] ?? MOBILE_NAV_ITEMS.slice(0, 3)
+  const mobilePriorityItems = businessFunction !== 'general' && (seniority === 'executive' || seniority === 'manager')
+    ? [MOBILE_NAV_ITEMS[0], ...mobileProfileItems.slice(0, 2)]
+    : mobileProfileItems.slice(0, 3)
+  const mobileNavItems = [
+    ...mobilePriorityItems.filter(itemVisible).slice(0, 3),
+    MOBILE_NAV_ITEMS[3],
+  ]
   const groupHasActive = (group: NavGroup) => group.items.some(i => location.pathname === i.to || (i.to !== '/app' && location.pathname.startsWith(i.to)))
   const effectiveOpen = (g: NavGroup) => openGroups[g.id] ?? g.defaultOpen ?? groupHasActive(g)
   const companyName = branding.custom_name || staff?.business_name || 'My Company'
@@ -233,11 +289,12 @@ export default function Shell() {
         </div>
         <div className={`${sidebarCollapsed ? 'px-2' : 'px-3'} pt-3`}><button onClick={() => navigate('/app/capture')} className={`${sidebarCollapsed ? 'w-10 h-10 mx-auto' : 'w-full py-2.5'} flex items-center justify-center gap-2 rounded-[var(--av-radius-md)] bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)] transition shadow-[var(--av-shadow-sm)]`} title={sidebarCollapsed ? shellLabel('Quick Capture') : undefined} aria-label={shellLabel('Quick Capture')}><Sparkles size={16} />{!sidebarCollapsed && shellLabel('Quick Capture')}</button></div>
         <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5">
-          {orderedGroups.map((group) => { const GIcon = group.icon; const open = effectiveOpen(group); const active = groupHasActive(group); const visibleItems = group.items.filter(itemVisible); if (visibleItems.length === 0) return null; return (<div key={group.id}>
+          {visibleAdaptiveGroups.map((group) => { const GIcon = group.icon; const open = effectiveOpen(group); const active = groupHasActive(group); return (<div key={group.id}>
             <button onClick={() => setOpenGroups(s => ({ ...s, [group.id]: !open }))} className={`av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} w-full flex items-center gap-2 rounded-lg py-2 text-xs font-semibold uppercase tracking-wide transition ${active ? 'text-[var(--av-text)]' : 'text-[var(--av-text-muted)] hover:text-[var(--av-text-secondary)]'}`} title={sidebarCollapsed ? shellLabel(group.label) : undefined}><GIcon size={15} strokeWidth={2.2} />{!sidebarCollapsed && <><span className="flex-1 text-left">{shellLabel(group.label)}</span><ChevronDown size={14} className={`transition-transform ${open ? '' : '-rotate-90'}`} /></>}</button>
-            {open && <div className="ml-1 mt-0.5 space-y-0.5">{visibleItems.map((item) => { const Icon = item.icon; return (<NavLink key={item.to} to={item.to} end={item.end} title={sidebarCollapsed ? shellLabel(item.label) : undefined} className={({ isActive }) => `av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} flex items-center gap-2.5 rounded-lg py-1.5 text-sm transition ${isActive ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)] font-medium' : 'text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]'}`}><Icon size={16} strokeWidth={2} />{!sidebarCollapsed && shellLabel(item.label)}</NavLink>) })}</div>}
+            {open && <div className="ml-1 mt-0.5 space-y-0.5">{group.items.map((item) => { const Icon = item.icon; return (<NavLink key={item.to} to={item.to} end={item.end} title={sidebarCollapsed ? shellLabel(item.label) : undefined} className={({ isActive }) => `av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} flex items-center gap-2.5 rounded-lg py-1.5 text-sm transition ${isActive ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)] font-medium' : 'text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]'}`}><Icon size={16} strokeWidth={2} />{!sidebarCollapsed && shellLabel(item.label)}</NavLink>) })}</div>}
           </div>) })}
-          <div className="pt-2 mt-2 border-t border-[var(--av-border)]">{SECONDARY_LINKS.filter(itemVisible).map((item) => { const Icon = item.icon; return (<NavLink key={item.to} to={item.to} title={sidebarCollapsed ? item.label : undefined} className={({ isActive }) => `av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} flex items-center gap-2.5 rounded-lg py-1.5 text-sm transition ${item.to === '/app/owner-intelligence' && businessFunction !== 'general' ? 'text-[var(--av-text-muted)]' : ''} ${isActive ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)] font-medium' : 'text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]'}`}><Icon size={16} strokeWidth={2} />{!sidebarCollapsed && item.label}</NavLink>) })}<NavLink to="/app/more" title={sidebarCollapsed ? shellLabel('More') : undefined} className={({ isActive }) => `av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} flex items-center gap-2.5 rounded-lg py-1.5 text-sm transition ${isActive ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)] font-medium' : 'text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]'}`}><LayoutGrid size={16} strokeWidth={2} />{!sidebarCollapsed && shellLabel('More')}</NavLink></div>
+          {businessFunction === 'general' && <div className="pt-2 mt-2 border-t border-[var(--av-border)]">{SECONDARY_LINKS.filter(itemVisible).map((item) => { const Icon = item.icon; return (<NavLink key={item.to} to={item.to} title={sidebarCollapsed ? item.label : undefined} className={({ isActive }) => `av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} flex items-center gap-2.5 rounded-lg py-1.5 text-sm transition ${isActive ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)] font-medium' : 'text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]'}`}><Icon size={16} strokeWidth={2} />{!sidebarCollapsed && item.label}</NavLink>) })}<NavLink to="/app/more" title={sidebarCollapsed ? shellLabel('More') : undefined} className={({ isActive }) => `av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} flex items-center gap-2.5 rounded-lg py-1.5 text-sm transition ${isActive ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)] font-medium' : 'text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]'}`}><LayoutGrid size={16} strokeWidth={2} />{!sidebarCollapsed && shellLabel('More')}</NavLink></div>}
+          {businessFunction !== 'general' && <div className="pt-2 mt-2 border-t border-[var(--av-border)]"><NavLink to="/app/more" title={sidebarCollapsed ? shellLabel('More') : undefined} className={({ isActive }) => `av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} flex items-center gap-2.5 rounded-lg py-1.5 text-sm transition ${isActive ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)] font-medium' : 'text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]'}`}><LayoutGrid size={16} strokeWidth={2} />{!sidebarCollapsed && shellLabel('More')}</NavLink></div>}
         </nav>
         <div className={`${sidebarCollapsed ? 'px-2' : 'px-3'} pb-2`}><a href="/pricing" className={`${sidebarCollapsed ? 'w-10 h-10 mx-auto justify-center' : 'w-full'} flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)] transition`} title={sidebarCollapsed ? shellLabel('Upgrade to Pro') : undefined}><Crown size={16} />{!sidebarCollapsed && <span>{shellLabel('Upgrade to Pro')}</span>}</a></div>
         <div className="relative border-t border-[var(--av-border)] flex items-center">
@@ -249,9 +306,15 @@ export default function Shell() {
       </aside>
       <header className={`av-shell-header hidden md:flex items-center gap-3 fixed top-0 h-14 px-6 border-b z-20 ${sidebarCollapsed ? (sidebarPosition === 'right' ? 'left-0 right-16' : 'left-16 right-0') : (sidebarPosition === 'right' ? 'left-0 right-60' : 'left-60 right-0')}`}><button onClick={handleSearch} className="av-shell-search flex items-center gap-2 flex-1 max-w-xl rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-sm text-[var(--av-text-muted)] hover:border-[var(--av-border-strong)] transition"><Search size={16} /><span>{shellLabel('Search or jump to…')}</span><kbd className="ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--av-surface-3)] text-[var(--av-text-muted)]">⌘K</kbd></button><div className="ml-auto flex items-center gap-1">{pulseEvents.length > 0 && <a href="/app/activity" title={pulseLive ? 'Live — business is active' : 'Recent activity'} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)] transition"><span className={`inline-block h-2 w-2 rounded-full ${pulseLive ? 'bg-[var(--av-success)] animate-pulse' : 'bg-[var(--av-text-disabled)]'}`} />{pulseEvents.length}</a>}<SubsidiarySwitcher /><button onClick={() => navigate('/app/ask')} className="hidden sm:inline-flex items-center gap-1.5 av-ask-button rounded-xl px-4 min-h-10 text-sm font-semibold text-white transition hover:shadow-md"><Sparkles size={14} />Ask Avenize</button><NotificationBell /></div></header>
       <header className="av-shell-header md:hidden flex min-h-14 items-center justify-between gap-2 px-3 py-2 border-b sticky top-0 z-10"><div className="min-w-0 flex-1 flex items-center gap-2">{branding.logo_url ? <img src={branding.logo_url} alt="Company logo" className="h-5 w-auto object-contain" /> : <AvenizeMark size={20} aria-label="Avenize" className="text-[var(--av-primary)] shrink-0" />}<span className="text-sm font-semibold tracking-tight truncate text-[var(--av-text)]">{companyName}</span></div><div className="shrink-0 flex items-center gap-0.5"><SubsidiarySwitcher /><NotificationBell /><button onClick={() => navigate('/app/ask')} title={shellLabel('Ask Avenize')} aria-label={shellLabel('Ask Avenize')} className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full px-2 text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)]"><Sparkles size={17} strokeWidth={2} /><span className="sr-only">Ask</span></button></div></header>
-      <main data-avenize-surface="workspace" data-avenize-perspective="see-understand-decide-act-learn-improve" className={`md:mt-14 p-4 md:p-6 pb-28 md:pb-8 ${sidebarCollapsed ? (sidebarPosition === 'right' ? 'md:ml-0 md:mr-16' : 'md:ml-16 md:mr-0') : (sidebarPosition === 'right' ? 'md:ml-0 md:mr-60' : 'md:ml-60 md:mr-0')}`}><Outlet /></main>
+      <main data-avenize-surface="workspace" data-avenize-perspective="see-understand-decide-act-learn-improve" className={`md:mt-14 p-4 md:p-6 pb-28 md:pb-8 ${sidebarCollapsed ? (sidebarPosition === 'right' ? 'md:ml-0 md:mr-16' : 'md:ml-16 md:mr-0') : (sidebarPosition === 'right' ? 'md:ml-0 md:mr-60' : 'md:ml-60 md:mr-0')}`}>
+        {(accessError || moduleAccessError) && <div role="status" aria-live="polite" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-2)] px-4 py-3 text-sm">
+          <div className="min-w-0"><p className="font-medium text-[var(--av-text)]">Some workspace tools are temporarily hidden</p><p className="mt-1 text-[var(--av-text-muted)]">{accessError || moduleAccessError}</p></div>
+          <button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-lg border border-[var(--av-border)] px-3 font-medium text-[var(--av-text)] hover:bg-[var(--av-surface-muted)]">Retry verification</button>
+        </div>}
+        <Outlet />
+      </main>
       <ToolOnboardingPopup toolKey={TOOL_KEY_MAP[location.pathname] || ''} />
-      <nav className="av-shell-nav md:hidden fixed bottom-0 left-0 right-0 border-t px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] z-20"><div className="flex items-center justify-around">{MOBILE_NAV_ITEMS.map((item) => { const Icon = item.icon; return (<NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `av-direct-manipulation av-mobile-nav-item flex min-h-11 min-w-16 flex-1 flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl transition ${isActive ? 'text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'}`}><Icon size={20} strokeWidth={2} /><span className="text-[10px] font-medium">{shellLabel(item.label)}</span></NavLink>) })}</div></nav>
+      <nav className="av-shell-nav md:hidden fixed bottom-0 left-0 right-0 border-t px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] z-20"><div className="flex items-center justify-around">{mobileNavItems.map((item) => { const Icon = item.icon; return (<NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `av-direct-manipulation av-mobile-nav-item flex min-h-11 min-w-16 flex-1 flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl transition ${isActive ? 'text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'}`}><Icon size={20} strokeWidth={2} /><span className="text-[10px] font-medium">{shellLabel(item.label)}</span></NavLink>) })}</div></nav>
     </div>
   )
 }

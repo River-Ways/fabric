@@ -15,8 +15,8 @@ contain, derived from the canonical sources:
 
 Outputs:
   supabase/contract/production_contract.json   - the machine-readable contract
-  supabase/migrations/20260822160000_contract_integrity_seed.sql
-      - seeds integrity_rules rows (one per contract object) so the DB-side
+  supabase/contract/production_contract_seed.sql
+      - SQL snapshot to seed integrity_rules rows (one per contract object) so the DB-side
         scanner (run_integrity_scan) checks the SAME contract server-side.
 
 Classification (used by the verifier + the DB scanner):
@@ -39,7 +39,7 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
-SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"
+CONTRACT_SEED_SQL = CONTRACT_DIR / "production_contract_seed.sql"
 
 RE_TABLE = re.compile(
     r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -131,6 +131,7 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
     r"platform_admin|riverways|get_current_staff|get_current_accessible|"
     r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
+    r"prevent_.*(?:transfer|lifecycle_update)|"
     r"member_kind|role_immutability|structural_immutability|audit",
     re.IGNORECASE,
 )
@@ -233,7 +234,9 @@ def parse_migrations():
             sig = normalize_signature(raw_args)
             entry = functions.setdefault(name, {"defined_in": path.name, "signatures": []})
             entry["defined_in"] = path.name  # later file wins
-            if sig not in entry["signatures"]:
+            # Zero-argument functions have no identity-argument signature.
+            # Do not serialize an empty-string pseudo-signature into the contract.
+            if sig and sig not in entry["signatures"]:
                 entry["signatures"].append(sig)
         for m in RE_BUCKET.finditer(text):
             buckets[m.group(1)] = path.name
@@ -356,7 +359,7 @@ def main():
         json.dumps(contract, indent=2) + "\n", encoding="utf-8"
     )
 
-    # --- Generate the DB-side integrity seed (same contract, server-side) ---
+    # --- Generate a reviewable SQL snapshot; migrations remain immutable. ---
     lines = [
         "-- GENERATED FILE - do not edit by hand.",
         "-- Regenerate with: python3 scripts/generate_contract_manifest.py",
@@ -406,7 +409,7 @@ def main():
         + f" and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
-    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
+    CONTRACT_SEED_SQL.write_text("\n".join(lines), encoding="utf-8")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "

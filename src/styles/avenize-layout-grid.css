@@ -1,0 +1,212 @@
+/*
+ * Avenize responsive layout grid system
+ *
+ * A shared layout contract for authenticated workspaces and public product
+ * surfaces. This is a layout layer, not a visual theme: it consumes semantic
+ * brand tokens and never changes authorization, module visibility or content.
+ *
+ * Grid model:
+ * - Wide desktop: 12 columns
+ * - Tablet / compact desktop: 8 columns
+ * - Phone: 4 columns
+ * - Container queries for component layouts that depend on available width
+ */
+:root {
+  --av-layout-content-max: 1440px;
+  --av-layout-readable-max: 72ch;
+  --av-layout-page-gutter: clamp(16px, 2.4vw, 40px);
+  --av-layout-grid-gap: clamp(12px, 1.5vw, 24px);
+  --av-layout-section-gap: clamp(24px, 3vw, 48px);
+  --av-layout-columns: 12;
+  --av-layout-breakpoint-tablet: 768px;
+  --av-layout-breakpoint-wide: 1200px;
+  --av-layout-card-min: 17rem;
+}
+
+/* Page and reading measure primitives */
+.av-page-container {
+  width: min(100%, var(--av-layout-content-max));
+  min-width: 0;
+  margin-inline: auto;
+}
+
+/* Authenticated Shell already owns the page gutters. Use this modifier for
+   standalone/public surfaces that are not inside the Shell content frame. */
+.av-page-container--guttered {
+  padding-inline: var(--av-layout-page-gutter);
+}
+
+.av-readable-container {
+  width: min(100%, var(--av-layout-readable-max));
+  margin-inline: auto;
+}
+
+.av-page-section + .av-page-section {
+  margin-block-start: var(--av-layout-section-gap);
+}
+
+/* Explicit 12 / 8 / 4 responsive grid */
+.av-layout-grid,
+.av-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--av-layout-grid-gap);
+  row-gap: var(--av-layout-grid-gap);
+  align-items: start;
+  min-width: 0;
+}
+
+.av-layout-grid > *,
+.av-dashboard-grid > * {
+  min-width: 0;
+}
+
+.av-grid-span-full { grid-column: 1 / -1; }
+.av-grid-span-1 { grid-column: span 1; }
+.av-grid-span-2 { grid-column: span 2; }
+.av-grid-span-3 { grid-column: span 3; }
+.av-grid-span-4 { grid-column: span 4; }
+.av-grid-span-5 { grid-column: span 5; }
+.av-grid-span-6 { grid-column: span 6; }
+.av-grid-span-7 { grid-column: span 7; }
+.av-grid-span-8 { grid-column: span 8; }
+.av-grid-span-9 { grid-column: span 9; }
+.av-grid-span-10 { grid-column: span 10; }
+.av-grid-span-11 { grid-column: span 11; }
+.av-grid-span-12 { grid-column: span 12; }
+
+/* Named responsive spans are available when a page needs explicit control.
+   They are activated at their corresponding viewport breakpoints below. */
+
+/* Content-first grids are useful for cards, app launchers and metric groups. */
+.av-layout-grid.av-layout-grid--auto {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--av-layout-card-min)), 1fr));
+}
+
+.av-layout-grid.av-layout-grid--metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.av-layout-grid.av-layout-grid--compact {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+/* Container-aware components respond to their panel, not only the viewport. */
+.av-layout-container {
+  min-width: 0;
+  container-name: av-layout;
+  container-type: inline-size;
+}
+
+.av-container-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--av-layout-grid-gap);
+}
+
+@container av-layout (max-width: 42rem) {
+  .av-container-stack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .av-container-hide-secondary {
+    display: none;
+  }
+}
+
+/* Keep long labels, tables and data visualisations inside their grid tracks. */
+.av-grid-min-w-0 { min-width: 0; }
+.av-grid-overflow-safe { min-width: 0; max-width: 100%; }
+.av-grid-table-region { min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+.av-grid-chart-region { min-width: 0; width: 100%; overflow: hidden; }
+.av-grid-span-full > *,
+.av-layout-grid > * > *,
+.av-dashboard-grid > * > * { min-width: 0; }
+
+/* Editorial bento layouts now share the platform's 12 / 8 / 4 grid contract. */
+.av-editorial-bento {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--av-layout-grid-gap);
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  :root { --av-layout-columns: 8; }
+
+  .av-layout-grid,
+  .av-dashboard-grid,
+  .av-editorial-bento {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  .av-grid-span-tablet-1 { grid-column: span 1; }
+  .av-grid-span-tablet-2 { grid-column: span 2; }
+  .av-grid-span-tablet-3 { grid-column: span 3; }
+  .av-grid-span-tablet-4 { grid-column: span 4; }
+  .av-grid-span-tablet-5 { grid-column: span 5; }
+  .av-grid-span-tablet-6 { grid-column: span 6; }
+  .av-grid-span-tablet-7 { grid-column: span 7; }
+  .av-grid-span-tablet-8 { grid-column: span 8; }
+
+  .av-grid-span-9,
+  .av-grid-span-10,
+  .av-grid-span-11,
+  .av-grid-span-12 { grid-column: 1 / -1; }
+
+  .av-editorial-span-3 { grid-column: span 2; }
+  .av-editorial-span-4,
+  .av-editorial-span-5 { grid-column: span 3; }
+  .av-editorial-span-6 { grid-column: span 4; }
+  .av-editorial-span-7,
+  .av-editorial-span-8 { grid-column: span 5; }
+  .av-editorial-span-9 { grid-column: span 6; }
+  .av-editorial-span-12 { grid-column: 1 / -1; }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --av-layout-columns: 4;
+    --av-layout-page-gutter: 16px;
+    --av-layout-grid-gap: 12px;
+    --av-layout-section-gap: 24px;
+  }
+
+  .av-layout-grid,
+  .av-dashboard-grid,
+  .av-editorial-bento {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .av-grid-span-mobile-1 { grid-column: span 1; }
+  .av-grid-span-mobile-2 { grid-column: span 2; }
+  .av-grid-span-mobile-3 { grid-column: span 3; }
+  .av-grid-span-mobile-4 { grid-column: span 4; }
+
+  .av-grid-span-5,
+  .av-grid-span-6,
+  .av-grid-span-7,
+  .av-grid-span-8,
+  .av-grid-span-9,
+  .av-grid-span-10,
+  .av-grid-span-11,
+  .av-grid-span-12 { grid-column: 1 / -1; }
+
+  .av-editorial-span-3 { grid-column: span 1; }
+  .av-editorial-span-4,
+  .av-editorial-span-5,
+  .av-editorial-span-6 { grid-column: span 2; }
+  .av-editorial-span-7,
+  .av-editorial-span-8,
+  .av-editorial-span-9 { grid-column: span 3; }
+  .av-editorial-span-12 { grid-column: 1 / -1; }
+}
+
+@media (max-width: 359px) {
+  :root { --av-layout-page-gutter: 12px; }
+  .av-layout-grid.av-layout-grid--compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-layout-grid *,
+  .av-dashboard-grid *,
+  .av-editorial-bento * { scroll-behavior: auto; }
+}

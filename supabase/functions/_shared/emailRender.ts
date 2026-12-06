@@ -40,10 +40,10 @@ export const EMAIL_STATUS_RANK: Record<string, number> = {
   sent: 1,
   delivered: 2,
   opened: 3,
-  bounced: 3,
-  complained: 3,
-  failed: 3,
-  cancelled: 3,
+  failed: 4,
+  bounced: 4,
+  cancelled: 4,
+  complained: 5,
 }
 
 export function shouldAdvanceEmailStatus(current: string, next: string): boolean {

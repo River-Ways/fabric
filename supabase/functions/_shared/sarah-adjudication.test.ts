@@ -1,4 +1,4 @@
-import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts'
+import { assertEquals } from './test_assert.ts'
 import { adjudicateSarahEvidence } from './sarah-adjudication.ts'
 
 const plan:any={nodes:[{id:'delegate',verification:'specialist returns evidence for every material claim'}]}

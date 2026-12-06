@@ -6,16 +6,23 @@ import {
 } from 'lucide-react'
 
 const PRESET_THEMES = [
-  { name: 'Avenize Default', primary: 'var(--av-primary)', accent: 'var(--av-accent)', label: 'Signature' },
+  { name: 'Avenize Default', primary: '#08070C', accent: '#C9FA00', label: 'Signature' },
   { name: 'Ocean Blue', primary: '#0EA5E9', accent: '#06B6D4', label: 'Ocean' },
-  { name: 'Forest Green', primary: '#10B981', accent: '#34D399', label: 'Nature' },
-  { name: 'Sunset Orange', primary: '#F97316', accent: '#FBBF24', label: 'Warm' },
-  { name: 'Rose Pink', primary: '#71717A', accent: '#52525B', label: 'Creative' },
-  { name: 'Slate Dark', primary: '#111111', accent: '#52525B', label: 'Dark Mode' },
+  { name: 'Forest Green', primary: '#166534', accent: '#86EFAC', label: 'Nature' },
+  { name: 'Sunset Orange', primary: '#C2410C', accent: '#FDBA74', label: 'Warm' },
+  { name: 'Rose Pink', primary: '#BE123C', accent: '#FDA4AF', label: 'Creative' },
+  { name: 'Slate Dark', primary: '#27272A', accent: '#A1A1AA', label: 'Slate' },
 ]
 
+function colorPickerValue(value: string): string {
+  if (/^#[0-9a-f]{6}$/i.test(value)) return value
+  const rgb = value.match(/^rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/i)
+  if (!rgb) return '#08070C'
+  return `#${rgb.slice(1, 4).map((part) => Math.max(0, Math.min(255, Math.round(Number(part)))).toString(16).padStart(2, '0')).join('')}`
+}
+
 const FONT_OPTIONS = [
-  { value: 'default', label: 'System Default (Inter)' },
+  { value: 'default', label: 'Hanken Grotesk Variable (Avenize default)' },
   { value: 'inter', label: 'Inter' },
   { value: 'poppins', label: 'Poppins' },
   { value: 'roboto', label: 'Roboto' },
@@ -62,8 +69,12 @@ export default function BrandingSettings() {
 
   const handleReset = async () => {
     if (!confirm('Reset all branding to defaults?')) return
-    await resetBranding()
-    showToast('Branding reset to defaults', 'success')
+    try {
+      await resetBranding()
+      showToast('Branding reset to defaults', 'success')
+    } catch {
+      showToast('Branding could not be reset. Your saved settings have been retained.', 'error')
+    }
   }
 
   if (loading) {
@@ -76,7 +87,7 @@ export default function BrandingSettings() {
   }
 
   return (
-    <div className="pb-20">
+    <div data-avenize-branding-settings className="pb-20">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-medium text-black">Branding</h1>
@@ -153,7 +164,7 @@ export default function BrandingSettings() {
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.primary_color}
+                    value={colorPickerValue(branding.primary_color)}
                     onChange={(e) => updateBranding({ primary_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
@@ -172,7 +183,7 @@ export default function BrandingSettings() {
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.accent_color}
+                    value={colorPickerValue(branding.accent_color)}
                     onChange={(e) => updateBranding({ accent_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
@@ -191,7 +202,7 @@ export default function BrandingSettings() {
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.background_color}
+                    value={colorPickerValue(branding.background_color)}
                     onChange={(e) => updateBranding({ background_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
@@ -209,7 +220,7 @@ export default function BrandingSettings() {
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.surface_color}
+                    value={colorPickerValue(branding.surface_color)}
                     onChange={(e) => updateBranding({ surface_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
@@ -289,7 +300,7 @@ export default function BrandingSettings() {
                       {branding.custom_name || 'Avenize'}
                     </p>
                     <p className="text-sm opacity-50" style={{ color: branding.text_color }}>
-                      {branding.custom_tagline || 'Your Business OS'}
+                      {branding.custom_tagline || 'Business, in sync.'}
                     </p>
                   </div>
                 </div>
@@ -315,6 +326,27 @@ export default function BrandingSettings() {
         </div>
       )}
 
+          <div className="rounded-2xl border border-black/[0.06] p-6" style={{ background: 'var(--av-bg)', color: 'var(--av-text)' }}>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 className="text-sm font-semibold">Live brand preview</h2>
+                <p className="text-xs opacity-70 mt-1">Your workspace colours update across supported app surfaces.</p>
+              </div>
+              <span className="text-xs font-medium rounded-full px-3 py-1" style={{ background: 'var(--av-accent-soft)', color: 'var(--av-text)' }}>Preview</span>
+            </div>
+            <div className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-4" style={{ background: 'var(--av-surface)', borderColor: 'var(--av-border)' }}>
+              <div>
+                <p className="text-sm font-semibold">Business overview</p>
+                <p className="text-xs opacity-70 mt-1">Business, in sync.</p>
+                <p className="text-sm mt-3 opacity-70">Your workspace metrics appear here.</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full px-3 py-2 text-xs font-semibold" style={{ background: 'var(--av-primary)', color: 'var(--av-on-primary)' }}>Primary action</span>
+                <span className="rounded-full px-3 py-2 text-xs font-semibold" style={{ background: 'var(--av-accent-soft)', color: 'var(--av-text)' }}>Accent</span>
+              </div>
+            </div>
+            <p className="text-xs opacity-70 mt-3">Avenize's master mark stays Obsidian + Electric Lime; your business palette personalizes workspace actions, highlights and branded assets.</p>
+          </div>
       {/* LOGO TAB */}
       {activeTab === 'logo' && (
         <div className="space-y-6">
@@ -351,7 +383,7 @@ export default function BrandingSettings() {
                     className="hidden"
                   />
                 </label>
-                <p className="text-xs text-black mt-2">Recommended: 200x200px, PNG or SVG</p>
+                <p className="text-xs text-black mt-2">Recommended: 200x200px, PNG, JPEG or WebP</p>
                 <button
                   onClick={() => updateBranding({ logo_url: null })}
                   className="text-xs text-[var(--av-danger)] mt-2 hover:underline"
@@ -381,7 +413,7 @@ export default function BrandingSettings() {
                 <input
                   value={branding.custom_tagline || ''}
                   onChange={(e) => updateBranding({ custom_tagline: e.target.value || null })}
-                  placeholder="Your Business OS"
+                  placeholder="Business, in sync."
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                 />
               </div>
@@ -448,6 +480,7 @@ export default function BrandingSettings() {
           {/* Font */}
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
             <h2 className="text-sm font-medium mb-4">Font</h2>
+            <p className="mb-3 text-xs text-muted-foreground">Hanken Grotesk Variable is the canonical Avenize typeface.</p>
             <select
               value={branding.font_family}
               onChange={(e) => updateBranding({ font_family: e.target.value as any })}

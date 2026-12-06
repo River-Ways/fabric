@@ -223,7 +223,7 @@ export async function upsertPinnedItem(
       pin_label: item.pin_label ?? null,
       sort_order: item.sort_order ?? 0,
     },
-    { onConflict: 'user_id,entity_type,entity_id' },
+    { onConflict: 'user_id,business_id,entity_type,entity_id' },
   )
   return !error
 }
@@ -279,7 +279,7 @@ export async function upsertGoal(
       status: goal.status ?? 'active',
       progress_source: goal.current_value != null ? 'user' : 'none',
     },
-    { onConflict: 'user_id,title' },
+    { onConflict: 'user_id,business_id,title' },
   )
   return !error
 }

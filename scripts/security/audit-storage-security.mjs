@@ -21,7 +21,7 @@ for (const [label,policy] of [['insert',[...policies.values()].find(p => p.comma
   if (!policy) { findings.push(`documents ${label} policy is missing`); continue }
   if (!/split_part\(name,\s*'\/',\s*1\)\s+IN\s*\(/i.test(policy.fragment)) findings.push(`documents ${label} policy is not tenant-path bound`)
   if (!/metadata->>'mimetype'/i.test(policy.fragment)) findings.push(`documents ${label} policy lacks MIME allowlist`)
-  if (!/metadata->>'size'/i.test(policy.fragment) || !/26214400/.test(policy.fragment)) findings.push(`documents ${label} policy lacks 25 MiB size bound`)
+  if (!/metadata->>'size'/i.test(policy.fragment) || !/10485760/.test(policy.fragment)) findings.push(`documents ${label} policy lacks 10 MiB size bound`)
 }
 if (findings.length) { console.error('SECURITY: storage policy audit failed:'); findings.forEach(f=>console.error(`- ${f}`)); process.exit(1) }
 console.log('SECURITY: storage policy audit passed — sensitive buckets are private by default and company documents are tenant-bound and size/type constrained.')

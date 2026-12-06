@@ -245,7 +245,7 @@ export default function CRM() {
   if (loadError) return <AvenizeState kind="error" title="Your CRM is unavailable" description={loadError} action={{ label: 'Try again', onClick: loadData }} />
 
   return (
-    <div className="max-w-7xl mx-auto" data-avenize-surface="crm" data-avenize-perspective="see-understand-decide-act-learn-improve">
+    <div className="av-page-container" data-avenize-surface="crm" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div><h1 className="text-2xl font-bold text-[var(--av-text)]">CRM</h1><p className="text-sm text-[var(--av-text)]">{deals.length} deals - {contacts.length} contacts</p></div>
         <div className="flex gap-2">
@@ -254,7 +254,7 @@ export default function CRM() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+      <div className="av-layout-grid av-layout-grid--metrics mb-6">
         {[
           ['Total Deals', stats.totalDeals, 'signal', 'briefcase'],
           ['Pipeline Value', formatCompactCurrency(stats.totalValue), 'signal', 'trending-up'],

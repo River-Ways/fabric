@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 541,
+    "tables": 544,
     "views": 6
   },
   "tables": [
@@ -156,7 +156,7 @@
     },
     {
       "defined_in": "043_signatures_appointments_schema.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "kind": "table",
       "name": "appointments"
     },
@@ -720,13 +720,13 @@
     },
     {
       "defined_in": "046_missing_table_backfill.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "kind": "table",
       "name": "cashflow"
     },
     {
       "defined_in": "004_tasks_merit_cashflow.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "kind": "table",
       "name": "cashflow_entries"
     },
@@ -785,7 +785,7 @@
       "name": "clients"
     },
     {
-      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "comment_attachments"
@@ -2153,6 +2153,18 @@
       "name": "platform_error_events"
     },
     {
+      "defined_in": "20261014152000_platform_error_ingest_reconciliation.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "platform_error_ingest_limits"
+    },
+    {
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "platform_feature_catalog"
+    },
+    {
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "frontend_referenced": true,
       "kind": "table",
@@ -2597,6 +2609,12 @@
       "name": "sarah_action_runs"
     },
     {
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "sarah_daily_usage"
+    },
+    {
       "defined_in": "20260914145841_sarah_specialist_runs_audit.sql",
       "frontend_referenced": false,
       "kind": "table",
@@ -3030,7 +3048,7 @@
     },
     {
       "defined_in": "001_initial_schema.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "kind": "table",
       "name": "transactions"
     },
@@ -3066,7 +3084,7 @@
     },
     {
       "defined_in": "037_analytics_events_system.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "kind": "table",
       "name": "user_activity_daily"
     },
@@ -3096,13 +3114,13 @@
     },
     {
       "defined_in": "012_custom_branding.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "kind": "table",
       "name": "user_locale"
     },
     {
       "defined_in": "012_custom_branding.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "kind": "table",
       "name": "user_mfa"
     },

@@ -1,252 +1,239 @@
-/**
- * Tool Access Hook
- * Checks if current staff member has access to a specific tool/module
- * Combines: plan entitlements + functional role access
- */
-
-import { useState, useEffect, useCallback } from 'react'
-import { supabase } from './supabase'
+import { useEffect, useState } from 'react'
 import { useAuth } from './AuthContext'
+import { supabase } from './supabase'
+import { TOOLS, type ToolKey } from './toolRegistry'
+import { resolveAuthorizedTools } from './toolAccessPolicy'
+export { TOOLS, type ToolKey } from './toolRegistry'
+export { resolveAuthorizedTools, isToolActiveForUser } from './toolAccessPolicy'
 
-// All available tools in the system. `description` is a short, plain-language
-// summary of what the tool does — shown in onboarding + workspace settings so
-// users understand what they're choosing (not just a label).
-export const TOOLS = [
-  { key: 'dashboard', label: 'Dashboard', category: 'core', description: 'Your workspace overview: what needs your attention right now.' },
-  { key: 'crm', label: 'CRM', category: 'sales', description: 'Contacts, leads, and deals. Track your sales pipeline from first contact to close.' },
-  { key: 'projects', label: 'Projects', category: 'ops', description: 'Plan and track project work with tasks, milestones, and progress.' },
-  { key: 'finance', label: 'Finance', category: 'finance', description: 'Invoices, expenses, and revenue. The money side of your business.' },
-  { key: 'quotes', label: 'Quotes', category: 'sales', description: 'Create and send price quotes to prospective customers.' },
-  { key: 'payments', label: 'Payments', category: 'finance', description: 'Record payments and track what customers owe you.' },
-  { key: 'accounting', label: 'Accounting', category: 'finance', description: 'Chart of accounts, journals, and financial reports.' },
-  { key: 'people', label: 'People', category: 'hr', description: 'Your team: roles, profiles, and who does what.' },
-  { key: 'inventory', label: 'Inventory', category: 'ops', description: 'Products, stock levels, and low-stock alerts.' },
-  { key: 'reports', label: 'Reports', category: 'analytics', description: 'Build and run reports across your business data.' },
-  { key: 'tasks', label: 'Tasks', category: 'ops', description: 'Your to-dos and deadlines. Assign work and track completion.' },
-  { key: 'campaigns', label: 'Campaigns', category: 'marketing', description: 'Email marketing campaigns and their results.' },
-  { key: 'social', label: 'Social Media', category: 'marketing', description: 'Schedule and manage social media posts.' },
-  { key: 'automations', label: 'Automations', category: 'ops', description: 'Rules that run actions automatically when things happen.' },
-  { key: 'tickets', label: 'Support', category: 'support', description: 'Customer support tickets and help requests.' },
-  { key: 'chat', label: 'Chat', category: 'support', description: 'Internal team chat and conversations.' },
-  { key: 'approvals', label: 'Approvals', category: 'hr', description: 'Requests that need a manager or owner to sign off.' },
-  { key: 'requisitions', label: 'Requisitions', category: 'ops', description: 'Internal purchase requests before they become orders.' },
-  { key: 'meetings', label: 'Meetings', category: 'ops', description: 'Schedule meetings and track outcomes.' },
-  { key: 'knowledge', label: 'Knowledge', category: 'ops', description: 'A shared knowledge base of docs and how-tos.' },
-  { key: 'calendar', label: 'Calendar', category: 'ops', description: 'Your schedule: events, deadlines, and appointments.' },
-  { key: 'events', label: 'Events', category: 'ops', description: 'Company events and important dates.' },
-  { key: 'time-tracking', label: 'Time Tracking', category: 'ops', description: 'Log hours worked on tasks and projects.' },
-  { key: 'cashflow', label: 'Cash Flow', category: 'finance', description: 'Track money in and out, and forecast your cash position.' },
-  { key: 'merit', label: 'Merit', category: 'hr', description: 'Recognize team members for good work.' },
-  { key: 'social-recognition', label: 'Recognition', category: 'hr', description: 'Public recognition and kudos for your team.' },
-  { key: 'api', label: 'API & Webhooks', category: 'settings', description: 'Programmatic access for developers.' },
-  { key: 'branding', label: 'Branding', category: 'settings', description: 'Customize colors, logo, and appearance.' },
-  { key: 'settings', label: 'Settings', category: 'settings', description: 'Account and workspace configuration.' },
-] as const
+/** Roles that bypass functional-role filtering, but never subscription entitlements. */
+const PRIVILEGED_ROLES = ['owner', 'admin', 'business_owner', 'super_admin']
 
-export type ToolKey = typeof TOOLS[number]['key']
+/** Tools available on every plan; paid capabilities must still be explicitly entitled. */
+export const BASE_TOOLS: ToolKey[] = [
+  'dashboard', 'crm', 'projects', 'people', 'tasks', 'calendar',
+  'chat', 'settings', 'notifications',
+]
 
-// Plan-based entitlements are sourced from the DATABASE (business_entitlements.features
-// JSONB, the same source has_feature() and can_access_module() read), NOT from a
-// hardcoded constant. Previously a hardcoded PLAN_ENTITLEMENTS defaulted every
-// non-privileged user to the 'professional' tool set regardless of their actual
-// plan — a parallel source of truth that could contradict the DB. The mapping
-// below only translates feature-flag keys into the tool keys the nav uses; the
-// entitlement decision itself is the DB's.
-const FEATURE_TO_TOOLS: Record<string, ToolKey[]> = {
-  crm: ['crm'], inventory: ['inventory'], projects: ['projects'],
-  time_tracking: ['time-tracking'], invoicing: ['payments', 'accounting'],
-  multi_currency: ['cashflow'], automations: ['automations'],
-  campaigns: ['campaigns'], social_media: ['social'],
-  support_tickets: ['tickets'], live_chat: ['chat'],
-  knowledge_base: ['knowledge'], recognition: ['merit', 'social-recognition'],
-  api_access: ['api'], custom_branding: ['branding'],
-  advanced_analytics: ['reports'],
-}
+/** Resolve plan entitlements from the business subscription feature flags. */
+export function derivePlanTools(features: Record<string, boolean> | null | undefined): Set<ToolKey> {
+  const enabled = new Set<ToolKey>(BASE_TOOLS)
+  if (!features) return enabled
 
-// Tools every plan (incl. free) gets — core chrome.
-const BASE_TOOLS: ToolKey[] = ['dashboard', 'crm', 'people', 'tasks', 'settings', 'approvals', 'calendar', 'events', 'meetings']
-
-// Derive the tool set a business is entitled to from its business_entitlements
-// row (plan + features JSONB) — the single DB source of truth, the same one
-// has_feature() and can_access_module() consult. Returns BASE_TOOLS plus every
-// tool mapped from a feature flag that is true for this business.
-function derivePlanTools(features: Record<string, boolean> | null | undefined): Set<ToolKey> {
-  const set = new Set<ToolKey>(BASE_TOOLS)
-  if (!features) return set
-  for (const [feature, on] of Object.entries(features)) {
-    if (on && feature in FEATURE_TO_TOOLS) {
-      for (const t of FEATURE_TO_TOOLS[feature]) set.add(t)
-    }
+  const featureToTools: Record<string, ToolKey[]> = {
+    inventory: ['inventory'],
+    accounting: ['accounting'],
+    finance: ['finance'],
+    projects: ['projects'],
+    tickets: ['tickets'],
+    reports: ['reports'],
+    automations: ['automations'],
+    campaigns: ['campaigns'],
+    api: ['api'],
+    sso: ['sso'],
+    branding: ['branding'],
+    portal: ['portal'],
+    // Canonical plan-feature keys used by get_plan_features().
+    time_tracking: ['time-tracking'],
+    invoicing: ['finance', 'payments', 'accounting'],
+    payments: ['payments'],
+    multi_currency: ['cashflow'],
+    social_media: ['social'],
+    support_tickets: ['tickets'],
+    live_chat: ['chat'],
+    knowledge_base: ['knowledge'],
+    recognition: ['merit', 'social-recognition'],
+    api_access: ['api'],
+    custom_branding: ['branding'],
+    advanced_analytics: ['reports'],
   }
-  return set
+
+  for (const [feature, tools] of Object.entries(featureToTools)) {
+    if (features[feature] === true) tools.forEach(tool => enabled.add(tool))
+  }
+  return enabled
 }
 
-// Staff role that bypasses functional role filtering (sees everything)
-const PRIVILEGED_ROLES = ['owner', 'admin']
-
-interface UseToolAccessResult {
-  hasAccess: boolean
-  loading: boolean
-  error: string | null
+function isMissingRoleSchema(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const value = error as { code?: string; message?: string; details?: string }
+  const code = value.code ?? ''
+  const message = `${value.message ?? ''} ${value.details ?? ''}`
+  return ['42P01', '42703', '42883', 'PGRST202', 'PGRST205'].includes(code) ||
+    /could not find the table|relation .* does not exist|schema cache.*staff_functional_roles/i.test(message)
 }
 
-// Helper type for Supabase nested query
-type RoleToolAssignment = {
-  functional_role_id: string
-  functional_roles?: Array<{
-    functional_role_tools?: Array<{ tool_key: string }>
-  }>
+type RoleToolRow = {
+  functional_roles?: Array<{ tools?: string[] | null }> | null
 }
 
-export function useToolAccess(tool: ToolKey): UseToolAccessResult {
+function roleToolKeys(rows: RoleToolRow[] | null): string[] {
+  return (rows ?? []).flatMap(row =>
+    (row.functional_roles ?? []).flatMap(role => role.tools ?? []),
+  )
+}
+
+/** Check whether the current staff member may access a tool. */
+export function useToolAccess(tool: ToolKey) {
   const { staff } = useAuth()
   const [hasAccess, setHasAccess] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const checkAccess = useCallback(async () => {
-    if (!staff) {
+  useEffect(() => {
+    let cancelled = false
+    const check = async () => {
+      setLoading(true)
       setHasAccess(false)
-      setLoading(false)
-      return
-    }
+      setError(null)
 
-    // Owners and admins see everything
-    if (PRIVILEGED_ROLES.includes(staff.role || '')) {
-      setHasAccess(true)
-      setLoading(false)
-      return
-    }
+      if (!staff) {
+        setLoading(false)
+        return
+      }
 
-    try {
-      // Load the business's ACTUAL entitlements from the DB (single source of
-      // truth) instead of defaulting to the hardcoded professional set.
-      const { data: ent } = await supabase
+      const privileged = PRIVILEGED_ROLES.includes(staff.role ?? '')
+      const { data: ent, error: entitlementError } = await supabase
         .from('business_entitlements')
         .select('features')
         .eq('business_id', staff.business_id)
         .maybeSingle()
-      const planTools = derivePlanTools(ent?.features as any)
 
-      if (planTools.has(tool)) {
-        // Plan allows this tool - check functional role
-        const { data: roleData, error: roleError } = await supabase
-          .from('staff_functional_roles')
-          .select(`
-            functional_role_id,
-            functional_roles (
-              functional_role_tools (tool_key)
-            )
-          `)
-          .eq('staff_id', staff.id)
+      const entitlementWarning = entitlementError
+        ? 'Avenize could not verify this workspace subscription. Only core plan tools can be considered until access is confirmed.'
+        : null
+      const planTools = entitlementError
+        ? new Set<ToolKey>(BASE_TOOLS)
+        : derivePlanTools(ent?.features as Record<string, boolean> | null)
 
-        if (roleError) {
-          // Table might not exist yet - fall back to plan-only
-          setHasAccess(true)
+      if (!planTools.has(tool)) {
+        if (!cancelled) {
+          setError(entitlementWarning)
           setLoading(false)
-          return
         }
-
-        // Get union of all tools from all roles
-        const allowedTools = new Set<string>()
-        for (const assignment of (roleData || []) as RoleToolAssignment[]) {
-          const roles = assignment.functional_roles || []
-          for (const role of roles) {
-            const frt = role.functional_role_tools || []
-            for (const t of frt) {
-              allowedTools.add(t.tool_key)
-            }
-          }
-        }
-
-        // If no functional roles assigned, fall back to plan
-        if (allowedTools.size === 0) {
-          setHasAccess(true)
-        } else {
-          setHasAccess(allowedTools.has(tool))
-        }
-      } else {
-        // Plan doesn't include this tool
-        setHasAccess(false)
+        return
       }
-      
-      setError(null)
-    } catch (err) {
-      console.error('Error checking tool access:', err)
-      // On error, be permissive (staff can see tools) - safer for UX
-      setHasAccess(true)
-      setError('Failed to check tool access')
-    } finally {
-      setLoading(false)
-    }
-  }, [staff, tool])
 
-  useEffect(() => {
-    checkAccess()
-  }, [checkAccess])
+      if (privileged) {
+        if (!cancelled) {
+          setHasAccess(true)
+          setError(entitlementWarning)
+          setLoading(false)
+        }
+        return
+      }
+
+      const { data: roleData, error: roleError } = await supabase
+        .from('staff_functional_roles')
+        .select('functional_roles(tools)')
+        .eq('staff_id', staff.id)
+
+      if (roleError) {
+        if (!cancelled) {
+          const missingSchema = isMissingRoleSchema(roleError)
+          setHasAccess(missingSchema && BASE_TOOLS.includes(tool) && planTools.has(tool))
+          const roleWarning = missingSchema
+            ? 'Role permissions are not available in this workspace yet. Only core tools are available until they are configured.'
+            : 'Avenize could not verify your role permissions. This tool is temporarily unavailable; refresh to try again.'
+          setError([entitlementWarning, roleWarning].filter(Boolean).join(' '))
+          setLoading(false)
+        }
+        return
+      }
+
+      const hasAssignments = (roleData ?? []).length > 0
+      const allowed = resolveAuthorizedTools(planTools, roleToolKeys(roleData), hasAssignments, false)
+      if (!cancelled) {
+        setHasAccess(allowed.includes(tool))
+        setError(entitlementWarning)
+        setLoading(false)
+      }
+    }
+
+    void check()
+    return () => { cancelled = true }
+  }, [staff, tool])
 
   return { hasAccess, loading, error }
 }
 
-// Hook to get all tools the current user can access
-export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
+/** Resolve all tools accessible to the current staff member. */
+export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean; error: string | null } {
   const { staff } = useAuth()
   const [tools, setTools] = useState<ToolKey[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!staff) {
+    let cancelled = false
+    const load = async () => {
+      setLoading(true)
       setTools([])
-      setLoading(false)
-      return
-    }
+      setError(null)
 
-    // Owners and admins see everything
-    if (PRIVILEGED_ROLES.includes(staff.role || '')) {
-      setTools(TOOLS.map(t => t.key))
-      setLoading(false)
-      return
-    }
+      if (!staff) {
+        setLoading(false)
+        return
+      }
 
-    // Load the business's ACTUAL entitlements from the DB (single source of
-    // truth) before resolving functional-role tools.
-    ;(async () => {
-      const { data: ent } = await supabase
+      const privileged = PRIVILEGED_ROLES.includes(staff.role ?? '')
+      const { data: ent, error: entitlementError } = await supabase
         .from('business_entitlements')
         .select('features')
         .eq('business_id', staff.business_id)
         .maybeSingle()
-      const planTools = derivePlanTools(ent?.features as any)
 
-      // Get functional role tools
-      supabase
-        .from('staff_functional_roles')
-        .select(`
-          functional_roles (
-            functional_role_tools (tool_key)
-          )
-        `)
-        .eq('staff_id', staff.id)
-        .then(({ data, error }) => {
-          if (error) {
-            setTools(Array.from(planTools))
-          } else {
-            const allowedTools = new Set<ToolKey>(planTools)
-            for (const assignment of (data || []) as RoleToolAssignment[]) {
-              const roles = assignment.functional_roles || []
-              for (const role of roles) {
-                const frt = role.functional_role_tools || []
-                for (const t of frt) {
-                  allowedTools.add(t.tool_key as ToolKey)
-                }
-              }
-            }
-            setTools(Array.from(allowedTools))
-          }
+      const entitlementWarning = entitlementError
+        ? 'Avenize could not verify this workspace subscription. Only core plan tools can be considered until access is confirmed.'
+        : null
+      const planTools = entitlementError
+        ? new Set<ToolKey>(BASE_TOOLS)
+        : derivePlanTools(ent?.features as Record<string, boolean> | null)
+
+      if (privileged) {
+        if (!cancelled) {
+          setTools([...planTools])
+          setError(entitlementWarning)
           setLoading(false)
-        })
-    })()
+        }
+        return
+      }
+
+      const { data: roleData, error: roleError } = await supabase
+        .from('staff_functional_roles')
+        .select('functional_roles(tools)')
+        .eq('staff_id', staff.id)
+
+      if (roleError) {
+        if (!cancelled) {
+          const missingSchema = isMissingRoleSchema(roleError)
+          setTools(missingSchema ? BASE_TOOLS.filter(tool => planTools.has(tool)) : [])
+          const roleWarning = missingSchema
+            ? 'Role permissions are not configured in this workspace yet. Only core tools are shown until they are available.'
+            : 'Avenize could not verify your role permissions. Workspace tools are temporarily hidden; refresh to try again.'
+          setError([entitlementWarning, roleWarning].filter(Boolean).join(' '))
+          setLoading(false)
+        }
+        return
+      }
+
+      const hasAssignments = (roleData ?? []).length > 0
+      const allowed = resolveAuthorizedTools(planTools, roleToolKeys(roleData), hasAssignments, false)
+      if (!cancelled) {
+        setTools(allowed)
+        setError(entitlementWarning)
+        setLoading(false)
+      }
+    }
+
+    void load()
+    return () => { cancelled = true }
   }, [staff])
 
-  return { tools, loading }
+  return { tools, loading, error }
+}
+
+/** Get the complete list of available tools (for configuration UI). */
+export function getAllTools() {
+  return TOOLS
 }
