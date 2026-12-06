@@ -43,7 +43,8 @@ begin
   -- A later owner transfer or staff repair must not trigger a first-run email.
   if v_business_created_at is null
      or new.created_at is null
-     or v_business_created_at < new.created_at - interval '5 minutes' then
+     or v_business_created_at < new.created_at - interval '5 minutes'
+     or v_business_created_at > new.created_at + interval '5 minutes' then
     return new;
   end if;
 
