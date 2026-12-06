@@ -5,6 +5,26 @@
 -- still-pending invitation may enqueue its email; the server derives recipient,
 -- business and inviter identity from the invitation row.
 
+-- The original invites policy included an unconditional OR TRUE, which
+-- exposed every pending invitation bearer token to every authenticated user.
+-- Pending invitation rows are now visible only to active business roles that
+-- are allowed to manage invitations. Token-based acceptance remains RPC-only.
+drop policy if exists "Invites viewable by token or business" on public.invites;
+drop policy if exists invites_manager_read on public.invites;
+create policy invites_manager_read on public.invites
+  for select to authenticated
+  using (
+    exists (
+      select 1
+      from public.get_current_staff() cs
+      where cs.business_id = invites.business_id
+        and cs.role in ('owner', 'admin', 'manager')
+    )
+  );
+
+revoke all on public.invites from anon;
+grant select on public.invites to authenticated;
+
 drop policy if exists email_events_member_read on public.email_events;
 create policy email_events_member_read on public.email_events
   for select to authenticated
