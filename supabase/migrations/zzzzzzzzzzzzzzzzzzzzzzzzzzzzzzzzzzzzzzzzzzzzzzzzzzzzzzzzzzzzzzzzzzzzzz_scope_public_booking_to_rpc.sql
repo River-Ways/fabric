@@ -7,7 +7,7 @@ RETURNS TABLE (slug text, business_name text, services jsonb)
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
-  SELECT b.slug, b.business_name,
+  SELECT b.slug, b.name AS business_name,
     COALESCE(jsonb_agg(jsonb_build_object(
       'id', s.id, 'name', s.name, 'description', s.description,
       'duration_minutes', s.duration_minutes, 'price', s.price, 'color', s.color
@@ -15,7 +15,7 @@ AS $$
   FROM public.businesses b
   LEFT JOIN public.services s ON s.business_id = b.id AND s.is_active IS TRUE
   WHERE p_business_slug IS NOT NULL AND b.slug = p_business_slug
-  GROUP BY b.slug, b.business_name;
+  GROUP BY b.slug, b.name;
 $$;
 
 COMMENT ON FUNCTION public.get_public_booking_page(text) IS
