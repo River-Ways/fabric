@@ -9,9 +9,7 @@ import { clearOnboardingDraft, readOnboardingDraft, saveOnboardingDraft } from '
 import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
 import { logUsageEvent } from '../lib/useUsageTracking'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
-import { recordDiscoveryReferral } from '../lib/businessOS'
 import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from '../lib/schemaAvailability'
-import { getStoredAttribution, clearStoredAttribution } from '../lib/attribution'
 import { TOOLS, type ToolKey } from '../lib/useToolAccess'
 import {
   Building2, Users, Wrench, TrendingUp, ArrowRight, Check, Loader2, Palette
@@ -393,21 +391,6 @@ export default function Onboarding() {
         },
       })
 
-      // B14 attribution: if this signup arrived with UTM/referrer provenance
-      // (captured on the public surface), record it linked to the new
-      // business so Discovery Intelligence can close discovery → revenue.
-      const attribution = getStoredAttribution()
-      if (attribution) {
-        recordDiscoveryReferral(businessId, {
-          source: attribution.source,
-          medium: attribution.medium,
-          campaign: attribution.campaign,
-          referrer: attribution.referrer,
-          landingPath: attribution.landingPath,
-          entityType: 'business',
-          entityId: businessId,
-        }).finally(() => clearStoredAttribution())
-      }
 
       // Clear the pre-signup context only after onboarding succeeds so it can
       // safely act as a fallback across auth/callback transitions.
