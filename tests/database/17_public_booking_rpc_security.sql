@@ -42,10 +42,11 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
-      AND tablename IN ('appointments','clients')
+      AND tablename IN ('appointments','clients','invites')
       AND policyname IN (
         'clients_public_update','clients_public_insert',
-        'appointments_public_select_by_ref','appointments_public_insert'
+        'appointments_public_select_by_ref','appointments_public_insert',
+        'Invites viewable by token or business','Owners/managers manage invites'
       )
   ) THEN
     RAISE EXCEPTION 'legacy anonymous booking table policies remain active';
