@@ -202,7 +202,7 @@ CREATE OR REPLACE FUNCTION public.list_pending_invites(p_business_id uuid)
 RETURNS TABLE (id uuid, email text, role text, expires_at timestamptz, created_at timestamptz)
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $
+AS $$
 DECLARE v_actor public.staff%ROWTYPE;
 BEGIN
   IF auth.uid() IS NULL THEN
@@ -222,13 +222,13 @@ BEGIN
   WHERE i.business_id = p_business_id AND i.used IS FALSE
   ORDER BY i.created_at DESC;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.get_invite_join_url(p_invite_id uuid)
 RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $
+AS $$
 DECLARE
   v_actor public.staff%ROWTYPE;
   v_url text;
@@ -252,13 +252,13 @@ BEGIN
     AND i.used IS FALSE AND (i.expires_at IS NULL OR i.expires_at > now());
   RETURN v_url;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.queue_invite_email(p_business_id uuid, p_email text)
 RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $
+AS $$
 DECLARE
   v_actor public.staff%ROWTYPE;
   v_invite public.invites%ROWTYPE;
@@ -323,7 +323,7 @@ BEGIN
   ) RETURNING id INTO v_event_id;
   RETURN v_event_id;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.list_pending_invites(uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.get_invite_join_url(uuid) FROM PUBLIC, anon;
