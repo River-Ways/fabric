@@ -233,6 +233,14 @@ export default function ExpenseClaimsPage() {
         />
       </div>
 
+      {error && (
+        <div className="mb-5 rounded-xl border border-[var(--av-danger)]/30 bg-white p-4" role="alert">
+          <p className="font-medium">Expense data is unavailable</p>
+          <p className="mt-1 text-sm text-black">{error}</p>
+          <button type="button" onClick={() => void loadData()} className="mt-2 text-sm font-medium text-[var(--av-primary)]">Retry loading expenses</button>
+        </div>
+      )}
+
       {/* Tabs */}
       {canApproveExpenses && (
         <div className="flex gap-2 mb-6">
