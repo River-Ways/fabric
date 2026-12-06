@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { X, ChevronRight, Lightbulb } from 'lucide-react'
-import { useToolOnboarding, TOOL_ONBOARDING_CONTENT } from '../lib/useToolOnboarding'
+import { getToolOnboardingDestination, useToolOnboarding, TOOL_ONBOARDING_CONTENT } from '../lib/useToolOnboarding'
 
 /**
  * A dismissible first-visit coachmark that explains what a tool does
  * and suggests a first action. Shows once per tool, per authenticated account.
  */
 export default function ToolOnboardingPopup({ toolKey, userId }: { toolKey: string; userId: string | null }) {
+  const navigate = useNavigate()
   const { shouldShow, markSeen } = useToolOnboarding(toolKey, userId)
   const [visible, setVisible] = useState(false)
 
@@ -24,7 +26,13 @@ export default function ToolOnboardingPopup({ toolKey, userId }: { toolKey: stri
 
   const dismiss = () => {
     setVisible(false)
-    setTimeout(markSeen, 200)
+    markSeen()
+  }
+
+  const goToSuggestedAction = () => {
+    const destination = getToolOnboardingDestination(toolKey)
+    dismiss()
+    if (destination) navigate(destination)
   }
 
   return (
@@ -78,7 +86,7 @@ export default function ToolOnboardingPopup({ toolKey, userId }: { toolKey: stri
           </span>
           {content.cta && (
             <button
-              onClick={dismiss}
+              onClick={goToSuggestedAction}
               className="flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition hover:opacity-90"
               style={{
                 background: 'var(--av-primary)',
