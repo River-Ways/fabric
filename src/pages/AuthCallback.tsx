@@ -148,6 +148,22 @@ export default function AuthCallback() {
       return
     }
 
+    // Persist the invitation before the MFA redirect. The callback URL is
+    // intentionally discarded during the second-factor challenge, so the
+    // token must survive that navigation until membership is established.
+    const callbackInviteToken = searchParams.get('token')
+    if (callbackInviteToken) {
+      try {
+        localStorage.setItem('avenize_pending_invite', JSON.stringify({
+          token: callbackInviteToken,
+          capturedAt: Date.now(),
+        }))
+      } catch {
+        setError('We could not safely preserve your invitation while verifying your account. Please reopen the invitation link and try again.')
+        return
+      }
+    }
+
     if (activeSession) {
       const mfa = await getUserMfa(activeSession)
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
@@ -175,7 +191,15 @@ export default function AuthCallback() {
     // A confirmed email invitation returns with its one-time token in the
     // callback URL. Accept it before treating the new account as an owner
     // who still needs to create a workspace.
-    const inviteToken = searchParams.get('token')
+    let inviteToken = searchParams.get('token')
+    if (!inviteToken) {
+      try {
+        const pendingInvite = JSON.parse(localStorage.getItem('avenize_pending_invite') || 'null') as { token?: string } | null
+        inviteToken = typeof pendingInvite?.token === 'string' ? pendingInvite.token : null
+      } catch {
+        inviteToken = null
+      }
+    }
     if (inviteToken && activeSession) {
       const userMetadata = activeSession.user.user_metadata || {}
       const { error: inviteError } = await supabase.rpc('accept_invite', {
