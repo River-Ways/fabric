@@ -331,7 +331,8 @@ BEGIN
       ELSE public.leave_balances.total_days
     END,
     updated_at = NOW()
-  WHERE COALESCE(public.leave_balances.used_days, 0)
+  WHERE v_leave_type.days_per_year IS NULL
+     OR COALESCE(public.leave_balances.used_days, 0)
       + COALESCE(public.leave_balances.pending_days, 0)
       + EXCLUDED.pending_days
     <= CASE
