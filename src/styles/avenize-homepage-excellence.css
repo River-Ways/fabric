@@ -715,6 +715,17 @@
   .av-home-nav__mobile { display: block; margin-top: 8px; border: 1px solid rgba(32,39,33,.08); background: rgba(251,252,249,.97); box-shadow: 0 12px 28px rgba(32,39,33,.08); }
 }
 
+/* Scroll reveal is bound to the data attribute used by LandingCanonical. */
+.av-home-excellence [data-home-reveal] {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity .45s ease, transform .45s ease;
+}
+.av-home-excellence [data-home-reveal][data-visible="true"] {
+  opacity: 1;
+  transform: none;
+}
+
 /* Reduced-motion override intentionally lives last so later visual refinements cannot re-enable motion. */
 @media (prefers-reduced-motion: reduce) {
   .av-home-excellence,
@@ -725,5 +736,11 @@
     animation: none !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
+  }
+
+  .av-home-excellence [data-home-reveal],
+  .av-home-excellence [data-home-reveal][data-visible="true"] {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
