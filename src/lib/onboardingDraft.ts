@@ -28,6 +28,13 @@ interface DraftStorage {
 export const ONBOARDING_DRAFT_TTL_MS = 30 * 24 * 60 * 60 * 1000
 const DRAFT_PREFIX = 'avenize_onboarding_draft_v1:'
 const COLOR_IDS = new Set(['midnight', 'slate', 'cloud'])
+const TOOL_IDS = new Set([
+  'dashboard', 'crm', 'projects', 'finance', 'quotes', 'payments', 'accounting',
+  'people', 'inventory', 'reports', 'tasks', 'campaigns', 'social', 'automations',
+  'tickets', 'chat', 'approvals', 'requisitions', 'meetings', 'knowledge', 'calendar',
+  'events', 'time-tracking', 'cashflow', 'merit', 'social-recognition', 'api',
+  'branding', 'settings',
+])
 
 function browserStorage(): DraftStorage | null {
   try {
@@ -52,7 +59,7 @@ function normalizeDraft(value: unknown): OnboardingDraft | null {
     ? raw.selectedColorId as OnboardingDraft['selectedColorId']
     : null
   const selectedTools = Array.isArray(raw.selectedTools)
-    ? [...new Set(raw.selectedTools.filter((item): item is string => typeof item === 'string' && item.length > 0 && item.length <= 80))].slice(0, 40)
+    ? [...new Set(raw.selectedTools.filter((item): item is string => typeof item === 'string' && TOOL_IDS.has(item)))].slice(0, 40)
     : []
 
   return {
