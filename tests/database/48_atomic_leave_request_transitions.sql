@@ -1,0 +1,63 @@
+-- Security and atomicity contract for leave approval/rejection RPCs.
+BEGIN;
+SELECT plan(12);
+
+SELECT ok(
+  to_regprocedure('public.approve_leave_request(uuid,uuid,text)') IS NOT NULL,
+  'atomic leave approval RPC exists'
+);
+SELECT ok(
+  to_regprocedure('public.reject_leave_request(uuid,uuid,text)') IS NOT NULL,
+  'atomic leave rejection RPC exists'
+);
+
+SELECT ok(
+  (SELECT prosecdef FROM pg_proc WHERE oid = 'public.approve_leave_request(uuid,uuid,text)'::regprocedure),
+  'leave approval runs with SECURITY DEFINER'
+);
+SELECT ok(
+  (SELECT prosecdef FROM pg_proc WHERE oid = 'public.reject_leave_request(uuid,uuid,text)'::regprocedure),
+  'leave rejection runs with SECURITY DEFINER'
+);
+
+SELECT ok(
+  has_function_privilege('authenticated', 'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE'),
+  'authenticated callers can execute leave approval'
+);
+SELECT ok(
+  has_function_privilege('authenticated', 'public.reject_leave_request(uuid,uuid,text)', 'EXECUTE'),
+  'authenticated callers can execute leave rejection'
+);
+SELECT ok(
+  NOT has_function_privilege('anon', 'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE'),
+  'anonymous callers cannot execute leave approval'
+);
+SELECT ok(
+  NOT has_function_privilege('anon', 'public.reject_leave_request(uuid,uuid,text)', 'EXECUTE'),
+  'anonymous callers cannot execute leave rejection'
+);
+SELECT ok(
+  NOT has_function_privilege('authenticated', 'public.update_leave_balance(uuid,uuid,numeric,text)', 'EXECUTE'),
+  'legacy unrestricted balance RPC is no longer executable by authenticated callers'
+);
+
+SELECT ok(
+  position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure))) > 0
+  AND position('V_ACTOR_COUNT <> 1' IN upper(pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure))) > 0,
+  'approval requires a unique active actor membership in the target business'
+);
+SELECT ok(
+  position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(pg_get_functiondef('public.reject_leave_request(uuid,uuid,text)'::regprocedure))) > 0
+  AND position('V_ACTOR_COUNT <> 1' IN upper(pg_get_functiondef('public.reject_leave_request(uuid,uuid,text)'::regprocedure))) > 0,
+  'rejection requires a unique active actor membership in the target business'
+);
+SELECT ok(
+  position('FOR UPDATE' IN upper(pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure))) > 0
+  AND position('FOR UPDATE' IN upper(pg_get_functiondef('public.reject_leave_request(uuid,uuid,text)'::regprocedure))) > 0
+  AND position('LEAVE_BALANCES' IN upper(pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure))) > 0
+  AND position('LEAVE_BALANCES' IN upper(pg_get_functiondef('public.reject_leave_request(uuid,uuid,text)'::regprocedure))) > 0,
+  'both transitions lock and update the matching leave balance in the same transaction'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
