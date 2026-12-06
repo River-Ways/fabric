@@ -3,20 +3,15 @@ import { useState, useEffect, useCallback } from 'react'
 const STORAGE_PREFIX = 'avenize_tool_onboarding_v2:'
 type SeenTools = Record<string, true>
 
-function storageKey(userId: string) {
+export function getToolOnboardingStorageKey(userId: string): string {
   return STORAGE_PREFIX + encodeURIComponent(userId)
 }
 
-function getSeen(userId: string): SeenTools {
+export function sanitizeSeenTools(parsed: unknown): SeenTools {
   if (typeof window === 'undefined') return {}
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(storageKey(userId)) || '{}')
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
-    return Object.fromEntries(
-      Object.entries(parsed as Record<string, unknown>)
-        .filter(([key, value]) => key.length <= 100 && value === true)
-        .slice(0, 200),
-    ) as SeenTools
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(getToolOnboardingStorageKey(userId)) || '{}')
+    return sanitizeSeenTools(parsed)
   } catch {
     return {}
   }
@@ -25,7 +20,7 @@ function getSeen(userId: string): SeenTools {
 function saveSeen(userId: string, seen: SeenTools) {
   if (typeof window === 'undefined') return
   try {
-    window.localStorage.setItem(storageKey(userId), JSON.stringify(seen))
+    window.localStorage.setItem(getToolOnboardingStorageKey(userId), JSON.stringify(seen))
   } catch {
     // A storage failure must never block access to a workspace tool.
   }
