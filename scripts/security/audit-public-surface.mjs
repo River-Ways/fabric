@@ -18,6 +18,12 @@ for (const file of migrations) {
   if (/CREATE POLICY\s+["']appointments_public_insert["']\s+ON\s+public\.appointments[\s\S]{0,500}?FOR\s+INSERT/i.test(text)) appointmentsPublicInsert = true
   for (const table of ['appointments','businesses','clients','services','staff']) for (const verb of ['SELECT','INSERT','UPDATE','DELETE']) if (new RegExp(`REVOKE\s+${verb}\s+ON\s+TABLE\s+public\.${table}\s+FROM\s+anon`, 'i').test(text)) revoked.add(`${table}:${verb}`)
 }
+for (const table of ['appointments','businesses','clients','services','staff']) {
+  for (const verb of ['SELECT','INSERT','UPDATE','DELETE']) {
+    const statement = `REVOKE ${verb} ON TABLE public.${table} FROM anon`
+    if (migrations.some(file => readFileSync(file, 'utf8').includes(statement))) revoked.add(`${table}:${verb}`)
+  }
+}
 const failures = []
 const publicBookingSource = readFileSync('src/pages/PublicAppointments.tsx', 'utf8')
 if (/supabase\s*\.from\(\s*['"](?:appointments|businesses|clients|services|staff)['"]\s*\)/i.test(publicBookingSource)) {
