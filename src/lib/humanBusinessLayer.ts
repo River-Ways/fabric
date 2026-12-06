@@ -396,3 +396,90 @@ export function buildAvenizeMoments(events: HumanBusinessEvent[], businessId: st
     }))
     .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt))
 }
+
+
+/** Convert a business-local calendar date at midnight to an absolute instant.
+ * Iterative offset correction handles timezone offsets and daylight-saving
+ * transitions without assuming a fixed UTC offset.
+ */
+function businessMidnightUtc(date: string, timezone: string): string {
+  const [year, month, day] = date.split('-').map(Number)
+  const target = Date.UTC(year, month - 1, day, 0, 0, 0)
+  const formatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  })
+  let candidate = target
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const parts = Object.fromEntries(formatter.formatToParts(new Date(candidate)).map(part => [part.type, part.value]))
+    const represented = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day),
+      Number(parts.hour), Number(parts.minute), Number(parts.second))
+    const correction = target - represented
+    candidate += correction
+    if (correction === 0) break
+  }
+  return new Date(candidate).toISOString()
+}
+
+function addCalendarDays(date: string, days: number): string {
+  const [year, month, day] = date.split('-').map(Number)
+  const value = new Date(Date.UTC(year, month - 1, day + days))
+  return value.toISOString().slice(0, 10)
+}
+
+/** Build current period boundaries in the business timezone, not the device timezone. */
+export function getPeriodWindow(
+  anchorAt: string,
+  period: WrappedPeriod,
+  timezone: string,
+  weekStartsOn = 1,
+): PeriodWindow {
+  if (!isValidDate(anchorAt)) throw new Error('The period anchor must be a valid date-time.')
+  if (!timezone.trim()) throw new Error('A business timezone is required.')
+  if (!Number.isInteger(weekStartsOn) || weekStartsOn < 0 || weekStartsOn > 6) {
+    throw new Error('weekStartsOn must be an integer from 0 (Sunday) to 6 (Saturday).')
+  }
+
+  let localDate: string
+  try {
+    localDate = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(new Date(anchorAt))
+  } catch {
+    throw new Error('A valid IANA business timezone is required.')
+  }
+  // en-CA is expected to produce YYYY-MM-DD; normalize defensively via parts.
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date(anchorAt))
+  const partMap = Object.fromEntries(parts.map(part => [part.type, part.value]))
+  localDate = `${partMap.year}-${partMap.month}-${partMap.day}`
+  const [year, month, day] = localDate.split('-').map(Number)
+  let startDate: string
+  let endDate: string
+
+  if (period === 'weekly') {
+    const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+    startDate = addCalendarDays(localDate, -((weekday - weekStartsOn + 7) % 7))
+    endDate = addCalendarDays(startDate, 7)
+  } else if (period === 'monthly') {
+    startDate = `${year}-${String(month).padStart(2, '0')}-01`
+    const nextMonth = new Date(Date.UTC(year, month, 1))
+    endDate = nextMonth.toISOString().slice(0, 10)
+  } else if (period === 'quarterly') {
+    const firstMonth = Math.floor((month - 1) / 3) * 3 + 1
+    startDate = `${year}-${String(firstMonth).padStart(2, '0')}-01`
+    const nextQuarter = new Date(Date.UTC(year, firstMonth - 1 + 3, 1))
+    endDate = nextQuarter.toISOString().slice(0, 10)
+  } else {
+    startDate = `${year}-01-01`
+    endDate = `${year + 1}-01-01`
+  }
+
+  return {
+    period,
+    startAt: businessMidnightUtc(startDate, timezone),
+    endAt: businessMidnightUtc(endDate, timezone),
+    timezone,
+  }
+}
