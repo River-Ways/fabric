@@ -34,7 +34,7 @@ interface ExpenseClaim {
 
 export default function ExpenseClaimsPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin' || staff?.role === 'manager'
   const [claims, setClaims] = useState<ExpenseClaim[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<ExpenseClaim[]>([])
