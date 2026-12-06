@@ -34,10 +34,11 @@ interface ExpenseClaim {
 
 export default function ExpenseClaimsPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin' || staff?.role === 'manager'
   const [claims, setClaims] = useState<ExpenseClaim[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<ExpenseClaim[]>([])
+  const [approvedForReimbursement, setApprovedForReimbursement] = useState<ExpenseClaim[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
@@ -45,30 +46,46 @@ export default function ExpenseClaimsPage() {
   const [filter, setFilter] = useState<string>('all')
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id, staff?.id])
+    void loadData()
+  }, [staff?.business_id, staff?.id, staff?.role])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id || !staff?.id) {
+      setClaims([])
+      setPendingApprovals([])
+      setApprovedForReimbursement([])
+      setCategories([])
+      setLoading(false)
+      return
+    }
+    // Never leave a previous workspace's financial data visible while the
+    // newly selected tenant is loading or if its query fails.
+    setClaims([])
+    setPendingApprovals([])
+    setApprovedForReimbursement([])
+    setCategories([])
     setLoading(true)
     setError(null)
 
     try {
       // Load categories
-      const { data: cats } = await supabase
+      const { data: cats, error: categoriesError } = await supabase
         .from('expense_categories')
         .select('*')
         .eq('business_id', staff.business_id)
         .eq('is_active', true)
         .order('name')
+      if (categoriesError) throw categoriesError
 
       // Load user's claims
-      const { data: userClaims } = await supabase
+      const { data: userClaims, error: userClaimsError } = await supabase
         .from('expense_claims')
         .select('*, category:expense_categories(*)')
         .eq('staff_id', staff.id)
+        .eq('business_id', staff.business_id)
         .order('created_at', { ascending: false })
         .limit(50)
+      if (userClaimsError) throw userClaimsError
 
       const claimsWithCats: ExpenseClaim[] = (userClaims || []).map(c => ({
         ...c,
@@ -78,13 +95,28 @@ export default function ExpenseClaimsPage() {
 
       // Load pending approvals (for admins)
       if (isAdmin) {
-        const { data: pending } = await supabase
+        const { data: pending, error: pendingError } = await supabase
           .from('expense_claims')
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
+          .eq('business_id', staff.business_id)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
+        if (pendingError) throw pendingError
 
         setPendingApprovals(pending || [])
+
+        const { data: approved, error: approvedError } = await supabase
+          .from('expense_claims')
+          .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
+          .eq('business_id', staff.business_id)
+          .eq('status', 'approved')
+          .order('approved_at', { ascending: false })
+        if (approvedError) throw approvedError
+
+        setApprovedForReimbursement(approved || [])
+      } else {
+        setPendingApprovals([])
+        setApprovedForReimbursement([])
       }
 
       setCategories(cats || [])
@@ -97,11 +129,15 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleApprove(claimId: string) {
+    if (!staff?.id || !staff?.business_id || !isAdmin) return
     try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'approved',
-      }).eq('id', claimId)
+      const { data, error } = await supabase.rpc('approve_expense_claim', {
+        p_claim_id: claimId,
+        p_approved_by: staff.id,
+        p_comments: null,
+      })
       if (error) throw error
+      if (!data) { alert('This claim could not be approved. It may no longer be pending or may not belong to your business.'); return }
       loadData()
     } catch (e) {
       alert('Failed to approve: ' + (e instanceof Error ? e.message : String(e)))
@@ -109,14 +145,18 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleReject(claimId: string) {
+    if (!staff?.id || !staff?.business_id || !isAdmin) return
     const reason = prompt('Rejection reason:')
-    if (!reason) return
+    if (!reason?.trim()) return
 
     try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'rejected',
-      }).eq('id', claimId)
+      const { data, error } = await supabase.rpc('reject_expense_claim', {
+        p_claim_id: claimId,
+        p_rejected_by: staff.id,
+        p_rejection_reason: reason.trim(),
+      })
       if (error) throw error
+      if (!data) { alert('This claim could not be rejected. It may no longer be pending or may not belong to your business.'); return }
       loadData()
     } catch (e) {
       alert('Failed to reject: ' + (e instanceof Error ? e.message : String(e)))
@@ -124,13 +164,14 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleMarkReimbursed(claimId: string) {
+    if (!staff?.id || !staff?.business_id || !isAdmin) return
     try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'reimbursed',
-        reimbursed_at: new Date().toISOString(),
-        reimbursed_by: staff?.id,
-      }).eq('id', claimId)
+      const { data, error } = await supabase.rpc('mark_expense_claim_reimbursed', {
+        p_claim_id: claimId,
+        p_reimbursed_by: staff.id,
+      })
       if (error) throw error
+      if (!data) { alert('Only an approved claim in your business can be marked reimbursed.'); return }
       loadData()
     } catch (e) {
       alert('Failed to mark reimbursed: ' + (e instanceof Error ? e.message : String(e)))
@@ -355,12 +396,6 @@ export default function ExpenseClaimsPage() {
                         >
                           Reject
                         </button>
-                        <button
-                          onClick={() => handleMarkReimbursed(claim.id)}
-                          className="px-4 py-2 rounded-lg bg-[var(--av-primary-soft)] text-[var(--av-primary)] text-sm font-medium"
-                        >
-                          Mark Paid
-                        </button>
                       </div>
                     </div>
                   </div>
@@ -368,6 +403,32 @@ export default function ExpenseClaimsPage() {
               ))}
             </div>
           )}
+          <div className="border-t border-black/[0.06] p-4">
+            <h2 className="font-semibold">Ready for reimbursement ({approvedForReimbursement.length})</h2>
+            {approvedForReimbursement.length === 0 ? (
+              <p className="mt-2 text-sm text-black/60">Approved claims will appear here when they are ready to be paid.</p>
+            ) : (
+              <div className="mt-3 divide-y divide-black/[0.06]">
+                {approvedForReimbursement.map(claim => (
+                  <div key={claim.id} className="flex items-center justify-between gap-4 py-3">
+                    <div className="min-w-0">
+                      <div className="font-medium">{claim.description}</div>
+                      <div className="text-sm text-black/60">
+                        {claim.staff?.full_name || 'Staff'} · {claim.currency} {formatNumber(claim.amount)} · {formatDate(claim.expense_date)}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleMarkReimbursed(claim.id)}
+                      className="shrink-0 rounded-lg bg-[var(--av-primary-soft)] px-4 py-2 text-sm font-medium text-[var(--av-primary)]"
+                    >
+                      Mark paid
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

@@ -73,26 +73,16 @@ class SessionManager {
       startTime: this.startTime,
     }
     
-    // Store in sessionStorage for cross-tab sync
-    try {
-      sessionStorage.setItem('avenize_session_id', this.sessionId)
-    } catch (e) { console.warn('[eventTracker]', e) }
-    
+    // Keep this pseudonymous analytics identifier in memory only. It is not
+    // an authentication credential and does not need browser storage; avoiding
+    // persistence also prevents it from being mistaken for a stored auth token.
     return this.sessionId
   }
 
   getSessionId(): string {
-    if (!this.sessionId) {
-      // Try to get from sessionStorage
-      try {
-        const stored = sessionStorage.getItem('avenize_session_id')
-        if (stored) {
-          this.sessionId = stored
-          return this.sessionId
-        }
-      } catch (e) { console.warn('[eventTracker]', e) }
-      return this.startSession()
-    }
+    // A fresh in-memory session is created per page lifetime. No analytics
+    // identifier is written to localStorage or sessionStorage.
+    if (!this.sessionId) return this.startSession()
     return this.sessionId
   }
 

@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "rationale": "Exact historical, unverified placeholder fixtures. Every allowance is pinned to commit, file, line, detector, and SHA-256 of the detected literal. Verified findings and any new or unlisted finding remain blocking.",
+  "entries": [
+    {
+      "commit": "329181d470ec9404c2cf4bcdccbc4166014377cc",
+      "file": "scripts/test_safe_http.py",
+      "line": 89,
+      "detector": "URI",
+      "raw_sha256": "433ac833054301104cdac2501140aa0c00be23a8c1de4d6f644456f31f785467"
+    },
+    {
+      "commit": "667fe085429be3f8efc99b9be57980da32b81acd",
+      "file": "tests/test_preflight_support_live.py",
+      "line": 32,
+      "detector": "Postgres",
+      "raw_sha256": "9d9606e0905f42df8cd373f6cdc53b51294d4a5c3e355c135de5ebf6b95f40db"
+    },
+    {
+      "commit": "667fe085429be3f8efc99b9be57980da32b81acd",
+      "file": "tests/test_preflight_support_live.py",
+      "line": 17,
+      "detector": "Postgres",
+      "raw_sha256": "b42c6919add6f9a604305d00cecfca09ca5e4ba024bb40210ea587d367a789ae"
+    },
+    {
+      "commit": "a3ec09175d3bbe8de61c36ac3d7a30a1e1c1db0b",
+      "file": "scripts/test_verify_staging_migration_history.py",
+      "line": 27,
+      "detector": "Postgres",
+      "raw_sha256": "73e5738877626216793565e4d51d648015ef025a3deebea9ab556c132571028d"
+    },
+    {
+      "commit": "a3ec09175d3bbe8de61c36ac3d7a30a1e1c1db0b",
+      "file": "scripts/test_verify_staging_migration_history.py",
+      "line": 13,
+      "detector": "Postgres",
+      "raw_sha256": "3377fb4362e94535b68f34703e1817342e67001d3ae54714d3bf0a934753b966"
+    },
+    {
+      "commit": "7d158f7f18f620434f69d150a2853226ee2f45e5",
+      "file": "scripts/test_convergence_guards.sh",
+      "line": 299,
+      "detector": "Postgres",
+      "raw_sha256": "6ba3a81b3f6fc8a7855b54d251a372732e55c3a0b53082312a2eb9584760dcb1"
+    },
+    {
+      "commit": "7d158f7f18f620434f69d150a2853226ee2f45e5",
+      "file": "scripts/test_convergence_guards.sh",
+      "line": 288,
+      "detector": "Postgres",
+      "raw_sha256": "6ba3a81b3f6fc8a7855b54d251a372732e55c3a0b53082312a2eb9584760dcb1"
+    },
+    {
+      "commit": "42c1ae39d3f42e141431fa5785fe0c4953aaf545",
+      "file": "scripts/test_fail_closed_verification.py",
+      "line": 104,
+      "detector": "Postgres",
+      "raw_sha256": "e08dce6c897334363e3abefb857041d16841fcc76c4a788740ef08767d777e54"
+    },
+    {
+      "commit": "42c1ae39d3f42e141431fa5785fe0c4953aaf545",
+      "file": "scripts/test_fail_closed_verification.py",
+      "line": 103,
+      "detector": "Postgres",
+      "raw_sha256": "403b9b4276845851880851728ecd4f2a6afa081f9dd127584069e8b8c0c95c3f"
+    },
+    {
+      "commit": "4d255a9fe617ae763fdbe00381a37a6d08f799e5",
+      "file": "tests/security/outbound-webhook-url.test.ts",
+      "line": 16,
+      "detector": "URI",
+      "raw_sha256": "55bd1fb3eb887aaf54900221c7cf14494005f4fbca1cf467bbea600d4e958c2b"
+    },
+    {
+      "commit": "45c5f32850a99cd5b8d4785c79a93c540b2ca39b",
+      "file": "tests/security/outbound-webhook-url.test.ts",
+      "line": 16,
+      "detector": "URI",
+      "raw_sha256": "55bd1fb3eb887aaf54900221c7cf14494005f4fbca1cf467bbea600d4e958c2b"
+    },
+    {
+      "commit": "73fb587c0984dcd97cb36554313e543f295fd323",
+      "file": "tests/security/outbound-webhook-url.test.ts",
+      "line": 16,
+      "detector": "URI",
+      "raw_sha256": "55bd1fb3eb887aaf54900221c7cf14494005f4fbca1cf467bbea600d4e958c2b"
+    },
+    {
+      "commit": "966688edc4b3c224f431ae897b559e41840d5eaf",
+      "file": "tests/security/outbound-webhook-url.test.ts",
+      "line": 16,
+      "detector": "URI",
+      "raw_sha256": "55bd1fb3eb887aaf54900221c7cf14494005f4fbca1cf467bbea600d4e958c2b"
+    },
+    {
+      "commit": "63b01876d00eac03bcfb31952b651b27fa27b91b",
+      "file": "docs/operations/CLIENT_PAYMENT_GATE.md",
+      "line": 35,
+      "detector": "Postgres",
+      "raw_sha256": "f391fbca3be3f75c710db4fde40f6a55819b85b2f42a8ae1af22cfa8d0b5ff4a"
+    },
+    {
+      "commit": "63b01876d00eac03bcfb31952b651b27fa27b91b",
+      "file": "docs/operations/CLIENT_PAYMENT_GATE.md",
+      "line": 35,
+      "detector": "Postgres",
+      "raw_sha256": "4ae5ac29a51d141b06946a6b25fdff999de5568c2e2e6903eb5507bfadf1574a"
+    }
+  ]
+}
