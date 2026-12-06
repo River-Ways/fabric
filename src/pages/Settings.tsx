@@ -1,12 +1,14 @@
 import { Avatar } from '../components/ImageComponents'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
-import { Shield, Palette, Globe, Key, ChevronRight, User, Zap, Users, CreditCard, KeyRound, LayoutGrid } from 'lucide-react'
+import { Shield, Palette, Globe, Key, ChevronRight, User, Zap, Users, CreditCard, KeyRound, LayoutGrid, RotateCcw } from 'lucide-react'
+import { PERSONAL_ACCENTS, useAppearance } from '../lib/AppearanceContext'
 import { LANGUAGES, useLocale } from '../lib/LocaleContext'
 import { CURRENCY_CATALOG } from '../lib/currencyCatalog'
 
 export default function Settings() {
   const { staff } = useAuth()
+  const { accent, reduceMotion, setAccent, setReduceMotion, resetAppearance } = useAppearance()
   const { locale, currency, setCurrency, setLanguage, translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
 
@@ -62,6 +64,41 @@ export default function Settings() {
           )
         })}
       </div>
+      <section aria-labelledby="personal-appearance-heading" className="mt-6 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 id="personal-appearance-heading" className="font-medium">Personal appearance</h2>
+            <p className="mt-1 text-xs text-[var(--av-text-muted)]">Your accent and motion preferences. These do not change your workspace logo, brand colors, or other members’ settings.</p>
+          </div>
+          <button type="button" onClick={resetAppearance} className="inline-flex items-center gap-1 text-xs text-[var(--av-text-muted)] hover:text-[var(--av-text)]">
+            <RotateCcw size={14} /> Reset
+          </button>
+        </div>
+        <fieldset className="mt-4">
+          <legend className="text-sm font-medium mb-3">Personal accent</legend>
+          <div className="flex flex-wrap gap-3">
+            {PERSONAL_ACCENTS.map((item) => (
+              <button key={item.id} type="button" onClick={() => setAccent(item.id)} aria-pressed={accent === item.id} aria-label={item.label}
+                className="flex items-center gap-2 rounded-lg border px-3 py-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                style={{ borderColor: accent === item.id ? item.value : 'var(--av-border-strong)' }}>
+                <span aria-hidden="true" className="h-4 w-4 rounded-full border border-black/10" style={{ backgroundColor: item.value }} />
+                {item.label}
+                {accent === item.id && <span className="sr-only">Selected</span>}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-[var(--av-text-muted)]">This is a personal highlight color; workspace branding remains unchanged.</p>
+        </fieldset>
+        <label className="mt-5 flex items-center justify-between gap-4 cursor-pointer">
+          <span>
+            <span className="block text-sm font-medium">Reduce motion</span>
+            <span className="block text-xs text-[var(--av-text-muted)]">Reduce interface animation on this device.</span>
+          </span>
+          <input type="checkbox" checked={reduceMotion} onChange={(event) => setReduceMotion(event.target.checked)} className="h-4 w-4 accent-[var(--av-primary)]" />
+        </label>
+        <p className="mt-3 text-[11px] text-[var(--av-text-muted)]">Saved on this device for your signed-in account. Cross-device sync is not enabled yet.</p>
+      </section>
+
       <div className="mt-6 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-5">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--av-primary-soft)] text-[var(--av-primary)]">
