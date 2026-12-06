@@ -1,6 +1,22 @@
 -- Security and atomicity contract for leave approval/rejection RPCs.
 BEGIN;
-SELECT plan(12);
+SELECT plan(15);
+
+SELECT ok(
+  to_regprocedure('public.submit_leave_request(uuid,uuid,date,date,numeric,boolean,text,text)') IS NOT NULL,
+  'atomic leave submission RPC exists'
+);
+SELECT ok(
+  has_function_privilege('authenticated', 'public.submit_leave_request(uuid,uuid,date,date,numeric,boolean,text,text)', 'EXECUTE')
+  AND NOT has_function_privilege('anon', 'public.submit_leave_request(uuid,uuid,date,date,numeric,boolean,text,text)', 'EXECUTE'),
+  'leave submission is authenticated-only'
+);
+SELECT ok(
+  position('ON CONFLICT' IN upper(pg_get_functiondef('public.submit_leave_request(uuid,uuid,date,date,numeric,boolean,text,text)'::regprocedure))) > 0
+  AND position('LEAVE_REQUESTS' IN upper(pg_get_functiondef('public.submit_leave_request(uuid,uuid,date,date,numeric,boolean,text,text)'::regprocedure))) > 0
+  AND position('LEAVE_BALANCES' IN upper(pg_get_functiondef('public.submit_leave_request(uuid,uuid,date,date,numeric,boolean,text,text)'::regprocedure))) > 0,
+  'submission inserts the request and reserves annual balance in one transaction'
+);
 
 SELECT ok(
   to_regprocedure('public.approve_leave_request(uuid,uuid,text)') IS NOT NULL,
