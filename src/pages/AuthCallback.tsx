@@ -13,7 +13,7 @@ import { useAuth } from '../lib/AuthContext'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
-import { readPreSignupContext } from '../lib/preSignupContext'
+import { clearPreSignupContext, readPreSignupContext } from '../lib/preSignupContext'
 
 async function hydratePreSignupContext(): Promise<void> {
   const context = readPreSignupContext()
@@ -137,6 +137,7 @@ export default function AuthCallback() {
     const pendingRedirect = consumePendingPostLoginDestination() ?? searchParams.get('returnTo')
     const inviteToken = searchParams.get('token')
     if (inviteToken && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(inviteToken)) {
+      clearPreSignupContext()
       navigate(`/join/${inviteToken}`, { replace: true })
       return
     }
@@ -145,6 +146,7 @@ export default function AuthCallback() {
     const onboardingDestination = resolvePostLoginDestination(pendingRedirect, membership)
 
     if (membership === 'member' || membership === 'deactivated') {
+      clearPreSignupContext()
       if (exchangedSession) {
         const provider = exchangedSession.user.user_metadata?.provider
         if (provider === 'google' || provider === 'github') trackLogin(provider)
