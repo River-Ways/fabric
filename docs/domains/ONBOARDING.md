@@ -124,3 +124,6 @@ to grant access.
 
 
 13. The selected first-win goal is translated into one contextual next action on business home (visibility → reports, sales → lead capture, operations → task, finance → finance, people → team). The CTA respects active module access and falls back to the business overview when unavailable; the suggestion is dismissible and creates no sample records.
+
+
+14. The selected appearance preset is applied to the authenticated workspace shell using validated CSS tokens and an account-scoped local preference. This is a device-local appearance choice, not a substitute for workspace business branding or cross-device preference sync; those remain separate settings/environment work.
