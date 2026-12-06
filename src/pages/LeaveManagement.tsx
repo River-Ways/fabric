@@ -104,6 +104,7 @@ export default function LeaveManagementPage() {
       const { data: userRequests } = await supabase
         .from('leave_requests')
         .select('*')
+        .eq('business_id', staff.business_id)
         .eq('staff_id', staff.id)
         .order('created_at', { ascending: false })
         .limit(20)
