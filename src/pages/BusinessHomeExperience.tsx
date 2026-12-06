@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useExperienceContext } from '../lib/useExperienceContext'
 import { getFirstWinGuide } from '../lib/firstWinGuide'
+import { useAccessibleModules } from '../lib/useModuleAccess'
 import { deriveFunction, deriveSeniority, functionLabel, getFunctionHome, seniorityLabel } from '../lib/functionHome'
 import {
   fetchBusinessBrain,
@@ -23,10 +24,13 @@ interface ActionItem { id: string; title: string; to: string; tone: 'red' | 'amb
 export default function BusinessHomeExperience() {
   const { session, staff, membership } = useAuth()
   const ctx = useExperienceContext()
+  const { modules: accessibleModules } = useAccessibleModules()
   const bid = staff?.business_id ?? null
   const firstWin = session?.user.user_metadata?.first_win as string | undefined
   const firstWinDefinition = getFirstWinGuide(firstWin)
-  const hasFirstWinAccess = !firstWinDefinition || ctx.isToolActive(firstWinDefinition.requiredTool)
+  const hasFirstWinAccess = !firstWinDefinition || (
+    ctx.isToolActive(firstWinDefinition.requiredTool) && accessibleModules.has(firstWinDefinition.requiredModule)
+  )
   const [brain, setBrain] = useState<BusinessBrain | null>(null)
   const [health, setHealth] = useState<BusinessHealth | null>(null)
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
