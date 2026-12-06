@@ -58,6 +58,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     const dark = effectiveTheme === 'dark' || (effectiveTheme === 'system' && systemDark)
     root.classList.toggle('dark', dark)
     root.dataset.appearanceTheme = dark ? 'dark' : 'light'
+    window.dispatchEvent(new CustomEvent('avenize:appearance-change'))
     // Do not persist defaults or a previous account's values during account switches.
     if (userId && storedState.userId === userId) {
       try {
@@ -76,6 +77,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       if (!followsSystem) return
       root.classList.toggle('dark', media.matches)
       root.dataset.appearanceTheme = media.matches ? 'dark' : 'light'
+      window.dispatchEvent(new CustomEvent('avenize:appearance-change'))
     }
     media.addEventListener?.('change', syncSystemTheme)
     return () => media.removeEventListener?.('change', syncSystemTheme)
