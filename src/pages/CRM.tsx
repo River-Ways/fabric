@@ -1,5 +1,6 @@
 import { formatDate, formatNumber, formatCurrency, formatCompactCurrency } from '../lib/format'
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Plus, Search, Users, X, Sparkles } from 'lucide-react'
 import { AvenizeIcon } from '../components/ui/avenize-icon'
 import type { AvenizeCardKind } from '../components/ui/avenize-visual-cards'
@@ -82,6 +83,24 @@ export default function CRM() {
   const [newContactForm, setNewContactForm] = useState({ full_name: '', email: '', phone: '', company: '' })
 
   const bid = activeBusinessId ?? staff?.business_id ?? null
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  // Onboarding can take an owner directly to the first CRM contact form.
+  // Wait for the authenticated staff/workspace context before consuming it.
+  useEffect(() => {
+    if (searchParams.get('action') !== 'create-contact' || !staff?.id || !bid || businessLoading) return
+
+    if (canCreateContact) {
+      setViewMode('contacts')
+      setShowAddContact(true)
+    } else {
+      showToast('Your role does not have permission to create contacts.', 'info')
+    }
+
+    const next = new URLSearchParams(searchParams)
+    next.delete('action')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams, staff?.id, bid, businessLoading, canCreateContact, showToast])
 
   useEffect(() => {
     if (bid) {
