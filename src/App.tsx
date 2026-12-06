@@ -677,7 +677,7 @@ function AppShell() {
             {import.meta.env.DEV && <QCDashboard />}
             {/* Personalization Hub - suggestions based on user behavior */}
             <PersonalizationHub />
-            {window.location.pathname.startsWith('/app') && <AvenCompanion mood="calm" />}
+            {window.location.pathname.startsWith('/app') && <AvenCompanion />}
             </AvenizeDialogProvider>
           </LocaleProvider>
         </BrandingProvider>
