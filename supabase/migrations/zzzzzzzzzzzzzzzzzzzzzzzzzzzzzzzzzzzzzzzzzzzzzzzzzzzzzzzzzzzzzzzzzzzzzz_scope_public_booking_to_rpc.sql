@@ -190,4 +190,146 @@ GRANT EXECUTE ON FUNCTION public.get_public_booking_page(text) TO anon, authenti
 GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(text, uuid, timestamptz, timestamptz, uuid) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) TO anon, authenticated;
 
+
+-- Invitation bearer tokens must never be readable through the business-wide
+-- invites table policy. Keep list metadata and one-time link retrieval behind
+-- explicit owner/admin/manager RPC authorization.
+DROP POLICY IF EXISTS "Invites viewable by token or business" ON public.invites;
+DROP POLICY IF EXISTS "Owners/managers manage invites" ON public.invites;
+REVOKE ALL ON TABLE public.invites FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.list_pending_invites(p_business_id uuid)
+RETURNS TABLE (id uuid, email text, role text, expires_at timestamptz, created_at timestamptz)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
+DECLARE v_actor public.staff%ROWTYPE;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO v_actor FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.is_active, s.active, true)
+  LIMIT 1;
+  IF NOT FOUND OR v_actor.role NOT IN ('owner', 'admin', 'manager') THEN
+    RAISE EXCEPTION 'Not authorized to view invitations' USING ERRCODE = '42501';
+  END IF;
+  RETURN QUERY
+  SELECT i.id, i.email, i.role, i.expires_at, i.created_at
+  FROM public.invites i
+  WHERE i.business_id = p_business_id AND i.used IS FALSE
+  ORDER BY i.created_at DESC;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.get_invite_join_url(p_invite_id uuid)
+RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
+DECLARE
+  v_actor public.staff%ROWTYPE;
+  v_url text;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.* INTO v_actor FROM public.staff s
+  JOIN public.invites i ON i.business_id = s.business_id
+  WHERE s.user_id = auth.uid()
+    AND s.id IS NOT NULL
+    AND i.id = p_invite_id
+    AND COALESCE(s.is_active, s.active, true)
+  LIMIT 1;
+  IF NOT FOUND OR v_actor.role NOT IN ('owner', 'admin', 'manager') THEN
+    RAISE EXCEPTION 'Not authorized to retrieve this invitation link' USING ERRCODE = '42501';
+  END IF;
+  SELECT '/join/' || i.token INTO v_url
+  FROM public.invites i
+  WHERE i.id = p_invite_id AND i.business_id = v_actor.business_id
+    AND i.used IS FALSE AND (i.expires_at IS NULL OR i.expires_at > now());
+  RETURN v_url;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.queue_invite_email(p_business_id uuid, p_email text)
+RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
+DECLARE
+  v_actor public.staff%ROWTYPE;
+  v_invite public.invites%ROWTYPE;
+  v_business_name text;
+  v_inviter_name text;
+  v_existing_id uuid;
+  v_event_id uuid;
+  v_subject text;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO v_actor FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.is_active, s.active, true)
+  LIMIT 1;
+  IF NOT FOUND OR v_actor.role NOT IN ('owner', 'admin', 'manager') THEN
+    RAISE EXCEPTION 'Not authorized to send invitations' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_invite FROM public.invites i
+  WHERE i.business_id = p_business_id
+    AND i.email = lower(btrim(p_email))
+    AND i.used IS FALSE
+    AND (i.expires_at IS NULL OR i.expires_at > now())
+  ORDER BY i.created_at DESC LIMIT 1;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'No active invitation exists for this email' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT e.id INTO v_existing_id FROM public.email_events e
+  WHERE e.business_id = p_business_id
+    AND e.template = 'invite'
+    AND e.payload->>'invite_id' = v_invite.id::text
+    AND e.status IN ('queued', 'processing', 'sent', 'delivered', 'opened')
+  ORDER BY e.created_at DESC LIMIT 1;
+  IF v_existing_id IS NOT NULL THEN
+    RETURN v_existing_id;
+  END IF;
+
+  SELECT b.name INTO v_business_name FROM public.businesses b WHERE b.id = p_business_id;
+  SELECT s.name INTO v_inviter_name FROM public.staff s WHERE s.id = v_invite.created_by;
+  SELECT t.subject INTO v_subject
+  FROM public.transactional_email_templates t
+  WHERE t.key = 'invite' AND t.active IS TRUE;
+  IF v_subject IS NULL THEN
+    RAISE EXCEPTION 'Invitation email template is unavailable' USING ERRCODE = '55000';
+  END IF;
+
+  INSERT INTO public.email_events (
+    business_id, user_id, template, recipient, subject, payload, status
+  ) VALUES (
+    p_business_id, auth.uid(), 'invite', v_invite.email, v_subject,
+    jsonb_build_object(
+      'invite_id', v_invite.id,
+      'business_name', COALESCE(v_business_name, 'your team'),
+      'inviter_name', COALESCE(v_inviter_name, 'Your teammate'),
+      'app_url', 'https://app.avenize.com'
+    ),
+    'queued'
+  ) RETURNING id INTO v_event_id;
+  RETURN v_event_id;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.list_pending_invites(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_invite_join_url(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.queue_invite_email(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.list_pending_invites(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_invite_join_url(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.queue_invite_email(uuid, text) TO authenticated;
+
 NOTIFY pgrst, 'reload schema';
