@@ -35,7 +35,7 @@ Avenize should help businesses understand performance while respecting the peopl
 1. Domain primitives and deterministic unit tests (this change).
 2. Map canonical CRM, finance, tasks, projects, people, tickets and event sources into this contract without duplicating source records.
 3. Add read-only application services and report/story UI for weekly, monthly, quarterly and yearly Wrapped.
-4. Add relationship timeline, Promise Keeper, follow-up recommendations and Moments. The first read-only relationship timeline now projects existing `business_events` by business and `payload.person_id`; it keeps unverified records visibly separate and never exposes Twilight as a customer label.
+4. Add relationship timeline, Promise Keeper, follow-up recommendations and Moments. The first read-only relationship timeline projects existing `business_events` by business and `payload.person_id`; unverified records remain visibly separate and Twilight is never a customer label.
 5. Add recognition review/consent workflow and streak views.
 6. Add Sarah contextual explanations and approved actions.
 7. Only after code contracts and read paths are verified, propose Supabase schema/RLS/RPC changes with migration rehearsal and independent review.
