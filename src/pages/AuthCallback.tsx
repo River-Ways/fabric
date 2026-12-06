@@ -137,6 +137,44 @@ export default function AuthCallback() {
       return
     }
 
+    // A confirmed email invitation returns with its one-time token in the
+    // callback URL. Accept it before treating the new account as an owner
+    // who still needs to create a workspace.
+    let inviteToken = searchParams.get('token')
+    if (!inviteToken) {
+      try {
+        const pendingInvite = JSON.parse(localStorage.getItem('avenize_pending_invite') || 'null') as { token?: string } | null
+        inviteToken = typeof pendingInvite?.token === 'string' ? pendingInvite.token : null
+      } catch {
+        inviteToken = null
+      }
+    }
+    if (inviteToken && activeSession) {
+      const userMetadata = activeSession.user.user_metadata || {}
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: userMetadata.full_name || userMetadata.name || '',
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'We could not complete your team invitation. Please contact the person who invited you.')
+        return
+      }
+
+      const acceptedStaff = await refreshStaff()
+      logPlatformActivity('team.invite.accepted', {
+        feature: 'people',
+        businessId: acceptedStaff?.business_id,
+        result: 'completed',
+      })
+      try {
+        localStorage.removeItem('avenize_pending_invite')
+      } catch {
+        // Session storage cleanup must not block the accepted membership.
+      }
+      navigate(resolvePostLoginDestination(consumePendingPostLoginDestination(), 'member'), { replace: true })
+      return
+    }
+
     if (membership === 'anonymous') {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
@@ -185,44 +223,6 @@ export default function AuthCallback() {
         if (provider === 'google' || provider === 'github') trackLogin(provider)
       }
       navigate(resolvePostLoginDestination(pendingRedirect, membership), { replace: true })
-      return
-    }
-
-    // A confirmed email invitation returns with its one-time token in the
-    // callback URL. Accept it before treating the new account as an owner
-    // who still needs to create a workspace.
-    let inviteToken = searchParams.get('token')
-    if (!inviteToken) {
-      try {
-        const pendingInvite = JSON.parse(localStorage.getItem('avenize_pending_invite') || 'null') as { token?: string } | null
-        inviteToken = typeof pendingInvite?.token === 'string' ? pendingInvite.token : null
-      } catch {
-        inviteToken = null
-      }
-    }
-    if (inviteToken && activeSession) {
-      const userMetadata = activeSession.user.user_metadata || {}
-      const { error: inviteError } = await supabase.rpc('accept_invite', {
-        p_token: inviteToken,
-        p_staff_name: userMetadata.full_name || userMetadata.name || '',
-      })
-      if (inviteError) {
-        setError(inviteError.message || 'We could not complete your team invitation. Please contact the person who invited you.')
-        return
-      }
-
-      const acceptedStaff = await refreshStaff()
-      logPlatformActivity('team.invite.accepted', {
-        feature: 'people',
-        businessId: acceptedStaff?.business_id,
-        result: 'completed',
-      })
-      try {
-        localStorage.removeItem('avenize_pending_invite')
-      } catch {
-        // Session storage cleanup must not block the accepted membership.
-      }
-      navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
       return
     }
 
