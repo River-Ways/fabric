@@ -83,6 +83,8 @@ export default function Receipts() {
       return
     }
     setReceipts([])
+    setDraft(null)
+    setDraftReceiptId(null)
     void load()
     return () => { loadRequestRef.current += 1 }
   }, [staff?.business_id, load])
@@ -151,6 +153,7 @@ export default function Receipts() {
     } finally {
       setProcessing(false)
       setProcessingStep('')
+      if (staff?.business_id) await load()
     }
   }
 
