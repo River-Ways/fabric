@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { adaptCanonicalBusinessEvents } from '../../../src/lib/humanBusinessLayer'
+import { adaptCanonicalBusinessEvents, type CanonicalBusinessEventRow } from '../../../src/lib/humanBusinessLayer'
 
-const row = (overrides: Record<string, unknown> = {}) => ({
+const row = (overrides: Partial<CanonicalBusinessEventRow> = {}): CanonicalBusinessEventRow => ({
   id: 'event-1',
   business_id: 'business-1',
   event_type: 'DealWon',
@@ -17,28 +17,28 @@ const row = (overrides: Record<string, unknown> = {}) => ({
 
 describe('adaptCanonicalBusinessEvents evidence contract', () => {
   it('uses successfully processed trusted ledger events as attributable evidence', () => {
-    const [event] = adaptCanonicalBusinessEvents([row() as any])
+    const [event] = adaptCanonicalBusinessEvents([row()])
     expect(event.verified).toBe(true)
     expect(event.sourceRef).toBe('business_events:event-1')
   })
 
   it('does not promote unprocessed or failed ledger events to verified evidence', () => {
     const events = adaptCanonicalBusinessEvents([
-      row({ processed: false }) as any,
-      row({ processing_error: 'handler failed' }) as any,
+      row({ processed: false }),
+      row({ processing_error: 'handler failed' }),
     ])
     expect(events.every((event) => !event.verified && event.sourceRef === '')).toBe(true)
   })
 
   it('does not treat AI-gateway events as verified without explicit source evidence', () => {
-    const [event] = adaptCanonicalBusinessEvents([row({ source: 'ai_gateway', confidence: 0.99 }) as any])
+    const [event] = adaptCanonicalBusinessEvents([row({ source: 'ai_gateway', confidence: 0.99 })])
     expect(event.verified).toBe(false)
     expect(event.sourceRef).toBe('')
   })
 
   it('accepts explicit verified source references even when the event was not processed', () => {
     const [event] = adaptCanonicalBusinessEvents([
-      row({ processed: false, payload: { verified: true, source_ref: 'invoice:verified-1' } }) as any,
+      row({ processed: false, payload: { verified: true, source_ref: 'invoice:verified-1' } }),
     ])
     expect(event.verified).toBe(true)
     expect(event.sourceRef).toBe('invoice:verified-1')
