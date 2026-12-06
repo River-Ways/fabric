@@ -160,3 +160,5 @@ The implementation below is prepared in draft PR #922 and is not yet merged or c
 
 17. The onboarding wizard asks for an optional first-win focus alongside industry. The choice is validated, included in the resumable draft and saved to non-authoritative user metadata; the home guide appears only when the value maps to a known goal. Transient pre-signup profile context is kept in same-tab session storage for OAuth continuity, not persistent browser storage.
 18. Consent preferences use the versioned avenize_consent_preferences_v2 key. Existing visitors are asked to confirm their choices again rather than silently migrating an older browser-storage record; marketing tracking remains denied until consent is explicitly granted.
+
+19. Staff invitations use the canonical transactional email queue. Invite bearer tokens are removed from direct table access and member-readable email payloads; authorised owner/admin/manager RPCs list safe metadata and retrieve one link on demand, while the email service resolves the token server-side. Delivery still requires configured sender credentials and sent/delivered evidence.
