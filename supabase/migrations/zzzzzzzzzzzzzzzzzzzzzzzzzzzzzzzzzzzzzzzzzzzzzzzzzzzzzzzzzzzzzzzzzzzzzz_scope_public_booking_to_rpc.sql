@@ -211,7 +211,9 @@ BEGIN
   SELECT * INTO v_actor FROM public.staff s
   WHERE s.user_id = auth.uid()
     AND s.business_id = p_business_id
+    AND s.role IN ('owner', 'admin', 'manager')
     AND COALESCE(s.is_active, s.active, true)
+  ORDER BY CASE s.role WHEN 'owner' THEN 1 WHEN 'admin' THEN 2 ELSE 3 END
   LIMIT 1;
   IF NOT FOUND OR v_actor.role NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Not authorized to view invitations' USING ERRCODE = '42501';
@@ -237,11 +239,11 @@ BEGIN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
   SELECT s.* INTO v_actor FROM public.staff s
-  JOIN public.invites i ON i.business_id = s.business_id
   WHERE s.user_id = auth.uid()
-    AND s.id IS NOT NULL
-    AND i.id = p_invite_id
+    AND s.business_id = (SELECT i.business_id FROM public.invites i WHERE i.id = p_invite_id)
+    AND s.role IN ('owner', 'admin', 'manager')
     AND COALESCE(s.is_active, s.active, true)
+  ORDER BY CASE s.role WHEN 'owner' THEN 1 WHEN 'admin' THEN 2 ELSE 3 END
   LIMIT 1;
   IF NOT FOUND OR v_actor.role NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Not authorized to retrieve this invitation link' USING ERRCODE = '42501';
