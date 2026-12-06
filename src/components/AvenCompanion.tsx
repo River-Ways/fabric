@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { MessageCircle, X } from 'lucide-react'
-import { getAvenSignal, type AvenEvent } from '../lib/aven/signals'
-
-export type AvenMood = 'calm' | 'curious' | 'encouraging' | 'concerned' | 'confident' | 'celebrating'
+import { getAvenSignal } from '../lib/aven/signals'
+import type { AvenEvent, AvenMood } from '../lib/aven/types'
 
 type Props = {
   message?: string
