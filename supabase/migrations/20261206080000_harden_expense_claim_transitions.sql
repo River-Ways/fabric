@@ -319,7 +319,7 @@ BEGIN
      AND s.business_id = OLD.business_id
      AND COALESCE(s.is_active, TRUE)
      AND COALESCE(s.active, TRUE)
-   FOR UPDATE;
+   ;
 
   IF v_actor.id IS NULL
      OR COALESCE(v_actor.role, '') NOT IN ('owner', 'admin', 'manager') THEN
