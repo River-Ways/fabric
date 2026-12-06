@@ -177,7 +177,7 @@ export default function BusinessWrapped() {
                 </div>
               </article>
             ))}
-          </div>
+          </section>
 
           <p className="text-xs leading-5 text-[var(--av-text-muted)]">
             This recap reflects verified records available in Avenize for this business and period. It is not a complete statement of business performance. Missing integrations or unrecorded work may not appear. Sharing is not enabled from this view.
