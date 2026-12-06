@@ -23,6 +23,7 @@ const draft: OnboardingDraft = {
   fullName: 'Ada Example',
   jobTitle: 'Founder',
   industry: 'services',
+  firstWin: 'operations',
   selectedColorId: 'slate',
   selectedTools: ['crm', 'projects', 'tasks'],
 }
@@ -54,7 +55,7 @@ describe('account-scoped onboarding drafts', () => {
     }))
     expect(readOnboardingDraft('user-a', storage, 1001)).toEqual({
       step: 2, businessName: 'B'.repeat(160), fullName: '', jobTitle: 'Owner',
-      industry: 'services', selectedColorId: null, selectedTools: ['crm'],
+      industry: 'services', firstWin: null, selectedColorId: null, selectedTools: ['crm'],
     })
   })
 
