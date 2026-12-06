@@ -106,4 +106,29 @@ describe('Avenize Human Business Layer', () => {
     expect(evaluateRecognition({ ...base, personConsent: true }).eligible).toBe(true)
     expect(evaluateRecognition({ ...base, evidenceRefs: [] }).eligible).toBe(false)
   })
+
+  it('keeps Promise Keeper evidence-based and flags overdue commitments for human review', async () => {
+    const { assessCommitment } = await import('./humanBusinessLayer')
+    const base = {
+      id: 'promise-1',
+      businessId: 'b1',
+      ownerId: 'staff-1',
+      title: 'Deliver the approved project update',
+      dueAt: '2026-12-04T12:00:00Z',
+      lifecycle: 'open' as const,
+      sourceRef: 'task:123',
+      verified: true,
+    }
+    expect(assessCommitment(base, '2026-12-06T12:00:00Z').state).toBe('overdue')
+    expect(assessCommitment(base, '2026-12-06T12:00:00Z').requiresAttention).toBe(true)
+    expect(assessCommitment({ ...base, verified: false }, '2026-12-06T12:00:00Z').state).toBe('unknown')
+  })
+
+  it('builds Avenize Moments from verified, source-backed events for the requested business', async () => {
+    const { buildAvenizeMoments } = await import('./humanBusinessLayer')
+    const moments = buildAvenizeMoments(events, 'b1')
+    expect(moments.map((moment) => moment.id)).toEqual(['e1'])
+    expect(moments[0].sourceRef).toBe('invoice:1')
+  })
+
 })
