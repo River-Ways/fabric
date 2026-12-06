@@ -55,7 +55,7 @@ END;
 $$;
 
 -- Invitation metadata/link/email RPCs must fail closed without an authenticated actor.
-DO $
+DO $$
 BEGIN
   BEGIN
     PERFORM * FROM public.list_pending_invites(gen_random_uuid());
@@ -73,7 +73,7 @@ BEGIN
   EXCEPTION WHEN SQLSTATE '42501' THEN NULL;
   END;
 END;
-$;
+$$;
 
 -- The public page RPC returns no row for an unknown slug and does not fall back
 -- to an arbitrary tenant.
