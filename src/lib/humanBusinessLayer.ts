@@ -497,6 +497,10 @@ export interface CanonicalBusinessEventRow {
   occurred_at: string
   entity_id?: string | null
   payload?: Record<string, unknown> | null
+  source?: string | null
+  processed?: boolean | null
+  processing_error?: string | null
+  confidence?: number | null
 }
 
 const canonicalKindByEventType: Record<string, HumanEventKind> = {
@@ -528,7 +532,18 @@ export function adaptCanonicalBusinessEvents(rows: CanonicalBusinessEventRow[]):
     const kind = canonicalKindByEventType[row.event_type]
     if (!kind || !row.id || !row.business_id || !isValidDate(row.occurred_at)) return []
     const payload = row.payload ?? {}
-    const verified = payload.verified === true && typeof payload.source_ref === 'string' && payload.source_ref.trim().length > 0
+    // Explicit evidence metadata wins. Otherwise, the canonical event ledger
+    // itself is evidence only after successful processing from a non-AI source.
+    // AI-gateway events remain unverified until a human or authoritative
+    // downstream record confirms them; an event's existence alone is not proof.
+    const explicitSourceRef = typeof payload.source_ref === 'string' ? payload.source_ref.trim() : ''
+    const trustedLedgerSource = ['staff', 'system', 'automation', 'integration'].includes(row.source ?? '')
+    const processedLedgerEvidence = row.processed === true
+      && !row.processing_error?.trim()
+      && trustedLedgerSource
+      && (row.confidence == null || row.confidence >= 0.8)
+    const verified = (payload.verified === true && explicitSourceRef.length > 0) || processedLedgerEvidence
+    const sourceRef = explicitSourceRef || (processedLedgerEvidence ? `business_events:${row.id}` : '')
     const amountMinor = finiteMinorAmount(payload.amount_minor)
     const currency = typeof payload.currency === 'string' ? payload.currency.trim().toUpperCase() : null
     const personId = typeof payload.person_id === 'string' ? payload.person_id : null
@@ -537,7 +552,7 @@ export function adaptCanonicalBusinessEvents(rows: CanonicalBusinessEventRow[]):
       businessId: row.business_id,
       kind,
       occurredAt: row.occurred_at,
-      sourceRef: verified ? String(payload.source_ref) : '',
+      sourceRef: verified ? sourceRef : '',
       verified,
       visibility: 'internal' as const,
       personId,
