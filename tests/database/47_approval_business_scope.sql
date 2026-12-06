@@ -60,7 +60,7 @@ BEGIN
   VALUES ('e7000000-0000-7000-8000-000000000012',
           'e7000000-0000-7000-8000-000000000009',
           'e7000000-0000-7000-8000-000000000011',
-          EXTRACT(YEAR FROM current_date)::integer, 20, 0, 2)
+          EXTRACT(YEAR FROM current_date)::integer, 20, 0, 3)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.leave_requests (
@@ -72,6 +72,18 @@ BEGIN
     'e7000000-0000-7000-8000-000000000009',
     'e7000000-0000-7000-8000-000000000011',
     current_date + 10, current_date + 11, 2, 'approval scope probe', 'pending'
+  )
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.leave_requests (
+    id, business_id, staff_id, leave_type_id, start_date, end_date,
+    total_days, reason, status
+  ) VALUES (
+    'e7000000-0000-7000-8000-000000000015',
+    'e7000000-0000-7000-8000-000000000003',
+    'e7000000-0000-7000-8000-000000000009',
+    'e7000000-0000-7000-8000-000000000011',
+    current_date + 20, current_date + 20, 1, 'rejection scope probe', 'pending'
   )
   ON CONFLICT (id) DO NOTHING;
 
@@ -127,6 +139,8 @@ DECLARE
   v_expense_approver uuid;
   v_used_days numeric;
   v_pending_days numeric;
+  v_rejected_status text;
+  v_rejection_reason text;
 BEGIN
   PERFORM set_config(
     'request.jwt.claims',
@@ -151,8 +165,28 @@ BEGIN
   IF v_leave_status IS DISTINCT FROM 'approved'
      OR v_leave_approver IS DISTINCT FROM 'e7000000-0000-7000-8000-000000000008'
      OR v_used_days IS DISTINCT FROM 2
-     OR v_pending_days IS DISTINCT FROM 0 THEN
+     OR v_pending_days IS DISTINCT FROM 1 THEN
     RAISE EXCEPTION 'TEST FAIL: target-business leave approval or balance update did not persist';
+  END IF;
+
+  PERFORM public.reject_leave_request(
+    'e7000000-0000-7000-8000-000000000015',
+    'e7000000-0000-7000-8000-000000000008',
+    'rejected in target business'
+  );
+
+  SELECT status, rejection_reason INTO v_rejected_status, v_rejection_reason
+  FROM public.leave_requests
+  WHERE id = 'e7000000-0000-7000-8000-000000000015';
+
+  SELECT pending_days INTO v_pending_days
+  FROM public.leave_balances
+  WHERE id = 'e7000000-0000-7000-8000-000000000012';
+
+  IF v_rejected_status IS DISTINCT FROM 'rejected'
+     OR v_rejection_reason IS DISTINCT FROM 'rejected in target business'
+     OR v_pending_days IS DISTINCT FROM 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: target-business leave rejection did not release pending balance';
   END IF;
 
   PERFORM public.approve_expense_claim(
@@ -191,6 +225,18 @@ BEGIN
   EXCEPTION
     WHEN SQLSTATE '42501' THEN
       RAISE NOTICE 'PASS: cross-business leave approval is denied';
+  END;
+
+  BEGIN
+    PERFORM public.reject_leave_request(
+      'e7000000-0000-7000-8000-000000000015',
+      'e7000000-0000-7000-8000-000000000010',
+      'foreign rejection'
+    );
+    RAISE EXCEPTION 'TEST FAIL: foreign user unexpectedly rejected leave in business B';
+  EXCEPTION
+    WHEN SQLSTATE '42501' THEN
+      RAISE NOTICE 'PASS: cross-business leave rejection is denied';
   END;
 
   BEGIN
