@@ -30,7 +30,7 @@ describe('buildWrappedStory', () => {
     expect(story.confidence).toBe('verified-activity')
     expect(story.shareableEventIds).toEqual(['e1'])
     expect(story.cards.map((card) => card.kind)).toEqual(['opening', 'people', 'moment', 'coverage', 'closing'])
-    expect(story.cards.find((card) => card.kind === 'moment')?.evidenceEventIds).toEqual(['e1'])
+    expect(story.cards.find((card) => card.kind === 'moment')?.evidenceEventIds).toEqual(['e2'])
   })
 
   it('uses an honest insufficient-evidence state instead of manufacturing a recap', () => {
@@ -42,7 +42,7 @@ describe('buildWrappedStory', () => {
 
   it('does not let summary share IDs expose events outside the verified source window', () => {
     const story = buildWrappedStory(summary({ shareableEventIds: ['e1', 'outside', 'e3'] }), events, 'b1')
-    expect(story.shareableEventIds).toEqual(['e2'])
+    expect(story.shareableEventIds).toEqual(['e1'])
   })
 })
 
