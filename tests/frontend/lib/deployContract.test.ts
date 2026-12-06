@@ -14,11 +14,13 @@ const read = (p: string) => readFileSync(resolve(p), 'utf8')
 describe('deployment contract', () => {
   describe('Cloudflare is the production path', () => {
     it('wrangler binds apex, www and app to the production zone routes', () => {
-      const wrangler = read('wrangler.jsonc')
-      expect(wrangler).toMatch(/"pattern":\\s*"avenize\\.com\\/\\*"\\s*,\\s*"zone_name":\\s*"avenize\\.com"/)
-      expect(wrangler).toMatch(/"pattern":\\s*"www\\.avenize\\.com\\/\\*"\\s*,\\s*"zone_name":\\s*"avenize\\.com"/)
-      expect(wrangler).toMatch(/"pattern":\\s*"app\\.avenize\\.com\\/\\*"\\s*,\\s*"zone_name":\\s*"avenize\\.com"/)
-      expect(wrangler).toMatch(/"not_found_handling":\\s*"single-page-application"/)
+      const wrangler = JSON.parse(read('wrangler.jsonc'))
+      expect(wrangler.routes).toEqual(expect.arrayContaining([
+        { pattern: 'avenize.com/*', zone_name: 'avenize.com' },
+        { pattern: 'www.avenize.com/*', zone_name: 'avenize.com' },
+        { pattern: 'app.avenize.com/*', zone_name: 'avenize.com' },
+      ]))
+      expect(wrangler.assets.not_found_handling).toBe('single-page-application')
     })
 
     it('serves nested pre-rendered SEO pages instead of falling back to the SPA shell', () => {
