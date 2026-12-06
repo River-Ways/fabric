@@ -75,6 +75,8 @@ export default function PayrollPage() {
   const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([])
   const [,setAllStaff] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [requestVersion, setRequestVersion] = useState(0)
   const [searchQuery, setSearchQuery] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [showDetailModal, setShowDetailModal] = useState(false)
@@ -91,17 +93,23 @@ export default function PayrollPage() {
   const canApprove = staff ? hasPermission(staff.role || 'staff', 'payroll', 'approve') : false
 
   useEffect(() => {
+    setPayrollRuns([])
+    setSelectedRun(null)
+    setSelectedItems([])
     if (staff?.business_id) {
-      fetchPayrollRuns()
-      fetchStaff()
+      void fetchPayrollRuns()
+      void fetchStaff()
+    } else {
+      setLoading(false)
     }
-  }, [staff?.business_id])
+  }, [staff?.business_id, staff?.id, staff?.role])
 
   async function fetchPayrollRuns() {
     if (!staff?.business_id) return
 
     try {
       setLoading(true)
+      setLoadError(false)
       const { data, error } = await supabase
         .from('payroll_runs')
         .select(`
@@ -112,9 +120,11 @@ export default function PayrollPage() {
         .order('created_at', { ascending: false })
 
       if (error) throw error
+      if (staff?.business_id !== data?.[0]?.business_id && data?.length) return
       setPayrollRuns(data || [])
     } catch (error) {
       console.error('Error fetching payroll runs:', error)
+      setLoadError(true)
       showToast('Failed to load payroll runs', 'error')
     } finally {
       setLoading(false)
@@ -139,6 +149,10 @@ export default function PayrollPage() {
   }
 
   async function fetchPayrollItems(runId: string) {
+    if (!staff?.business_id || !payrollRuns.some(run => run.id === runId && run.business_id === staff.business_id)) {
+      showToast('This payroll run is not available in the current workspace', 'error')
+      return false
+    }
     try {
       const { data, error } = await supabase
         .from('payroll_items')
@@ -156,9 +170,11 @@ export default function PayrollPage() {
       }))
 
       setSelectedItems(itemsWithNames)
+      return true
     } catch (error) {
       console.error('Error fetching payroll items:', error)
       showToast('Failed to load payroll details', 'error')
+      return false
     }
   }
 
@@ -195,15 +211,31 @@ export default function PayrollPage() {
 
   async function viewRunDetails(run: PayrollRun) {
     setSelectedRun(run)
-    await fetchPayrollItems(run.id)
-    setShowDetailModal(true)
+    const loaded = await fetchPayrollItems(run.id)
+    if (loaded) setShowDetailModal(true)
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!staff?.business_id || !canManage) return
+    if (!formData.period_start || !formData.period_end || formData.period_start > formData.period_end) {
+      showToast('Choose a valid payroll period: the end date must be on or after the start date.', 'error')
+      return
+    }
 
     try {
+      const { data: overlapping, error: overlapError } = await supabase
+        .from('payroll_runs')
+        .select('id')
+        .eq('business_id', staff.business_id)
+        .lte('period_start', formData.period_end)
+        .gte('period_end', formData.period_start)
+        .limit(1)
+      if (overlapError) throw overlapError
+      if (overlapping?.length) {
+        showToast('A payroll run already exists for an overlapping period in this workspace.', 'error')
+        return
+      }
       const { error } = await supabase
         .from('payroll_runs')
         .insert({
@@ -224,25 +256,37 @@ export default function PayrollPage() {
   }
 
   async function updateRunStatus(run: PayrollRun, newStatus: string) {
+    if (!staff?.business_id || run.business_id !== staff.business_id) return
+    const allowed = run.status === 'draft' && newStatus === 'calculated' && canManage
+      || run.status === 'calculated' && newStatus === 'approved' && canApprove
+      || run.status === 'approved' && newStatus === 'paid' && canManage
+    if (!allowed) {
+      showToast('You cannot make this payroll status transition.', 'error')
+      return
+    }
+
     try {
-      const updateData: any = { status: newStatus }
+      const updateData: Record<string, unknown> = { status: newStatus }
+      if (newStatus === 'approved') updateData.approved_by = staff.id
+      if (newStatus === 'paid') updateData.paid_at = new Date().toISOString()
 
-      if (newStatus === 'approved') {
-        updateData.approved_by = staff?.id
-      }
-
-      if (newStatus === 'paid') {
-        updateData.paid_at = new Date().toISOString()
-      }
-
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('payroll_runs')
         .update(updateData)
         .eq('id', run.id)
+        .eq('business_id', staff.business_id)
+        .eq('status', run.status)
+        .select('id')
+        .maybeSingle()
 
       if (error) throw error
+      if (!data) {
+        showToast('This payroll run changed before the action completed. Refresh and review its status.', 'error')
+        await fetchPayrollRuns()
+        return
+      }
       showToast(`Payroll ${newStatus}`, 'success')
-      fetchPayrollRuns()
+      await fetchPayrollRuns()
     } catch (error) {
       console.error('Error updating payroll run:', error)
       showToast('Failed to update payroll run', 'error')
@@ -250,6 +294,12 @@ export default function PayrollPage() {
   }
 
   async function deleteRun(id: string) {
+    if (!staff?.business_id || !canManage) return
+    const target = payrollRuns.find(run => run.id === id && run.business_id === staff.business_id)
+    if (!target || target.status !== 'draft') {
+      showToast('Only draft payroll runs in this workspace can be deleted.', 'error')
+      return
+    }
     if (!confirm('Are you sure you want to delete this payroll run?')) return
 
     try {
@@ -257,6 +307,8 @@ export default function PayrollPage() {
         .from('payroll_runs')
         .delete()
         .eq('id', id)
+        .eq('business_id', staff.business_id)
+        .eq('status', 'draft')
 
       if (error) throw error
       showToast('Payroll run deleted', 'success')
@@ -340,6 +392,13 @@ export default function PayrollPage() {
             </div>
           </div>
         </div>
+
+        {loadError && (
+          <div role="alert" className="mb-4 rounded-xl border border-[var(--av-danger)]/30 p-4 text-sm">
+            Payroll history could not be loaded. No payroll action is available until the records can be verified.
+            <button type="button" onClick={() => void fetchPayrollRuns()} className="ml-2 font-semibold text-[var(--av-primary)]">Retry</button>
+          </div>
+        )}
 
         {/* Payroll Runs List */}
         <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)]">
