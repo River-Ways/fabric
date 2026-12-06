@@ -13,7 +13,6 @@ export default function BusinessWrapped() {
   const businessId = activeBusinessId ?? staff?.business_id ?? null
   const [period, setPeriod] = useState<WrappedPeriod>('monthly')
   const [timezone, setTimezone] = useState('')
-  const [refreshKey, setRefreshKey] = useState(0)
   const [result, setResult] = useState<Awaited<ReturnType<typeof loadHumanBusinessEvents>> | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -22,7 +21,7 @@ export default function BusinessWrapped() {
     if (!timezone.trim()) return null
     try { return getPeriodWindow(new Date().toISOString(), period, timezone.trim()) }
     catch { return null }
-  }, [period, timezone, refreshKey])
+  }, [period, timezone])
 
   async function load() {
     if (!businessId || !window) return
