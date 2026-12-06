@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest'
+import {
+  assessRelationship,
+  buildWrappedSummary,
+  calculateBusinessStreak,
+  evaluateRecognition,
+  type HumanBusinessEvent,
+} from './humanBusinessLayer'
+
+const window = {
+  period: 'weekly' as const,
+  startAt: '2026-12-01T00:00:00.000Z',
+  endAt: '2026-12-08T00:00:00.000Z',
+  timezone: 'Africa/Lagos',
+}
+
+const events: HumanBusinessEvent[] = [
+  { id: 'e1', businessId: 'b1', kind: 'sale', occurredAt: '2026-12-02T10:00:00.000Z', sourceRef: 'invoice:1', verified: true, visibility: 'customer_shareable', personId: 'c1', amountMinor: 125000, currency: 'NGN' },
+  { id: 'e2', businessId: 'b1', kind: 'sale', occurredAt: '2026-12-03T10:00:00.000Z', sourceRef: 'invoice:2', verified: false, visibility: 'public_shareable', personId: 'c2', amountMinor: 50000, currency: 'NGN' },
+  { id: 'e3', businessId: 'b2', kind: 'sale', occurredAt: '2026-12-04T10:00:00.000Z', sourceRef: 'invoice:3', verified: true, visibility: 'public_shareable', personId: 'c3', amountMinor: 90000, currency: 'NGN' },
+  { id: 'e4', businessId: 'b1', kind: 'payment', occurredAt: '2026-12-08T00:00:00.000Z', sourceRef: 'payment:4', verified: true, visibility: 'internal', amountMinor: 20000, currency: 'NGN' },
+]
+
+describe('Avenize Human Business Layer', () => {
+  it('builds period summaries from verified events for one business only', () => {
+    const summary = buildWrappedSummary(events, window, 'b1')
+    expect(summary.verifiedEventCount).toBe(1)
+    expect(summary.unverifiedEventCount).toBe(1)
+    expect(summary.peopleCount).toBe(1)
+    expect(summary.financialTotalsMinor).toEqual({ NGN: 125000 })
+    expect(summary.shareableEventIds).toEqual(['e1'])
+    expect(summary.sourceCoverage).toBe('verified-events-present')
+  })
+
+  it('uses a half-open period window so boundary events are not double-counted', () => {
+    expect(buildWrappedSummary(events, window, 'b1').totalsByKind).toEqual({ sale: 1 })
+  })
+
+  it('does not claim a report has data when there are no verified events', () => {
+    const summary = buildWrappedSummary(events, window, 'missing-business')
+    expect(summary.verifiedEventCount).toBe(0)
+    expect(summary.sourceCoverage).toBe('no-verified-events')
+  })
+
+  it('prioritises opt-out and ended relationship boundaries', () => {
+    expect(assessRelationship({ communicationOptOut: true, unresolvedComplaintCount: 0 }, '2026-12-06T00:00:00Z').state).toBe('do-not-contact')
+    expect(assessRelationship({ communicationOptOut: false, unresolvedComplaintCount: 0, endedAt: '2026-12-01T00:00:00Z' }, '2026-12-06T00:00:00Z').state).toBe('ended')
+  })
+
+  it('treats unresolved complaints as needs-care before inactivity labels', () => {
+    const result = assessRelationship({
+      communicationOptOut: false,
+      unresolvedComplaintCount: 1,
+      lastMeaningfulInteractionAt: '2026-09-01T00:00:00Z',
+    }, '2026-12-06T00:00:00Z')
+    expect(result.state).toBe('needs-care')
+    expect(result.internalOnly).toBe(true)
+  })
+
+  it('classifies twilight only as an internal signal after the configured threshold', () => {
+    const result = assessRelationship({
+      communicationOptOut: false,
+      unresolvedComplaintCount: 0,
+      lastMeaningfulInteractionAt: '2026-10-01T00:00:00Z',
+    }, '2026-12-06T00:00:00Z')
+    expect(result.state).toBe('twilight')
+    expect(result.internalOnly).toBe(true)
+  })
+
+  it('does not break a streak on non-operating days and stops at missing observations', () => {
+    const result = calculateBusinessStreak([
+      { date: '2026-12-01', isOperatingDay: true, observed: true, targetMet: true },
+      { date: '2026-12-02', isOperatingDay: true, observed: true, targetMet: true },
+      { date: '2026-12-03', isOperatingDay: false, observed: true, targetMet: false },
+      { date: '2026-12-04', isOperatingDay: true, observed: true, targetMet: true },
+      { date: '2026-12-05', isOperatingDay: true, observed: false, targetMet: false },
+    ], '2026-12-05')
+    expect(result.current).toBe(0)
+    expect(result.longest).toBe(3)
+    expect(result.longestStartDate).toBe('2026-12-01')
+    expect(result.longestEndDate).toBe('2026-12-04')
+    expect(result.incompleteDates).toEqual(['2026-12-05'])
+  })
+
+  it('requires attributable evidence and consent before public recognition', () => {
+    const base = {
+      id: 'r1',
+      businessId: 'b1',
+      personId: 'c1',
+      kind: 'star-client' as const,
+      periodStart: '2026-12-01T00:00:00Z',
+      periodEnd: '2027-01-01T00:00:00Z',
+      evidenceRefs: ['invoice:1', 'feedback:2'],
+      criteriaSummary: 'Verified repeat engagement and positive customer feedback',
+      verified: true,
+      personConsent: false,
+      shareLevel: 'public' as const,
+    }
+    expect(evaluateRecognition(base).eligible).toBe(false)
+    expect(evaluateRecognition({ ...base, personConsent: true }).eligible).toBe(true)
+    expect(evaluateRecognition({ ...base, evidenceRefs: [] }).eligible).toBe(false)
+  })
+})
