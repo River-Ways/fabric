@@ -485,7 +485,16 @@ function LeaveRequestModal({
       onSuccess()
     } catch (e) {
       console.error('Failed to submit leave request:', e)
-      showToast('That leave request could not be submitted — please try again.', 'error')
+      const error = e as { code?: string; message?: string }
+      if (error?.code === '23P01') {
+        showToast('Those dates overlap an existing pending or approved leave request. Choose another date range.', 'error')
+      } else if (error?.code === '23514') {
+        showToast('The requested days exceed your available balance or do not match the selected dates.', 'error')
+      } else if (error?.code === '42501') {
+        showToast('Your active business membership could not be authorized. Refresh and try again.', 'error')
+      } else {
+        showToast('That leave request could not be submitted — please try again.', 'error')
+      }
     } finally {
       setSubmitting(false)
     }
