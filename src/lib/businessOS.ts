@@ -1623,6 +1623,18 @@ export interface PendingInvite {
   created_at: string
 }
 
+export async function getInviteJoinUrl(inviteId: string): Promise<string | null> {
+  if (!inviteId) return null
+  try {
+    const { data, error } = await supabase.rpc('get_invite_join_url', { p_invite_id: inviteId })
+    if (error) throw error
+    return typeof data === 'string' && data.startsWith('/join/') ? data : null
+  } catch (e) {
+    console.error('getInviteJoinUrl failed:', e)
+    return null
+  }
+}
+
 export async function fetchPendingInvites(businessId: string): Promise<PendingInvite[]> {
   try {
     const { data, error } = await supabase.rpc('list_pending_invites', {
