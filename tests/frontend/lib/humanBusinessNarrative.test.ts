@@ -54,6 +54,12 @@ describe('buildWrappedStory tenant isolation', () => {
     expect(story.shareableEventIds).toEqual(['e1'])
   })
 
+  it('does not reuse a source event identifier from a different business', () => {
+    const story = buildWrappedStory(summary({ shareableEventIds: ['foreign'] }), [{ ...events[0], id: 'foreign', businessId: 'b2' }, ...events], 'b1')
+    expect(story.shareableEventIds).toEqual([])
+    expect(story.cards[0].metric).toBe('2')
+  })
+
   it('rejects missing tenant identity and invalid period windows', () => {
     expect(() => buildWrappedStory(summary(), events, '')).toThrow()
     expect(() => buildWrappedStory(summary({ endAt: '2026-11-30T00:00:00.000Z' }), events, 'b1')).toThrow()
