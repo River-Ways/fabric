@@ -123,7 +123,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_leave_request_transition.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_leave_request_transition.sql",
       "frontend_referenced": true,
       "name": "approve_leave_request",
       "security_sensitive": true,
@@ -3210,7 +3210,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_leave_request_transition.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_leave_request_transition.sql",
       "frontend_referenced": true,
       "name": "reject_leave_request",
       "security_sensitive": true,
@@ -4036,7 +4036,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_leave_request_transition.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_leave_request_transition.sql",
       "frontend_referenced": true,
       "name": "submit_leave_request",
       "security_sensitive": true,
@@ -4316,7 +4316,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_leave_request_transition.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_leave_request_transition.sql",
       "frontend_referenced": false,
       "name": "update_leave_balance",
       "security_sensitive": true,
