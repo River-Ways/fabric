@@ -50,15 +50,22 @@ begin
     raise exception 'Not authorized to queue this invitation.' using errcode = '42501';
   end if;
 
+  -- Resolve the inviter through this exact invite row rather than picking
+  -- an arbitrary staff row for users who belong to multiple workspaces.
   select s.* into v_inviter
-  from public.staff s
-  where s.user_id = auth.uid()
+  from public.invites i
+  join public.staff s
+    on s.id = i.created_by
+   and s.business_id = i.business_id
+  where i.token = p_token
+    and i.used = false
+    and (i.expires_at is null or i.expires_at > now())
+    and s.user_id = auth.uid()
     and coalesce(s.is_active, s.active, true)
-  order by (s.role = 'owner') desc
   limit 1;
 
   if not found then
-    raise exception 'Not authorized to queue this invitation.' using errcode = '42501';
+    raise exception 'Invitation is unavailable or was not created by this user.' using errcode = '42501';
   end if;
 
   select i.* into v_invite
