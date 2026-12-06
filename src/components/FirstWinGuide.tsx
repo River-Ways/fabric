@@ -15,7 +15,7 @@ interface Props {
  */
 export default function FirstWinGuide({ firstWin, userId, hasAccess }: Props) {
   const guide = getFirstWinGuide(firstWin)
-  const storageKey = userId ? `avenize_first_win_dismissed:${userId}` : null
+  const storageKey = userId && firstWin ? `avenize_first_win_dismissed:${userId}:${firstWin}` : null
   const [dismissed, setDismissed] = useState(false)
 
   useEffect(() => {
