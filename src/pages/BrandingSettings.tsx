@@ -51,19 +51,28 @@ export default function BrandingSettings() {
     }
 
     setUploading(true)
-    const url = await uploadLogo(file, type)
-    if (url) {
-      showToast('Logo uploaded!', 'success')
-    } else {
+    try {
+      const url = await uploadLogo(file, type)
+      if (url) showToast('Logo uploaded!', 'success')
+      else showToast('Upload was not applied. Check your workspace and try again.', 'error')
+    } catch (error) {
+      console.error('Brand asset upload failed:', error)
       showToast('Failed to upload logo', 'error')
+    } finally {
+      setUploading(false)
+      e.target.value = ''
     }
-    setUploading(false)
   }
 
   const handleReset = async () => {
     if (!confirm('Reset all branding to defaults?')) return
-    await resetBranding()
-    showToast('Branding reset to defaults', 'success')
+    try {
+      await resetBranding()
+      showToast('Branding reset to defaults', 'success')
+    } catch (error) {
+      console.error('Branding reset failed:', error)
+      showToast('Could not reset branding. Your saved settings were not confirmed as cleared.', 'error')
+    }
   }
 
   if (loading) {
