@@ -60,7 +60,7 @@ function setThemeVariables(branding: Branding) {
 }
 
 export function BrandingProvider({ children }: { children: ReactNode }) {
-  const { staff } = useAuth(); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null); const brandingRef = useRef<Branding>(DEFAULT_BRANDING); const persistenceQueueRef = useRef<Promise<void>>(Promise.resolve()); const pendingSavesRef = useRef(0)
+  const { staff } = useAuth(); const { activeBusinessId } = useBusiness(); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null); const brandingRef = useRef<Branding>(DEFAULT_BRANDING); const persistenceQueueRef = useRef<Promise<void>>(Promise.resolve()); const pendingSavesRef = useRef(0)
   useEffect(() => {
     let mounted = true
     const businessId = activeBusinessId ?? staff?.business_id ?? null
