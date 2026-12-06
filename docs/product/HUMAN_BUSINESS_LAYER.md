@@ -12,7 +12,9 @@ Avenize should help businesses understand performance while respecting the peopl
 - **Wrapped periods:** weekly, monthly, quarterly and yearly period contracts, using explicit business-local period boundaries.
 - **Evidence-backed summaries:** tenant-scoped event selection, verified/unverified counts, source coverage, currency-separated minor-unit totals and explicitly shareable event IDs.
 - **Relationship intelligence:** active, needs-care, at-risk, twilight, ended, do-not-contact and unknown states. Twilight is an internal workflow signal only.
-- **Business streaks:** operating-day aware streaks; non-operating days do not break a streak; unobserved days stop claims and are reported as incomplete.
+- **Business streaks:** require the complete business operating calendar; non-operating days do not break a streak; missing observations are materialized as incomplete and stop current-streak claims.
+- **Promise Keeper:** evidence-backed commitment states, business-timezone due dates and human review for overdue commitments. No automated apology or outbound message.
+- **Avenize Moments:** a chronological projection of verified, source-backed business events; the canonical event/source record remains authoritative.
 - **Recognition:** Star Client, Loyal Star, Rising Star, Comeback Star, Referral Ambassador, Star Employee, Star Supplier and Star Partner. Recognition requires attributable verified evidence and transparent criteria. External sharing requires consent.
 
 ## Non-negotiable safeguards
