@@ -33,12 +33,13 @@ BEGIN
      OR (v_business_id IS NOT NULL AND v_business_id <> v_target_business_id) THEN
     RAISE EXCEPTION 'Leave request is not available' USING ERRCODE = 'P0002';
   END IF;
-  v_business_id := COALESCE(v_business_id, v_target_business_id);
+  v_target_business_id := COALESCE(v_business_id, v_target_business_id);
+  v_business_id := v_target_business_id;
 
   SELECT COUNT(*) INTO v_actor_count
     FROM public.staff s
    WHERE s.user_id = auth.uid()
-     AND s.business_id = v_business_id
+     AND s.business_id = v_target_business_id
      AND COALESCE(s.is_active, TRUE)
      AND COALESCE(s.active, TRUE);
 
@@ -49,7 +50,7 @@ BEGIN
   SELECT * INTO v_actor
     FROM public.staff s
    WHERE s.user_id = auth.uid()
-     AND s.business_id = v_business_id
+     AND s.business_id = v_target_business_id
      AND COALESCE(s.is_active, TRUE)
      AND COALESCE(s.active, TRUE)
    FOR UPDATE;
