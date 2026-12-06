@@ -115,6 +115,12 @@ export default function Join() {
       return
     }
 
+    logPlatformActivity('team.invite.accepted', {
+      feature: 'people',
+      businessId: info.business_id,
+      result: 'completed',
+    })
+
     // Refresh the canonical membership so RequireAuth sees the new staff row,
     // then enter the app via the router (no full-page reload).
     await refreshStaff()
