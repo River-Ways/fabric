@@ -7,6 +7,21 @@ export function getToolOnboardingStorageKey(userId: string): string {
   return STORAGE_PREFIX + encodeURIComponent(userId)
 }
 
+const TOOL_ONBOARDING_DESTINATIONS: Record<string, string> = {
+  dashboard: '/app',
+  chat: '/app/chat',
+  tasks: '/app/tasks',
+  calendar: '/app/calendar',
+  crm: '/app/crm',
+  projects: '/app/projects',
+  finance: '/app/finance',
+  meetings: '/app/calendar',
+}
+
+export function getToolOnboardingDestination(toolKey: string): string | null {
+  return TOOL_ONBOARDING_DESTINATIONS[toolKey] ?? null
+}
+
 export function sanitizeSeenTools(parsed: unknown): SeenTools {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
   return Object.fromEntries(
