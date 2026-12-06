@@ -121,7 +121,7 @@ export default function ExpenseClaimsPage() {
     try {
       const { data, error } = await supabase.from('expense_claims').update({
         status: 'rejected',
-        rejection_reason: reason.trim(),
+        approver_comments: reason.trim(),
         approved_by: staff?.id,
         approved_at: new Date().toISOString(),
       }).eq('id', claimId).eq('business_id', staff.business_id).eq('status', 'pending').select('id').maybeSingle()
