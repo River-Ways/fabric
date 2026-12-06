@@ -77,18 +77,6 @@ export default function Tasks() {
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<'all' | TaskStatus>('all')
 
-  const [searchParams, setSearchParams] = useSearchParams()
-
-  // The onboarding coachmark can deep-link directly to the first task form.
-  // Consume the one-shot query so refreshing the page does not reopen it.
-  useEffect(() => {
-    if (searchParams.get('action') !== 'create' || !staff) return
-    setShowForm(true)
-    const next = new URLSearchParams(searchParams)
-    next.delete('action')
-    setSearchParams(next, { replace: true })
-  }, [searchParams, setSearchParams, staff])
-
   const [showForm, setShowForm] = useState(false)
   const [newTitle, setNewTitle] = useState('')
   const [newDesc, setNewDesc] = useState('')
@@ -96,6 +84,18 @@ export default function Tasks() {
   const [newDue, setNewDue] = useState('')
   const [newPriority, setNewPriority] = useState<Priority>('medium')
   const [newEstimate, setNewEstimate] = useState('')
+
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  // The onboarding coachmark can deep-link directly to the first task form.
+  // Consume the one-shot query so refreshing the page does not reopen it.
+  useEffect(() => {
+    if (searchParams.get('action') !== 'create' || !staff?.id) return
+    setShowForm(true)
+    const next = new URLSearchParams(searchParams)
+    next.delete('action')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams, staff?.id])
 
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
   const [dependencyTasks, setDependencyTasks] = useState<Task[]>([])
