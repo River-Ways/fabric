@@ -1,10 +1,11 @@
 import { AvenizeMark } from '../components/AvenizeMark'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { resolvePostLoginDestination } from '../lib/loginRedirect'
 import { createBusinessAndOwner } from '../lib/onboarding'
+import { clearOnboardingDraft, readOnboardingDraft, saveOnboardingDraft } from '../lib/onboardingDraft'
 import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
 import { logUsageEvent } from '../lib/useUsageTracking'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
@@ -189,6 +190,50 @@ export default function Onboarding() {
   // on the tools step (step 3). Persisted after business creation succeeds.
   const [selectedTools, setSelectedToolsState] = useState<ToolKey[]>(() => INDUSTRY_DEFAULT_TOOLS[initialIndustry] || [])
 
+  // Resume the same user's setup after refresh, browser close or an OAuth
+  // callback. Drafts are account-scoped and contain no passwords/tokens.
+  const onboardingUserId = session?.user.id ?? null
+  const [draftOwner, setDraftOwner] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!onboardingUserId) {
+      setDraftOwner(null)
+      return
+    }
+
+    const draft = readOnboardingDraft(onboardingUserId)
+    if (draft) {
+      setStep(draft.step)
+      setBusinessName(draft.businessName)
+      setFullName(draft.fullName || fullName)
+      setJobTitle(draft.jobTitle)
+      setIndustry(draft.industry || initialIndustry)
+      setSelectedColor(draft.selectedColorId
+        ? BRAND_COLORS.find((color) => color.id === draft.selectedColorId) ?? null
+        : null)
+      setSelectedToolsState(draft.selectedTools.length
+        ? draft.selectedTools as ToolKey[]
+        : INDUSTRY_DEFAULT_TOOLS[draft.industry || initialIndustry] || [])
+    }
+    setDraftOwner(onboardingUserId)
+  // The draft is loaded once for each authenticated identity. Later edits are
+  // handled by the persistence effect below.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onboardingUserId])
+
+  useEffect(() => {
+    if (!onboardingUserId || draftOwner !== onboardingUserId) return
+    saveOnboardingDraft(onboardingUserId, {
+      step,
+      businessName,
+      fullName,
+      jobTitle,
+      industry,
+      selectedColorId: selectedColor?.id as 'midnight' | 'slate' | 'cloud' | null ?? null,
+      selectedTools,
+    })
+  }, [onboardingUserId, draftOwner, step, businessName, fullName, jobTitle, industry, selectedColor, selectedTools])
+
   const handleNext = async () => {
     if (step === 0 && !businessName.trim()) {
       setError('Please enter your business name')
@@ -269,6 +314,7 @@ export default function Onboarding() {
         // record and go to the app, NOT to attempt direct inserts (RLS denies
         // those by design post-074) and show a misleading error.
         if (result.reason === 'already_member') {
+          clearOnboardingDraft(onboardingUserId)
           await refreshStaff()
           navigate(postSetupDestination, { replace: true })
           return
@@ -357,6 +403,7 @@ export default function Onboarding() {
       // Clear the pre-signup context only after onboarding succeeds so it can
       // safely act as a fallback across auth/callback transitions.
       try { localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
+      clearOnboardingDraft(onboardingUserId)
 
       // Wait for AuthContext to resolve the new membership, then enter the
       // app via the router (no full-page reload). Without the refresh,
