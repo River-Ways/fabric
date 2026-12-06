@@ -5,6 +5,7 @@ describe('onboarding appearance presets', () => {
   it('exposes the three supported theme palettes', () => {
     expect(getOnboardingTheme('midnight')?.background).toBe('#111827')
     expect(getOnboardingTheme('slate')?.surface).toBe('#1E293B')
+    expect(getOnboardingTheme('midnight')?.surfaceElevated).toBe('#1F2937')
     expect(getOnboardingTheme('cloud')?.text).toBe('#111827')
   })
 
