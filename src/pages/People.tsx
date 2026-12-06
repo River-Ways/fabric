@@ -68,9 +68,12 @@ export default function People() {
   const [reactivating, setReactivating] = useState<string | null>(null)
 
   useEffect(() => {
-    loadData()
-    loadPendingInvites()
-  }, [])
+    if (!currentStaff?.business_id) return
+    void loadData()
+    void loadPendingInvites()
+    // Both loaders are scoped only to the active business ID.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStaff?.business_id])
 
   const loadPendingInvites = async () => {
     if (!currentStaff?.business_id) return
