@@ -50,7 +50,7 @@ describe('account-scoped onboarding drafts', () => {
     storage.setItem('avenize_onboarding_draft_v1:user-a', JSON.stringify({
       version: 1, savedAt: 1000, step: 2, businessName: 'B'.repeat(300),
       fullName: 42, jobTitle: 'Owner', industry: 'services',
-      selectedColorId: 'neon', selectedTools: ['crm', 'crm', 4, 'x'.repeat(200)],
+      selectedColorId: 'neon', selectedTools: ['crm', 'crm', 'made-up-admin-tool', 4, 'x'.repeat(200)],
     }))
     expect(readOnboardingDraft('user-a', storage, 1001)).toEqual({
       step: 2, businessName: 'B'.repeat(160), fullName: '', jobTitle: 'Owner',
