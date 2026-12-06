@@ -7,7 +7,7 @@ import { useAuth, MEMBER_KIND_CONFIG, memberKindLabel, type MemberKind } from '.
 import { useToast } from '../components/Toast'
 import { useTeamLimit } from '../lib/useEntitlement'
 import FeatureSuggestions from '../components/FeatureSuggestions'
-import { createInvite, revokeInvite, fetchPendingInvites, setMemberKind, type PendingInvite } from '../lib/businessOS'
+import { createInvite, queueInviteEmail, revokeInvite, fetchPendingInvites, setMemberKind, type PendingInvite } from '../lib/businessOS'
 import AvenizeState from '../components/AvenizeState'
 import { Avatar } from '../components/ImageComponents'
 
@@ -166,7 +166,13 @@ export default function People() {
       const fullUrl = `${window.location.origin}${result.joinUrl}`
       setLastInviteUrl(fullUrl)
       await navigator.clipboard?.writeText(fullUrl).catch(() => {})
-      showToast(`Invite link ready — copied to clipboard. Send it to ${inviteEmail}.`, 'success')
+      const emailQueued = result.token ? await queueInviteEmail(result.token) : false
+      showToast(
+        emailQueued
+          ? `Invitation email queued for ${inviteEmail}; the link is also copied as a backup.`
+          : `Invite created, but email could not be queued. The link is copied so you can share it with ${inviteEmail}.`,
+        emailQueued ? 'success' : 'error',
+      )
       await loadPendingInvites()
       setInviteEmail('')
       setInviteRole('staff')
@@ -204,6 +210,7 @@ export default function People() {
     for (const email of emails) {
       const result = await createInvite(email, bulkRole, currentStaff?.business_id)
       if (result && result.seatAvailable && result.joinUrl) {
+        if (result.token) await queueInviteEmail(result.token)
         results.push({ email, ok: true, url: `${window.location.origin}${result.joinUrl}` })
       } else {
         results.push({ email, ok: false })
