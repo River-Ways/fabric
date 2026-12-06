@@ -448,41 +448,37 @@ function LeaveRequestModal({
   })
   const [submitting, setSubmitting] = useState(false)
 
-  const selectedBalance = balances.find(b => b.leave_type_id === form.leave_type_id)
   const totalDays = form.start_date && form.end_date 
     ? Math.ceil((new Date(form.end_date).getTime() - new Date(form.start_date).getTime()) / (1000 * 60 * 60 * 24)) + 1
     : 0
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.id) return
+    if (!staff?.id || !staff?.business_id) {
+      showToast('Your business membership could not be verified. Please refresh and try again.', 'error')
+      return
+    }
+    if (!form.leave_type_id || !form.start_date || !form.end_date || (!form.half_day && totalDays <= 0)) {
+      showToast('Complete the leave type and date range before submitting.', 'error')
+      return
+    }
 
     setSubmitting(true)
     try {
-      const { error } = await supabase.from('leave_requests').insert({
-        staff_id: staff.id,
-        leave_type_id: form.leave_type_id,
-        start_date: form.start_date,
-        end_date: form.end_date,
-        total_days: form.half_day ? 0.5 : totalDays,
-        half_day: form.half_day,
-        half_day_period: form.half_day ? form.half_day_period : null,
-        reason: form.reason,
-        status: 'pending',
+      const { data, error } = await supabase.rpc('submit_leave_request', {
+        p_business_id: staff.business_id,
+        p_leave_type_id: form.leave_type_id,
+        p_start_date: form.start_date,
+        p_end_date: form.end_date,
+        p_total_days: form.half_day ? 0.5 : totalDays,
+        p_half_day: form.half_day,
+        p_half_day_period: form.half_day ? form.half_day_period : null,
+        p_reason: form.reason.trim() || null,
       })
-      if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
-
-      // Update pending balance
-      if (selectedBalance) {
-        const { error } = await supabase.from('leave_balances').upsert({
-          staff_id: staff.id,
-          leave_type_id: form.leave_type_id,
-          year: new Date().getFullYear(),
-          pending_days: (selectedBalance.pending_days || 0) + (form.half_day ? 0.5 : totalDays),
-        }, {
-          onConflict: 'staff_id,leave_type_id,year',
-        })
-        if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
+      if (error) throw error
+      if (!data) {
+        showToast('Your leave request could not be confirmed. Please try again.', 'error')
+        return
       }
 
       onSuccess()
