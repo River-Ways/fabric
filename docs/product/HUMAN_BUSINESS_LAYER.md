@@ -1,6 +1,6 @@
 # Avenize Human Business Layer
 
-**Status:** Initial domain foundation implemented; application wiring and persistence are not yet included.  
+**Status:** Domain foundations and Business Wrapped story/UI are implemented in stacked draft PRs. A private CRM relationship timeline projection and contact-detail view are now included; tests and exact-head CI remain unverified.  
 **Branch:** `feat/avenize-human-business-layer-20261206`
 
 ## Product intent
@@ -35,11 +35,11 @@ Avenize should help businesses understand performance while respecting the peopl
 1. Domain primitives and deterministic unit tests (this change).
 2. Map canonical CRM, finance, tasks, projects, people, tickets and event sources into this contract without duplicating source records.
 3. Add read-only application services and report/story UI for weekly, monthly, quarterly and yearly Wrapped.
-4. Add relationship timeline, Promise Keeper, follow-up recommendations and Moments.
+4. Add relationship timeline, Promise Keeper, follow-up recommendations and Moments. The first read-only relationship timeline now projects existing `business_events` by business and `payload.person_id`; it keeps unverified records visibly separate and never exposes Twilight as a customer label.
 5. Add recognition review/consent workflow and streak views.
 6. Add Sarah contextual explanations and approved actions.
 7. Only after code contracts and read paths are verified, propose Supabase schema/RLS/RPC changes with migration rehearsal and independent review.
 
-## Not included in this change
+## Current relationship timeline slice\n\n- CRM contact rows open a private relationship-history view.\n- The read query is filtered by the active `business_id` and selected `payload.person_id`, and paginates in stable batches.\n- Only events recognized by the canonical adapter are projected. Unverified records remain labelled as needing verification; only verified records advance the last-verified-interaction marker.\n- The timeline is explicitly private to the workspace. It does not calculate customer worth, expose Twilight, infer sentiment, or initiate contact.\n- Regression tests cover tenant/person isolation, evidence handling, chronological ordering and missing identity.\n\n## Not included in this change
 
 No Supabase migration, schema write, production configuration, deployment, merge, live transaction, generated/demo business data, or automatic external communication.
