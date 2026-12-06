@@ -4,6 +4,7 @@ import {
   assessRelationship,
   buildWrappedSummary,
   calculateBusinessStreak,
+  compareWrappedSummaries,
   evaluateRecognition,
   getPeriodWindow,
   type HumanBusinessEvent,
@@ -167,6 +168,31 @@ describe('Avenize Human Business Layer', () => {
     expect(adapted[0]).toMatchObject({ kind: 'sale', verified: false, sourceRef: '', visibility: 'internal' })
     expect(adapted[1]).toMatchObject({ kind: 'payment', verified: true, sourceRef: 'payment:2', amountMinor: 25000, currency: 'NGN', personId: 'person-1' })
     expect(buildWrappedSummary(adapted, window, 'biz-a').verifiedEventCount).toBe(1)
+  })
+
+
+  it('compares adjacent Wrapped periods without mixing currencies or inventing percentage baselines', () => {
+    const previousWindow = { ...window, startAt: '2026-11-24T00:00:00.000Z', endAt: '2026-12-01T00:00:00.000Z' }
+    const currentWindow = { ...window, startAt: '2026-12-01T00:00:00.000Z', endAt: '2026-12-08T00:00:00.000Z' }
+    const previous = buildWrappedSummary([
+      { ...events[0], id: 'prior-sale', occurredAt: '2026-11-28T10:00:00.000Z', amountMinor: 100000 },
+    ], previousWindow, 'b1')
+    const current = buildWrappedSummary([
+      { ...events[0], id: 'current-sale', occurredAt: '2026-12-02T10:00:00.000Z', amountMinor: 150000 },
+      { ...events[0], id: 'current-usd', occurredAt: '2026-12-03T10:00:00.000Z', amountMinor: 500, currency: 'USD' },
+    ], currentWindow, 'b1')
+    const comparison = compareWrappedSummaries(current, previous)
+    expect(comparison.comparablePeriod).toBe(true)
+    expect(comparison.verifiedEventCount).toMatchObject({ current: 2, previous: 1, change: 1, changePercent: 100 })
+    expect(comparison.financialTotalsMinorByKind.sale?.NGN).toMatchObject({ current: 150000, previous: 100000, change: 50000, changePercent: 50 })
+    expect(comparison.financialTotalsMinorByKind.sale?.USD).toMatchObject({ current: 500, previous: 0, change: 500, changePercent: null })
+  })
+
+  it('rejects comparisons across gaps, overlaps, or unequal period lengths', () => {
+    const current = buildWrappedSummary(events, window, 'b1')
+    const nonAdjacentWindow = { ...window, startAt: '2026-11-23T00:00:00.000Z', endAt: '2026-11-30T00:00:00.000Z' }
+    const previous = buildWrappedSummary(events, nonAdjacentWindow, 'b1')
+    expect(() => compareWrappedSummaries(current, previous)).toThrow()
   })
 
 })
