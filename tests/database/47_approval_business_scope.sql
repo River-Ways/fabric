@@ -97,7 +97,11 @@ BEGIN
     ('e7000000-0000-7000-8000-000000000016',
      'e7000000-0000-7000-8000-000000000003',
      'e7000000-0000-7000-8000-000000000009',
-     250, 'rejection scope probe', current_date, 'pending')
+     250, 'rejection scope probe', current_date, 'pending'),
+    ('e7000000-0000-7000-8000-000000000017',
+     'e7000000-0000-7000-8000-000000000003',
+     'e7000000-0000-7000-8000-000000000009',
+     100, 'direct update guard probe', current_date, 'pending')
   ON CONFLICT (id) DO NOTHING;
 
   FOR trigger_row IN
@@ -376,6 +380,29 @@ BEGIN
     WHEN SQLSTATE '42501' THEN
       RAISE NOTICE 'PASS: cross-business expense reimbursement is denied';
   END;
+
+  -- Ordinary staff must not bypass the approval RPC through a direct table update.
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'e7000000-0000-7000-8000-000000000005', 'role', 'authenticated')::text,
+    false
+  );
+
+  BEGIN
+    UPDATE public.expense_claims
+       SET status = 'approved',
+           approved_by = 'e7000000-0000-7000-8000-000000000009',
+           approved_at = now()
+     WHERE id = 'e7000000-0000-7000-8000-000000000017';
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff bypassed the guarded approval RPC';
+  EXCEPTION
+    WHEN SQLSTATE '42501' THEN
+      RAISE NOTICE 'PASS: direct status update by ordinary staff is denied';
+  END;
+
+  IF (SELECT status FROM public.expense_claims WHERE id = 'e7000000-0000-7000-8000-000000000017') IS DISTINCT FROM 'pending' THEN
+    RAISE EXCEPTION 'TEST FAIL: rejected direct status update changed the claim';
+  END IF;
 END
 $negative$;
 
