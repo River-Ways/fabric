@@ -55,8 +55,16 @@ describe('account-scoped onboarding drafts', () => {
     }))
     expect(readOnboardingDraft('user-a', storage, 1001)).toEqual({
       step: 2, businessName: 'B'.repeat(160), fullName: '', jobTitle: 'Owner',
-      industry: 'services', firstWin: null, selectedColorId: null, selectedTools: ['crm'],
+      industry: 'services', selectedColorId: null, selectedTools: ['crm'],
     })
+  })
+
+  it('preserves an explicitly cleared first-win goal', () => {
+    const storage = memoryStorage()
+    storage.setItem('avenize_onboarding_draft_v1:user-a', JSON.stringify({
+      ...draft, firstWin: null, version: 1, savedAt: 1000,
+    }))
+    expect(readOnboardingDraft('user-a', storage, 1001)?.firstWin).toBeNull()
   })
 
   it('clears a completed draft without affecting another account', () => {
