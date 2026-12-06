@@ -25,8 +25,8 @@ const GUIDES: Record<FirstWinKey, FirstWinGuideDefinition> = {
   sales: {
     key: 'sales',
     title: 'Start with your next customer',
-    description: 'Capture a real lead and keep the next customer follow-up visible.',
-    actionLabel: 'Add your first lead',
+    description: 'Review your customer pipeline and keep the next real follow-up visible.',
+    actionLabel: 'Open leads',
     destination: '/app/leads',
     requiredTool: 'crm',
     requiredModule: 'crm',
@@ -34,8 +34,8 @@ const GUIDES: Record<FirstWinKey, FirstWinGuideDefinition> = {
   operations: {
     key: 'operations',
     title: 'Keep work moving',
-    description: 'Create the next real action and give it a clear owner and due date.',
-    actionLabel: 'Create your first task',
+    description: 'Review the next real action and make its owner and due date clear.',
+    actionLabel: 'Open tasks',
     destination: '/app/tasks',
     requiredTool: 'tasks',
     requiredModule: 'tasks',
@@ -52,8 +52,8 @@ const GUIDES: Record<FirstWinKey, FirstWinGuideDefinition> = {
   people: {
     key: 'people',
     title: 'Bring your team into the picture',
-    description: 'Set up your team and make responsibilities clear from the start.',
-    actionLabel: 'Set up your team',
+    description: 'Review team membership and make responsibilities clear across the work.',
+    actionLabel: 'Open your team',
     destination: '/app/people',
     requiredTool: 'people',
     requiredModule: 'hr',
