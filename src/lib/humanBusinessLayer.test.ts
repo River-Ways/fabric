@@ -195,4 +195,12 @@ describe('Avenize Human Business Layer', () => {
     expect(() => compareWrappedSummaries(current, previous)).toThrow()
   })
 
+  it('compares adjacent calendar months even when month lengths differ', () => {
+    const previousWindow = { period: 'monthly' as const, startAt: '2026-01-01T00:00:00.000Z', endAt: '2026-02-01T00:00:00.000Z', timezone: 'Africa/Lagos' }
+    const currentWindow = { period: 'monthly' as const, startAt: '2026-02-01T00:00:00.000Z', endAt: '2026-03-01T00:00:00.000Z', timezone: 'Africa/Lagos' }
+    const previous = buildWrappedSummary([], previousWindow, 'b1')
+    const current = buildWrappedSummary([], currentWindow, 'b1')
+    expect(compareWrappedSummaries(current, previous).comparablePeriod).toBe(true)
+  })
+
 })
