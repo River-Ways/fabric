@@ -5,7 +5,7 @@ import { getToolOnboardingDestination, useToolOnboarding, TOOL_ONBOARDING_CONTEN
 
 /**
  * A dismissible first-visit coachmark that explains what a tool does
- * and suggests a first action. Shows once per tool, per authenticated account.
+ * and suggests a first action. Shows once per tool, for your account, per authenticated account.
  */
 export default function ToolOnboardingPopup({ toolKey, userId }: { toolKey: string; userId: string | null }) {
   const navigate = useNavigate()
