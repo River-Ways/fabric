@@ -141,6 +141,8 @@ DECLARE
   v_pending_days numeric;
   v_rejected_status text;
   v_rejection_reason text;
+  v_submitted_request public.leave_requests%ROWTYPE;
+  v_actor_pending numeric;
 BEGIN
   PERFORM set_config(
     'request.jwt.claims',
@@ -187,6 +189,30 @@ BEGIN
      OR v_rejection_reason IS DISTINCT FROM 'rejected in target business'
      OR v_pending_days IS DISTINCT FROM 0 THEN
     RAISE EXCEPTION 'TEST FAIL: target-business leave rejection did not release pending balance';
+  END IF;
+
+  v_submitted_request := public.submit_leave_request(
+    'e7000000-0000-7000-8000-000000000003',
+    'e7000000-0000-7000-8000-000000000011',
+    current_date + 30,
+    current_date + 30,
+    1,
+    false,
+    null,
+    'submitted atomically in target business'
+  );
+
+  SELECT pending_days INTO v_actor_pending
+  FROM public.leave_balances
+  WHERE staff_id = 'e7000000-0000-7000-8000-000000000008'
+    AND leave_type_id = 'e7000000-0000-7000-8000-000000000011'
+    AND year = EXTRACT(YEAR FROM current_date)::integer;
+
+  IF v_submitted_request.status IS DISTINCT FROM 'pending'
+     OR v_submitted_request.business_id IS DISTINCT FROM 'e7000000-0000-7000-8000-000000000003'
+     OR v_submitted_request.staff_id IS DISTINCT FROM 'e7000000-0000-7000-8000-000000000008'
+     OR v_actor_pending IS DISTINCT FROM 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: leave submission did not atomically create request and pending balance';
   END IF;
 
   PERFORM public.approve_expense_claim(
