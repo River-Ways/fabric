@@ -64,7 +64,7 @@ export const TOOL_ONBOARDING_CONTENT: Record<string, { title: string; body: stri
   tasks: {
     title: 'Turn conversations into action',
     body: 'Create tasks, assign them to teammates, and track them to completion. Tasks link to projects and deals automatically.',
-    cta: 'Open tasks',
+    cta: 'Create a task',
   },
   calendar: {
     title: 'Your shared calendar',
