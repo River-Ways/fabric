@@ -592,7 +592,7 @@ export default function Onboarding() {
               <div className="space-y-3 pt-2">
                 <div>
                   <h3 className="text-sm font-semibold text-[var(--av-text)]">What would make Avenize useful first?</h3>
-                  <p className="mt-1 text-xs text-[var(--av-text-secondary)]">Choose a starting focus. This only guides your next steps; it does not change your access or create records.</p>
+                  <p className="mt-1 text-xs text-[var(--av-text-secondary)]">Optional: choose a starting focus. It guides your next steps; it does not change your access or create records.</p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {FIRST_WIN_OPTIONS.map((option) => (
@@ -612,11 +612,9 @@ export default function Onboarding() {
                     </button>
                   ))}
                 </div>
-                {firstWin && (
-                  <button type="button" onClick={() => setFirstWin('')} className="text-xs font-medium text-[var(--av-text-muted)] underline underline-offset-2">
-                    Clear my starting focus
-                  </button>
-                )}
+                <button type="button" onClick={() => setFirstWin('')} className="text-xs font-medium text-[var(--av-text-muted)] underline underline-offset-2">
+                  {firstWin ? 'Clear my starting focus' : 'Skip for now'}
+                </button>
               </div>
             </div>
           )}
