@@ -9,6 +9,7 @@ type RedirectStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 export function isSafePostLoginDestination(redirect: string | null | undefined): redirect is string {
   if (!redirect || redirect.includes('\\')) return false
   if (redirect.startsWith('/app/')) return !redirect.includes('//')
+  if (SAFE_INVITATION_DESTINATION.test(redirect)) return true
   return /^\/upgrade(?:\?.*)?$/.test(redirect)
 }
 
@@ -23,6 +24,7 @@ export function resolvePostLoginDestination(
 ): string {
   if (state === 'deactivated') return '/app'
   if (state === 'onboarding_required') {
+    if (redirect && SAFE_INVITATION_DESTINATION.test(redirect)) return redirect
     if (redirect && /^\/upgrade(?:\?.*)?$/.test(redirect) && !redirect.includes('\\')) {
       return `/onboarding?returnTo=${encodeURIComponent(redirect)}`
     }
