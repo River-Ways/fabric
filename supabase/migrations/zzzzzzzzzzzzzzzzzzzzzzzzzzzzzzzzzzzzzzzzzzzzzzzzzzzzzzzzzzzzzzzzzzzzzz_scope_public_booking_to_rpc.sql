@@ -294,6 +294,8 @@ BEGIN
     RAISE EXCEPTION 'No active invitation exists for this email' USING ERRCODE = '22023';
   END IF;
 
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_invite.id::text, 1));
+
   SELECT e.id INTO v_existing_id FROM public.email_events e
   WHERE e.business_id = p_business_id
     AND e.template = 'invite'
