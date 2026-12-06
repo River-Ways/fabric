@@ -4040,7 +4040,7 @@
       "frontend_referenced": true,
       "name": "submit_leave_request",
       "security_sensitive": true,
-      "signature": "(uuid, uuid, uuid, date, date, numeric, boolean, text, text)"
+      "signature": "(uuid, uuid, date, date, numeric, boolean, text, text)"
     },
     {
       "defined_in": "017_requisitions_approvals.sql",
