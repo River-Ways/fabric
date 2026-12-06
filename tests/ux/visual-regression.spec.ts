@@ -118,6 +118,29 @@ test.describe('Responsive layout regression', () => {
     expect(focusVisible).toBe(true)
   })
 
+  test('mobile navigation exposes controls and closes with Escape', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+
+    const menuButton = page.getByRole('button', { name: 'Open navigation' })
+    const mobileNavigation = page.getByRole('navigation', { name: 'Mobile' })
+
+    await expect(menuButton).toBeVisible()
+    await expect(menuButton).toHaveAttribute('aria-controls', 'avenize-mobile-navigation')
+    await expect(menuButton).toHaveAttribute('aria-expanded', 'false')
+
+    await menuButton.click()
+    await expect(mobileNavigation).toBeVisible()
+    await expect(menuButton).toHaveAttribute('aria-expanded', 'true')
+
+    await page.getByRole('link', { name: /Why Avenize/ }).last().focus()
+    await page.keyboard.press('Escape')
+
+    await expect(mobileNavigation).toBeHidden()
+    await expect(menuButton).toHaveAttribute('aria-expanded', 'false')
+    await expect(menuButton).toBeFocused()
+  })
+
   test('perspective tabs support arrow-key navigation and roving tabindex', async ({ page }) => {
     await page.goto('/')
     await page.waitForLoadState('networkidle')
