@@ -15,3 +15,26 @@ create policy email_events_member_read on public.email_events
 
 comment on policy email_events_member_read on public.email_events is
   'Business members can read their own delivery ledger except invitation events; the email service resolves invite bearer links from invite IDs at send time.';
+
+-- Repeat the explicit anon table-privilege closure in the final migration so
+-- the static public-surface audit and database ACL state share one closeout point.
+REVOKE SELECT ON TABLE public.appointments FROM anon;
+REVOKE INSERT ON TABLE public.appointments FROM anon;
+REVOKE UPDATE ON TABLE public.appointments FROM anon;
+REVOKE DELETE ON TABLE public.appointments FROM anon;
+REVOKE SELECT ON TABLE public.businesses FROM anon;
+REVOKE INSERT ON TABLE public.businesses FROM anon;
+REVOKE UPDATE ON TABLE public.businesses FROM anon;
+REVOKE DELETE ON TABLE public.businesses FROM anon;
+REVOKE SELECT ON TABLE public.clients FROM anon;
+REVOKE INSERT ON TABLE public.clients FROM anon;
+REVOKE UPDATE ON TABLE public.clients FROM anon;
+REVOKE DELETE ON TABLE public.clients FROM anon;
+REVOKE SELECT ON TABLE public.services FROM anon;
+REVOKE INSERT ON TABLE public.services FROM anon;
+REVOKE UPDATE ON TABLE public.services FROM anon;
+REVOKE DELETE ON TABLE public.services FROM anon;
+REVOKE SELECT ON TABLE public.staff FROM anon;
+REVOKE INSERT ON TABLE public.staff FROM anon;
+REVOKE UPDATE ON TABLE public.staff FROM anon;
+REVOKE DELETE ON TABLE public.staff FROM anon;
