@@ -39,9 +39,9 @@ export default function ToolOnboardingPopup({ toolKey, userId }: { toolKey: stri
 
   return (
     <div
-      role="dialog"
+      role="status"
       aria-label={`Onboarding: ${content.title}`}
-      className="fixed bottom-6 right-6 z-50 max-w-sm animate-in slide-in-from-bottom-4 duration-300"
+      className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-3 right-3 z-50 animate-in slide-in-from-bottom-4 duration-300 sm:bottom-6 sm:left-auto sm:right-6 sm:max-w-sm"
     >
       <div
         className="av-tool-onboarding rounded-2xl p-5"
@@ -73,6 +73,7 @@ export default function ToolOnboardingPopup({ toolKey, userId }: { toolKey: stri
             </p>
           </div>
           <button
+            type="button"
             onClick={dismiss}
             className="shrink-0 rounded-full p-1 transition hover:bg-black/5"
             style={{ color: 'var(--av-text-muted)' }}
@@ -88,6 +89,7 @@ export default function ToolOnboardingPopup({ toolKey, userId }: { toolKey: stri
           </span>
           {content.cta && (
             <button
+              type="button"
               onClick={goToSuggestedAction}
               className="flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition hover:opacity-90"
               style={{
