@@ -157,7 +157,7 @@ export default function BusinessWrapped() {
             </div>
           </section>
 
-          <div className="space-y-3">
+          <section aria-label="Business recap cards" aria-live="polite" className="space-y-3">
             {story.cards.map((card, index) => (
               <article key={`${card.kind}-${index}`} className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-5 sm:p-6">
                 <div className="flex items-start gap-3">
