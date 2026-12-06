@@ -7,7 +7,7 @@ const { maybeSingle, upsert, deleteEq, selectEq, from, authState } = vi.hoisted(
   const deleteEq = vi.fn()
   const selectEq = vi.fn()
   const from = vi.fn()
-  const authState = { staff: { business_id: 'business-test' } }
+  const authState = { staff: { business_id: 'business-test' }, activeBusinessId: 'business-test' }
   return { maybeSingle, upsert, deleteEq, selectEq, from, authState }
 })
 
@@ -19,7 +19,11 @@ vi.mock('../../../src/lib/supabase', () => ({
 }))
 
 vi.mock('../../../src/lib/AuthContext', () => ({
-  useAuth: () => ({ staff: { business_id: 'business-test' } }),
+  useAuth: () => ({ staff: authState.staff }),
+}))
+
+vi.mock('../../../src/lib/BusinessContext', () => ({
+  useBusiness: () => ({ activeBusinessId: authState.activeBusinessId }),
 }))
 
 import { BrandingProvider, useBranding } from '../../../src/lib/BrandingContext'
@@ -27,6 +31,7 @@ import { BrandingProvider, useBranding } from '../../../src/lib/BrandingContext'
 describe('BrandingProvider persistence', () => {
   beforeEach(() => {
     authState.staff = { business_id: 'business-test' }
+    authState.activeBusinessId = 'business-test'
     vi.useFakeTimers()
     maybeSingle.mockResolvedValue({ data: null, error: null })
     upsert.mockResolvedValue({ error: null })
@@ -100,7 +105,7 @@ describe('BrandingProvider persistence', () => {
     const { result, rerender } = await renderBrandingHook()
 
     act(() => { void result.current.updateBranding({ brand_name: 'Workspace A draft' }) })
-    authState.staff = { business_id: 'business-next' }
+    authState.activeBusinessId = 'business-next'
     rerender()
 
     await act(async () => { await vi.advanceTimersByTimeAsync(500) })
