@@ -45,6 +45,6 @@ describe('adaptCanonicalBusinessEvents evidence contract', () => {
   })
 
   it('ignores unsupported event kinds rather than inventing a category', () => {
-    expect(adaptCanonicalBusinessEvents([row({ event_type: 'UnknownEvent' }) as any])).toEqual([])
+    expect(adaptCanonicalBusinessEvents([row({ event_type: 'UnknownEvent' })])).toEqual([])
   })
 })
