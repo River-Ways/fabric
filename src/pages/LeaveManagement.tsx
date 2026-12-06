@@ -170,29 +170,35 @@ export default function LeaveManagementPage() {
 
   async function handleReject(requestId: string, reason: string) {
     try {
-      const req = pendingApprovals.find(item => item.id === requestId)?.request ?? requests.find(r => r.id === requestId)
-      if (!staff?.id || !staff?.business_id || !isAdmin || !req || req.status !== 'pending') {
-        showToast('This request is unavailable or cannot be rejected by your account.', 'error')
+      if (!staff?.id || !staff?.business_id || !isAdmin) {
+        showToast('You are not authorized to reject leave requests.', 'error')
         return
       }
-      const { data: updateData, error: updateError } = await supabase.from('leave_requests').update({
-        status: 'rejected',
-        rejection_reason: reason,
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId).eq('business_id', staff.business_id).eq('status', 'pending').select('id').maybeSingle()
+      if (!reason.trim()) {
+        showToast('Please provide a rejection reason.', 'error')
+        return
+      }
 
-      if (updateError || !updateData) {
-        showToast('Failed to reject request. Please try again.', 'error')
+      const { data, error } = await supabase.rpc('transition_leave_request', {
+        p_request_id: requestId,
+        p_action: 'reject',
+        p_rejection_reason: reason.trim(),
+      })
+
+      if (error) throw error
+      if (!data?.success) {
+        showToast(data?.message || 'This leave request could not be rejected.', 'error')
         return
       }
+
       showToast('Leave request rejected', 'success')
-      loadData()
+      await loadData()
     } catch (e) {
-      console.error('Failed to reject:', e)
+      console.error('Failed to reject leave request:', e)
       showToast('Failed to reject request. Please try again.', 'error')
     }
   }
+
 
   const statusColors: Record<string, { bg: string; text: string; icon: any }> = {
     pending: { bg: 'bg-[var(--av-warning-soft)]', text: 'text-[var(--av-warning)]', icon: Clock },
