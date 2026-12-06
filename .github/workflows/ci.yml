@@ -339,6 +339,18 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/43_transactional_email_queue_contract.sql
 
+      - name: Tenant-scoped HR and expense approval transitions
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_approval_business_scope.sql
+
+      - name: Atomic leave request lifecycle and RPC privilege contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_atomic_leave_request_transitions.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
