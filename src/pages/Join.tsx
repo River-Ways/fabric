@@ -2,6 +2,7 @@ import { formatDate } from '../lib/format'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { logPlatformActivity } from '../lib/riverwaysActivity'
 import { useAuth } from '../lib/AuthContext'
 
 type InviteInfo = {
