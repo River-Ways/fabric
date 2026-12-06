@@ -74,6 +74,26 @@ describe('BrandingProvider persistence', () => {
     })
   })
 
+  it('waits for an in-flight save before deleting branding on reset', async () => {
+    const { result } = await renderBrandingHook()
+    let finishSave!: (value: { error: null }) => void
+    upsert.mockImplementationOnce(() => new Promise(resolve => { finishSave = resolve }))
+
+    act(() => { void result.current.updateBranding({ brand_name: 'In-flight name' }) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(500) })
+    expect(upsert).toHaveBeenCalledTimes(1)
+
+    let resetFinished = false
+    const reset = result.current.resetBranding().then(() => { resetFinished = true })
+    await act(async () => { await Promise.resolve() })
+    expect(deleteEq).not.toHaveBeenCalled()
+    expect(resetFinished).toBe(false)
+
+    await act(async () => { finishSave({ error: null }); await reset })
+    expect(deleteEq).toHaveBeenCalledWith('business_id', 'business-test')
+    expect(resetFinished).toBe(true)
+  })
+
   it('cancels a pending autosave when branding is reset', async () => {
     const { result } = await renderBrandingHook()
 
