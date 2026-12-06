@@ -4,6 +4,7 @@ interface ThemeDefinition {
   background: string
   surface: string
   surfaceMuted: string
+  surfaceElevated: string
   text: string
   textSecondary: string
   textMuted: string
@@ -15,6 +16,7 @@ const THEMES: Record<OnboardingThemePreset, ThemeDefinition> = {
     background: '#111827',
     surface: '#1F2937',
     surfaceMuted: '#374151',
+    surfaceElevated: '#1F2937',
     text: '#FFFFFF',
     textSecondary: '#D1D5DB',
     textMuted: '#9CA3AF',
@@ -24,6 +26,7 @@ const THEMES: Record<OnboardingThemePreset, ThemeDefinition> = {
     background: '#0F172A',
     surface: '#1E293B',
     surfaceMuted: '#334155',
+    surfaceElevated: '#1E293B',
     text: '#FFFFFF',
     textSecondary: '#CBD5E1',
     textMuted: '#94A3B8',
@@ -33,6 +36,7 @@ const THEMES: Record<OnboardingThemePreset, ThemeDefinition> = {
     background: '#FFFFFF',
     surface: '#F9FAFB',
     surfaceMuted: '#F3F4F6',
+    surfaceElevated: '#FFFFFF',
     text: '#111827',
     textSecondary: '#4B5563',
     textMuted: '#6B7280',
@@ -61,7 +65,7 @@ export function applyOnboardingTheme(root: HTMLElement, preset: string | null | 
   const theme = getOnboardingTheme(preset)
   if (!theme || !preset) {
     root.removeAttribute('data-avenize-theme')
-    for (const key of ['--av-home-bg', '--av-bg', '--av-surface', '--av-surface-2', '--av-text', '--av-text-secondary', '--av-text-muted', '--av-border']) {
+    for (const key of ['--av-home-bg', '--av-bg', '--av-surface', '--av-surface-2', '--av-surface-elevated', '--av-text', '--av-text-secondary', '--av-text-muted', '--av-border']) {
       root.style.removeProperty(key)
     }
     return
@@ -72,6 +76,7 @@ export function applyOnboardingTheme(root: HTMLElement, preset: string | null | 
   root.style.setProperty('--av-bg', theme.background)
   root.style.setProperty('--av-surface', theme.surface)
   root.style.setProperty('--av-surface-2', theme.surfaceMuted)
+  root.style.setProperty('--av-surface-elevated', theme.surfaceElevated)
   root.style.setProperty('--av-text', theme.text)
   root.style.setProperty('--av-text-secondary', theme.textSecondary)
   root.style.setProperty('--av-text-muted', theme.textMuted)
