@@ -72,6 +72,10 @@ export default function LeaveManagementPage() {
       setLoading(false)
       return
     }
+    // Clear the previous workspace's HR data before loading the active tenant.
+    setBalances([])
+    setRequests([])
+    setPendingApprovals([])
     setLoading(true)
 
     try {
