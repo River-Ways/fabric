@@ -58,6 +58,12 @@ export default function ExpenseClaimsPage() {
       setLoading(false)
       return
     }
+    // Never leave a previous workspace's financial data visible while the
+    // newly selected tenant is loading or if its query fails.
+    setClaims([])
+    setPendingApprovals([])
+    setApprovedForReimbursement([])
+    setCategories([])
     setLoading(true)
     setError(null)
 
