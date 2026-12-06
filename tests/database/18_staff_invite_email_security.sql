@@ -1,41 +1,34 @@
 \set ON_ERROR_STOP on
 
--- Staff invitation email delivery must never expose the bearer token to
--- ordinary business members through the member-readable delivery ledger.
+-- Pending invitation bearer tokens are not directly table-readable. Metadata
+-- and one-time link retrieval are available only through authorised RPCs.
 DO $$
 DECLARE
   v_policy_qual text;
 BEGIN
-  IF has_table_privilege('anon', 'public.invites', 'SELECT') THEN
-    RAISE EXCEPTION 'anon can read pending invitation tokens';
+  IF has_table_privilege('anon', 'public.invites', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.invites', 'SELECT') THEN
+    RAISE EXCEPTION 'invitation table is directly readable by a client role';
   END IF;
 
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
       AND tablename = 'invites'
-      AND policyname = 'Invites viewable by token or business'
   ) THEN
-    RAISE EXCEPTION 'legacy unconditional invitation visibility policy remains active';
+    RAISE EXCEPTION 'client-facing invites table policies remain active';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'invites'
-      AND policyname = 'invites_manager_read'
-      AND qual ILIKE '%owner%'
-      AND qual ILIKE '%admin%'
-      AND qual ILIKE '%manager%'
-  ) THEN
-    RAISE EXCEPTION 'pending invitation token reads are not restricted to invite-managing roles';
+  IF has_function_privilege('anon', 'public.list_pending_invites(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.get_invite_join_url(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.queue_invite_email(uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute an invitation-management RPC';
   END IF;
 
-  IF has_function_privilege('anon', 'public.queue_invite_email(text)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'anon can execute queue_invite_email';
-  END IF;
-  IF NOT has_function_privilege('authenticated', 'public.queue_invite_email(text)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'authenticated users cannot execute queue_invite_email';
+  IF NOT has_function_privilege('authenticated', 'public.list_pending_invites(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.get_invite_join_url(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.queue_invite_email(uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated invite managers are missing an authorised invitation RPC';
   END IF;
 
   SELECT qual INTO v_policy_qual
@@ -55,9 +48,9 @@ BEGIN
     WHERE n.nspname = 'public'
       AND p.proname = 'queue_invite_email'
       AND p.prosecdef = true
-      AND pg_get_function_arguments(p.oid) = 'p_token text'
+      AND pg_get_function_arguments(p.oid) = 'p_business_id uuid, p_email text'
   ) THEN
-    RAISE EXCEPTION 'queue_invite_email must be a SECURITY DEFINER function with a token argument';
+    RAISE EXCEPTION 'queue_invite_email must be a SECURITY DEFINER function scoped by business and recipient';
   END IF;
 END;
 $$;
