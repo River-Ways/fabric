@@ -44,6 +44,12 @@ describe('leave transitions use atomic, server-authorized RPCs', () => {
 describe('expense claim transitions are tenant- and state-scoped', () => {
   const src = read('src/pages/ExpenseClaims.tsx')
 
+  it('surfaces manager approval controls consistently with database authorization', () => {
+    expect(src).toContain("const isAdmin = staff?.role === 'owner' || staff?.role === 'admin' || staff?.role === 'manager'")
+    const leave = read('src/pages/LeaveManagement.tsx')
+    expect(leave).toContain("const isAdmin = staff?.role === 'owner' || staff?.role === 'admin' || staff?.role === 'manager'")
+  })
+
   it.each([
     ['handleApprove', 'pending'],
     ['handleReject', 'pending'],
