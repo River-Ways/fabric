@@ -115,7 +115,6 @@ declare
   v_inviter public.staff%rowtype;
   v_business_name text;
   v_event_id uuid;
-  v_app_url text;
 begin
   if auth.uid() is null or p_token is null or length(p_token) < 32 then
     raise exception 'Not authorized to queue this invitation.' using errcode = '42501';
@@ -160,11 +159,6 @@ begin
   if nullif(trim(v_business_name), '') is null then
     raise exception 'The business associated with this invitation is unavailable.';
   end if;
-
-  v_app_url := coalesce(
-    nullif(current_setting('app.avenize_app_url', true), ''),
-    'https://app.avenize.com'
-  );
 
   -- The invite URL exists only in the service-role-readable event payload.
   -- email_events_member_read explicitly excludes invite-template rows.
