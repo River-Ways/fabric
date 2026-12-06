@@ -26,6 +26,7 @@ import { BrandingProvider, useBranding } from '../../../src/lib/BrandingContext'
 
 describe('BrandingProvider persistence', () => {
   beforeEach(() => {
+    authState.staff = { business_id: 'business-test' }
     vi.useFakeTimers()
     maybeSingle.mockResolvedValue({ data: null, error: null })
     upsert.mockResolvedValue({ error: null })
