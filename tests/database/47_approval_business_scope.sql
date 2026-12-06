@@ -194,8 +194,8 @@ BEGIN
   v_submitted_request := public.submit_leave_request(
     'e7000000-0000-7000-8000-000000000003',
     'e7000000-0000-7000-8000-000000000011',
-    current_date + 30,
-    current_date + 30,
+    current_date + 5,
+    current_date + 5,
     1,
     false,
     null,
@@ -269,8 +269,8 @@ BEGIN
     PERFORM public.submit_leave_request(
       'e7000000-0000-7000-8000-000000000003',
       'e7000000-0000-7000-8000-000000000011',
-      current_date + 40,
-      current_date + 40,
+      current_date + 6,
+      current_date + 6,
       1,
       false,
       null,
