@@ -13,7 +13,11 @@ function getSeen(): SeenTools {
 }
 
 function saveSeen(seen: SeenTools) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(seen))
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(seen))
+  } catch {
+    // Guidance dismissal must never block navigation when storage is unavailable.
+  }
 }
 
 /**
