@@ -1575,10 +1575,13 @@ export async function createInvite(
   }
 }
 
-export async function queueInviteEmail(token: string): Promise<boolean> {
-  if (!token) return false
+export async function queueInviteEmail(businessId: string, email: string): Promise<boolean> {
+  if (!businessId || !email) return false
   try {
-    const { data, error } = await supabase.rpc('queue_invite_email', { p_token: token })
+    const { data, error } = await supabase.rpc('queue_invite_email', {
+      p_business_id: businessId,
+      p_email: email,
+    })
     if (error) throw error
     return typeof data === 'string' && data.length > 0
   } catch (e) {
