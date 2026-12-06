@@ -10,7 +10,7 @@ const TOOL_DESTINATIONS: Record<string, string> = {
   chat: '/app/chat',
   tasks: '/app/tasks?action=create',
   calendar: '/app/calendar',
-  crm: '/app/crm',
+  crm: '/app/crm?action=create-contact',
   projects: '/app/projects',
   finance: '/app/finance',
   meetings: '/app/meetings',
