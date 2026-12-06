@@ -1,13 +1,5 @@
-import type { AvenMood } from '../../components/AvenCompanion'
-
-export type AvenEvent =
-  | 'none'
-  | 'task_completed'
-  | 'milestone_reached'
-  | 'deadline_at_risk'
-  | 'workflow_failed'
-  | 'new_insight'
-  | 'action_ready'
+import type { AvenMood, AvenEvent } from './types'
+export type { AvenMood, AvenEvent } from './types'
 
 export type AvenSignal = {
   mood: AvenMood
@@ -15,8 +7,8 @@ export type AvenSignal = {
   priority: 'ambient' | 'attention'
 }
 
-/** Maps trusted, already-authorized domain event names to restrained companion language.
- * Do not pass raw user text, database rows, or agent-generated messages through this mapper.
+/** Map trusted, authorized domain event names to restrained companion language.
+ * Never pass raw user text, database rows, or agent-generated messages here.
  */
 export function getAvenSignal(event: AvenEvent): AvenSignal {
   switch (event) {
