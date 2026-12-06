@@ -111,7 +111,7 @@ to grant access.
 - The submitted business name, full name and industry are carried as non-authoritative auth metadata to prefill the wizard. The canonical authenticated create_business_and_owner RPC remains the only business-creation boundary.
 - The wizard saves non-secret setup progress under a key scoped to the authenticated user. Drafts expire after 30 days, malformed drafts are discarded, and successful creation/already-member recovery clears the draft. No password, session token or invitation token is persisted in the draft.
 - Invitation confirmation callbacks return to /join/:inviteId; they do not enter owner onboarding. The join page accepts an invitation only for the invited email through accept_invite. Existing members can sign in and return to the exact invitation route; that route is allowlisted only for a canonical UUID, never as an arbitrary redirect.
-- Invitation bearer tokens are carried only in the callback URL and are not copied to localStorage. Server-side invite validation, expiry, role assignment and membership remain authoritative.
+- Invitation bearer tokens are carried in the verified callback URL or, for an existing-account OAuth return, briefly inside the validated same-tab sessionStorage redirect. They are never copied to persistent localStorage. Server-side invite validation, expiry, role assignment and membership remain authoritative.
 
 ### Additional acceptance scenarios
 
