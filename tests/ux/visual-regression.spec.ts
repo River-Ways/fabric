@@ -122,7 +122,7 @@ test.describe('Responsive layout regression', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
 
-    const menuButton = page.getByRole('button', { name: 'Open navigation' })
+    const menuButton = page.locator('button[aria-controls="avenize-mobile-navigation"]')
     const mobileNavigation = page.getByRole('navigation', { name: 'Mobile' })
 
     await expect(menuButton).toBeVisible()
