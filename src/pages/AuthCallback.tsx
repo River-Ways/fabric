@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { logPlatformActivity } from '../lib/riverwaysActivity'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
@@ -168,6 +169,36 @@ export default function AuthCallback() {
         if (provider === 'google' || provider === 'github') trackLogin(provider)
       }
       navigate(resolvePostLoginDestination(pendingRedirect, membership), { replace: true })
+      return
+    }
+
+    // A confirmed email invitation returns with its one-time token in the
+    // callback URL. Accept it before treating the new account as an owner
+    // who still needs to create a workspace.
+    const inviteToken = searchParams.get('token')
+    if (inviteToken && activeSession) {
+      const userMetadata = activeSession.user.user_metadata || {}
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: userMetadata.full_name || userMetadata.name || '',
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'We could not complete your team invitation. Please contact the person who invited you.')
+        return
+      }
+
+      const acceptedStaff = await refreshStaff()
+      logPlatformActivity('team.invite.accepted', {
+        feature: 'people',
+        businessId: acceptedStaff?.business_id,
+        result: 'completed',
+      })
+      try {
+        localStorage.removeItem('avenize_pending_invite')
+      } catch {
+        // Session storage cleanup must not block the accepted membership.
+      }
+      navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
       return
     }
 
