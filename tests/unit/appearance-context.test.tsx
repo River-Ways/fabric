@@ -16,6 +16,7 @@ function AppearanceProbe() {
       <output data-testid="motion">{String(reduceMotion)}</output>
       <button onClick={() => setTheme('dark')}>Choose dark</button>
       <button onClick={() => setTheme('light')}>Choose light</button>
+      <button onClick={() => setTheme('workspace')}>Return to workspace theme</button>
       <button onClick={() => setAccent('violet')}>Choose violet</button>
       <button onClick={() => setReduceMotion(true)}>Reduce motion</button>
       <button onClick={resetAppearance}>Reset appearance</button>
@@ -92,6 +93,20 @@ describe('AppearanceProvider', () => {
     })
   })
 
+  it('inherits the workspace theme by default and can return to it after an override', async () => {
+    document.documentElement.dataset.brandTheme = 'dark'
+    renderAppearance()
+
+    await waitFor(() => expect(screen.getByTestId('theme')).toHaveTextContent('workspace'))
+    expect(document.documentElement).toHaveClass('dark')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Choose light' }))
+    await waitFor(() => expect(document.documentElement).not.toHaveClass('dark'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Return to workspace theme' }))
+    await waitFor(() => expect(document.documentElement).toHaveClass('dark'))
+  })
+
   it('resets only the current user preferences to defaults', async () => {
     localStorage.setItem('avenize.appearance.appearance-user-1', JSON.stringify({
       accent: 'violet',
@@ -109,7 +124,7 @@ describe('AppearanceProvider', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset appearance' }))
 
     await waitFor(() => {
-      expect(screen.getByTestId('theme')).toHaveTextContent('system')
+      expect(screen.getByTestId('theme')).toHaveTextContent('workspace')
       expect(screen.getByTestId('accent')).toHaveTextContent('lime')
       expect(screen.getByTestId('motion')).toHaveTextContent('false')
     })
