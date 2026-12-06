@@ -41,6 +41,12 @@ function readPreSignupContext(): PreSignupContext | null {
   }
 }
 
+function buildAuthCallbackUrl(returnTo?: string | null): string {
+  const callback = new URL('/auth/callback', window.location.origin)
+  if (returnTo) callback.searchParams.set('returnTo', returnTo)
+  return callback.toString()
+}
+
 export default function Signup() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -103,7 +109,7 @@ export default function Signup() {
           first_win: preSignupContext?.firstWin ?? null,
           pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
         },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: buildAuthCallbackUrl(postAuthRedirect),
       },
     })
     if (signUpError) {
@@ -116,7 +122,7 @@ export default function Signup() {
   }
 
   const handleResendEmail = async () => {
-    try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } }); if (resendError) throw resendError; setError(null) }
+    try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: buildAuthCallbackUrl(postAuthRedirect) } }); if (resendError) throw resendError; setError(null) }
     catch { setError('Failed to resend email') }
   }
 
