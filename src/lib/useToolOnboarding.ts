@@ -86,7 +86,7 @@ export const TOOL_ONBOARDING_CONTENT: Record<string, { title: string; body: stri
   crm: {
     title: 'Your sales pipeline',
     body: 'Add contacts, create deals, and watch them move from lead to won. Every interaction is logged automatically.',
-    cta: 'Open CRM',
+    cta: 'Add a contact',
   },
   social: {
     title: 'Social media, scheduled',
