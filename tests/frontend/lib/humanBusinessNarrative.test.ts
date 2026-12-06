@@ -26,7 +26,7 @@ const events: HumanBusinessEvent[] = [
 
 describe('buildWrappedStory', () => {
   it('creates a source-backed story and limits shareable IDs to verified in-window events', () => {
-    const story = buildWrappedStory(summary(), events)
+    const story = buildWrappedStory(summary(), events, 'b1')
     expect(story.confidence).toBe('verified-activity')
     expect(story.shareableEventIds).toEqual(['e1'])
     expect(story.cards.map((card) => card.kind)).toEqual(['opening', 'people', 'moment', 'coverage', 'closing'])
@@ -34,14 +34,28 @@ describe('buildWrappedStory', () => {
   })
 
   it('uses an honest insufficient-evidence state instead of manufacturing a recap', () => {
-    const story = buildWrappedStory(summary({ verifiedEventCount: 0, unverifiedEventCount: 3, peopleCount: 0, shareableEventIds: [], sourceCoverage: 'no-verified-events' }), events.map((event) => ({ ...event, verified: false })))
+    const story = buildWrappedStory(summary({ verifiedEventCount: 0, unverifiedEventCount: 3, peopleCount: 0, shareableEventIds: [], sourceCoverage: 'no-verified-events' }), events.map((event) => ({ ...event, verified: false })), 'b1')
     expect(story.confidence).toBe('insufficient-verified-activity')
     expect(story.cards[0].title).toBe('Your story is still taking shape')
     expect(story.shareableEventIds).toEqual([])
   })
 
   it('does not let summary share IDs expose events outside the verified source window', () => {
-    const story = buildWrappedStory(summary({ shareableEventIds: ['e1', 'outside', 'e3'] }), events)
+    const story = buildWrappedStory(summary({ shareableEventIds: ['e1', 'outside', 'e3'] }), events, 'b1')
+    expect(story.shareableEventIds).toEqual(['e2'])
+  })
+})
+
+
+describe('buildWrappedStory tenant isolation', () => {
+  it('excludes events from every other business', () => {
+    const story = buildWrappedStory(summary(), [...events, { ...events[0], id: 'other', businessId: 'b2' }], 'b1')
+    expect(story.cards[0].metric).toBe('2')
     expect(story.shareableEventIds).toEqual(['e1'])
+  })
+
+  it('rejects missing tenant identity and invalid period windows', () => {
+    expect(() => buildWrappedStory(summary(), events, '')).toThrow()
+    expect(() => buildWrappedStory(summary({ endAt: '2026-11-30T00:00:00.000Z' }), events, 'b1')).toThrow()
   })
 })
