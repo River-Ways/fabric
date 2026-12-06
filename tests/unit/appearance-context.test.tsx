@@ -108,6 +108,22 @@ describe('AppearanceProvider', () => {
     await waitFor(() => expect(document.documentElement).toHaveClass('dark'))
   })
 
+  it('announces appearance changes so workspace brand tokens can be recalculated', async () => {
+    const onAppearanceChange = vi.fn()
+    window.addEventListener('avenize:appearance-change', onAppearanceChange)
+    try {
+      renderAppearance()
+      await waitFor(() => expect(onAppearanceChange).toHaveBeenCalled())
+      onAppearanceChange.mockClear()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Choose dark' }))
+      await waitFor(() => expect(onAppearanceChange).toHaveBeenCalled())
+      expect(document.documentElement).toHaveAttribute('data-user-theme', 'dark')
+    } finally {
+      window.removeEventListener('avenize:appearance-change', onAppearanceChange)
+    }
+  })
+
   it('resets only the current user preferences to defaults', async () => {
     localStorage.setItem('avenize.appearance.appearance-user-1', JSON.stringify({
       accent: 'violet',
