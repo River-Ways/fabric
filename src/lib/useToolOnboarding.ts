@@ -100,7 +100,7 @@ export const TOOL_ONBOARDING_CONTENT: Record<string, { title: string; body: stri
   finance: {
     title: 'Invoices, payments, and cash flow',
     body: 'Create invoices, record payments, and see your cash position. VAT and WHT are calculated automatically for Nigerian businesses.',
-    cta: 'Open finance',
+    cta: 'Create an invoice',
   },
   people: {
     title: 'Your team, organized',
