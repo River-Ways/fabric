@@ -7,7 +7,7 @@ import { useAuth, MEMBER_KIND_CONFIG, memberKindLabel, type MemberKind } from '.
 import { useToast } from '../components/Toast'
 import { useTeamLimit } from '../lib/useEntitlement'
 import FeatureSuggestions from '../components/FeatureSuggestions'
-import { createInvite, queueInviteEmail, revokeInvite, fetchPendingInvites, setMemberKind, type PendingInvite } from '../lib/businessOS'
+import { createInvite, queueInviteEmail, getInviteJoinUrl, revokeInvite, fetchPendingInvites, setMemberKind, type PendingInvite } from '../lib/businessOS'
 import AvenizeState from '../components/AvenizeState'
 import { Avatar } from '../components/ImageComponents'
 
@@ -230,14 +230,12 @@ export default function People() {
   }
 
   const copyInviteUrl = async (inviteId: string) => {
-    const { data, error } = await supabase.rpc('get_invite_join_url', {
-      p_invite_id: inviteId,
-    })
-    if (error || typeof data !== 'string' || !data.startsWith('/join/')) {
+    const joinUrl = await getInviteJoinUrl(inviteId)
+    if (!joinUrl) {
       showToast('This invitation link is unavailable or has expired.', 'error')
       return
     }
-    const url = `${window.location.origin}${data}`
+    const url = `${window.location.origin}${joinUrl}`
     await navigator.clipboard?.writeText(url).catch(() => {})
     showToast('Invite link copied to clipboard.', 'success')
   }
