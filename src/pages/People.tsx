@@ -207,10 +207,11 @@ export default function People() {
     setSendingBulk(true)
     setBulkResults([])
     const results: { email: string; ok: boolean; url?: string }[] = []
+    let queuedEmails = 0
     for (const email of emails) {
       const result = await createInvite(email, bulkRole, currentStaff?.business_id)
       if (result && result.seatAvailable && result.joinUrl) {
-        if (result.token) await queueInviteEmail(result.token)
+        if (result.token && await queueInviteEmail(result.token)) queuedEmails += 1
         results.push({ email, ok: true, url: `${window.location.origin}${result.joinUrl}` })
       } else {
         results.push({ email, ok: false })
@@ -220,7 +221,7 @@ export default function People() {
     const succeeded = results.filter(r => r.ok).length
     const failed = results.length - succeeded
     if (succeeded > 0) {
-      showToast(`${succeeded} invite(s) created${failed > 0 ? `, ${failed} failed (seat limit or duplicate)` : ''}.`, succeeded === results.length ? 'success' : 'error')
+      showToast(`${succeeded} invite(s) created; ${queuedEmails} invitation email(s) queued${succeeded > queuedEmails ? `, ${succeeded - queuedEmails} link(s) need manual sharing` : ''}${failed > 0 ? `, ${failed} failed (seat limit or duplicate)` : ''}.`, succeeded === results.length && queuedEmails === succeeded ? 'success' : 'error')
     } else {
       showToast('No invites created — seat limit reached or all emails already have pending invites.', 'error')
     }
