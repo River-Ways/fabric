@@ -345,4 +345,17 @@ BEFORE UPDATE OF status ON public.expense_claims
 FOR EACH ROW
 EXECUTE FUNCTION public.enforce_expense_claim_transition_authorization();
 
+REVOKE ALL ON FUNCTION public.enforce_expense_claim_transition_authorization() FROM PUBLIC;
+
+DO $
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    REVOKE ALL ON FUNCTION public.enforce_expense_claim_transition_authorization() FROM anon;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    REVOKE ALL ON FUNCTION public.enforce_expense_claim_transition_authorization() FROM authenticated;
+  END IF;
+END;
+$;
+
 COMMIT;
