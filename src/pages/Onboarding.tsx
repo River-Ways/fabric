@@ -189,7 +189,7 @@ export default function Onboarding() {
       if (draft.fullName) setFullName(draft.fullName)
       setJobTitle(draft.jobTitle)
       setIndustry(draft.industry || initialIndustry)
-      setFirstWin(draft.firstWin ?? initialFirstWin)
+      setFirstWin(draft.firstWin === undefined ? initialFirstWin : draft.firstWin ?? '')
       setSelectedColor(draft.selectedColorId
         ? BRAND_COLORS.find((color) => color.id === draft.selectedColorId) ?? null
         : null)
