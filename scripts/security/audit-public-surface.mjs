@@ -17,6 +17,13 @@ for (const file of migrations) {
   for (const table of ['appointments','businesses','clients','services','staff']) for (const verb of ['SELECT','INSERT','UPDATE','DELETE']) if (new RegExp(`REVOKE\\s+${verb}\\s+ON\\s+TABLE\\s+public\\.${table}\\s+FROM\\s+anon`, 'i').test(text)) revoked.add(`${table}:${verb}`)
 }
 const failures = []
+const publicBookingSource = readFileSync('src/pages/PublicAppointments.tsx', 'utf8')
+if (/supabase\\s*\\.from\\(\\s*['"](?:appointments|businesses|clients|services|staff)['"]\\s*\\)/i.test(publicBookingSource)) {
+  failures.push('public booking page still queries a tenant table directly')
+}
+for (const rpc of ['get_public_booking_page', 'get_public_booking_availability', 'book_appointment_by_slug']) {
+  if (!publicBookingSource.includes(rpc)) failures.push(`public booking page is missing required RPC: ${rpc}`)
+}
 if (clientsPublicUpdate) failures.push('clients: anonymous UPDATE policy remains active')
 if (clientsPublicInsert) failures.push('clients: anonymous INSERT policy remains active')
 if (appointmentsPublicSelect) failures.push('appointments: broad anonymous SELECT policy remains active')
