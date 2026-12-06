@@ -451,7 +451,8 @@
     ],
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_leave_request_transition.sql": [
       "approve_leave_request",
-      "reject_leave_request"
+      "reject_leave_request",
+      "submit_leave_request"
     ]
   }
 }
