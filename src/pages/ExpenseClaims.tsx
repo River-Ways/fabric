@@ -46,31 +46,40 @@ export default function ExpenseClaimsPage() {
   const [filter, setFilter] = useState<string>('all')
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id, staff?.id])
+    void loadData()
+  }, [staff?.business_id, staff?.id, staff?.role])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id || !staff?.id) {
+      setClaims([])
+      setPendingApprovals([])
+      setApprovedForReimbursement([])
+      setCategories([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError(null)
 
     try {
       // Load categories
-      const { data: cats } = await supabase
+      const { data: cats, error: categoriesError } = await supabase
         .from('expense_categories')
         .select('*')
         .eq('business_id', staff.business_id)
         .eq('is_active', true)
         .order('name')
+      if (categoriesError) throw categoriesError
 
       // Load user's claims
-      const { data: userClaims } = await supabase
+      const { data: userClaims, error: userClaimsError } = await supabase
         .from('expense_claims')
         .select('*, category:expense_categories(*)')
         .eq('staff_id', staff.id)
         .eq('business_id', staff.business_id)
         .order('created_at', { ascending: false })
         .limit(50)
+      if (userClaimsError) throw userClaimsError
 
       const claimsWithCats: ExpenseClaim[] = (userClaims || []).map(c => ({
         ...c,
@@ -80,21 +89,23 @@ export default function ExpenseClaimsPage() {
 
       // Load pending approvals (for admins)
       if (isAdmin) {
-        const { data: pending } = await supabase
+        const { data: pending, error: pendingError } = await supabase
           .from('expense_claims')
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
           .eq('business_id', staff.business_id)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
+        if (pendingError) throw pendingError
 
         setPendingApprovals(pending || [])
 
-        const { data: approved } = await supabase
+        const { data: approved, error: approvedError } = await supabase
           .from('expense_claims')
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
           .eq('business_id', staff.business_id)
           .eq('status', 'approved')
           .order('approved_at', { ascending: false })
+        if (approvedError) throw approvedError
 
         setApprovedForReimbursement(approved || [])
       } else {
