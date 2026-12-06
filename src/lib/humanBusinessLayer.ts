@@ -55,7 +55,7 @@ export interface WrappedSummary {
   unverifiedEventCount: number
   peopleCount: number
   totalsByKind: Partial<Record<HumanEventKind, number>>
-  financialTotalsMinor: Record<string, number>
+  financialTotalsMinorByKind: Partial<Record<HumanEventKind, Record<string, number>>>
   sourceCoverage: 'verified-events-present' | 'no-verified-events'
   shareableEventIds: string[]
 }
@@ -91,9 +91,9 @@ export function buildWrappedSummary(
   businessId: string,
 ): WrappedSummary {
   const selected = selectPeriodEvents(events, window, businessId)
-  const verified = selected.filter((event) => event.verified)
+  const verified = selected.filter((event) => event.verified && event.sourceRef.trim().length > 0)
   const totalsByKind: Partial<Record<HumanEventKind, number>> = {}
-  const financialTotalsMinor: Record<string, number> = {}
+  const financialTotalsMinorByKind: Partial<Record<HumanEventKind, Record<string, number>>> = {}
   const people = new Set<string>()
 
   for (const event of verified) {
@@ -101,7 +101,11 @@ export function buildWrappedSummary(
     if (event.personId) people.add(event.personId)
     if (typeof event.amountMinor === 'number' && Number.isFinite(event.amountMinor)) {
       const currency = event.currency?.trim().toUpperCase()
-      if (currency) financialTotalsMinor[currency] = (financialTotalsMinor[currency] ?? 0) + event.amountMinor
+      if (currency) {
+        const kindTotals = financialTotalsMinorByKind[event.kind] ?? {}
+        kindTotals[currency] = (kindTotals[currency] ?? 0) + event.amountMinor
+        financialTotalsMinorByKind[event.kind] = kindTotals
+      }
     }
   }
 
@@ -114,7 +118,7 @@ export function buildWrappedSummary(
     unverifiedEventCount: selected.length - verified.length,
     peopleCount: people.size,
     totalsByKind,
-    financialTotalsMinor,
+    financialTotalsMinorByKind,
     sourceCoverage: verified.length > 0 ? 'verified-events-present' : 'no-verified-events',
     shareableEventIds: verified
       .filter((event) => event.visibility !== 'internal')
