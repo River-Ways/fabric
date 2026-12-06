@@ -8,6 +8,15 @@ export function getToolOnboardingStorageKey(userId: string): string {
 }
 
 export function sanitizeSeenTools(parsed: unknown): SeenTools {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+  return Object.fromEntries(
+    Object.entries(parsed as Record<string, unknown>)
+      .filter(([key, value]) => key.length > 0 && key.length <= 100 && value === true)
+      .slice(0, 200),
+  ) as SeenTools
+}
+
+function getSeen(userId: string): SeenTools {
   if (typeof window === 'undefined') return {}
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(getToolOnboardingStorageKey(userId)) || '{}')
