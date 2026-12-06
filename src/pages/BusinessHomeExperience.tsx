@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import BusinessCommandCenter from '../components/BusinessCommandCenter'
 import AttendanceQuickAction from '../components/AttendanceQuickAction'
+import FirstWinGuide from '../components/FirstWinGuide'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useExperienceContext } from '../lib/useExperienceContext'
+import { getFirstWinGuide } from '../lib/firstWinGuide'
 import { deriveFunction, deriveSeniority, functionLabel, getFunctionHome, seniorityLabel } from '../lib/functionHome'
 import {
   fetchBusinessBrain,
@@ -22,6 +24,9 @@ export default function BusinessHomeExperience() {
   const { session, staff, membership } = useAuth()
   const ctx = useExperienceContext()
   const bid = staff?.business_id ?? null
+  const firstWin = session?.user.user_metadata?.first_win as string | undefined
+  const firstWinDefinition = getFirstWinGuide(firstWin)
+  const hasFirstWinAccess = !firstWinDefinition || ctx.isToolActive(firstWinDefinition.requiredTool)
   const [brain, setBrain] = useState<BusinessBrain | null>(null)
   const [health, setHealth] = useState<BusinessHealth | null>(null)
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
@@ -80,6 +85,7 @@ export default function BusinessHomeExperience() {
     <main aria-label={`${functionLabel(fn)} home`} className="av-business-home" data-avenize-home="true" style={{ background: 'var(--av-home-bg)', minHeight: '100%' }}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 space-y-4">
         {membership === 'member' && staff?.id && <AttendanceQuickAction staffId={staff.id} />}
+        <FirstWinGuide firstWin={firstWin} userId={session?.user.id ?? null} hasAccess={hasFirstWinAccess} />
         <BusinessCommandCenter
           brain={brain}
           health={health}
