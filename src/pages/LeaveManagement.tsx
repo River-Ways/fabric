@@ -118,7 +118,7 @@ export default function LeaveManagementPage() {
       if (isAdmin) {
         const { data: allRequests } = await supabase
           .from('leave_requests')
-          .select('*, staff:staff(full_name, email, avatar_url)')
+          .select('*, staff:staff(id, full_name, email, avatar_url)')
           .eq('business_id', staff.business_id)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
@@ -146,18 +146,18 @@ export default function LeaveManagementPage() {
       // Guard the transition: only a pending request can be approved. This
       // prevents re-approving an already-approved/rejected request, which
       // would double-decrement the leave balance.
-      if (!req || req.status !== 'pending') {
-        showToast('This request can no longer be approved.', 'error')
+      if (!staff?.id || !staff?.business_id || !isAdmin || !req || !req.staff?.id || req.status !== 'pending') {
+        showToast('This request is unavailable or cannot be approved by your account.', 'error')
         return
       }
 
-      const { error: updateError } = await supabase.from('leave_requests').update({
+      const { data: updateData, error: updateError } = await supabase.from('leave_requests').update({
         status: 'approved',
         approved_by: staff?.id,
         approved_at: new Date().toISOString(),
-      }).eq('id', requestId).eq('business_id', staff?.business_id)
+      }).eq('id', requestId).eq('business_id', staff.business_id).eq('status', 'pending').select('id').maybeSingle()
 
-      if (updateError) {
+      if (updateError || !updateData) {
         showToast('Failed to approve request. Please try again.', 'error')
         return
       }
@@ -186,8 +186,8 @@ export default function LeaveManagementPage() {
   async function handleReject(requestId: string, reason: string) {
     try {
       const req = pendingApprovals.find(item => item.id === requestId)?.request ?? requests.find(r => r.id === requestId)
-      if (!req || req.status !== 'pending') {
-        showToast('This request can no longer be rejected.', 'error')
+      if (!staff?.id || !staff?.business_id || !isAdmin || !req || req.status !== 'pending') {
+        showToast('This request is unavailable or cannot be rejected by your account.', 'error')
         return
       }
       const { error: updateError } = await supabase.from('leave_requests').update({
