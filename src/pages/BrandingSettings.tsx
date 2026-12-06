@@ -89,7 +89,7 @@ export default function BrandingSettings() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-medium text-black">Branding</h1>
-          <p className="text-sm text-black mt-0.5">Customize how your business appears</p>
+          <p className="text-sm text-black mt-0.5">Customize shared business branding. Each member can choose a separate personal display mode in Settings.</p>
         </div>
         <button
           onClick={handleReset}
