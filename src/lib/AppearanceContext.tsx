@@ -35,10 +35,11 @@ function readPreferences(userId: string): Preferences {
 export function AppearanceProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth()
   const userId = session?.user?.id ?? null
-  const [preferences, setPreferences] = useState<Preferences>(DEFAULTS)
+  const [storedState, setStoredState] = useState<{ userId: string | null; preferences: Preferences }>({ userId: null, preferences: DEFAULTS })
+  const preferences = storedState.userId === userId ? storedState.preferences : DEFAULTS
 
   useEffect(() => {
-    setPreferences(userId ? readPreferences(userId) : DEFAULTS)
+    setStoredState({ userId, preferences: userId ? readPreferences(userId) : DEFAULTS })
   }, [userId])
 
   useEffect(() => {
@@ -46,24 +47,25 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     const accent = PERSONAL_ACCENTS.find((item) => item.id === preferences.accent) ?? PERSONAL_ACCENTS[0]
     root.style.setProperty('--av-user-accent', accent.value)
     root.dataset.userMotion = preferences.reduceMotion ? 'reduced' : 'system'
-    if (userId) {
+    // Do not persist defaults or a previous account's values during account switches.
+    if (userId && storedState.userId === userId) {
       try {
         localStorage.setItem(`avenize.appearance.${userId}`, JSON.stringify(preferences))
       } catch {
         // Private browsing or storage quotas must not prevent the app from working.
       }
     }
-  }, [preferences, userId])
+  }, [preferences, userId, storedState.userId])
 
   const setAccent = useCallback((accent: PersonalAccent) => {
-    if (PERSONAL_ACCENTS.some((item) => item.id === accent)) {
-      setPreferences((current) => ({ ...current, accent }))
+    if (PERSONAL_ACCENTS.some((item) => item.id === accent) && userId) {
+      setStoredState((current) => ({ userId, preferences: { ...(current.userId === userId ? current.preferences : DEFAULTS), accent } }))
     }
-  }, [])
+  }, [userId])
   const setReduceMotion = useCallback((reduceMotion: boolean) => {
-    setPreferences((current) => ({ ...current, reduceMotion }))
-  }, [])
-  const resetAppearance = useCallback(() => setPreferences(DEFAULTS), [])
+    if (userId) setStoredState((current) => ({ userId, preferences: { ...(current.userId === userId ? current.preferences : DEFAULTS), reduceMotion } }))
+  }, [userId])
+  const resetAppearance = useCallback(() => { if (userId) setStoredState({ userId, preferences: DEFAULTS }) }, [userId])
   const value = useMemo(() => ({ ...preferences, setAccent, setReduceMotion, resetAppearance }), [preferences, setAccent, setReduceMotion, resetAppearance])
 
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>
