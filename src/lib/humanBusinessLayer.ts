@@ -483,3 +483,67 @@ export function getPeriodWindow(
     timezone,
   }
 }
+
+
+/** Minimal canonical adapter for the existing business_events ledger.
+ * The ledger's event_type/payload are authoritative; absent explicit verification
+ * metadata, events remain unverified and cannot contribute to Wrapped totals,
+ * Moments, or recognition. No second event store is introduced.
+ */
+export interface CanonicalBusinessEventRow {
+  id: string
+  business_id: string
+  event_type: string
+  occurred_at: string
+  entity_id?: string | null
+  payload?: Record<string, unknown> | null
+}
+
+const canonicalKindByEventType: Record<string, HumanEventKind> = {
+  DealWon: 'sale',
+  InvoiceCreated: 'sale',
+  PaymentReceived: 'payment',
+  CustomerCreated: 'customer_acquired',
+  CustomerReturned: 'customer_returned',
+  CustomerFeedbackReceived: 'customer_feedback',
+  ComplaintResolved: 'complaint_resolved',
+  TaskCreated: 'commitment_created',
+  TaskCompleted: 'commitment_fulfilled',
+  ProjectDelivered: 'project_delivered',
+  MilestoneReached: 'milestone_reached',
+}
+
+function finiteMinorAmount(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return value
+  if (typeof value === 'string' && /^-?\\d+$/.test(value)) {
+    const parsed = Number(value)
+    return Number.isSafeInteger(parsed) ? parsed : null
+  }
+  return null
+}
+
+/** Adapt existing ledger rows without upgrading inferred data into verified evidence. */
+export function adaptCanonicalBusinessEvents(rows: CanonicalBusinessEventRow[]): HumanBusinessEvent[] {
+  return rows.flatMap((row) => {
+    const kind = canonicalKindByEventType[row.event_type]
+    if (!kind || !row.id || !row.business_id || !isValidDate(row.occurred_at)) return []
+    const payload = row.payload ?? {}
+    const verified = payload.verified === true && typeof payload.source_ref === 'string' && payload.source_ref.trim().length > 0
+    const amountMinor = finiteMinorAmount(payload.amount_minor)
+    const currency = typeof payload.currency === 'string' ? payload.currency.trim().toUpperCase() : null
+    const personId = typeof payload.person_id === 'string' ? payload.person_id : null
+    return [{
+      id: row.id,
+      businessId: row.business_id,
+      kind,
+      occurredAt: row.occurred_at,
+      sourceRef: verified ? String(payload.source_ref) : '',
+      verified,
+      visibility: 'internal' as const,
+      personId,
+      amountMinor,
+      currency,
+      metadata: { canonicalEventType: row.event_type },
+    }]
+  })
+}
