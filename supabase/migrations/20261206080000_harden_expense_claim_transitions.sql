@@ -271,7 +271,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, extensions, auth, pg_temp
-AS $
+AS $guard$
 DECLARE
   v_actor public.staff%ROWTYPE;
   v_actor_count integer;
@@ -337,7 +337,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$;
+$guard$;
 
 DROP TRIGGER IF EXISTS expense_claims_guard_approval_transition ON public.expense_claims;
 CREATE TRIGGER expense_claims_guard_approval_transition
