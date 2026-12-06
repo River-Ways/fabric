@@ -141,6 +141,24 @@ BEGIN
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_reimburse_expense)) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: approval/reimbursement actor resolution is not target-business scoped';
   END IF;
+
+  IF NOT has_function_privilege('authenticated', 'public.approve_expense_claim(uuid,uuid,text)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.reject_expense_claim(uuid,uuid,text)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.mark_expense_claim_reimbursed(uuid,uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.approve_expense_claim(uuid,uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.reject_expense_claim(uuid,uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.mark_expense_claim_reimbursed(uuid,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: expense lifecycle RPC grants are not restricted to authenticated callers';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+     WHERE tgrelid = 'public.expense_claims'::regclass
+       AND tgname = 'expense_claims_guard_approval_transition'
+       AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: expense status transition guard trigger is missing';
+  END IF;
 END
 $contract$;
 
