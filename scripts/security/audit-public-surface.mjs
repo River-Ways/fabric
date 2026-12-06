@@ -2,10 +2,12 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 const migrations = execFileSync('git', ['ls-files', '--', 'supabase/migrations/*.sql'], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean).sort()
-let clientsPublicUpdate = false, clientsPublicInsert = false, appointmentsPublicSelect = false, appointmentsPublicInsert = false
+let clientsPublicUpdate = false, clientsPublicInsert = false, appointmentsPublicSelect = false, appointmentsPublicInsert = false, invitesPublicReadPolicyDropped = false, invitesTableAccessRevoked = false
 const revoked = new Set()
 for (const file of migrations) {
   const text = readFileSync(file, 'utf8')
+  if (/DROP POLICY IF EXISTS\s+["']Invites viewable by token or business["']/i.test(text)) invitesPublicReadPolicyDropped = true
+  if (/REVOKE ALL ON TABLE public\.invites FROM anon,\s*authenticated/i.test(text)) invitesTableAccessRevoked = true
   if (/DROP POLICY IF EXISTS\s+["']clients_public_update["']/i.test(text)) clientsPublicUpdate = false
   if (/CREATE POLICY\s+["']clients_public_update["']\s+ON\s+public\.clients[\s\S]{0,500}?FOR\s+UPDATE\s+TO\s+[^\n]*\banon\b/i.test(text)) clientsPublicUpdate = true
   if (/DROP POLICY IF EXISTS\s+["']clients_public_insert["']/i.test(text)) clientsPublicInsert = false
@@ -29,6 +31,8 @@ const inviteEmailSource = readFileSync('supabase/functions/email-service/index.t
 if (/supabase\s*\.from\(\s*['"]invites['"]\s*\)/i.test(inviteSource)) {
   failures.push('client code still reads the invites table directly')
 }
+if (!invitesPublicReadPolicyDropped) failures.push('the unconditional public invitation read policy has not been dropped')
+if (!invitesTableAccessRevoked) failures.push('direct anon/authenticated invites table access has not been revoked')
 for (const rpc of ['list_pending_invites', 'get_invite_join_url', 'queue_invite_email']) {
   if (!inviteSource.includes(rpc)) failures.push(`invitation client is missing authorised RPC: ${rpc}`)
 }
