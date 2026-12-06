@@ -312,6 +312,22 @@ BEGIN
     RAISE EXCEPTION 'Active staff membership required' USING ERRCODE = '42501';
   END IF;
 
+  -- A person cannot reserve overlapping leave periods, even when the
+  -- overlapping request was created in a different browser session.
+  -- Locking the actor row above serializes submissions for this membership.
+  IF EXISTS (
+    SELECT 1
+      FROM public.leave_requests existing
+     WHERE existing.staff_id = v_actor.id
+       AND COALESCE(existing.business_id, p_business_id) = p_business_id
+       AND existing.status IN ('pending', 'approved')
+       AND existing.start_date <= p_end_date
+       AND existing.end_date >= p_start_date
+  ) THEN
+    RAISE EXCEPTION 'Leave dates overlap an existing pending or approved request'
+      USING ERRCODE = '23P01';
+  END IF;
+
   SELECT * INTO v_leave_type
     FROM public.leave_types lt
    WHERE lt.id = p_leave_type_id
