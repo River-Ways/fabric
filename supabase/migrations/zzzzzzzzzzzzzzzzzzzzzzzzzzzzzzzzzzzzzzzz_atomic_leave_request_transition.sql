@@ -112,7 +112,8 @@ BEGIN
    WHERE id = v_balance_id;
 
   UPDATE public.leave_requests
-     SET status = 'approved',
+     SET business_id = v_business_id,
+         status = 'approved',
          approved_by = v_actor.id,
          approved_at = NOW(),
          rejection_reason = p_comments,
@@ -233,7 +234,8 @@ BEGIN
    WHERE id = v_balance_id;
 
   UPDATE public.leave_requests
-     SET status = 'rejected',
+     SET business_id = v_business_id,
+         status = 'rejected',
          rejection_reason = BTRIM(p_rejection_reason),
          approved_by = v_actor.id,
          approved_at = NOW(),
