@@ -45,6 +45,13 @@ describe('buildRelationshipCareReviews', () => {
     expect(optedOut.assessment.state).toBe('do-not-contact')
   })
 
+  it('fails closed when communication or complaint preferences are malformed', () => {
+    const [review] = buildRelationshipCareReviews([event()], 'business-1', {
+      'person-1': { communicationOptOut: false, unresolvedComplaintCount: -1 },
+    }, '2026-12-06T10:00:00.000Z')
+    expect(review.assessment.state).toBe('do-not-contact')
+  })
+
   it('keeps missing verified interaction as unknown, not inactive', () => {
     const [review] = buildRelationshipCareReviews([
       event({ verified: false, sourceRef: '' }),
