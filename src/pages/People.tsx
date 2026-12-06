@@ -1,7 +1,9 @@
 import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Plus, Users, Search, Mail, UserCog, UserMinus, X, Check, Copy, Clock, Trash2, Upload } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { logPlatformActivity } from '../lib/riverwaysActivity'
 import { STAFF_DIRECTORY_COLUMNS } from '../lib/staffColumns'
 import { useAuth, MEMBER_KIND_CONFIG, memberKindLabel, type MemberKind } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -66,6 +68,28 @@ export default function People() {
   const [offboardReason, setOffboardReason] = useState('')
   const [offboarding, setOffboarding] = useState(false)
   const [reactivating, setReactivating] = useState<string | null>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  // The people coachmark opens the real invite form only when the current
+  // member can manage staff and the workspace has an available seat.
+  useEffect(() => {
+    if (searchParams.get('action') !== 'invite' || !currentStaff?.id || !currentStaff?.business_id || teamLimitLoading) return
+
+    if (canManageStaff && canAddTeamMember) {
+      setShowInvite(true)
+    } else {
+      showToast(
+        !canManageStaff
+          ? 'Your role cannot invite team members.'
+          : 'Your team seat limit has been reached. Review your plan to add another member.',
+        'info',
+      )
+    }
+
+    const next = new URLSearchParams(searchParams)
+    next.delete('action')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams, currentStaff?.id, currentStaff?.business_id, teamLimitLoading, canManageStaff, canAddTeamMember, showToast])
 
   useEffect(() => {
     loadData()
@@ -165,6 +189,12 @@ export default function People() {
       }
       const fullUrl = `${window.location.origin}${result.joinUrl}`
       setLastInviteUrl(fullUrl)
+      logPlatformActivity('team.invite.created', {
+        feature: 'people',
+        businessId: currentStaff?.business_id,
+        result: 'completed',
+        payload: { invite_kind: inviteKind },
+      })
       await navigator.clipboard?.writeText(fullUrl).catch(() => {})
       showToast(`Invite link ready — copied to clipboard. Send it to ${inviteEmail}.`, 'success')
       await loadPendingInvites()

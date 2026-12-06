@@ -2,6 +2,7 @@ import { formatDate } from '../lib/format'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { logPlatformActivity } from '../lib/riverwaysActivity'
 import { useAuth } from '../lib/AuthContext'
 
 type InviteInfo = {
@@ -113,6 +114,12 @@ export default function Join() {
       setSubmitting(false)
       return
     }
+
+    logPlatformActivity('team.invite.accepted', {
+      feature: 'people',
+      businessId: info.business_id,
+      result: 'completed',
+    })
 
     // Refresh the canonical membership so RequireAuth sees the new staff row,
     // then enter the app via the router (no full-page reload).

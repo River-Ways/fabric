@@ -9,6 +9,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { logPlatformActivity } from '../lib/riverwaysActivity'
+import { clearPendingInvite, readPendingInviteToken, storePendingInviteToken } from '../lib/pendingInvite'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
@@ -136,6 +138,35 @@ export default function AuthCallback() {
       return
     }
 
+    // A confirmed email invitation returns with its one-time token in the
+    // callback URL. Accept it before treating the new account as an owner
+    // who still needs to create a workspace.
+    let inviteToken = searchParams.get('token')
+    if (!inviteToken) {
+      inviteToken = readPendingInviteToken(window.localStorage)
+    }
+    if (inviteToken && activeSession) {
+      const userMetadata = activeSession.user.user_metadata || {}
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: userMetadata.full_name || userMetadata.name || '',
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'We could not complete your team invitation. Please contact the person who invited you.')
+        return
+      }
+
+      const acceptedStaff = await refreshStaff()
+      logPlatformActivity('team.invite.accepted', {
+        feature: 'people',
+        businessId: acceptedStaff?.business_id,
+        result: 'completed',
+      })
+      clearPendingInvite(window.localStorage)
+      navigate(resolvePostLoginDestination(consumePendingPostLoginDestination(), 'member'), { replace: true })
+      return
+    }
+
     if (membership === 'anonymous') {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
@@ -145,6 +176,17 @@ export default function AuthCallback() {
     if (membership === 'error') {
       setError('We could not load your account. Check your connection and try again.')
       return
+    }
+
+    // Persist the invitation before the MFA redirect. The callback URL is
+    // intentionally discarded during the second-factor challenge, so the
+    // token must survive that navigation until membership is established.
+    const callbackInviteToken = searchParams.get('token')
+    if (callbackInviteToken) {
+      if (!storePendingInviteToken(callbackInviteToken, window.localStorage)) {
+        setError('We could not safely preserve your invitation while verifying your account. Please reopen the invitation link and try again.')
+        return
+      }
     }
 
     if (activeSession) {

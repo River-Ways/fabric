@@ -13,7 +13,11 @@ function getSeen(): SeenTools {
 }
 
 function saveSeen(seen: SeenTools) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(seen))
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(seen))
+  } catch {
+    // Guidance dismissal must never block navigation when storage is unavailable.
+  }
 }
 
 /**
@@ -50,22 +54,22 @@ export const TOOL_ONBOARDING_CONTENT: Record<string, { title: string; body: stri
   dashboard: {
     title: 'Your command center',
     body: 'See revenue, deals, and team activity at a glance. The numbers here are live from your invoices, CRM, and projects.',
-    cta: 'Explore your dashboard',
+    cta: 'Open dashboard',
   },
   chat: {
     title: 'Team chat — pick up where email left off',
     body: 'Create channels for projects or departments, send messages in real time, and @mention teammates. Try creating a channel for your team.',
-    cta: 'Create a channel',
+    cta: 'Open chat',
   },
   tasks: {
     title: 'Turn conversations into action',
     body: 'Create tasks, assign them to teammates, and track them to completion. Tasks link to projects and deals automatically.',
-    cta: 'Create your first task',
+    cta: 'Create a task',
   },
   calendar: {
     title: 'Your shared calendar',
     body: 'Schedule meetings, set reminders, and see everyone\u2019s availability. Meeting invites notify attendees automatically.',
-    cta: 'Schedule a meeting',
+    cta: 'Open calendar',
   },
   'time-tracking': {
     title: 'Track time, automatically',
@@ -91,7 +95,7 @@ export const TOOL_ONBOARDING_CONTENT: Record<string, { title: string; body: stri
   projects: {
     title: 'Projects that stay on track',
     body: 'Create projects, break them into tasks, assign owners, and track progress. Budgets and timelines update in real time.',
-    cta: 'Create a project',
+    cta: 'Open projects',
   },
   finance: {
     title: 'Invoices, payments, and cash flow',
@@ -101,6 +105,7 @@ export const TOOL_ONBOARDING_CONTENT: Record<string, { title: string; body: stri
   people: {
     title: 'Your team, organized',
     body: 'Manage staff records, departments, and roles. Onboard new hires and track performance \u2014 all in one place.',
+    cta: 'Invite a teammate',
   },
   inventory: {
     title: 'Stock and procurement',
@@ -109,7 +114,7 @@ export const TOOL_ONBOARDING_CONTENT: Record<string, { title: string; body: stri
   meetings: {
     title: 'Plan and run meetings',
     body: 'Create meetings with agendas, invite attendees, and send reminders. Notes and action items are saved automatically.',
-    cta: 'Schedule a meeting',
+    cta: 'Open meetings',
   },
   payroll: {
     title: 'Payroll, simplified',

@@ -11,6 +11,7 @@ import {
 } from '../lib/mfa'
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
+import { readPendingInviteToken } from '../lib/pendingInvite'
 import type { MembershipState } from '../lib/AuthContext'
 import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
@@ -49,6 +50,7 @@ export default function Login() {
   const [mfaCode, setMfaCode] = useState('')
   const [mfaVerifying, setMfaVerifying] = useState(false)
   const [useBackupCode, setUseBackupCode] = useState(false)
+  const [mfaCheckComplete, setMfaCheckComplete] = useState(searchParams.get('mfa') !== '1')
 
   const handleMfaVerify = async (e: FormEvent) => {
     e.preventDefault()
@@ -81,6 +83,12 @@ export default function Login() {
   }
 
   const resolveDestination = (state: MembershipState): string => {
+    // A confirmed invitation takes precedence over the generic post-login
+    // destination so MFA verification cannot strand a newly invited teammate.
+    const pendingInviteToken = readPendingInviteToken(window.localStorage)
+    if (pendingInviteToken) {
+      return `/auth/callback?token=${encodeURIComponent(pendingInviteToken)}`
+    }
     const explicitRedirect = searchParams.get('redirect')
     const pendingRedirect = consumePendingPostLoginDestination()
     return resolvePostLoginDestination(explicitRedirect ?? pendingRedirect, state)
@@ -96,18 +104,18 @@ export default function Login() {
         setLoading(false)
       }
     }
-    checkSession()
+    void checkSession().finally(() => setMfaCheckComplete(true))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, searchParams.get('mfa')])
 
   useEffect(() => {
-    if (postLoginNavigationStarted.current || mfaChallenge) return
+    if (postLoginNavigationStarted.current || mfaChallenge || !mfaCheckComplete) return
     if (!ctxSession) return
     if (membership === 'loading' || membership === 'anonymous') return
     postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctxSession, membership, mfaChallenge])
+  }, [ctxSession, membership, mfaChallenge, mfaCheckComplete])
 
   const handlePasskeyLogin = async () => {
     setError(null)

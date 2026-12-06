@@ -1,12 +1,28 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { X, ChevronRight, Lightbulb } from 'lucide-react'
 import { useToolOnboarding, TOOL_ONBOARDING_CONTENT } from '../lib/useToolOnboarding'
+
+// These are the canonical app routes for the first useful action in each tool.
+// Navigation respects the existing route guards, module entitlements and roles.
+const TOOL_DESTINATIONS: Record<string, string> = {
+  dashboard: '/app',
+  chat: '/app/chat',
+  tasks: '/app/tasks?action=create',
+  calendar: '/app/calendar',
+  crm: '/app/crm?action=create-contact',
+  projects: '/app/projects',
+  finance: '/app/invoices?action=create-invoice',
+  people: '/app/people?action=invite',
+  meetings: '/app/meetings',
+}
 
 /**
  * A dismissible first-visit coachmark that explains what a tool does
  * and suggests a first action. Shows once per tool, per browser.
  */
 export default function ToolOnboardingPopup({ toolKey }: { toolKey: string }) {
+  const navigate = useNavigate()
   const { shouldShow, markSeen } = useToolOnboarding(toolKey)
   const [visible, setVisible] = useState(false)
 
@@ -24,7 +40,13 @@ export default function ToolOnboardingPopup({ toolKey }: { toolKey: string }) {
 
   const dismiss = () => {
     setVisible(false)
-    setTimeout(markSeen, 200)
+    markSeen()
+  }
+
+  const takeAction = () => {
+    const destination = TOOL_DESTINATIONS[toolKey]
+    dismiss()
+    if (destination) navigate(destination)
   }
 
   return (
@@ -78,8 +100,9 @@ export default function ToolOnboardingPopup({ toolKey }: { toolKey: string }) {
           </span>
           {content.cta && (
             <button
-              onClick={dismiss}
+              onClick={takeAction}
               className="flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition hover:opacity-90"
+              aria-label={`${content.cta} and open ${content.title}`}
               style={{
                 background: 'var(--av-primary)',
                 color: 'var(--av-surface)',

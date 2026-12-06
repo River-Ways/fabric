@@ -36,6 +36,7 @@ const TOOL_KEY_MAP: Record<string, string> = {
   '/app/chat': 'chat',
   '/app/tasks': 'tasks',
   '/app/calendar': 'calendar',
+  '/app/meetings': 'meetings',
   '/app/time': 'time-tracking',
   '/app/crm': 'crm',
   '/app/projects': 'projects',

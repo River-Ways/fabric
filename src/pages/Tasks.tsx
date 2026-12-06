@@ -1,5 +1,6 @@
 import { formatDate, formatDateTime } from '../lib/format'
 import { useState, useEffect, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   Plus, Check, Circle, Clock, Trash2, X, MessageSquare, Timer,
   CheckCircle2, AlertCircle, User, GitBranch,
@@ -83,6 +84,18 @@ export default function Tasks() {
   const [newDue, setNewDue] = useState('')
   const [newPriority, setNewPriority] = useState<Priority>('medium')
   const [newEstimate, setNewEstimate] = useState('')
+
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  // The onboarding coachmark can deep-link directly to the first task form.
+  // Consume the one-shot query so refreshing the page does not reopen it.
+  useEffect(() => {
+    if (searchParams.get('action') !== 'create' || !staff?.id) return
+    setShowForm(true)
+    const next = new URLSearchParams(searchParams)
+    next.delete('action')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams, staff?.id])
 
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
   const [dependencyTasks, setDependencyTasks] = useState<Task[]>([])
@@ -175,6 +188,12 @@ export default function Tasks() {
         feature: 'tasks',
         businessId: staff?.business_id,
         result: 'completed',
+      })
+      logPlatformActivity('activation.value_action', {
+        feature: 'activation',
+        businessId: staff?.business_id,
+        result: 'completed',
+        payload: { action: 'task_created' },
       })
       setTasks((prev) => [data as Task, ...prev])
       resetForm()
