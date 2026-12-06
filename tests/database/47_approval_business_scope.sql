@@ -266,6 +266,23 @@ BEGIN
   END;
 
   BEGIN
+    PERFORM public.submit_leave_request(
+      'e7000000-0000-7000-8000-000000000003',
+      'e7000000-0000-7000-8000-000000000011',
+      current_date + 40,
+      current_date + 40,
+      1,
+      false,
+      null,
+      'foreign submission'
+    );
+    RAISE EXCEPTION 'TEST FAIL: foreign user unexpectedly submitted leave in business B';
+  EXCEPTION
+    WHEN SQLSTATE '42501' THEN
+      RAISE NOTICE 'PASS: cross-business leave submission is denied';
+  END;
+
+  BEGIN
     PERFORM public.approve_expense_claim(
       'e7000000-0000-7000-8000-000000000014',
       'e7000000-0000-7000-8000-000000000010',
