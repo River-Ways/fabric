@@ -16,3 +16,20 @@
 @import "./avenize-homepage-excellence.css";
 @import "./avenize-design-refinement.css";
 @import "./avenize-marketing-site-refinement.css";
+
+
+/* Personal appearance preferences. Kept separate from shared workspace brand tokens. */
+:root {
+  --av-user-accent: #B7F34A;
+}
+:focus-visible {
+  outline-color: var(--av-user-accent);
+}
+[data-user-motion="reduced"] *,
+[data-user-motion="reduced"] *::before,
+[data-user-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
