@@ -127,6 +127,7 @@ export default function PublicAppointmentsPage() {
 
   async function loadAvailableSlots() {
     if (!selectedDate || !form.service_id || !business?.slug) return
+    setError(null)
 
     // Use local calendar components so the selected business-day is not shifted
     // by UTC conversion on devices outside the UTC timezone.
