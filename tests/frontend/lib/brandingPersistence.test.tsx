@@ -130,7 +130,13 @@ describe('BrandingProvider persistence', () => {
 
     await act(async () => { await vi.advanceTimersByTimeAsync(500) })
 
-    expect(upsert).not.toHaveBeenCalled()
+    // The draft is flushed to the workspace where it was created, never the
+    // newly selected workspace. The UI itself resets to the new tenant state.
+    expect(upsert).toHaveBeenCalledTimes(1)
+    expect(upsert.mock.calls[0][0]).toMatchObject({
+      business_id: 'business-test',
+      brand_name: 'Workspace A draft',
+    })
     expect(result.current.branding.brand_name).toBeNull()
     expect(result.current.loading).toBe(false)
   })
