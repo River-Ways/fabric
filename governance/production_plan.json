@@ -2490,7 +2490,7 @@
       "order": 210,
       "name": "update_leave_balance",
       "kind": "function",
-      "defined_in": "071_capture_propagation_and_missing_rpc.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_leave_request_transition.sql",
       "frontend_referenced": false,
       "security_sensitive": true,
       "repairable": false,
