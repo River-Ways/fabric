@@ -105,6 +105,7 @@ export const TOOL_ONBOARDING_CONTENT: Record<string, { title: string; body: stri
   people: {
     title: 'Your team, organized',
     body: 'Manage staff records, departments, and roles. Onboard new hires and track performance \u2014 all in one place.',
+    cta: 'Invite a teammate',
   },
   inventory: {
     title: 'Stock and procurement',
