@@ -48,32 +48,35 @@ export default function Join() {
     setSubmitting(true)
     setError(null)
 
-    const { data: authData, error: authError } = await supabase.auth.getSession()
-    const activeSession = authData.session
-    if (authError || !activeSession) {
-      setError('Please sign in with the email address this invitation was sent to.')
-      setSubmitting(false)
-      return
-    }
-    if (activeSession.user.email?.toLowerCase() !== info.email.toLowerCase()) {
-      setError(`This invitation was sent to ${info.email}. Sign in with that email address to join.`)
-      setSubmitting(false)
-      return
-    }
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getSession()
+      const activeSession = authData.session
+      if (authError || !activeSession) {
+        setError('Please sign in with the email address this invitation was sent to.')
+        return
+      }
+      if (activeSession.user.email?.toLowerCase() !== info.email.toLowerCase()) {
+        setError(`This invitation was sent to ${info.email}. Sign in with that email address to join.`)
+        return
+      }
 
-    const { error: rpcError } = await supabase.rpc('accept_invite', {
-      p_token: inviteId,
-      p_staff_name: staffName.trim() || activeSession.user.user_metadata?.full_name || activeSession.user.email?.split('@')[0] || 'Team member',
-    })
+      const { error: rpcError } = await supabase.rpc('accept_invite', {
+        p_token: inviteId,
+        p_staff_name: staffName.trim() || activeSession.user.user_metadata?.full_name || activeSession.user.email?.split('@')[0] || 'Team member',
+      })
 
-    if (rpcError) {
-      setError(rpcError.message || 'We could not accept this invitation. Please try again.')
+      if (rpcError) {
+        setError(rpcError.message || 'We could not accept this invitation. Please try again.')
+        return
+      }
+
+      await refreshStaff()
+      navigate('/app', { replace: true })
+    } catch {
+      setError('We could not complete the invitation because the connection was interrupted. Please try again.')
+    } finally {
       setSubmitting(false)
-      return
     }
-
-    await refreshStaff()
-    navigate('/app', { replace: true })
   }
 
   useEffect(() => {
@@ -437,7 +440,7 @@ export default function Join() {
           <div className="text-center">
             <p className="text-sm text-black">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link to={`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`} className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
                 Sign in
               </Link>
             </p>
