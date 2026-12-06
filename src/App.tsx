@@ -602,28 +602,28 @@ function AppRoutes() {
         <Route path="meeting-analytics" element={guarded(<MeetingAnalyticsView />)} />
         <Route path="meetings-new" element={<Navigate to="/app/meetings" replace />} />
         <Route path="notifications" element={guarded(<Notifications />)} />
-        <Route path="admin-analytics" element={guarded(<AdminAnalytics />)} />
-        <Route path="audit-log" element={guarded(<AuditLog />)} />
-        <Route path="export" element={guarded(<DataExport />)} />
+        <Route path="admin-analytics" element={permissioned('analytics', 'export', <AdminAnalytics />)} />
+        <Route path="audit-log" element={permissioned('settings', 'edit', <AuditLog />)} />
+        <Route path="export" element={permissioned('analytics', 'export', <DataExport />)} />
         <Route path="search" element={guarded(<SearchPage />)} />
         <Route path="comments" element={guarded(<CommentsPage />)} />
         <Route path="currency" element={guarded(<CurrencyExchange />)} />
         <Route path="workflows" element={guarded(<WorkflowBuilder />)} />
-        <Route path="organization" element={guarded(<Organization />)} />
+        <Route path="organization" element={permissioned('staff', 'view', <Organization />)} />
         <Route path="subsidiaries" element={guarded(<Subsidiaries />)} />
         {/* The Board is organization structure, not a module — the old
             standalone page now lives in Organization → Governance. */}
         <Route path="board" element={<Navigate to="/app/organization?tab=governance" replace />} />
-        <Route path="leave" element={guarded(<LeaveManagement />)} />
+        <Route path="leave" element={permissioned('leave', 'view', <LeaveManagement />)} />
         <Route path="announcements" element={guarded(<Announcements />)} />
-        <Route path="expenses" element={guarded(<ExpenseClaims />)} />
-        <Route path="receipts" element={guarded(<Receipts />)} />
-        <Route path="assets" element={guarded(<AssetManagement />)} />
+        <Route path="expenses" element={permissioned('expenses', 'view', <ExpenseClaims />)} />
+        <Route path="receipts" element={permissioned('expenses', 'view', <Receipts />)} />
+        <Route path="assets" element={permissioned('inventory', 'view', <AssetManagement />)} />
         <Route path="booking" element={mg('calendar', <ResourceBooking />)} />
         <Route path="services" element={guarded(<Services />)} />
         <Route path="purchase-orders" element={mg('procurement', <PurchaseOrders />)} />
         <Route path="vendors" element={mg('procurement', <Vendors />)} />
-        <Route path="attendance" element={guarded(<Attendance />)} />
+        <Route path="attendance" element={permissioned('staff', 'view', <Attendance />)} />
         <Route path="notifications-center" element={guarded(<NotificationsCenter />)} />
         </Route>
         </Routes>
