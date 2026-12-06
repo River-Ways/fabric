@@ -61,30 +61,38 @@ export default function LeaveManagementPage() {
   const [tab, setTab] = useState<'my' | 'team' | 'approvals'>('my')
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id, staff?.id])
+    void loadData()
+  }, [staff?.business_id, staff?.id, staff?.role])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id || !staff?.id) {
+      setBalances([])
+      setRequests([])
+      setPendingApprovals([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
 
     try {
       const currentYear = new Date().getFullYear()
 
       // Load leave types
-      const { data: types } = await supabase
+      const { data: types, error: typesError } = await supabase
         .from('leave_types')
         .select('*')
         .eq('business_id', staff.business_id)
         .eq('is_active', true)
         .order('sort_order')
+      if (typesError) throw typesError
 
       // Load user's balances
-      const { data: userBalances } = await supabase
+      const { data: userBalances, error: balancesError } = await supabase
         .from('leave_balances')
         .select('*')
         .eq('staff_id', staff.id)
         .eq('year', currentYear)
+      if (balancesError) throw balancesError
 
       // Combine balances with leave types
       const balancesWithTypes: LeaveBalance[] = (types || []).map(type => {
@@ -101,13 +109,14 @@ export default function LeaveManagementPage() {
       setBalances(balancesWithTypes)
 
       // Load user's requests
-      const { data: userRequests } = await supabase
+      const { data: userRequests, error: userRequestsError } = await supabase
         .from('leave_requests')
         .select('*')
         .eq('business_id', staff.business_id)
         .eq('staff_id', staff.id)
         .order('created_at', { ascending: false })
         .limit(20)
+      if (userRequestsError) throw userRequestsError
 
       const requestsWithTypes: LeaveRequest[] = (userRequests || []).map(req => ({
         ...req,
@@ -117,12 +126,13 @@ export default function LeaveManagementPage() {
 
       // Load pending approvals (for managers/admins)
       if (isAdmin) {
-        const { data: allRequests } = await supabase
+        const { data: allRequests, error: approvalsError } = await supabase
           .from('leave_requests')
           .select('*, staff:staff(id, full_name, email, avatar_url)')
           .eq('business_id', staff.business_id)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
+        if (approvalsError) throw approvalsError
 
         const pending: PendingApproval[] = (allRequests || []).map(req => ({
           id: req.id,
@@ -133,9 +143,12 @@ export default function LeaveManagementPage() {
           requester: req.staff,
         }))
         setPendingApprovals(pending)
+      } else {
+        setPendingApprovals([])
       }
     } catch (e) {
       console.error('Failed to load leave data:', e)
+      showToast('Leave data could not be loaded. Please refresh and try again.', 'error')
     } finally {
       setLoading(false)
     }
