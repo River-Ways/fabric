@@ -51,7 +51,7 @@ interface PendingApproval {
 
 export default function LeaveManagementPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin' || staff?.role === 'manager'
   const { showToast } = useToast()
   const [balances, setBalances] = useState<LeaveBalance[]>([])
   const [requests, setRequests] = useState<LeaveRequest[]>([])
