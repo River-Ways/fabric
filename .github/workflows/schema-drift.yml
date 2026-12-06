@@ -92,8 +92,9 @@ jobs:
       - name: Package generated contract artifact diff
         if: always()
         run: |
+          git ls-files -m -o --exclude-standard -z > /tmp/generated-files
           mkdir -p .artifacts
-          git ls-files -m -o --exclude-standard -z | tar --null -T - -czf .artifacts/generated-contract.tar.gz
+          if [ -s /tmp/generated-files ]; then tar --null -T /tmp/generated-files -czf .artifacts/generated-contract.tar.gz; else tar -czf .artifacts/generated-contract.tar.gz --files-from /dev/null; fi
       - name: Verify generated contract artifacts are committed
         run: |
           if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql; then
@@ -172,8 +173,9 @@ jobs:
       - name: Package generated governance artifact diff
         if: always()
         run: |
+          git ls-files -m -o --exclude-standard -z > /tmp/generated-files
           mkdir -p .artifacts
-          git ls-files -m -o --exclude-standard -z | tar --null -T - -czf .artifacts/generated-governance.tar.gz
+          if [ -s /tmp/generated-files ]; then tar --null -T /tmp/generated-files -czf .artifacts/generated-governance.tar.gz; else tar -czf .artifacts/generated-governance.tar.gz --files-from /dev/null; fi
       - name: Verify governance registries are committed
         run: git diff --exit-code -- governance/ supabase/constitution/
       - name: Upload generated governance artifacts
