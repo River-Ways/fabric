@@ -542,8 +542,9 @@ export function adaptCanonicalBusinessEvents(rows: CanonicalBusinessEventRow[]):
       && !row.processing_error?.trim()
       && trustedLedgerSource
       && (row.confidence == null || row.confidence >= 0.8)
-    const verified = (payload.verified === true && explicitSourceRef.length > 0) || processedLedgerEvidence
-    const sourceRef = explicitSourceRef || (processedLedgerEvidence ? `business_events:${row.id}` : '')
+    const explicitVerified = payload.verified === true && explicitSourceRef.length > 0
+    const verified = explicitVerified || processedLedgerEvidence
+    const sourceRef = explicitVerified ? explicitSourceRef : (processedLedgerEvidence ? `business_events:${row.id}` : '')
     const amountMinor = finiteMinorAmount(payload.amount_minor)
     const currency = typeof payload.currency === 'string' ? payload.currency.trim().toUpperCase() : null
     const personId = typeof payload.person_id === 'string' ? payload.person_id : null
