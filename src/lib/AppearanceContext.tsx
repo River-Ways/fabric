@@ -9,11 +9,13 @@ export const PERSONAL_ACCENTS = [
   { id: 'rose', label: 'Rose', value: '#D96B83' },
 ] as const
 export type PersonalAccent = typeof PERSONAL_ACCENTS[number]['id']
-type Preferences = { accent: PersonalAccent; reduceMotion: boolean }
-const DEFAULTS: Preferences = { accent: 'lime', reduceMotion: false }
+type PersonalTheme = 'system' | 'light' | 'dark'
+type Preferences = { accent: PersonalAccent; reduceMotion: boolean; theme: PersonalTheme }
+const DEFAULTS: Preferences = { accent: 'lime', reduceMotion: false, theme: 'system' }
 type AppearanceContextValue = Preferences & {
   setAccent: (accent: PersonalAccent) => void
   setReduceMotion: (value: boolean) => void
+  setTheme: (theme: PersonalTheme) => void
   resetAppearance: () => void
 }
 const AppearanceContext = createContext<AppearanceContextValue | undefined>(undefined)
@@ -26,6 +28,7 @@ function readPreferences(userId: string): Preferences {
     return {
       accent: PERSONAL_ACCENTS.some((item) => item.id === parsed.accent) ? parsed.accent as PersonalAccent : DEFAULTS.accent,
       reduceMotion: typeof parsed.reduceMotion === 'boolean' ? parsed.reduceMotion : DEFAULTS.reduceMotion,
+      theme: parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system' ? parsed.theme : DEFAULTS.theme,
     }
   } catch {
     return DEFAULTS
@@ -47,6 +50,10 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     const accent = PERSONAL_ACCENTS.find((item) => item.id === preferences.accent) ?? PERSONAL_ACCENTS[0]
     root.style.setProperty('--av-user-accent', accent.value)
     root.dataset.userMotion = preferences.reduceMotion ? 'reduced' : 'system'
+    root.dataset.userTheme = preferences.theme
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+    root.classList.toggle('dark', preferences.theme === 'dark' || (preferences.theme === 'system' && systemDark))
+    root.dataset.appearanceTheme = preferences.theme === 'system' ? (systemDark ? 'dark' : 'light') : preferences.theme
     // Do not persist defaults or a previous account's values during account switches.
     if (userId && storedState.userId === userId) {
       try {
@@ -57,6 +64,17 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     }
   }, [preferences, userId, storedState.userId])
 
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const syncSystemTheme = () => {
+      if (preferences.theme !== 'system') return
+      document.documentElement.classList.toggle('dark', media.matches)
+      document.documentElement.dataset.appearanceTheme = media.matches ? 'dark' : 'light'
+    }
+    media.addEventListener?.('change', syncSystemTheme)
+    return () => media.removeEventListener?.('change', syncSystemTheme)
+  }, [preferences.theme])
+
   const setAccent = useCallback((accent: PersonalAccent) => {
     if (PERSONAL_ACCENTS.some((item) => item.id === accent) && userId) {
       setStoredState((current) => ({ userId, preferences: { ...(current.userId === userId ? current.preferences : DEFAULTS), accent } }))
@@ -65,8 +83,13 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const setReduceMotion = useCallback((reduceMotion: boolean) => {
     if (userId) setStoredState((current) => ({ userId, preferences: { ...(current.userId === userId ? current.preferences : DEFAULTS), reduceMotion } }))
   }, [userId])
+  const setTheme = useCallback((theme: PersonalTheme) => {
+    if (theme === 'system' || theme === 'light' || theme === 'dark') {
+      if (userId) setStoredState((current) => ({ userId, preferences: { ...(current.userId === userId ? current.preferences : DEFAULTS), theme } }))
+    }
+  }, [userId])
   const resetAppearance = useCallback(() => { if (userId) setStoredState({ userId, preferences: DEFAULTS }) }, [userId])
-  const value = useMemo(() => ({ ...preferences, setAccent, setReduceMotion, resetAppearance }), [preferences, setAccent, setReduceMotion, resetAppearance])
+  const value = useMemo(() => ({ ...preferences, setAccent, setReduceMotion, setTheme, resetAppearance }), [preferences, setAccent, setReduceMotion, setTheme, resetAppearance])
 
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>
 }
