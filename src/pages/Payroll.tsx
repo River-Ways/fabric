@@ -101,6 +101,9 @@ export default function PayrollPage() {
       void fetchPayrollRuns()
       void fetchStaff()
     } else {
+      setPayrollRuns([])
+      setAllStaff([])
+      setLoadError(false)
       setLoading(false)
     }
   }, [staff?.business_id, staff?.id, staff?.role])
@@ -140,14 +143,15 @@ export default function PayrollPage() {
     if (!staff?.business_id) return
 
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('staff')
         .select('id, full_name, email')
         .eq('business_id', staff.business_id)
         .eq('is_active', true)
         .order('full_name')
 
-      if (data) setAllStaff(data)
+      if (error) throw error
+      if (staff?.business_id === staff.business_id && data) setAllStaff(data)
     } catch (error) {
       console.error('Error fetching staff:', error)
     }
@@ -308,16 +312,23 @@ export default function PayrollPage() {
     if (!confirm('Are you sure you want to delete this payroll run?')) return
 
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('payroll_runs')
         .delete()
         .eq('id', id)
         .eq('business_id', staff.business_id)
         .eq('status', 'draft')
+        .select('id')
+        .maybeSingle()
 
       if (error) throw error
+      if (!data) {
+        showToast('This payroll run is no longer a draft or is unavailable. Refresh and review its status.', 'error')
+        await fetchPayrollRuns()
+        return
+      }
       showToast('Payroll run deleted', 'success')
-      fetchPayrollRuns()
+      await fetchPayrollRuns()
     } catch (error) {
       console.error('Error deleting payroll run:', error)
       showToast('Failed to delete payroll run', 'error')
