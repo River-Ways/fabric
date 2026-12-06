@@ -16,7 +16,8 @@ session. They must never use fabricated customer or business data.
 
 The suite waits for network idle and loaded fonts, disables motion during capture,
 and compares the viewport screenshot with a committed, project-specific baseline.
-Responsive overflow and keyboard tab behaviour remain explicit behavioural tests.
+Responsive overflow, visible keyboard focus, perspective-tab keyboard behaviour, and
+`prefers-reduced-motion` behavior remain explicit browser tests.
 
 ## Commands
 
@@ -61,6 +62,8 @@ committing it. Never refresh baselines merely to make a failing test green.
 - Do not weaken pixel comparison thresholds to hide unexplained drift.
 - A browser, operating-system, or font-rendering upgrade may require a deliberate
   baseline refresh with the toolchain change recorded.
+- Reduced-motion verification checks computed animation and transition styles
+  after the preference is emulated in a real browser context.
 - Visual regression does not replace accessibility, interaction, functional,
   responsive, or performance testing.
 - Production deployment and release certification remain separate approvals.
