@@ -1,5 +1,6 @@
 import { formatDate, formatDateTime } from '../lib/format'
 import { useState, useEffect, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   Plus, Check, Circle, Clock, Trash2, X, MessageSquare, Timer,
   CheckCircle2, AlertCircle, User, GitBranch,
@@ -75,6 +76,18 @@ export default function Tasks() {
   const [teamMembers, setTeamMembers] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<'all' | TaskStatus>('all')
+
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  // The onboarding coachmark can deep-link directly to the first task form.
+  // Consume the one-shot query so refreshing the page does not reopen it.
+  useEffect(() => {
+    if (searchParams.get('action') !== 'create' || !staff) return
+    setShowForm(true)
+    const next = new URLSearchParams(searchParams)
+    next.delete('action')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams, staff])
 
   const [showForm, setShowForm] = useState(false)
   const [newTitle, setNewTitle] = useState('')
