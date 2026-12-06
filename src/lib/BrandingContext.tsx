@@ -60,7 +60,62 @@ function setThemeVariables(branding: Branding) {
 
 export function BrandingProvider({ children }: { children: ReactNode }) {
   const { staff } = useAuth(); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null); const brandingRef = useRef<Branding>(DEFAULT_BRANDING); const persistenceQueueRef = useRef<Promise<void>>(Promise.resolve())
-  useEffect(() => { let mounted = true; const loadBranding = async () => { if (!staff?.business_id) { if (mounted) setLoading(false); return }; businessIdRef.current = staff.business_id; setLoading(true); try { const { data, error } = await supabase.from('business_branding').select('*').eq('business_id', staff.business_id).maybeSingle(); if (error && !['PGRST116','404','406'].includes(error.code || '')) console.warn('Branding not available:', error.message); if (!mounted) return; if (data) { let socialLinks = data.social_links; if (typeof socialLinks === 'string') { try { socialLinks = JSON.parse(socialLinks) } catch { socialLinks = {} } }; const nextBranding = { ...DEFAULT_BRANDING, ...data, social_links: socialLinks || {} }; brandingRef.current = nextBranding; setBranding(nextBranding) } else { brandingRef.current = DEFAULT_BRANDING; setBranding(DEFAULT_BRANDING) } } catch (err) { if (mounted) setError('Failed to load branding'); console.error('Error loading branding:', err) } finally { if (mounted) setLoading(false) } }; void loadBranding(); return () => { mounted = false } }, [staff?.business_id])
+  useEffect(() => {
+    let mounted = true
+    const businessId = staff?.business_id ?? null
+
+    // A debounced update belongs to the workspace where it was made. Never
+    // let its timer fire after the active workspace changes.
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current)
+      saveTimeoutRef.current = null
+    }
+    businessIdRef.current = businessId
+    brandingRef.current = DEFAULT_BRANDING
+    setBranding(DEFAULT_BRANDING)
+    setError(null)
+
+    if (!businessId) {
+      setLoading(false)
+      return () => { mounted = false }
+    }
+
+    setLoading(true)
+    const loadBranding = async () => {
+      try {
+        const { data, error } = await supabase.from('business_branding').select('*').eq('business_id', businessId).maybeSingle()
+        if (error && !['PGRST116', '404', '406'].includes(error.code || '')) {
+          console.warn('Branding not available:', error.message)
+        }
+        if (!mounted || businessIdRef.current !== businessId) return
+        if (data) {
+          let socialLinks = data.social_links
+          if (typeof socialLinks === 'string') {
+            try { socialLinks = JSON.parse(socialLinks) } catch { socialLinks = {} }
+          }
+          const nextBranding = { ...DEFAULT_BRANDING, ...data, social_links: socialLinks || {} }
+          brandingRef.current = nextBranding
+          setBranding(nextBranding)
+        }
+      } catch (err) {
+        if (mounted) {
+          setError('Failed to load branding')
+          console.error('Error loading branding:', err)
+        }
+      } finally {
+        if (mounted) setLoading(false)
+      }
+    }
+
+    void loadBranding()
+    return () => {
+      mounted = false
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current)
+        saveTimeoutRef.current = null
+      }
+    }
+  }, [staff?.business_id])
   useEffect(() => { if (loading || typeof window === 'undefined') return; setThemeVariables(branding); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => { if (branding.theme_mode === 'system') setThemeVariables(branding) }; media.addEventListener?.('change', onChange); if (branding.favicon_url) { let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']"); if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }; favicon.href = branding.favicon_url }; return () => media.removeEventListener?.('change', onChange) }, [branding, loading])
   const saveBranding = useCallback(async () => {
     // Capture the tenant and payload when the save is requested. Reading either
