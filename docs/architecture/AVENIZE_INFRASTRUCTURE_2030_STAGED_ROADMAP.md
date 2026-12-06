@@ -145,6 +145,141 @@ Do not report a workstream as complete because documentation exists, a PR was op
 - Ads Gate must not block unrelated safe onboarding work.
 - Branding and launch-surface design quality are included in both onboarding and pre-Ads acceptance; they are not deferred to post-Ads.
 
+
+## Cross-industry capabilities to bring into Avenize
+
+These patterns are adapted from other software categories. They are product opportunities, not claims that Avenize already implements them. Prioritise reusable capabilities that fit service businesses before adding specialist industry modules.
+
+### 1. Healthcare and safety-critical operations → controlled handoffs and evidence
+
+- **Structured handoff records:** outgoing owner, incoming owner, current state, open risks, next action and acknowledgement.
+- **Checklists and protocol templates:** repeatable quality/safety procedures with versioning, completion evidence and exceptions.
+- **Incident and near-miss management:** report, classify, investigate, assign corrective action, verify closure and learn from recurring patterns.
+- **Consent and access receipts:** record who authorised a sensitive action, for what purpose, when and within what scope.
+- **Applicability:** onboarding, projects, tickets, People, Security, Knowledge and customer delivery. Do not turn Avenize into a clinical record system without a separate regulated product and compliance programme.
+
+### 2. Aviation and emergency management → operational control and continuity
+
+- **Business control tower:** a role-aware view of critical exceptions, overdue promises, blocked work, cash exposure, service delivery risk and decisions requiring attention.
+- **Runbooks and emergency modes:** clear roles, escalation contacts, approved steps, communications and return-to-normal checklists.
+- **Dependency maps:** show which customers, jobs, suppliers, services and systems are affected by a disruption.
+- **Continuity rehearsal:** scheduled tabletop exercises for account compromise, payment outage, staff absence, data recovery and supplier failure.
+- **Applicability:** onboarding foundation for escalation/audit; pre-Ads incident and restore readiness; post-Ads dependency-aware recommendations.
+
+### 3. Logistics and supply chain → traceability and exception management
+
+- **Order/job trace:** a durable timeline from request → quote → approval → scheduling → fulfilment → proof of delivery/completion → invoice → payment.
+- **Chain of custody:** who received, transferred, changed or approved an item, document, asset or job state.
+- **Proof of work:** timestamped, permission-controlled photos, files, customer sign-off and completion notes.
+- **Exception queue:** late, missing, damaged, disputed, blocked or partially completed work with an owner and resolution SLA.
+- **Supplier performance:** delivery reliability, quality issues, lead times and dispute history, based on verified records.
+- **Applicability:** Projects, Inventory, Tickets, CRM, Finance and customer/partner portals.
+
+### 4. Construction and field service → job costing and change control
+
+- **Quote-to-cash job lifecycle:** estimates, scopes, versions, approvals, deposits, work orders, labour/material costs, variations, completion and final collection.
+- **Change orders:** capture scope changes, reason, customer approval, price and schedule impact before work proceeds.
+- **Job costing:** compare estimated versus actual labour, materials, travel, subcontractor and overhead costs.
+- **Field execution:** mobile work orders, dispatch, technician schedules, checklists, photos, customer sign-off and offline capture.
+- **Asset/service history:** equipment register, warranty, maintenance plan, service visits and parts used.
+- **Applicability:** make these configurable service-business capabilities, then package vertical-specific workflows for trades, maintenance, agencies and professional services.
+
+### 5. Banking and fintech → financial control, not just payment collection
+
+- **Cash position:** expected inflows/outflows, receivables ageing, payables, committed spend and near-term liquidity forecast.
+- **Reconciliation workbench:** match bank/payment-provider events to invoices, orders, fees, refunds and ledger entries; surface unmatched items rather than silently guessing.
+- **Approval matrix:** maker-checker approvals, spend thresholds, separation of duties and immutable approval history.
+- **Financial close checklist:** period tasks, missing evidence, unresolved reconciliation items and owner sign-off.
+- **Collections intelligence:** respectful reminders, dispute states, promised payment dates and escalation rules.
+- **Applicability:** Finance/Accounting and business control tower. Do not custody funds, lend, issue cards or provide regulated financial services without a separate legal, risk and partner strategy.
+
+### 6. Legal and contract lifecycle → commitments and controlled documents
+
+- **Contract/work-order repository:** versioned agreements, scope, parties, dates, renewal and termination terms.
+- **Obligation register:** promises, deliverables, approvals, payment milestones and renewal deadlines extracted or entered with human verification.
+- **Approval and signature workflow:** authorised reviewers, version lock, decision record and evidence of acceptance.
+- **Dispute case file:** linked communications, invoices, work evidence, decisions and resolution timeline.
+- **Applicability:** CRM, Projects, Tickets, Knowledge and Promise Keeper. Electronic signature provider integration can be an optional adapter.
+
+### 7. Hospitality and commerce → customer experience and loyalty
+
+- **Customer preference and service context:** consented preferences, accessibility requests, communication preferences and relevant interaction history.
+- **Service recovery:** complaint acknowledgement, ownership, resolution target, compensation approval and follow-up.
+- **Membership/loyalty rules:** transparent earned benefits, expiry and redemption; no opaque scoring or manipulative engagement.
+- **Customer self-service:** booking/request, quote approval, status tracking, document access, payment and feedback.
+- **Applicability:** CRM, Portal, Campaigns, Tickets, Calendar and the human relationship layer.
+
+### 8. DevOps and cybersecurity → change, reliability and observability
+
+- **Change management:** proposed change, risk, approver, rollout, verification, rollback plan and post-change review.
+- **Service objectives:** availability and latency objectives for critical customer journeys, not just infrastructure uptime.
+- **Error budgets and release gates:** release decisions informed by customer impact and reliability evidence.
+- **Data lineage:** trace a displayed metric or recommendation to source records, transformations, freshness and coverage.
+- **Security case management:** finding, severity, affected asset/tenant, owner, remediation, exception expiry and verification.
+- **Applicability:** shared platform, Security, Reports, Automations and engineering operations.
+
+## Additional platform capabilities missing from the original stage lists
+
+The following should become explicit workstreams rather than remain implied:
+
+| Capability | Stage | Why it matters | Minimum deliverable |
+|---|---|---|---|
+| Configurable workflow/state engine | Onboarding foundation; expand pre-Ads | Prevents each module from inventing incompatible statuses and automation semantics | Versioned state transitions, guards, actor permissions, audit events and safe retries |
+| Universal approvals and separation of duties | Onboarding baseline; harden pre-Ads | Prevents one person or agent from silently performing every consequential step | Reusable approval policies, thresholds, delegation, expiry and immutable decision trail |
+| Exception and escalation management | Onboarding | Businesses operate through exceptions, not only happy paths | Shared queue with owner, severity, due time, SLA, escalation and resolution evidence |
+| Customer, supplier and partner portals | Onboarding minimum customer portal; expand post-Ads | Extends workflows beyond employees and creates network value | Scoped external identities, least-privilege views, requests, approvals, documents and status |
+| Data import and migration toolkit | Onboarding | Switching cost and setup effort are major adoption barriers | Validated CSV import, mapping, preview, deduplication, error report, rollback and provenance |
+| Document and evidence management | Onboarding | Work, contracts, invoices and approvals need a reliable evidence trail | Versioning, permissions, retention, links to canonical records and export |
+| Service catalogue and quoting | Onboarding for target service workflows | Connects demand to deliverable work and revenue | Configurable services, price/estimate versions, quote approval and conversion to work order |
+| Scheduling, capacity and dispatch | Onboarding for service-business beachhead | Converts a sale into a deliverable commitment | Availability, skills, location/travel buffers, assignment, rescheduling and customer notification |
+| Job profitability and margin intelligence | Pre-Ads foundation; expand post-Ads | Revenue alone does not show whether a job or customer is profitable | Estimated vs actual cost, contribution margin, variance reasons and confidence/coverage |
+| Business continuity and succession | Post-Ads | Small businesses are vulnerable to owner absence and key-person dependency | Delegated authority, critical process register, emergency contacts and handover package |
+| Product and workflow analytics | Pre-Ads | Reveals where customers fail to reach value and where work gets stuck | Funnel and workflow completion metrics with privacy controls and source definitions |
+| Vertical capability packs | Post-Ads after beachhead proof | Allows industry depth without fragmenting the shared platform | Configurable templates for roles, workflows, forms, KPIs, checklists and terminology |
+
+## Strategic product architecture: core platform plus vertical packs
+
+Do not build a separate application for every industry, and do not force every business into one generic workflow.
+
+Build:
+1. **Shared core:** identity, tenant boundaries, records, workflow engine, permissions, approvals, events, documents, notifications, audit, analytics and integrations.
+2. **Service-business operating layer:** leads, customers, service catalogue, quotes, jobs, scheduling, delivery evidence, invoices, collections, suppliers and customer portal.
+3. **Vertical packs:** configurable workflow templates, role presets, forms, terminology, KPIs, checklists and compliance requirements for specific niches.
+4. **Extension ecosystem:** documented APIs, webhooks, import/export and partner integrations.
+
+Initial packs to validate with real customers:
+- Home and field services (repairs, maintenance, installation and trades).
+- Agencies and professional services (scopes, retainers, projects, approvals and billable time).
+- Business support providers (recurring service plans, tickets, SLAs and renewals).
+- Retail/service hybrids (appointments, inventory, POS/payment and customer loyalty).
+
+Do not build all four packs at once. Choose the first beachhead from observed customer workflow frequency, willingness to pay, operational pain and data gravity.
+
+## Differentiation and defensibility
+
+Avenize's defensibility should compound through:
+- **Workflow gravity:** the customer runs recurring critical operations in Avenize.
+- **Data gravity:** business records, relationships, commitments and evidence are connected and portable.
+- **Outcome intelligence:** the system can explain what improved, what is stuck, what is at risk and why.
+- **Network value:** customers, employees, suppliers and partners can collaborate through permissioned workflows.
+- **Trust:** every important action is attributable, reversible where possible, explainable and governed.
+- **Vertical depth:** industry packs reflect real operational practices rather than generic labels.
+- **Switching value without lock-in:** customers stay because Avenize helps them operate better, not because their data is trapped.
+
+## Prioritisation rule
+
+Score each candidate capability against:
+1. Frequency of the problem in the target customer segment.
+2. Financial or operational impact.
+3. How often the workflow occurs in Avenize.
+4. Whether it creates reusable platform leverage.
+5. Evidence from real customer discovery and usage.
+6. Implementation and support burden.
+7. Security, privacy and regulatory risk.
+
+Build high-frequency, high-impact shared capabilities before low-frequency specialist features. Treat customer interviews and observed onboarding as evidence, not as a reason to postpone obvious safety and reliability foundations.
+
+
 ## Current implementation context
 
 The human-business-layer foundation is tracked separately in [PR #920](https://github.com/River-Ways/fabric/pull/920). It adds deterministic contracts for Wrapped periods, relationship states, operating-calendar streaks, recognition eligibility, Promise Keeper and Moments projections. That PR is a foundation slice, not completion of the three stages; tests and local typecheck still require execution.
