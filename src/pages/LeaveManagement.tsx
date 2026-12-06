@@ -1,5 +1,5 @@
 import { formatDate } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Calendar, Plus, Clock, CheckCircle, XCircle, RefreshCw, CalendarDays, X
 } from 'lucide-react'
@@ -59,86 +59,82 @@ export default function LeaveManagementPage() {
   const [requests, setRequests] = useState<LeaveRequest[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const loadRequestRef = useRef(0)
   const [showModal, setShowModal] = useState(false)
   const [tab, setTab] = useState<'my' | 'team' | 'approvals'>('my')
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id, staff?.id])
+    setBalances([])
+    setRequests([])
+    setPendingApprovals([])
+    void loadData()
+    return () => { loadRequestRef.current += 1 }
+  }, [staff?.business_id, staff?.id, staff?.role])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    const businessId = staff?.business_id
+    const staffId = staff?.id
+    const requestId = ++loadRequestRef.current
+    if (!businessId || !staffId) {
+      setBalances([])
+      setRequests([])
+      setPendingApprovals([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadError(null)
 
     try {
       const currentYear = new Date().getFullYear()
+      const [typesResult, balancesResult, requestsResult, approvalsResult] = await Promise.all([
+        supabase.from('leave_types').select('*').eq('business_id', businessId).eq('is_active', true).order('sort_order'),
+        supabase.from('leave_balances').select('*').eq('staff_id', staffId).eq('year', currentYear),
+        supabase.from('leave_requests').select('*').eq('business_id', businessId).eq('staff_id', staffId).order('created_at', { ascending: false }).limit(20),
+        canApproveLeave
+          ? supabase.from('leave_requests').select('*, staff:staff(full_name, email, avatar_url)').eq('business_id', businessId).eq('status', 'pending').order('created_at', { ascending: false })
+          : Promise.resolve({ data: [], error: null }),
+      ])
+      if (typesResult.error) throw typesResult.error
+      if (balancesResult.error) throw balancesResult.error
+      if (requestsResult.error) throw requestsResult.error
+      if (approvalsResult.error) throw approvalsResult.error
+      if (requestId !== loadRequestRef.current) return
 
-      // Load leave types
-      const { data: types } = await supabase
-        .from('leave_types')
-        .select('*')
-        .eq('business_id', staff.business_id)
-        .eq('is_active', true)
-        .order('sort_order')
-
-      // Load user's balances
-      const { data: userBalances } = await supabase
-        .from('leave_balances')
-        .select('*')
-        .eq('staff_id', staff.id)
-        .eq('year', currentYear)
-
-      // Combine balances with leave types
-      const balancesWithTypes: LeaveBalance[] = (types || []).map(type => {
-        const bal = userBalances?.find(b => b.leave_type_id === type.id)
+      const types = typesResult.data || []
+      const userBalances = balancesResult.data || []
+      setBalances(types.map(type => {
+        const balance = userBalances.find(item => item.leave_type_id === type.id)
+        const total = balance?.total_days ?? type.days_per_year ?? 0
+        const used = balance?.used_days ?? 0
+        const pending = balance?.pending_days ?? 0
         return {
           leave_type_id: type.id,
           leave_type: type,
-          total_days: bal?.total_days || type.days_per_year || 0,
-          used_days: bal?.used_days || 0,
-          pending_days: bal?.pending_days || 0,
-          available_days: (bal?.total_days || type.days_per_year || 0) - (bal?.used_days || 0) - (bal?.pending_days || 0),
+          total_days: total,
+          used_days: used,
+          pending_days: pending,
+          available_days: Math.max(0, total - used - pending),
         }
-      })
-      setBalances(balancesWithTypes)
-
-      // Load user's requests
-      const { data: userRequests } = await supabase
-        .from('leave_requests')
-        .select('*')
-        .eq('staff_id', staff.id)
-        .order('created_at', { ascending: false })
-        .limit(20)
-
-      const requestsWithTypes: LeaveRequest[] = (userRequests || []).map(req => ({
-        ...req,
-        leave_type: types?.find(t => t.id === req.leave_type_id) || { name: 'Unknown', color: '#666' },
       }))
-      setRequests(requestsWithTypes)
-
-      // Load pending approvals (for managers/admins)
-      if (canApproveLeave) {
-        const { data: allRequests } = await supabase
-          .from('leave_requests')
-          .select('*, staff:staff(full_name, email, avatar_url)')
-          .eq('business_id', staff.business_id)
-          .eq('status', 'pending')
-          .order('created_at', { ascending: false })
-
-        const pending: PendingApproval[] = (allRequests || []).map(req => ({
-          id: req.id,
-          request: {
-            ...req,
-            leave_type: types?.find(t => t.id === req.leave_type_id) || { name: 'Unknown', color: '#666' },
-          },
-          requester: req.staff,
-        }))
-        setPendingApprovals(pending)
-      }
+      setRequests((requestsResult.data || []).map(req => ({
+        ...req,
+        leave_type: types.find(type => type.id === req.leave_type_id) || { name: 'Unknown', color: '#666' },
+      })))
+      setPendingApprovals((approvalsResult.data || []).map(req => ({
+        id: req.id,
+        request: {
+          ...req,
+          leave_type: types.find(type => type.id === req.leave_type_id) || { name: 'Unknown', color: '#666' },
+        },
+        requester: req.staff,
+      })))
     } catch (e) {
       console.error('Failed to load leave data:', e)
+      if (requestId === loadRequestRef.current) setLoadError('Leave data could not be loaded. Your existing requests have not been changed. Please retry.')
     } finally {
-      setLoading(false)
+      if (requestId === loadRequestRef.current) setLoading(false)
     }
   }
 
@@ -162,7 +158,7 @@ export default function LeaveManagementPage() {
         status: 'approved',
         approved_by: staff.id,
         approved_at: new Date().toISOString(),
-      }).eq('id', requestId).eq('status', 'pending').select('id').maybeSingle()
+      }).eq('id', requestId).eq('business_id', staff.business_id).eq('status', 'pending').select('id').maybeSingle()
 
       if (updateError) throw updateError
       if (!updated) {
@@ -278,6 +274,14 @@ export default function LeaveManagementPage() {
       </div>
 
       {/* Tabs */}
+      {loadError && (
+        <div className="mb-5 rounded-xl border border-[var(--av-danger)]/30 bg-white p-4" role="alert">
+          <p className="font-medium">Leave data is unavailable</p>
+          <p className="mt-1 text-sm text-black">{loadError}</p>
+          <button type="button" onClick={() => void loadData()} className="mt-2 text-sm font-medium text-[var(--av-primary)]">Retry loading leave data</button>
+        </div>
+      )}
+
       {canApproveLeave && (
         <div className="flex gap-2 mb-6">
           {[
@@ -480,7 +484,18 @@ function LeaveRequestModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.id) return
+    const start = form.start_date ? new Date(`${form.start_date}T00:00:00`) : null
+    const end = form.end_date ? new Date(`${form.end_date}T00:00:00`) : null
+    const validRange = !!start && !!end && !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && end >= start
+    const requestedDays = form.half_day ? 0.5 : totalDays
+    if (!staff?.id || !staff.business_id || !form.leave_type_id || !validRange || totalDays < 1 || (form.half_day && totalDays !== 1)) {
+      showToast('Choose a valid leave type and date range. Half-day requests must cover one day.', 'error')
+      return
+    }
+    if (!selectedBalance || requestedDays > selectedBalance.available_days) {
+      showToast('The requested leave exceeds your available balance.', 'error')
+      return
+    }
 
     setSubmitting(true)
     try {
@@ -489,7 +504,8 @@ function LeaveRequestModal({
         leave_type_id: form.leave_type_id,
         start_date: form.start_date,
         end_date: form.end_date,
-        total_days: form.half_day ? 0.5 : totalDays,
+        business_id: staff.business_id,
+        total_days: requestedDays,
         half_day: form.half_day,
         half_day_period: form.half_day ? form.half_day_period : null,
         reason: form.reason,
@@ -503,7 +519,9 @@ function LeaveRequestModal({
           staff_id: staff.id,
           leave_type_id: form.leave_type_id,
           year: new Date().getFullYear(),
-          pending_days: (selectedBalance.pending_days || 0) + (form.half_day ? 0.5 : totalDays),
+          total_days: selectedBalance.total_days,
+          used_days: selectedBalance.used_days,
+          pending_days: (selectedBalance.pending_days || 0) + requestedDays,
         }, {
           onConflict: 'staff_id,leave_type_id,year',
         })
