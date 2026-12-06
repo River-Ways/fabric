@@ -1,5 +1,5 @@
 {
-  "total": 215,
+  "total": 218,
   "genuine_production": [
     {
       "order": 3,
@@ -2491,7 +2491,7 @@
       "name": "update_leave_balance",
       "kind": "function",
       "defined_in": "071_capture_propagation_and_missing_rpc.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "security_sensitive": true,
       "repairable": false,
       "signatures": [
@@ -2532,6 +2532,42 @@
       "repairable": false,
       "signatures": [
         "p_user_id uuid, p_session_id text, p_event_type text, p_feature_name text, p_duration_seconds int4"
+      ]
+    },
+    {
+      "order": 216,
+      "name": "approve_leave_request",
+      "kind": "function",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_leave_request_transition.sql",
+      "frontend_referenced": true,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        "p_request_id uuid, p_approved_by uuid, p_comments text"
+      ]
+    },
+    {
+      "order": 217,
+      "name": "reject_leave_request",
+      "kind": "function",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_leave_request_transition.sql",
+      "frontend_referenced": true,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        "p_request_id uuid, p_rejected_by uuid, p_rejection_reason text"
+      ]
+    },
+    {
+      "order": 218,
+      "name": "submit_leave_request",
+      "kind": "function",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_leave_request_transition.sql",
+      "frontend_referenced": true,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        "p_business_id uuid, p_leave_type_id uuid, p_start_date date, p_end_date date, p_total_days numeric, p_half_day boolean, p_half_day_period text, p_reason text"
       ]
     }
   ],
