@@ -63,7 +63,12 @@ describe('RequirePermission', () => {
 
   it('allows an administrator to export analytics but denies that capability to a team lead', () => {
     authState.staff = { ...authState.staff, role: 'admin' }
-    renderGate('analytics', 'export')
+    const view = renderGate('analytics', 'export')
     expect(screen.getByText('Protected settings content')).toBeInTheDocument()
+    view.unmount()
+
+    authState.staff = { ...authState.staff, role: 'team_lead' }
+    renderGate('analytics', 'export')
+    expect(screen.queryByText('Protected settings content')).not.toBeInTheDocument()
   })
 })
