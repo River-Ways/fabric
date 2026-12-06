@@ -71,7 +71,7 @@ BEGIN
     'e7000000-0000-7000-8000-000000000003',
     'e7000000-0000-7000-8000-000000000009',
     'e7000000-0000-7000-8000-000000000011',
-    current_date + 10, current_date + 11, 2, 'approval scope probe', 'pending'
+    (date_trunc('year', current_date)::date + 10), (date_trunc('year', current_date)::date + 11), 2, 'approval scope probe', 'pending'
   )
   ON CONFLICT (id) DO NOTHING;
 
@@ -83,7 +83,7 @@ BEGIN
     'e7000000-0000-7000-8000-000000000003',
     'e7000000-0000-7000-8000-000000000009',
     'e7000000-0000-7000-8000-000000000011',
-    current_date + 20, current_date + 20, 1, 'rejection scope probe', 'pending'
+    (date_trunc('year', current_date)::date + 20), (date_trunc('year', current_date)::date + 20), 1, 'rejection scope probe', 'pending'
   )
   ON CONFLICT (id) DO NOTHING;
 
@@ -194,8 +194,8 @@ BEGIN
   v_submitted_request := public.submit_leave_request(
     'e7000000-0000-7000-8000-000000000003',
     'e7000000-0000-7000-8000-000000000011',
-    current_date + 5,
-    current_date + 5,
+    (date_trunc('year', current_date)::date + 5),
+    (date_trunc('year', current_date)::date + 5),
     1,
     false,
     null,
@@ -269,8 +269,8 @@ BEGIN
     PERFORM public.submit_leave_request(
       'e7000000-0000-7000-8000-000000000003',
       'e7000000-0000-7000-8000-000000000011',
-      current_date + 6,
-      current_date + 6,
+      (date_trunc('year', current_date)::date + 6),
+      (date_trunc('year', current_date)::date + 6),
       1,
       false,
       null,
