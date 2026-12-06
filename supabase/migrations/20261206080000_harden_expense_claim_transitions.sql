@@ -263,4 +263,87 @@ COMMENT ON FUNCTION public.reject_expense_claim(uuid, uuid, text) IS
 COMMENT ON FUNCTION public.mark_expense_claim_reimbursed(uuid, uuid) IS
   'Atomically marks an approved expense claim reimbursed after validating the actor in the claim business.';
 
+-- RLS tenant scoping alone does not distinguish ordinary staff from approvers.
+-- Enforce the state machine at the table boundary as defense in depth, so a
+-- direct PostgREST update cannot bypass the guarded RPCs.
+CREATE OR REPLACE FUNCTION public.enforce_expense_claim_transition_authorization()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, auth, pg_temp
+AS $
+DECLARE
+  v_actor public.staff%ROWTYPE;
+  v_actor_count integer;
+BEGIN
+  IF NEW.status IS NOT DISTINCT FROM OLD.status THEN
+    RETURN NEW;
+  END IF;
+
+  -- Trusted server-side jobs may act without an end-user JWT. Anonymous
+  -- callers and authenticated callers must pass the business authorization.
+  IF auth.uid() IS NULL THEN
+    IF auth.role() = 'service_role' THEN
+      RETURN NEW;
+    END IF;
+    RAISE EXCEPTION 'Authenticated business approver required' USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.business_id IS DISTINCT FROM OLD.business_id
+     OR NEW.staff_id IS DISTINCT FROM OLD.staff_id
+     OR OLD.business_id IS NULL THEN
+    RAISE EXCEPTION 'Expense claim ownership cannot change during a decision' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT (
+    (OLD.status = 'pending' AND NEW.status IN ('approved', 'rejected'))
+    OR (OLD.status = 'approved' AND NEW.status = 'reimbursed')
+  ) THEN
+    RAISE EXCEPTION 'Invalid expense claim status transition' USING ERRCODE = '40001';
+  END IF;
+
+  SELECT COUNT(*) INTO v_actor_count
+    FROM public.staff s
+   WHERE s.user_id = auth.uid()
+     AND s.business_id = OLD.business_id
+     AND COALESCE(s.is_active, TRUE)
+     AND COALESCE(s.active, TRUE);
+
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Not authorized in target business' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_actor
+    FROM public.staff s
+   WHERE s.user_id = auth.uid()
+     AND s.business_id = OLD.business_id
+     AND COALESCE(s.is_active, TRUE)
+     AND COALESCE(s.active, TRUE)
+   FOR UPDATE;
+
+  IF v_actor.id IS NULL
+     OR COALESCE(v_actor.role, '') NOT IN ('owner', 'admin', 'manager') THEN
+    RAISE EXCEPTION 'Not authorized to change expense claim status' USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.status IN ('approved', 'rejected')
+     AND NEW.approved_by IS DISTINCT FROM v_actor.id THEN
+    RAISE EXCEPTION 'Decision actor does not match authenticated membership' USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.status = 'reimbursed'
+     AND NEW.reimbursed_by IS DISTINCT FROM v_actor.id THEN
+    RAISE EXCEPTION 'Reimbursement actor does not match authenticated membership' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS expense_claims_guard_approval_transition ON public.expense_claims;
+CREATE TRIGGER expense_claims_guard_approval_transition
+BEFORE UPDATE OF status ON public.expense_claims
+FOR EACH ROW
+EXECUTE FUNCTION public.enforce_expense_claim_transition_authorization();
+
 COMMIT;
