@@ -127,8 +127,8 @@ export default function Join() {
     }
 
     if (!authData.session) {
-      // The invitation token returns in the verified auth callback URL. Do not
-      // persist this bearer token in localStorage.
+      // The invitation token returns in the verified auth callback URL. Keep this
+      // bearer credential out of persistent browser storage.
       setStep('success')
       setSubmitting(false)
       return
