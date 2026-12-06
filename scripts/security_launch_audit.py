@@ -86,7 +86,7 @@ def main() -> int:
     # Require full-history checkout for both scanners, the exact scan commands,
     # report filters, and explicit false-positive governance files.
     history_scans_configured = (
-        bool(re.search(r'detect\\s+--source=/repo', certification))
+        bool(re.search(r'detect\s+--source=/repo', certification))
         and certification.count('fetch-depth: 0') >= 2
         and 'filter_gitleaks_report.py' in certification
         and 'trufflesecurity/trufflehog:' in certification
