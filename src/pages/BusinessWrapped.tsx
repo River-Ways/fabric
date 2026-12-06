@@ -49,7 +49,7 @@ export default function BusinessWrapped() {
   const moments = result?.status === 'loaded' ? buildAvenizeMoments(result.events, businessId) : []
   const previousWindow = window ? getPeriodWindow(new Date(Date.parse(window.startAt) - 1).toISOString(), period, timezone.trim()) : null
   const previousSummary = previousResult?.status === 'loaded' && previousWindow ? buildWrappedSummary(previousResult.events, previousWindow, businessId) : null
-  const comparison = summary && previousSummary ? compareWrappedSummaries(summary, previousSummary) : null
+  const comparison = summary && previousSummary && !result?.truncated && !previousResult?.truncated ? compareWrappedSummaries(summary, previousSummary) : null
 
   return <main className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
     <header>
@@ -82,7 +82,7 @@ export default function BusinessWrapped() {
           <ComparisonMetric label="Verified events" change={comparison.verifiedEventCount.change} percent={comparison.verifiedEventCount.changePercent} />
           <ComparisonMetric label="People represented" change={comparison.peopleCount.change} percent={comparison.peopleCount.changePercent} />
           {Object.entries(comparison.financialTotalsMinorByKind).flatMap(([kind, currencies]) => Object.entries(currencies ?? {}).map(([currency, value]) => <ComparisonMetric key={kind + currency} label={kind.replaceAll('_', ' ') + ' · ' + currency} change={value.change} percent={value.changePercent} />))}
-        </div> : <p className="mt-2 text-sm opacity-70">A comparable previous period is unavailable. No change is inferred.</p>}
+        </div> : <p className="mt-2 text-sm opacity-70">A complete comparable previous period is unavailable. No change is inferred.</p>}
       </div>
       <div className="rounded-2xl border p-4">
         <h2 className="font-semibold">Evidence coverage</h2>
