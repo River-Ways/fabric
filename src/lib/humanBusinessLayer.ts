@@ -1,0 +1,306 @@
+/**
+ * Avenize Human Business Layer — deterministic domain primitives.
+ *
+ * This module deliberately contains no database access, fabricated defaults,
+ * ranking by revenue alone, or customer-facing relationship labels. Callers
+ * must supply tenant-authorized, source-backed observations.
+ */
+
+export type WrappedPeriod = 'weekly' | 'monthly' | 'quarterly' | 'yearly'
+
+export type HumanEventKind =
+  | 'sale'
+  | 'payment'
+  | 'customer_acquired'
+  | 'customer_returned'
+  | 'customer_feedback'
+  | 'complaint_resolved'
+  | 'commitment_created'
+  | 'commitment_fulfilled'
+  | 'project_delivered'
+  | 'milestone_reached'
+  | 'recognition_earned'
+  | 'team_contribution'
+  | 'partnership_started'
+
+export type HumanEventVisibility = 'internal' | 'customer_shareable' | 'public_shareable'
+
+export interface HumanBusinessEvent {
+  id: string
+  businessId: string
+  kind: HumanEventKind
+  occurredAt: string
+  sourceRef: string
+  verified: boolean
+  visibility: HumanEventVisibility
+  personId?: string | null
+  amountMinor?: number | null
+  currency?: string | null
+  metadata?: Record<string, string | number | boolean | null>
+}
+
+export interface PeriodWindow {
+  period: WrappedPeriod
+  startAt: string
+  endAt: string
+  timezone: string
+}
+
+export interface WrappedSummary {
+  period: WrappedPeriod
+  startAt: string
+  endAt: string
+  timezone: string
+  verifiedEventCount: number
+  unverifiedEventCount: number
+  peopleCount: number
+  totalsByKind: Partial<Record<HumanEventKind, number>>
+  financialTotalsMinor: Record<string, number>
+  sourceCoverage: 'verified-events-present' | 'no-verified-events'
+  shareableEventIds: string[]
+}
+
+const isValidDate = (value: string): boolean => Number.isFinite(Date.parse(value))
+
+/** Include the start instant and exclude the end instant to avoid double counts. */
+export function selectPeriodEvents(
+  events: HumanBusinessEvent[],
+  window: PeriodWindow,
+  businessId: string,
+): HumanBusinessEvent[] {
+  if (!isValidDate(window.startAt) || !isValidDate(window.endAt)) {
+    throw new Error('Period boundaries must be valid ISO date-time values.')
+  }
+  if (Date.parse(window.startAt) >= Date.parse(window.endAt)) {
+    throw new Error('Period start must be earlier than period end.')
+  }
+  if (!window.timezone.trim()) throw new Error('A business timezone is required.')
+
+  return events.filter((event) => {
+    const occurred = Date.parse(event.occurredAt)
+    return event.businessId === businessId
+      && isValidDate(event.occurredAt)
+      && occurred >= Date.parse(window.startAt)
+      && occurred < Date.parse(window.endAt)
+  })
+}
+
+export function buildWrappedSummary(
+  events: HumanBusinessEvent[],
+  window: PeriodWindow,
+  businessId: string,
+): WrappedSummary {
+  const selected = selectPeriodEvents(events, window, businessId)
+  const verified = selected.filter((event) => event.verified)
+  const totalsByKind: Partial<Record<HumanEventKind, number>> = {}
+  const financialTotalsMinor: Record<string, number> = {}
+  const people = new Set<string>()
+
+  for (const event of verified) {
+    totalsByKind[event.kind] = (totalsByKind[event.kind] ?? 0) + 1
+    if (event.personId) people.add(event.personId)
+    if (typeof event.amountMinor === 'number' && Number.isFinite(event.amountMinor)) {
+      const currency = event.currency?.trim().toUpperCase()
+      if (currency) financialTotalsMinor[currency] = (financialTotalsMinor[currency] ?? 0) + event.amountMinor
+    }
+  }
+
+  return {
+    period: window.period,
+    startAt: window.startAt,
+    endAt: window.endAt,
+    timezone: window.timezone,
+    verifiedEventCount: verified.length,
+    unverifiedEventCount: selected.length - verified.length,
+    peopleCount: people.size,
+    totalsByKind,
+    financialTotalsMinor,
+    sourceCoverage: verified.length > 0 ? 'verified-events-present' : 'no-verified-events',
+    shareableEventIds: verified
+      .filter((event) => event.visibility !== 'internal')
+      .map((event) => event.id),
+  }
+}
+
+export type RelationshipState =
+  | 'active'
+  | 'needs-care'
+  | 'at-risk'
+  | 'twilight'
+  | 'ended'
+  | 'do-not-contact'
+  | 'unknown'
+
+export interface RelationshipObservation {
+  lastMeaningfulInteractionAt?: string | null
+  unresolvedComplaintCount: number
+  endedAt?: string | null
+  communicationOptOut: boolean
+}
+
+export interface RelationshipThresholds {
+  atRiskAfterDays: number
+  twilightAfterDays: number
+}
+
+export interface RelationshipAssessment {
+  state: RelationshipState
+  inactiveDays: number | null
+  internalOnly: true
+  reasons: string[]
+}
+
+/**
+ * Twilight is an internal workflow signal only. It must never be exposed as a
+ * customer label, used to deny service, or treated as a person's worth.
+ */
+export function assessRelationship(
+  observation: RelationshipObservation,
+  asOf: string,
+  thresholds: RelationshipThresholds = { atRiskAfterDays: 30, twilightAfterDays: 60 },
+): RelationshipAssessment {
+  const reasons: string[] = []
+  if (!isValidDate(asOf)) throw new Error('Assessment date must be valid.')
+  if (thresholds.atRiskAfterDays < 0 || thresholds.twilightAfterDays < thresholds.atRiskAfterDays) {
+    throw new Error('Relationship thresholds must be non-negative and twilight must not precede at-risk.')
+  }
+  if (observation.communicationOptOut) {
+    return { state: 'do-not-contact', inactiveDays: null, internalOnly: true, reasons: ['Communication preference is opted out.'] }
+  }
+  if (observation.endedAt) {
+    return { state: 'ended', inactiveDays: null, internalOnly: true, reasons: ['Relationship has an authoritative end date.'] }
+  }
+  if (!observation.lastMeaningfulInteractionAt || !isValidDate(observation.lastMeaningfulInteractionAt)) {
+    return { state: 'unknown', inactiveDays: null, internalOnly: true, reasons: ['No verified meaningful interaction date is available.'] }
+  }
+
+  const elapsed = Date.parse(asOf) - Date.parse(observation.lastMeaningfulInteractionAt)
+  if (elapsed < 0) {
+    return { state: 'unknown', inactiveDays: null, internalOnly: true, reasons: ['Last interaction is later than the assessment date.'] }
+  }
+  const inactiveDays = Math.floor(elapsed / 86_400_000)
+
+  if (observation.unresolvedComplaintCount > 0) {
+    reasons.push('An unresolved customer concern needs human attention.')
+    return { state: 'needs-care', inactiveDays, internalOnly: true, reasons }
+  }
+  if (inactiveDays >= thresholds.twilightAfterDays) {
+    reasons.push('Meaningful engagement has been quiet beyond the configured twilight threshold.')
+    return { state: 'twilight', inactiveDays, internalOnly: true, reasons }
+  }
+  if (inactiveDays >= thresholds.atRiskAfterDays) {
+    reasons.push('Meaningful engagement is below the configured healthy interval.')
+    return { state: 'at-risk', inactiveDays, internalOnly: true, reasons }
+  }
+  return { state: 'active', inactiveDays, internalOnly: true, reasons: ['Recent meaningful engagement is recorded.'] }
+}
+
+export interface StreakDay {
+  /** Business-local calendar date in YYYY-MM-DD form. */
+  date: string
+  isOperatingDay: boolean
+  observed: boolean
+  targetMet: boolean
+}
+
+export interface StreakResult {
+  current: number
+  longest: number
+  currentStartDate: string | null
+  longestStartDate: string | null
+  longestEndDate: string | null
+  incompleteDates: string[]
+}
+
+/**
+ * Streaks advance only on observed operating days. Non-operating days do not
+ * break a streak; missing observations stop current-streak claims.
+ */
+export function calculateBusinessStreak(days: StreakDay[], asOfDate: string): StreakResult {
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/
+  if (!datePattern.test(asOfDate)) throw new Error('asOfDate must use YYYY-MM-DD.')
+  const unique = new Map<string, StreakDay>()
+  for (const day of days) {
+    if (!datePattern.test(day.date)) throw new Error(`Invalid streak date: ${day.date}`)
+    if (unique.has(day.date)) throw new Error(`Duplicate streak date: ${day.date}`)
+    unique.set(day.date, day)
+  }
+
+  const ordered = [...unique.values()].filter((day) => day.date <= asOfDate).sort((a, b) => a.date.localeCompare(b.date))
+  const operating = ordered.filter((day) => day.isOperatingDay)
+  const incompleteDates = operating.filter((day) => !day.observed).map((day) => day.date)
+  let longest = 0
+  let longestStartDate: string | null = null
+  let longestEndDate: string | null = null
+  let run = 0
+  let runStart: string | null = null
+
+  for (const day of operating) {
+    if (!day.observed || !day.targetMet) {
+      run = 0
+      runStart = null
+      continue
+    }
+    if (run === 0) runStart = day.date
+    run += 1
+    if (run > longest) {
+      longest = run
+      longestStartDate = runStart
+      longestEndDate = day.date
+    }
+  }
+
+  let current = 0
+  let currentStartDate: string | null = null
+  for (let index = operating.length - 1; index >= 0; index -= 1) {
+    const day = operating[index]
+    if (!day.observed || !day.targetMet) break
+    current += 1
+    currentStartDate = day.date
+  }
+
+  return { current, longest, currentStartDate, longestStartDate, longestEndDate, incompleteDates }
+}
+
+export type RecognitionKind =
+  | 'star-client'
+  | 'loyal-star'
+  | 'rising-star'
+  | 'comeback-star'
+  | 'referral-ambassador'
+  | 'star-employee'
+  | 'star-supplier'
+  | 'star-partner'
+
+export interface RecognitionEvidence {
+  id: string
+  businessId: string
+  personId: string
+  kind: RecognitionKind
+  periodStart: string
+  periodEnd: string
+  evidenceRefs: string[]
+  criteriaSummary: string
+  verified: boolean
+  personConsent: boolean
+  shareLevel: 'private' | 'business' | 'public'
+}
+
+export interface RecognitionDecision {
+  eligible: boolean
+  reason: string
+}
+
+/** No recognition is generated from a score alone or without attributable evidence. */
+export function evaluateRecognition(evidence: RecognitionEvidence): RecognitionDecision {
+  if (!evidence.businessId || !evidence.personId) return { eligible: false, reason: 'A business and person identity are required.' }
+  if (!evidence.verified || evidence.evidenceRefs.length === 0) return { eligible: false, reason: 'Verified supporting evidence is required.' }
+  if (!evidence.criteriaSummary.trim()) return { eligible: false, reason: 'Transparent recognition criteria are required.' }
+  if (!isValidDate(evidence.periodStart) || !isValidDate(evidence.periodEnd) || Date.parse(evidence.periodStart) >= Date.parse(evidence.periodEnd)) {
+    return { eligible: false, reason: 'A valid recognition period is required.' }
+  }
+  if (evidence.shareLevel !== 'private' && !evidence.personConsent) {
+    return { eligible: false, reason: 'Consent is required before sharing recognition.' }
+  }
+  return { eligible: true, reason: 'Recognition is supported by verified evidence and permitted sharing preferences.' }
+}
