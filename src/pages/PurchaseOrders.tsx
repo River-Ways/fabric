@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
+import { hasPermission } from '../lib/permissions'
 
 interface Vendor { id: string; name: string; payment_terms: string | null }
 interface Product { id: string; name: string; sku: string | null; cost: number }
@@ -19,6 +20,7 @@ interface POLine {
 }
 interface PurchaseOrder {
   id: string
+  business_id: string
   po_number: string
   vendor_id: string
   vendor_name?: string
@@ -47,6 +49,10 @@ const fmtMoney = (n: number, currency = 'NGN') => formatCurrency(n,currency,{ ma
 
 export default function PurchaseOrders() {
   const { staff } = useAuth()
+  const canCreatePO = !!staff?.role && hasPermission(staff.role, 'purchases', 'create')
+  const canEditPO = !!staff?.role && hasPermission(staff.role, 'purchases', 'edit')
+  const canDeletePO = !!staff?.role && hasPermission(staff.role, 'purchases', 'delete')
+  const canReceivePO = !!staff?.role && hasPermission(staff.role, 'purchases', 'approve')
   const [orders, setOrders] = useState<PurchaseOrder[]>([])
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [products, setProducts] = useState<Product[]>([])
@@ -93,8 +99,8 @@ export default function PurchaseOrders() {
         `)
         .eq('business_id', businessId)
         .order('created_at', { ascending: false }),
-      supabase.from('vendors').select('id, name, payment_terms').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
-      supabase.from('products').select('id, name, sku, cost').eq('business_id', staff.business_id).order('name'),
+      supabase.from('vendors').select('id, name, payment_terms').eq('business_id', businessId).eq('is_active', true).order('name'),
+      supabase.from('products').select('id, name, sku, cost').eq('business_id', businessId).order('name'),
     ])
     if (poRes.error || venRes.error || prodRes.error) {
       console.error('Error loading purchase order data:', poRes.error || venRes.error || prodRes.error)
@@ -105,6 +111,7 @@ export default function PurchaseOrders() {
     if (requestId !== loadRequestRef.current || staff?.business_id !== businessId) return
     setOrders((poRes.data || []).map((po: any) => ({
       id: po.id,
+      business_id: po.business_id,
       po_number: po.po_number,
       vendor_id: po.vendor_id,
       vendor_name: po.vendor?.name ?? 'Unknown',
@@ -142,6 +149,7 @@ export default function PurchaseOrders() {
   }
 
   function openEdit(po: PurchaseOrder) {
+    if (!canEditPO || po.status !== 'draft' || po.business_id !== staff?.business_id) return
     setEditing(po)
     setForm({
       vendor_id: po.vendor_id,
@@ -180,7 +188,8 @@ export default function PurchaseOrders() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !form.vendor_id) return
+    if (!staff?.business_id || !canCreatePO && !editing || !form.vendor_id) return
+    if (editing && (!canEditPO || editing.business_id !== staff.business_id || editing.status !== 'draft')) return
     if (!vendors.some(vendor => vendor.id === form.vendor_id)) { alert('Select a vendor belonging to this workspace.'); return }
     const validLines = form.lines.filter(l => l.description.trim() && Number.isFinite(Number(l.quantity)) && Number(l.quantity) > 0 && Number.isFinite(Number(l.unit_price)) && Number(l.unit_price) >= 0)
     const populatedLines = form.lines.filter(l => l.description.trim() || l.product_id || Number(l.quantity) !== 1 || Number(l.unit_price) !== 0)
@@ -247,12 +256,11 @@ export default function PurchaseOrders() {
   }
 
   async function advanceStatus(po: PurchaseOrder, newStatus: string) {
-    if (!staff?.business_id) return
+    if (!staff?.business_id || po.business_id !== staff.business_id || !canEditPO && !canReceivePO) return
     const allowed: Record<string, string[]> = {
       draft: ['sent', 'cancelled'],
-      sent: ['acknowledged', 'partially_received', 'received', 'cancelled'],
-      acknowledged: ['partially_received', 'received', 'cancelled'],
-      partially_received: ['received', 'cancelled'],
+      sent: ['acknowledged', 'cancelled'],
+      acknowledged: ['cancelled'],
       received: ['closed'],
     }
     if (!allowed[po.status]?.includes(newStatus)) { alert('This purchase order cannot move to that status.'); return }
@@ -286,7 +294,7 @@ export default function PurchaseOrders() {
   // status, and increments products.stock automatically.
   async function handleReceiveSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !receivingPO || ['draft', 'received', 'closed', 'cancelled'].includes(receivingPO.status)) return
+    if (!staff?.business_id || !canReceivePO || !receivingPO || receivingPO.business_id !== staff.business_id || ['draft', 'received', 'closed', 'cancelled'].includes(receivingPO.status)) return
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
     if (lines.length === 0 || lines.some(l => !Number.isInteger(Number(l.receiving)) || Number(l.receiving) <= 0 || Number(l.receiving) + l.received > l.ordered)) { alert('Enter whole received quantities that do not exceed the outstanding ordered quantity.'); return }
     try {
@@ -314,7 +322,7 @@ export default function PurchaseOrders() {
   }
 
   async function remove(po: PurchaseOrder) {
-    if (!staff?.business_id || po.status !== 'draft') { alert('Only draft purchase orders in this workspace can be deleted.'); return }
+    if (!staff?.business_id || !canDeletePO || po.business_id !== staff.business_id || po.status !== 'draft') { alert('Only draft purchase orders in this workspace can be deleted.'); return }
     if (!confirm(`Delete PO ${po.po_number}?`)) return
     const { error } = await supabase.from('purchase_orders').delete().eq('id', po.id).eq('business_id', staff.business_id).eq('status', 'draft')
     if (error) { alert('Could not delete the PO.'); return }
@@ -344,6 +352,7 @@ export default function PurchaseOrders() {
         </div>
         <button
           onClick={openCreate}
+          disabled={!canCreatePO}
           className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
         >
           <Plus size={18} />
@@ -358,7 +367,7 @@ export default function PurchaseOrders() {
           icon={FileText}
           title="No purchase orders yet"
           description="Create a PO to order goods from a vendor — status and stock update automatically"
-          action={{ label: 'New PO', onClick: openCreate }}
+          action={canCreatePO ? { label: 'New PO', onClick: openCreate } : undefined}
           gamified
           hint="A purchase order is how you control what you buy. Your first PO kick-starts the receive → stock → pay loop."
           tip="Pick a vendor, add line items from your product catalog, and Avenize tracks the rest."
