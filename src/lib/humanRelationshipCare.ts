@@ -66,12 +66,17 @@ export function buildRelationshipCareReviews(
         || a.id.localeCompare(b.id))
 
     const preferences = preferencesByPerson[personId]
+    const validPreferences = Boolean(preferences)
+      && typeof preferences?.communicationOptOut === 'boolean'
+      && Number.isSafeInteger(preferences?.unresolvedComplaintCount)
+      && (preferences?.unresolvedComplaintCount ?? -1) >= 0
+      && (!preferences?.endedAt || Number.isFinite(Date.parse(preferences.endedAt)))
     const assessment = assessRelationship({
       lastMeaningfulInteractionAt: evidence[0]?.occurredAt ?? null,
-      unresolvedComplaintCount: preferences?.unresolvedComplaintCount ?? 0,
-      endedAt: preferences?.endedAt ?? null,
-      // Missing preference data must not be interpreted as permission to contact.
-      communicationOptOut: preferences?.communicationOptOut ?? true,
+      unresolvedComplaintCount: validPreferences ? preferences!.unresolvedComplaintCount : 0,
+      endedAt: validPreferences ? preferences!.endedAt ?? null : null,
+      // Missing or malformed preference data must not be interpreted as permission to contact.
+      communicationOptOut: !validPreferences || preferences!.communicationOptOut,
     }, asOf, thresholds)
 
     return {
