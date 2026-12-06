@@ -98,6 +98,7 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleApprove(claimId: string) {
+    if (!staff?.id || !staff?.business_id || !isAdmin) return
     try {
       const { error } = await supabase.from('expense_claims').update({
         status: 'approved',
@@ -110,8 +111,9 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleReject(claimId: string) {
+    if (!staff?.id || !staff?.business_id || !isAdmin) return
     const reason = prompt('Rejection reason:')
-    if (!reason) return
+    if (!reason?.trim()) return
 
     try {
       const { error } = await supabase.from('expense_claims').update({
@@ -126,6 +128,7 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleMarkReimbursed(claimId: string) {
+    if (!staff?.id || !staff?.business_id || !isAdmin) return
     try {
       const { error } = await supabase.from('expense_claims').update({
         status: 'reimbursed',
