@@ -1,6 +1,6 @@
 -- Security and atomicity contract for leave approval/rejection RPCs.
 BEGIN;
-SELECT plan(15);
+SELECT plan(16);
 
 SELECT ok(
   to_regprocedure('public.submit_leave_request(uuid,uuid,date,date,numeric,boolean,text,text)') IS NOT NULL,
@@ -55,6 +55,11 @@ SELECT ok(
 SELECT ok(
   NOT has_function_privilege('authenticated', 'public.update_leave_balance(uuid,uuid,numeric,text)', 'EXECUTE'),
   'legacy unrestricted balance RPC is no longer executable by authenticated callers'
+);
+SELECT ok(
+  position('DEPRECATED RPC' IN upper(pg_get_functiondef('public.update_leave_balance(uuid,uuid,numeric,text)'::regprocedure))) > 0
+  AND position('AUTH.UID()' IN upper(pg_get_functiondef('public.update_leave_balance(uuid,uuid,numeric,text)'::regprocedure))) > 0,
+  'legacy balance RPC fails closed instead of mutating balances'
 );
 
 SELECT ok(
