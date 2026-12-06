@@ -44,6 +44,12 @@ describe('adaptCanonicalBusinessEvents evidence contract', () => {
     expect(event.sourceRef).toBe('invoice:verified-1')
   })
 
+  it('does not trust a payload source_ref unless its verified flag is explicit', () => {
+    const [event] = adaptCanonicalBusinessEvents([row({ payload: { source_ref: 'unverified:payload' } })])
+    expect(event.verified).toBe(true)
+    expect(event.sourceRef).toBe('business_events:event-1')
+  })
+
   it('ignores unsupported event kinds rather than inventing a category', () => {
     expect(adaptCanonicalBusinessEvents([row({ event_type: 'UnknownEvent' })])).toEqual([])
   })
