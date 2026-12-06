@@ -189,6 +189,12 @@ export default function People() {
       }
       const fullUrl = `${window.location.origin}${result.joinUrl}`
       setLastInviteUrl(fullUrl)
+      logPlatformActivity('team.invite.created', {
+        feature: 'people',
+        businessId: currentStaff?.business_id,
+        result: 'completed',
+        payload: { invite_kind: inviteKind },
+      })
       await navigator.clipboard?.writeText(fullUrl).catch(() => {})
       showToast(`Invite link ready — copied to clipboard. Send it to ${inviteEmail}.`, 'success')
       await loadPendingInvites()
