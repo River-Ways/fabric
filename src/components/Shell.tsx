@@ -1,6 +1,6 @@
 import { Avatar } from './ImageComponents'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Home, Users2, FolderKanban, Wallet, Contact, Boxes, BarChart3, Settings as SettingsIcon,
   LayoutGrid, Search, Share2, CheckSquare, Book, Headphones,
@@ -20,6 +20,7 @@ import { useBranding } from '../lib/BrandingContext'
 import { useAccessibleModules, type ModuleKey } from '../lib/useModuleAccess'
 import { deriveFunction, type BusinessFunction } from '../lib/functionHome'
 import { useExperienceContext } from '../lib/useExperienceContext'
+import { applyOnboardingTheme } from '../lib/onboardingTheme'
 import { useWorkspaceSelection } from '../lib/useWorkspaceSelection'
 import { useUsageTracking } from '../lib/useUsageTracking'
 import { useBusinessPulse } from '../lib/useBusinessPulse'
@@ -158,6 +159,7 @@ const SHELL_LABEL_KEYS: Record<string, string> = {
 }
 
 export default function Shell() {
+  const shellRef = useRef<HTMLDivElement>(null)
   const { staff, session, signOut } = useAuth()
   const { t } = useLocale()
   const shellLabel = (label: string) => {
@@ -177,6 +179,18 @@ export default function Shell() {
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [sidebarPosition, setSidebarPosition] = useState<'left' | 'right'>('left')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+
+  useEffect(() => {
+    const root = shellRef.current
+    if (!root) return
+    let preset: string | null = null
+    try {
+      if (staff?.user_id) preset = window.localStorage.getItem(`avenize_theme_preset:${staff.user_id}`)
+    } catch {
+      // Appearance storage is optional; keep the default design tokens.
+    }
+    applyOnboardingTheme(root, preset)
+  }, [staff?.user_id])
 
   useEffect(() => {
     const saved = window.localStorage.getItem('avenize-sidebar-position')
@@ -226,7 +240,7 @@ export default function Shell() {
   const handleSearch = () => { const isMac = navigator.platform.includes('Mac'); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: isMac, ctrlKey: !isMac, bubbles: true })) }
 
   return (
-    <div className="min-h-screen av-backdrop av-app-shell" data-avenize-surface="app" data-avenize-shell="true">
+    <div ref={shellRef} className="min-h-screen av-backdrop av-app-shell" data-avenize-surface="app" data-avenize-shell="true">
       <aside className={`av-shell-sidebar hidden md:flex ${sidebarCollapsed ? 'w-16' : 'w-60'} shrink-0 border flex-col fixed inset-y-0 z-30 ${sidebarPosition === 'right' ? 'right-0 border-l border-r-0' : 'left-0 border-r border-l-0'}`}>
         <div className={`${sidebarCollapsed ? 'px-2 justify-center' : 'px-4'} py-4 flex items-center gap-2 border-b border-[var(--av-border)]`}>
           {sidebarCollapsed ? null : <>{branding.logo_url ? <img src={branding.logo_url} alt="Company logo" className="h-7 w-auto object-contain rounded-lg" style={{ maxHeight: '28px' }} /> : <AvenizeMark size={28} aria-label="Avenize" className="text-[var(--av-primary)] shrink-0" />}<div className="min-w-0 flex-1"><p className="text-sm font-semibold tracking-tight truncate text-[var(--av-text)]">{companyName}</p><p className="text-[11px] text-[var(--av-text-muted)] truncate capitalize">{staff?.role || 'workspace'}</p></div></>}
