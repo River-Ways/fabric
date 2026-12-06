@@ -24,6 +24,17 @@ if (/supabase\s*\.from\(\s*['"](?:appointments|businesses|clients|services|staff
 for (const rpc of ['get_public_booking_page', 'get_public_booking_availability', 'book_appointment_by_slug']) {
   if (!publicBookingSource.includes(rpc)) failures.push(`public booking page is missing required RPC: ${rpc}`)
 }
+const inviteSource = readFileSync('src/lib/businessOS.ts', 'utf8')
+const inviteEmailSource = readFileSync('supabase/functions/email-service/index.ts', 'utf8')
+if (/supabase\\s*\\.from\\(\\s*['"]invites['"]\\s*\\)/i.test(inviteSource)) {
+  failures.push('client code still reads the invites table directly')
+}
+for (const rpc of ['list_pending_invites', 'get_invite_join_url', 'queue_invite_email']) {
+  if (!inviteSource.includes(rpc)) failures.push(`invitation client is missing authorised RPC: ${rpc}`)
+}
+if (!inviteEmailSource.includes("event.payload?.invite_id") || !inviteEmailSource.includes("renderData.invite_url")) {
+  failures.push('email service does not resolve invitation links from a protected invite reference')
+}
 if (clientsPublicUpdate) failures.push('clients: anonymous UPDATE policy remains active')
 if (clientsPublicInsert) failures.push('clients: anonymous INSERT policy remains active')
 if (appointmentsPublicSelect) failures.push('appointments: broad anonymous SELECT policy remains active')
