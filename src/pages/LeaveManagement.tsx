@@ -185,7 +185,7 @@ export default function LeaveManagementPage() {
 
   async function handleReject(requestId: string, reason: string) {
     try {
-      const req = requests.find(r => r.id === requestId)
+      const req = pendingApprovals.find(item => item.id === requestId)?.request ?? requests.find(r => r.id === requestId)
       if (!req || req.status !== 'pending') {
         showToast('This request can no longer be rejected.', 'error')
         return
@@ -195,7 +195,7 @@ export default function LeaveManagementPage() {
         rejection_reason: reason,
         approved_by: staff?.id,
         approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
+      }).eq('id', requestId).eq('business_id', staff?.business_id)
 
       if (updateError) {
         showToast('Failed to reject request. Please try again.', 'error')
