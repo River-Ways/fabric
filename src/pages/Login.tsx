@@ -11,6 +11,7 @@ import {
 } from '../lib/mfa'
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
+import { readPendingInviteToken } from '../lib/pendingInvite'
 import type { MembershipState } from '../lib/AuthContext'
 import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
@@ -84,13 +85,9 @@ export default function Login() {
   const resolveDestination = (state: MembershipState): string => {
     // A confirmed invitation takes precedence over the generic post-login
     // destination so MFA verification cannot strand a newly invited teammate.
-    try {
-      const pendingInvite = JSON.parse(localStorage.getItem('avenize_pending_invite') || 'null') as { token?: string } | null
-      if (typeof pendingInvite?.token === 'string' && pendingInvite.token.length > 0) {
-        return `/auth/callback?token=${encodeURIComponent(pendingInvite.token)}`
-      }
-    } catch {
-      // Fall back to the normal safe post-login destination if storage is unavailable.
+    const pendingInviteToken = readPendingInviteToken(window.localStorage)
+    if (pendingInviteToken) {
+      return `/auth/callback?token=${encodeURIComponent(pendingInviteToken)}`
     }
     const explicitRedirect = searchParams.get('redirect')
     const pendingRedirect = consumePendingPostLoginDestination()
