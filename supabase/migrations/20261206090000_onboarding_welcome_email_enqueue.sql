@@ -15,6 +15,7 @@ as $$
 declare
   v_recipient text;
   v_business_name text;
+  v_business_created_at timestamptz;
 begin
   if new.role <> 'owner' or new.user_id is null or new.business_id is null then
     return new;
@@ -28,13 +29,21 @@ begin
      and u.email is not null
    limit 1;
 
-  select b.name
-    into v_business_name
+  select b.name, b.created_at
+    into v_business_name, v_business_created_at
     from public.businesses b
    where b.id = new.business_id
    limit 1;
 
   if nullif(v_recipient, '') is null or nullif(trim(v_business_name), '') is null then
+    return new;
+  end if;
+
+  -- Only the owner row created alongside a brand-new business qualifies.
+  -- A later owner transfer or staff repair must not trigger a first-run email.
+  if v_business_created_at is null
+     or new.created_at is null
+     or v_business_created_at < new.created_at - interval '5 minutes' then
     return new;
   end if;
 
