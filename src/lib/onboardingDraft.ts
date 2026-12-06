@@ -85,7 +85,9 @@ export function readOnboardingDraft(
       storage.removeItem(key)
       return null
     }
-    return normalizeDraft(stored)
+    const normalized = normalizeDraft(stored)
+    if (!normalized) storage.removeItem(key)
+    return normalized
   } catch {
     try { storage.removeItem(key) } catch { /* storage may be unavailable */ }
     return null
