@@ -40,10 +40,16 @@ const mapNodes = [
 function useReveal() {
   useEffect(() => {
     const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-home-reveal]'))
-    if (!('IntersectionObserver' in window)) {
-      nodes.forEach((node) => { node.dataset.visible = 'true' })
+    const revealAll = () => nodes.forEach((node) => { node.dataset.visible = 'true' })
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+    // Reduced-motion visitors should never wait for scroll observation to
+    // reveal content: make the complete page available immediately.
+    if (reducedMotion.matches || !('IntersectionObserver' in window)) {
+      revealAll()
       return
     }
+
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
