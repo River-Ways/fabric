@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 
-const { maybeSingle, upsert, deleteEq, selectEq, from } = vi.hoisted(() => {
+const { maybeSingle, upsert, deleteEq, selectEq, from, authState } = vi.hoisted(() => {
   const maybeSingle = vi.fn()
   const upsert = vi.fn()
   const deleteEq = vi.fn()
   const selectEq = vi.fn()
   const from = vi.fn()
-  return { maybeSingle, upsert, deleteEq, selectEq, from }
+  const authState = { staff: { business_id: 'business-test' } }
+  return { maybeSingle, upsert, deleteEq, selectEq, from, authState }
 })
 
 vi.mock('../../../src/lib/supabase', () => ({
@@ -92,6 +93,20 @@ describe('BrandingProvider persistence', () => {
     await act(async () => { finishSave({ error: null }); await reset })
     expect(deleteEq).toHaveBeenCalledWith('business_id', 'business-test')
     expect(resetFinished).toBe(true)
+  })
+
+  it('cancels pending autosaves and clears tenant branding when the workspace changes', async () => {
+    const { result, rerender } = await renderBrandingHook()
+
+    act(() => { void result.current.updateBranding({ brand_name: 'Workspace A draft' }) })
+    authState.staff = { business_id: 'business-next' }
+    rerender()
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(500) })
+
+    expect(upsert).not.toHaveBeenCalled()
+    expect(result.current.branding.brand_name).toBeNull()
+    expect(result.current.loading).toBe(false)
   })
 
   it('cancels a pending autosave when branding is reset', async () => {
