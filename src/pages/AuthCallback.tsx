@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
+import { clearPendingInvite, readPendingInviteToken, storePendingInviteToken } from '../lib/pendingInvite'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
@@ -142,12 +143,7 @@ export default function AuthCallback() {
     // who still needs to create a workspace.
     let inviteToken = searchParams.get('token')
     if (!inviteToken) {
-      try {
-        const pendingInvite = JSON.parse(localStorage.getItem('avenize_pending_invite') || 'null') as { token?: string } | null
-        inviteToken = typeof pendingInvite?.token === 'string' ? pendingInvite.token : null
-      } catch {
-        inviteToken = null
-      }
+      inviteToken = readPendingInviteToken(window.localStorage)
     }
     if (inviteToken && activeSession) {
       const userMetadata = activeSession.user.user_metadata || {}
@@ -166,11 +162,7 @@ export default function AuthCallback() {
         businessId: acceptedStaff?.business_id,
         result: 'completed',
       })
-      try {
-        localStorage.removeItem('avenize_pending_invite')
-      } catch {
-        // Session storage cleanup must not block the accepted membership.
-      }
+      clearPendingInvite(window.localStorage)
       navigate(resolvePostLoginDestination(consumePendingPostLoginDestination(), 'member'), { replace: true })
       return
     }
@@ -191,12 +183,7 @@ export default function AuthCallback() {
     // token must survive that navigation until membership is established.
     const callbackInviteToken = searchParams.get('token')
     if (callbackInviteToken) {
-      try {
-        localStorage.setItem('avenize_pending_invite', JSON.stringify({
-          token: callbackInviteToken,
-          capturedAt: Date.now(),
-        }))
-      } catch {
+      if (!storePendingInviteToken(callbackInviteToken, window.localStorage)) {
         setError('We could not safely preserve your invitation while verifying your account. Please reopen the invitation link and try again.')
         return
       }
