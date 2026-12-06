@@ -12,9 +12,9 @@ vi.mock('../../src/lib/AuthContext', () => ({
   useAuth: () => authState,
 }))
 
-function renderGate() {
+function renderGate(module: 'settings' | 'staff' | 'analytics' = 'settings', permission: 'edit' | 'view' | 'export' = 'edit') {
   return render(
-    <RequirePermission module="settings" permission="edit">
+    <RequirePermission module={module} permission={permission}>
       <div>Protected settings content</div>
     </RequirePermission>,
   )
@@ -49,5 +49,21 @@ describe('RequirePermission', () => {
     authState.staff = { ...authState.staff, active: false }
     renderGate()
     expect(screen.queryByText('Protected settings content')).not.toBeInTheDocument()
+  })
+
+  it('allows a manager to view staff information but not edit workspace settings', () => {
+    authState.staff = { ...authState.staff, role: 'manager' }
+    const view = renderGate('staff', 'view')
+    expect(screen.getByText('Protected settings content')).toBeInTheDocument()
+    view.unmount()
+
+    renderGate('settings', 'edit')
+    expect(screen.queryByText('Protected settings content')).not.toBeInTheDocument()
+  })
+
+  it('allows an administrator to export analytics but denies that capability to a team lead', () => {
+    authState.staff = { ...authState.staff, role: 'admin' }
+    renderGate('analytics', 'export')
+    expect(screen.getByText('Protected settings content')).toBeInTheDocument()
   })
 })
