@@ -330,9 +330,22 @@ BEGIN
     RAISE EXCEPTION 'Decision actor does not match authenticated membership' USING ERRCODE = '42501';
   END IF;
 
+  IF NEW.status IN ('approved', 'rejected') AND NEW.approved_at IS NULL THEN
+    RAISE EXCEPTION 'Expense decision timestamp is required' USING ERRCODE = '23514';
+  END IF;
+
+  IF NEW.status = 'rejected'
+     AND NULLIF(BTRIM(NEW.approver_comments), '') IS NULL THEN
+    RAISE EXCEPTION 'A rejection reason is required' USING ERRCODE = '23514';
+  END IF;
+
   IF NEW.status = 'reimbursed'
      AND NEW.reimbursed_by IS DISTINCT FROM v_actor.id THEN
     RAISE EXCEPTION 'Reimbursement actor does not match authenticated membership' USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.status = 'reimbursed' AND NEW.reimbursed_at IS NULL THEN
+    RAISE EXCEPTION 'Reimbursement timestamp is required' USING ERRCODE = '23514';
   END IF;
 
   RETURN NEW;
