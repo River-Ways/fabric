@@ -1,5 +1,6 @@
 export type FirstWinKey = 'visibility' | 'sales' | 'operations' | 'finance' | 'people'
 export type FirstWinTool = 'reports' | 'crm' | 'tasks' | 'finance' | 'people'
+export type FirstWinModule = 'reports' | 'crm' | 'tasks' | 'finance' | 'hr'
 
 export interface FirstWinGuideDefinition {
   key: FirstWinKey
@@ -8,6 +9,7 @@ export interface FirstWinGuideDefinition {
   actionLabel: string
   destination: string
   requiredTool: FirstWinTool
+  requiredModule: FirstWinModule
 }
 
 const GUIDES: Record<FirstWinKey, FirstWinGuideDefinition> = {
@@ -18,6 +20,7 @@ const GUIDES: Record<FirstWinKey, FirstWinGuideDefinition> = {
     actionLabel: 'Open business reports',
     destination: '/app/reports',
     requiredTool: 'reports',
+    requiredModule: 'reports',
   },
   sales: {
     key: 'sales',
@@ -26,6 +29,7 @@ const GUIDES: Record<FirstWinKey, FirstWinGuideDefinition> = {
     actionLabel: 'Add your first lead',
     destination: '/app/leads',
     requiredTool: 'crm',
+    requiredModule: 'crm',
   },
   operations: {
     key: 'operations',
@@ -34,6 +38,7 @@ const GUIDES: Record<FirstWinKey, FirstWinGuideDefinition> = {
     actionLabel: 'Create your first task',
     destination: '/app/tasks',
     requiredTool: 'tasks',
+    requiredModule: 'tasks',
   },
   finance: {
     key: 'finance',
@@ -42,6 +47,7 @@ const GUIDES: Record<FirstWinKey, FirstWinGuideDefinition> = {
     actionLabel: 'Open finance',
     destination: '/app/finance',
     requiredTool: 'finance',
+    requiredModule: 'finance',
   },
   people: {
     key: 'people',
@@ -50,6 +56,7 @@ const GUIDES: Record<FirstWinKey, FirstWinGuideDefinition> = {
     actionLabel: 'Set up your team',
     destination: '/app/people',
     requiredTool: 'people',
+    requiredModule: 'hr',
   },
 }
 
