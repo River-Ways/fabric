@@ -153,3 +153,7 @@ The implementation below is prepared in draft PR #922 and is not yet merged or c
 | Production onboarding | No production changes made | Explicit approval for migration/deployment and a supervised real-customer journey |
 
 **Stage exit rule:** do not mark onboarding closed until the owner signup, verified email, workspace creation, invitation acceptance, tenant-boundary tests, first real workflow, accessible/mobile experience and transactional communication evidence have all passed. A queued email event, a draft PR or an unexecuted test is not completion.
+
+
+17. The onboarding wizard asks for an optional first-win focus alongside industry. The choice is validated, included in the resumable draft and saved to non-authoritative user metadata; the home guide appears only when the value maps to a known goal. Transient pre-signup profile context is kept in same-tab session storage for OAuth continuity, not persistent browser storage.
+18. Consent preferences use the versioned avenize_consent_preferences_v2 key. Existing visitors are asked to confirm their choices again rather than silently migrating an older browser-storage record; marketing tracking remains denied until consent is explicitly granted.
