@@ -205,7 +205,7 @@ export default function LeaveManagementPage() {
         rejection_reason: reason,
         approved_by: staff.id,
         approved_at: new Date().toISOString(),
-      }).eq('id', requestId).eq('status', 'pending').select('id').maybeSingle()
+      }).eq('id', requestId).eq('business_id', staff.business_id).eq('status', 'pending').select('id').maybeSingle()
 
       if (updateError) throw updateError
       if (!updated) {
