@@ -367,6 +367,26 @@ BEGIN
 END;
 $$;
 
+-- Retire the former generic balance mutator. All balance changes now occur
+-- only inside the atomic request lifecycle functions above.
+CREATE OR REPLACE FUNCTION public.update_leave_balance(
+  p_staff_id UUID,
+  p_leave_type_id UUID,
+  p_days NUMERIC,
+  p_type TEXT DEFAULT 'approve'
+) RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  RAISE EXCEPTION 'Deprecated RPC: use the atomic leave request lifecycle' USING ERRCODE = '0A000';
+END;
+$;
+
 REVOKE ALL ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, NUMERIC, BOOLEAN, TEXT, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.reject_leave_request(UUID, UUID, TEXT) FROM PUBLIC;
