@@ -177,6 +177,10 @@ test.describe('Responsive layout regression', () => {
         }),
         revealNodeCount: revealNodes.length,
         unrevealedNodeCount: revealNodes.filter((node) => node.dataset.visible !== 'true').length,
+        hiddenRevealCount: revealNodes.filter((node) => {
+          const style = getComputedStyle(node)
+          return style.opacity !== '1' || style.transform !== 'none'
+        }).length,
       }
     })
 
@@ -188,4 +192,5 @@ test.describe('Responsive layout regression', () => {
     ).toBe(true)
     expect(motion.revealNodeCount).toBeGreaterThan(0)
     expect(motion.unrevealedNodeCount).toBe(0)
+    expect(motion.hiddenRevealCount).toBe(0)
   })
