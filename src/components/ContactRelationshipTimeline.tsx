@@ -44,6 +44,7 @@ export default function ContactRelationshipTimeline({ businessId, personId, pers
             .from('business_events')
             .select('*')
             .eq('business_id', businessId)
+            .filter('payload->>person_id', 'eq', personId)
             .order('occurred_at', { ascending: true })
             .order('id', { ascending: true })
             .range(offset, offset + pageSize - 1)
