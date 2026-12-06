@@ -308,3 +308,76 @@ export function evaluateRecognition(evidence: RecognitionEvidence): RecognitionD
   }
   return { eligible: true, reason: 'Recognition is supported by verified evidence and permitted sharing preferences.' }
 }
+
+
+export type CommitmentLifecycle = 'open' | 'fulfilled' | 'cancelled'
+export type CommitmentState = 'upcoming' | 'due-today' | 'overdue' | 'fulfilled' | 'cancelled' | 'unknown'
+
+export interface HumanCommitment {
+  id: string
+  businessId: string
+  ownerId: string
+  title: string
+  dueAt: string
+  lifecycle: CommitmentLifecycle
+  completedAt?: string | null
+  sourceRef: string
+  verified: boolean
+}
+
+export interface PromiseKeeperAssessment {
+  state: CommitmentState
+  requiresAttention: boolean
+  reason: string
+}
+
+/** Surface missed promises as work to resolve, never as an automated apology or message. */
+export function assessCommitment(commitment: HumanCommitment, asOf: string): PromiseKeeperAssessment {
+  if (!isValidDate(asOf) || !isValidDate(commitment.dueAt) || !commitment.verified || !commitment.sourceRef.trim()) {
+    return { state: 'unknown', requiresAttention: false, reason: 'A verified commitment with valid dates and a source reference is required.' }
+  }
+  if (commitment.lifecycle === 'cancelled') {
+    return { state: 'cancelled', requiresAttention: false, reason: 'The commitment was cancelled.' }
+  }
+  if (commitment.lifecycle === 'fulfilled') {
+    if (!commitment.completedAt || !isValidDate(commitment.completedAt)) {
+      return { state: 'unknown', requiresAttention: false, reason: 'Fulfilment has no valid completion timestamp.' }
+    }
+    return { state: 'fulfilled', requiresAttention: false, reason: 'The commitment is recorded as fulfilled.' }
+  }
+  const due = Date.parse(commitment.dueAt)
+  const now = Date.parse(asOf)
+  if (due < now && new Date(due).toISOString().slice(0, 10) !== new Date(now).toISOString().slice(0, 10)) {
+    return { state: 'overdue', requiresAttention: true, reason: 'The commitment is past its due date and needs owner review.' }
+  }
+  if (new Date(due).toISOString().slice(0, 10) === new Date(now).toISOString().slice(0, 10)) {
+    return { state: 'due-today', requiresAttention: true, reason: 'The commitment is due today.' }
+  }
+  return { state: 'upcoming', requiresAttention: false, reason: 'The commitment is not yet due.' }
+}
+
+export interface AvenizeMoment {
+  id: string
+  businessId: string
+  kind: HumanEventKind
+  occurredAt: string
+  sourceRef: string
+  personId: string | null
+  visibility: HumanEventVisibility
+}
+
+/** Avenize Moments is a verified timeline projection, not a second event store. */
+export function buildAvenizeMoments(events: HumanBusinessEvent[], businessId: string): AvenizeMoment[] {
+  return events
+    .filter((event) => event.businessId === businessId && event.verified && event.sourceRef.trim().length > 0 && isValidDate(event.occurredAt))
+    .map((event) => ({
+      id: event.id,
+      businessId: event.businessId,
+      kind: event.kind,
+      occurredAt: event.occurredAt,
+      sourceRef: event.sourceRef,
+      personId: event.personId ?? null,
+      visibility: event.visibility,
+    }))
+    .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt))
+}
