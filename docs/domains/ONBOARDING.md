@@ -129,4 +129,4 @@ to grant access.
 14. The selected appearance preset is applied to the authenticated workspace shell using validated CSS tokens and an account-scoped local preference. This is a device-local appearance choice, not a substitute for workspace business branding or cross-device preference sync; those remain separate settings/environment work.
 
 
-14. The owner welcome message is queued exactly once for newly created workspaces through the canonical email ledger; email delivery failure does not roll back business creation. Existing customers receive no retroactive email. Verify queued, sent, delivered and failure states separately in the environment after the email service is configured.
+15. A welcome event is enqueued once for a newly inserted owner staff row through the canonical email ledger, with a duplicate guard; email delivery failure does not roll back business creation. Existing customers receive no retroactive email. Verify queued, sent, delivered and failure states separately in the environment after the email service is configured.
