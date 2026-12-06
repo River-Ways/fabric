@@ -171,6 +171,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const nextId = newSession?.user?.id ?? null
     if (nextId !== sessionUserIdRef.current) {
       sessionUserIdRef.current = nextId
+      // Per-member authorization and experience caches must not survive an
+      // account switch, even when the new member belongs to the same workspace.
+      clearModuleAccessCache()
+      clearExperienceContextCache()
       setStaff(null)
       setStaffError(false)
       setStaffChecked(!nextId)
@@ -205,6 +209,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         authGenerationRef.current += 1
         fetchIdRef.current += 1
         sessionUserIdRef.current = null
+        clearModuleAccessCache()
+        clearExperienceContextCache()
         setSession(null)
         setStaff(null)
         setStaffError(false)
