@@ -486,9 +486,9 @@ export function getPeriodWindow(
 
 
 /** Minimal canonical adapter for the existing business_events ledger.
- * The ledger's event_type/payload are authoritative; absent explicit verification
- * metadata, events remain unverified and cannot contribute to Wrapped totals,
- * Moments, or recognition. No second event store is introduced.
+ * Explicit source metadata or successfully processed, non-AI ledger provenance
+ * is required before an event can contribute to verified Wrapped evidence.
+ * No second event store is introduced.
  */
 export interface CanonicalBusinessEventRow {
   id: string
