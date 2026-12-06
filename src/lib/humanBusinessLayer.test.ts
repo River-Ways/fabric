@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  adaptCanonicalBusinessEvents,
   assessRelationship,
   buildWrappedSummary,
   calculateBusinessStreak,
@@ -152,6 +153,20 @@ describe('Avenize Human Business Layer', () => {
   it('rejects invalid business timezones and week-start settings', () => {
     expect(() => getPeriodWindow('2026-12-06T12:00:00Z', 'weekly', 'Not/A_Timezone')).toThrow()
     expect(() => getPeriodWindow('2026-12-06T12:00:00Z', 'weekly', 'Africa/Lagos', 7)).toThrow()
+  })
+
+
+  it('adapts canonical business_events rows without inventing verification or shareability', () => {
+    const adapted = adaptCanonicalBusinessEvents([
+      { id: 'evt-1', business_id: 'biz-a', event_type: 'DealWon', occurred_at: '2026-12-06T10:00:00Z', entity_id: 'deal-1', payload: { value: '125000' } },
+      { id: 'evt-2', business_id: 'biz-a', event_type: 'PaymentReceived', occurred_at: '2026-12-06T11:00:00Z', payload: { verified: true, source_ref: 'payment:2', amount_minor: 25000, currency: 'ngn', person_id: 'person-1' } },
+      { id: 'evt-3', business_id: 'biz-a', event_type: 'UnknownEvent', occurred_at: '2026-12-06T12:00:00Z' },
+      { id: 'evt-4', business_id: 'biz-a', event_type: 'DealWon', occurred_at: 'invalid' },
+    ])
+    expect(adapted).toHaveLength(2)
+    expect(adapted[0]).toMatchObject({ kind: 'sale', verified: false, sourceRef: '', visibility: 'internal' })
+    expect(adapted[1]).toMatchObject({ kind: 'payment', verified: true, sourceRef: 'payment:2', amountMinor: 25000, currency: 'NGN', personId: 'person-1' })
+    expect(buildWrappedSummary(adapted, window, 'biz-a').verifiedEventCount).toBe(1)
   })
 
 })
