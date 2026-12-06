@@ -31,7 +31,7 @@ array/object/scalar normalization + already-member recovery).
 **Events:** onboarding.completed → platform_activity_events; onboarding_complete
 usage event (steps_reached, duration_seconds, industry).
 
-**Notifications:** welcome email (transactional templates).
+**Notifications:** the welcome template exists in the transactional template registry, but the current repository migration does not enqueue it on business creation. Queueing, email-service deployment, Resend secrets/domain verification and delivery evidence remain explicit environment/approval gates; do not claim welcome delivery from template existence alone.
 
 **Analytics:** onboarding_funnel (per business), onboarding_conversion (builder-only).
 
