@@ -22,7 +22,8 @@ interface ModuleAccess {
 }
 
 const CLOSED: ModuleAccess = { can_access: false, entitled: false, ready: false }
-const cache = new Map<string, ModuleAccess>()
+const MODULE_ACCESS_CACHE_TTL_MS = 30_000
+const cache = new Map<string, { access: ModuleAccess; expiresAt: number }>()
 
 /** Stable identity for access decisions; role changes and account switches invalidate old entries. */
 export function moduleAccessIdentity(userId: string | null | undefined, staffId: string | null | undefined, role: string | null | undefined, businessId: string | null | undefined): string | null {
@@ -57,10 +58,11 @@ export function useModuleAccess(module: ModuleKey) {
       return
     }
     const cached = cache.get(key)
-    if (cached) {
-      setStored({ key, access: cached, loading: false })
+    if (cached && cached.expiresAt > Date.now()) {
+      setStored({ key, access: cached.access, loading: false })
       return
     }
+    if (cached) cache.delete(key)
 
     let active = true
     setStored({ key, access: CLOSED, loading: true })
@@ -68,7 +70,7 @@ export function useModuleAccess(module: ModuleKey) {
       .then(({ data, error }) => {
         if (!active) return
         if (error || isRpcMissing(error)) {
-          cache.set(key, CLOSED)
+          cache.set(key, { access: CLOSED, expiresAt: Date.now() + MODULE_ACCESS_CACHE_TTL_MS })
           setStored({ key, access: CLOSED, loading: false })
           return
         }
@@ -78,7 +80,7 @@ export function useModuleAccess(module: ModuleKey) {
           entitled: row?.entitled === true,
           ready: row?.ready === true,
         }
-        cache.set(key, next)
+        cache.set(key, { access: next, expiresAt: Date.now() + MODULE_ACCESS_CACHE_TTL_MS })
         setStored({ key, access: next, loading: false })
       }, () => {
         if (!active) return
