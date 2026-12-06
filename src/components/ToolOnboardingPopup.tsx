@@ -6,8 +6,8 @@ import { useToolOnboarding, TOOL_ONBOARDING_CONTENT } from '../lib/useToolOnboar
  * A dismissible first-visit coachmark that explains what a tool does
  * and suggests a first action. Shows once per tool, per browser.
  */
-export default function ToolOnboardingPopup({ toolKey }: { toolKey: string }) {
-  const { shouldShow, markSeen } = useToolOnboarding(toolKey)
+export default function ToolOnboardingPopup({ toolKey, userId }: { toolKey: string; userId: string | null }) {
+  const { shouldShow, markSeen } = useToolOnboarding(toolKey, userId)
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
