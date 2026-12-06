@@ -4,6 +4,7 @@ import {
   buildWrappedSummary,
   calculateBusinessStreak,
   evaluateRecognition,
+  getPeriodWindow,
   type HumanBusinessEvent,
 } from './humanBusinessLayer'
 
@@ -129,6 +130,28 @@ describe('Avenize Human Business Layer', () => {
     const moments = buildAvenizeMoments(events, 'b1')
     expect(moments.map((moment) => moment.id)).toEqual(['e1'])
     expect(moments[0].sourceRef).toBe('invoice:1')
+  })
+
+
+  it('builds weekly boundaries in the business timezone across daylight-saving changes', () => {
+    const result = getPeriodWindow('2026-03-15T16:00:00.000Z', 'weekly', 'America/New_York')
+    expect(result.startAt).toBe('2026-03-09T04:00:00.000Z')
+    expect(result.endAt).toBe('2026-03-16T04:00:00.000Z')
+    expect(result.timezone).toBe('America/New_York')
+  })
+
+  it('builds monthly, quarterly and yearly windows from the business-local date', () => {
+    expect(getPeriodWindow('2026-12-06T12:00:00.000Z', 'monthly', 'Africa/Lagos').startAt)
+      .toBe('2026-11-30T23:00:00.000Z')
+    expect(getPeriodWindow('2026-12-06T12:00:00.000Z', 'quarterly', 'Africa/Lagos').startAt)
+      .toBe('2026-09-30T23:00:00.000Z')
+    expect(getPeriodWindow('2026-12-06T12:00:00.000Z', 'yearly', 'Africa/Lagos').endAt)
+      .toBe('2026-12-31T23:00:00.000Z')
+  })
+
+  it('rejects invalid business timezones and week-start settings', () => {
+    expect(() => getPeriodWindow('2026-12-06T12:00:00Z', 'weekly', 'Not/A_Timezone')).toThrow()
+    expect(() => getPeriodWindow('2026-12-06T12:00:00Z', 'weekly', 'Africa/Lagos', 7)).toThrow()
   })
 
 })
