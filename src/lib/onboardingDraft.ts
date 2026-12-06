@@ -69,6 +69,11 @@ function normalizeDraft(value: unknown): OnboardingDraft | null {
     fullName: text('fullName', 160),
     jobTitle: text('jobTitle', 120),
     industry: text('industry', 80),
+    ...(Object.prototype.hasOwnProperty.call(raw, 'firstWin')
+      ? { firstWin: ['visibility', 'sales', 'operations', 'finance', 'people'].includes(String(raw.firstWin))
+          ? raw.firstWin as NonNullable<OnboardingDraft['firstWin']>
+          : null }
+      : {}),
     selectedColorId,
     selectedTools,
   }
