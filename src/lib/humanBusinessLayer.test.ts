@@ -27,9 +27,15 @@ describe('Avenize Human Business Layer', () => {
     expect(summary.verifiedEventCount).toBe(1)
     expect(summary.unverifiedEventCount).toBe(1)
     expect(summary.peopleCount).toBe(1)
-    expect(summary.financialTotalsMinor).toEqual({ NGN: 125000 })
+    expect(summary.financialTotalsMinorByKind).toEqual({ sale: { NGN: 125000 } })
     expect(summary.shareableEventIds).toEqual(['e1'])
     expect(summary.sourceCoverage).toBe('verified-events-present')
+  })
+
+  it('keeps sale and payment amounts separate to prevent double-counting revenue and cash collection', () => {
+    const withPayment = [...events, { id: 'e5', businessId: 'b1', kind: 'payment' as const, occurredAt: '2026-12-04T10:00:00.000Z', sourceRef: 'payment:5', verified: true, visibility: 'internal' as const, amountMinor: 125000, currency: 'NGN' }]
+    const summary = buildWrappedSummary(withPayment, window, 'b1')
+    expect(summary.financialTotalsMinorByKind).toEqual({ sale: { NGN: 125000 }, payment: { NGN: 125000 } })
   })
 
   it('uses a half-open period window so boundary events are not double-counted', () => {
