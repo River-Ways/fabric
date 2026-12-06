@@ -160,7 +160,22 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       const { data: urlData } = supabase.storage.from('brand-assets').getPublicUrl(fileName); if (businessIdRef.current !== businessId) return null; const fieldMap = { logo: 'logo_url', logo_dark: 'logo_dark_url', favicon: 'favicon_url' } as const; await updateBranding({ [fieldMap[type]]: urlData.publicUrl }); return urlData.publicUrl
     } catch (err) { console.error('Error uploading logo:', err); return null }
   }, [updateBranding])
-  const resetBranding = useCallback(async () => { if (saveTimeoutRef.current) { clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = null }; brandingRef.current = DEFAULT_BRANDING; setBranding(DEFAULT_BRANDING); const businessId = businessIdRef.current; if (businessId) {
+  const resetBranding = useCallback(async () => {
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current)
+      saveTimeoutRef.current = null
+    }
+    brandingRef.current = DEFAULT_BRANDING
+    setBranding(DEFAULT_BRANDING)
+    const businessId = businessIdRef.current
+    if (!businessId) return
+
+    // A reset is a persistence operation too: expose its pending state and
+    // keep the indicator accurate when saves and resets are queued together.
+    pendingSavesRef.current += 1
+    setSaving(true)
+    setError(null)
+
     // Queue deletion behind any already-started save so an older upsert cannot
     // complete after the delete and resurrect the branding row.
     const operation = persistenceQueueRef.current.catch(() => undefined).then(async () => {
@@ -168,8 +183,17 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       if (resetError) throw resetError
     })
     persistenceQueueRef.current = operation.then(() => undefined, () => undefined)
-    try { await operation } catch (resetError) { console.error('Error resetting branding:', resetError); setError('Failed to reset branding'); throw resetError }
-  } }, [])
+    try {
+      await operation
+    } catch (resetError) {
+      console.error('Error resetting branding:', resetError)
+      setError('Failed to reset branding')
+      throw resetError
+    } finally {
+      pendingSavesRef.current = Math.max(0, pendingSavesRef.current - 1)
+      setSaving(pendingSavesRef.current > 0)
+    }
+  }, [])
   return <BrandingContext.Provider value={{ branding, loading, saving, error, updateBranding, uploadLogo, resetBranding, saveBranding }}>{children}</BrandingContext.Provider>
 }
 export function useBranding() { const context = useContext(BrandingContext); if (!context) throw new Error('useBranding must be used within BrandingProvider'); return context }
