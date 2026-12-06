@@ -81,8 +81,13 @@ def main() -> int:
                 hits.append(f'{relative}:{match.start()}')
 
     certification = read(ROOT / '.github/workflows/free-security-certification.yml')
+    # The Gitleaks command is split across Docker's multiline invocation:
+    # the image name and CLI subcommand are on separate YAML lines.
+    # Require full-history checkout for both scanners, the exact scan commands,
+    # report filters, and explicit false-positive governance files.
     history_scans_configured = (
-        'gitleaks detect --source=/repo' in certification
+        bool(re.search(r'detect\\s+--source=/repo', certification))
+        and certification.count('fetch-depth: 0') >= 2
         and 'filter_gitleaks_report.py' in certification
         and 'trufflesecurity/trufflehog:' in certification
         and 'git file:///repo --results=verified,unknown --json' in certification
