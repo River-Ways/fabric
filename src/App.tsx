@@ -13,6 +13,7 @@ import { RouteMeta } from './components/RouteMeta'
 import BetaFeedbackButton from './components/BetaFeedbackButton'
 import QCDashboard from './components/QCDashboard'
 import PersonalizationHub from './components/PersonalizationHub'
+import AvenCompanion from './components/AvenCompanion'
 import { setupGlobalErrorHandlers } from './lib/quality-control'
 import { useGlobalCommands, useCommandPalette } from './components/CommandPalette'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
@@ -676,6 +677,7 @@ function AppShell() {
             {import.meta.env.DEV && <QCDashboard />}
             {/* Personalization Hub - suggestions based on user behavior */}
             <PersonalizationHub />
+            {window.location.pathname.startsWith('/app') && <AvenCompanion mood="calm" />}
             </AvenizeDialogProvider>
           </LocaleProvider>
         </BrandingProvider>
