@@ -9,9 +9,9 @@ export const PERSONAL_ACCENTS = [
   { id: 'rose', label: 'Rose', value: '#D96B83', focus: '#9C3850' },
 ] as const
 export type PersonalAccent = typeof PERSONAL_ACCENTS[number]['id']
-type PersonalTheme = 'system' | 'light' | 'dark'
+type PersonalTheme = 'workspace' | 'system' | 'light' | 'dark'
 type Preferences = { accent: PersonalAccent; reduceMotion: boolean; theme: PersonalTheme }
-const DEFAULTS: Preferences = { accent: 'lime', reduceMotion: false, theme: 'system' }
+const DEFAULTS: Preferences = { accent: 'lime', reduceMotion: false, theme: 'workspace' }
 type AppearanceContextValue = Preferences & {
   setAccent: (accent: PersonalAccent) => void
   setReduceMotion: (value: boolean) => void
@@ -28,7 +28,7 @@ function readPreferences(userId: string): Preferences {
     return {
       accent: PERSONAL_ACCENTS.some((item) => item.id === parsed.accent) ? parsed.accent as PersonalAccent : DEFAULTS.accent,
       reduceMotion: typeof parsed.reduceMotion === 'boolean' ? parsed.reduceMotion : DEFAULTS.reduceMotion,
-      theme: parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system' ? parsed.theme : DEFAULTS.theme,
+      theme: parsed.theme === 'workspace' || parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system' ? parsed.theme : DEFAULTS.theme,
     }
   } catch {
     return DEFAULTS
@@ -53,8 +53,11 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     root.dataset.userMotion = preferences.reduceMotion ? 'reduced' : 'system'
     root.dataset.userTheme = preferences.theme
     const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-    root.classList.toggle('dark', preferences.theme === 'dark' || (preferences.theme === 'system' && systemDark))
-    root.dataset.appearanceTheme = preferences.theme === 'system' ? (systemDark ? 'dark' : 'light') : preferences.theme
+    const workspaceTheme = root.dataset.brandTheme === 'light' || root.dataset.brandTheme === 'dark' || root.dataset.brandTheme === 'system' ? root.dataset.brandTheme : 'system'
+    const effectiveTheme = preferences.theme === 'workspace' ? workspaceTheme : preferences.theme
+    const dark = effectiveTheme === 'dark' || (effectiveTheme === 'system' && systemDark)
+    root.classList.toggle('dark', dark)
+    root.dataset.appearanceTheme = dark ? 'dark' : 'light'
     // Do not persist defaults or a previous account's values during account switches.
     if (userId && storedState.userId === userId) {
       try {
@@ -68,9 +71,11 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     const syncSystemTheme = () => {
-      if (preferences.theme !== 'system') return
-      document.documentElement.classList.toggle('dark', media.matches)
-      document.documentElement.dataset.appearanceTheme = media.matches ? 'dark' : 'light'
+      const root = document.documentElement
+      const followsSystem = preferences.theme === 'system' || (preferences.theme === 'workspace' && root.dataset.brandTheme === 'system')
+      if (!followsSystem) return
+      root.classList.toggle('dark', media.matches)
+      root.dataset.appearanceTheme = media.matches ? 'dark' : 'light'
     }
     media.addEventListener?.('change', syncSystemTheme)
     return () => media.removeEventListener?.('change', syncSystemTheme)
@@ -85,7 +90,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     if (userId) setStoredState((current) => ({ userId, preferences: { ...(current.userId === userId ? current.preferences : DEFAULTS), reduceMotion } }))
   }, [userId])
   const setTheme = useCallback((theme: PersonalTheme) => {
-    if (theme === 'system' || theme === 'light' || theme === 'dark') {
+    if (theme === 'workspace' || theme === 'system' || theme === 'light' || theme === 'dark') {
       if (userId) setStoredState((current) => ({ userId, preferences: { ...(current.userId === userId ? current.preferences : DEFAULTS), theme } }))
     }
   }, [userId])
