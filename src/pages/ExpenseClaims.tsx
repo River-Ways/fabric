@@ -81,6 +81,7 @@ export default function ExpenseClaimsPage() {
         const { data: pending } = await supabase
           .from('expense_claims')
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
+          .eq('business_id', staff.business_id)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
 
