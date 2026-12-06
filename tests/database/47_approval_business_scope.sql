@@ -215,6 +215,34 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: leave submission did not atomically create request and pending balance';
   END IF;
 
+  -- Duplicate/overlapping submissions must not reserve the same dates twice.
+  BEGIN
+    PERFORM public.submit_leave_request(
+      'e7000000-0000-7000-8000-000000000003',
+      'e7000000-0000-7000-8000-000000000011',
+      (date_trunc('year', current_date)::date + 5),
+      (date_trunc('year', current_date)::date + 5),
+      1,
+      false,
+      null,
+      'duplicate overlapping request'
+    );
+    RAISE EXCEPTION 'TEST FAIL: overlapping leave request unexpectedly succeeded';
+  EXCEPTION
+    WHEN SQLSTATE '23P01' THEN
+      RAISE NOTICE 'PASS: overlapping leave request was rejected';
+  END;
+
+  SELECT pending_days INTO v_actor_pending
+  FROM public.leave_balances
+  WHERE staff_id = 'e7000000-0000-7000-8000-000000000008'
+    AND leave_type_id = 'e7000000-0000-7000-8000-000000000011'
+    AND year = EXTRACT(YEAR FROM current_date)::integer;
+
+  IF v_actor_pending IS DISTINCT FROM 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: rejected overlapping request changed the pending balance';
+  END IF;
+
   PERFORM public.approve_expense_claim(
     'e7000000-0000-7000-8000-000000000014',
     'e7000000-0000-7000-8000-000000000008',
