@@ -8,6 +8,7 @@ import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { Avatar } from '../components/ImageComponents'
+import { canApprove } from '../lib/permissions'
 
 interface LeaveType {
   id: string
@@ -31,6 +32,7 @@ interface LeaveBalance {
 
 interface LeaveRequest {
   id: string
+  staff_id: string
   leave_type_id: string
   leave_type: LeaveType
   start_date: string
@@ -51,7 +53,7 @@ interface PendingApproval {
 
 export default function LeaveManagementPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const canApproveLeave = staff?.role ? canApprove(staff.role, 'leave') : false
   const { showToast } = useToast()
   const [balances, setBalances] = useState<LeaveBalance[]>([])
   const [requests, setRequests] = useState<LeaveRequest[]>([])
@@ -115,7 +117,7 @@ export default function LeaveManagementPage() {
       setRequests(requestsWithTypes)
 
       // Load pending approvals (for managers/admins)
-      if (isAdmin) {
+      if (canApproveLeave) {
         const { data: allRequests } = await supabase
           .from('leave_requests')
           .select('*, staff:staff(full_name, email, avatar_url)')
@@ -140,42 +142,49 @@ export default function LeaveManagementPage() {
   }
 
   async function handleApprove(requestId: string) {
+    if (!canApproveLeave || !staff?.id) {
+      showToast('You do not have permission to approve leave.', 'error')
+      return
+    }
+
     try {
-      const req = requests.find(r => r.id === requestId)
-      // Guard the transition: only a pending request can be approved. This
-      // prevents re-approving an already-approved/rejected request, which
-      // would double-decrement the leave balance.
-      if (!req || req.status !== 'pending') {
-        showToast('This request can no longer be approved.', 'error')
+      // Pending approvals are loaded separately from the current member's
+      // personal request list. Resolve the target staff member from that
+      // approval record, never from the approver's own staff ID.
+      const req = pendingApprovals.find(item => item.id === requestId)?.request
+      if (!req || req.status !== 'pending' || !req.staff_id) {
+        showToast('This request can no longer be approved. Refresh and try again.', 'error')
         return
       }
 
-      const { error: updateError } = await supabase.from('leave_requests').update({
+      const { data: updated, error: updateError } = await supabase.from('leave_requests').update({
         status: 'approved',
-        approved_by: staff?.id,
+        approved_by: staff.id,
         approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
+      }).eq('id', requestId).eq('status', 'pending').select('id').maybeSingle()
 
-      if (updateError) {
-        showToast('Failed to approve request. Please try again.', 'error')
+      if (updateError) throw updateError
+      if (!updated) {
+        showToast('This request has already been processed. Refreshing the list.', 'info')
+        await loadData()
         return
       }
 
-      // Only decrement the balance once the approval has actually committed.
+      // Apply the balance change to the requester, not the approving manager.
       const { error: balError } = await supabase.rpc('update_leave_balance', {
-        p_staff_id: staff?.id,
+        p_staff_id: req.staff_id,
         p_leave_type_id: req.leave_type_id,
         p_days: req.total_days,
         p_type: 'approve',
       })
       if (balError) {
         console.error('update_leave_balance RPC failed:', balError)
-        showToast('Approved, but the leave balance could not be updated. Please contact an admin.', 'error')
+        showToast('Approved, but the requester leave balance could not be updated. Please contact an admin.', 'error')
       } else {
         showToast('Leave request approved', 'success')
       }
 
-      loadData()
+      await loadData()
     } catch (e) {
       console.error('Failed to approve:', e)
       showToast('Failed to approve request. Please try again.', 'error')
@@ -183,25 +192,32 @@ export default function LeaveManagementPage() {
   }
 
   async function handleReject(requestId: string, reason: string) {
+    if (!canApproveLeave || !staff?.id) {
+      showToast('You do not have permission to reject leave.', 'error')
+      return
+    }
+
     try {
-      const req = requests.find(r => r.id === requestId)
+      const req = pendingApprovals.find(item => item.id === requestId)?.request
       if (!req || req.status !== 'pending') {
-        showToast('This request can no longer be rejected.', 'error')
+        showToast('This request can no longer be rejected. Refresh and try again.', 'error')
         return
       }
-      const { error: updateError } = await supabase.from('leave_requests').update({
+      const { data: updated, error: updateError } = await supabase.from('leave_requests').update({
         status: 'rejected',
         rejection_reason: reason,
-        approved_by: staff?.id,
+        approved_by: staff.id,
         approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
+      }).eq('id', requestId).eq('status', 'pending').select('id').maybeSingle()
 
-      if (updateError) {
-        showToast('Failed to reject request. Please try again.', 'error')
+      if (updateError) throw updateError
+      if (!updated) {
+        showToast('This request has already been processed. Refreshing the list.', 'info')
+        await loadData()
         return
       }
       showToast('Leave request rejected', 'success')
-      loadData()
+      await loadData()
     } catch (e) {
       console.error('Failed to reject:', e)
       showToast('Failed to reject request. Please try again.', 'error')
@@ -261,7 +277,7 @@ export default function LeaveManagementPage() {
       </div>
 
       {/* Tabs */}
-      {isAdmin && (
+      {canApproveLeave && (
         <div className="flex gap-2 mb-6">
           {[
             { key: 'my', label: 'My Requests' },
@@ -284,7 +300,7 @@ export default function LeaveManagementPage() {
       )}
 
       {/* My Requests Tab */}
-      {(tab === 'my' || !isAdmin) && (
+      {(tab === 'my' || !canApproveLeave) && (
         <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
           <div className="p-4 border-b border-black/[0.06]">
             <h2 className="font-semibold">My Leave Requests</h2>
@@ -348,7 +364,7 @@ export default function LeaveManagementPage() {
       )}
 
       {/* Approvals Tab (Admin only) */}
-      {tab === 'approvals' && isAdmin && (
+      {tab === 'approvals' && canApproveLeave && (
         <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
           <div className="p-4 border-b border-black/[0.06]">
             <h2 className="font-semibold">Pending Approvals</h2>
