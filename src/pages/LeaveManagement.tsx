@@ -190,14 +190,14 @@ export default function LeaveManagementPage() {
         showToast('This request is unavailable or cannot be rejected by your account.', 'error')
         return
       }
-      const { error: updateError } = await supabase.from('leave_requests').update({
+      const { data: updateData, error: updateError } = await supabase.from('leave_requests').update({
         status: 'rejected',
         rejection_reason: reason,
         approved_by: staff?.id,
         approved_at: new Date().toISOString(),
-      }).eq('id', requestId).eq('business_id', staff?.business_id)
+      }).eq('id', requestId).eq('business_id', staff.business_id).eq('status', 'pending').select('id').maybeSingle()
 
-      if (updateError) {
+      if (updateError || !updateData) {
         showToast('Failed to reject request. Please try again.', 'error')
         return
       }
