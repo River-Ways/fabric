@@ -26,7 +26,7 @@ for (const rpc of ['get_public_booking_page', 'get_public_booking_availability',
 }
 const inviteSource = readFileSync('src/lib/businessOS.ts', 'utf8')
 const inviteEmailSource = readFileSync('supabase/functions/email-service/index.ts', 'utf8')
-if (/supabase\\s*\\.from\\(\\s*['"]invites['"]\\s*\\)/i.test(inviteSource)) {
+if (/supabase\s*\.from\(\s*['"]invites['"]\s*\)/i.test(inviteSource)) {
   failures.push('client code still reads the invites table directly')
 }
 for (const rpc of ['list_pending_invites', 'get_invite_join_url', 'queue_invite_email']) {
