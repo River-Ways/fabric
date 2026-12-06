@@ -24,6 +24,21 @@ BEGIN
     RAISE EXCEPTION 'anon cannot execute canonical public booking write RPC';
   END IF;
 
+  IF has_table_privilege('anon', 'public.invites', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.invites', 'SELECT') THEN
+    RAISE EXCEPTION 'invite bearer tokens remain readable through direct table access';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.list_pending_invites(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.get_invite_join_url(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.queue_invite_email(uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authorised invitation RPCs are not executable by authenticated users';
+  END IF;
+  IF has_function_privilege('anon', 'public.list_pending_invites(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.get_invite_join_url(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.queue_invite_email(uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anonymous callers can invoke protected invitation RPCs';
+  END IF;
+
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
