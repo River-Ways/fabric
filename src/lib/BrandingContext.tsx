@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { useBusiness } from './BusinessContext'
 
 export type Branding = {
   brand_name: string | null
@@ -59,10 +60,10 @@ function setThemeVariables(branding: Branding) {
 }
 
 export function BrandingProvider({ children }: { children: ReactNode }) {
-  const { staff } = useAuth(); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null); const brandingRef = useRef<Branding>(DEFAULT_BRANDING); const persistenceQueueRef = useRef<Promise<void>>(Promise.resolve())
+  const { staff } = useAuth(); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null); const brandingRef = useRef<Branding>(DEFAULT_BRANDING); const persistenceQueueRef = useRef<Promise<void>>(Promise.resolve()); const pendingSavesRef = useRef(0)
   useEffect(() => {
     let mounted = true
-    const businessId = staff?.business_id ?? null
+    const businessId = activeBusinessId ?? staff?.business_id ?? null
 
     // A debounced update belongs to the workspace where it was made. Never
     // let its timer fire after the active workspace changes.
@@ -115,7 +116,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
         saveTimeoutRef.current = null
       }
     }
-  }, [staff?.business_id])
+  }, [staff?.business_id, activeBusinessId])
   useEffect(() => { if (loading || typeof window === 'undefined') return; setThemeVariables(branding); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => { if (branding.theme_mode === 'system') setThemeVariables(branding) }; media.addEventListener?.('change', onChange); if (branding.favicon_url) { let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']"); if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }; favicon.href = branding.favicon_url }; return () => media.removeEventListener?.('change', onChange) }, [branding, loading])
   const saveBranding = useCallback(async () => {
     // Capture the tenant and payload when the save is requested. Reading either
@@ -123,6 +124,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     const businessId = businessIdRef.current
     if (!businessId) return
     const brandingSnapshot = { ...brandingRef.current }
+    pendingSavesRef.current += 1
     setSaving(true)
     setError(null)
     const operation = persistenceQueueRef.current.catch(() => undefined).then(async () => {
@@ -140,20 +142,22 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       console.error('Error saving branding:', err)
       setError('Failed to save branding')
     } finally {
-      setSaving(false)
+      pendingSavesRef.current = Math.max(0, pendingSavesRef.current - 1)
+      setSaving(pendingSavesRef.current > 0)
     }
   }, [])
   const updateBranding = useCallback(async (updates: Partial<Branding>) => { const nextBranding = { ...brandingRef.current, ...updates }; brandingRef.current = nextBranding; setBranding(nextBranding); if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = setTimeout(() => { void saveBranding() }, 500) }, [saveBranding])
   const uploadLogo = useCallback(async (file: File, type: 'logo' | 'logo_dark' | 'favicon'): Promise<string | null> => {
-    if (!businessIdRef.current) return null
+    const businessId = businessIdRef.current
+    if (!businessId) return null
     const rules = type === 'favicon' ? { maxBytes: 1 * 1024 * 1024, mimes: new Set(['image/png','image/x-icon','image/vnd.microsoft.icon']) } : { maxBytes: 5 * 1024 * 1024, mimes: new Set(['image/png','image/jpeg','image/webp']) }
     if (file.size <= 0 || file.size > rules.maxBytes || !rules.mimes.has(file.type)) { setError(type === 'favicon' ? 'Favicon must be a supported image under 1 MB.' : 'Logo must be PNG, JPEG or WebP under 5 MB.'); return null }
     try {
       const ext = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/webp' ? 'webp' : file.type.includes('icon') ? 'ico' : 'png'
-      const fileName = `${businessIdRef.current}/${type}/${crypto.randomUUID()}.${ext}`
+      const fileName = `${businessId}/${type}/${crypto.randomUUID()}.${ext}`
       const { error } = await supabase.storage.from('brand-assets').upload(fileName, file, { cacheControl: '3600', upsert: false, contentType: file.type })
       if (error) { console.error('Error uploading logo:', error); return null }
-      const { data: urlData } = supabase.storage.from('brand-assets').getPublicUrl(fileName); const fieldMap = { logo: 'logo_url', logo_dark: 'logo_dark_url', favicon: 'favicon_url' } as const; await updateBranding({ [fieldMap[type]]: urlData.publicUrl }); return urlData.publicUrl
+      const { data: urlData } = supabase.storage.from('brand-assets').getPublicUrl(fileName); if (businessIdRef.current !== businessId) return null; const fieldMap = { logo: 'logo_url', logo_dark: 'logo_dark_url', favicon: 'favicon_url' } as const; await updateBranding({ [fieldMap[type]]: urlData.publicUrl }); return urlData.publicUrl
     } catch (err) { console.error('Error uploading logo:', err); return null }
   }, [updateBranding])
   const resetBranding = useCallback(async () => { if (saveTimeoutRef.current) { clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = null }; brandingRef.current = DEFAULT_BRANDING; setBranding(DEFAULT_BRANDING); const businessId = businessIdRef.current; if (businessId) {
