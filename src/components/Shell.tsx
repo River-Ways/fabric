@@ -87,6 +87,7 @@ const NAV_GROUPS: NavGroup[] = [
     { to: '/app/activity', label: 'Activity', icon: Activity, toolKey: 'dashboard' },
     { to: '/app/scenarios', label: 'Scenarios', icon: FlaskConical, toolKey: 'dashboard' },
     { to: '/app/intelligence', label: 'Insights', icon: Brain, toolKey: 'dashboard' },
+    { to: '/app/wrapped', label: 'Business Wrapped', icon: Sparkles, toolKey: 'reports' },
     { to: '/app/market', label: 'Market Index', icon: Globe, toolKey: 'dashboard' },
   ] },
   { id: 'reach', label: 'Reach', icon: Users2, defaultOpen: false, items: [
