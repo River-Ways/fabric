@@ -9,6 +9,7 @@ describe('Human Business Layer read service', () => {
   it('uses the canonical business event ledger and an explicit tenant predicate', () => {
     expect(src).toContain("from('business_events')")
     expect(src).toContain(".eq('business_id', businessId)")
+    expect(src).toContain(".select('id,business_id,event_type,occurred_at,entity_id,payload,source,processed,processing_error,confidence')")
     expect(src).toContain('adaptCanonicalBusinessEvents(rows)')
   })
 
