@@ -296,7 +296,7 @@ export default function PurchaseOrders() {
     e.preventDefault()
     if (!staff?.business_id || !canReceivePO || !receivingPO || receivingPO.business_id !== staff.business_id || ['draft', 'received', 'closed', 'cancelled'].includes(receivingPO.status)) return
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
-    if (lines.length === 0 || lines.some(l => !Number.isInteger(Number(l.receiving)) || Number(l.receiving) <= 0 || Number(l.receiving) + l.received > l.ordered)) { alert('Enter whole received quantities that do not exceed the outstanding ordered quantity.'); return }
+    if (lines.length === 0 || lines.some(l => !Number.isFinite(Number(l.receiving)) || Number(l.receiving) <= 0 || Number(l.receiving) + l.received > l.ordered)) { alert('Enter whole received quantities that do not exceed the outstanding ordered quantity.'); return }
     try {
       const { data: gr, error: grErr } = await supabase
         .from('goods_receipts')
@@ -455,7 +455,7 @@ export default function PurchaseOrders() {
                       )}
                       {po.notes && <p className="text-sm text-black/60 mb-3">Notes: {po.notes}</p>}
                       <div className="flex gap-2">
-                        {po.status === 'draft' && (
+                        {po.status === 'draft' && canEditPO && (
                           <button onClick={() => advanceStatus(po, 'sent')} className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] transition">
                             <Truck size={14} /> Send to Vendor
                           </button>
@@ -465,19 +465,19 @@ export default function PurchaseOrders() {
                             <Package size={14} /> Record Receipt
                           </button>
                         )}
-                        {po.status === 'received' && (
+                        {po.status === 'received' && (canEditPO || canReceivePO) && (
                           <button onClick={() => advanceStatus(po, 'closed')} className="flex items-center gap-1 px-3 py-1.5 border border-black/10 rounded-lg text-sm font-medium hover:bg-black/5 transition">
                             Close PO
                           </button>
                         )}
-                        {po.status === 'draft' && (
+                        {po.status === 'draft' && (canEditPO || canDeletePO) && (
                           <>
-                            <button onClick={() => openEdit(po)} className="flex items-center gap-1 px-3 py-1.5 border border-black/10 rounded-lg text-sm font-medium hover:bg-black/5 transition">
+                            {canEditPO && <button onClick={() => openEdit(po)} className="flex items-center gap-1 px-3 py-1.5 border border-black/10 rounded-lg text-sm font-medium hover:bg-black/5 transition">
                               <Edit size={14} /> Edit
-                            </button>
-                            <button onClick={() => remove(po)} className="flex items-center gap-1 px-3 py-1.5 border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-lg text-sm font-medium hover:bg-[var(--av-danger-soft)] transition">
+                            </button>}
+                            {canDeletePO && <button onClick={() => remove(po)} className="flex items-center gap-1 px-3 py-1.5 border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-lg text-sm font-medium hover:bg-[var(--av-danger-soft)] transition">
                               <Trash2 size={14} /> Delete
-                            </button>
+                            </button>}
                           </>
                         )}
                       </div>
