@@ -101,6 +101,26 @@ describe('BrandingProvider persistence', () => {
     expect(resetFinished).toBe(true)
   })
 
+  it('keeps the saving indicator active until a queued reset finishes', async () => {
+    const { result } = await renderBrandingHook()
+    let finishDelete!: (value: { error: null }) => void
+    deleteEq.mockImplementationOnce(() => new Promise(resolve => { finishDelete = resolve }))
+
+    let resetFinished = false
+    let reset!: Promise<void>
+    act(() => { reset = result.current.resetBranding().then(() => { resetFinished = true }) })
+    await act(async () => { await Promise.resolve(); await Promise.resolve() })
+
+    expect(result.current.saving).toBe(true)
+    expect(deleteEq).toHaveBeenCalledWith('business_id', 'business-test')
+    expect(resetFinished).toBe(false)
+
+    await act(async () => { finishDelete({ error: null }); await reset })
+
+    expect(result.current.saving).toBe(false)
+    expect(resetFinished).toBe(true)
+  })
+
   it('cancels pending autosaves and clears tenant branding when the workspace changes', async () => {
     const { result, rerender } = await renderBrandingHook()
 
