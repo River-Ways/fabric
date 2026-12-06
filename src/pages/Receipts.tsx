@@ -48,6 +48,8 @@ export default function Receipts() {
   const navigate = useNavigate()
   const [receipts, setReceipts] = useState<ReceiptDocument[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const loadRequestRef = useRef(0)
   const [processing, setProcessing] = useState(false)
   const [processingStep, setProcessingStep] = useState('')
   const [draft, setDraft] = useState<ParsedReceipt | null>(null)
@@ -56,18 +58,43 @@ export default function Receipts() {
   const fileRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
-    setReceipts(await fetchReceipts())
-    setLoading(false)
+    const requestId = ++loadRequestRef.current
+    setLoading(true)
+    setLoadError(false)
+    try {
+      const rows = await fetchReceipts()
+      if (requestId === loadRequestRef.current) setReceipts(rows)
+    } catch {
+      if (requestId === loadRequestRef.current) {
+        setReceipts([])
+        setLoadError(true)
+      }
+    } finally {
+      if (requestId === loadRequestRef.current) setLoading(false)
+    }
   }, [])
 
   useEffect(() => {
-    if (!staff?.business_id) { setLoading(false); return }
-    load()
+    if (!staff?.business_id) {
+      loadRequestRef.current += 1
+      setReceipts([])
+      setLoading(false)
+      setLoadError(false)
+      return
+    }
+    setReceipts([])
+    void load()
+    return () => { loadRequestRef.current += 1 }
   }, [staff?.business_id, load])
 
   const handleFile = async (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      showToast('Please upload a receipt image (jpg, png, webp).', 'error')
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
+    if (!allowedTypes.includes(file.type)) {
+      showToast('Please upload a JPG, PNG or WebP receipt image.', 'error')
+      return
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Receipt images must be 10 MB or smaller.', 'error')
       return
     }
     setProcessing(true)
@@ -212,7 +239,7 @@ export default function Receipts() {
         <input
           ref={fileRef}
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp"
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0]
@@ -344,6 +371,12 @@ export default function Receipts() {
         </div>
         {loading ? (
           <div className="p-6 text-center"><Loader2 size={20} className="animate-spin mx-auto text-[var(--av-primary)]" /></div>
+        ) : loadError ? (
+          <div className="p-8 text-center space-y-3">
+            <p className="text-sm font-medium text-[var(--av-text)]">Receipts could not be loaded</p>
+            <p className="text-xs text-[var(--av-text-muted)]">Your receipt history may be temporarily unavailable. No records have been removed.</p>
+            <button onClick={() => void load()} className="text-sm font-medium underline text-[var(--av-primary)]">Try again</button>
+          </div>
         ) : receipts.length === 0 ? (
           <div className="p-8 text-center space-y-2">
             <p className="text-sm font-medium text-[var(--av-text)]">Your first receipt</p>
