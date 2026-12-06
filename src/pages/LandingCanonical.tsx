@@ -68,6 +68,7 @@ export default function LandingCanonical() {
   const [perspective, setPerspective] = useState(0)
   const [selectedMapNode, setSelectedMapNode] = useState('customer')
   const perspectiveTabRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const mobileMenuButtonRef = useRef<HTMLButtonElement | null>(null)
   useReveal()
 
   const activePerspective = perspectives[perspective]
@@ -105,13 +106,13 @@ export default function LandingCanonical() {
             <span className="av-home-nav__status"><i /> Live operating system</span>
             <Link to="/login" className="av-home-nav__login">Sign in</Link>
             <Link to="/signup" className="av-home-nav__cta">Enter Avenize <ArrowRight size={16} /></Link>
-            <button type="button" className="av-home-nav__menu" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} onClick={() => setOpen(v => !v)}>
+            <button ref={mobileMenuButtonRef} type="button" className="av-home-nav__menu" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="avenize-mobile-navigation" onClick={() => setOpen(v => !v)}>
               {open ? <X size={21} /> : <Menu size={21} />}
             </button>
           </div>
         </div>
         {open && (
-          <div className="av-home-nav__mobile">
+          <nav id="avenize-mobile-navigation" className="av-home-nav__mobile" aria-label="Mobile" onKeyDown={(event) => { if (event.key === 'Escape') { setOpen(false); mobileMenuButtonRef.current?.focus() } }}>
             <div className="av-home-nav__mobile-intro"><span>AVENIZE</span><small>Business Operating System</small></div>
             {[
               ['#why', '01', 'Why Avenize'],
@@ -120,7 +121,7 @@ export default function LandingCanonical() {
             ].map(([href, number, label]) => <a key={href} href={href} onClick={() => setOpen(false)}><b>{number}</b><span>{label}</span><ArrowRight size={16} /></a>)}
             <Link to="/pricing"><b>04</b><span>Pricing</span><ArrowRight size={16} /></Link>
             <div className="av-home-nav__mobile-actions"><Link to="/login">Sign in</Link><Link to="/signup">Enter Avenize <ArrowRight size={15} /></Link></div>
-          </div>
+          </nav>
         )}
       </header>
 
