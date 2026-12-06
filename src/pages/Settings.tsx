@@ -80,7 +80,7 @@ export default function Settings() {
             {PERSONAL_ACCENTS.map((item) => (
               <button key={item.id} type="button" onClick={() => setAccent(item.id)} aria-pressed={accent === item.id} aria-label={item.label}
                 className="flex items-center gap-2 rounded-lg border px-3 py-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                style={{ borderColor: accent === item.id ? item.value : 'var(--av-border-strong)' }}>
+                style={{ borderColor: accent === item.id ? item.focus : 'var(--av-border-strong)' }}>
                 <span aria-hidden="true" className="h-4 w-4 rounded-full border border-black/10" style={{ backgroundColor: item.value }} />
                 {item.label}
                 {accent === item.id && <span className="sr-only">Selected</span>}
