@@ -298,6 +298,7 @@ export default function Onboarding() {
         // those by design post-074) and show a misleading error.
         if (result.reason === 'already_member') {
           clearOnboardingDraft(onboardingUserId)
+          clearPreSignupContext()
           await refreshStaff()
           navigate(postSetupDestination, { replace: true })
           return
