@@ -248,6 +248,7 @@ DECLARE
   v_leave_type public.leave_types%ROWTYPE;
   v_request public.leave_requests%ROWTYPE;
   v_year INTEGER;
+  v_balance_id UUID;
 BEGIN
   IF auth.uid() IS NULL OR p_business_id IS NULL OR p_leave_type_id IS NULL
      OR p_start_date IS NULL OR p_end_date IS NULL
@@ -255,11 +256,17 @@ BEGIN
     RAISE EXCEPTION 'Invalid leave request' USING ERRCODE = '22023';
   END IF;
 
-  IF p_half_day IS TRUE AND (p_total_days <> 0.5 OR p_half_day_period NOT IN ('morning', 'afternoon')) THEN
+  IF p_half_day IS TRUE AND (
+    p_total_days <> 0.5 OR p_start_date <> p_end_date
+    OR p_half_day_period IS NULL
+    OR p_half_day_period NOT IN ('morning', 'afternoon')
+  ) THEN
     RAISE EXCEPTION 'Invalid half-day leave details' USING ERRCODE = '22023';
   END IF;
-  IF COALESCE(p_half_day, FALSE) IS FALSE AND p_half_day_period IS NOT NULL THEN
-    RAISE EXCEPTION 'Half-day period is only valid for half-day requests' USING ERRCODE = '22023';
+  IF COALESCE(p_half_day, FALSE) IS FALSE AND (
+    p_half_day_period IS NOT NULL OR p_total_days <> (p_end_date - p_start_date + 1)
+  ) THEN
+    RAISE EXCEPTION 'Leave days do not match the requested date range' USING ERRCODE = '22023';
   END IF;
 
   SELECT COUNT(*) INTO v_actor_count
@@ -307,6 +314,10 @@ BEGIN
   )
   RETURNING * INTO v_request;
 
+  IF v_leave_type.days_per_year IS NOT NULL AND p_total_days > v_leave_type.days_per_year THEN
+    RAISE EXCEPTION 'Requested leave exceeds the annual entitlement' USING ERRCODE = '23514';
+  END IF;
+
   INSERT INTO public.leave_balances (
     staff_id, leave_type_id, year, total_days, used_days, pending_days
   ) VALUES (
@@ -319,7 +330,19 @@ BEGIN
       WHEN COALESCE(public.leave_balances.total_days, 0) = 0 THEN EXCLUDED.total_days
       ELSE public.leave_balances.total_days
     END,
-    updated_at = NOW();
+    updated_at = NOW()
+  WHERE COALESCE(public.leave_balances.used_days, 0)
+      + COALESCE(public.leave_balances.pending_days, 0)
+      + EXCLUDED.pending_days
+    <= CASE
+      WHEN COALESCE(public.leave_balances.total_days, 0) = 0 THEN EXCLUDED.total_days
+      ELSE public.leave_balances.total_days
+    END + COALESCE(public.leave_balances.carried_forward, 0)
+  RETURNING id INTO v_balance_id;
+
+  IF v_balance_id IS NULL THEN
+    RAISE EXCEPTION 'Requested leave exceeds the remaining annual balance' USING ERRCODE = '23514';
+  END IF;
 
   RETURN v_request;
 END;
