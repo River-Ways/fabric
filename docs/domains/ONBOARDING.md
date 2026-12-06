@@ -130,3 +130,6 @@ to grant access.
 
 
 15. A welcome event is enqueued once for a newly inserted owner staff row through the canonical email ledger, with a duplicate guard; email delivery failure does not roll back business creation. Existing customers receive no retroactive email. Verify queued, sent, delivered and failure states separately in the environment after the email service is configured.
+
+
+16. Tool coachmarks are shown at most once per authenticated user and tool, are dismissible, avoid unverified automation claims, and are positioned above mobile navigation. The dashboard uses the first-win guide instead of stacking a second coachmark.
