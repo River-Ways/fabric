@@ -21,9 +21,13 @@
 /* Personal appearance preferences. Kept separate from shared workspace brand tokens. */
 :root {
   --av-user-accent: #B7F34A;
+  --av-user-accent-focus: #587A18;
 }
 :focus-visible {
-  outline-color: var(--av-user-accent);
+  outline-color: var(--av-user-accent-focus);
+}
+[data-appearance-theme="dark"] {
+  --av-user-accent-focus: var(--av-user-accent);
 }
 [data-user-motion="reduced"] *,
 [data-user-motion="reduced"] *::before,
