@@ -77,7 +77,7 @@
     "046_missing_table_backfill.sql",
     "1001_documents_storage_bucket.sql",
     "082_schema_drift_repair.sql",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_leave_request_transition.sql"
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_leave_request_transition.sql"
   ],
   "missing_by_source": {
     "20260101000002_auth_functions.sql": [
