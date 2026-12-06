@@ -156,7 +156,7 @@ export default function AuthCallback() {
 
     // Consume only after the MFA gate so the selected destination survives a
     // required second factor and is then removed from tab storage exactly once.
-    const pendingRedirect = consumePendingPostLoginDestination()
+    const pendingRedirect = consumePendingPostLoginDestination() ?? searchParams.get('returnTo')
     const inviteToken = searchParams.get('token')
     if (inviteToken && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(inviteToken)) {
       navigate(`/join/${inviteToken}`, { replace: true })
