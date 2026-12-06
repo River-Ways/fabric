@@ -210,14 +210,16 @@ export default function Shell() {
 
   const itemVisible = (item: NavItem) => {
     if (item.ownerOnly && !(staff?.role === 'owner' || staff?.role === 'admin')) return false
-    if (roleSelLoading || modulesLoading) return true
     if (!item.toolKey || item.toolKey === 'settings' || item.toolKey === 'dashboard') return true
+    // Do not briefly expose role-gated navigation while access data is loading.
+    if (roleSelLoading || modulesLoading) return false
     const roleOk = isToolAuthorized(item.toolKey as any)
     if (!roleOk) return false
     if (!isPrivileged && !isToolActive(item.toolKey as any)) return false
     const mod = ROUTE_MODULE[item.to]
     if (!mod) return true
-    return isPrivileged || accessibleModules.has(mod)
+    // Workspace role never overrides plan entitlement or module readiness.
+    return accessibleModules.has(mod)
   }
 
   const groupHasActive = (group: NavGroup) => group.items.some(i => location.pathname === i.to || (i.to !== '/app' && location.pathname.startsWith(i.to)))
