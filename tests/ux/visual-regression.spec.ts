@@ -165,6 +165,7 @@ test.describe('Responsive layout regression', () => {
         '.av-module-tile',
       ]
 
+      const revealNodes = Array.from(document.querySelectorAll<HTMLElement>('[data-home-reveal]'))
       return {
         animations: selectors.map((selector) => {
           const element = document.querySelector(selector)
@@ -174,13 +175,17 @@ test.describe('Responsive layout regression', () => {
           const element = document.querySelector(selector)
           return element ? getComputedStyle(element).transitionDuration : null
         }),
+        revealNodeCount: revealNodes.length,
+        unrevealedNodeCount: revealNodes.filter((node) => node.dataset.visible !== 'true').length,
       }
     })
 
-    expect(motion.animations.filter(Boolean).every((name) => name === 'none')).toBe(true)
+    expect(motion.animations.every((name) => name === 'none')).toBe(true)
     expect(
-      motion.transitionDurations.filter(Boolean).every((duration) =>
+      motion.transitionDurations.every((duration) =>
         duration.split(',').every((value) => Number.parseFloat(value) <= 0.001)
       )
     ).toBe(true)
+    expect(motion.revealNodeCount).toBeGreaterThan(0)
+    expect(motion.unrevealedNodeCount).toBe(0)
   })
