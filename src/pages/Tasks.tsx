@@ -189,6 +189,12 @@ export default function Tasks() {
         businessId: staff?.business_id,
         result: 'completed',
       })
+      logPlatformActivity('activation.value_action', {
+        feature: 'activation',
+        businessId: staff?.business_id,
+        result: 'completed',
+        payload: { action: 'task_created' },
+      })
       setTasks((prev) => [data as Task, ...prev])
       resetForm()
       showToast('Task created and assigned', 'success')
