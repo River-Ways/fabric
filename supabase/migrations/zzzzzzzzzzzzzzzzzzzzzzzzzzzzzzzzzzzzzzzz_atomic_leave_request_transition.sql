@@ -241,7 +241,7 @@ CREATE OR REPLACE FUNCTION public.submit_leave_request(
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, extensions, auth, storage, pg_temp
-AS $
+AS $$
 DECLARE
   v_actor public.staff%ROWTYPE;
   v_actor_count INTEGER;
@@ -346,7 +346,7 @@ BEGIN
 
   RETURN v_request;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, NUMERIC, BOOLEAN, TEXT, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) FROM PUBLIC;
