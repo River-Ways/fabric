@@ -142,46 +142,31 @@ export default function LeaveManagementPage() {
 
   async function handleApprove(requestId: string) {
     try {
-      const req = pendingApprovals.find(item => item.id === requestId)?.request ?? requests.find(r => r.id === requestId)
-      // Guard the transition: only a pending request can be approved. This
-      // prevents re-approving an already-approved/rejected request, which
-      // would double-decrement the leave balance.
-      if (!staff?.id || !staff?.business_id || !isAdmin || !req || !req.staff?.id || req.status !== 'pending') {
-        showToast('This request is unavailable or cannot be approved by your account.', 'error')
+      if (!staff?.id || !staff?.business_id || !isAdmin) {
+        showToast('You are not authorized to approve leave requests.', 'error')
         return
       }
 
-      const { data: updateData, error: updateError } = await supabase.from('leave_requests').update({
-        status: 'approved',
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId).eq('business_id', staff.business_id).eq('status', 'pending').select('id').maybeSingle()
-
-      if (updateError || !updateData) {
-        showToast('Failed to approve request. Please try again.', 'error')
-        return
-      }
-
-      // Only decrement the balance once the approval has actually committed.
-      const { error: balError } = await supabase.rpc('update_leave_balance', {
-        p_staff_id: req.staff?.id,
-        p_leave_type_id: req.leave_type_id,
-        p_days: req.total_days,
-        p_type: 'approve',
+      const { data, error } = await supabase.rpc('transition_leave_request', {
+        p_request_id: requestId,
+        p_action: 'approve',
+        p_rejection_reason: null,
       })
-      if (balError) {
-        console.error('update_leave_balance RPC failed:', balError)
-        showToast('Approved, but the leave balance could not be updated. Please contact an admin.', 'error')
-      } else {
-        showToast('Leave request approved', 'success')
+
+      if (error) throw error
+      if (!data?.success) {
+        showToast(data?.message || 'This leave request could not be approved.', 'error')
+        return
       }
 
-      loadData()
+      showToast('Leave request approved', 'success')
+      await loadData()
     } catch (e) {
-      console.error('Failed to approve:', e)
+      console.error('Failed to approve leave request:', e)
       showToast('Failed to approve request. Please try again.', 'error')
     }
   }
+
 
   async function handleReject(requestId: string, reason: string) {
     try {
