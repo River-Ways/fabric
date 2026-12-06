@@ -103,6 +103,14 @@ const INDUSTRIES = [
   { id: 'other', name: 'Other', emoji: '📋' },
 ]
 
+const FIRST_WIN_OPTIONS: Array<{ id: FirstWinKey; title: string; description: string }> = [
+  { id: 'visibility', title: 'Understand what is happening', description: 'See the activity and work that needs your attention.' },
+  { id: 'sales', title: 'Grow customer relationships', description: 'Keep prospects, customers and follow-ups organized.' },
+  { id: 'operations', title: 'Deliver work reliably', description: 'Coordinate tasks, ownership and day-to-day execution.' },
+  { id: 'finance', title: 'Get clearer on money', description: 'Review invoices, payments and financial activity.' },
+  { id: 'people', title: 'Bring the team together', description: 'Clarify roles, responsibilities and collaboration.' },
+]
+
 function teamSizeLabel(value?: string | null): string | null {
   if (!value) return null
   return value === '1-5' ? '1–5 people' : value === '6-15' ? '6–15 people' : value === '16-30' ? '16–30 people' : value === '31-75' ? '31–75 people' : value === '76+' ? '76+ people' : value
@@ -580,6 +588,35 @@ export default function Onboarding() {
                     <span className="text-sm font-medium">{ind.name}</span>
                   </button>
                 ))}
+              </div>
+              <div className="space-y-3 pt-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-[var(--av-text)]">What would make Avenize useful first?</h3>
+                  <p className="mt-1 text-xs text-[var(--av-text-secondary)]">Choose a starting focus. This only guides your next steps; it does not change your access or create records.</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {FIRST_WIN_OPTIONS.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={firstWin === option.id}
+                      onClick={() => setFirstWin(option.id)}
+                      className={`rounded-xl border-2 p-3 text-left transition-colors ${
+                        firstWin === option.id
+                          ? 'border-[var(--av-primary)] bg-[var(--av-primary)]/8'
+                          : 'border-[var(--av-border)] hover:border-[var(--av-primary)]/40'
+                      }`}
+                    >
+                      <span className="block text-sm font-medium text-[var(--av-text)]">{option.title}</span>
+                      <span className="mt-1 block text-xs leading-relaxed text-[var(--av-text-secondary)]">{option.description}</span>
+                    </button>
+                  ))}
+                </div>
+                {firstWin && (
+                  <button type="button" onClick={() => setFirstWin('')} className="text-xs font-medium text-[var(--av-text-muted)] underline underline-offset-2">
+                    Clear my starting focus
+                  </button>
+                )}
               </div>
             </div>
           )}
