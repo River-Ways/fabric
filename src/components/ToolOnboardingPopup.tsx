@@ -8,7 +8,7 @@ import { useToolOnboarding, TOOL_ONBOARDING_CONTENT } from '../lib/useToolOnboar
 const TOOL_DESTINATIONS: Record<string, string> = {
   dashboard: '/app',
   chat: '/app/chat',
-  tasks: '/app/tasks',
+  tasks: '/app/tasks?action=create',
   calendar: '/app/calendar',
   crm: '/app/crm',
   projects: '/app/projects',
