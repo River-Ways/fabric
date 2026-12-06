@@ -10,7 +10,7 @@ export interface OnboardingDraft {
   fullName: string
   jobTitle: string
   industry: string
-  firstWin: 'visibility' | 'sales' | 'operations' | 'finance' | 'people' | null
+  firstWin?: 'visibility' | 'sales' | 'operations' | 'finance' | 'people' | null
   selectedColorId: 'midnight' | 'slate' | 'cloud' | null
   selectedTools: string[]
 }
