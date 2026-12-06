@@ -19,6 +19,8 @@ import { useGlobalCommands, useCommandPalette } from './components/CommandPalett
 import { useOnlineStatus } from './hooks/useOnlineStatus'
 import { PageSkeleton } from './components/Skeleton'
 import RequireModule from './components/RequireModule'
+import RequirePermission from './components/RequirePermission'
+import type { Module, Permission } from './lib/permissions'
 import type { ModuleKey } from './lib/useModuleAccess'
 import { getUserMfa, mfaRequired, isMfaVerified } from './lib/mfa'
 import { KeyboardShortcutsModal } from './components/KeyboardShortcuts'
@@ -368,6 +370,10 @@ function mg(module: ModuleKey, el: React.ReactElement) {
   return guarded(<RequireModule module={module}>{el}</RequireModule>)
 }
 
+function permissioned(module: Module, permission: Permission, el: React.ReactElement) {
+  return guarded(<RequirePermission module={module} permission={permission}>{el}</RequirePermission>)
+}
+
 function PaymentReturnLanding() {
   const [params] = useSearchParams()
   const reference = params.get('reference') || params.get('trxref')
@@ -574,13 +580,13 @@ function AppRoutes() {
         <Route path="tickets" element={mg('tasks', <Tickets />)} />
         <Route path="campaigns" element={mg('crm', <Campaigns />)} />
         <Route path="accounting" element={mg('finance', <Accounting />)} />
-        <Route path="branding" element={guarded(<BrandingSettings />)} />
-        <Route path="security" element={mg('security', <SecuritySettings />)} />
-        <Route path="sso" element={mg('sso', <SSOSettings />)} />
+        <Route path="branding" element={permissioned('settings', 'edit', <BrandingSettings />)} />
+        <Route path="security" element={guarded(<RequireModule module="security"><RequirePermission module="settings" permission="edit"><SecuritySettings /></RequirePermission></RequireModule>)} />
+        <Route path="sso" element={guarded(<RequireModule module="sso"><RequirePermission module="settings" permission="edit"><SSOSettings /></RequirePermission></RequireModule>)} />
         <Route path="live-chat" element={mg('chat', <LiveChat />)} />
         <Route path="invoices" element={mg('finance', <FinanceNigeria />)} />
         <Route path="e-invoicing" element={<Navigate to="/app/finance" replace />} />
-        <Route path="api" element={mg('api', <APISettings />)} />
+        <Route path="api" element={guarded(<RequireModule module="api"><RequirePermission module="settings" permission="edit"><APISettings /></RequirePermission></RequireModule>)} />
         <Route path="portal" element={guarded(<CustomerPortal />)} />
         <Route path="calendar" element={mg('calendar', <Calendar />)} />
         <Route path="requisitions" element={mg('procurement', <Requisitions />)} />
