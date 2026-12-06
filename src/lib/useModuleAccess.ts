@@ -84,7 +84,7 @@ export function useModuleAccess(module: ModuleKey) {
         setStored({ key, access: next, loading: false })
       }, () => {
         if (!active) return
-        cache.set(key, CLOSED)
+        cache.set(key, { access: CLOSED, expiresAt: Date.now() + MODULE_ACCESS_CACHE_TTL_MS })
         setStored({ key, access: CLOSED, loading: false })
       })
     return () => { active = false }
