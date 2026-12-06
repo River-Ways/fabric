@@ -113,7 +113,7 @@ export const TOOL_ONBOARDING_CONTENT: Record<string, { title: string; body: stri
   meetings: {
     title: 'Plan and run meetings',
     body: 'Create meetings with agendas, invite attendees, and send reminders. Notes and action items are saved automatically.',
-    cta: 'Schedule a meeting',
+    cta: 'Open meetings',
   },
   payroll: {
     title: 'Payroll, simplified',
