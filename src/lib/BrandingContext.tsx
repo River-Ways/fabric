@@ -112,11 +112,15 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false
       if (saveTimeoutRef.current) {
+        // Preserve edits made in this workspace before switching tenants or
+        // unmounting the provider. saveBranding captures the old tenant and
+        // current payload before the next effect updates businessIdRef.
         clearTimeout(saveTimeoutRef.current)
         saveTimeoutRef.current = null
+        void saveBranding()
       }
     }
-  }, [staff?.business_id, activeBusinessId])
+  }, [staff?.business_id, activeBusinessId, saveBranding])
   useEffect(() => { if (loading || typeof window === 'undefined') return; setThemeVariables(branding); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => { if (branding.theme_mode === 'system') setThemeVariables(branding) }; media.addEventListener?.('change', onChange); if (branding.favicon_url) { let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']"); if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }; favicon.href = branding.favicon_url }; return () => media.removeEventListener?.('change', onChange) }, [branding, loading])
   const saveBranding = useCallback(async () => {
     // Capture the tenant and payload when the save is requested. Reading either
