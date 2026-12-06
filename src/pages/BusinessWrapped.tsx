@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useBusiness } from '../lib/BusinessContext'
 import { useAuth } from '../lib/AuthContext'
-import { buildAvenizeMoments, buildWrappedSummary, getPeriodWindow, type WrappedPeriod } from '../lib/humanBusinessLayer'
+import { buildAvenizeMoments, buildWrappedSummary, compareWrappedSummaries, getPeriodWindow, type WrappedPeriod } from '../lib/humanBusinessLayer'
 import { loadHumanBusinessEvents } from '../lib/humanBusinessLayerService'
 import AvenizeState from '../components/AvenizeState'
 
@@ -14,6 +14,7 @@ export default function BusinessWrapped() {
   const [period, setPeriod] = useState<WrappedPeriod>('monthly')
   const [timezone, setTimezone] = useState('')
   const [result, setResult] = useState<Awaited<ReturnType<typeof loadHumanBusinessEvents>> | null>(null)
+  const [previousResult, setPreviousResult] = useState<Awaited<ReturnType<typeof loadHumanBusinessEvents>> | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -27,10 +28,18 @@ export default function BusinessWrapped() {
     if (!businessId || !window) return
     setLoading(true)
     setError(null)
-    const next = await loadHumanBusinessEvents(businessId, window)
-    setResult(next)
-    setLoading(false)
-    if (next.status === 'unavailable') setError(next.error ?? 'Business activity is unavailable.')
+    try {
+      const previousWindow = getPeriodWindow(new Date(Date.parse(window.startAt) - 1).toISOString(), period, timezone.trim())
+      const [next, previous] = await Promise.all([loadHumanBusinessEvents(businessId, window), loadHumanBusinessEvents(businessId, previousWindow)])
+      setResult(next)
+      setPreviousResult(previous)
+      if (next.status === 'unavailable') setError(next.error ?? 'Business activity is unavailable.')
+      else if (previous.status === 'unavailable') setError('The previous period could not be loaded. Current-period figures are shown without a comparison.')
+    } catch {
+      setError('The reporting period could not be prepared. Check the business timezone and try again.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   if (businessLoading) return <AvenizeState kind="loading" title="Loading business context" description="Resolving the active business." />
@@ -38,6 +47,9 @@ export default function BusinessWrapped() {
 
   const summary = result?.status === 'loaded' && window ? buildWrappedSummary(result.events, window, businessId) : null
   const moments = result?.status === 'loaded' ? buildAvenizeMoments(result.events, businessId) : []
+  const previousWindow = window ? getPeriodWindow(new Date(Date.parse(window.startAt) - 1).toISOString(), period, timezone.trim()) : null
+  const previousSummary = previousResult?.status === 'loaded' && previousWindow ? buildWrappedSummary(previousResult.events, previousWindow, businessId) : null
+  const comparison = summary && previousSummary ? compareWrappedSummaries(summary, previousSummary) : null
 
   return <main className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
     <header>
@@ -65,6 +77,14 @@ export default function BusinessWrapped() {
         <Metric label="Verified moments" value={moments.length} />
       </div>
       <div className="rounded-2xl border p-4">
+        <h2 className="font-semibold">Period comparison</h2>
+        {comparison ? <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <ComparisonMetric label="Verified events" change={comparison.verifiedEventCount.change} percent={comparison.verifiedEventCount.changePercent} />
+          <ComparisonMetric label="People represented" change={comparison.peopleCount.change} percent={comparison.peopleCount.changePercent} />
+          {Object.entries(comparison.financialTotalsMinorByKind).flatMap(([kind, currencies]) => Object.entries(currencies ?? {}).map(([currency, value]) => <ComparisonMetric key={kind + currency} label={kind.replaceAll('_', ' ') + ' · ' + currency} change={value.change} percent={value.changePercent} />))}
+        </div> : <p className="mt-2 text-sm opacity-70">A comparable previous period is unavailable. No change is inferred.</p>}
+      </div>
+      <div className="rounded-2xl border p-4">
         <h2 className="font-semibold">Evidence coverage</h2>
         <p className="mt-2 text-sm">{summary.sourceCoverage === 'verified-events-present' ? 'Verified source-backed events are available for this period.' : 'No verified events are available for this period. This does not prove that no business activity occurred.'}</p>
         {result?.truncated && <p role="status" className="mt-3 text-sm text-amber-700">The event read reached its safety limit. This summary is incomplete and must not be treated as a full-period total.</p>}
@@ -80,6 +100,12 @@ export default function BusinessWrapped() {
       </div>
     </section>}
   </main>
+}
+
+function ComparisonMetric({ label, change, percent }: { label: string; change: number; percent: number | null }) {
+  const signed = (change > 0 ? '+' : '') + change.toLocaleString()
+  const percentage = percent === null ? 'No prior baseline' : (percent > 0 ? '+' : '') + percent.toFixed(1) + '% vs previous period'
+  return <div className="rounded-xl bg-current/5 p-3"><p className="text-xs capitalize opacity-60">{label}</p><p className="mt-1 text-lg font-semibold tabular-nums">{signed}</p><p className="text-xs opacity-60">{percentage}</p></div>
 }
 
 function Metric({ label, value }: { label: string; value: number }) {
