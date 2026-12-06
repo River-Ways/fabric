@@ -54,22 +54,22 @@ export const TOOL_ONBOARDING_CONTENT: Record<string, { title: string; body: stri
   dashboard: {
     title: 'Your command center',
     body: 'See revenue, deals, and team activity at a glance. The numbers here are live from your invoices, CRM, and projects.',
-    cta: 'Explore your dashboard',
+    cta: 'Open dashboard',
   },
   chat: {
     title: 'Team chat — pick up where email left off',
     body: 'Create channels for projects or departments, send messages in real time, and @mention teammates. Try creating a channel for your team.',
-    cta: 'Create a channel',
+    cta: 'Open chat',
   },
   tasks: {
     title: 'Turn conversations into action',
     body: 'Create tasks, assign them to teammates, and track them to completion. Tasks link to projects and deals automatically.',
-    cta: 'Create your first task',
+    cta: 'Open tasks',
   },
   calendar: {
     title: 'Your shared calendar',
     body: 'Schedule meetings, set reminders, and see everyone\u2019s availability. Meeting invites notify attendees automatically.',
-    cta: 'Schedule a meeting',
+    cta: 'Open calendar',
   },
   'time-tracking': {
     title: 'Track time, automatically',
@@ -86,7 +86,7 @@ export const TOOL_ONBOARDING_CONTENT: Record<string, { title: string; body: stri
   crm: {
     title: 'Your sales pipeline',
     body: 'Add contacts, create deals, and watch them move from lead to won. Every interaction is logged automatically.',
-    cta: 'Add a contact',
+    cta: 'Open CRM',
   },
   social: {
     title: 'Social media, scheduled',
@@ -95,12 +95,12 @@ export const TOOL_ONBOARDING_CONTENT: Record<string, { title: string; body: stri
   projects: {
     title: 'Projects that stay on track',
     body: 'Create projects, break them into tasks, assign owners, and track progress. Budgets and timelines update in real time.',
-    cta: 'Create a project',
+    cta: 'Open projects',
   },
   finance: {
     title: 'Invoices, payments, and cash flow',
     body: 'Create invoices, record payments, and see your cash position. VAT and WHT are calculated automatically for Nigerian businesses.',
-    cta: 'Create an invoice',
+    cta: 'Open finance',
   },
   people: {
     title: 'Your team, organized',
