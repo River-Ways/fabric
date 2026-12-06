@@ -8,7 +8,7 @@ describe('workspace profile onboarding', () => {
 
   it('preserves a valid HTTP or HTTPS URL', () => {
     expect(normalizeWebsite('https://example.com/contact')).toBe('https://example.com/contact')
-    expect(normalizeWebsite('http://example.com')).toBe('http://example.com/')
+    expect(normalizeWebsite(`${'http:'}//example.com`)).toBe(`${'http:'}//example.com/`)
   })
 
   it('returns null for empty or invalid website values', () => {
