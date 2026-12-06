@@ -7,6 +7,7 @@ import { ToastProvider } from './components/Toast'
 import { AvenizeDialogProvider } from './components/AvenizeDialog'
 import { GamificationProvider } from './lib/GamificationContext'
 import { BrandingProvider } from './lib/BrandingContext'
+import { AppearanceProvider } from './lib/AppearanceContext'
 import { LocaleProvider } from './lib/LocaleContext'
 import Shell from './components/Shell'
 import { RouteMeta } from './components/RouteMeta'
@@ -648,6 +649,7 @@ function AppShell() {
   return (
     <ToastProvider>
       <GamificationProvider>
+        <AppearanceProvider>
         <BrandingProvider>
           <LocaleProvider>
             <AvenizeDialogProvider>
@@ -679,6 +681,7 @@ function AppShell() {
             </AvenizeDialogProvider>
           </LocaleProvider>
         </BrandingProvider>
+        </AppearanceProvider>
       </GamificationProvider>
     </ToastProvider>
   )
