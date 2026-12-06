@@ -1,5 +1,5 @@
 import { formatCurrency, formatDate, formatDateTime, formatTime, formatNumber } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Receipt, Plus, DollarSign, Clock, CheckCircle, XCircle,
   FileText, RefreshCw, CreditCard, X
@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import AvenizeState from '../components/AvenizeState'
 import { Avatar } from '../components/ImageComponents'
+import { canApprove } from '../lib/permissions'
 
 interface ExpenseCategory {
   id: string
@@ -34,7 +35,8 @@ interface ExpenseClaim {
 
 export default function ExpenseClaimsPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const canApproveExpenses = !!staff?.role && canApprove(staff.role, 'expenses')
+  const loadRequestRef = useRef(0)
   const [claims, setClaims] = useState<ExpenseClaim[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<ExpenseClaim[]>([])
@@ -45,96 +47,115 @@ export default function ExpenseClaimsPage() {
   const [filter, setFilter] = useState<string>('all')
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id, staff?.id])
+    setClaims([])
+    setPendingApprovals([])
+    setCategories([])
+    void loadData()
+    return () => { loadRequestRef.current += 1 }
+  }, [staff?.business_id, staff?.id, staff?.role])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    const businessId = staff?.business_id
+    const staffId = staff?.id
+    const requestId = ++loadRequestRef.current
+    if (!businessId || !staffId) {
+      setClaims([])
+      setPendingApprovals([])
+      setCategories([])
+      setLoading(false)
+      return
+    }
+
     setLoading(true)
     setError(null)
-
     try {
-      // Load categories
-      const { data: cats } = await supabase
-        .from('expense_categories')
-        .select('*')
-        .eq('business_id', staff.business_id)
-        .eq('is_active', true)
-        .order('name')
-
-      // Load user's claims
-      const { data: userClaims } = await supabase
-        .from('expense_claims')
-        .select('*, category:expense_categories(*)')
-        .eq('staff_id', staff.id)
-        .order('created_at', { ascending: false })
-        .limit(50)
-
-      const claimsWithCats: ExpenseClaim[] = (userClaims || []).map(c => ({
-        ...c,
-        category: cats?.find(cat => cat.id === c.category_id) || c.category,
-      }))
-      setClaims(claimsWithCats)
-
-      // Load pending approvals (for admins)
-      if (isAdmin) {
-        const { data: pending } = await supabase
+      const [categoryResult, claimsResult, pendingResult] = await Promise.all([
+        supabase
+          .from('expense_categories')
+          .select('*')
+          .eq('business_id', businessId)
+          .eq('is_active', true)
+          .order('name'),
+        supabase
           .from('expense_claims')
-          .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
-          .eq('status', 'pending')
+          .select('*, category:expense_categories(*)')
+          .eq('business_id', businessId)
+          .eq('staff_id', staffId)
           .order('created_at', { ascending: false })
+          .limit(50),
+        canApproveExpenses
+          ? supabase
+              .from('expense_claims')
+              .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
+              .eq('business_id', businessId)
+              .eq('status', 'pending')
+              .order('created_at', { ascending: false })
+          : Promise.resolve({ data: [], error: null }),
+      ])
 
-        setPendingApprovals(pending || [])
-      }
+      if (categoryResult.error) throw categoryResult.error
+      if (claimsResult.error) throw claimsResult.error
+      if (pendingResult.error) throw pendingResult.error
+      if (requestId !== loadRequestRef.current) return
 
-      setCategories(cats || [])
+      const cats = categoryResult.data || []
+      const claimsWithCats: ExpenseClaim[] = (claimsResult.data || []).map(c => ({
+        ...c,
+        category: cats.find(cat => cat.id === c.category_id) || c.category,
+      }))
+      setCategories(cats)
+      setClaims(claimsWithCats)
+      setPendingApprovals(pendingResult.data || [])
     } catch (e) {
       console.error('Failed to load expenses:', e)
-      setError('Expense data could not be loaded. Your existing claims have not been changed.')
+      if (requestId === loadRequestRef.current) {
+        setError('Expense data could not be loaded. Your existing claims have not been changed. Please retry.')
+      }
     } finally {
-      setLoading(false)
+      if (requestId === loadRequestRef.current) setLoading(false)
+    }
+  }
+
+  async function transitionClaim(claimId: string, fromStatus: string, updates: Record<string, unknown>, action: string) {
+    if (!staff?.business_id || !canApproveExpenses) {
+      alert('You do not have permission to manage expense approvals.')
+      return
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('expense_claims')
+        .update(updates)
+        .eq('id', claimId)
+        .eq('business_id', staff.business_id)
+        .eq('status', fromStatus)
+        .select('id')
+        .maybeSingle()
+      if (error) throw error
+      if (!data) {
+        alert('This claim has already changed or is no longer available in this workspace. Refresh the list and try again.')
+      }
+      await loadData()
+    } catch (e) {
+      console.error(`Failed to ${action} expense claim:`, e)
+      alert(`Failed to ${action}: ${e instanceof Error ? e.message : 'Please try again.'}`)
     }
   }
 
   async function handleApprove(claimId: string) {
-    try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'approved',
-      }).eq('id', claimId)
-      if (error) throw error
-      loadData()
-    } catch (e) {
-      alert('Failed to approve: ' + (e instanceof Error ? e.message : String(e)))
-    }
+    await transitionClaim(claimId, 'pending', { status: 'approved' }, 'approve')
   }
 
   async function handleReject(claimId: string) {
-    const reason = prompt('Rejection reason:')
-    if (!reason) return
-
-    try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'rejected',
-      }).eq('id', claimId)
-      if (error) throw error
-      loadData()
-    } catch (e) {
-      alert('Failed to reject: ' + (e instanceof Error ? e.message : String(e)))
-    }
+    await transitionClaim(claimId, 'pending', { status: 'rejected' }, 'reject')
   }
 
   async function handleMarkReimbursed(claimId: string) {
-    try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'reimbursed',
-        reimbursed_at: new Date().toISOString(),
-        reimbursed_by: staff?.id,
-      }).eq('id', claimId)
-      if (error) throw error
-      loadData()
-    } catch (e) {
-      alert('Failed to mark reimbursed: ' + (e instanceof Error ? e.message : String(e)))
-    }
+    await transitionClaim(claimId, 'approved', {
+      status: 'reimbursed',
+      reimbursed_at: new Date().toISOString(),
+      reimbursed_by: staff?.id,
+    }, 'mark reimbursed')
   }
 
   const statusConfig: Record<string, { bg: string; text: string; icon: any }> = {
@@ -200,7 +221,7 @@ export default function ExpenseClaimsPage() {
       </div>
 
       {/* Tabs */}
-      {isAdmin && (
+      {canApproveExpenses && (
         <div className="flex gap-2 mb-6">
           <button
             onClick={() => setTab('my')}
@@ -304,7 +325,7 @@ export default function ExpenseClaimsPage() {
       )}
 
       {/* Approvals Tab */}
-      {tab === 'approvals' && isAdmin && (
+      {tab === 'approvals' && canApproveExpenses && (
         <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
           <div className="p-4 border-b border-black/[0.06]">
             <h2 className="font-semibold">Pending Approvals</h2>
@@ -357,9 +378,10 @@ export default function ExpenseClaimsPage() {
                         </button>
                         <button
                           onClick={() => handleMarkReimbursed(claim.id)}
+                          disabled={claim.status !== 'approved'}
                           className="px-4 py-2 rounded-lg bg-[var(--av-primary-soft)] text-[var(--av-primary)] text-sm font-medium"
                         >
-                          Mark Paid
+                          Mark Reimbursed
                         </button>
                       </div>
                     </div>
@@ -414,7 +436,11 @@ function ExpenseModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.id) return
+    const amount = Number(form.amount)
+    if (!staff?.id || !staff.business_id || !form.category_id || !Number.isFinite(amount) || amount <= 0 || !form.description.trim()) {
+      alert('Enter a valid amount, category, and description before submitting.')
+      return
+    }
 
     setSubmitting(true)
     try {
@@ -422,7 +448,7 @@ function ExpenseModal({
         staff_id: staff.id,
         business_id: staff.business_id,
         category_id: form.category_id,
-        amount: parseFloat(form.amount),
+        amount,
         currency: form.currency,
         description: form.description,
         expense_date: form.expense_date,
