@@ -147,10 +147,10 @@ export default function LeaveManagementPage() {
         return
       }
 
-      const { data, error } = await supabase.rpc('transition_leave_request', {
+      const { data, error } = await supabase.rpc('approve_leave_request', {
         p_request_id: requestId,
-        p_action: 'approve',
-        p_rejection_reason: null,
+        p_approved_by: staff.id,
+        p_comments: null,
       })
 
       if (error) throw error
@@ -179,9 +179,9 @@ export default function LeaveManagementPage() {
         return
       }
 
-      const { data, error } = await supabase.rpc('transition_leave_request', {
+      const { data, error } = await supabase.rpc('reject_leave_request', {
         p_request_id: requestId,
-        p_action: 'reject',
+        p_rejected_by: staff.id,
         p_rejection_reason: reason.trim(),
       })
 
