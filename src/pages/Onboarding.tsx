@@ -205,7 +205,7 @@ export default function Onboarding() {
     if (draft) {
       setStep(draft.step)
       setBusinessName(draft.businessName)
-      setFullName(draft.fullName || fullName)
+      if (draft.fullName) setFullName(draft.fullName)
       setJobTitle(draft.jobTitle)
       setIndustry(draft.industry || initialIndustry)
       setSelectedColor(draft.selectedColorId
@@ -229,7 +229,7 @@ export default function Onboarding() {
       fullName,
       jobTitle,
       industry,
-      selectedColorId: selectedColor?.id as 'midnight' | 'slate' | 'cloud' | null ?? null,
+      selectedColorId: selectedColor ? selectedColor.id as 'midnight' | 'slate' | 'cloud' : null,
       selectedTools,
     })
   }, [onboardingUserId, draftOwner, step, businessName, fullName, jobTitle, industry, selectedColor, selectedTools])
