@@ -34,6 +34,7 @@ describe('AppearanceProvider', () => {
     authState.userId = 'appearance-user-1'
     document.documentElement.className = ''
     delete document.documentElement.dataset.userTheme
+    delete document.documentElement.dataset.brandTheme
     delete document.documentElement.dataset.appearanceTheme
   })
 
@@ -127,6 +128,11 @@ describe('AppearanceProvider', () => {
       expect(screen.getByTestId('theme')).toHaveTextContent('workspace')
       expect(screen.getByTestId('accent')).toHaveTextContent('lime')
       expect(screen.getByTestId('motion')).toHaveTextContent('false')
+    })
+    expect(JSON.parse(localStorage.getItem('avenize.appearance.appearance-user-1') || '{}')).toEqual({
+      accent: 'lime',
+      reduceMotion: false,
+      theme: 'workspace',
     })
     expect(JSON.parse(localStorage.getItem('avenize.appearance.appearance-user-2') || '{}')).toEqual({
       accent: 'rose',
