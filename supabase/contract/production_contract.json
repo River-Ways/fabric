@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 647,
+    "functions": 650,
     "buckets": 10,
     "edge_functions": 37
   },
@@ -4588,7 +4588,7 @@
     {
       "kind": "function",
       "name": "approve_expense_claim",
-      "defined_in": "20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql",
+      "defined_in": "20261206080000_harden_expense_claim_transitions.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6706,6 +6706,17 @@
     },
     {
       "kind": "function",
+      "name": "enforce_expense_claim_transition_authorization",
+      "defined_in": "20261206080000_harden_expense_claim_transitions.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "enforce_notification_recipient_tenant",
       "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_recipient_tenant_guard.sql",
       "repairable": false,
@@ -8463,6 +8474,17 @@
     },
     {
       "kind": "function",
+      "name": "mark_expense_claim_reimbursed",
+      "defined_in": "20261206080000_harden_expense_claim_transitions.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_claim_id uuid, p_reimbursed_by uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "mark_notification_read",
       "defined_in": "036_notifications_system.sql",
       "repairable": false,
@@ -9466,6 +9488,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_event_id uuid, p_email text, p_full_name text, p_phone text, p_company text, p_custom_answers jsonb"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "reject_expense_claim",
+      "defined_in": "20261206080000_harden_expense_claim_transitions.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_claim_id uuid, p_rejected_by uuid, p_rejection_reason text"
       ]
     },
     {
@@ -12266,6 +12299,7 @@
     "enforce_content_quality_gate": [
       ""
     ],
+    "enforce_expense_claim_transition_authorization": [],
     "enforce_notification_recipient_tenant": [
       ""
     ],
@@ -12751,6 +12785,7 @@
     "mark_chat_conversation_read": [
       "p_conversation_id uuid"
     ],
+    "mark_expense_claim_reimbursed": [],
     "mark_notification_read": [
       "p_notification_id uuid, p_user_id uuid"
     ],
@@ -13030,6 +13065,7 @@
     "register_for_event": [
       "p_event_id uuid, p_email text, p_full_name text, p_phone text, p_company text, p_custom_answers jsonb"
     ],
+    "reject_expense_claim": [],
     "reject_leave_request": [
       "p_request_id uuid, p_rejected_by uuid, p_rejection_reason text"
     ],
