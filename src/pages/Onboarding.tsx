@@ -143,7 +143,10 @@ export default function Onboarding() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { session, refreshStaff, signOut } = useAuth()
-  const postSetupDestination = resolvePostLoginDestination(searchParams.get('returnTo'), 'member')
+  const [postSetupDestination] = useState(() => {
+    const returnTo = searchParams.get('returnTo') ?? consumePostAuthRedirect('/app')
+    return resolvePostLoginDestination(returnTo, 'member')
+  })
   const [step, setStep] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -158,6 +161,7 @@ export default function Onboarding() {
 
   // Form data
   const preSignupContext = readPreSignupContext()
+  const metadataBusinessName = session?.user.user_metadata?.business_name as string | undefined
   const metadataIndustry = session?.user.user_metadata?.industry as string | undefined
   const metadataTeamSize = session?.user.user_metadata?.team_size as string | undefined
   const metadataFirstWin = session?.user.user_metadata?.first_win as string | undefined
@@ -165,11 +169,13 @@ export default function Onboarding() {
   const initialTeamSize = metadataTeamSize || preSignupContext?.teamSize || null
   const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
 
-  const [businessName, setBusinessName] = useState('')
+  const [businessName, setBusinessName] = useState(metadataBusinessName || '')
   const [fullName, setFullName] = useState(() => {
     // OAuth signups: AuthCallback stashes the provider profile so the wizard
     // opens with the person's name already filled. Consumed once here.
-    const metaName = (session?.user.user_metadata?.full_name as string | undefined) ?? ''
+    const metaName = (session?.user.user_metadata?.full_name as string | undefined)
+      ?? (session?.user.user_metadata?.name as string | undefined)
+      ?? ''
     if (metaName) return metaName
     try {
       const pending = localStorage.getItem('avenize_oauth_pending')
@@ -180,7 +186,7 @@ export default function Onboarding() {
       return ''
     }
   })
-  const [jobTitle, setJobTitle] = useState('')
+  const [jobTitle, setJobTitle] = useState(() => (session?.user.user_metadata?.job_title as string | undefined) ?? '')
   const [industry, setIndustry] = useState(initialIndustry)
   const [teamSize] = useState(initialTeamSize)
   const [firstWin] = useState(initialFirstWin)
