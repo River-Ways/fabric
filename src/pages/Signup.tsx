@@ -13,6 +13,7 @@ import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
 import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
 import SignupEntryChoice from '../components/SignupEntryChoice'
+import { clearPreSignupContext, readPreSignupContext, writePreSignupContext } from '../lib/preSignupContext'
 
 const FEATURES = [
   { icon: Brain, textKey: 'signupFeatureBrain', text: 'One system — CRM, finance, HR, projects, all connected' },
@@ -20,26 +21,6 @@ const FEATURES = [
   { icon: Network, textKey: 'signupFeatureOrg', text: 'Set up teams and roles around the way your business works' },
   { icon: Shield, textKey: 'signupFeatureSecurity', text: 'Clear access controls and a record of important actions' },
 ]
-
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
-
-function readPreSignupContext(): PreSignupContext | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as PreSignupContext
-    if (!parsed || typeof parsed !== 'object') return null
-    return parsed
-  } catch {
-    return null
-  }
-}
 
 function buildAuthCallbackUrl(returnTo?: string | null): string {
   const callback = new URL('/auth/callback', window.location.origin)
@@ -64,7 +45,7 @@ export default function Signup() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [confirmTouched, setConfirmTouched] = useState(false)
-  const [preSignupContext] = useState<PreSignupContext | null>(() => readPreSignupContext())
+  const [preSignupContext] = useState(() => readPreSignupContext())
   const [industry, setIndustry] = useState(() => preSignupContext?.industry ?? '')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -90,6 +71,11 @@ export default function Signup() {
 
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
     setError(null)
+    writePreSignupContext({
+      businessName,
+      fullName,
+      industry,
+    })
     const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/auth/callback`, scopes: provider === 'github' ? 'read:user user:email' : undefined } })
     if (oauthError) setError(oauthError.message)
   }
@@ -105,9 +91,6 @@ export default function Signup() {
           full_name: fullName,
           business_name: businessName,
           industry,
-          team_size: preSignupContext?.teamSize ?? null,
-          first_win: preSignupContext?.firstWin ?? null,
-          pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
         },
         emailRedirectTo: buildAuthCallbackUrl(postAuthRedirect),
       },
@@ -116,7 +99,7 @@ export default function Signup() {
       const message = signUpError.message || 'Could not create the account. Please try again.'
       setError(message); setLoading(false); return
     }
-    try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
+    clearPreSignupContext()
     if (!authData.session) { setStep('success'); setLoading(false); return }
     navigate('/onboarding', { replace: true })
   }
