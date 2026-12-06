@@ -41,11 +41,17 @@ describe('leave transitions use atomic, server-authorized RPCs', () => {
   })
 })
 
-describe('expense claim transitions are tenant- and state-scoped', () => {
+describe('expense claim transitions are tenant- and state-scoped by database RPCs', () => {
   const src = read('src/pages/ExpenseClaims.tsx')
 
-  it('writes expense rejection notes to the migrated approval comments column', () => {
-    expect(src).toContain('approver_comments: reason.trim()')
+  it('rejects through the database transition and sends a non-empty reason', () => {
+    const at = src.indexOf("supabase.rpc('reject_expense_claim'")
+    expect(at).toBeGreaterThan(-1)
+    const body = src.slice(at, at + 500)
+    expect(body).toContain('p_claim_id: claimId')
+    expect(body).toContain('p_rejected_by: staff.id')
+    expect(body).toContain('p_rejection_reason: reason.trim()')
+    expect(src).not.toContain('approver_comments:')
     expect(src).not.toContain('rejection_reason:')
   })
 
@@ -56,16 +62,20 @@ describe('expense claim transitions are tenant- and state-scoped', () => {
   })
 
   it.each([
-    ['handleApprove', 'pending'],
-    ['handleReject', 'pending'],
-    ['handleMarkReimbursed', 'approved'],
-  ])('%s only changes a claim in the active business from %s', (handler, expectedStatus) => {
+    ['handleApprove', 'approve_expense_claim', 'p_comments: null'],
+    ['handleReject', 'reject_expense_claim', 'p_rejection_reason: reason.trim()'],
+    ['handleMarkReimbursed', 'mark_expense_claim_reimbursed', 'p_reimbursed_by: staff.id'],
+  ])('%s delegates tenant and state enforcement to %s', (handler, rpc, argument) => {
     const at = src.indexOf(`async function ${handler}`)
     expect(at).toBeGreaterThan(-1)
-    const body = src.slice(at, at + 1200)
-    expect(body).toContain('staff?.business_id')
-    expect(body).toContain(".eq('business_id', staff.business_id)")
-    expect(body).toContain(`.eq('status', '${expectedStatus}')`)
-    expect(body).toContain('.select(\'id\').maybeSingle()')
+    const body = src.slice(at, at + 900)
+    expect(body).toContain(`supabase.rpc('${rpc}'`)
+    expect(body).toContain('p_claim_id: claimId')
+    expect(body).toContain(argument)
+    expect(body).toContain('if (error) throw error')
+    expect(body).toContain('if (!data)')
+    // The server-side RPC is the authorization boundary; no client-side
+    // direct UPDATE is allowed to replace its tenant/state checks.
+    expect(body).not.toContain(".from('expense_claims').update")
   })
 })
