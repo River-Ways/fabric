@@ -66,7 +66,7 @@ export default function CookieConsent() {
 
   useEffect(() => {
     // Check if user has already made a choice
-    const stored = localStorage.getItem('avenize_consent_preferences')
+    const stored = localStorage.getItem('avenize_consent_preferences_v2')
     if (!stored) {
       // Show banner after a short delay
       const timer = setTimeout(() => setShowBanner(true), 1000)
@@ -149,7 +149,7 @@ export default function CookieConsent() {
   }
 
   const saveConsent = (prefs: CookiePreferences) => {
-    localStorage.setItem('avenize_consent_preferences', JSON.stringify({
+    localStorage.setItem('avenize_consent_preferences_v2', JSON.stringify({
       ...prefs,
       timestamp: new Date().toISOString(),
     }))
