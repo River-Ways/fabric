@@ -141,6 +141,21 @@ describe('BrandingProvider persistence', () => {
     expect(result.current.loading).toBe(false)
   })
 
+
+  it('flushes pending branding edits when the provider unmounts', async () => {
+    const { result, unmount } = await renderBrandingHook()
+
+    act(() => { void result.current.updateBranding({ brand_name: 'Final workspace draft' }) })
+    act(() => { unmount() })
+    await act(async () => { await Promise.resolve(); await Promise.resolve() })
+
+    expect(upsert).toHaveBeenCalledTimes(1)
+    expect(upsert.mock.calls[0][0]).toMatchObject({
+      business_id: 'business-test',
+      brand_name: 'Final workspace draft',
+    })
+  })
+
   it('cancels a pending autosave when branding is reset', async () => {
     const { result } = await renderBrandingHook()
 
