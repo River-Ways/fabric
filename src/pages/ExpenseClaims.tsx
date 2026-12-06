@@ -40,6 +40,7 @@ export default function ExpenseClaimsPage() {
   const [claims, setClaims] = useState<ExpenseClaim[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<ExpenseClaim[]>([])
+  const [approvedClaims, setApprovedClaims] = useState<ExpenseClaim[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
@@ -49,6 +50,7 @@ export default function ExpenseClaimsPage() {
   useEffect(() => {
     setClaims([])
     setPendingApprovals([])
+    setApprovedClaims([])
     setCategories([])
     void loadData()
     return () => { loadRequestRef.current += 1 }
@@ -61,6 +63,7 @@ export default function ExpenseClaimsPage() {
     if (!businessId || !staffId) {
       setClaims([])
       setPendingApprovals([])
+      setApprovedClaims([])
       setCategories([])
       setLoading(false)
       return
@@ -69,7 +72,7 @@ export default function ExpenseClaimsPage() {
     setLoading(true)
     setError(null)
     try {
-      const [categoryResult, claimsResult, pendingResult] = await Promise.all([
+      const [categoryResult, claimsResult, pendingResult, approvedResult] = await Promise.all([
         supabase
           .from('expense_categories')
           .select('*')
@@ -91,11 +94,20 @@ export default function ExpenseClaimsPage() {
               .eq('status', 'pending')
               .order('created_at', { ascending: false })
           : Promise.resolve({ data: [], error: null }),
+        canApproveExpenses
+          ? supabase
+              .from('expense_claims')
+              .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
+              .eq('business_id', businessId)
+              .eq('status', 'approved')
+              .order('created_at', { ascending: false })
+          : Promise.resolve({ data: [], error: null }),
       ])
 
       if (categoryResult.error) throw categoryResult.error
       if (claimsResult.error) throw claimsResult.error
       if (pendingResult.error) throw pendingResult.error
+      if (approvedResult.error) throw approvedResult.error
       if (requestId !== loadRequestRef.current) return
 
       const cats = categoryResult.data || []
@@ -106,6 +118,7 @@ export default function ExpenseClaimsPage() {
       setCategories(cats)
       setClaims(claimsWithCats)
       setPendingApprovals(pendingResult.data || [])
+      setApprovedClaims(approvedResult.data || [])
     } catch (e) {
       console.error('Failed to load expenses:', e)
       if (requestId === loadRequestRef.current) {
@@ -376,13 +389,7 @@ export default function ExpenseClaimsPage() {
                         >
                           Reject
                         </button>
-                        <button
-                          onClick={() => handleMarkReimbursed(claim.id)}
-                          disabled={claim.status !== 'approved'}
-                          className="px-4 py-2 rounded-lg bg-[var(--av-primary-soft)] text-[var(--av-primary)] text-sm font-medium"
-                        >
-                          Mark Reimbursed
-                        </button>
+
                       </div>
                     </div>
                   </div>
@@ -393,6 +400,31 @@ export default function ExpenseClaimsPage() {
         </div>
       )}
 
+      {tab === 'approvals' && canApproveExpenses && (
+        <section className="mt-6 rounded-2xl border border-black/[0.06] bg-white overflow-hidden">
+          <div className="p-4 border-b border-black/[0.06]">
+            <h2 className="font-semibold">Approved — Awaiting Reimbursement</h2>
+          </div>
+          {approvedClaims.length === 0 ? (
+            <AvenizeState kind="empty" title="No reimbursements pending" description="Approved expense claims will appear here until they are reimbursed." />
+          ) : (
+            <div className="divide-y divide-black/[0.06]">
+              {approvedClaims.map(claim => (
+                <div key={claim.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                  <div>
+                    <p className="font-medium">{claim.description}</p>
+                    <p className="text-sm text-black">{claim.staff?.full_name || 'Staff'} · {formatDate(claim.expense_date)}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <strong>{claim.currency} {formatNumber(claim.amount)}</strong>
+                    <button type="button" onClick={() => handleMarkReimbursed(claim.id)} className="rounded-lg bg-[var(--av-primary-soft)] px-3 py-2 text-sm font-medium text-[var(--av-primary)]">Mark Reimbursed</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
       {/* New Expense Modal */}
       {showModal && (
         <ExpenseModal
