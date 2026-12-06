@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getToolOnboardingStorageKey, sanitizeSeenTools } from './useToolOnboarding'
+import { getToolOnboardingDestination, getToolOnboardingStorageKey, sanitizeSeenTools } from './useToolOnboarding'
 
 describe('account-scoped tool onboarding', () => {
   it('uses distinct encoded storage keys for different authenticated users', () => {
@@ -21,6 +21,12 @@ describe('account-scoped tool onboarding', () => {
     expect(sanitizeSeenTools(null)).toEqual({})
     expect(sanitizeSeenTools([])).toEqual({})
     expect(sanitizeSeenTools('{"crm":true}')).toEqual({})
+  })
+
+  it('maps advertised coachmark actions to real workspace destinations', () => {
+    expect(getToolOnboardingDestination('crm')).toBe('/app/crm')
+    expect(getToolOnboardingDestination('tasks')).toBe('/app/tasks')
+    expect(getToolOnboardingDestination('unknown')).toBeNull()
   })
 
   it('caps retained tool markers to avoid unbounded local storage payloads', () => {
