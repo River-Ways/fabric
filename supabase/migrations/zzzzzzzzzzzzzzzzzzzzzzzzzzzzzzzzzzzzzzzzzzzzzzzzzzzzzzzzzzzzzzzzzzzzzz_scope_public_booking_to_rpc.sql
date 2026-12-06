@@ -151,10 +151,10 @@ BEGIN
 END;
 $$;
 
-DROP POLICY IF EXISTS clients_public_update ON public.clients;
-DROP POLICY IF EXISTS clients_public_insert ON public.clients;
-DROP POLICY IF EXISTS appointments_public_select_by_ref ON public.appointments;
-DROP POLICY IF EXISTS appointments_public_insert ON public.appointments;
+DROP POLICY IF EXISTS "clients_public_update" ON public.clients;
+DROP POLICY IF EXISTS "clients_public_insert" ON public.clients;
+DROP POLICY IF EXISTS "appointments_public_select_by_ref" ON public.appointments;
+DROP POLICY IF EXISTS "appointments_public_insert" ON public.appointments;
 
 -- Active service visibility is tenant-scoped for authenticated staff only.
 DROP POLICY IF EXISTS services_business_select ON public.services;
