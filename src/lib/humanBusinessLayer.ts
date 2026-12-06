@@ -217,10 +217,11 @@ export interface StreakResult {
 }
 
 /**
- * Streaks advance only on observed operating days. Non-operating days do not
- * break a streak; missing observations stop current-streak claims.
+ * Streaks advance only on observed operating days. The caller must provide
+ * the complete expected operating-day calendar through asOfDate; missing
+ * observations are materialized as incomplete and stop current-streak claims.
  */
-export function calculateBusinessStreak(days: StreakDay[], asOfDate: string): StreakResult {
+export function calculateBusinessStreak(days: StreakDay[], asOfDate: string, expectedOperatingDates: string[]): StreakResult {
   const datePattern = /^\d{4}-\d{2}-\d{2}$/
   if (!datePattern.test(asOfDate)) throw new Error('asOfDate must use YYYY-MM-DD.')
   const unique = new Map<string, StreakDay>()
@@ -230,8 +231,14 @@ export function calculateBusinessStreak(days: StreakDay[], asOfDate: string): St
     unique.set(day.date, day)
   }
 
-  const ordered = [...unique.values()].filter((day) => day.date <= asOfDate).sort((a, b) => a.date.localeCompare(b.date))
-  const operating = ordered.filter((day) => day.isOperatingDay)
+  const expected = [...new Set(expectedOperatingDates)].sort()
+  if (expected.length !== expectedOperatingDates.length) throw new Error('Expected operating dates must be unique.')
+  for (const date of expected) {
+    if (!datePattern.test(date)) throw new Error(`Invalid expected operating date: ${date}`)
+  }
+  const operating = expected.filter((date) => date <= asOfDate).map((date) => unique.get(date) ?? {
+    date, isOperatingDay: true, observed: false, targetMet: false,
+  })
   const incompleteDates = operating.filter((day) => !day.observed).map((day) => day.date)
   let longest = 0
   let longestStartDate: string | null = null
@@ -332,8 +339,8 @@ export interface PromiseKeeperAssessment {
 }
 
 /** Surface missed promises as work to resolve, never as an automated apology or message. */
-export function assessCommitment(commitment: HumanCommitment, asOf: string): PromiseKeeperAssessment {
-  if (!isValidDate(asOf) || !isValidDate(commitment.dueAt) || !commitment.verified || !commitment.sourceRef.trim()) {
+export function assessCommitment(commitment: HumanCommitment, asOf: string, timezone: string): PromiseKeeperAssessment {
+  if (!isValidDate(asOf) || !isValidDate(commitment.dueAt) || !commitment.verified || !commitment.sourceRef.trim() || !timezone.trim()) {
     return { state: 'unknown', requiresAttention: false, reason: 'A verified commitment with valid dates and a source reference is required.' }
   }
   if (commitment.lifecycle === 'cancelled') {
@@ -347,10 +354,18 @@ export function assessCommitment(commitment: HumanCommitment, asOf: string): Pro
   }
   const due = Date.parse(commitment.dueAt)
   const now = Date.parse(asOf)
-  if (due < now && new Date(due).toISOString().slice(0, 10) !== new Date(now).toISOString().slice(0, 10)) {
+  let dueDay: string
+  let currentDay: string
+  try {
+    dueDay = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(due))
+    currentDay = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now))
+  } catch {
+    return { state: 'unknown', requiresAttention: false, reason: 'The business timezone is invalid.' }
+  }
+  if (due < now && dueDay !== currentDay) {
     return { state: 'overdue', requiresAttention: true, reason: 'The commitment is past its due date and needs owner review.' }
   }
-  if (new Date(due).toISOString().slice(0, 10) === new Date(now).toISOString().slice(0, 10)) {
+  if (dueDay === currentDay) {
     return { state: 'due-today', requiresAttention: true, reason: 'The commitment is due today.' }
   }
   return { state: 'upcoming', requiresAttention: false, reason: 'The commitment is not yet due.' }
