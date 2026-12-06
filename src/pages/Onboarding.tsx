@@ -6,6 +6,8 @@ import { useAuth } from '../lib/AuthContext'
 import { resolvePostLoginDestination } from '../lib/loginRedirect'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { clearOnboardingDraft, readOnboardingDraft, saveOnboardingDraft } from '../lib/onboardingDraft'
+import { clearPreSignupContext, readPreSignupContext } from '../lib/preSignupContext'
+import { getFirstWinGuide, type FirstWinKey } from '../lib/firstWinGuide'
 import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
 import { logUsageEvent } from '../lib/useUsageTracking'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
@@ -101,25 +103,6 @@ const INDUSTRIES = [
   { id: 'other', name: 'Other', emoji: '📋' },
 ]
 
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
-
-function readPreSignupContext(): PreSignupContext | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as PreSignupContext
-    return parsed && typeof parsed === 'object' ? parsed : null
-  } catch {
-    return null
-  }
-}
-
 function teamSizeLabel(value?: string | null): string | null {
   if (!value) return null
   return value === '1-5' ? '1–5 people' : value === '6-15' ? '6–15 people' : value === '16-30' ? '16–30 people' : value === '31-75' ? '31–75 people' : value === '76+' ? '76+ people' : value
@@ -160,34 +143,20 @@ export default function Onboarding() {
   // Form data
   const preSignupContext = readPreSignupContext()
   const metadataBusinessName = session?.user.user_metadata?.business_name as string | undefined
+  const metadataFullName = (session?.user.user_metadata?.full_name as string | undefined) ?? (session?.user.user_metadata?.name as string | undefined)
   const metadataIndustry = session?.user.user_metadata?.industry as string | undefined
   const metadataTeamSize = session?.user.user_metadata?.team_size as string | undefined
   const metadataFirstWin = session?.user.user_metadata?.first_win as string | undefined
   const initialIndustry = metadataIndustry || preSignupContext?.industry || ''
   const initialTeamSize = metadataTeamSize || preSignupContext?.teamSize || null
-  const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
+  const initialFirstWin = getFirstWinGuide(metadataFirstWin || preSignupContext?.firstWin)?.key ?? ''
 
-  const [businessName, setBusinessName] = useState(metadataBusinessName || '')
-  const [fullName, setFullName] = useState(() => {
-    // OAuth signups: AuthCallback stashes the provider profile so the wizard
-    // opens with the person's name already filled. Consumed once here.
-    const metaName = (session?.user.user_metadata?.full_name as string | undefined)
-      ?? (session?.user.user_metadata?.name as string | undefined)
-      ?? ''
-    if (metaName) return metaName
-    try {
-      const pending = localStorage.getItem('avenize_oauth_pending')
-      if (!pending) return ''
-      const parsed = JSON.parse(pending) as { fullName?: string }
-      return parsed.fullName ?? ''
-    } catch {
-      return ''
-    }
-  })
+  const [businessName, setBusinessName] = useState(metadataBusinessName || preSignupContext?.businessName || '')
+  const [fullName, setFullName] = useState(metadataFullName || preSignupContext?.fullName || '')
   const [jobTitle, setJobTitle] = useState(() => (session?.user.user_metadata?.job_title as string | undefined) ?? '')
   const [industry, setIndustry] = useState(initialIndustry)
   const [teamSize] = useState(initialTeamSize)
-  const [firstWin] = useState(initialFirstWin)
+  const [firstWin, setFirstWin] = useState<FirstWinKey | ''>(initialFirstWin)
   const [selectedColor, setSelectedColor] = useState<typeof BRAND_COLORS[0] | null>(null)
   // Tools the user chose to surface in their workspace. Seeded with sensible
   // industry defaults once they pick an industry (step 4); the user can toggle
@@ -212,6 +181,7 @@ export default function Onboarding() {
       if (draft.fullName) setFullName(draft.fullName)
       setJobTitle(draft.jobTitle)
       setIndustry(draft.industry || initialIndustry)
+      setFirstWin(draft.firstWin ?? initialFirstWin)
       setSelectedColor(draft.selectedColorId
         ? BRAND_COLORS.find((color) => color.id === draft.selectedColorId) ?? null
         : null)
@@ -233,10 +203,11 @@ export default function Onboarding() {
       fullName,
       jobTitle,
       industry,
+      firstWin: firstWin || null,
       selectedColorId: selectedColor ? selectedColor.id as 'midnight' | 'slate' | 'cloud' : null,
       selectedTools,
     })
-  }, [onboardingUserId, draftOwner, step, businessName, fullName, jobTitle, industry, selectedColor, selectedTools])
+  }, [onboardingUserId, draftOwner, step, businessName, fullName, jobTitle, industry, firstWin, selectedColor, selectedTools])
 
   const handleNext = async () => {
     if (step === 0 && !businessName.trim()) {
@@ -295,7 +266,7 @@ export default function Onboarding() {
         data: {
           industry: industry || null,
           team_size: teamSize,
-          first_win: firstWin,
+          first_win: firstWin || null,
           pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
         },
       })
@@ -394,7 +365,7 @@ export default function Onboarding() {
 
       // Clear the pre-signup context only after onboarding succeeds so it can
       // safely act as a fallback across auth/callback transitions.
-      try { localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
+      clearPreSignupContext()
       clearOnboardingDraft(onboardingUserId)
 
       // Wait for AuthContext to resolve the new membership, then enter the
@@ -402,7 +373,6 @@ export default function Onboarding() {
       // RequireAuth would see the stale 'onboarding_required' state and bounce
       // the brand-new owner straight back here.
       await refreshStaff()
-      localStorage.removeItem('avenize_oauth_pending')
       navigate(postSetupDestination, { replace: true })
     } catch (err: any) {
       console.error('Setup error:', err)
