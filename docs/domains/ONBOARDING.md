@@ -31,7 +31,7 @@ array/object/scalar normalization + already-member recovery).
 **Events:** onboarding.completed → platform_activity_events; onboarding_complete
 usage event (steps_reached, duration_seconds, industry).
 
-**Notifications:** the welcome template exists in the transactional template registry, but the current repository migration does not enqueue it on business creation. Queueing, email-service deployment, Resend secrets/domain verification and delivery evidence remain explicit environment/approval gates; do not claim welcome delivery from template existence alone.
+**Notifications:** the transactional `welcome` template is enqueued once by `staff_owner_welcome_email` when the canonical business-creation RPC inserts the owner staff row. The trigger resolves the recipient from `auth.users`, uses the canonical `queue_email` ledger, and is best-effort so mail infrastructure can never roll back workspace creation. Existing businesses are not retroactively emailed. Email-service deployment, Resend secrets/domain verification, fanout configuration and delivery evidence remain explicit environment/approval gates; a queued row is not proof of delivery.
 
 **Analytics:** onboarding_funnel (per business), onboarding_conversion (builder-only).
 
@@ -127,3 +127,6 @@ to grant access.
 
 
 14. The selected appearance preset is applied to the authenticated workspace shell using validated CSS tokens and an account-scoped local preference. This is a device-local appearance choice, not a substitute for workspace business branding or cross-device preference sync; those remain separate settings/environment work.
+
+
+14. The owner welcome message is queued exactly once for newly created workspaces through the canonical email ledger; email delivery failure does not roll back business creation. Existing customers receive no retroactive email. Verify queued, sent, delivered and failure states separately in the environment after the email service is configured.
