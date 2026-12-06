@@ -131,7 +131,7 @@ export default function BusinessWrapped() {
 
       {loading ? (
         <div className="flex min-h-56 items-center justify-center gap-3 rounded-2xl border border-[var(--av-border)] text-sm text-[var(--av-text-secondary)]">
-          <Loader2 size={18} className="animate-spin" /> Gathering verified business moments…
+          <Loader2 size={18} className="animate-spin" /> <span role="status" aria-live="polite">Gathering verified business moments…</span>
         </div>
       ) : error ? (
         <AvenizeState kind="error" title="Your recap is not ready" description={error}>
