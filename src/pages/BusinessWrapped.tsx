@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowRight, CalendarDays, HeartHandshake, Loader2, RefreshCw, Sparkles, Users } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { useActiveBusinessId } from '../lib/BusinessContext'
-import { fetchBusinessEvents } from '../lib/businessOS'
 import {
   adaptCanonicalBusinessEvents,
   buildWrappedSummary,
@@ -13,6 +12,7 @@ import { buildWrappedStory, type WrappedStory } from '../lib/humanBusinessNarrat
 import AvenizeState from '../components/AvenizeState'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import { supabase } from '../lib/supabase'
+import type { CanonicalBusinessEventRow } from '../lib/humanBusinessLayer'
 
 const PERIODS: Array<{ value: WrappedPeriod; label: string }> = [
   { value: 'weekly', label: 'This week' },
@@ -20,6 +20,26 @@ const PERIODS: Array<{ value: WrappedPeriod; label: string }> = [
   { value: 'quarterly', label: 'This quarter' },
   { value: 'yearly', label: 'This year' },
 ]
+
+async function fetchPeriodEvents(businessId: string, startAt: string, endAt: string): Promise<CanonicalBusinessEventRow[]> {
+  const pageSize = 1000
+  const rows: CanonicalBusinessEventRow[] = []
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('business_events')
+      .select('id,business_id,event_type,occurred_at,entity_id,payload')
+      .eq('business_id', businessId)
+      .gte('occurred_at', startAt)
+      .lt('occurred_at', endAt)
+      .order('occurred_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(offset, offset + pageSize - 1)
+    if (error) throw error
+    const page = (data ?? []) as CanonicalBusinessEventRow[]
+    rows.push(...page)
+    if (page.length < pageSize) return rows
+  }
+}
 
 function periodLabel(period: WrappedPeriod) {
   return PERIODS.find((item) => item.value === period)?.label ?? period
@@ -66,15 +86,8 @@ export default function BusinessWrapped() {
       }
       setTimezone(businessTimezone)
       const window = getPeriodWindow(new Date().toISOString(), period, businessTimezone)
-      const rows = await fetchBusinessEvents(businessId, 1000)
-      const events = adaptCanonicalBusinessEvents(rows.map((row) => ({
-        id: row.id,
-        business_id: row.business_id,
-        event_type: row.event_type,
-        occurred_at: row.occurred_at,
-        entity_id: row.entity_id,
-        payload: row.payload,
-      })))
+      const rows = await fetchPeriodEvents(businessId, window.startAt, window.endAt)
+      const events = adaptCanonicalBusinessEvents(rows)
       const summary = buildWrappedSummary(events, window, businessId)
       setStory(buildWrappedStory(summary, events, businessId))
     } catch (cause) {
