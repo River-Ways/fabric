@@ -47,7 +47,7 @@ export function buildWrappedStory(
   const unverifiedCount = selected.length - inWindow.length
   const peopleCount = new Set(inWindow.map((event) => event.personId).filter((id): id is string => Boolean(id))).size
   const verifiedIds = new Set(inWindow.map((event) => event.id))
-  const shareableEventIds = summary.shareableEventIds.filter((id) => verifiedIds.has(id))
+  const shareableEventIds = summary.shareableEventIds.filter((id) => inWindow.some((event) => event.id === id && event.visibility !== 'internal'))
   const cards: WrappedStoryCard[] = []
 
   if (inWindow.length === 0) {
@@ -119,12 +119,12 @@ export function buildWrappedStory(
     })
   }
 
-  if (summary.unverifiedEventCount > 0) {
+  if (unverifiedCount > 0) {
     cards.push({
       kind: 'coverage',
       title: 'A note on completeness',
-      body: `${summary.unverifiedEventCount} recorded item(s) were excluded because their evidence is not yet verified.`,
-      metric: String(summary.unverifiedEventCount),
+      body: `${unverifiedCount} recorded item(s) were excluded because their evidence is not yet verified.`,
+      metric: String(unverifiedCount),
       evidenceEventIds: [],
       shareable: false,
     })
