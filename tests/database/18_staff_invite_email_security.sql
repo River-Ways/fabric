@@ -6,6 +6,31 @@ DO $$
 DECLARE
   v_policy_qual text;
 BEGIN
+  IF has_table_privilege('anon', 'public.invites', 'SELECT') THEN
+    RAISE EXCEPTION 'anon can read pending invitation tokens';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'invites'
+      AND policyname = 'Invites viewable by token or business'
+  ) THEN
+    RAISE EXCEPTION 'legacy unconditional invitation visibility policy remains active';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'invites'
+      AND policyname = 'invites_manager_read'
+      AND qual ILIKE '%owner%'
+      AND qual ILIKE '%admin%'
+      AND qual ILIKE '%manager%'
+  ) THEN
+    RAISE EXCEPTION 'pending invitation token reads are not restricted to invite-managing roles';
+  END IF;
+
   IF has_function_privilege('anon', 'public.queue_invite_email(text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon can execute queue_invite_email';
   END IF;
