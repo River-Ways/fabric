@@ -2,6 +2,7 @@ import type { MembershipState } from './AuthContext'
 
 const PENDING_REDIRECT_KEY = 'avenize_post_login_redirect'
 const PENDING_REDIRECT_TTL_MS = 10 * 60 * 1000
+const SAFE_INVITATION_DESTINATION = /^\\/join\\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 type RedirectStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
