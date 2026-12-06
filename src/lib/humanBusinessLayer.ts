@@ -606,13 +606,12 @@ export function compareWrappedSummaries(
     && Number.isFinite(previousEnd)
     && currentDuration > 0
     && previousDuration > 0
-    && currentDuration === previousDuration
     && previousEnd === currentStart
     && current.period === previous.period
     && current.timezone === previous.timezone
 
   if (!comparablePeriod) {
-    throw new Error('Wrapped summaries must be adjacent, equal-length periods with matching period and timezone.')
+    throw new Error('Wrapped summaries must be adjacent periods with matching period and timezone.')
   }
 
   const financialTotalsMinorByKind: WrappedComparison['financialTotalsMinorByKind'] = {}
