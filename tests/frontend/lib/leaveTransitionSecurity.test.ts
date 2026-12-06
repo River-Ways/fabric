@@ -8,6 +8,17 @@ const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
 describe('leave transitions use atomic, server-authorized RPCs', () => {
   const src = read('src/pages/LeaveManagement.tsx')
 
+  it('submits the request and reserves its annual balance in one RPC', () => {
+    const at = src.indexOf("supabase.rpc('submit_leave_request'")
+    expect(at).toBeGreaterThan(-1)
+    const body = src.slice(at, at + 700)
+    expect(body).toContain('p_business_id: staff.business_id')
+    expect(body).toContain('p_leave_type_id: form.leave_type_id')
+    expect(body).toContain('p_total_days:')
+    expect(src).not.toContain("from('leave_requests').insert")
+    expect(src).not.toContain("from('leave_balances').upsert")
+  })
+
   it('approves through the atomic database transition and verifies the returned row', () => {
     const at = src.indexOf("supabase.rpc('approve_leave_request'")
     expect(at).toBeGreaterThan(-1)
