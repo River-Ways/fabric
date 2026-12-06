@@ -74,4 +74,15 @@ describe('account-scoped onboarding drafts', () => {
     expect(storage.values.size).toBe(0)
     expect(readOnboardingDraft(null, storage)).toBeNull()
   })
+
+  it('fails open when browser storage is blocked or throws', () => {
+    const brokenStorage = {
+      getItem: () => { throw new Error('blocked') },
+      setItem: () => { throw new Error('blocked') },
+      removeItem: () => { throw new Error('blocked') },
+    }
+    expect(() => saveOnboardingDraft('user-a', draft, brokenStorage)).not.toThrow()
+    expect(readOnboardingDraft('user-a', brokenStorage)).toBeNull()
+    expect(() => clearOnboardingDraft('user-a', brokenStorage)).not.toThrow()
+  })
 })
