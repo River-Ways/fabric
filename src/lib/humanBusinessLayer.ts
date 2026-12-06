@@ -563,3 +563,82 @@ export function adaptCanonicalBusinessEvents(rows: CanonicalBusinessEventRow[]):
     }]
   })
 }
+
+
+export interface WrappedComparison {
+  verifiedEventCount: { current: number; previous: number; change: number; changePercent: number | null }
+  peopleCount: { current: number; previous: number; change: number; changePercent: number | null }
+  financialTotalsMinorByKind: Partial<Record<HumanEventKind, Record<string, {
+    current: number
+    previous: number
+    change: number
+    changePercent: number | null
+  }>>>
+  comparablePeriod: boolean
+}
+
+function metricChange(current: number, previous: number) {
+  return {
+    current,
+    previous,
+    change: current - previous,
+    changePercent: previous === 0 ? null : ((current - previous) / Math.abs(previous)) * 100,
+  }
+}
+
+/**
+ * Compare two summaries without mixing currencies or implying growth from an
+ * unavailable baseline. The caller must supply adjacent, equal-length periods.
+ */
+export function compareWrappedSummaries(
+  current: WrappedSummary,
+  previous: WrappedSummary,
+): WrappedComparison {
+  const currentStart = Date.parse(current.startAt)
+  const currentEnd = Date.parse(current.endAt)
+  const previousStart = Date.parse(previous.startAt)
+  const previousEnd = Date.parse(previous.endAt)
+  const currentDuration = currentEnd - currentStart
+  const previousDuration = previousEnd - previousStart
+  const comparablePeriod = Number.isFinite(currentStart)
+    && Number.isFinite(currentEnd)
+    && Number.isFinite(previousStart)
+    && Number.isFinite(previousEnd)
+    && currentDuration > 0
+    && previousDuration > 0
+    && currentDuration === previousDuration
+    && previousEnd === currentStart
+    && current.period === previous.period
+    && current.timezone === previous.timezone
+
+  if (!comparablePeriod) {
+    throw new Error('Wrapped summaries must be adjacent, equal-length periods with matching period and timezone.')
+  }
+
+  const financialTotalsMinorByKind: WrappedComparison['financialTotalsMinorByKind'] = {}
+  const kinds = new Set([
+    ...Object.keys(current.financialTotalsMinorByKind),
+    ...Object.keys(previous.financialTotalsMinorByKind),
+  ] as HumanEventKind[])
+
+  for (const kind of kinds) {
+    const currencies = new Set([
+      ...Object.keys(current.financialTotalsMinorByKind[kind] ?? {}),
+      ...Object.keys(previous.financialTotalsMinorByKind[kind] ?? {}),
+    ])
+    const values: Record<string, ReturnType<typeof metricChange>> = {}
+    for (const currency of currencies) {
+      const currentValue = current.financialTotalsMinorByKind[kind]?.[currency] ?? 0
+      const previousValue = previous.financialTotalsMinorByKind[kind]?.[currency] ?? 0
+      values[currency] = metricChange(currentValue, previousValue)
+    }
+    if (currencies.size) financialTotalsMinorByKind[kind] = values
+  }
+
+  return {
+    verifiedEventCount: metricChange(current.verifiedEventCount, previous.verifiedEventCount),
+    peopleCount: metricChange(current.peopleCount, previous.peopleCount),
+    financialTotalsMinorByKind,
+    comparablePeriod,
+  }
+}
