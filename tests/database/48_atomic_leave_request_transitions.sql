@@ -1,6 +1,6 @@
 -- Security and atomicity contract for leave approval/rejection RPCs.
 BEGIN;
-SELECT plan(16);
+SELECT plan(20);
 
 SELECT ok(
   to_regprocedure('public.submit_leave_request(uuid,uuid,date,date,numeric,boolean,text,text)') IS NOT NULL,
@@ -78,6 +78,31 @@ SELECT ok(
   AND position('LEAVE_BALANCES' IN upper(pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure))) > 0
   AND position('LEAVE_BALANCES' IN upper(pg_get_functiondef('public.reject_leave_request(uuid,uuid,text)'::regprocedure))) > 0,
   'both transitions lock and update the matching leave balance in the same transaction'
+);
+
+SELECT ok(
+  position('P_APPROVED_BY IS DISTINCT FROM V_ACTOR.ID' IN upper(pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure))) > 0
+  AND position('OWNER' IN upper(pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure))) > 0
+  AND position('MANAGER' IN upper(pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure))) > 0,
+  'approval actor id and privileged role must match the authenticated membership'
+);
+
+SELECT ok(
+  position('REQUESTER.BUSINESS_ID = V_BUSINESS_ID' IN upper(pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure))) > 0
+  AND position('LT.BUSINESS_ID = V_BUSINESS_ID' IN upper(pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure))) > 0,
+  'approval verifies both requester and leave type belong to the request business'
+);
+
+SELECT ok(
+  position('EXTRACT(YEAR FROM V_REQUEST.START_DATE)' IN upper(pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure))) > 0
+  AND position('LB.YEAR = V_YEAR' IN upper(pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure))) > 0,
+  'approval adjusts the balance for the leave request year, not the current year'
+);
+
+SELECT ok(
+  position('NULLIF(BTRIM(P_REJECTION_REASON)' IN upper(pg_get_functiondef('public.reject_leave_request(uuid,uuid,text)'::regprocedure))) > 0
+  AND position('REQUESTER.BUSINESS_ID = V_BUSINESS_ID' IN upper(pg_get_functiondef('public.reject_leave_request(uuid,uuid,text)'::regprocedure))) > 0,
+  'rejection requires a non-empty reason and same-business requester'
 );
 
 SELECT * FROM finish();
