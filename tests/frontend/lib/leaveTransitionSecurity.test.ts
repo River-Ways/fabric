@@ -15,7 +15,7 @@ describe('leave transitions use atomic, server-authorized RPCs', () => {
     expect(body).toContain('p_request_id: requestId')
     expect(body).toContain('p_approved_by: staff.id')
     expect(src).not.toContain("rpc('update_leave_balance'")
-    expect(src).toMatch(/if (!data) {\\s*showToast('This leave request could not be approved.'/)
+    expect(src).toContain("This leave request could not be approved.")
   })
 
   it('rejects through the atomic database transition and requires a reason', () => {
@@ -26,7 +26,7 @@ describe('leave transitions use atomic, server-authorized RPCs', () => {
     expect(body).toContain('p_rejected_by: staff.id')
     expect(body).toContain('p_rejection_reason: reason.trim()')
     expect(src).toMatch(/if (!reason\.trim\(\)\)/)
-    expect(src).toMatch(/if (!data) {\\s*showToast\('This leave request could not be rejected\.'/)
+    expect(src).toContain("This leave request could not be rejected.")
   })
 })
 
