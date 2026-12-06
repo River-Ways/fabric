@@ -161,6 +161,11 @@ BEGIN
        OR position('search_path' IN lower(v_def)) = 0 THEN
       RAISE EXCEPTION 'Module gate membership guard verification failed for %', v_fn;
     END IF;
+    IF has_function_privilege('anon', v_fn, 'EXECUTE')
+       OR NOT has_function_privilege('authenticated', v_fn, 'EXECUTE')
+       OR NOT has_function_privilege('service_role', v_fn, 'EXECUTE') THEN
+      RAISE EXCEPTION 'Module gate EXECUTE grants are not restricted correctly for %', v_fn;
+    END IF;
   END LOOP;
 END;
 $verify$;
