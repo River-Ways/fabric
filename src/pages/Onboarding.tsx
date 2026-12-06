@@ -343,9 +343,11 @@ export default function Onboarding() {
       })
 
       if (selectedColor) {
-        localStorage.setItem('avenize_theme_preset', selectedColor.id)
-        localStorage.setItem('avenize_theme_bg', selectedColor.hex)
-        localStorage.setItem('avenize_theme_text', selectedColor.previewText)
+        try {
+          localStorage.setItem(`avenize_theme_preset:${session.user.id}`, selectedColor.id)
+        } catch {
+          // Local appearance preference is optional and must not block setup.
+        }
       }
       // Persist the workspace tool selection (best-effort — if the table is
       // missing on this deployment, the cache + show-all default keep things
