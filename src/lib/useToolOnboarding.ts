@@ -1,43 +1,77 @@
 import { useState, useEffect, useCallback } from 'react'
 
-const STORAGE_KEY = 'avenize_tool_onboarding'
+const STORAGE_PREFIX = 'avenize_tool_onboarding_v2:'
+type SeenTools = Record<string, true>
 
-type SeenTools = Record<string, boolean>
+export function getToolOnboardingStorageKey(userId: string): string {
+  return STORAGE_PREFIX + encodeURIComponent(userId)
+}
 
-function getSeen(): SeenTools {
+const TOOL_ONBOARDING_DESTINATIONS: Record<string, string> = {
+  dashboard: '/app',
+  chat: '/app/chat',
+  tasks: '/app/tasks',
+  calendar: '/app/calendar',
+  crm: '/app/crm',
+  projects: '/app/projects',
+  finance: '/app/finance',
+  meetings: '/app/calendar',
+}
+
+export function getToolOnboardingDestination(toolKey: string): string | null {
+  return TOOL_ONBOARDING_DESTINATIONS[toolKey] ?? null
+}
+
+export function sanitizeSeenTools(parsed: unknown): SeenTools {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+  return Object.fromEntries(
+    Object.entries(parsed as Record<string, unknown>)
+      .filter(([key, value]) => key.length > 0 && key.length <= 100 && value === true)
+      .slice(0, 200),
+  ) as SeenTools
+}
+
+function getSeen(userId: string): SeenTools {
+  if (typeof window === 'undefined') return {}
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(getToolOnboardingStorageKey(userId)) || '{}')
+    return sanitizeSeenTools(parsed)
   } catch {
     return {}
   }
 }
 
-function saveSeen(seen: SeenTools) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(seen))
+function saveSeen(userId: string, seen: SeenTools) {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(getToolOnboardingStorageKey(userId), JSON.stringify(seen))
+  } catch {
+    // A storage failure must never block access to a workspace tool.
+  }
 }
 
 /**
- * Tracks whether a user has seen the onboarding popup for a given tool.
- * First visit returns `true` (should show); subsequent visits return `false`.
- * Call `markSeen(toolKey)` to dismiss and persist.
+ * Tracks first-visit guidance per authenticated account, not per browser.
+ * A different user on a shared device receives their own guidance state.
  */
-export function useToolOnboarding(toolKey: string) {
+export function useToolOnboarding(toolKey: string, userId: string | null) {
   const [shouldShow, setShouldShow] = useState(false)
 
   useEffect(() => {
-    if (!toolKey) return
-    const seen = getSeen()
-    if (!seen[toolKey]) {
-      setShouldShow(true)
+    if (!toolKey || !userId) {
+      setShouldShow(false)
+      return
     }
-  }, [toolKey])
+    setShouldShow(!getSeen(userId)[toolKey])
+  }, [toolKey, userId])
 
   const markSeen = useCallback(() => {
-    const seen = getSeen()
+    if (!toolKey || !userId) return
+    const seen = getSeen(userId)
     seen[toolKey] = true
-    saveSeen(seen)
+    saveSeen(userId, seen)
     setShouldShow(false)
-  }, [toolKey])
+  }, [toolKey, userId])
 
   return { shouldShow, markSeen }
 }
