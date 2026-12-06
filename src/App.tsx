@@ -510,8 +510,8 @@ function AppRoutes() {
         <Route path="inventory" element={mg('inventory', <InventoryNigeria />)} />
         <Route path="reports" element={mg('reports', <Reports />)} />
         <Route path="settings" element={guarded(<Settings />)} />
-        <Route path="settings/projects" element={guarded(<ProjectSettings />)} />
-        <Route path="settings/roles" element={guarded(<RoleSettings />)} />
+        <Route path="settings/projects" element={mg('projects', <ProjectSettings />)} />
+        <Route path="settings/roles" element={mg('hr', <RoleSettings />)} />
         <Route path="settings/profile" element={guarded(<Profile />)} />
         <Route path="settings/workspace" element={guarded(<WorkspaceSettings />)} />
         <Route path="settings/payments" element={guarded(<PaymentSettings />)} />
@@ -582,14 +582,14 @@ function AppRoutes() {
         <Route path="e-invoicing" element={<Navigate to="/app/finance" replace />} />
         <Route path="api" element={mg('api', <APISettings />)} />
         <Route path="portal" element={guarded(<CustomerPortal />)} />
-        <Route path="calendar" element={guarded(<Calendar />)} />
-        <Route path="requisitions" element={guarded(<Requisitions />)} />
-        <Route path="time" element={guarded(<TimeTracking />)} />
-        <Route path="events" element={guarded(<Events />)} />
+        <Route path="calendar" element={mg('calendar', <Calendar />)} />
+        <Route path="requisitions" element={mg('procurement', <Requisitions />)} />
+        <Route path="time" element={mg('hr', <TimeTracking />)} />
+        <Route path="events" element={mg('calendar', <Events />)} />
         <Route path="monitoring" element={guarded(<Monitoring />)} />
-        <Route path="organogram" element={guarded(<Organogram />)} />
-          <Route path="departments" element={guarded(<Departments />)} />
-        <Route path="meetings" element={guarded(<Meetings />)} />
+        <Route path="organogram" element={mg('hr', <Organogram />)} />
+          <Route path="departments" element={mg('hr', <Departments />)} />
+        <Route path="meetings" element={mg('calendar', <Meetings />)} />
         <Route path="meeting-capture" element={guarded(<MeetingCapture />)} />
         <Route path="meetings/:meetingId/intelligence" element={guarded(<MeetingIntelligenceView />)} />
         <Route path="meetings/:meetingId/report" element={guarded(<MeetingReportView />)} />
@@ -613,10 +613,10 @@ function AppRoutes() {
         <Route path="expenses" element={guarded(<ExpenseClaims />)} />
         <Route path="receipts" element={guarded(<Receipts />)} />
         <Route path="assets" element={guarded(<AssetManagement />)} />
-        <Route path="booking" element={guarded(<ResourceBooking />)} />
+        <Route path="booking" element={mg('calendar', <ResourceBooking />)} />
         <Route path="services" element={guarded(<Services />)} />
-        <Route path="purchase-orders" element={guarded(<PurchaseOrders />)} />
-        <Route path="vendors" element={guarded(<Vendors />)} />
+        <Route path="purchase-orders" element={mg('procurement', <PurchaseOrders />)} />
+        <Route path="vendors" element={mg('procurement', <Vendors />)} />
         <Route path="attendance" element={guarded(<Attendance />)} />
         <Route path="notifications-center" element={guarded(<NotificationsCenter />)} />
         </Route>
