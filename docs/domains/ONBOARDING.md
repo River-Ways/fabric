@@ -121,3 +121,6 @@ to grant access.
 10. An existing account can sign in from an invitation and return to /join/:inviteId; external, malformed and non-UUID redirect targets are rejected.
 11. A refresh or interrupted browser session restores the same user's non-secret onboarding draft; another account cannot read that draft through the app's scoped key.
 12. Invitation tokens are not written to localStorage, and invitation acceptance failures remain visible and retryable without discarding the auth session.
+
+
+13. The selected first-win goal is translated into one contextual next action on business home (visibility → reports, sales → lead capture, operations → task, finance → finance, people → team). The CTA respects active module access and falls back to the business overview when unavailable; the suggestion is dismissible and creates no sample records.
