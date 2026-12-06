@@ -27,6 +27,7 @@ begin
     from auth.users u
    where u.id = new.user_id
      and u.email is not null
+     and u.email_confirmed_at is not null
    limit 1;
 
   select b.name, b.created_at
