@@ -54,6 +54,27 @@ BEGIN
 END;
 $$;
 
+-- Invitation metadata/link/email RPCs must fail closed without an authenticated actor.
+DO $
+BEGIN
+  BEGIN
+    PERFORM * FROM public.list_pending_invites(gen_random_uuid());
+    RAISE EXCEPTION 'unauthenticated caller listed pending invitations';
+  EXCEPTION WHEN SQLSTATE '42501' THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.get_invite_join_url(gen_random_uuid());
+    RAISE EXCEPTION 'unauthenticated caller retrieved an invitation link';
+  EXCEPTION WHEN SQLSTATE '42501' THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.queue_invite_email(gen_random_uuid(), 'nobody@example.invalid');
+    RAISE EXCEPTION 'unauthenticated caller queued an invitation email';
+  EXCEPTION WHEN SQLSTATE '42501' THEN NULL;
+  END;
+END;
+$;
+
 -- The public page RPC returns no row for an unknown slug and does not fall back
 -- to an arbitrary tenant.
 DO $$
