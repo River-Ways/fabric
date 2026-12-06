@@ -34,7 +34,7 @@ DECLARE v_business_id uuid;
 BEGIN
   IF p_window_start IS NULL OR p_window_end IS NULL
      OR p_window_end <= p_window_start
-     OR p_window_end - p_window_start > interval '24 hours' THEN
+     OR p_window_end - p_window_start > interval '26 hours' THEN
     RAISE EXCEPTION 'invalid availability window' USING ERRCODE = '22023';
   END IF;
 
