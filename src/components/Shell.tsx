@@ -161,7 +161,7 @@ const SHELL_LABEL_KEYS: Record<string, string> = {
 
 export default function Shell() {
   const shellRef = useRef<HTMLDivElement>(null)
-  const { staff, signOut } = useAuth()
+  const { staff, session, signOut } = useAuth()
 
   // Apply the authenticated user's validated onboarding appearance choice.
   // The preference is user-scoped and never grants workspace capabilities.
