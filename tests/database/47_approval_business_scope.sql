@@ -89,12 +89,15 @@ BEGIN
 
   INSERT INTO public.expense_claims (
     id, business_id, staff_id, amount, description, expense_date, status
-  ) VALUES (
-    'e7000000-0000-7000-8000-000000000014',
-    'e7000000-0000-7000-8000-000000000003',
-    'e7000000-0000-7000-8000-000000000009',
-    500, 'approval scope probe', current_date, 'pending'
-  )
+  ) VALUES
+    ('e7000000-0000-7000-8000-000000000014',
+     'e7000000-0000-7000-8000-000000000003',
+     'e7000000-0000-7000-8000-000000000009',
+     500, 'approval scope probe', current_date, 'pending'),
+    ('e7000000-0000-7000-8000-000000000016',
+     'e7000000-0000-7000-8000-000000000003',
+     'e7000000-0000-7000-8000-000000000009',
+     250, 'rejection scope probe', current_date, 'pending')
   ON CONFLICT (id) DO NOTHING;
 
   FOR trigger_row IN
@@ -116,15 +119,23 @@ DO $contract$
 DECLARE
   v_leave text;
   v_expense text;
+  v_reject_expense text;
+  v_reimburse_expense text;
 BEGIN
   SELECT pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure) INTO v_leave;
   SELECT pg_get_functiondef('public.approve_expense_claim(uuid,uuid,text)'::regprocedure) INTO v_expense;
+  SELECT pg_get_functiondef('public.reject_expense_claim(uuid,uuid,text)'::regprocedure) INTO v_reject_expense;
+  SELECT pg_get_functiondef('public.mark_expense_claim_reimbursed(uuid,uuid)'::regprocedure) INTO v_reimburse_expense;
 
   IF position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_leave)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_leave)) = 0
-     OR position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_expense)) = 0
-     OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0 THEN
-    RAISE EXCEPTION 'TEST FAIL: approval actor resolution is not target-business scoped';
+     OR position('S.BUSINESS_ID = V_BUSINESS_ID' IN upper(v_expense)) = 0
+     OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0
+     OR position('S.BUSINESS_ID = V_BUSINESS_ID' IN upper(v_reject_expense)) = 0
+     OR position('V_ACTOR_COUNT <> 1' IN upper(v_reject_expense)) = 0
+     OR position('S.BUSINESS_ID = V_BUSINESS_ID' IN upper(v_reimburse_expense)) = 0
+     OR position('V_ACTOR_COUNT <> 1' IN upper(v_reimburse_expense)) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: approval/reimbursement actor resolution is not target-business scoped';
   END IF;
 END
 $contract$;
@@ -257,6 +268,27 @@ BEGIN
      OR v_expense_approver IS DISTINCT FROM 'e7000000-0000-7000-8000-000000000008' THEN
     RAISE EXCEPTION 'TEST FAIL: target-business expense approval did not persist';
   END IF;
+
+  PERFORM public.reject_expense_claim(
+    'e7000000-0000-7000-8000-000000000016',
+    'e7000000-0000-7000-8000-000000000008',
+    'receipt details are incomplete'
+  );
+
+  IF (SELECT status FROM public.expense_claims WHERE id = 'e7000000-0000-7000-8000-000000000016') IS DISTINCT FROM 'rejected'
+     OR (SELECT approver_comments FROM public.expense_claims WHERE id = 'e7000000-0000-7000-8000-000000000016') IS DISTINCT FROM 'receipt details are incomplete' THEN
+    RAISE EXCEPTION 'TEST FAIL: target-business expense rejection did not persist';
+  END IF;
+
+  PERFORM public.mark_expense_claim_reimbursed(
+    'e7000000-0000-7000-8000-000000000014',
+    'e7000000-0000-7000-8000-000000000008'
+  );
+
+  IF (SELECT status FROM public.expense_claims WHERE id = 'e7000000-0000-7000-8000-000000000014') IS DISTINCT FROM 'reimbursed'
+     OR (SELECT reimbursed_by FROM public.expense_claims WHERE id = 'e7000000-0000-7000-8000-000000000014') IS DISTINCT FROM 'e7000000-0000-7000-8000-000000000008' THEN
+    RAISE EXCEPTION 'TEST FAIL: target-business expense reimbursement did not persist';
+  END IF;
 END
 $positive$;
 
@@ -320,6 +352,29 @@ BEGIN
   EXCEPTION
     WHEN SQLSTATE '42501' THEN
       RAISE NOTICE 'PASS: cross-business expense approval is denied';
+  END;
+
+  BEGIN
+    PERFORM public.reject_expense_claim(
+      'e7000000-0000-7000-8000-000000000016',
+      'e7000000-0000-7000-8000-000000000010',
+      'foreign rejection'
+    );
+    RAISE EXCEPTION 'TEST FAIL: foreign user unexpectedly rejected expense in business B';
+  EXCEPTION
+    WHEN SQLSTATE '42501' THEN
+      RAISE NOTICE 'PASS: cross-business expense rejection is denied';
+  END;
+
+  BEGIN
+    PERFORM public.mark_expense_claim_reimbursed(
+      'e7000000-0000-7000-8000-000000000014',
+      'e7000000-0000-7000-8000-000000000010'
+    );
+    RAISE EXCEPTION 'TEST FAIL: foreign user unexpectedly reimbursed expense in business B';
+  EXCEPTION
+    WHEN SQLSTATE '42501' THEN
+      RAISE NOTICE 'PASS: cross-business expense reimbursement is denied';
   END;
 END
 $negative$;
