@@ -166,7 +166,7 @@ export default function People() {
       const fullUrl = `${window.location.origin}${result.joinUrl}`
       setLastInviteUrl(fullUrl)
       await navigator.clipboard?.writeText(fullUrl).catch(() => {})
-      const emailQueued = result.token ? await queueInviteEmail(result.token) : false
+      const emailQueued = currentStaff?.business_id ? await queueInviteEmail(currentStaff.business_id, inviteEmail) : false
       showToast(
         emailQueued
           ? `Invitation email queued for ${inviteEmail}; the link is also copied as a backup.`
@@ -211,7 +211,7 @@ export default function People() {
     for (const email of emails) {
       const result = await createInvite(email, bulkRole, currentStaff?.business_id)
       if (result && result.seatAvailable && result.joinUrl) {
-        if (result.token && await queueInviteEmail(result.token)) queuedEmails += 1
+        if (currentStaff?.business_id && await queueInviteEmail(currentStaff.business_id, email)) queuedEmails += 1
         results.push({ email, ok: true, url: `${window.location.origin}${result.joinUrl}` })
       } else {
         results.push({ email, ok: false })
@@ -229,8 +229,15 @@ export default function People() {
     setSendingBulk(false)
   }
 
-  const copyInviteUrl = async (token: string) => {
-    const url = `${window.location.origin}/join/${token}`
+  const copyInviteUrl = async (inviteId: string) => {
+    const { data, error } = await supabase.rpc('get_invite_join_url', {
+      p_invite_id: inviteId,
+    })
+    if (error || typeof data !== 'string' || !data.startsWith('/join/')) {
+      showToast('This invitation link is unavailable or has expired.', 'error')
+      return
+    }
+    const url = `${window.location.origin}${data}`
     await navigator.clipboard?.writeText(url).catch(() => {})
     showToast('Invite link copied to clipboard.', 'success')
   }
@@ -881,7 +888,7 @@ export default function People() {
                     {inv.role} {inv.expires_at && `• expires ${formatDate(new Date(inv.expires_at))}`}
                   </p>
                 </div>
-                <button onClick={() => copyInviteUrl(inv.token)} className="text-[var(--av-primary)] p-1" title="Copy join link">
+                <button onClick={() => copyInviteUrl(inv.id)} className="text-[var(--av-primary)] p-1" title="Copy join link">
                   <Copy size={14} />
                 </button>
                 {isAdmin && (
