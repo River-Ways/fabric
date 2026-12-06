@@ -77,6 +77,7 @@ export default function PayrollPage() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const loadRequestRef = useRef(0)
+  const detailRequestRef = useRef(0)
   const [searchQuery, setSearchQuery] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [showDetailModal, setShowDetailModal] = useState(false)
@@ -97,6 +98,7 @@ export default function PayrollPage() {
     setPayrollRuns([])
     setSelectedRun(null)
     setSelectedItems([])
+    detailRequestRef.current += 1
     if (staff?.business_id) {
       void fetchPayrollRuns()
       void fetchStaff()
@@ -159,10 +161,13 @@ export default function PayrollPage() {
   }
 
   async function fetchPayrollItems(runId: string) {
-    if (!staff?.business_id || !payrollRuns.some(run => run.id === runId && run.business_id === staff.business_id)) {
+    const businessId = staff?.business_id
+    if (!businessId || !payrollRuns.some(run => run.id === runId && run.business_id === businessId)) {
       showToast('This payroll run is not available in the current workspace', 'error')
       return false
     }
+    const requestId = ++detailRequestRef.current
+    setSelectedItems([])
     try {
       const { data, error } = await supabase
         .from('payroll_items')
@@ -173,17 +178,18 @@ export default function PayrollPage() {
         .eq('payroll_run_id', runId)
 
       if (error) throw error
-
+      if (requestId !== detailRequestRef.current || staff?.business_id !== businessId) return false
       const itemsWithNames = (data || []).map(item => ({
         ...item,
         staff_name: item.staff?.full_name,
       }))
-
       setSelectedItems(itemsWithNames)
       return true
     } catch (error) {
       console.error('Error fetching payroll items:', error)
-      showToast('Failed to load payroll details', 'error')
+      if (requestId === detailRequestRef.current && staff?.business_id === businessId) {
+        showToast('Failed to load payroll details', 'error')
+      }
       return false
     }
   }
@@ -220,6 +226,7 @@ export default function PayrollPage() {
   }
 
   async function viewRunDetails(run: PayrollRun) {
+    if (run.business_id !== staff?.business_id) return
     setSelectedRun(run)
     const loaded = await fetchPayrollItems(run.id)
     if (loaded) setShowDetailModal(true)
