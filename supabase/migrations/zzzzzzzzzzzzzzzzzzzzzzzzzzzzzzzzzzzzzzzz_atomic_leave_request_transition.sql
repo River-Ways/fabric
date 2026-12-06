@@ -325,24 +325,29 @@ BEGIN
 END;
 $;
 
-REVOKE ALL ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, NUMERIC, BOOLEAN, TEXT, TEXT) FROM PUBLIC;\nREVOKE ALL ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, NUMERIC, BOOLEAN, TEXT, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.reject_leave_request(UUID, UUID, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.update_leave_balance(UUID, UUID, NUMERIC, TEXT) FROM PUBLIC;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-    REVOKE ALL ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, NUMERIC, BOOLEAN, TEXT, TEXT) FROM anon;\n    REVOKE ALL ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) FROM anon;
+    REVOKE ALL ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, NUMERIC, BOOLEAN, TEXT, TEXT) FROM anon;
+    REVOKE ALL ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) FROM anon;
     REVOKE ALL ON FUNCTION public.reject_leave_request(UUID, UUID, TEXT) FROM anon;
     REVOKE ALL ON FUNCTION public.update_leave_balance(UUID, UUID, NUMERIC, TEXT) FROM anon;
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
-    GRANT EXECUTE ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, NUMERIC, BOOLEAN, TEXT, TEXT) TO authenticated;\n    GRANT EXECUTE ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) TO authenticated;
+    GRANT EXECUTE ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, NUMERIC, BOOLEAN, TEXT, TEXT) TO authenticated;
+    GRANT EXECUTE ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) TO authenticated;
     GRANT EXECUTE ON FUNCTION public.reject_leave_request(UUID, UUID, TEXT) TO authenticated;
     REVOKE ALL ON FUNCTION public.update_leave_balance(UUID, UUID, NUMERIC, TEXT) FROM authenticated;
   END IF;
 END $$;
 
-COMMENT ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, NUMERIC, BOOLEAN, TEXT, TEXT) IS\n  'Atomically creates a same-business leave request and increments its matching annual pending balance.';\nCOMMENT ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) IS
+COMMENT ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, NUMERIC, BOOLEAN, TEXT, TEXT) IS
+  'Atomically creates a same-business leave request and increments its matching annual pending balance.';
+COMMENT ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) IS
   'Atomically approves a pending same-business leave request and adjusts its matching annual balance.';
 COMMENT ON FUNCTION public.reject_leave_request(UUID, UUID, TEXT) IS
   'Atomically rejects a pending same-business leave request and releases its matching annual pending balance.';
