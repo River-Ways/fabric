@@ -7,6 +7,7 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { Avatar } from '../components/ImageComponents'
+import { canCreate, canEdit } from '../lib/permissions'
 
 interface AssetCategory {
   id: string
@@ -37,7 +38,8 @@ interface Asset {
 
 export default function AssetManagementPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const canCreateAssets = !!staff?.role && canCreate(staff.role, 'inventory')
+  const canEditAssets = !!staff?.role && canEdit(staff.role, 'inventory')
   const loadRequestRef = useRef(0)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [assets, setAssets] = useState<Asset[]>([])
@@ -53,7 +55,7 @@ export default function AssetManagementPage() {
     setCategories([])
     void loadData()
     return () => { loadRequestRef.current += 1 }
-  }, [staff?.business_id])
+  }, [staff?.business_id, staff?.role])
 
   async function loadData() {
     const businessId = staff?.business_id
@@ -138,7 +140,7 @@ export default function AssetManagementPage() {
             <p className="text-sm text-black">Track and manage company assets</p>
           </div>
         </div>
-        {isAdmin && (
+        {canCreateAssets && (
           <button
             onClick={() => setShowModal(true)}
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
@@ -216,7 +218,7 @@ export default function AssetManagementPage() {
               key={asset.id}
               asset={asset}
               statusConfig={statusConfig}
-              isAdmin={isAdmin}
+              canEditAssets={canEditAssets}
               businessId={staff?.business_id || ''}
               onUpdate={() => loadData()}
             />
@@ -249,11 +251,11 @@ function StatCard({ title, value, icon, color }: any) {
 }
 
 function AssetCard({ 
-  asset, statusConfig, isAdmin, businessId, onUpdate 
+  asset, statusConfig, canEditAssets, businessId, onUpdate 
 }: { 
   asset: Asset
   statusConfig: Record<string, { bg: string; text: string }>
-  isAdmin: boolean
+  canEditAssets: boolean
   businessId: string
   onUpdate: () => void
 }) {
@@ -263,7 +265,7 @@ function AssetCard({
   async function handleStatusChange(newStatus: string) {
     // Dead try/catch: the builder resolves with { error } instead of throwing,
     // so a failed status change closed the menu as though it had applied.
-    if (!isAdmin || !businessId) return
+    if (!canEditAssets || !businessId) return
     const { error } = await supabase.from('assets').update({ status: newStatus }).eq('id', asset.id).eq('business_id', businessId)
     if (error) {
       console.error('Failed to update status:', error)
@@ -288,7 +290,7 @@ function AssetCard({
             <h3 className="font-semibold">{asset.name}</h3>
             <div className="text-sm text-black">{asset.category?.name}</div>
           </div>
-          {isAdmin && (
+          {canEditAssets && (
             <div className="relative">
               <button 
                 onClick={() => setShowMenu(!showMenu)}
