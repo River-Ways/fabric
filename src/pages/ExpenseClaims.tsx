@@ -114,13 +114,13 @@ export default function ExpenseClaimsPage() {
   async function handleApprove(claimId: string) {
     if (!staff?.id || !staff?.business_id || !isAdmin) return
     try {
-      const { data, error } = await supabase.from('expense_claims').update({
-        status: 'approved',
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', claimId).eq('business_id', staff.business_id).eq('status', 'pending').select('id').maybeSingle()
+      const { data, error } = await supabase.rpc('approve_expense_claim', {
+        p_claim_id: claimId,
+        p_approved_by: staff.id,
+        p_comments: null,
+      })
       if (error) throw error
-      if (!data) { alert('This claim is no longer pending or is unavailable to your business.'); return }
+      if (!data) { alert('This claim could not be approved. It may no longer be pending or may not belong to your business.'); return }
       loadData()
     } catch (e) {
       alert('Failed to approve: ' + (e instanceof Error ? e.message : String(e)))
@@ -133,14 +133,13 @@ export default function ExpenseClaimsPage() {
     if (!reason?.trim()) return
 
     try {
-      const { data, error } = await supabase.from('expense_claims').update({
-        status: 'rejected',
-        approver_comments: reason.trim(),
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', claimId).eq('business_id', staff.business_id).eq('status', 'pending').select('id').maybeSingle()
+      const { data, error } = await supabase.rpc('reject_expense_claim', {
+        p_claim_id: claimId,
+        p_rejected_by: staff.id,
+        p_rejection_reason: reason.trim(),
+      })
       if (error) throw error
-      if (!data) { alert('This claim is no longer pending or is unavailable to your business.'); return }
+      if (!data) { alert('This claim could not be rejected. It may no longer be pending or may not belong to your business.'); return }
       loadData()
     } catch (e) {
       alert('Failed to reject: ' + (e instanceof Error ? e.message : String(e)))
@@ -150,11 +149,10 @@ export default function ExpenseClaimsPage() {
   async function handleMarkReimbursed(claimId: string) {
     if (!staff?.id || !staff?.business_id || !isAdmin) return
     try {
-      const { data, error } = await supabase.from('expense_claims').update({
-        status: 'reimbursed',
-        reimbursed_at: new Date().toISOString(),
-        reimbursed_by: staff?.id,
-      }).eq('id', claimId).eq('business_id', staff.business_id).eq('status', 'approved').select('id').maybeSingle()
+      const { data, error } = await supabase.rpc('mark_expense_claim_reimbursed', {
+        p_claim_id: claimId,
+        p_reimbursed_by: staff.id,
+      })
       if (error) throw error
       if (!data) { alert('Only an approved claim in your business can be marked reimbursed.'); return }
       loadData()
