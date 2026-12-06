@@ -46,6 +46,7 @@ const LabQC = lazy(() => import('./pages/LabQC'))
 const Payments = lazy(() => import('./pages/Payments'))
 const Pricing = lazy(() => import('./pages/Pricing'))
 const Reports = lazy(() => import('./pages/Reports'))
+const BusinessWrapped = lazy(() => import('./pages/BusinessWrapped'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Profile = lazy(() => import('./pages/Profile'))
 const WorkspaceSettings = lazy(() => import('./pages/WorkspaceSettings'))
@@ -508,6 +509,7 @@ function AppRoutes() {
         <Route path="lab" element={mg('inventory', <LabQC />)} />
         <Route path="inventory" element={mg('inventory', <InventoryNigeria />)} />
         <Route path="reports" element={mg('reports', <Reports />)} />
+        <Route path="wrapped" element={mg('reports', <BusinessWrapped />)} />
         <Route path="settings" element={guarded(<Settings />)} />
         <Route path="settings/projects" element={guarded(<ProjectSettings />)} />
         <Route path="settings/roles" element={guarded(<RoleSettings />)} />
