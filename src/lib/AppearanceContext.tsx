@@ -2,11 +2,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useAuth } from './AuthContext'
 
 export const PERSONAL_ACCENTS = [
-  { id: 'lime', label: 'Electric lime', value: '#B7F34A' },
-  { id: 'blue', label: 'Ocean blue', value: '#3987E8' },
-  { id: 'violet', label: 'Violet', value: '#8B6BE8' },
-  { id: 'orange', label: 'Warm orange', value: '#E58A42' },
-  { id: 'rose', label: 'Rose', value: '#D96B83' },
+  { id: 'lime', label: 'Electric lime', value: '#B7F34A', focus: '#587A18' },
+  { id: 'blue', label: 'Ocean blue', value: '#3987E8', focus: '#1D5FA8' },
+  { id: 'violet', label: 'Violet', value: '#8B6BE8', focus: '#6440B5' },
+  { id: 'orange', label: 'Warm orange', value: '#E58A42', focus: '#8B4A10' },
+  { id: 'rose', label: 'Rose', value: '#D96B83', focus: '#9C3850' },
 ] as const
 export type PersonalAccent = typeof PERSONAL_ACCENTS[number]['id']
 type PersonalTheme = 'system' | 'light' | 'dark'
@@ -49,6 +49,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement
     const accent = PERSONAL_ACCENTS.find((item) => item.id === preferences.accent) ?? PERSONAL_ACCENTS[0]
     root.style.setProperty('--av-user-accent', accent.value)
+    root.style.setProperty('--av-user-accent-focus', accent.focus)
     root.dataset.userMotion = preferences.reduceMotion ? 'reduced' : 'system'
     root.dataset.userTheme = preferences.theme
     const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
