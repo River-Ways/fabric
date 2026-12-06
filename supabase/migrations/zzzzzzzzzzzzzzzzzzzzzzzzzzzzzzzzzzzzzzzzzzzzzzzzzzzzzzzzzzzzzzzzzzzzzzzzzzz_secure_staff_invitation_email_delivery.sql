@@ -61,6 +61,7 @@ begin
     and i.used = false
     and (i.expires_at is null or i.expires_at > now())
     and s.user_id = auth.uid()
+    and s.role in ('owner', 'admin', 'manager')
     and coalesce(s.is_active, s.active, true)
   limit 1;
 
