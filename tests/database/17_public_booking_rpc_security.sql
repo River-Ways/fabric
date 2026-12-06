@@ -59,10 +59,10 @@ BEGIN
       '__public_booking_security_test_missing__',
       gen_random_uuid(),
       now(),
-      now() + interval '25 hours',
+      now() + interval '27 hours',
       NULL
     );
-    RAISE EXCEPTION 'availability RPC accepted a window wider than one day';
+    RAISE EXCEPTION 'availability RPC accepted a window wider than a calendar day';
   EXCEPTION WHEN SQLSTATE '22023' THEN
     NULL;
   END;
