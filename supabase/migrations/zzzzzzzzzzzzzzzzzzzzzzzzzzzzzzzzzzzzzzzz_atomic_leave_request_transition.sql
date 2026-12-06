@@ -252,7 +252,9 @@ DECLARE
 BEGIN
   IF auth.uid() IS NULL OR p_business_id IS NULL OR p_leave_type_id IS NULL
      OR p_start_date IS NULL OR p_end_date IS NULL
-     OR p_end_date < p_start_date OR p_total_days IS NULL OR p_total_days <= 0 THEN
+     OR p_end_date < p_start_date
+     OR EXTRACT(YEAR FROM p_start_date) <> EXTRACT(YEAR FROM p_end_date)
+     OR p_total_days IS NULL OR p_total_days <= 0 THEN
     RAISE EXCEPTION 'Invalid leave request' USING ERRCODE = '22023';
   END IF;
 
