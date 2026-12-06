@@ -36,7 +36,7 @@ export async function loadHumanBusinessEvents(
 
   const { data, error } = await supabase
     .from('business_events')
-    .select('id,business_id,event_type,occurred_at,entity_id,payload')
+    .select('id,business_id,event_type,occurred_at,entity_id,payload,source,processed,processing_error,confidence')
     .eq('business_id', businessId)
     .gte('occurred_at', window.startAt)
     .lt('occurred_at', window.endAt)
