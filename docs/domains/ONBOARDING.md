@@ -103,3 +103,21 @@ to grant access.
 6. Run `npm run typecheck`, the focused entry-choice unit test, existing auth
    and onboarding tests, UI contract/constitution gates, then the full local
    verification route. Verify deployed behavior separately before release.
+
+
+## Unified signup, invitation and recovery contract (2026-12-06)
+
+- New owner signup paths converge on the same guided /onboarding wizard, whether Supabase returns an immediate session, the user confirms email, or the user completes OAuth. Signup and AuthCallback do not create businesses independently.
+- The submitted business name, full name and industry are carried as non-authoritative auth metadata to prefill the wizard. The canonical authenticated create_business_and_owner RPC remains the only business-creation boundary.
+- The wizard saves non-secret setup progress under a key scoped to the authenticated user. Drafts expire after 30 days, malformed drafts are discarded, and successful creation/already-member recovery clears the draft. No password, session token or invitation token is persisted in the draft.
+- Invitation confirmation callbacks return to /join/:inviteId; they do not enter owner onboarding. The join page accepts an invitation only for the invited email through accept_invite. Existing members can sign in and return to the exact invitation route; that route is allowlisted only for a canonical UUID, never as an arbitrary redirect.
+- Invitation bearer tokens are carried only in the callback URL and are not copied to localStorage. Server-side invite validation, expiry, role assignment and membership remain authoritative.
+
+### Additional acceptance scenarios
+
+7. Email/password signup with immediate session and with email confirmation both reach the same wizard; business details are prefilled and are not created before the wizard is completed.
+8. OAuth signup reaches the same wizard and retains the safe post-auth destination.
+9. A verified invitee returns to the invitation acceptance page, and the accept_invite RPC is called only for the email address bound to the invitation.
+10. An existing account can sign in from an invitation and return to /join/:inviteId; external, malformed and non-UUID redirect targets are rejected.
+11. A refresh or interrupted browser session restores the same user's non-secret onboarding draft; another account cannot read that draft through the app's scoped key.
+12. Invitation tokens are not written to localStorage, and invitation acceptance failures remain visible and retryable without discarding the auth session.
