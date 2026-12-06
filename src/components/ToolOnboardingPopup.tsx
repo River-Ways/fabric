@@ -13,11 +13,13 @@ export default function ToolOnboardingPopup({ toolKey, userId }: { toolKey: stri
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    if (shouldShow) {
-      const t = setTimeout(() => setVisible(true), 400)
-      return () => clearTimeout(t)
+    if (!shouldShow) {
+      setVisible(false)
+      return
     }
-  }, [shouldShow])
+    const t = setTimeout(() => setVisible(true), 400)
+    return () => clearTimeout(t)
+  }, [shouldShow, toolKey, userId])
 
   if (!visible) return null
 
