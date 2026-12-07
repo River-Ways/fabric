@@ -13,7 +13,7 @@ import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
-import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { consumePendingPostLoginDestination, persistPendingInviteToken, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 type PreSignupContext = {
   industry?: string | null
@@ -150,6 +150,7 @@ export default function AuthCallback() {
     if (activeSession) {
       const mfa = await getUserMfa(activeSession)
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
+        persistPendingInviteToken(searchParams.get('token'))
         navigate('/login?mfa=1', { replace: true })
         return
       }
