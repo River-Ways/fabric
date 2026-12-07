@@ -6,6 +6,8 @@ describe('post-login destination', () => {
   it('guards navigation against double effect execution after consuming a one-time redirect', () => {
     const login = readFileSync('src/pages/Login.tsx', 'utf8')
     expect(login).toContain('postLoginNavigationStarted.current')
+    expect(login).toContain('consumePendingInviteToken()')
+    expect(login).toMatch(/pendingInviteToken[\s\S]*?\/auth\/callback\?token=/)
     expect(login).toMatch(/postLoginNavigationStarted\.current\s*=\s*true[\s\S]*?navigate\(resolveDestination\(membership\)/)
   })
 
