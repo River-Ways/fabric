@@ -128,8 +128,10 @@ describe('Avenize Human Business Layer', () => {
   it('builds Avenize Moments from verified, source-backed events for the requested business', async () => {
     const { buildAvenizeMoments } = await import('./humanBusinessLayer')
     const moments = buildAvenizeMoments(events, 'b1')
-    expect(moments.map((moment) => moment.id)).toEqual(['e1'])
-    expect(moments[0].sourceRef).toBe('invoice:1')
+    expect(moments.map((moment) => moment.id)).toEqual(['e4', 'e1'])
+    // Moments are not period-scoped; internal visibility remains metadata for authorized consumers.
+    expect(moments[0].visibility).toBe('internal')
+    expect(moments[0].sourceRef).toBe('payment:4')
   })
 
 

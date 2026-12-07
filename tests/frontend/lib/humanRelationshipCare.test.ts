@@ -21,10 +21,11 @@ describe('buildRelationshipCareReviews', () => {
       event({ id: 'payment', kind: 'payment', occurredAt: '2026-12-05T10:00:00.000Z' }),
       event({ id: 'unverified', verified: false, sourceRef: '', occurredAt: '2026-12-05T10:00:00.000Z' }),
       event({ id: 'other-business', businessId: 'business-2', occurredAt: '2026-12-05T10:00:00.000Z' }),
-    ], 'business-1', { 'person-1': { communicationOptOut: false, unresolvedComplaintCount: 0 } }, '2026-12-06T10:00:00.000Z')
+    ], 'business-1', { 'person-1': { communicationOptOut: false, unresolvedComplaintCount: 0 } }, '2026-11-15T10:00:00.000Z')
     expect(reviews).toHaveLength(1)
     expect(reviews[0].evidenceEventIds).toEqual(['event-1'])
     expect(reviews[0].assessment.state).toBe('at-risk')
+    expect(reviews[0].assessment.inactiveDays).toBe(45)
     expect(reviews[0].internalOnly).toBe(true)
   })
 
