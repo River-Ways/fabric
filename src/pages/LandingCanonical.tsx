@@ -157,6 +157,37 @@ export default function LandingCanonical() {
         <div className="av-scroll-cue" aria-hidden="true">Scroll to see the connection</div>
       </section>
 
+      <section className="border-y border-black/10 bg-white/80" aria-label="Avenize product principles">
+        <div className="mx-auto grid max-w-7xl gap-4 px-4 py-5 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+          <p className="flex items-center gap-2 text-[var(--av-text-muted)]"><Check size={15} className="shrink-0" /> One connected workspace</p>
+          <p className="flex items-center gap-2 text-[var(--av-text-muted)]"><Check size={15} className="shrink-0" /> Role-aware business context</p>
+          <p className="flex items-center gap-2 text-[var(--av-text-muted)]"><Check size={15} className="shrink-0" /> Clear ownership and next steps</p>
+          <p className="flex items-center gap-2 text-[var(--av-text-muted)]"><Check size={15} className="shrink-0" /> Built for growing businesses</p>
+        </div>
+      </section>
+
+      <section className="av-home-section av-home-section--soft" aria-labelledby="business-problem-title">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
+          <div data-home-reveal>
+            <p className="av-home-eyebrow">The problem</p>
+            <h2 id="business-problem-title" className="av-home-section-title">Your business is one. Your tools shouldn't pull it apart.</h2>
+            <p className="av-home-section-copy">Customer conversations live in one place. Tasks sit somewhere else. Finance has a different version of events. The work is connected — but the information often isn't.</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2" data-home-reveal>
+            {[
+              ['Scattered information', 'Important context is spread across chats, spreadsheets and separate apps.'],
+              ['Unclear ownership', 'People are busy, but the next responsible person is not always obvious.'],
+              ['Late visibility', 'Problems surface after a deadline, customer issue or cash decision has become urgent.'],
+              ['Disconnected decisions', 'Teams make local decisions without seeing their impact on the rest of the business.'],
+            ].map(([title, copy], index) => <article key={title} className="rounded-2xl border border-black/10 bg-white p-5">
+              <span className="text-xs font-semibold tracking-widest text-[var(--av-text-muted)]">0{index + 1}</span>
+              <h3 className="mt-5 text-lg font-semibold">{title}</h3>
+              <p className="mt-2 text-sm leading-6 text-[var(--av-text-muted)]">{copy}</p>
+            </article>)}
+          </div>
+        </div>
+      </section>
+
       <section id="why" className="av-home-section">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div data-home-reveal>
@@ -266,6 +297,56 @@ export default function LandingCanonical() {
               ['Context at the moment of action', 'The why, who, money and next step stay close to the work.'],
               ['A system that improves with you', 'The more your business runs through Avenize, the clearer its operating picture becomes.'],
             ].map(([title, copy], i) => <article key={title} className="border-t border-black/15 pt-5"><span className="text-xs font-bold text-[var(--av-text-muted)]">0{i + 1}</span><h3 className="mt-8 text-2xl font-semibold tracking-tight">{title}</h3><p className="mt-3 max-w-sm text-sm leading-relaxed text-[var(--av-text-muted)]">{copy}</p></article>)}
+          </div>
+        </div>
+      </section>
+
+      <section id="how-it-works" className="av-home-section av-home-section--soft" aria-labelledby="how-it-works-title">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div data-home-reveal>
+            <p className="av-home-eyebrow">A clearer way to get started</p>
+            <h2 id="how-it-works-title" className="av-home-section-title">From scattered operations to a clearer business in three steps.</h2>
+            <p className="av-home-section-copy">Start with the work you already do. Bring the right people and information together as your workspace takes shape.</p>
+          </div>
+          <ol className="mt-10 grid gap-5 md:grid-cols-3" data-home-reveal>
+            {[
+              ['Create your workspace', 'Set up your business space and add the basic details your team needs to work with shared context.'],
+              ['Bring your team and work together', 'Invite colleagues, define responsibilities and organise customers, projects and day-to-day work.'],
+              ['See what needs attention', 'Use connected information and role-relevant views to understand progress, decisions and next steps.'],
+            ].map(([title, copy], index) => <li key={title} className="rounded-2xl border border-black/10 bg-white p-6">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--av-primary)] text-sm font-bold text-white">0{index + 1}</span>
+              <h3 className="mt-6 text-xl font-semibold tracking-tight">{title}</h3>
+              <p className="mt-3 text-sm leading-6 text-[var(--av-text-muted)]">{copy}</p>
+            </li>)}
+          </ol>
+          <div className="mt-8" data-home-reveal><Link to="/signup" className="av-home-primary">Create your workspace <ArrowRight size={18} /></Link></div>
+        </div>
+      </section>
+
+      <section className="av-home-section" aria-labelledby="faq-title">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[.7fr_1.3fr]">
+          <div data-home-reveal>
+            <p className="av-home-eyebrow">Good questions</p>
+            <h2 id="faq-title" className="av-home-section-title">Before you bring your business in.</h2>
+            <p className="av-home-section-copy">A few things worth knowing as you explore whether Avenize fits the way your business works.</p>
+          </div>
+          <div className="divide-y divide-black/10 border-y border-black/10" data-home-reveal>
+            {[
+              ['What is Avenize?', 'Avenize is a Business Operating System that connects the context around customers, people, money and work so teams can understand operations and act with greater clarity.'],
+              ['Who is Avenize for?', 'Avenize is designed for founders and teams in growing businesses, including service businesses and SMEs that need better coordination across daily operations.'],
+              ['Can a small business use Avenize?', 'Yes. You can begin with the parts of the business you need to organise now and expand your use as your team and operations grow.'],
+              ['Do I need to replace every tool immediately?', 'No. Start by establishing your workspace and bringing relevant work into Avenize. Review integrations and migration options against the tools you currently rely on.'],
+              ['Can I control what my team members see?', 'Avenize is designed around roles, permissions and workspace boundaries. Access should be assigned according to each person’s responsibilities.'],
+              ['How is my business information handled?', 'Avenize is built with workspace separation and access controls in mind. Review the published Privacy Policy and Security information for the current details and commitments.'],
+              ['Where can I see plans and pricing?', 'Visit the pricing page for current plan information, billing options and included capabilities.'],
+              ['How do I get started?', 'Create an account, set up your business workspace and invite the people who need to work with you.'],
+            ].map(([question, answer]) => <details key={question} className="group py-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold marker:content-none">
+                {question}
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-black/15 text-lg font-normal transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+              </summary>
+              <p className="max-w-3xl pt-4 pr-10 text-sm leading-7 text-[var(--av-text-muted)]">{answer}</p>
+            </details>)}
           </div>
         </div>
       </section>
