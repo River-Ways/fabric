@@ -157,6 +157,30 @@ export default function AuthCallback() {
 
     // Consume only after the MFA gate so the selected destination survives a
     // required second factor and is then removed from tab storage exactly once.
+    const inviteToken = searchParams.get('token')
+    if (inviteToken) {
+      if (!activeSession) {
+        setError('Your invitation confirmation could not be completed. Please sign in with the invited email address and open the invitation link again.')
+        return
+      }
+      const staffName = String(
+        activeSession.user.user_metadata?.full_name
+        || activeSession.user.user_metadata?.name
+        || '',
+      )
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName,
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'Your email was confirmed, but we could not complete the invitation. Please contact the workspace administrator.')
+        return
+      }
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
+    }
+
     const pendingRedirect = consumePendingPostLoginDestination()
     const onboardingDestination = pendingRedirect
       ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
