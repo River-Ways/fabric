@@ -1,7 +1,7 @@
 import { chromium } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 
-const baseUrl = process.env.MARKETING_URL || 'http://127.0.0.1:4173/'
+const baseUrl = process.env.MARKETING_URL || 'http://127.0.0.1:4173/marketing/index.html'
 const browser = await chromium.launch({ headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 const consoleErrors = []
