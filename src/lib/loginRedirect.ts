@@ -72,3 +72,47 @@ export function consumePendingPostLoginDestination(
     ? value.destination as string
     : null
 }
+
+
+const PENDING_INVITE_KEY = 'avenize_pending_invite_token'
+const PENDING_INVITE_TTL_MS = 10 * 60 * 1000
+
+/** Keep an invitation token only in this tab while an MFA challenge is completed. */
+export function persistPendingInviteToken(
+  token: string | null | undefined,
+  storage?: RedirectStorage,
+  now = Date.now(),
+): void {
+  try {
+    const targetStorage = storage ?? window.sessionStorage
+    if (!token || token.trim().length < 32 || token.length > 512) {
+      targetStorage.removeItem(PENDING_INVITE_KEY)
+      return
+    }
+    targetStorage.setItem(PENDING_INVITE_KEY, JSON.stringify({ token, createdAt: now }))
+  } catch {
+    // MFA and sign-in must remain usable when browser storage is unavailable.
+  }
+}
+
+/** Consume a pending invite once, rejecting malformed or expired session data. */
+export function consumePendingInviteToken(
+  storage?: RedirectStorage,
+  now = Date.now(),
+): string | null {
+  let targetStorage: RedirectStorage | undefined = storage
+  try {
+    targetStorage = storage ?? window.sessionStorage
+    const raw = targetStorage.getItem(PENDING_INVITE_KEY)
+    targetStorage.removeItem(PENDING_INVITE_KEY)
+    if (!raw) return null
+    const pending = JSON.parse(raw) as { token?: unknown; createdAt?: unknown }
+    if (typeof pending.createdAt !== 'number' || now - pending.createdAt < 0 || now - pending.createdAt > PENDING_INVITE_TTL_MS) return null
+    return typeof pending.token === 'string' && pending.token.trim().length >= 32 && pending.token.length <= 512
+      ? pending.token
+      : null
+  } catch {
+    try { targetStorage?.removeItem(PENDING_INVITE_KEY) } catch { /* storage unavailable */ }
+    return null
+  }
+}
