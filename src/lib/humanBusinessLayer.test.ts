@@ -131,7 +131,7 @@ describe('Avenize Human Business Layer', () => {
     expect(moments.map((moment) => moment.id)).toEqual(['e4', 'e1'])
     // Moments are not period-scoped; internal visibility remains metadata for authorized consumers.
     expect(moments[0].visibility).toBe('internal')
-    expect(moments[0].sourceRef).toBe('invoice:1')
+    expect(moments[0].sourceRef).toBe('payment:4')
   })
 
 
