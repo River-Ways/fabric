@@ -93,7 +93,7 @@ export default function Join() {
     if (!authData.session) {
       // The invite token is already carried by the auth callback URL. Do not
       // persist invitation credentials in browser storage.
-setStep('success')
+      setStep('success')
       setSubmitting(false)
       return
     }
