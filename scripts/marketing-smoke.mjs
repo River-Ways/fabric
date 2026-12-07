@@ -16,7 +16,7 @@ try {
 
   // The production marketing surface is the static public/marketing shell,
   // not the React app's legacy onboarding wizard. Assert its actual contract.
-  await page.getByRole('heading', { name: /Run your business/i }).waitFor()
+  await page.getByRole('heading', { name: /Run your business\. Not five different systems\./i }).waitFor()
   await page.locator('#relationship-map').waitFor()
   await page.getByRole('link', { name: /pricing/i }).first().waitFor()
   await page.getByRole('link', { name: /get started/i }).first().waitFor()
