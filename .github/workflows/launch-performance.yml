@@ -54,11 +54,11 @@ jobs:
           exit 1
       - name: Marketing smoke test
         env:
-          MARKETING_URL: http://127.0.0.1:4173/
+          MARKETING_URL: http://127.0.0.1:4173/marketing/index.html
           PLAYWRIGHT_BROWSERS_PATH: 0
         run: npx playwright install --with-deps chromium && node scripts/marketing-smoke.mjs
       - name: Lighthouse smoke
-        run: npx lhci collect --url=http://127.0.0.1:4173/ --numberOfRuns=2
+        run: npx lhci collect --url=http://127.0.0.1:4173/marketing/index.html --numberOfRuns=2
       - name: Upload performance artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
