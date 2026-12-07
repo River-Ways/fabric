@@ -136,7 +136,7 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
+    if (membership === 'anonymous' && !searchParams.get('token')) {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
       return
