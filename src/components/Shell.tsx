@@ -74,7 +74,7 @@ const ROUTE_MODULE: Record<string, ModuleKey> = {
   '/app/inventory': 'inventory', '/app/logistics': 'inventory', '/app/equipment': 'inventory',
   '/app/lab': 'inventory', '/app/maintenance': 'inventory', '/app/infrastructure': 'inventory',
   '/app/migration': 'inventory', '/app/knowledge': 'knowledge', '/app/documents': 'knowledge',
-  '/app/approvals': 'approvals', '/app/tasks': 'tasks', '/app/tickets': 'tasks', '/app/reports': 'reports',
+  '/app/approvals': 'approvals', '/app/tasks': 'tasks', '/app/tickets': 'tasks', '/app/reports': 'reports', '/app/wrapped': 'reports',
   '/app/automations': 'automations', '/app/calendar': 'calendar', '/app/api': 'api',
   '/app/settings/api-keys': 'api', '/app/sso': 'sso', '/app/security': 'security',
 }
@@ -87,6 +87,7 @@ const NAV_GROUPS: NavGroup[] = [
     { to: '/app/activity', label: 'Activity', icon: Activity, toolKey: 'dashboard' },
     { to: '/app/scenarios', label: 'Scenarios', icon: FlaskConical, toolKey: 'dashboard' },
     { to: '/app/intelligence', label: 'Insights', icon: Brain, toolKey: 'dashboard' },
+    { to: '/app/wrapped', label: 'Business Wrapped', icon: Sparkles, toolKey: 'reports' },
     { to: '/app/market', label: 'Market Index', icon: Globe, toolKey: 'dashboard' },
   ] },
   { id: 'reach', label: 'Reach', icon: Users2, defaultOpen: false, items: [
