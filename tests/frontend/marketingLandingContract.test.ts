@@ -9,6 +9,28 @@ describe('marketing landing excellence contract', () => {
   const landing = readFileSync(landingPath, 'utf8')
   const motion = readFileSync(motionPath, 'utf8')
 
+  it('covers the customer problem and proof-led trust without fabricated metrics', () => {
+    expect(landing).toContain('Your business is one. Your tools shouldn\'t pull it apart.')
+    expect(landing).toContain('One connected workspace')
+    expect(landing).toContain('Role-aware business context')
+    expect(landing).not.toMatch(/\b\d+%\s+(of|faster|more|less)/i)
+  })
+
+  it('explains a practical three-step onboarding journey', () => {
+    expect(landing).toContain('Create your workspace')
+    expect(landing).toContain('Bring your team and work together')
+    expect(landing).toContain('See what needs attention')
+    expect(landing).toContain('id="how-it-works"')
+  })
+
+  it('answers common buying and trust questions accessibly', () => {
+    expect(landing).toContain('aria-labelledby="faq-title"')
+    expect(landing).toContain('<details')
+    expect(landing).toContain('What is Avenize?')
+    expect(landing).toContain('Can I control what my team members see?')
+    expect(landing).toContain('Where can I see plans and pricing?')
+  })
+
   it('keeps the primary acquisition path explicit', () => {
     expect(landing).toContain('to="/signup"')
     expect(landing).toContain('to="/pricing"')
