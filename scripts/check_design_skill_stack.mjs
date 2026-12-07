@@ -53,10 +53,21 @@ const brandMark = read('src/components/AvenizeMark.tsx')
 const brandConstitution = read('src/styles/avenize-design-constitution.css')
 const brandAsset = read('public/logo.svg')
 const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
+const staticMarketingHtml = read('public/marketing/index.html')
+const staticMarketingCss = read('public/discovery.css')
+const mobileAssetGenerator = read('scripts/generate-mobile-assets.mjs')
+const androidColors = read('android/app/src/main/res/values/colors.xml')
+const brandMarkSpec = read('docs/design/AVENIZE_BRAND_MARK_SYSTEM.md')
 const brandChecks = [
-  ['canonical brand tokens', brandConstitution.includes('--av-mark-navy: #0B1F44') && brandConstitution.includes('--av-mark-blue: #086CFF') && brandConstitution.includes('--av-mark-cyan: #0ED7FF')],
+  ['canonical brand tokens', brandConstitution.includes('--av-mark-obsidian: #08070C') && brandConstitution.includes('--av-mark-lime: #C9FA00')],
   ['web mark supports brand/mono variants', brandMark.includes("variant?: 'brand' | 'mono'")],
-  ['canonical SVG uses approved geometry', brandAsset.includes('M7 18 32 4') && brandAsset.includes('#0B1F44') && brandAsset.includes('#086CFF') && brandAsset.includes('#0ED7FF')],
+  ['canonical SVG uses approved geometry', brandAsset.includes('M7 18 32 4') && brandAsset.includes('#08070C') && brandAsset.includes('#C9FA00')],
+  ['web mark uses Obsidian and Lime tokens without gradients', brandMark.includes('var(--av-mark-obsidian)') && brandMark.includes('var(--av-mark-lime)') && !brandMark.includes('linearGradient')],
+  ['mobile asset generator inherits canonical SVG colours', !mobileAssetGenerator.includes('#0B1F44') && !mobileAssetGenerator.includes('#086CFF') && !mobileAssetGenerator.includes('#0ED7FF')],
+  ['Android resources use canonical mobile colours', androidColors.includes('#08070C') && androidColors.includes('#C9FA00')],
+  ['static marketing uses canonical brand palette and Hanken stack', staticMarketingCss.includes('--ink: #08070C') && staticMarketingCss.includes('--accent: #C9FA00') && staticMarketingCss.includes('"Hanken Grotesk Variable"')],
+  ['static marketing uses the canonical SVG mark', staticMarketingHtml.includes('src="/logo.svg"') && !staticMarketingHtml.includes('brand-symbol">A')],
+  ['brand mark specification matches Obsidian and Electric Lime', brandMarkSpec.includes('#08070C') && brandMarkSpec.includes('#C9FA00') && !brandMarkSpec.includes('#0B1F44')],
   ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
 ]
 for (const [name, ok] of brandChecks) {
@@ -106,7 +117,7 @@ const manifestJson = read('public/manifest.json')
 const metadataChecks = [
   ['Apple touch icon uses canonical mark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
   ['Organization schema uses canonical mark', indexHtml.includes('"logo":"https://avenize.com/logo.svg"')],
-  ['PWA theme uses Avenize navy', manifestJson.includes('"theme_color": "#0B1F44"')],
+  ['PWA theme uses Avenize Obsidian', manifestJson.includes('"theme_color": "#08070C"')],
   ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
 ]
 for (const [name, ok] of metadataChecks) {

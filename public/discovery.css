@@ -449,3 +449,102 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
 @media (prefers-reduced-motion: reduce) {
   body:has(> .site-header) *, .site-header *, .site-footer * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Avenize canonical marketing identity: Obsidian + Electric Lime, neutral-first. */
+.avenize-home {
+  --ink: #08070C;
+  --muted: #68716C;
+  --line: #E7EBE2;
+  --paper: #F4F6F1;
+  --soft: #E7EBE2;
+  --accent: #C9FA00;
+  color: var(--ink);
+  font-family: "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, sans-serif;
+}
+.avenize-home .home-nav-cta,
+.avenize-home .navlinks .button.home-nav-cta,
+.avenize-home .home-primary {
+  background: #C9FA00 !important;
+  border-color: #C9FA00 !important;
+  color: #08070C !important;
+  box-shadow: none;
+}
+.avenize-home .home-nav-cta:hover,
+.avenize-home .navlinks .button.home-nav-cta:hover,
+.avenize-home .home-primary:hover {
+  background: #D7FF4A !important;
+  border-color: #D7FF4A !important;
+  color: #08070C !important;
+}
+.avenize-home .home-hero {
+  background:
+    radial-gradient(ellipse at 78% 24%, rgba(201,250,0,.16), transparent 38%),
+    linear-gradient(180deg, #F4F6F1, #FAFAF7);
+}
+.avenize-home .brand-symbol,
+.avenize-home .center-mark {
+  background: #08070C;
+  color: #C9FA00;
+}
+.avenize-home .brand-symbol {
+  background: #F4F6F1;
+  color: #08070C;
+}
+.avenize-home .center-mark {
+  background: #08070C;
+  color: #C9FA00;
+}
+.avenize-home .brand-symbol img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.avenize-home .eyebrow-dot,
+.avenize-home .product-live i {
+  background: #C9FA00;
+  box-shadow: 0 0 0 4px rgba(201,250,0,.18);
+}
+.avenize-home .home-roles {
+  background: #08070C;
+}
+.avenize-home .home-roles .role-symbol {
+  background: #2A3437;
+  color: #C9FA00;
+}
+.avenize-home :is(a,button,summary):focus-visible {
+  outline: 2px solid #08070C;
+  outline-offset: 3px;
+}
+.avenize-home .home-roles :is(a,button,summary):focus-visible {
+  outline-color: #C9FA00;
+}
+
+/* Static feature pages share the same public brand and accessible focus treatment. */
+:root {
+  --av-static-ink: #08070C;
+  --av-static-muted: #68716C;
+  --av-static-line: #E7EBE2;
+  --av-static-paper: #F4F6F1;
+  --av-static-soft: #E7EBE2;
+  --av-static-accent: #08070C;
+}
+body:has(> .site-header) {
+  color: #08070C;
+  background: #F4F6F1;
+  font-family: "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, sans-serif;
+}
+.site-navlinks a.site-header-cta {
+  background: #C9FA00;
+  color: #08070C;
+  border: 1px solid #C9FA00;
+}
+.site-navlinks a.site-header-cta:hover {
+  background: #D7FF4A;
+  border-color: #D7FF4A;
+  color: #08070C;
+}
+body:has(> .site-header) :is(a,button,summary):focus-visible {
+  outline-color: #08070C;
+}

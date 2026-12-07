@@ -688,7 +688,7 @@ Metal treatment is reserved for high-signal objects, controls or moments where p
 Glass is selective hierarchy: overlays, transient navigation, focused panels or surfaces that genuinely benefit from depth. It must have an opaque/fallback treatment when backdrop filtering is unavailable and must never obscure business information.
 
 ### Obsidian
-Obsidian is reserved for high-focus contexts such as security, AI/developer tooling or deliberate dark inspection surfaces. It is not a second brand.
+Obsidian is the primary Avenize brand foundation, paired with Electric Lime as a restrained signal accent. Use Obsidian for core typography, structure and primary controls; reserve full-bleed dark surfaces for deliberate high-focus contexts.
 
 ### Loading
 Loading communicates structure. Skeletons mirror the content they replace; progress is shown when work is measurable; spinners are limited to immediate controls. Loading must never make the product feel frozen.

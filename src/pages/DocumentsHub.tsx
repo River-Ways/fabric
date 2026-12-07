@@ -1,5 +1,5 @@
 import { formatDate as formatDateLocale } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { 
   Folder, File, FileText, Image, FileSpreadsheet, Upload,
   Download, Search, MoreVertical, Eye, FolderPlus, Grid, List, Star, Pencil, Trash2
@@ -7,6 +7,8 @@ import {
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import { supabase } from '../lib/supabase'
+import AvenizeState from '../components/AvenizeState'
+import { DOCUMENT_UPLOAD_ACCEPT, validateDocumentUpload } from '../lib/documentUploadPolicy'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
@@ -114,11 +116,13 @@ const formatDate = (date: string) => {
 }
 
 export default function DocumentsHub() {
-  const { staff } = useAuth()
+  const { staff, loading: authLoading } = useAuth()
   const { showToast } = useToast()
+  const canManageDocuments = ['owner', 'admin', 'manager'].includes(String(staff?.role ?? '').toLowerCase())
   const [documents, setDocuments] = useState<Document[]>([])
   const [folders, setFolders] = useState<FolderItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [searchQuery, setSearchQuery] = useState('')
   const [currentFolder, setCurrentFolder] = useState<string | null>(null)
@@ -127,47 +131,97 @@ export default function DocumentsHub() {
   const [newFolderName, setNewFolderName] = useState('')
   const [selectedDocuments, setSelectedDocuments] = useState<string[]>([])
 
-  useEffect(() => {
-    fetchDocuments()
-    fetchFolders()
-  }, [staff, currentFolder])
+  const fetchDocuments = useCallback(async () => {
+    const businessId = staff?.business_id
+    if (!businessId) {
+      setDocuments([])
+      return
+    }
 
-  const fetchDocuments = async () => {
-    if (!staff?.business_id) return
+    try {
+      const { data, error } = await supabase
+        .from('documents')
+        .select('*')
+        .eq('business_id', businessId)
+        .match(currentFolder ? { folder_id: currentFolder } : {})
+        .order('is_starred', { ascending: false })
+        .order('updated_at', { ascending: false })
 
-    const { data, error } = await supabase
-      .from('documents')
-      .select('*')
-      .eq('business_id', staff.business_id)
-      .match(currentFolder ? { folder_id: currentFolder } : {})
-      .order('is_starred', { ascending: false })
-      .order('updated_at', { ascending: false })
-
-    if (error) {
+      if (error) {
+        console.error('Error loading documents:', error)
+        setDocuments([])
+        setLoadError('Could not load documents. Please try again.')
+        showToast('Could not load documents. Please try again.', 'error')
+      } else {
+        setDocuments(data || [])
+      }
+    } catch (error) {
       console.error('Error loading documents:', error)
       setDocuments([])
-    } else {
-      setDocuments(data || [])
+      setLoadError('Could not load documents. Please try again.')
+      showToast('Could not load documents. Please try again.', 'error')
     }
-    setLoading(false)
-  }
+  }, [staff?.business_id, currentFolder, showToast])
 
-  const fetchFolders = async () => {
-    if (!staff?.business_id) return
+  const fetchFolders = useCallback(async () => {
+    const businessId = staff?.business_id
+    if (!businessId) {
+      setFolders([])
+      return
+    }
 
-    const { data, error } = await supabase
-      .from('document_folders')
-      .select('*')
-      .eq('business_id', staff.business_id)
-      .match(currentFolder ? { parent_id: currentFolder } : {})
-      .order('name')
+    try {
+      const { data, error } = await supabase
+        .from('document_folders')
+        .select('*')
+        .eq('business_id', businessId)
+        .match(currentFolder ? { parent_id: currentFolder } : {})
+        .order('name')
 
-    if (error) {
+      if (error) {
+        console.error('Error loading folders:', error)
+        setFolders([])
+        setLoadError('Could not load document folders. Please try again.')
+        showToast('Could not load document folders. Please try again.', 'error')
+      } else {
+        setFolders(data || [])
+      }
+    } catch (error) {
       console.error('Error loading folders:', error)
       setFolders([])
-    } else {
-      setFolders(data || [])
+      setLoadError('Could not load document folders. Please try again.')
+      showToast('Could not load document folders. Please try again.', 'error')
     }
+  }, [staff?.business_id, currentFolder, showToast])
+
+  useEffect(() => {
+    if (authLoading) {
+      setLoading(true)
+      return
+    }
+    if (!staff?.business_id) {
+      setDocuments([])
+      setFolders([])
+      setLoadError('No active business workspace is available for this account.')
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    setLoadError(null)
+    void Promise.all([fetchDocuments(), fetchFolders()]).finally(() => setLoading(false))
+  }, [authLoading, staff?.business_id, fetchDocuments, fetchFolders])
+
+
+  const retryLoad = async () => {
+    if (!staff?.business_id) {
+      setLoadError('No active business workspace is available for this account.')
+      return
+    }
+    setLoading(true)
+    setLoadError(null)
+    await Promise.all([fetchDocuments(), fetchFolders()])
+    setLoading(false)
   }
 
   const getFileIcon = (type: string) => {
@@ -176,6 +230,10 @@ export default function DocumentsHub() {
 
   const handleCreateFolder = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!canManageDocuments) {
+      showToast('Only workspace owners, admins or managers can organize documents.', 'error')
+      return
+    }
     if (!staff?.business_id || !newFolderName.trim()) return
 
     try {
@@ -201,6 +259,10 @@ export default function DocumentsHub() {
   }
 
   const toggleStar = async (docId: string) => {
+    if (!canManageDocuments) {
+      showToast('Only workspace owners, admins or managers can change document stars.', 'error')
+      return
+    }
     const doc = documents.find(d => d.id === docId)
     if (!doc) return
     const next = !doc.is_starred
@@ -214,15 +276,30 @@ export default function DocumentsHub() {
   }
 
   const handleUpload = async (files: FileList | null) => {
+    if (!canManageDocuments) {
+      showToast('Only workspace owners, admins or managers can upload documents.', 'error')
+      return
+    }
     if (!staff?.business_id || !files?.length) return
+
+    const validFiles: Array<{ file: File; mimeType: string }> = []
+    for (const file of Array.from(files)) {
+      const validation = validateDocumentUpload(file)
+      if (!validation.ok) {
+        showToast(`${file.name}: ${validation.message}`, 'error')
+        return
+      }
+      validFiles.push({ file, mimeType: validation.mimeType })
+    }
+
     setLoading(true)
+    let uploadedCount = 0
     try {
-      for (const file of Array.from(files)) {
-        if (file.size > 50 * 1024 * 1024) throw new Error(`${file.name} is larger than the 50MB limit.`)
+      for (const { file, mimeType } of validFiles) {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
         const path = `${staff.business_id}/${crypto.randomUUID()}-${safeName}`
         const { error: uploadError } = await supabase.storage.from('documents').upload(path, file, {
-          contentType: file.type || 'application/octet-stream',
+          contentType: mimeType,
           upsert: false,
         })
         if (uploadError) throw uploadError
@@ -234,7 +311,7 @@ export default function DocumentsHub() {
           size: file.size,
           folder_id: currentFolder,
           url: path,
-          mime_type: file.type || 'application/octet-stream',
+          mime_type: mimeType,
           is_starred: false,
           category: 'business',
         }).select('id').single()
@@ -261,13 +338,16 @@ export default function DocumentsHub() {
           }
           throw shareableInsertError
         }
+        uploadedCount += 1
       }
       setShowUploadModal(false)
-      await fetchDocuments()
+      showToast(`${uploadedCount} document${uploadedCount === 1 ? '' : 's'} uploaded successfully.`, 'success')
     } catch (error) {
       console.error('Document upload failed:', error)
-      showToast(error instanceof Error ? error.message : 'Could not upload the document.', 'error')
+      const message = error instanceof Error ? error.message : 'Could not upload the document.'
+      showToast(uploadedCount > 0 ? `${uploadedCount} uploaded; the next file failed: ${message}` : message, 'error')
     } finally {
+      if (uploadedCount > 0) await fetchDocuments()
       setLoading(false)
     }
   }
@@ -311,6 +391,10 @@ export default function DocumentsHub() {
    * would leave a row pointing at nothing.
    */
   const deleteDocument = async (doc: Document) => {
+    if (!canManageDocuments) {
+      showToast('Only workspace owners, admins or managers can delete documents.', 'error')
+      return
+    }
     if (!staff?.business_id) return
     if (!window.confirm(`Delete "${doc.name}"? This cannot be undone.`)) return
     const { error } = await supabase
@@ -338,6 +422,10 @@ export default function DocumentsHub() {
 
   /** Rename a document in place; the name is the only editable field. */
   const renameDocument = async (doc: Document) => {
+    if (!canManageDocuments) {
+      showToast('Only workspace owners, admins or managers can rename documents.', 'error')
+      return
+    }
     if (!staff?.business_id) return
     const next = window.prompt('Rename document', doc.name)
     if (next === null) return
@@ -363,6 +451,10 @@ export default function DocumentsHub() {
    * destroyed along with the folder.
    */
   const deleteFolder = async (folder: FolderItem) => {
+    if (!canManageDocuments) {
+      showToast('Only workspace owners, admins or managers can delete folders.', 'error')
+      return
+    }
     if (!staff?.business_id) return
     if (!window.confirm(`Delete folder "${folder.name}"? Its subfolders are removed; documents inside are kept.`)) return
     const { error } = await supabase
@@ -381,6 +473,10 @@ export default function DocumentsHub() {
 
   /** Rename a folder in place. */
   const renameFolder = async (folder: FolderItem) => {
+    if (!canManageDocuments) {
+      showToast('Only workspace owners, admins or managers can rename folders.', 'error')
+      return
+    }
     if (!staff?.business_id) return
     const next = window.prompt('Rename folder', folder.name)
     if (next === null) return
@@ -422,6 +518,9 @@ export default function DocumentsHub() {
     )
   }
 
+  if (loading) return <AvenizeState kind="loading" title="Loading documents" description="Loading business files and folders." />
+  if (loadError) return <AvenizeState kind="error" title="Documents are unavailable" description={loadError} action={{ label: 'Try again', onClick: retryLoad }} />
+
   return (
     <div className="p-6">
       {/* Header */}
@@ -433,22 +532,30 @@ export default function DocumentsHub() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => setShowNewFolderModal(true)}
-            className="flex items-center gap-2 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition"
-          >
-            <FolderPlus size={18} />
-            New Folder
-          </button>
-          <button
-            onClick={() => setShowUploadModal(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
-          >
-            <Upload size={18} />
-            Upload
-          </button>
+          {canManageDocuments && (
+            <>
+              <button
+                onClick={() => setShowNewFolderModal(true)}
+                className="flex items-center gap-2 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition"
+              >
+                <FolderPlus size={18} />
+                New Folder
+              </button>
+              <button
+                onClick={() => setShowUploadModal(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
+              >
+                <Upload size={18} />
+                Upload
+              </button>
+            </>
+          )}
         </div>
       </div>
+
+      {!canManageDocuments && (
+        <p className="mb-4 text-sm text-black/60">You can view and download business documents. Uploading, starring and organizing files is reserved for workspace owners, admins and managers.</p>
+      )}
 
       {/* Breadcrumb */}
       {currentFolder && (
@@ -547,14 +654,14 @@ export default function DocumentsHub() {
         <EmptyState
           icon={File}
           title="No documents"
-          description={searchQuery ? "Try a different search" : "Upload your first document or create a folder"}
-          action={{
+          description={searchQuery ? "Try a different search" : canManageDocuments ? "Upload your first document or create a folder" : "No documents yet. Ask a workspace owner, admin or manager to add the first file."}
+          action={canManageDocuments ? {
             label: "Upload Document",
             onClick: () => setShowUploadModal(true)
-          }}
+          } : undefined}
           gamified={!searchQuery}
-          hint={!searchQuery ? "Your documents hub is the single source of truth for contracts, invoices, and records — your first upload builds the searchable library." : undefined}
-          tip={!searchQuery ? "Drag a file in or create a folder — you can organize and share from here anytime." : undefined}
+          hint={!searchQuery && canManageDocuments ? "Your documents hub is the single source of truth for contracts, invoices, and records — your first upload builds the searchable library." : undefined}
+          tip={!searchQuery && canManageDocuments ? "Drag a file in or create a folder — you can organize and share from here anytime." : undefined}
         />
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-4 gap-4">
@@ -570,12 +677,14 @@ export default function DocumentsHub() {
                   <div className="w-12 h-12 rounded-xl bg-[var(--av-primary-subtle)] flex items-center justify-center">
                     <Folder size={24} className="text-[var(--av-text)]" />
                   </div>
-                  <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
-                    <RowMenu items={[
-                      { label: 'Rename', icon: Pencil, onSelect: () => renameFolder(folder) },
-                      { label: 'Delete', icon: Trash2, onSelect: () => deleteFolder(folder), danger: true },
-                    ]} />
-                  </div>
+                  {canManageDocuments && (
+                    <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
+                      <RowMenu items={[
+                        { label: 'Rename', icon: Pencil, onSelect: () => renameFolder(folder) },
+                        { label: 'Delete', icon: Trash2, onSelect: () => deleteFolder(folder), danger: true },
+                      ]} />
+                    </div>
+                  )}
                 </div>
                 <h3 className="font-medium text-black truncate">{folder.name}</h3>
                 <p className="text-xs text-black/60 mt-1">Folder</p>
@@ -595,19 +704,23 @@ export default function DocumentsHub() {
                     <Icon size={24} className="text-[var(--av-primary)]" />
                   </div>
                   <div className="flex items-center gap-1">
-                    <button
-                      onClick={(e) => { e.stopPropagation(); toggleStar(doc.id) }}
-                      aria-label={doc.is_starred ? `Unstar ${doc.name}` : `Star ${doc.name}`}
-                      className="p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
-                    >
-                      <Star size={16} className={doc.is_starred ? 'text-[#FBBC05] fill-[#FBBC05]' : 'text-black/40'} />
-                    </button>
+                    {canManageDocuments && (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); toggleStar(doc.id) }}
+                        aria-label={doc.is_starred ? `Unstar ${doc.name}` : `Star ${doc.name}`}
+                        className="p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
+                      >
+                        <Star size={16} className={doc.is_starred ? 'text-[#FBBC05] fill-[#FBBC05]' : 'text-black/40'} />
+                      </button>
+                    )}
                     <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
                       <RowMenu items={[
                         { label: 'Open', icon: Eye, onSelect: () => openDocument(doc) },
                         { label: 'Download', icon: Download, onSelect: () => downloadDocument(doc) },
-                        { label: 'Rename', icon: Pencil, onSelect: () => renameDocument(doc) },
-                        { label: 'Delete', icon: Trash2, onSelect: () => deleteDocument(doc), danger: true },
+                        ...(canManageDocuments ? [
+                          { label: 'Rename', icon: Pencil, onSelect: () => renameDocument(doc) },
+                          { label: 'Delete', icon: Trash2, onSelect: () => deleteDocument(doc), danger: true },
+                        ] : []),
                       ]} />
                     </div>
                   </div>
@@ -689,10 +802,10 @@ export default function DocumentsHub() {
                         <button onClick={() => downloadDocument(doc)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Download">
                           <Download size={16} className="text-black/60" />
                         </button>
-                        <RowMenu items={[
+                        {canManageDocuments && <RowMenu items={[
                           { label: 'Rename', icon: Pencil, onSelect: () => renameDocument(doc) },
                           { label: 'Delete', icon: Trash2, onSelect: () => deleteDocument(doc), danger: true },
-                        ]} />
+                        ]} />}
                       </div>
                     </td>
                   </tr>
@@ -746,8 +859,8 @@ export default function DocumentsHub() {
           <label className="block border-2 border-dashed border-[var(--av-primary)]/30 rounded-xl p-8 text-center hover:border-[var(--av-primary)]/50 transition cursor-pointer">
             <Upload size={48} className="mx-auto text-[var(--av-primary)] mb-4" />
             <p className="font-medium text-black mb-2">Choose files to upload</p>
-            <p className="text-sm text-black/60">PDF, DOC, DOCX, XLS, XLSX, PNG, JPG up to 50MB each</p>
-            <input type="file" multiple className="sr-only" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.gif" onChange={(e) => handleUpload(e.target.files)} />
+            <p className="text-sm text-black/60">PDF, JPEG, PNG and WebP files up to 10 MiB each</p>
+            <input type="file" multiple className="sr-only" accept={DOCUMENT_UPLOAD_ACCEPT} onChange={(e) => handleUpload(e.target.files)} />
           </label>
           <button
             onClick={() => setShowUploadModal(false)}

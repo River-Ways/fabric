@@ -201,7 +201,12 @@ export default function ProjectsNigeria() {
   }
 
   const loadJobs = useCallback(async () => {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      setJobs([])
+      setError('Choose a business workspace to view projects.')
+      setLoading(false)
+      return
+    }
     
     setLoading(true)
     setError(null)
@@ -336,7 +341,7 @@ export default function ProjectsNigeria() {
   }
 
   return (
-    <div className="pb-20">
+    <div className="av-page-container pb-20">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
@@ -368,7 +373,7 @@ export default function ProjectsNigeria() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+      <div className="av-layout-grid av-layout-grid--metrics mb-6">
         <div className="av-visual-card av-visual-card--signal bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Total Jobs</p>
           <p className="text-2xl font-bold">{stats.total}</p>

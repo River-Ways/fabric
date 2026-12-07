@@ -14,6 +14,7 @@ platform_admins/riverways_admins (allowlists).
 
 **States:** permission = role × module-entitlement × module-readiness × membership.
 Selection (workspace tools) is a removal-only UX filter — it can never grant.
+Owners/admins bypass functional-role filtering only; they never bypass business-plan entitlements, module readiness or membership.
 
 **User flows:** owner assigns roles (People page, inline reclassify); RoleSettings
 manages functional roles + approval thresholds; module gate page distinguishes

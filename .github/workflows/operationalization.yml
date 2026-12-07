@@ -23,7 +23,7 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
@@ -31,7 +31,7 @@ jobs:
       - run: npm ci
       - name: Restore generated assets before source-only hardening
         run: |
-          git fetch origin main --depth=1
+          # fetch-depth: 0 already includes origin/main; do not retain a write-capable token.
           git checkout origin/main -- public/tesseract || true
       - name: Apply operational hardening codemods in verification workspace
         run: node scripts/operational-hardening-codemod.mjs
@@ -50,6 +50,20 @@ jobs:
             git diff --stat
             exit 1
           fi
+      - name: Capture operationalization diff
+        if: always()
+        run: |
+          git diff --binary > /tmp/operationalization.patch
+          git status --short > /tmp/operationalization-status.txt
+      - name: Upload operationalization diff
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: operationalization-diff-${{ github.run_id }}
+          path: |
+            /tmp/operationalization.patch
+            /tmp/operationalization-status.txt
+          if-no-files-found: warn
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build

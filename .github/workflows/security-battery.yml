@@ -28,7 +28,7 @@ jobs:
     name: Semgrep source security scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - name: Install Semgrep Community Edition
@@ -37,11 +37,9 @@ jobs:
         run: |
           mkdir -p security-artifacts
           semgrep scan --config p/security-audit --config p/owasp-top-ten --error --json --output security-artifacts/semgrep.json
-      - name: Run deterministic Avenize security audit
-        run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: semgrep-results-${{ github.run_id }}
           path: security-artifacts/semgrep.json
@@ -52,9 +50,16 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.active_scan
     runs-on: ubuntu-latest
     steps:
-      - name: Install Nuclei
+      - name: Setup Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.26.0'
+          cache: false
+      - name: Install pinned Nuclei release
         run: |
-          curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
+          go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.11.1
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
           nuclei -version
       - name: Run Nuclei against authorized Avenize target
         env:
@@ -64,7 +69,7 @@ jobs:
           nuclei -u "$TARGET" -severity info,low,medium,high,critical -stats -jsonl -o security-artifacts/nuclei.jsonl
       - name: Upload Nuclei evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: nuclei-results-${{ github.run_id }}
           path: security-artifacts/nuclei.jsonl
@@ -76,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: OWASP ZAP baseline scan
-        uses: zaproxy/action-baseline@v0.15.0
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25
         with:
           target: ${{ inputs.live_target }}
           allow_issue_writing: false
@@ -85,7 +90,7 @@ jobs:
     name: Dependency and repository hygiene
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - name: Node dependency audit

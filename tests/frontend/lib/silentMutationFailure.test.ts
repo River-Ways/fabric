@@ -93,14 +93,14 @@ describe('no mutation reports success it did not verify', () => {
     expect(src).toMatch(/role="alert"/)
   })
 
-  it('mfa: a backup code that fails to persist is not reported as consumed', () => {
+  it('mfa: native verification must reach signed AAL2 before access is granted', () => {
     const src = read('src/lib/mfa.ts')
-    const at = src.indexOf('export async function consumeBackupCode')
-    const fn = src.slice(at, at + 700)
-    // A backup code must be single-use: a discarded error would let the caller
-    // proceed while the code stayed valid for reuse.
-    expect(fn).toMatch(/const \{ error \} = await supabase/)
-    expect(fn).toMatch(/if \(error\) throw error/)
+    const verify = src.slice(src.indexOf('export async function verifyNativeMfaChallenge'))
+    expect(verify).toMatch(/supabase\.auth\.mfa\.verify/)
+    expect(verify).toMatch(/state\.currentLevel !== 'aal2'/)
+    expect(verify).toMatch(/throw new Error/)
+    expect(src).toMatch(/verifiedFactors\.length > 0 && currentLevel !== 'aal2'/)
+    expect(src).not.toMatch(/sessionStorage|localStorage/)
   })
 
   it('approvalWorkflow: a failed decision row is not left as an unexplained approval', () => {
@@ -280,9 +280,10 @@ describe('an action handler does not fail silently', () => {
     const src = read('src/pages/MeetingCapture.tsx')
     // The blob is already in storage, but the media row comes from this RPC.
     // If it fails the file exists with no record pointing at it.
-    expect(src).toMatch(/const \{error:finalizeError\}=await supabase\.rpc\('finalize_recording'/)
+    expect(src).toMatch(/const \{data:finalized,error:finalizeError\}=await supabase\.rpc\('finalize_recording'/)
+    expect(src).toMatch(/if\(finalizeError\|\|finalized!==true\)/)
     expect(src.indexOf("showToast('Meeting recording saved','success')")).toBeGreaterThan(
-      src.indexOf('if(finalizeError)'),
+      src.indexOf('if(finalizeError||finalized!==true)'),
     )
   })
 

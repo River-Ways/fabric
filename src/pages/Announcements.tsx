@@ -183,8 +183,8 @@ export default function AnnouncementsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[var(--av-accent)] flex items-center justify-center">
-            <Megaphone size={24} className="text-white" />
+          <div className="w-12 h-12 rounded-xl bg-[var(--av-accent-fill)] flex items-center justify-center">
+            <Megaphone size={24} className="text-[var(--av-accent-ink)]" />
           </div>
           <div>
             <h1 className="text-2xl font-bold text-black">Announcements</h1>

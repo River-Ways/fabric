@@ -34,7 +34,21 @@ RE_DROP_POLICY = re.compile(
     r"\bdrop\s+policy\s+if\s+exists\s+(\w+)\s+on\s+(?:public\.)?(\w+)", re.IGNORECASE)
 RE_TRIGGER = re.compile(
     r"\bcreate\s+(?:or\s+replace\s+)?trigger\s+(\w+)\s+(?:before|after)\s+"
-    r"(?:insert|update|delete)(?:\s+or\s+(?:insert|update|delete))*?\s+on\s+(?:public\.)?(\w+)",
+    r"(?:insert|update(?:\s+of\s+[\w$]+(?:\s*,\s*[\w$]+)*)?|delete)"
+    r"(?:\s+or\s+(?:insert|update(?:\s+of\s+[\w$]+(?:\s*,\s*[\w$]+)*)?|delete))*?\s+on\s+(?:public\.)?(\w+)",
+    re.IGNORECASE)
+RE_DYNAMIC_TENANT_TRIGGER_ARRAY = re.compile(
+    r"(?:foreach\s+v_table\s+in\s+array\s+array|"
+    r"for\s+v_table\s+in\s+select\s+unnest\s*\(\s*array)"
+    r"\s*\[(.*?)\]\s*\)?\s+loop",
+    re.IGNORECASE | re.DOTALL)
+RE_DYNAMIC_TENANT_TRIGGER_CREATE = re.compile(
+    r"execute\s+format\(\s*'create\s+trigger\s+%i\s+before\s+update\s+of\s+business_id"
+    r"\s+on\s+public\.%i\s+for\s+each\s+row\s+execute\s+function"
+    r"\s+public\.prevent_business_id_transfer\(\)'",
+    re.IGNORECASE)
+RE_DYNAMIC_TENANT_TRIGGER_PREFIX = re.compile(
+    r"v_trigger\s*:=\s*'([a-z0-9_]+)'\s*\|\|\s*v_table",
     re.IGNORECASE)
 RE_INDEX = re.compile(
     r"\bcreate\s+(?:unique\s+)?index\s+(?:if\s+not\s+exists\s+)?(\w+)\s+on\s+"
@@ -99,6 +113,22 @@ def build_rpc_manifest(contract: dict) -> dict:
     return {"functions": funcs, "counts": {"functions": len(funcs)}}
 
 
+def extract_dynamic_tenant_triggers(text: str, defined_in: str) -> list[dict]:
+    """Expand the deliberately bounded business_id trigger installer loop."""
+    if not RE_DYNAMIC_TENANT_TRIGGER_CREATE.search(text):
+        return []
+    array_match = RE_DYNAMIC_TENANT_TRIGGER_ARRAY.search(text)
+    prefix_match = RE_DYNAMIC_TENANT_TRIGGER_PREFIX.search(text)
+    if not array_match or not prefix_match:
+        return []
+    prefix = prefix_match.group(1)
+    tables = re.findall(r"'([a-z_][a-z0-9_]*)'", array_match.group(1), re.IGNORECASE)
+    return [
+        {"table": table, "trigger": f"{prefix}{table}", "defined_in": defined_in}
+        for table in tables
+    ]
+
+
 def scan_migration_patterns() -> dict:
     policies, triggers, indexes = {}, {}, {}
     for path in sorted(MIGRATIONS.glob("*.sql")):
@@ -108,6 +138,8 @@ def scan_migration_patterns() -> dict:
             policies[(table, name)] = {"table": table, "policy": name, "defined_in": rel}
         for name, table in RE_TRIGGER.findall(text):
             triggers[(table, name)] = {"table": table, "trigger": name, "defined_in": rel}
+        for item in extract_dynamic_tenant_triggers(text, rel):
+            triggers[(item["table"], item["trigger"])] = item
         for name, table in RE_INDEX.findall(text):
             indexes[(table, name)] = {"table": table, "index": name, "defined_in": rel}
 

@@ -9,6 +9,7 @@ import { useEffect, useState, useMemo, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { fetchPaginatedCashflowEntries, summarizeCashflow } from '../lib/executiveCashflow'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import {
   fetchCurrentMetrics, refreshBusinessMetrics, type GovernedMetric,
@@ -46,7 +47,7 @@ function naira(n: number) {
 }
 
 export default function ExecutiveCockpit() {
-  const { staff } = useAuth()
+  const { staff, loading: authLoading } = useAuth()
   const bid = staff?.business_id
   const dbState = useDbState()
   const [lens, setLens] = useState<Lens>('ceo')
@@ -76,7 +77,16 @@ export default function ExecutiveCockpit() {
   const [impactRunning, setImpactRunning] = useState(false)
 
   useEffect(() => {
-    if (!bid) return
+    if (authLoading) {
+      setLoading(true)
+      return
+    }
+    if (!bid) {
+      setData(null)
+      setError('No active business workspace is available for this account.')
+      setLoading(false)
+      return
+    }
     let active = true
     setLoading(true); setError(null)
     ;(async () => {
@@ -123,9 +133,14 @@ export default function ExecutiveCockpit() {
         revenue, cash, pipeline, people, exceptions, forecast, capacity, process, risk,
       ] = await Promise.allSettled([
         supabase.rpc('revenue_forecast', { p_business_id: bid }),
-        supabase.from('transactions').select('total, type, created_at').limit(500),
-        supabase.from('deals').select('value, stage, expected_close').limit(500),
-        supabase.from('staff').select('id, active, department').limit(500),
+        fetchPaginatedCashflowEntries(async (from, to) => await supabase
+          .from('cashflow_entries')
+          .select('id, amount, type, date')
+          .eq('business_id', bid)
+          .order('date', { ascending: false })
+          .range(from, to)),
+        supabase.from('deals').select('value, stage, expected_close').eq('business_id', bid).limit(500),
+        supabase.from('staff').select('id, active, department').eq('business_id', bid).limit(500),
         supabase.rpc('early_warnings', { p_business_id: bid }),
         supabase.rpc('revenue_forecast', { p_business_id: bid }),
         supabase.rpc('capacity_intelligence', { p_business_id: bid }),
@@ -133,10 +148,10 @@ export default function ExecutiveCockpit() {
         supabase.rpc('risk_anomaly_intelligence', { p_business_id: bid }),
       ])
       if (!active) return
-      const pick = (r: any) => r.status === 'fulfilled' ? r.value.data : null
+      const pick = (r: any) => r.status === 'fulfilled' && !r.value?.error ? r.value.data : null
       setData({
         revenue: pick(revenue),
-        transactions: pick(cash),
+        cashflowEntries: cash.status === 'fulfilled' ? cash.value : null,
         deals: pick(pipeline),
         staff: pick(people),
         early: pick(exceptions),
@@ -148,7 +163,7 @@ export default function ExecutiveCockpit() {
       setLoading(false)
     })()
     return () => { active = false }
-  }, [bid])
+  }, [bid, authLoading])
 
   const metrics = useMemo(() => deriveMetrics(data), [data])
 
@@ -344,31 +359,25 @@ export default function ExecutiveCockpit() {
 type Metric = RepresentableData & { claim: string; icon: any; }
 
 function deriveMetrics(d: any): Record<Lens, Metric[]> {
-  const txns = d?.transactions || []
-  const deals = d?.deals || []
-  const staffList = d?.staff || []
+  const cashflow = summarizeCashflow(d?.cashflowEntries ?? null)
+  const collected = cashflow.totalIncome
+  const spent = cashflow.totalExpenses
+  const cashflowClaim = cashflow.status === 'unavailable' ? 'UNKNOWN' : 'FACT'
+  const cashflowSub = cashflow.status === 'empty' ? 'No cashflow entries recorded' : undefined
+  const dealsAvailable = Array.isArray(d?.deals)
+  const staffAvailable = Array.isArray(d?.staff)
+  const forecastAvailable = d?.forecast != null
+  const capacityAvailable = d?.capacity?.signals != null
+  const deals = dealsAvailable ? d.deals : []
+  const staffList = staffAvailable ? d.staff : []
   const fc = d?.forecast
   const cap = d?.capacity
-  
 
-  const collected = txns.filter((t: any) => t.type === 'income' || t.type === 'credit').reduce((s: number, t: any) => s + Number(t.total || 0), 0)
-  const spent = txns.filter((t: any) => t.type === 'expense' || t.type === 'debit').reduce((s: number, t: any) => s + Number(t.total || 0), 0)
-  const pipelineValue = deals.reduce((s: number, t: any) => s + Number(t.value || 0), 0)
-  const activeStaff = staffList.filter((s: any) => s.active !== false).length
-
-  // Build a simple monthly historical series from transactions for trend views.
-  const monthlyTotals: Record<string, { income: number; expense: number }> = {}
-  txns.forEach((t: any) => {
-    const mo = t.created_at?.slice(0, 7)
-    if (!mo) return
-    if (!monthlyTotals[mo]) monthlyTotals[mo] = { income: 0, expense: 0 }
-    if (t.type === 'income' || t.type === 'credit') monthlyTotals[mo].income += Number(t.total || 0)
-    if (t.type === 'expense' || t.type === 'debit') monthlyTotals[mo].expense += Number(t.total || 0)
-  })
-  const months = Object.keys(monthlyTotals).sort()
-  const incomeHistory = months.map(m => monthlyTotals[m].income)
-  const expenseHistory = months.map(m => monthlyTotals[m].expense)
-  const netHistory = months.map(m => monthlyTotals[m].income - monthlyTotals[m].expense)
+  const pipelineValue = dealsAvailable ? deals.reduce((s: number, t: any) => s + Number(t.value || 0), 0) : null
+  const activeStaff = staffAvailable ? staffList.filter((s: any) => s.active !== false).length : null
+  const incomeHistory = cashflow.incomeHistory
+  const expenseHistory = cashflow.expenseHistory
+  const netHistory = cashflow.netHistory
 
   // Deal stage breakdown for the pipeline.
   const stageBreakdown: Record<string, number> = {}
@@ -382,21 +391,21 @@ function deriveMetrics(d: any): Record<Lens, Metric[]> {
 
   return {
     ceo: [
-      { metricKey: 'ceo_revenue', label: 'Revenue (collected)', value: collected, unit: 'currency', historical: incomeHistory.length > 1 ? incomeHistory : undefined, sub: monthlyAvg ? `${naira(monthlyAvg)} avg/mo` : undefined, claim: 'FACT', icon: DollarSign, to: '/app/finance' } as any,
-      { metricKey: 'ceo_pipeline', label: 'Pipeline value', value: pipelineValue, unit: 'currency', breakdown: Object.entries(stageBreakdown).map(([label, value]) => ({ label, value })), claim: 'FACT', icon: TrendingUp, to: '/app/crm' } as any,
-      { metricKey: 'ceo_people', label: 'Active people', value: activeStaff, unit: 'number', claim: 'FACT', icon: Users, to: '/app/hr' } as any,
-      { metricKey: 'ceo_forecast', label: 'Projected next period', value: projected ?? null, unit: 'currency', sub: fc?.confidence ? `${Math.round(fc.confidence*100)}% confidence` : undefined, claim: 'ESTIMATE', icon: Activity, to: '/app/intelligence' } as any,
+      { metricKey: 'ceo_revenue', label: 'Revenue (collected)', value: collected, unit: 'currency', historical: incomeHistory.length > 1 ? incomeHistory : undefined, sub: cashflowSub || (monthlyAvg ? `${naira(monthlyAvg)} avg/mo` : undefined), claim: cashflowClaim, icon: DollarSign, to: '/app/finance' } as any,
+      { metricKey: 'ceo_pipeline', label: 'Pipeline value', value: pipelineValue, unit: 'currency', breakdown: Object.entries(stageBreakdown).map(([label, value]) => ({ label, value })), claim: dealsAvailable ? 'FACT' : 'UNKNOWN', icon: TrendingUp, to: '/app/crm' } as any,
+      { metricKey: 'ceo_people', label: 'Active people', value: activeStaff, unit: 'number', claim: staffAvailable ? 'FACT' : 'UNKNOWN', icon: Users, to: '/app/hr' } as any,
+      { metricKey: 'ceo_forecast', label: 'Projected next period', value: forecastAvailable ? projected ?? null : null, unit: 'currency', sub: fc?.confidence ? `${Math.round(fc.confidence*100)}% confidence` : undefined, claim: forecastAvailable ? 'ESTIMATE' : 'UNKNOWN', icon: Activity, to: '/app/intelligence' } as any,
     ],
     cfo: [
-      { metricKey: 'cfo_cash_in', label: 'Cash in', value: collected, unit: 'currency', historical: incomeHistory.length > 1 ? incomeHistory : undefined, claim: 'FACT', icon: Banknote, to: '/app/finance' } as any,
-      { metricKey: 'cfo_cash_out', label: 'Cash out', value: spent, unit: 'currency', historical: expenseHistory.length > 1 ? expenseHistory : undefined, claim: 'FACT', icon: Receipt, to: '/app/finance' } as any,
-      { metricKey: 'cfo_net', label: 'Net cash', value: collected - spent, unit: 'currency', historical: netHistory.length > 1 ? netHistory : undefined, claim: 'FACT', icon: DollarSign, to: '/app/cashflow' } as any,
+      { metricKey: 'cfo_cash_in', label: 'Cash in', value: collected, unit: 'currency', historical: incomeHistory.length > 1 ? incomeHistory : undefined, sub: cashflowSub, claim: cashflowClaim, icon: Banknote, to: '/app/finance' } as any,
+      { metricKey: 'cfo_cash_out', label: 'Cash out', value: spent, unit: 'currency', historical: expenseHistory.length > 1 ? expenseHistory : undefined, sub: cashflowSub, claim: cashflowClaim, icon: Receipt, to: '/app/finance' } as any,
+      { metricKey: 'cfo_net', label: 'Net cash', value: cashflow.netCash, unit: 'currency', historical: netHistory.length > 1 ? netHistory : undefined, sub: cashflowSub, claim: cashflowClaim, icon: DollarSign, to: '/app/cashflow' } as any,
       { metricKey: 'cfo_forecast', label: 'Revenue forecast', value: projected ?? null, unit: 'currency', claim: 'ESTIMATE', icon: Activity, to: '/app/scenarios' } as any,
     ],
     coo: [
-      { metricKey: 'coo_people', label: 'Active people', value: activeStaff, unit: 'number', claim: 'FACT', icon: Users, to: '/app/hr' } as any,
-      { metricKey: 'coo_deals', label: 'Open deals', value: deals.length, unit: 'number', breakdown: Object.entries(stageBreakdown).map(([label, value]) => ({ label, value })), claim: 'FACT', icon: Briefcase, to: '/app/crm' } as any,
-      { metricKey: 'coo_capacity', label: 'Capacity utilisation', value: cap?.signals?.utilization_pct ?? null, unit: 'percent', claim: 'INFERENCE', icon: Gauge, to: '/app/intelligence' } as any,
+      { metricKey: 'coo_people', label: 'Active people', value: activeStaff, unit: 'number', claim: staffAvailable ? 'FACT' : 'UNKNOWN', icon: Users, to: '/app/hr' } as any,
+      { metricKey: 'coo_deals', label: 'Open deals', value: dealsAvailable ? deals.length : null, unit: 'number', breakdown: Object.entries(stageBreakdown).map(([label, value]) => ({ label, value })), claim: dealsAvailable ? 'FACT' : 'UNKNOWN', icon: Briefcase, to: '/app/crm' } as any,
+      { metricKey: 'coo_capacity', label: 'Capacity utilisation', value: capacityAvailable ? cap?.signals?.utilization_pct ?? null : null, unit: 'percent', claim: capacityAvailable ? 'INFERENCE' : 'UNKNOWN', icon: Gauge, to: '/app/intelligence' } as any,
       { metricKey: 'coo_bottleneck', label: 'Bottleneck stage', value: null, unit: 'number', claim: 'INFERENCE', icon: AlertTriangle, to: '/app/intelligence' } as any,
     ],
   }
@@ -961,27 +970,45 @@ function ExceptionsCard({ early, risk }: { early: any; risk: any }) {
 
 function DrillCard({ lens, data }: { lens: Lens; data: any }) {
   const title = lens === 'cfo' ? 'Cash breakdown' : lens === 'coo' ? 'Operational signals' : 'Revenue & pipeline'
+  const cashflow = summarizeCashflow(data?.cashflowEntries ?? null)
+  const dealsAvailable = Array.isArray(data?.deals)
+  const staffAvailable = Array.isArray(data?.staff)
+  const capacityAvailable = data?.capacity?.signals != null
+  const drillSourcesAvailable = lens === 'cfo'
+    ? cashflow.status !== 'unavailable'
+    : lens === 'coo'
+      ? dealsAvailable && staffAvailable && capacityAvailable
+      : cashflow.status !== 'unavailable' && dealsAvailable && staffAvailable
   return (
     <div className="av-card p-5">
       <h2 className="font-semibold text-[var(--av-text)] flex items-center gap-2 mb-3">
-        <Activity size={18} className="text-[var(--av-primary)]" /> {title} <ClaimTag type="FACT" />
+        <Activity size={18} className="text-[var(--av-primary)]" /> {title} <ClaimTag type={drillSourcesAvailable ? 'FACT' : 'UNKNOWN'} />
       </h2>
       <div className="space-y-2 text-sm">
         {lens === 'cfo' && (
           <>
-            <Row k="Total collected" v={naira((data?.transactions||[]).filter((t:any)=>t.type==='income'||t.type==='credit').reduce((s:number,t:any)=>s+Number(t.total||0),0))} />
-            <Row k="Total spent" v={naira((data?.transactions||[]).filter((t:any)=>t.type==='expense'||t.type==='debit').reduce((s:number,t:any)=>s+Number(t.total||0),0))} />
-            <Row k="Transactions" v={String((data?.transactions||[]).length)} />
+            {cashflow.status === 'unavailable' ? (
+              <Row k="Cashflow source" v="Unavailable" />
+            ) : (
+              <>
+                <Row k="Total collected" v={naira(cashflow.totalIncome ?? 0)} />
+                <Row k="Total spent" v={naira(cashflow.totalExpenses ?? 0)} />
+                <Row k="Entries" v={String(cashflow.entryCount ?? 0)} />
+                {cashflow.status === 'empty' && <Row k="Source status" v="No entries recorded" />}
+              </>
+            )}
           </>
         )}
-        {lens === 'coo' && data?.capacity?.signals && Object.entries(data.capacity.signals).slice(0,6).map(([k,v]:any) => (
-          <Row key={k} k={k.replace(/_/g,' ')} v={typeof v === 'number' ? (v>1 ? naira(v) : `${Math.round(v*100)}%`) : String(v)} />
-        ))}
+        {lens === 'coo' && (capacityAvailable
+          ? Object.entries(data.capacity.signals).slice(0,6).map(([k,v]:any) => (
+              <Row key={k} k={k.replace(/_/g,' ')} v={typeof v === 'number' ? (v>1 ? naira(v) : `${Math.round(v*100)}%`) : String(v)} />
+            ))
+          : <Row k="Capacity source" v="Unavailable" />)}
         {lens === 'ceo' && (
           <>
-            <Row k="Open pipeline" v={naira((data?.deals||[]).reduce((s:number,t:any)=>s+Number(t.value||0),0))} />
-            <Row k="Deals" v={String((data?.deals||[]).length)} />
-            <Row k="Active people" v={String((data?.staff||[]).filter((s:any)=>s.active!==false).length)} />
+            <Row k="Open pipeline" v={dealsAvailable ? naira((data.deals||[]).reduce((s:number,t:any)=>s+Number(t.value||0),0)) : 'Unavailable'} />
+            <Row k="Deals" v={dealsAvailable ? String(data.deals.length) : 'Unavailable'} />
+            <Row k="Active people" v={staffAvailable ? String((data.staff||[]).filter((s:any)=>s.active!==false).length) : 'Unavailable'} />
           </>
         )}
       </div>

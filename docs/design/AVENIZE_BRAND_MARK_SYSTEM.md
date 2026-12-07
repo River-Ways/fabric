@@ -6,23 +6,22 @@ The approved temporary Avenize mark is the **layered structural stack** selected
 
 It uses three geometric planes:
 
-1. **Navy upper plane** — business foundation and structure.
-2. **Blue/cyan middle plane** — movement, value flow and energy.
-3. **Navy lower plane** — connected operating structure.
+1. **Obsidian upper plane** — business foundation and structure.
+2. **Electric Lime middle plane** — movement, value flow and energy.
+3. **Obsidian lower plane** — connected operating structure.
 
 The stacked planes are deliberately simple so the symbol remains recognizable without the wordmark at favicon and app-icon scale. This is a temporary production mark, not a declaration that the final long-term Avenize identity has been approved.
 
 ## Canonical mark colors
 
-- Avenize Mark Navy: `#0B1F44`
-- Avenize Mark Blue: `#086CFF`
-- Avenize Mark Cyan: `#0ED7FF`
+- Avenize Mark Obsidian: `#08070C`
+- Avenize Mark Electric Lime: `#C9FA00`
 
-Use the CSS tokens `--av-mark-navy`, `--av-mark-blue` and `--av-mark-cyan` in product UI. Do not use the temporary mark's accent colors as a replacement for the broader module color taxonomy.
+Use the CSS tokens `--av-mark-obsidian` and `--av-mark-lime` in product UI. Electric Lime is the signature brand accent; keep it restrained and preserve accessible contrast by pairing it with Obsidian for text and controls.
 
 ## Variants
 
-- **Brand:** navy + blue/cyan accent; preferred for marketing, navigation and brand surfaces.
+- **Brand:** Obsidian + Electric Lime; preferred for marketing, navigation and brand surfaces.
 - **Mono:** currentColor; preferred when the surrounding interface controls color or when a single-color mark is required.
 - **Favicon/app icon:** white field with the structural symbol for small-size legibility.
 

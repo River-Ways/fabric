@@ -10,8 +10,7 @@ import { BetaBadge } from '../components/BetaTesterGate'
 import {
   Shield, Smartphone, Key, Clock, CheckCircle2, Trash2, AlertTriangle, Clock4, Fingerprint, LogOut
 } from 'lucide-react'
-import { TOTP, Secret } from 'otpauth'
-import { hashBackupCode } from '../lib/mfa'
+import { getNativeMfaState } from '../lib/mfa'
 import {
   registerPasskey, fetchMyPasskeys, revokePasskey, passkeysSupported, type PasskeyCredential,
 } from '../lib/passkeys'
@@ -23,9 +22,8 @@ type MFAStatus = {
   enabled: boolean
   method: string
   totp_confirmed_at: string | null
-  backup_codes_used: number
-  backup_codes_total: number
-  backup_codes_remaining: number
+  factorId: string
+  friendlyName: string | null
 }
 
 type AuditLog = {
@@ -39,23 +37,6 @@ type AuditLog = {
 
 type SignOutAllState = 'idle' | 'working' | 'failed'
 
-// Secure random string using crypto API
-function generateSecureRandom(length: number): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
-  const randomValues = new Uint32Array(length)
-  crypto.getRandomValues(randomValues)
-  return Array.from(randomValues, v => chars[v % chars.length]).join('')
-}
-
-// Generate backup codes with secure random
-function generateBackupCodes(count: number): string[] {
-  return Array.from({ length: count }, () => {
-    const part1 = generateSecureRandom(4)
-    const part2 = generateSecureRandom(4)
-    return `${part1}-${part2}`
-  })
-}
-
 export default function SecuritySettings() {
   const navigate = useNavigate()
   const { session, signOutAllDevices } = useAuth()
@@ -68,11 +49,10 @@ export default function SecuritySettings() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [showSetup2FA, setShowSetup2FA] = useState(false)
-  const [setupStep, setSetupStep] = useState<'verify' | 'backup'>('verify')
   const [totpSecret, setTotpSecret] = useState('')
-  const [,setTotpUrl] = useState('')
+  const [totpQrCode, setTotpQrCode] = useState('')
+  const [pendingFactorId, setPendingFactorId] = useState<string | null>(null)
   const [verifyCode, setVerifyCode] = useState('')
-  const [backupCodes, setBackupCodes] = useState<string[]>([])
   const [activeTab, setActiveTab] = useState<'security' | 'audit'>('security')
   const [passkeys, setPasskeys] = useState<PasskeyCredential[]>([])
   const [passkeyBusy, setPasskeyBusy] = useState(false)
@@ -86,23 +66,15 @@ export default function SecuritySettings() {
     setLoading(true)
     setLoadError(null)
 
-    const { data: mfaData, error: mfaError } = await supabase
-      .from('user_mfa')
-      .select('*')
-      .eq('user_id', user.id)
-      .maybeSingle()
-
-    if (mfaData) {
-      const storedHashes = (mfaData.backup_codes_hash || '').split(',').filter(Boolean)
-      setMfa({
-        enabled: mfaData.enabled,
-        method: mfaData.method,
-        totp_confirmed_at: mfaData.totp_confirmed_at,
-        backup_codes_used: mfaData.backup_codes_used ?? 0,
-        backup_codes_total: 10,
-        backup_codes_remaining: storedHashes.length,
-      })
-    }
+    const { data: factorData, error: mfaError } = await supabase.auth.mfa.listFactors()
+    const verifiedFactor = (factorData?.totp ?? []).find((factor) => factor.status === 'verified')
+    setMfa(verifiedFactor ? {
+      enabled: true,
+      method: 'totp',
+      totp_confirmed_at: verifiedFactor.created_at ?? null,
+      factorId: verifiedFactor.id,
+      friendlyName: verifiedFactor.friendly_name ?? null,
+    } : null)
 
     // Authentication events (failed sign-ins, sign-ins, passkey changes) live in
     // security_audit_log, scoped to the caller. audit_logs below is business
@@ -187,106 +159,66 @@ export default function SecuritySettings() {
 
   const setup2FA = async () => {
     if (!user) return
-
-    // Generate secure TOTP secret
-    const secret = new Secret()
-    const issuer = 'Avenize'
-    const account = user.email || 'user'
-
-    // Create proper TOTP
-    const totp = new TOTP({
-      issuer,
-      label: account,
-      algorithm: 'SHA1',
-      digits: 6,
-      period: 30,
-      secret: secret,
-    })
-
-    const url = totp.toString()
-    const secretValue = secret.bytes.reduce((str, byte) => str + byte.toString(16).padStart(2, '0'), '').toUpperCase()
-
-    setTotpSecret(secretValue)
-    setTotpUrl(url)
+    const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Avenize authenticator' })
+    if (error || !data?.totp) {
+      showToast('Could not start authenticator setup. Please retry.', 'error')
+      return
+    }
+    setPendingFactorId(data.id)
+    setTotpSecret(data.totp.secret)
+    setTotpQrCode(data.totp.qr_code)
+    setVerifyCode('')
     setShowSetup2FA(true)
-    setSetupStep('verify')
   }
 
   const verifyAndEnable2FA = async () => {
-    if (!user || verifyCode.length !== 6) {
-      showToast('Please enter a 6-digit code', 'error')
+    if (!pendingFactorId || verifyCode.length !== 6) {
+      showToast('Enter the 6-digit code from your authenticator app.', 'error')
       return
     }
-
-    // Verify TOTP using otpauth
-    const totp = new TOTP({
-      issuer: 'Avenize',
-      label: user.email || 'user',
-      algorithm: 'SHA1',
-      digits: 6,
-      period: 30,
-      secret: Secret.fromBase32(totpSecret.replace(/[^A-Z2-7]/g, '').toUpperCase()),
-    })
-
-    const delta = totp.validate({ token: verifyCode, window: 1 })
-
-    if (delta === null) {
-      showToast('Invalid code. Please check your authenticator app and try again.', 'error')
+    const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: pendingFactorId })
+    if (challengeError) {
+      showToast('Could not start authenticator verification. Please retry.', 'error')
       return
     }
-
-    // Generate backup codes with secure random
-    const codes = generateBackupCodes(10)
-    // Store only SHA-256 hashes (native crypto.subtle) — codes are one-time
-    // secrets, so they are hashed like passwords, never stored in plaintext.
-    const hashes = await Promise.all(codes.map(c => hashBackupCode(c)))
-
-    const { error: upsertError } = await supabase.from('user_mfa').upsert({
-      user_id: user.id,
-      enabled: true,
-      method: 'totp',
-      totp_secret: totpSecret,
-      totp_confirmed_at: new Date().toISOString(),
-      backup_codes_hash: hashes.join(','),
-      backup_codes_used: 0,
-    })
-
-    if (upsertError) {
-      showToast('Failed to enable 2FA. Please try again.', 'error')
+    const { error: verifyError } = await supabase.auth.mfa.verify({ factorId: pendingFactorId, challengeId: challenge.id, code: verifyCode.trim() })
+    if (verifyError) {
+      showToast('The authenticator code was not accepted. Check the code and try again.', 'error')
       return
     }
-
-    setBackupCodes(codes)
-    setSetupStep('backup')
-    loadSecurity()
-    showToast('2FA enabled successfully!', 'success')
+    const state = await getNativeMfaState()
+    if (state.currentLevel !== 'aal2') {
+      showToast('The authenticator was verified, but the session did not reach the required security level.', 'error')
+      return
+    }
+    setShowSetup2FA(false)
+    setPendingFactorId(null)
+    setTotpSecret('')
+    setTotpQrCode('')
+    setVerifyCode('')
+    await loadSecurity()
+    showToast('Two-factor authentication enabled.', 'success')
   }
 
   const disable2FA = async () => {
-    if (!user) return
-    if (!confirm('Are you sure you want to disable 2FA? Your account will be less secure.')) return
-
-    const { error } = await supabase.from('user_mfa').delete().eq('user_id', user.id)
-    if (error) { showToast('Could not disable 2FA. Your security settings were not changed.', 'error'); return }
+    if (!confirm('Are you sure you want to disable two-factor authentication? Your account will be less secure.')) return
+    const { data, error } = await supabase.auth.mfa.listFactors()
+    if (error) {
+      showToast('Could not load your authenticator factors. No changes were made.', 'error')
+      return
+    }
+    const factors = [...(data?.totp ?? []), ...(data?.phone ?? [])].filter((factor) => factor.status === 'verified')
+    for (const factor of factors) {
+      const { error: unenrollError } = await supabase.auth.mfa.unenroll({ factorId: factor.id })
+      if (unenrollError) {
+        showToast('A factor could not be removed. Review your security settings and retry.', 'error')
+        await loadSecurity()
+        return
+      }
+    }
     setMfa(null)
     setShowSetup2FA(false)
-    showToast('2FA has been disabled', 'info')
-  }
-
-  const downloadBackupCodes = () => {
-    const content = `AVENIZE BACKUP CODES - Store this securely!
-
-${backupCodes.map((code, i) => `${i + 1}. ${code}`).join('\n')}
-
-Each code can only be used once!`
-
-    const blob = new Blob([content], { type: 'text/plain' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'avenize-backup-codes.txt'
-    a.click()
-    URL.revokeObjectURL(url)
+    showToast('Two-factor authentication has been disabled.', 'info')
   }
 
   const getActionLabel = (action: string) => {
@@ -387,22 +319,6 @@ Each code can only be used once!`
                     <CheckCircle2 className="w-5 h-5 text-[var(--av-success)]" />
                   </div>
 
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-black/[0.02]">
-                    <div className="flex items-center gap-3">
-                      <Key className="w-5 h-5 text-[var(--av-text)]" />
-                      <div>
-                        <p className="text-sm font-medium">Backup Codes</p>
-                        <p className="text-xs text-[var(--av-text)]">
-                          {mfa.backup_codes_remaining} of {mfa.backup_codes_total} remaining
-                        </p>
-                        <p className="text-xs text-[var(--av-text-muted)] mt-0.5">
-                          Codes are stored as one-way hashes and cannot be shown again. Keep the
-                          copy you saved when you enabled 2FA.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
                   <button
                     onClick={disable2FA}
                     className="w-full px-4 py-3 rounded-xl border border-[var(--av-danger-soft)] text-[var(--av-danger)] text-sm font-medium hover:bg-[var(--av-danger-soft)]"
@@ -439,10 +355,10 @@ Each code can only be used once!`
                           </p>
                         </div>
                         <div className="flex-1 p-4 rounded-xl bg-black/[0.02]">
-                          <Key className="w-6 h-6 text-[var(--av-primary)] mb-2" />
-                          <h3 className="text-sm font-medium mb-1">Backup Codes</h3>
+                          <Shield className="w-6 h-6 text-[var(--av-primary)] mb-2" />
+                          <h3 className="text-sm font-medium mb-1">Server-verified</h3>
                           <p className="text-xs text-[var(--av-text)]">
-                            10 one-time use codes for emergency access
+                            Sensitive routes verify the signed Supabase AAL2 session.
                           </p>
                         </div>
                       </div>
@@ -666,103 +582,30 @@ Each code can only be used once!`
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-md shadow-xl">
             <div className="p-6 border-b border-[var(--av-border-strong)]/[0.06]">
-              <h2 className="text-lg font-semibold">Set Up 2FA</h2>
-              <p className="text-sm text-[var(--av-text)]">
-                {setupStep === 'verify' && 'Enter the 6-digit code from your authenticator app'}
-                {setupStep === 'backup' && 'Save your backup codes'}
-              </p>
+              <h2 className="text-lg font-semibold">Set Up Authenticator</h2>
+              <p className="text-sm text-[var(--av-text)]">Scan the QR code or enter the secret, then verify a current code.</p>
             </div>
-
-            <div className="p-6">
-              {setupStep === 'verify' && (
-                <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-[var(--av-surface)]">
-                    <p className="text-sm font-medium mb-2">Manual entry code:</p>
-                    <code className="text-xs font-mono break-all bg-[var(--av-surface)] px-3 py-2 rounded block">
-                      {totpSecret.match(/.{1,4}/g)?.join(' ') || totpSecret}
-                    </code>
-                  </div>
-                  
-                  <div>
-                    <label className="text-sm font-medium block mb-2">Verification Code</label>
-                    <input
-                      type="text"
-                      value={verifyCode}
-                      onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      placeholder="000000"
-                      className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] text-center text-2xl tracking-widest"
-                      maxLength={6}
-                      autoFocus
-                    />
-                    <p className="text-xs text-[var(--av-text)] mt-2 text-center">
-                      Enter the 6-digit code from your authenticator app
-                    </p>
-                  </div>
-                  <button
-                    onClick={verifyAndEnable2FA}
-                    disabled={verifyCode.length !== 6}
-                    className="w-full py-3 rounded-xl avenize-gradient text-white text-sm font-medium disabled:opacity-50"
-                  >
-                    Verify & Enable
-                  </button>
-                </div>
-              )}
-
-              {setupStep === 'backup' && (
-                <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-[var(--av-success-soft)] border border-[var(--av-success-soft)]">
-                    <div className="flex items-center gap-2 mb-2">
-                      <CheckCircle2 className="w-5 h-5 text-[var(--av-success)]" />
-                      <p className="text-sm font-medium text-[var(--av-success)]">2FA Enabled!</p>
-                    </div>
-                    <p className="text-xs text-[var(--av-success)]">
-                      Your account is now more secure.
-                    </p>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-[var(--av-warning-soft)] border border-[var(--av-warning-soft)]">
-                    <div className="flex items-start gap-2">
-                      <AlertTriangle className="w-5 h-5 text-[var(--av-warning)] shrink-0 mt-0.5" />
-                      <div>
-                        <p className="text-sm font-medium text-[var(--av-warning)]">Save these codes!</p>
-                        <p className="text-xs text-[var(--av-warning)] mt-1">
-                          Store them securely. Each code can only be used once.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    {backupCodes.map((code, i) => (
-                      <div key={i} className="px-3 py-2 rounded-lg bg-black/[0.05] font-mono text-sm">
-                        {code}
-                      </div>
-                    ))}
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      downloadBackupCodes()
-                      setShowSetup2FA(false)
-                    }}
-                    className="w-full py-3 rounded-xl avenize-gradient text-white text-sm font-medium"
-                  >
-                    Download Codes & Finish
-                  </button>
-                </div>
-              )}
+            <div className="p-6 space-y-4">
+              {totpQrCode && <img src={totpQrCode} alt="Authenticator setup QR code" className="mx-auto max-h-48 w-auto" />}
+              <div className="p-4 rounded-xl bg-[var(--av-surface)]">
+                <p className="text-sm font-medium mb-2">Manual entry secret</p>
+                <code className="text-xs font-mono break-all px-3 py-2 rounded block">{totpSecret.match(/.{1,4}/g)?.join(' ') || totpSecret}</code>
+              </div>
+              <div>
+                <label className="text-sm font-medium block mb-2" htmlFor="native-mfa-code">Verification code</label>
+                <input id="native-mfa-code" type="text" value={verifyCode} onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] text-center text-2xl tracking-widest" maxLength={6} autoFocus inputMode="numeric" autoComplete="one-time-code" />
+              </div>
+              <button onClick={verifyAndEnable2FA} disabled={verifyCode.length !== 6} className="w-full py-3 rounded-xl avenize-gradient text-white text-sm font-medium disabled:opacity-50">Verify & Enable</button>
             </div>
-
             <div className="px-6 py-4 border-t border-[var(--av-border-strong)]/[0.06]">
-              <button
-                onClick={() => {
-                  setShowSetup2FA(false)
-                  setVerifyCode('')
-                }}
-                className="w-full text-center text-sm text-[var(--av-text)] hover:text-[var(--av-text)]"
-              >
-                Cancel
-              </button>
+              <button type="button" onClick={async () => {
+                if (pendingFactorId) await supabase.auth.mfa.unenroll({ factorId: pendingFactorId })
+                setPendingFactorId(null)
+                setTotpSecret('')
+                setTotpQrCode('')
+                setVerifyCode('')
+                setShowSetup2FA(false)
+              }} className="w-full text-center text-sm text-[var(--av-text)] hover:text-[var(--av-text)]">Cancel</button>
             </div>
           </div>
         </div>

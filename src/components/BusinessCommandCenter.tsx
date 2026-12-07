@@ -202,12 +202,12 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
               Explore your business
             </summary>
             <div className="mt-3 space-y-4">
-              <ul className="space-y-1">
+              <ul className="av-layout-grid av-layout-grid--auto">
                 {destinations.map(context => (
-                  <li key={context.label}>
+                  <li key={context.label} className="min-w-0">
                     <Link
                       to={context.to}
-                      className="group flex min-h-11 items-center gap-3 rounded-xl px-2.5 py-2 transition-colors hover:bg-[var(--av-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2"
+                      className="group flex min-h-11 items-center gap-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] px-3 py-3 transition-colors hover:bg-[var(--av-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2"
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm text-[var(--av-text)]">{context.label}</span>

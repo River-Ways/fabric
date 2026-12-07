@@ -4,9 +4,12 @@ import { useAuth } from '../lib/AuthContext'
 import { Shield, Palette, Globe, Key, ChevronRight, User, Zap, Users, CreditCard, KeyRound, LayoutGrid } from 'lucide-react'
 import { LANGUAGES, useLocale } from '../lib/LocaleContext'
 import { CURRENCY_CATALOG } from '../lib/currencyCatalog'
+import { useBranding } from '../lib/BrandingContext'
 
 export default function Settings() {
   const { staff } = useAuth()
+  const { branding, appearance, appearanceReady, appearanceSaving, appearanceError, updateAppearance } = useBranding()
+  const workspaceAccent = /^#[0-9a-f]{6}$/i.test(branding.accent_color) ? branding.accent_color : '#C9FA00'
   const { locale, currency, setCurrency, setLanguage, translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
 
@@ -39,6 +42,100 @@ export default function Settings() {
           </div>
         </div>
       </div>
+
+      {/* Personal appearance — independent from workspace branding. */}
+      <section className="mb-6 rounded-2xl border border-[var(--av-border-strong)]/[0.08] bg-[var(--av-surface-elevated)] p-5" aria-labelledby="personal-appearance-heading">
+        <div className="mb-4">
+          <h2 id="personal-appearance-heading" className="font-semibold">Your appearance</h2>
+          <p className="mt-1 text-xs text-[var(--av-text-muted)]">
+            Personal display preferences. These do not change your company branding or other people's experience.
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">Theme</span>
+            <select
+              value={appearance.theme}
+              onChange={(event) => updateAppearance({ theme: event.target.value as typeof appearance.theme })}
+              disabled={!appearanceReady}
+              className="w-full rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
+              aria-label="Personal appearance theme"
+            >
+              <option value="workspace">Workspace default</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+              <option value="system">Follow device</option>
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">Corner radius</span>
+            <select
+              value={appearance.borderRadius}
+              onChange={(event) => updateAppearance({ borderRadius: event.target.value as typeof appearance.borderRadius })}
+              disabled={!appearanceReady}
+              className="w-full rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
+              aria-label="Personal corner radius"
+            >
+              <option value="workspace">Workspace default</option>
+              <option value="sm">Small</option>
+              <option value="md">Medium</option>
+              <option value="lg">Large</option>
+              <option value="xl">Extra large</option>
+            </select>
+          </label>
+          <div>
+            <span className="mb-1 block text-sm font-medium">Personal accent</span>
+            <div className="flex items-center gap-3">
+              <input
+                type="color"
+                value={appearance.accentColor ?? workspaceAccent}
+                onChange={(event) => updateAppearance({ accentColor: event.target.value })}
+                disabled={!appearanceReady}
+                aria-label="Personal accent colour"
+                className="h-10 w-12 cursor-pointer rounded-lg border border-[var(--av-border-strong)] bg-transparent p-1"
+              />
+              <button
+                type="button"
+                onClick={() => updateAppearance({ accentColor: null })}
+                disabled={!appearanceReady}
+                className="rounded-lg border border-[var(--av-border-strong)] px-3 py-2 text-xs font-medium hover:bg-[var(--av-surface-2)]"
+              >
+                Use workspace accent
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-[var(--av-text-muted)]">Changes your interface accents only; the company palette stays intact and text contrast is adjusted automatically.</p>
+          </div>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">Interface density</span>
+            <select
+              value={appearance.density}
+              onChange={(event) => updateAppearance({ density: event.target.value as typeof appearance.density })}
+              disabled={!appearanceReady}
+              className="w-full rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
+              aria-label="Personal interface density"
+            >
+              <option value="comfortable">Comfortable</option>
+              <option value="compact">Compact</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-3 rounded-xl border border-[var(--av-border-strong)] p-3">
+            <input
+              type="checkbox"
+              checked={appearance.reducedMotion}
+              disabled={!appearanceReady}
+              onChange={(event) => updateAppearance({ reducedMotion: event.target.checked })}
+              className="h-4 w-4 accent-[var(--av-primary)]"
+            />
+            <span>
+              <span className="block text-sm font-medium">Reduce motion</span>
+              <span className="block text-xs text-[var(--av-text-muted)]">Minimise non-essential animation and transitions.</span>
+            </span>
+          </label>
+        </div>
+        <p role="status" aria-live="polite" className="mt-3 text-[11px] text-[var(--av-text-muted)]">
+          {appearanceSaving ? 'Saving your preferences…' : appearanceError || 'Synced to your account'}
+        </p>
+      </section>
 
       {/* Settings Links */}
       <div className="space-y-3">

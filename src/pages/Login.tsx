@@ -5,9 +5,8 @@ import { useAuth } from '../lib/AuthContext'
 import { AvenizeMark } from '../components/AvenizeMark'
 import GoogleMark from '../components/GoogleMark'
 import {
-  getUserMfa, mfaRequired, verifyTotpCode, parseBackupCodeHashes,
-  verifyBackupCode, consumeBackupCode, setMfaVerified,
-  type UserMfaRow,
+  createNativeMfaChallenge, getNativeMfaState, verifyNativeMfaChallenge,
+  type NativeMfaChallenge,
 } from '../lib/mfa'
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
@@ -45,37 +44,23 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [oauthLoading, setOauthLoading] = useState<string | null>(null)
-  const [mfaChallenge, setMfaChallenge] = useState<UserMfaRow | null>(null)
+  const [mfaChallenge, setMfaChallenge] = useState<NativeMfaChallenge | null>(null)
   const [mfaCode, setMfaCode] = useState('')
   const [mfaVerifying, setMfaVerifying] = useState(false)
-  const [useBackupCode, setUseBackupCode] = useState(false)
 
   const handleMfaVerify = async (e: FormEvent) => {
     e.preventDefault()
-    if (!mfaChallenge || !mfaChallenge.user_id) return
+    if (!mfaChallenge) return
     setMfaVerifying(true)
     setError(null)
     try {
-      if (useBackupCode) {
-        const stored = parseBackupCodeHashes(mfaChallenge.backup_codes_hash)
-        const { ok, remaining } = await verifyBackupCode(stored, mfaCode)
-        if (!ok) {
-          setError('Invalid backup code')
-          setMfaVerifying(false)
-          return
-        }
-        await consumeBackupCode(mfaChallenge.user_id, remaining, mfaChallenge.backup_codes_used + 1)
-      } else if (!verifyTotpCode(mfaChallenge.totp_secret || '', mfaCode)) {
-        setError('Invalid verification code')
-        setMfaVerifying(false)
-        return
-      }
-      setMfaVerified(mfaChallenge.user_id)
+      await verifyNativeMfaChallenge(mfaChallenge, mfaCode)
       setMfaChallenge(null)
-      setMfaVerifying(false)
+      setMfaCode('')
     } catch (err) {
-      console.error('MFA verify error:', err)
-      setError('Verification failed. Please try again.')
+      console.error('Native MFA verify error:', err)
+      setError('Verification failed. Check the code and try again.')
+    } finally {
       setMfaVerifying(false)
     }
   }
@@ -87,27 +72,34 @@ export default function Login() {
   }
 
   useEffect(() => {
+    let active = true
     const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session) return
-      const mfa = await getUserMfa(session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
-        setLoading(false)
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!session) return
+        const state = await getNativeMfaState()
+        if (state.requiresChallenge) {
+          const challenge = await createNativeMfaChallenge()
+          if (active && challenge) setMfaChallenge(challenge)
+        }
+      } catch {
+        if (active) setError('We could not verify your security settings. Please retry sign in.')
+      } finally {
+        if (active) setLoading(false)
       }
     }
-    checkSession()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate, searchParams.get('mfa')])
+    void checkSession()
+    return () => { active = false }
+  }, [navigate, searchParams])
 
   useEffect(() => {
-    if (postLoginNavigationStarted.current || mfaChallenge) return
+    if (postLoginNavigationStarted.current || mfaChallenge || loading) return
     if (!ctxSession) return
     if (membership === 'loading' || membership === 'anonymous') return
     postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctxSession, membership, mfaChallenge])
+  }, [ctxSession, membership, mfaChallenge, loading])
 
   const handlePasskeyLogin = async () => {
     setError(null)
@@ -136,9 +128,20 @@ export default function Login() {
       return
     }
     if (data.session) {
-      const mfa = await getUserMfa(data.session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
+      try {
+        const state = await getNativeMfaState()
+        if (state.requiresChallenge) {
+          const challenge = await createNativeMfaChallenge()
+          if (challenge) {
+            setMfaChallenge(challenge)
+            setLoading(false)
+            return
+          }
+        }
+      } catch (mfaError) {
+        console.error('Could not verify native MFA state:', mfaError)
+        await supabase.auth.signOut({ scope: 'local' })
+        setError('We could not verify your security settings. Sign in again or contact support.')
         setLoading(false)
         return
       }
@@ -180,12 +183,11 @@ export default function Login() {
         {mfaChallenge ? (
           <form onSubmit={handleMfaVerify} className="space-y-4 mb-4">
             <div>
-              <label className="text-sm font-medium block mb-2" style={{ color: BRAND.text }}>{useBackupCode ? 'Backup code' : 'Authentication code'}</label>
-              <input type="text" value={mfaCode} onChange={(e) => setMfaCode(e.target.value.trim().slice(0, useBackupCode ? 20 : 6))} placeholder={useBackupCode ? 'XXXX-XXXX' : '000000'} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', textAlign: 'center', letterSpacing: useBackupCode ? '0.1em' : '0.4em', fontSize: useBackupCode ? '0.875rem' : '1.5rem' }} autoFocus autoComplete="one-time-code" inputMode={useBackupCode ? 'text' : 'numeric'} />
-              <p className="text-xs mt-2 text-center" style={{ color: BRAND.textSecondary }}>{useBackupCode ? 'Enter one of your saved backup codes' : 'Enter the 6-digit code from your authenticator app'}</p>
+              <label className="text-sm font-medium block mb-2" style={{ color: BRAND.text }}>Authentication code</label>
+              <input type="text" value={mfaCode} onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', textAlign: 'center', letterSpacing: '0.4em', fontSize: '1.5rem' }} autoFocus autoComplete="one-time-code" inputMode="numeric" />
+              <p className="text-xs mt-2 text-center" style={{ color: BRAND.textSecondary }}>Enter the 6-digit code from your authenticator app</p>
             </div>
             <button type="submit" disabled={mfaVerifying || !mfaCode} className="w-full rounded-lg text-white py-2 text-sm font-medium transition disabled:opacity-50" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{mfaVerifying ? 'Verifying…' : 'Verify'}</button>
-            <button type="button" onClick={() => { setUseBackupCode(v => !v); setMfaCode(''); setError(null) }} className="w-full text-center text-xs transition" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>{useBackupCode ? 'Use authentication code instead' : 'Use a backup code instead'}</button>
             <button type="button" onClick={async () => {
               // scope MUST be 'local'. supabase-js defaults signOut() to
               // scope: 'global', so abandoning the MFA challenge would revoke
