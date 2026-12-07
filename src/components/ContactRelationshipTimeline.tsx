@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { adaptCanonicalBusinessEvents, type CanonicalBusinessEventRow } from '../lib/humanBusinessLayer'
 import { buildRelationshipTimeline } from '../lib/humanRelationshipTimeline'
@@ -30,6 +30,20 @@ export default function ContactRelationshipTimeline({ businessId, personId, pers
   const [timeline, setTimeline] = useState<ReturnType<typeof buildRelationshipTimeline> | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const dialogRef = useRef<HTMLElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    const previouslyFocused = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null
+
+    closeButtonRef.current?.focus()
+
+    return () => {
+      previouslyFocused?.focus()
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -68,13 +82,54 @@ export default function ContactRelationshipTimeline({ businessId, personId, pers
 
   return (
     <div className="fixed inset-0 z-[70] bg-black/40 flex items-center justify-center p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="relationship-timeline-title" className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-[var(--av-surface-elevated)] shadow-2xl">
+      <section
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="relationship-timeline-title"
+        aria-describedby="relationship-timeline-description"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            onClose()
+            return
+          }
+
+          if (event.key !== 'Tab') return
+
+          const dialog = dialogRef.current
+          if (!dialog) return
+
+          const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          )).filter((element) => element.getAttribute('aria-hidden') !== 'true')
+
+          if (focusable.length === 0) {
+            event.preventDefault()
+            dialog.focus()
+            return
+          }
+
+          const first = focusable[0]
+          const last = focusable[focusable.length - 1]
+
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault()
+            last.focus()
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault()
+            first.focus()
+          }
+        }}
+        tabIndex={-1}
+        className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-[var(--av-surface-elevated)] shadow-2xl"
+      >
         <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5">
           <div>
             <h2 id="relationship-timeline-title" className="text-lg font-semibold text-[var(--av-text)]">Relationship history</h2>
-            <p className="mt-1 text-sm text-[var(--av-text-secondary)]">{personName} · Private to this workspace</p>
+            <p id="relationship-timeline-description" className="mt-1 text-sm text-[var(--av-text-secondary)]">{personName} · Private to this workspace</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-sm border border-[var(--av-border)]">Close</button>
+          <button ref={closeButtonRef} type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-sm border border-[var(--av-border)]">Close</button>
         </header>
         <div className="p-5">
           {loading ? <p role="status" aria-live="polite" className="text-sm text-[var(--av-text-secondary)]">Loading recorded activity…</p> : null}
