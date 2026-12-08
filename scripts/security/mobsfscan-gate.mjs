@@ -11,6 +11,10 @@ try {
 }
 
 const findings = report.results && typeof report.results === 'object' ? report.results : {}
+if (Array.isArray(report.errors) && report.errors.length > 0) {
+  console.error('SECURITY: MobSFscan reported scanner errors: ' + report.errors.length)
+  process.exit(1)
+}
 const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8')
 const variables = readFileSync('android/variables.gradle', 'utf8')
 const targetSdk = Number(variables.match(/targetSdkVersion\s*=\s*(\d+)/)?.[1] || 0)
