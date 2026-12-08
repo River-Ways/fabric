@@ -45,16 +45,18 @@ jobs:
       - name: Verify operator confirmation
         shell: pwsh
         run: |
-          if ("${{ inputs.confirm }}" -ne "PROMOTE") {
+          if ($env:CONFIRM -ne "PROMOTE") {
             Write-Error "Confirmation input must be exactly PROMOTE. Received: '${{ inputs.confirm }}'"
             exit 1
           }
           Write-Host "Production promotion confirmed."
+        env:
+          CONFIRM: ${{ inputs.confirm }}
 
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ inputs.ref }}
+          ref: $DEPLOY_REF
           fetch-depth: 1
 
       - name: Record source identity
@@ -70,8 +72,8 @@ jobs:
         shell: pwsh
         run: |
           $branch = git rev-parse --abbrev-ref HEAD
-          if ("${{ inputs.ref }}" -ne "main") {
-            Write-Error "Production may only be promoted from 'main'. Received ref: '${{ inputs.ref }}'."
+          if ($env:DEPLOY_REF -ne "main") {
+            Write-Error "Production may only be promoted from 'main'. Received ref: '$DEPLOY_REF'."
             exit 1
           }
           if ($branch -ne "main") {
@@ -79,6 +81,8 @@ jobs:
             exit 1
           }
           Write-Host "Deploying from main as required by the release policy."
+        env:
+          DEPLOY_REF: $DEPLOY_REF
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -129,7 +133,7 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_SITE_URL: https://avenize.com
-          VITE_GIT_SHA: ${{ steps.source.outputs.sha }}
+          VITE_GIT_SHA: $SOURCE_SHA
 
       # Intentionally fails the run when production cannot be verified. A red
       # result here after a successful deploy means "deployed but not verified",
@@ -139,7 +143,7 @@ jobs:
       - name: Verify production is live (fails if unverified)
         run: VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
         env:
-          WORKERS_CI_COMMIT_SHA: ${{ steps.source.outputs.sha }}
+          WORKERS_CI_COMMIT_SHA: $SOURCE_SHA
 
       - name: Deployment summary
         if: always()
@@ -148,8 +152,11 @@ jobs:
           {
             echo "## Cloudflare Production Promotion"
             echo ""
-            echo "- Source SHA: \`${{ steps.source.outputs.sha }}\`"
-            echo "- Ref: \`${{ inputs.ref }}\`"
+            echo "- Source SHA: \`$SOURCE_SHA\`"
+            echo "- Ref: \`$DEPLOY_REF\`"
             echo "- Worker: \`avenize\` (\`wrangler.jsonc\`)"
             echo "- Hosts: avenize.com, app.avenize.com"
           } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          SOURCE_SHA: $SOURCE_SHA
+          DEPLOY_REF: $DEPLOY_REF
