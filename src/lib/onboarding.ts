@@ -38,6 +38,11 @@ function classifyRpcError(message: string, code?: string): BusinessCreationResul
   return { ok: false, reason: 'error', message }
 }
 
+/** A successful creation RPC must be followed by an authoritative membership. */
+export function hasConfirmedBusinessMembership(membership: { business_id?: string | null } | null | undefined): boolean {
+  return typeof membership?.business_id === 'string' && membership.business_id.trim().length > 0
+}
+
 export function extractBusinessId(data: unknown): string | null {
   const row = Array.isArray(data) ? data[0] : data
   if (typeof row === 'string') return row
