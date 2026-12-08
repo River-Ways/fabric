@@ -53,15 +53,31 @@ export function extractBusinessId(data: unknown): string | null {
   return null
 }
 
-async function resolveExistingMembership(): Promise<string | null> {
-  const { data, error } = await supabase.rpc('resolve_current_user_context')
-  if (error) {
-    console.warn('Could not preflight onboarding identity:', error)
-    return null
-  }
+export type MembershipPreflightResult =
+  | { status: 'verified_empty' }
+  | { status: 'already_member'; businessId: string }
+  | { status: 'unavailable' }
 
+/** A failed identity lookup is not evidence that the user has no workspace. */
+export function classifyMembershipPreflight(data: unknown, error: unknown): MembershipPreflightResult {
+  if (error) return { status: 'unavailable' }
   const row = Array.isArray(data) ? data[0] : data
-  return row?.business_id || null
+  const businessId = row && typeof row === 'object'
+    ? (row as Record<string, unknown>).business_id
+    : null
+  if (typeof businessId === 'string' && businessId.trim()) {
+    return { status: 'already_member', businessId: businessId.trim() }
+  }
+  return { status: 'verified_empty' }
+}
+
+async function resolveExistingMembership(): Promise<MembershipPreflightResult> {
+  const { data, error } = await supabase.rpc('resolve_current_user_context')
+  const result = classifyMembershipPreflight(data, error)
+  if (result.status === 'unavailable') {
+    console.warn('Could not preflight onboarding identity:', error)
+  }
+  return result
 }
 
 /** Queue the welcome message through the canonical transactional email ledger.
@@ -127,8 +143,15 @@ async function persistSignupAttribution(businessId: string): Promise<void> {
 }
 
 export async function createBusinessAndOwner(input: BusinessCreationInput): Promise<BusinessCreationResult> {
-  const existingBusinessId = await resolveExistingMembership()
-  if (existingBusinessId) {
+  const membershipPreflight = await resolveExistingMembership()
+  if (membershipPreflight.status === 'unavailable') {
+    return {
+      ok: false,
+      reason: 'unavailable',
+      message: 'We could not verify your existing workspace membership. Please retry before creating a workspace.',
+    }
+  }
+  if (membershipPreflight.status === 'already_member') {
     return { ok: false, reason: 'already_member', message: 'User already belongs to a business' }
   }
 
