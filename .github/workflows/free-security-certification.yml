@@ -139,12 +139,9 @@ jobs:
       - name: Scan source
         run: |
           mkdir -p security-artifacts
-          mobsfscan --json --output security-artifacts/mobsfscan.json . || {
-            code=$?
-            test -s security-artifacts/mobsfscan.json || exit $code
-            cat security-artifacts/mobsfscan.json
-            exit $code
-          }
+          mobsfscan --json --output security-artifacts/mobsfscan.json . || true
+          test -s security-artifacts/mobsfscan.json
+          node scripts/security/mobsfscan-gate.mjs security-artifacts/mobsfscan.json
       - name: Upload MobSFscan evidence
         if: always()
         uses: actions/upload-artifact@v7
