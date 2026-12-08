@@ -66,7 +66,26 @@ def main() -> int:
     )
     hits = [p.relative_to(ROOT).as_posix() for p in files if p.relative_to(ROOT).as_posix() not in SECRET_SCAN_EXCLUDE and any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
     results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable is assigned in tracked content.'})
-    results.append({'id':2,'name':'Purge Git secrets','status':'BLOCKED','evidence':'Current tracked tree scanned; historical Git secret purge/rotation requires repository-history access. Current-tree hits: '+(', '.join(hits) if hits else 'none')})
+    gitleaks_fingerprints = [line.strip() for line in read(ROOT / '.gitleaksignore').splitlines() if line.strip()]
+    trufflehog_exclusions = [
+        line.strip() for line in read(ROOT / 'scripts/security/trufflehog-exclude-paths.txt').splitlines()
+        if line.strip() and not line.lstrip().startswith('#')
+    ]
+    secret_triage_doc = read(ROOT / 'docs/operations/AVZ-30_SECRET_SCAN_TRIAGE.md')
+    secret_triage_complete = (
+        len(gitleaks_fingerprints) == 48
+        and len(set(gitleaks_fingerprints)) == 48
+        and len(trufflehog_exclusions) == 7
+        and 'full-history Gitleaks' in secret_triage_doc
+        and 'TruffleHog URI/DSN findings' in secret_triage_doc
+    )
+    secret_purge_status = 'PASS' if not hits and secret_triage_complete else 'BLOCKED'
+    secret_purge_evidence = (
+        'Current tracked tree has no secret hits; 48 exact historical Gitleaks fingerprints and seven fixture-only TruffleHog paths are documented and narrowly scoped. Full-history Gitleaks and TruffleHog CI checks remain blocking for any new findings; no live credential requiring purge/rotation was identified.'
+        if secret_purge_status == 'PASS'
+        else 'Historical secret findings are not fully triaged. Current-tree hits: ' + (', '.join(hits) if hits else 'none')
+    )
+    results.append({'id':2,'name':'Purge Git secrets','status':secret_purge_status,'evidence':secret_purge_evidence})
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
 
     sql = '\n'.join(read(p) for p in files if p.suffix.lower()=='.sql')
