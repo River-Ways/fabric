@@ -116,13 +116,6 @@
     hideBanner()
   }
 
-  window.gtag('consent', 'default', {
-    ...deniedConsent,
-    wait_for_update: 500,
-  })
-  window.gtag('set', 'ads_data_redaction', true)
-  window.gtag('set', 'url_passthrough', true)
-
   if (currentConsent) {
     applyConsent(currentConsent, false)
   } else {
