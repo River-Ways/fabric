@@ -145,7 +145,7 @@ BEGIN
     AND a.status IN ('confirmed', 'pending')
     AND a.start_time < p_day_end
     AND a.end_time > p_day_start
-    AND (p_staff_id IS NULL OR a.staff_id = p_staff_id);
+    AND (p_staff_id IS NULL OR a.staff_id IS NULL OR a.staff_id = p_staff_id);
 END;
 $function$;
 
