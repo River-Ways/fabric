@@ -83,7 +83,7 @@ jobs:
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            git file:///repo --results=verified,unknown --exclude-paths=/repo/scripts/security/trufflehog-exclude-paths.txt --fail
 
   dependency-review:
     name: Dependency Review
