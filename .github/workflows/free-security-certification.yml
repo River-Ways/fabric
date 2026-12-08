@@ -60,7 +60,7 @@ jobs:
             -v "$PWD:/repo:ro" \
             -v "$PWD/security-artifacts:/out" \
             zricethezav/gitleaks:latest \
-            detect --source=/repo --gitleaks-ignore-path=/repo --no-banner --redact=100 --report-format json --report-path /out/gitleaks.json --exit-code 1
+            git --gitleaks-ignore-path=/repo/.gitleaksignore --no-banner --redact=100 --report-format json --report-path /out/gitleaks.json --exit-code 1 /repo
       - name: Upload redacted Gitleaks evidence
         if: always()
         uses: actions/upload-artifact@v7
