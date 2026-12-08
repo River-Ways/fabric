@@ -135,5 +135,27 @@
   footerManage?.addEventListener('click', openPreferences)
   floatingManage?.addEventListener('click', openPreferences)
 
+  document.addEventListener('click', (event) => {
+    if (!currentConsent?.analytics || !(event.target instanceof Element)) return
+    const link = event.target.closest('a[href]')
+    if (!link) return
+
+    const destination = new URL(link.href, window.location.href).pathname
+    const ctaType = destination === '/signup' ? 'signup' : destination === '/pricing' ? 'pricing' : null
+    if (!ctaType) return
+
+    const ctaLocation = link.closest('.home-hero') ? 'hero'
+      : link.closest('.home-final') ? 'final'
+        : link.closest('.home-footer') ? 'footer'
+          : 'navigation'
+
+    window.gtag('event', 'cta_click', {
+      cta_type: ctaType,
+      cta_location: ctaLocation,
+      destination,
+      transport_type: 'beacon',
+    })
+  })
+
   document.documentElement.dataset.avenizeConsentReady = 'true'
 })()
