@@ -55,10 +55,20 @@ jobs:
           persist-credentials: false
       - name: Run Gitleaks
         run: |
+          mkdir -p security-artifacts
           docker run --rm \
             -v "$PWD:/repo:ro" \
+            -v "$PWD/security-artifacts:/out" \
             zricethezav/gitleaks:latest \
-            detect --source=/repo --no-banner --redact --exit-code 1
+            detect --source=/repo --no-banner --redact=100 --report-format json --report-path /out/gitleaks.json --exit-code 1
+      - name: Upload redacted Gitleaks evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: avenize-gitleaks-redacted-${{ github.run_id }}
+          path: security-artifacts/gitleaks.json
+          if-no-files-found: warn
+          retention-days: 7
 
   trufflehog:
     name: TruffleHog verified/unknown secret scan
