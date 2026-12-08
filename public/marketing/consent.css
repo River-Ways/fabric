@@ -44,6 +44,11 @@
   line-height: 1.55;
 }
 
+.avenize-consent-banner a {
+  color: #d8ff00;
+  text-underline-offset: 3px;
+}
+
 .avenize-consent-banner__actions {
   display: flex;
   flex-wrap: wrap;
