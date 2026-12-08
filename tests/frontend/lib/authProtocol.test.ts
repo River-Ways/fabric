@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { deriveMembership, type MembershipState } from '../../../src/lib/AuthContext'
 import { normalizeRateLimitRows, rateLimitMessage } from '../../../src/lib/authSecurity'
-import { extractBusinessId, hasConfirmedBusinessMembership } from '../../../src/lib/onboarding'
+import { classifyMembershipPreflight, extractBusinessId, hasConfirmedBusinessMembership } from '../../../src/lib/onboarding'
 
 // The canonical membership state machine (Session 36). The contract:
 // `staff === null` is never overloaded — ambiguous/errored lookups are
@@ -129,5 +129,24 @@ describe('hasConfirmedBusinessMembership — activation boundary', () => {
     expect(hasConfirmedBusinessMembership({})).toBe(false)
     expect(hasConfirmedBusinessMembership({ business_id: '' })).toBe(false)
     expect(hasConfirmedBusinessMembership({ business_id: '   ' })).toBe(false)
+  })
+})
+
+describe('classifyMembershipPreflight — safe workspace creation', () => {
+  it('allows creation only after a successful lookup confirms no membership', () => {
+    expect(classifyMembershipPreflight([], null)).toEqual({ status: 'verified_empty' })
+  })
+
+  it('recognizes an existing workspace membership', () => {
+    expect(classifyMembershipPreflight([{ business_id: ' business-1 ' }], null)).toEqual({
+      status: 'already_member',
+      businessId: 'business-1',
+    })
+  })
+
+  it('fails closed when the membership lookup returns an error', () => {
+    expect(classifyMembershipPreflight(null, new Error('database unavailable'))).toEqual({
+      status: 'unavailable',
+    })
   })
 })
