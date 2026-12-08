@@ -42,6 +42,12 @@ jobs:
           python3 scripts/generate_supabase_manifests.py
       - name: Apply safe source lint fixes in verification workspace
         run: npx oxlint --fix src supabase mobile scripts tests
+      - name: Capture operationalization diff for review
+        if: always()
+        run: |
+          mkdir -p .artifacts
+          git diff --binary HEAD > .artifacts/operationalization.patch
+          git status --short > .artifacts/operationalization-status.txt
       - name: Reject uncommitted automated changes
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
@@ -50,6 +56,14 @@ jobs:
             git diff --stat
             exit 1
           fi
+      - name: Upload operationalization review evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: operationalization-diff-${{ github.run_id }}
+          path: .artifacts/operationalization.*
+          if-no-files-found: warn
+          retention-days: 7
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
