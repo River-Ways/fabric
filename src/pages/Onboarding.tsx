@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { resolvePostLoginDestination } from '../lib/loginRedirect'
 import { readPreSignupContext, persistPreSignupContext } from '../lib/preSignupContext'
-import { createBusinessAndOwner } from '../lib/onboarding'
+import { createBusinessAndOwner, hasConfirmedBusinessMembership } from '../lib/onboarding'
 import { buildWorkspaceBrandingPayload, normalizeWebsite } from '../lib/workspaceProfile'
 import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
 import { logUsageEvent } from '../lib/useUsageTracking'
@@ -254,7 +254,7 @@ export default function Onboarding() {
         // those by design post-074) and show a misleading error.
         if (result.reason === 'already_member') {
           const existingMembership = await refreshStaff()
-          if (!existingMembership?.business_id) {
+          if (!hasConfirmedBusinessMembership(existingMembership)) {
             setError('Your workspace already exists, but membership could not yet be confirmed. Please retry this step; your business will not be created twice.')
             return
           }
@@ -367,7 +367,7 @@ export default function Onboarding() {
       // RequireAuth would see the stale 'onboarding_required' state and bounce
       // the brand-new owner straight back here.
       const activatedMembership = await refreshStaff()
-      if (!activatedMembership?.business_id) {
+      if (!hasConfirmedBusinessMembership(activatedMembership)) {
         setError('Your workspace was created, but membership could not yet be confirmed. Please retry this step; your business will not be created twice.')
         return
       }
