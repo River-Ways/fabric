@@ -31,6 +31,27 @@ try {
   const pricingHref = await pricingLinks.first().getAttribute('href')
   if (pricingHref !== '/pricing') throw new Error(`Expected pricing link to target /pricing, received ${pricingHref}`)
 
+  await page.getByRole('dialog', { name: /Choose how Avenize uses optional cookies/i }).waitFor()
+  await page.getByRole('button', { name: /Accept all/i }).waitFor()
+  await page.getByRole('button', { name: /Reject optional/i }).waitFor()
+  await page.getByRole('button', { name: /Manage choices/i }).waitFor()
+
+  const consentContract = await page.evaluate(() => {
+    const entries = (window.dataLayer || []).map((entry) => Array.from(entry))
+    const defaultConsent = entries.find((entry) => entry[0] === 'consent' && entry[1] === 'default')
+    return {
+      defaultAnalyticsDenied: defaultConsent?.[2]?.analytics_storage === 'denied',
+      defaultAdvertisingDenied: defaultConsent?.[2]?.ad_storage === 'denied',
+      externalGoogleTagLoaded: Boolean(document.querySelector('script[data-avenize-marketing-gtag]')),
+      measurementIdPresent: document.documentElement.innerHTML.includes('G-2P8RL1T60E'),
+    }
+  })
+  if (!consentContract.defaultAnalyticsDenied || !consentContract.defaultAdvertisingDenied) {
+    throw new Error('Marketing consent defaults must deny analytics and advertising before opt-in')
+  }
+  if (consentContract.externalGoogleTagLoaded) throw new Error('Google tag loaded before analytics consent')
+  if (!consentContract.measurementIdPresent) throw new Error('Marketing GA4 measurement ID is missing')
+
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
