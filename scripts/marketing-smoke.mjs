@@ -52,6 +52,9 @@ try {
   if (consentContract.externalGoogleTagLoaded) throw new Error('Google tag loaded before analytics consent')
   if (!consentContract.measurementIdPresent) throw new Error('Marketing GA4 measurement ID is missing')
 
+  const inlineExecutableScripts = await page.locator('script:not([src]):not([type="application/ld+json"])').count()
+  if (inlineExecutableScripts) throw new Error('Marketing page must not contain inline executable scripts under the production CSP')
+
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
