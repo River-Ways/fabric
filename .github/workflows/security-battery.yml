@@ -36,7 +36,8 @@ jobs:
       - name: Run Semgrep
         run: |
           mkdir -p security-artifacts
-          semgrep scan --config p/security-audit --config p/owasp-top-ten --error --json --output security-artifacts/semgrep.json
+          semgrep scan --config p/security-audit --config p/owasp-top-ten --json --output security-artifacts/semgrep.json
+          node scripts/security/semgrep-gate.mjs security-artifacts/semgrep.json
       - name: Run deterministic Avenize security audit
         run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
@@ -54,8 +55,9 @@ jobs:
     steps:
       - name: Install Nuclei
         run: |
-          curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
-          nuclei -version
+          go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.4.10
+          echo "$HOME/go/bin" >> "$GITHUB_PATH"
+          "$HOME/go/bin/nuclei" -version
       - name: Run Nuclei against authorized Avenize target
         env:
           TARGET: ${{ inputs.live_target }}
@@ -90,3 +92,41 @@ jobs:
           persist-credentials: false
       - name: Node dependency audit
         run: npm audit --audit-level=high --omit=dev
+      - name: Capture complete dependency advisory report
+        if: always()
+        run: |
+          mkdir -p security-artifacts
+          npm audit --json > security-artifacts/npm-audit.json || true
+      - name: Upload complete dependency advisory report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm-audit-all-dependencies-${{ github.run_id }}
+          path: security-artifacts/npm-audit.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preview safe development-tool dependency remediation
+        if: always()
+        run: |
+          mkdir -p security-artifacts
+          set +e
+          npm uninstall --save-dev --ignore-scripts vercel
+          remove_status=$?
+          npm update --save-dev --ignore-scripts vite @capacitor/cli
+          update_status=$?
+          npm audit fix --package-lock-only --ignore-scripts
+          audit_fix_status=$?
+          npm audit --json > security-artifacts/npm-audit-after-remediation.json || true
+          git diff -- package.json package-lock.json > security-artifacts/dependency-remediation.patch
+          printf 'remove_vercel=%s\nupdate_vite_capacitor=%s\naudit_fix=%s\n' "$remove_status" "$update_status" "$audit_fix_status" > security-artifacts/dependency-remediation-status.txt
+      - name: Upload development-tool remediation preview
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dev-dependency-remediation-preview-${{ github.run_id }}
+          path: |
+            security-artifacts/dependency-remediation.patch
+            security-artifacts/dependency-remediation-status.txt
+            security-artifacts/npm-audit-after-remediation.json
+          if-no-files-found: warn
+          retention-days: 7

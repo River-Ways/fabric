@@ -27,16 +27,16 @@ function verifyDenies(opts: {
 
 describe('API key storage — hash not plaintext (#extensibility security fix)', () => {
   it('stores the SHA-256 hash, never the raw key', () => {
-    const rawKey = 'avenize_abc123def456'
+    const rawKey = 'unit-test-key'
     const hash = '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08'
     expect(storedValueIsHashed(rawKey, hash)).toBe(true)
   })
   it('rejects plaintext storage (the pre-fix defect)', () => {
-    const rawKey = 'avenize_abc123def456'
+    const rawKey = 'unit-test-key'
     expect(storedValueIsHashed(rawKey, rawKey)).toBe(false)
   })
   it('rejects a stored value that still has the key prefix (plaintext leak)', () => {
-    const rawKey = 'avenize_abc123def456'
+    const rawKey = 'unit-test-key'
     expect(storedValueIsHashed(rawKey, 'avenize_something')).toBe(false)
   })
 })

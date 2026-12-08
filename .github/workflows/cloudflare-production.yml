@@ -45,11 +45,13 @@ jobs:
       - name: Verify operator confirmation
         shell: pwsh
         run: |
-          if ("${{ inputs.confirm }}" -ne "PROMOTE") {
-            Write-Error "Confirmation input must be exactly PROMOTE. Received: '${{ inputs.confirm }}'"
+          if ($env:CONFIRM -ne "PROMOTE") {
+            Write-Error "Confirmation input must be exactly PROMOTE."
             exit 1
           }
           Write-Host "Production promotion confirmed."
+        env:
+          CONFIRM: ${{ inputs.confirm }}
 
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -70,8 +72,8 @@ jobs:
         shell: pwsh
         run: |
           $branch = git rev-parse --abbrev-ref HEAD
-          if ("${{ inputs.ref }}" -ne "main") {
-            Write-Error "Production may only be promoted from 'main'. Received ref: '${{ inputs.ref }}'."
+          if ($env:DEPLOY_REF -ne "main") {
+            Write-Error "Production may only be promoted from main."
             exit 1
           }
           if ($branch -ne "main") {
@@ -79,6 +81,8 @@ jobs:
             exit 1
           }
           Write-Host "Deploying from main as required by the release policy."
+        env:
+          DEPLOY_REF: ${{ inputs.ref }}
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -148,8 +152,11 @@ jobs:
           {
             echo "## Cloudflare Production Promotion"
             echo ""
-            echo "- Source SHA: \`${{ steps.source.outputs.sha }}\`"
-            echo "- Ref: \`${{ inputs.ref }}\`"
+            echo "- Source SHA: \`$SOURCE_SHA\`"
+            echo "- Ref: \`$DEPLOY_REF\`"
             echo "- Worker: \`avenize\` (\`wrangler.jsonc\`)"
             echo "- Hosts: avenize.com, app.avenize.com"
           } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          DEPLOY_REF: ${{ inputs.ref }}

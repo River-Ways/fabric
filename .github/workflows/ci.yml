@@ -197,6 +197,8 @@ jobs:
           cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
+      - name: Verify production verifiers fail closed
+        run: bash scripts/test_verifier_negatives.sh
       - name: Run Vitest
         run: npm run test:unit -- --coverage
       - name: Upload coverage
@@ -250,6 +252,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/04_rls_attack_suite.sql
+      - name: Public booking anonymous surface lockdown
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_public_booking_anonymous_surface.sql
       - name: Money-table write lockdown (998 blanket-grant regression)
         env:
           PGPASSWORD: postgres

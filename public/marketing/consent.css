@@ -1,0 +1,220 @@
+[hidden] {
+  display: none !important;
+}
+
+.avenize-consent-banner {
+  position: fixed;
+  z-index: 10000;
+  inset: auto 16px 16px;
+  width: min(960px, calc(100% - 32px));
+  margin-inline: auto;
+  padding: 22px;
+  color: #f5f6f7;
+  background: #111318;
+  border: 1px solid rgba(216, 255, 0, 0.34);
+  border-radius: 18px;
+  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.38);
+  font: inherit;
+}
+
+.avenize-consent-banner__intro {
+  max-width: 680px;
+}
+
+.avenize-consent-banner__eyebrow {
+  margin: 0 0 8px;
+  color: #d8ff00;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.avenize-consent-banner h2 {
+  margin: 0 0 8px;
+  color: inherit;
+  font-size: clamp(1.15rem, 2.5vw, 1.45rem);
+  line-height: 1.2;
+}
+
+.avenize-consent-banner p {
+  margin: 0;
+  color: #c8cbd1;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.avenize-consent-banner a {
+  color: #d8ff00;
+  text-underline-offset: 3px;
+}
+
+.avenize-consent-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.avenize-consent-banner button,
+.avenize-consent-floating {
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 1px solid #51545c;
+  border-radius: 999px;
+  color: #f5f6f7;
+  background: transparent;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.avenize-consent-banner button:focus-visible,
+.avenize-consent-floating:focus-visible,
+.avenize-footer-cookie-link:focus-visible {
+  outline: 3px solid #d8ff00;
+  outline-offset: 3px;
+}
+
+.avenize-consent-banner button:hover,
+.avenize-consent-floating:hover {
+  border-color: #d8ff00;
+}
+
+.avenize-consent-banner .avenize-consent-banner__primary {
+  border-color: #d8ff00;
+  color: #111318;
+  background: #d8ff00;
+}
+
+.avenize-consent-banner .avenize-consent-banner__primary:hover {
+  background: #e5ff66;
+}
+
+.avenize-consent-preferences {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #343740;
+}
+
+.avenize-consent-preferences__choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #343740;
+  border-radius: 12px;
+  background: #191c23;
+  cursor: pointer;
+}
+
+.avenize-consent-preferences__choice input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: #d8ff00;
+}
+
+.avenize-consent-preferences__choice strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #f5f6f7;
+  font-size: 0.9rem;
+}
+
+.avenize-consent-preferences__choice small {
+  display: block;
+  color: #b6bac3;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.avenize-consent-preferences__save {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.avenize-consent-floating {
+  position: fixed;
+  z-index: 9998;
+  right: 16px;
+  bottom: 16px;
+  border-color: #d8ff00;
+  color: #111318;
+  background: #d8ff00;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
+}
+
+.avenize-footer-cookie-link {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (min-width: 760px) {
+  .avenize-consent-banner__layout {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 28px;
+  }
+
+  .avenize-consent-banner__actions {
+    flex: 0 0 auto;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .avenize-consent-banner {
+    inset: auto 8px 8px;
+    width: calc(100% - 16px);
+    padding: 18px;
+  }
+
+  .avenize-consent-banner__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .avenize-consent-banner__actions button {
+    width: 100%;
+    padding-inline: 10px;
+    font-size: 0.8rem;
+  }
+
+  .avenize-consent-banner__actions button:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .avenize-consent-preferences {
+    grid-template-columns: 1fr;
+  }
+
+  .avenize-consent-preferences__save {
+    grid-column: auto;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .avenize-consent-banner,
+  .avenize-consent-floating {
+    animation: avenize-consent-enter 180ms ease-out;
+  }
+
+  @keyframes avenize-consent-enter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

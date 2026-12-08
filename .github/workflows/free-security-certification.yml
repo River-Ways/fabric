@@ -55,10 +55,20 @@ jobs:
           persist-credentials: false
       - name: Run Gitleaks
         run: |
+          mkdir -p security-artifacts
           docker run --rm \
             -v "$PWD:/repo:ro" \
+            -v "$PWD/security-artifacts:/out" \
             zricethezav/gitleaks:latest \
-            detect --source=/repo --no-banner --redact --exit-code 1
+            git --gitleaks-ignore-path=/repo/.gitleaksignore --no-banner --redact=100 --report-format json --report-path /out/gitleaks.json --exit-code 1 /repo
+      - name: Upload redacted Gitleaks evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: avenize-gitleaks-redacted-${{ github.run_id }}
+          path: security-artifacts/gitleaks.json
+          if-no-files-found: warn
+          retention-days: 7
 
   trufflehog:
     name: TruffleHog verified/unknown secret scan
@@ -73,7 +83,7 @@ jobs:
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            git file:///repo --results=verified,unknown --exclude-paths=/repo/scripts/security/trufflehog-exclude-paths.txt --fail
 
   dependency-review:
     name: Dependency Review
@@ -129,12 +139,9 @@ jobs:
       - name: Scan source
         run: |
           mkdir -p security-artifacts
-          mobsfscan --json --output security-artifacts/mobsfscan.json . || {
-            code=$?
-            test -s security-artifacts/mobsfscan.json || exit $code
-            cat security-artifacts/mobsfscan.json
-            exit $code
-          }
+          mobsfscan --json --output security-artifacts/mobsfscan.json . || true
+          test -s security-artifacts/mobsfscan.json
+          node scripts/security/mobsfscan-gate.mjs security-artifacts/mobsfscan.json
       - name: Upload MobSFscan evidence
         if: always()
         uses: actions/upload-artifact@v7

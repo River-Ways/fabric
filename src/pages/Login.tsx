@@ -12,7 +12,7 @@ import {
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
-import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { consumePendingInviteToken, consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 // Avenize auth surface tokens; OAuth provider marks retain their own official colours.
 const BRAND = {
@@ -81,6 +81,8 @@ export default function Login() {
   }
 
   const resolveDestination = (state: MembershipState): string => {
+    const pendingInviteToken = consumePendingInviteToken()
+    if (pendingInviteToken) return `/auth/callback?token=${encodeURIComponent(pendingInviteToken)}`
     const explicitRedirect = searchParams.get('redirect')
     const pendingRedirect = consumePendingPostLoginDestination()
     return resolvePostLoginDestination(explicitRedirect ?? pendingRedirect, state)

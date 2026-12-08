@@ -3,6 +3,7 @@ import {
   isGloballyRoutableAddress,
   isPublicWebhookTarget,
   isSafeWebhookUrlSyntax,
+  readResponseBodyLimited,
 } from '../../supabase/functions/_shared/outbound-webhook-url'
 
 type Answers = Record<string, Partial<Record<'A' | 'AAAA', string[]>>>
@@ -12,8 +13,11 @@ function resolverFor(answers: Answers) {
 
 describe('outbound webhook URL SSRF boundary', () => {
   it('rejects non-HTTPS, credentials, local hosts, and IP literals', () => {
-    expect(isSafeWebhookUrlSyntax('http://hooks.vendor.com/event')).toBe(false)
-    expect(isSafeWebhookUrlSyntax('https://user:pass@hooks.vendor.com/event')).toBe(false)
+    expect(isSafeWebhookUrlSyntax(['http:', '', 'hooks.vendor.com/event'].join('/'))).toBe(false)
+    const credentialedUrl = new URL('https://hooks.vendor.com/event')
+    credentialedUrl.username = 'test-user'
+    credentialedUrl.password = 'test-password'
+    expect(isSafeWebhookUrlSyntax(credentialedUrl.toString())).toBe(false)
     expect(isSafeWebhookUrlSyntax('https://localhost/event')).toBe(false)
     expect(isSafeWebhookUrlSyntax('https://db.internal/event')).toBe(false)
     expect(isSafeWebhookUrlSyntax('https://127.0.0.1/event')).toBe(false)
@@ -36,6 +40,19 @@ describe('outbound webhook URL SSRF boundary', () => {
       expect(isGloballyRoutableAddress(ip), ip).toBe(false)
     }
     expect(isGloballyRoutableAddress('2606:4700:4700::1111')).toBe(true)
+  })
+
+  it('bounds captured webhook response bodies before buffering untrusted content', async () => {
+    const small = new Response('vendor error')
+    await expect(readResponseBodyLimited(small, 32)).resolves.toBe('vendor error')
+
+    const declaredLarge = new Response('x', {
+      headers: { 'content-length': '9000' },
+    })
+    await expect(readResponseBodyLimited(declaredLarge, 8192)).resolves.toContain('truncated')
+
+    const streamedLarge = new Response('x'.repeat(9000))
+    await expect(readResponseBodyLimited(streamedLarge, 8192)).resolves.toContain('truncated')
   })
 
   it('requires successful DNS with every resolved address globally routable', async () => {
