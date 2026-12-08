@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { deriveMembership, type MembershipState } from '../../../src/lib/AuthContext'
 import { normalizeRateLimitRows, rateLimitMessage } from '../../../src/lib/authSecurity'
-import { extractBusinessId } from '../../../src/lib/onboarding'
+import { extractBusinessId, hasConfirmedBusinessMembership } from '../../../src/lib/onboarding'
 
 // The canonical membership state machine (Session 36). The contract:
 // `staff === null` is never overloaded — ambiguous/errored lookups are
@@ -115,5 +115,19 @@ describe('extractBusinessId — RPC result shape', () => {
     expect(extractBusinessId([])).toBeNull()
     expect(extractBusinessId([{ unexpected: true }])).toBeNull()
     expect(extractBusinessId(42)).toBeNull()
+  })
+})
+
+describe('hasConfirmedBusinessMembership — activation boundary', () => {
+  it('accepts only an authoritative non-empty business id', () => {
+    expect(hasConfirmedBusinessMembership({ business_id: 'business-1' })).toBe(true)
+  })
+
+  it('rejects a missing, empty or whitespace-only membership', () => {
+    expect(hasConfirmedBusinessMembership(null)).toBe(false)
+    expect(hasConfirmedBusinessMembership(undefined)).toBe(false)
+    expect(hasConfirmedBusinessMembership({})).toBe(false)
+    expect(hasConfirmedBusinessMembership({ business_id: '' })).toBe(false)
+    expect(hasConfirmedBusinessMembership({ business_id: '   ' })).toBe(false)
   })
 })
