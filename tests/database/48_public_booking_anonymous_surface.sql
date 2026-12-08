@@ -82,8 +82,8 @@ VALUES (
   'e1111111-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
   'e1111111-1111-1111-1111-111111111111',
   'e1111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-  '2027-01-02 10:00:00+00',
-  '2027-01-02 10:30:00+00',
+  date_trunc('day', now() + interval '7 days') + interval '10 hours',
+  date_trunc('day', now() + interval '7 days') + interval '10 hours 30 minutes',
   'confirmed',
   'APT-PUBLIC-A'
 )
@@ -119,8 +119,8 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM public.get_public_booking_availability(
     'public-booking-a',
-    '2027-01-02 00:00:00+00',
-    '2027-01-03 00:00:00+00',
+    date_trunc('day', now() + interval '7 days'),
+    date_trunc('day', now() + interval '8 days'),
     NULL
   );
   IF v_count <> 1 THEN
@@ -144,7 +144,7 @@ BEGIN
     'e1111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
     'Public Test Booker',
     'booker@public-booking.test',
-    '2027-01-02 12:00:00+00',
+    date_trunc('day', now() + interval '7 days') + interval '12 hours',
     '+2348000000000',
     'CI public booking regression',
     NULL
