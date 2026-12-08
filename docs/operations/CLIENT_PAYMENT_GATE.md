@@ -37,10 +37,10 @@ export SUPABASE_ACCESS_TOKEN="${SUPABASE_ACCESS_TOKEN:?Set locally; never commit
 export PAYSTACK_SECRET_KEY="${PAYSTACK_SECRET_KEY:?Set locally; never commit the value}"
 export RESEND_API_KEY="${RESEND_API_KEY:?Set locally; never commit the value}"
 export EMAIL_FROM='Avenize <hello@avenize.app>'
-export RESEND_WEBHOOK_SECRET='whsec_****'
+export RESEND_WEBHOOK_SECRET="${RESEND_WEBHOOK_SECRET:?Set locally; never commit the value}"
 export APP_URL='https://app.avenize.com'
 export E2E_EMAIL='...'
-export E2E_PASSWORD='...'
+export E2E_PASSWORD="${E2E_PASSWORD:?Set locally; never commit the value}"
 
 bash scripts/apply_migrations_live.sh        # → Database/RPC gate
 bash scripts/deploy_edge_functions.sh       # → Email + all edge fns
