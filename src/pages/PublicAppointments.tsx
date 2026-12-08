@@ -167,7 +167,7 @@ export default function PublicAppointmentsPage() {
         const slotStart = new Date(selectedDate)
         slotStart.setHours(h, m, 0, 0)
         const slotEnd = new Date(slotStart.getTime() + duration * 60000)
-        return { time, available: !overlaps(slotStart, slotEnd) }
+        return { time, available: slotStart.getTime() > Date.now() && !overlaps(slotStart, slotEnd) }
       })
 
       setAvailableSlots(slots)
