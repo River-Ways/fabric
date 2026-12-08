@@ -9,13 +9,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Avenize — The Business Operating System"><meta name="twitter:description" content="One connected place for customers, money, people and work.">
 <link rel="stylesheet" href="/discovery.css">
 <link rel="stylesheet" href="/marketing/consent.css">
-<script>
-window.dataLayer = window.dataLayer || [];
-window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
-window.gtag("consent", "default", { analytics_storage: "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", functionality_storage: "granted", security_storage: "granted", wait_for_update: 500 });
-window.gtag("set", "ads_data_redaction", true);
-window.gtag("set", "url_passthrough", true);
-</script>
+<script defer src="/marketing/consent-default.js"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://avenize.com/#organization","name":"Avenize","url":"https://avenize.com/","logo":"https://avenize.com/logo.svg","description":"Avenize is the Business Operating System for connected business work."}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Avenize","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://avenize.com/","description":"The Business Operating System that connects customers, sales, money, people, projects and everyday work."}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is Avenize?","acceptedAnswer":{"@type":"Answer","text":"Avenize is the Business Operating System for connecting customers, sales, money, people, projects and everyday work in one clear place."}},{"@type":"Question","name":"Is Avenize only for business owners?","acceptedAnswer":{"@type":"Answer","text":"No. Avenize is designed for founders, managers, team leads, employees and functional specialists who help move a business forward. Access depends on verified organisation membership and assigned permissions."}},{"@type":"Question","name":"Can I start small with Avenize?","acceptedAnswer":{"@type":"Answer","text":"Avenize's public pricing page shows the plans currently available. The right setup depends on whether you are creating a workspace or joining an organisation."}},{"@type":"Question","name":"Is Avenize suitable for African SMEs?","acceptedAnswer":{"@type":"Answer","text":"Avenize supports growing-business workflows including NGN billing, VAT-aware invoicing, Paystack checkout, multi-location operations and multi-subsidiary structures, subject to plan availability."}},{"@type":"Question","name":"Is business data isolated?","acceptedAnswer":{"@type":"Answer","text":"Avenize uses business-scoped row-level security and server-side authorization controls for tenant data."}}]}</script>
@@ -73,22 +67,7 @@ window.gtag("set", "url_passthrough", true);
 <section class="home-faq wrap"><h2>Questions, answered.</h2><details><summary>Is Avenize only for business owners?</summary><p>No. Avenize is for the people who run a business and the people who move its work forward, including managers, team leads, employees and functional specialists. Access depends on verified organisation membership and assigned permissions.</p></details><details><summary>Can I start small?</summary><p>Avenize's public pricing page shows the plans currently available. The right setup depends on whether you are creating a workspace or joining an organisation.</p></details><details><summary>Can my team use different views?</summary><p>Avenize supports role-appropriate views so people can focus on the work and information relevant to them.</p></details><details><summary>Is business data isolated?</summary><p>Avenize uses business-scoped row-level security and server-side authorization controls for tenant data.</p></details><details><summary>Can I see pricing before signing up?</summary><p>Yes. <a href="/pricing">Current published pricing</a> is available publicly, with NGN and USD options.</p></details></section>
 </main>
 <footer class="home-footer"><div class="wrap footer-row"><a class="brand home-brand" href="/"><span class="brand-symbol">A</span><span>AVENIZE<small>BUSINESS OPERATING SYSTEM</small></span></a><nav aria-label="Footer"><a href="/pricing">Pricing</a><a href="/answers">Answers</a><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><button id="avenize-open-consent" class="avenize-footer-cookie-link" type="button">Cookie preferences</button></nav><small>© Avenize · For doers who want better results.</small></div></footer>
-<script>
-(function(){
-const data={
-customer:["Every relationship has a next step.","Keep customer context connected to the work, ownership and outcome that follow."],
-work:["Projects reveal their dependencies.","Connect milestones, blockers and owners without losing the customer context."],
-people:["Accountability travels with the work.","Make clear who owns an action, who can approve it and what happens next."],
-money:["Financial impact stays connected.","Relate invoices and commitments to the work and decisions behind them."]
-};
-const buttons=[...document.querySelectorAll(".relationship-node")];
-buttons.forEach(button=>button.addEventListener("click",()=>{
-const key=button.dataset.topic;buttons.forEach(item=>{const selected=item===button;item.classList.toggle("is-selected",selected);item.setAttribute("aria-pressed",String(selected));});
-document.getElementById("insight-title").textContent=data[key][0];
-document.getElementById("insight-copy").textContent=data[key][1];
-}));
-})();
-</script>
+<script defer src="/marketing/relationship-map.js"></script>
 <section id="avenize-consent-banner" class="avenize-consent-banner" role="dialog" aria-modal="false" aria-labelledby="avenize-consent-title" hidden>
   <div class="avenize-consent-banner__layout">
     <div class="avenize-consent-banner__intro">
