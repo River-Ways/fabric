@@ -105,3 +105,26 @@ jobs:
           path: security-artifacts/npm-audit.json
           if-no-files-found: warn
           retention-days: 7
+      - name: Preview safe development-tool dependency remediation
+        if: always()
+        run: |
+          mkdir -p security-artifacts
+          set +e
+          npm uninstall --save-dev --ignore-scripts vercel
+          remove_status=$?
+          npm update --save-dev --ignore-scripts vite @capacitor/cli
+          update_status=$?
+          npm audit fix --package-lock-only --ignore-scripts
+          audit_fix_status=$?
+          git diff -- package.json package-lock.json > security-artifacts/dependency-remediation.patch
+          printf 'remove_vercel=%s\nupdate_vite_capacitor=%s\naudit_fix=%s\n' "$remove_status" "$update_status" "$audit_fix_status" > security-artifacts/dependency-remediation-status.txt
+      - name: Upload development-tool remediation preview
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dev-dependency-remediation-preview-${{ github.run_id }}
+          path: |
+            security-artifacts/dependency-remediation.patch
+            security-artifacts/dependency-remediation-status.txt
+          if-no-files-found: warn
+          retention-days: 7
