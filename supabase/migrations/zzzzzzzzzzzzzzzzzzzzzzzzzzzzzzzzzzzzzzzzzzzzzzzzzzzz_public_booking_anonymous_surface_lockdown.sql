@@ -115,6 +115,8 @@ DECLARE
 BEGIN
   IF p_day_start IS NULL OR p_day_end IS NULL
      OR p_day_end <= p_day_start
+     OR p_day_end <= NOW() - interval '1 minute'
+     OR p_day_start > NOW() + interval '365 days'
      OR p_day_end > p_day_start + interval '27 hours' THEN
     RAISE EXCEPTION 'invalid availability window' USING ERRCODE = '22023';
   END IF;
