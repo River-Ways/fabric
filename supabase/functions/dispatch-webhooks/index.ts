@@ -130,6 +130,10 @@ serve(async (req) => {
 
     const timestamp = new Date().toISOString()
     const webhookPayload = { event, payload, timestamp }
+    const outboundBody = JSON.stringify(webhookPayload)
+    if (new TextEncoder().encode(outboundBody).byteLength > MAX_BODY_BYTES) {
+      return new Response(JSON.stringify({ error: 'Outbound webhook payload is too large' }), { status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
 
     // Find active webhooks subscribed to this event, scoped to this business
     const { data: webhooks, error: webhookError } = await supabase
@@ -176,7 +180,7 @@ serve(async (req) => {
           const response = await fetch(webhook.url, {
             method: 'POST',
             headers: buildOutboundHeaders(webhook, event, timestamp),
-            body: JSON.stringify(webhookPayload),
+            body: outboundBody,
             signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
             redirect: 'manual',
           })
