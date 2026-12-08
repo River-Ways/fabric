@@ -130,8 +130,8 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM public.get_public_booking_availability(
     'public-booking-b',
-    '2027-01-02 00:00:00+00',
-    '2027-01-03 00:00:00+00',
+    date_trunc('day', now() + interval '7 days'),
+    date_trunc('day', now() + interval '8 days'),
     NULL
   );
   IF v_count <> 0 THEN
