@@ -197,6 +197,8 @@ jobs:
           cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
+      - name: Verify production verifiers fail closed
+        run: bash scripts/test_verifier_negatives.sh
       - name: Run Vitest
         run: npm run test:unit -- --coverage
       - name: Upload coverage
