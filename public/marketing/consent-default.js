@@ -1,4 +1,6 @@
 (() => {
+  if (window.__avenizeConsentDefaultsSet) return
+  window.__avenizeConsentDefaultsSet = true
   window.dataLayer = window.dataLayer || []
   window.gtag = window.gtag || function () {
     window.dataLayer.push(arguments)
