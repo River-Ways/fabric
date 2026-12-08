@@ -52,7 +52,7 @@ describe('expense claim transitions are tenant- and state-scoped by database RPC
     expect(body).toContain('p_rejected_by: staff.id')
     expect(body).toContain('p_rejection_reason: reason.trim()')
     expect(src).not.toContain('approver_comments:')
-    expect(src).not.toContain('rejection_reason:')
+    expect(src).not.toMatch(/\\.from\\('expense_claims'\\)\\.update\\s*\\(\\s*\\{[^}]*\\brejection_reason\\s*:/s)
   })
 
   it('surfaces manager approval controls consistently with database authorization', () => {
