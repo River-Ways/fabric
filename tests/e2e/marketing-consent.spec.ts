@@ -4,7 +4,10 @@ const consentKey = 'avenize_marketing_consent_v1'
 const googleTagPattern = 'https://www.googletagmanager.com/gtag/js*'
 
 async function consentEvents(page: import('@playwright/test').Page) {
-  return page.evaluate(() => (window.dataLayer || []).map((entry) => Array.from(entry)))
+  return page.evaluate(() => {
+    const layer = (window as Window & { dataLayer?: IArguments[] }).dataLayer || []
+    return layer.map((entry) => Array.from(entry))
+  })
 }
 
 test.describe('marketing consent', () => {
