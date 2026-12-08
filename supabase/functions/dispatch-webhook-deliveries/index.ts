@@ -1,9 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { isPublicWebhookTarget } from "../_shared/outbound-webhook-url.ts";
+import { isPublicWebhookTarget, readResponseBodyLimited } from "../_shared/outbound-webhook-url.ts";
 
 const MAX = 50;
 const TIMEOUT = 30_000;
+const MAX_BODY_BYTES = 256 * 1024;
+const MAX_PAYLOAD_KEYS = 100;
+const MAX_EVENT_LENGTH = 200;
+const MAX_RESPONSE_BYTES = 8 * 1024;
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
@@ -65,7 +69,22 @@ Deno.serve(async (req) => {
           throw new Error("Blocked: internal or non-public webhook URL");
         }
 
+        if (typeof delivery.event_type !== "string" || !delivery.event_type || delivery.event_type.length > MAX_EVENT_LENGTH) {
+          throw new Error("Invalid webhook event");
+        }
+        if (!delivery.payload || typeof delivery.payload !== "object" || Array.isArray(delivery.payload) || Object.keys(delivery.payload).length > MAX_PAYLOAD_KEYS) {
+          throw new Error("Invalid webhook payload");
+        }
+
         const timestamp = new Date().toISOString();
+        const outboundBody = JSON.stringify({
+          event: delivery.event_type,
+          payload: delivery.payload,
+          timestamp,
+        });
+        if (new TextEncoder().encode(outboundBody).byteLength > MAX_BODY_BYTES) {
+          throw new Error("Webhook payload exceeds the outbound size limit");
+        }
         const headers: Record<string, string> = {
           "Content-Type": "application/json",
           "X-Avenize-Event": delivery.event_type,
@@ -85,11 +104,7 @@ Deno.serve(async (req) => {
         const response = await fetch(webhook.url, {
           method: "POST",
           headers,
-          body: JSON.stringify({
-            event: delivery.event_type,
-            payload: delivery.payload,
-            timestamp,
-          }),
+          body: outboundBody,
           signal: AbortSignal.timeout(
             Math.min(Math.max(Number(webhook.timeout || TIMEOUT), 1000), TIMEOUT),
           ),
@@ -99,7 +114,7 @@ Deno.serve(async (req) => {
         status = response.status;
         success = response.ok;
         if (!success) {
-          responseBody = (await response.text()).slice(0, 8192);
+          responseBody = await readResponseBodyLimited(response, MAX_RESPONSE_BYTES);
           errorMessage = `HTTP ${response.status}: ${response.statusText}`;
         }
       } catch (error) {
