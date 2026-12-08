@@ -14,7 +14,10 @@ function resolverFor(answers: Answers) {
 describe('outbound webhook URL SSRF boundary', () => {
   it('rejects non-HTTPS, credentials, local hosts, and IP literals', () => {
     expect(isSafeWebhookUrlSyntax(['http:', '', 'hooks.vendor.com/event'].join('/'))).toBe(false)
-    expect(isSafeWebhookUrlSyntax('https://user:pass@hooks.vendor.com/event')).toBe(false)
+    const credentialedUrl = new URL('https://hooks.vendor.com/event')
+    credentialedUrl.username = 'test-user'
+    credentialedUrl.password = 'test-password'
+    expect(isSafeWebhookUrlSyntax(credentialedUrl.toString())).toBe(false)
     expect(isSafeWebhookUrlSyntax('https://localhost/event')).toBe(false)
     expect(isSafeWebhookUrlSyntax('https://db.internal/event')).toBe(false)
     expect(isSafeWebhookUrlSyntax('https://127.0.0.1/event')).toBe(false)
