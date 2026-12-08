@@ -120,7 +120,7 @@ def _live_converged() -> tuple[bool, str]:
 
     try:
         proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
+            [sys.executable, str(Path(__file__).resolve().with_name("probe_convergence_state.py"))],
             capture_output=True,
             text=True,
             timeout=300,
