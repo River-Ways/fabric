@@ -3,6 +3,7 @@ import {
   isGloballyRoutableAddress,
   isPublicWebhookTarget,
   isSafeWebhookUrlSyntax,
+  readResponseBodyLimited,
 } from '../../supabase/functions/_shared/outbound-webhook-url'
 
 type Answers = Record<string, Partial<Record<'A' | 'AAAA', string[]>>>
@@ -36,6 +37,19 @@ describe('outbound webhook URL SSRF boundary', () => {
       expect(isGloballyRoutableAddress(ip), ip).toBe(false)
     }
     expect(isGloballyRoutableAddress('2606:4700:4700::1111')).toBe(true)
+  })
+
+  it('bounds captured webhook response bodies before buffering untrusted content', async () => {
+    const small = new Response('vendor error')
+    await expect(readResponseBodyLimited(small, 32)).resolves.toBe('vendor error')
+
+    const declaredLarge = new Response('x', {
+      headers: { 'content-length': '9000' },
+    })
+    await expect(readResponseBodyLimited(declaredLarge, 8192)).resolves.toContain('truncated')
+
+    const streamedLarge = new Response('x'.repeat(9000))
+    await expect(readResponseBodyLimited(streamedLarge, 8192)).resolves.toContain('truncated')
   })
 
   it('requires successful DNS with every resolved address globally routable', async () => {
