@@ -1,5 +1,6 @@
 (() => {
-  const MEASUREMENT_ID = 'G-2P8RL1T60E'
+  const MEASUREMENT_ID = document.currentScript?.dataset.measurementId || ''
+  if (!/^G-[A-Z0-9]+$/.test(MEASUREMENT_ID)) return
   const STORAGE_KEY = 'avenize_marketing_consent_v1'
 
   const banner = document.getElementById('avenize-consent-banner')
