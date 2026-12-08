@@ -168,6 +168,7 @@ export default function Onboarding() {
   // industry defaults once they pick an industry (step 4); the user can toggle
   // on the tools step (step 3). Persisted after business creation succeeds.
   const [selectedTools, setSelectedToolsState] = useState<ToolKey[]>(() => INDUSTRY_DEFAULT_TOOLS[initialIndustry] || [])
+  const [hasCustomToolSelection, setHasCustomToolSelection] = useState(false)
 
   const handleNext = async () => {
     if (step === 0 && businessWebsite.trim() && !normalizeWebsite(businessWebsite)) {
@@ -195,7 +196,7 @@ export default function Onboarding() {
 
     // When the user picks an industry (step 3) and advances, refresh the
     // selection with sensible defaults only if no explicit tools were selected.
-    if (step === 3 && industry && selectedTools.length === 0) {
+    if (step === 3 && industry && !hasCustomToolSelection) {
       setSelectedToolsState(INDUSTRY_DEFAULT_TOOLS[industry] || INDUSTRY_DEFAULT_TOOLS.other)
     }
 
@@ -600,9 +601,9 @@ export default function Onboarding() {
           {step === 4 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[var(--av-text)]">What will you use most?</h2>
+                <h2 className="text-2xl font-bold text-[var(--av-text)]">Set your starting priorities</h2>
                 <p className="text-[var(--av-text-secondary)] mt-2">
-                  Pick the tools you want front and center. You can change these anytime in Settings.
+                  Choose what Avenize should bring forward first. Your customers, work, people and money remain connected in one workspace. You can change your priorities anytime.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-3 max-h-[320px] overflow-y-auto pr-1">
@@ -612,11 +613,12 @@ export default function Onboarding() {
                     <button
                       key={tool.key}
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setHasCustomToolSelection(true)
                         setSelectedToolsState((prev) =>
                           on ? prev.filter((t) => t !== tool.key) : [...prev, tool.key],
                         )
-                      }
+                      }}
                       className={`p-3 rounded-xl border-2 text-left transition-all flex items-start gap-2 ${
                         on
                           ? 'border-[var(--av-primary)] bg-[var(--av-primary)]/8'
@@ -640,8 +642,8 @@ export default function Onboarding() {
               </div>
               <p className="text-xs text-[#9AA0A6]">
                 {selectedTools.length === 0
-                  ? "No tools selected — we'll show everything you're authorized for."
-                  : `${selectedTools.length} selected. Other tools stay available but out of your way.`}
+                  ? "No priorities selected — Avenize will adapt your workspace to your role and business context."
+                  : `${selectedTools.length} priorities set. Every feature you're authorized to use remains available in your workspace.`}
               </p>
             </div>
           )}
@@ -669,7 +671,7 @@ export default function Onboarding() {
                 </div>
               )}
               <div className="bg-white rounded-xl p-4 text-left">
-                <p className="text-sm font-medium text-[var(--av-text)] mb-2">What you get with Avenize:</p>
+                <p className="text-sm font-medium text-[var(--av-text)] mb-2">One connected workspace for your business:</p>
                 <ul className="space-y-2 text-sm text-[var(--av-text)]">
                   <li className="flex items-center gap-2">
                     <Check size={16} className="text-[#157342]" />
