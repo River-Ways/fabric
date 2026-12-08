@@ -64,6 +64,7 @@ jobs:
           path: .artifacts/operationalization.*
           if-no-files-found: warn
           retention-days: 7
+          include-hidden-files: true
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
