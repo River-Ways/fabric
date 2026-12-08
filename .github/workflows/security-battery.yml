@@ -92,3 +92,16 @@ jobs:
           persist-credentials: false
       - name: Node dependency audit
         run: npm audit --audit-level=high --omit=dev
+      - name: Capture complete dependency advisory report
+        if: always()
+        run: |
+          mkdir -p security-artifacts
+          npm audit --json > security-artifacts/npm-audit.json || true
+      - name: Upload complete dependency advisory report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm-audit-all-dependencies-${{ github.run_id }}
+          path: security-artifacts/npm-audit.json
+          if-no-files-found: warn
+          retention-days: 7
