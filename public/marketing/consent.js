@@ -1,6 +1,6 @@
 (() => {
   const MEASUREMENT_ID = document.currentScript?.dataset.measurementId || ''
-  if (!/^G-[A-Z0-9]+$/.test(MEASUREMENT_ID)) return
+  const HAS_MEASUREMENT_ID = /^G-[A-Z0-9]+$/.test(MEASUREMENT_ID)
   const STORAGE_KEY = 'avenize_marketing_consent_v1'
 
   const banner = document.getElementById('avenize-consent-banner')
@@ -67,7 +67,7 @@
   }
 
   const loadGoogleTag = (choice) => {
-    if (!choice.analytics || window.__avenizeMarketingGtagLoaded) return
+    if (!choice.analytics || !HAS_MEASUREMENT_ID || window.__avenizeMarketingGtagLoaded) return
     window.__avenizeMarketingGtagLoaded = true
 
     const script = document.createElement('script')
