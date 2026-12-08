@@ -32,10 +32,10 @@ Green only when **every** line below is true, verified against **production** (n
 ## The P0 execution sequence (frozen)
 
 ```bash
-export SUPABASE_DB_URL='postgresql://postgres:****@db.<ref>.supabase.co:5432/postgres'
-export SUPABASE_ACCESS_TOKEN='sbp_****'
-export PAYSTACK_SECRET_KEY='sk_live_****'
-export RESEND_API_KEY='re_****'
+export SUPABASE_DB_URL="${SUPABASE_DB_URL:?Set locally; never commit the value}"
+export SUPABASE_ACCESS_TOKEN="${SUPABASE_ACCESS_TOKEN:?Set locally; never commit the value}"
+export PAYSTACK_SECRET_KEY="${PAYSTACK_SECRET_KEY:?Set locally; never commit the value}"
+export RESEND_API_KEY="${RESEND_API_KEY:?Set locally; never commit the value}"
 export EMAIL_FROM='Avenize <hello@avenize.app>'
 export RESEND_WEBHOOK_SECRET='whsec_****'
 export APP_URL='https://app.avenize.com'
