@@ -94,3 +94,35 @@ export async function isPublicWebhookTarget(
     return false
   }
 }
+/** Read at most maxBytes from a webhook response; never buffer an unbounded body. */
+export async function readResponseBodyLimited(
+  response: Response,
+  maxBytes = 8 * 1024,
+): Promise<string> {
+  const declaredLength = Number(response.headers.get('content-length') || 0)
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    await response.body?.cancel()
+    return '[response body truncated: size limit exceeded]'
+  }
+  if (!response.body) return ''
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let total = 0
+  let body = ''
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > maxBytes) {
+        await reader.cancel()
+        return '[response body truncated: size limit exceeded]'
+      }
+      body += decoder.decode(value, { stream: true })
+    }
+    return body + decoder.decode()
+  } finally {
+    reader.releaseLock()
+  }
+}
