@@ -63,8 +63,8 @@ VALUES (
   'e1111111-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
   'e1111111-1111-1111-1111-111111111111',
   'e1111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-  '2030-01-02 10:00:00+00',
-  '2030-01-02 10:30:00+00',
+  '2027-01-02 10:00:00+00',
+  '2027-01-02 10:30:00+00',
   'confirmed',
   'APT-PUBLIC-A'
 )
@@ -100,8 +100,8 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM public.get_public_booking_availability(
     'public-booking-a',
-    '2030-01-02 00:00:00+00',
-    '2030-01-03 00:00:00+00',
+    '2027-01-02 00:00:00+00',
+    '2027-01-03 00:00:00+00',
     NULL
   );
   IF v_count <> 1 THEN
@@ -111,8 +111,8 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM public.get_public_booking_availability(
     'public-booking-b',
-    '2030-01-02 00:00:00+00',
-    '2030-01-03 00:00:00+00',
+    '2027-01-02 00:00:00+00',
+    '2027-01-03 00:00:00+00',
     NULL
   );
   IF v_count <> 0 THEN
@@ -125,7 +125,7 @@ BEGIN
     'e1111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
     'Public Test Booker',
     'booker@public-booking.test',
-    '2030-01-02 12:00:00+00',
+    '2027-01-02 12:00:00+00',
     '+2348000000000',
     'CI public booking regression',
     NULL
