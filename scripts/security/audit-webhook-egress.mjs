@@ -5,6 +5,7 @@ const deliveries = readFileSync('supabase/functions/dispatch-webhook-deliveries/
 const outboundUrl = readFileSync('supabase/functions/_shared/outbound-webhook-url.ts', 'utf8')
 const failures = []
 if (!/MAX_BODY_BYTES\s*=\s*256\s*\*\s*1024/.test(dispatch) || !/MAX_BODY_BYTES\s*=\s*256\s*\*\s*1024/.test(deliveries)) failures.push('both dispatch paths must cap outbound/request bodies at 256 KiB')
+if (!/new TextEncoder\(\)\.encode\(outboundBody\)\.byteLength\s*>\s*MAX_BODY_BYTES/.test(dispatch) || !/new TextEncoder\(\)\.encode\(outboundBody\)\.byteLength\s*>\s*MAX_BODY_BYTES/.test(deliveries)) failures.push('both dispatch paths must cap the serialized outbound body before fetch')
 if (!/req\.text\(\)/.test(dispatch)) failures.push('dispatch-webhooks must measure the actual request body')
 if (!/Object\.keys\(payload\)\.length\s*>\s*MAX_PAYLOAD_KEYS/.test(dispatch) || !/Object\.keys\(delivery\.payload\)\.length\s*>\s*MAX_PAYLOAD_KEYS/.test(deliveries)) failures.push('both dispatch paths must cap payload field count')
 if (!/delivery\.event_type\.length\s*>\s*MAX_EVENT_LENGTH/.test(deliveries) || !/event\.length\s*>\s*MAX_EVENT_LENGTH/.test(dispatch)) failures.push('both dispatch paths must bound event names')
