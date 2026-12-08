@@ -20,15 +20,6 @@
     window.dataLayer.push(arguments)
   }
 
-  const deniedConsent = {
-    analytics_storage: 'denied',
-    ad_storage: 'denied',
-    ad_user_data: 'denied',
-    ad_personalization: 'denied',
-    functionality_storage: 'granted',
-    security_storage: 'granted',
-  }
-
   const consentPayload = (choice) => ({
     analytics_storage: choice.analytics ? 'granted' : 'denied',
     ad_storage: choice.advertising ? 'granted' : 'denied',
