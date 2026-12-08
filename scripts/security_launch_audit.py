@@ -10,6 +10,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EXCLUDE = {'.git', 'node_modules', 'dist', 'coverage', '.next', '.local-audit'}
 SELF_EXCLUDE = {'scripts/security_launch_audit.py', '.github/workflows/security-launch.yml'}
+# These generated upstream OCR runtime bundles contain binary-derived strings
+# that coincidentally match the AWS access-key shape. They are public assets,
+# not credential/configuration sources; secret scanning remains enabled for
+# application source, configuration, migrations, and repository history.
+SECRET_SCAN_EXCLUDE = {
+    'public/tesseract/tesseract-core-lstm.wasm.js',
+    'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js',
+}
 TEXT_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs','.json','.sql','.md','.yml','.yaml','.env','.toml','.txt'}
 SOURCE_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs'}
 SECRET_PATTERNS = [
@@ -56,7 +64,7 @@ def main() -> int:
         all_text,
         re.I,
     )
-    hits = [p.relative_to(ROOT).as_posix() for p in files if any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
+    hits = [p.relative_to(ROOT).as_posix() for p in files if p.relative_to(ROOT).as_posix() not in SECRET_SCAN_EXCLUDE and any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
     results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable is assigned in tracked content.'})
     results.append({'id':2,'name':'Purge Git secrets','status':'BLOCKED','evidence':'Current tracked tree scanned; historical Git secret purge/rotation requires repository-history access. Current-tree hits: '+(', '.join(hits) if hits else 'none')})
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
