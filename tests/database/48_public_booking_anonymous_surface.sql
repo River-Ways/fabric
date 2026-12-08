@@ -44,6 +44,25 @@ VALUES
   ('e2000000-0000-0000-0000-000000000002', 'Public Booking Org B')
 ON CONFLICT (id) DO NOTHING;
 
+DO $disable_business_triggers$
+DECLARE
+  trigger_row record;
+BEGIN
+  FOR trigger_row IN
+    SELECT t.tgname
+    FROM pg_trigger t
+    JOIN pg_class c ON c.oid = t.tgrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'businesses'
+      AND NOT t.tgisinternal
+      AND t.tgname LIKE 'on_business_created%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.businesses DISABLE TRIGGER %I', trigger_row.tgname);
+  END LOOP;
+END
+$disable_business_triggers$;
+
 INSERT INTO public.businesses (id, name, organization_id, slug)
 VALUES
   ('e1111111-1111-1111-1111-111111111111', 'Public Booking A', 'e1000000-0000-0000-0000-000000000001', 'public-booking-a'),
