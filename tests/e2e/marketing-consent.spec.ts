@@ -63,6 +63,19 @@ test.describe('marketing consent', () => {
     })
     await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || 'null'), consentKey))
       .toMatchObject({ version: 1, analytics: true, advertising: true })
+
+    await page.evaluate(() => {
+      const link = document.querySelector('.home-hero a[href="/signup"]')
+      link?.addEventListener('click', (event) => event.preventDefault(), { once: true })
+      ;(link as HTMLAnchorElement | null)?.click()
+    })
+    const afterCtaClick = await consentEvents(page)
+    const cta = afterCtaClick.find((entry) => entry[0] === 'event' && entry[1] === 'cta_click')
+    expect(cta?.[2]).toMatchObject({
+      cta_type: 'signup',
+      cta_location: 'hero',
+      destination: '/signup',
+    })
   })
 
   test('allows analytics without granting advertising storage', async ({ page }) => {
