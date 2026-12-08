@@ -174,7 +174,7 @@ DECLARE
 BEGIN
   IF p_name IS NULL OR BTRIM(p_name) = '' OR LENGTH(BTRIM(p_name)) > 120
      OR p_email IS NULL OR LENGTH(BTRIM(p_email)) > 254
-     OR BTRIM(p_email) !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$'
+     OR BTRIM(p_email) !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}$'
      OR p_start_time IS NULL OR p_start_time <= NOW()
      OR p_start_time > NOW() + INTERVAL '365 days'
      OR LENGTH(COALESCE(p_phone, '')) > 40
