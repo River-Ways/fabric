@@ -36,7 +36,8 @@ jobs:
       - name: Run Semgrep
         run: |
           mkdir -p security-artifacts
-          semgrep scan --config p/security-audit --config p/owasp-top-ten --error --json --output security-artifacts/semgrep.json
+          semgrep scan --config p/security-audit --config p/owasp-top-ten --json --output security-artifacts/semgrep.json
+          node scripts/security/semgrep-gate.mjs security-artifacts/semgrep.json
       - name: Run deterministic Avenize security audit
         run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
