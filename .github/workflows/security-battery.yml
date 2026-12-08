@@ -116,6 +116,7 @@ jobs:
           update_status=$?
           npm audit fix --package-lock-only --ignore-scripts
           audit_fix_status=$?
+          npm audit --json > security-artifacts/npm-audit-after-remediation.json || true
           git diff -- package.json package-lock.json > security-artifacts/dependency-remediation.patch
           printf 'remove_vercel=%s\nupdate_vite_capacitor=%s\naudit_fix=%s\n' "$remove_status" "$update_status" "$audit_fix_status" > security-artifacts/dependency-remediation-status.txt
       - name: Upload development-tool remediation preview
@@ -126,5 +127,6 @@ jobs:
           path: |
             security-artifacts/dependency-remediation.patch
             security-artifacts/dependency-remediation-status.txt
+            security-artifacts/npm-audit-after-remediation.json
           if-no-files-found: warn
           retention-days: 7
