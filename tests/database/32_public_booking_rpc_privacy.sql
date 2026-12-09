@@ -40,16 +40,32 @@ BEGIN
     RAISE EXCEPTION 'anon must have execute-only access to the scoped public booking RPCs';
   END IF;
 
-  IF NOT (
-    SELECT p.prosecdef
+  IF EXISTS (
+    SELECT 1
     FROM pg_proc p
-    WHERE p.oid = 'public.get_public_booking_catalog_by_slug(text)'::regprocedure
-  ) OR NOT (
-    SELECT p.prosecdef
-    FROM pg_proc p
-    WHERE p.oid = 'public.get_public_booking_availability_by_slug(text,uuid,timestamptz,timestamptz,uuid)'::regprocedure
+    WHERE p.oid IN (
+      'public.book_appointment_by_slug(text,uuid,text,text,timestamptz,text,text,uuid)'::regprocedure,
+      'public.get_public_booking_catalog_by_slug(text)'::regprocedure,
+      'public.get_public_booking_availability_by_slug(text,uuid,timestamptz,timestamptz,uuid)'::regprocedure
+    )
+      AND (NOT p.prosecdef OR NOT ('search_path=public' = ANY(COALESCE(p.proconfig, ARRAY[]::text[]))))
   ) THEN
-    RAISE EXCEPTION 'public booking read RPCs must be SECURITY DEFINER';
+    RAISE EXCEPTION 'public booking RPCs must be SECURITY DEFINER with a fixed search_path';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) acl
+    WHERE p.oid IN (
+      'public.book_appointment_by_slug(text,uuid,text,text,timestamptz,text,text,uuid)'::regprocedure,
+      'public.get_public_booking_catalog_by_slug(text)'::regprocedure,
+      'public.get_public_booking_availability_by_slug(text,uuid,timestamptz,timestamptz,uuid)'::regprocedure
+    )
+      AND acl.grantee = 0
+      AND acl.privilege_type = 'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'public booking RPCs must not retain default PUBLIC execution';
   END IF;
 END
 $$;
