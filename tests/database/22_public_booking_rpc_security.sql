@@ -48,7 +48,45 @@ BEGIN
     RAISE EXCEPTION 'FAIL: booking RPC search_path is not pinned';
   END IF;
 
-  IF position('length(btrim(p_name)) not between 1 and 120' in lower(fn_definition)) = 0
+  IF position('length(btrim(p_business_slug)) not between 1 and 120' in lower(fn_definition)) = 0
+     OR position("btrim(p_phone) !~ '^[+0-9() .-]*
+     OR position('length(btrim(p_email)) not between 3 and 254' in lower(fn_definition)) = 0
+     OR position('p_start_time <= now()' in lower(fn_definition)) = 0
+     OR position('length(p_notes) > 1000' in lower(fn_definition)) = 0 THEN
+    RAISE EXCEPTION 'FAIL: booking RPC input bounds or future-time validation are missing';
+  END IF;
+
+  IF position('s.business_id = v_business_id' in lower(fn_definition)) = 0
+     OR position('s.is_active is true' in lower(fn_definition)) = 0 THEN
+    RAISE EXCEPTION 'FAIL: booking RPC does not bind active services to the selected business';
+  END IF;
+
+  IF position('st.business_id = v_business_id' in lower(fn_definition)) = 0
+     OR position('coalesce(st.is_active, true)' in lower(fn_definition)) = 0
+     OR position('coalesce(st.active, true)' in lower(fn_definition)) = 0 THEN
+    RAISE EXCEPTION 'FAIL: booking RPC does not bind active staff to the selected business';
+  END IF;
+
+  IF position('on conflict (business_id, email) do nothing' in lower(fn_definition)) = 0
+     OR position('select c.id into v_client_id' in lower(fn_definition)) = 0
+     OR position('do update set name = excluded.name' in lower(fn_definition)) > 0
+     OR position('phone = coalesce(excluded.phone' in lower(fn_definition)) > 0 THEN
+    RAISE EXCEPTION 'FAIL: anonymous booking must not overwrite an existing CRM contact name or phone';
+  END IF;
+
+  IF position('pg_advisory_xact_lock' in lower(fn_definition)) = 0
+     OR position('a.business_id = v_business_id' in lower(fn_definition)) = 0
+     OR position('a.start_time < v_end' in lower(fn_definition)) = 0
+     OR position('a.end_time > p_start_time' in lower(fn_definition)) = 0 THEN
+    RAISE EXCEPTION 'FAIL: booking RPC lost its per-business serialization or overlap guard';
+  END IF;
+
+  RAISE NOTICE 'PASS: public booking RPC has bounded inputs, business-scoped service/staff validation, overlap serialization, pinned search_path, and no PUBLIC execute grant';
+END;
+$$;
+" in lower(fn_definition)) = 0
+     OR position("p_notes ~ '[[:cntrl:]]'" in lower(fn_definition)) = 0
+     OR IF position('length(btrim(p_name)) not between 1 and 120' in lower(fn_definition)) = 0
      OR position('length(btrim(p_email)) not between 3 and 254' in lower(fn_definition)) = 0
      OR position('p_start_time <= now()' in lower(fn_definition)) = 0
      OR position('length(p_notes) > 1000' in lower(fn_definition)) = 0 THEN
