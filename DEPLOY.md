@@ -35,7 +35,7 @@ Cloudflare's current Workers Static Assets model supports React/Vite SPAs and `s
 2. **Supabase Project** — production backend is provisioned and contract-verified.
 3. **Cloudflare zone** — `avenize.com` is active in Cloudflare.
 4. **Cloudflare Worker** — the `wrangler.jsonc` configuration is connected to the production Worker.
-5. **Cloudflare Workers Builds** — preferred CI/CD path for the connected GitHub repository.
+5. **GitHub Actions** — authoritative source/release orchestration; Cloudflare remains the runtime.
 
 ---
 
@@ -49,7 +49,7 @@ The repository contains `wrangler.jsonc` with:
 - custom domains for `avenize.com` and `app.avenize.com`
 - `workers_dev` disabled for production
 
-Production should be connected to Cloudflare using Workers Builds or a tightly scoped Wrangler API token. Do not put Cloudflare credentials in the repository or chat.
+Production is promoted only through the controlled GitHub Actions workflow and a tightly scoped Wrangler API token. Do not put Cloudflare credentials in the repository or chat.
 
 For CI/CD, Cloudflare documents the required `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` secret pattern; scope the token to the smallest account/zone permissions needed.
 
