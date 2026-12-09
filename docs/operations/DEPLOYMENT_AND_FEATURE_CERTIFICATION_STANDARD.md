@@ -3,7 +3,8 @@
 **Effective date:** 2026-12-09  
 **Repository:** `River-Ways/fabric`  
 **Production runtime:** Cloudflare Workers  
-**Source and release orchestration:** GitHub Actions  
+**CI target:** CircleCI (migration in progress)  
+**Active production promotion:** GitHub Actions (manual, until CircleCI release parity is verified)  
 **Production Worker identity:** `fabric` (preserve the currently routed Worker)
 
 ## Binding architecture decision
@@ -13,8 +14,9 @@ The live Cloudflare zone currently routes both `avenize.com/*` and `app.avenize.
 - Keep the live `fabric` Worker and routes unchanged.
 - Align repository Wrangler configuration and all static release assertions with `fabric`.
 - Do not rename, retarget, delete, or deploy either production Worker as part of this branch.
-- GitHub Actions is the sole source/release orchestration path. Cloudflare remains the runtime. Do not introduce a second competing production pipeline.
-- Production promotion remains manual, from `main`, with the explicit `PROMOTE` confirmation and protected `production` environment.
+- CircleCI is the target for CI validation. The migration is not complete until the required build, test, security, schema, preview and certification checks have equivalent successful CircleCI evidence.
+- Until CircleCI production-release parity is independently verified and approved, GitHub Actions remains the active and sole production-promotion mechanism. Cloudflare remains the runtime; do not create competing production deploy paths.
+- Production promotion remains manual, from `main`, with the explicit `PROMOTE` confirmation and protected `production` environment in the currently active GitHub Actions workflow. CircleCI must not promote production during the migration.
 - Vercel Git deployments remain disabled.
 - PR previews must use isolated, PR-scoped Workers and must never modify production routes.
 
@@ -49,7 +51,7 @@ Every register entry must include feature/journey, owner, evidence URL or artifa
 ## Required release evidence
 
 - Exact commit SHA and immutable build/artifact identity.
-- GitHub workflow run URL and individual required check conclusions.
+- CI workflow run URL and individual required check conclusions (CircleCI once migrated; current production-promotion evidence remains in GitHub Actions until parity is approved).
 - Cloudflare preview/deployment/version ID and route/hostname mapping.
 - Browser test report, screenshots/video where useful, accessibility results and console/network errors.
 - Security evidence: authentication, authorization, tenant isolation, input validation, abuse controls, secrets scan and dependency review.
