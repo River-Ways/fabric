@@ -32,7 +32,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Semgrep Community Edition
-        run: python3 -m pip install --upgrade semgrep
+        run: python3 -m pip install semgrep==1.188.0
       - name: Run Semgrep
         run: |
           mkdir -p security-artifacts
