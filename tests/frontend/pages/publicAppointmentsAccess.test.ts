@@ -11,13 +11,13 @@ describe('public appointment booking access boundary', () => {
 
   it('does not query tenant tables directly from the anonymous browser client', () => {
     for (const table of ['businesses', 'services', 'staff', 'appointments', 'clients']) {
-      expect(source).not.toMatch(new RegExp(String.raw`\\.from\\(\\s*['"]${table}['"]`))
+      expect(source).not.toMatch(new RegExp(String.raw`\.from\(\s*['"]${table}['"]`))
     }
   })
 
   it('submits bookings only through the validated atomic booking RPC', () => {
     expect(source).toContain("supabase.rpc('book_appointment_by_slug'")
-    expect(source).not.toMatch(/\\.from\\(['"]appointments['"]\\)[\\s\\S]{0,500}\\.(?:insert|upsert)\\(/)
+    expect(source).not.toMatch(/\.from\(['"]appointments['"]\)[\s\S]{0,500}\.(?:insert|upsert)\(/)
   })
 
   it('keeps public availability to busy time windows without staff or customer identifiers', () => {
