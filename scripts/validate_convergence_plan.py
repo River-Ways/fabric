@@ -121,8 +121,8 @@ def _live_converged() -> tuple[bool, str]:
     try:
         # Fixed interpreter and in-repository script path; inherit the process
         # environment instead of copying arbitrary values into a child env map.
-        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
         # Fixed interpreter and local script path, no user-supplied arguments, shell disabled, bounded timeout.
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
         proc = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
             capture_output=True,
