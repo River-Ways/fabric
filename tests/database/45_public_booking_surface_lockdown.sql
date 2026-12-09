@@ -153,7 +153,7 @@ BEGIN
 
   -- 6. RLS remains enabled on the booking tables as defence in depth.
   IF EXISTS (
-    SELECT 1 FROM (VALUES ('clients'),('appointments')) t(tablename)
+    SELECT 1 FROM (VALUES ('clients'),('appointments'),('businesses'),('services'),('staff')) t(tablename)
      WHERE to_regclass(format('public.%I', t.tablename)) IS NOT NULL
        AND NOT (SELECT relrowsecurity FROM pg_class WHERE oid = format('public.%I', t.tablename)::regclass)
   ) THEN
