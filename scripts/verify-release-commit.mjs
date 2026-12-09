@@ -3,6 +3,7 @@ const releaseSha = process.env.RELEASE_SHA
 const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN
 
 const requiredWorkflows = [
+  'Avenize Release Evidence',
   'CI',
   'Schema Drift Check',
   'Avenize Cloudflare PR Preview',
