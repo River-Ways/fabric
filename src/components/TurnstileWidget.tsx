@@ -54,13 +54,16 @@ function loadTurnstile(): Promise<void> {
 type Props = {
   onTokenChange: (token: string | null) => void
   resetSignal?: number
+  onError?: () => void
 }
 
-export default function TurnstileWidget({ onTokenChange, resetSignal = 0 }: Props) {
+export default function TurnstileWidget({ onTokenChange, resetSignal = 0, onError }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetIdRef = useRef<string | null>(null)
   const onTokenChangeRef = useRef(onTokenChange)
+  const onErrorRef = useRef(onError)
   onTokenChangeRef.current = onTokenChange
+  onErrorRef.current = onError
 
   useEffect(() => {
     if (!isTurnstileConfigured || !containerRef.current) return
@@ -72,11 +75,15 @@ export default function TurnstileWidget({ onTokenChange, resetSignal = 0 }: Prop
         theme: 'auto',
         callback: (token) => onTokenChangeRef.current(token),
         'expired-callback': () => onTokenChangeRef.current(null),
-        'error-callback': () => onTokenChangeRef.current(null),
+        'error-callback': () => {
+          onTokenChangeRef.current(null)
+          onErrorRef.current?.()
+        },
       })
     }).catch((error: unknown) => {
       console.error('Turnstile initialization failed:', error)
       onTokenChangeRef.current(null)
+      onErrorRef.current?.()
     })
 
     return () => {
