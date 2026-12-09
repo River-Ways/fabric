@@ -20,11 +20,16 @@ BEGIN
 END
 $$;
 
-CREATE OR REPLACE FUNCTION public.get_public_booking_catalog_by_slug(p_business_slug text)
+-- Keep privileged implementation details outside PostgREST's exposed public schema.
+-- Only the narrow public forwarding RPCs below are granted to anon/authenticated.
+CREATE SCHEMA IF NOT EXISTS avenize_private;
+REVOKE ALL ON SCHEMA avenize_private FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION avenize_private.get_public_booking_catalog_by_slug(p_business_slug text)
 RETURNS jsonb
 LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
+SECURITY INVOKER
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_business public.businesses%ROWTYPE;
@@ -67,7 +72,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.get_public_booking_availability_by_slug(
+CREATE OR REPLACE FUNCTION avenize_private.get_public_booking_availability_by_slug(
   p_business_slug text,
   p_service_id uuid,
   p_day_start timestamptz,
@@ -76,8 +81,8 @@ CREATE OR REPLACE FUNCTION public.get_public_booking_availability_by_slug(
 )
 RETURNS TABLE (start_time timestamptz, end_time timestamptz, staff_id uuid)
 LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
+SECURITY INVOKER
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_business_id uuid;
@@ -130,7 +135,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.book_appointment_by_slug(
+CREATE OR REPLACE FUNCTION avenize_private.book_appointment_by_slug(
   p_business_slug text,
   p_service_id uuid,
   p_name text,
@@ -142,8 +147,8 @@ CREATE OR REPLACE FUNCTION public.book_appointment_by_slug(
 )
 RETURNS TABLE (booking_reference text, appointment_id uuid)
 LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
+SECURITY INVOKER
+SET search_path = pg_catalog, public
 AS $book$
 DECLARE
   v_business_id uuid;
@@ -242,8 +247,63 @@ BEGIN
 END;
 $book$;
 
+-- PostgREST exposes only these narrow forwarding functions. Their SECURITY
+-- DEFINER context lets them call the non-exposed implementation schema without
+-- granting anon direct access to that schema or to tenant tables.
+CREATE OR REPLACE FUNCTION public.get_public_booking_catalog_by_slug(p_business_slug text)
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, avenize_private
+AS $wrap$
+  SELECT avenize_private.get_public_booking_catalog_by_slug(p_business_slug);
+$wrap$;
+
+CREATE OR REPLACE FUNCTION public.get_public_booking_availability_by_slug(
+  p_business_slug text,
+  p_service_id uuid,
+  p_day_start timestamptz,
+  p_day_end timestamptz,
+  p_staff_id uuid DEFAULT NULL
+)
+RETURNS TABLE (start_time timestamptz, end_time timestamptz, staff_id uuid)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, avenize_private
+AS $wrap$
+  SELECT *
+  FROM avenize_private.get_public_booking_availability_by_slug(
+    p_business_slug, p_service_id, p_day_start, p_day_end, p_staff_id
+  );
+$wrap$;
+
+CREATE OR REPLACE FUNCTION public.book_appointment_by_slug(
+  p_business_slug text,
+  p_service_id uuid,
+  p_name text,
+  p_email text,
+  p_start_time timestamptz,
+  p_phone text DEFAULT NULL,
+  p_notes text DEFAULT NULL,
+  p_staff_id uuid DEFAULT NULL
+)
+RETURNS TABLE (booking_reference text, appointment_id uuid)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, avenize_private
+AS $wrap$
+  SELECT *
+  FROM avenize_private.book_appointment_by_slug(
+    p_business_slug, p_service_id, p_name, p_email,
+    p_start_time, p_phone, p_notes, p_staff_id
+  );
+$wrap$;
+
 -- Revoke the default PUBLIC execute grant before granting only the public
 -- booking RPCs required by the anonymous booking journey.
+REVOKE ALL ON FUNCTION avenize_private.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION avenize_private.get_public_booking_catalog_by_slug(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION avenize_private.get_public_booking_availability_by_slug(text, uuid, timestamptz, timestamptz, uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_public_booking_catalog_by_slug(text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, timestamptz, timestamptz, uuid) FROM PUBLIC;
