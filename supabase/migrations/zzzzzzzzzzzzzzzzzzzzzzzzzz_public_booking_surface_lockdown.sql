@@ -23,7 +23,9 @@
 -- The read path did not: PublicAppointments.tsx queried businesses, services,
 -- staff and appointments directly. This migration adds one SECURITY DEFINER RPC
 -- for that read (booking_page_data) and rewrites the page to use it, so the anon
--- role needs no table privileges at all.
+-- role needs no table privileges at all. The payload is minimized to business
+-- display fields, active service fields and busy time windows; it does not
+-- expose staff identities or customer details.
 --
 -- WHY THIS SORTS LAST
 -- 998_create_all_missing_tables.sql re-grants table verbs to authenticated and
