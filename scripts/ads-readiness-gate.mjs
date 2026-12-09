@@ -122,7 +122,14 @@ const hasDedicatedFreeRunner = ['self-hosted', 'Windows', 'X64', 'avenize-free']
 if (hasDedicatedFreeRunner) pass('Full free self-hosted certification workflow targets the Windows x64 avenize-free runner')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+const ciRunConclusion = process.env.AVENIZE_CI_RUN_CONCLUSION ?? ''
+const ciRunSha = process.env.AVENIZE_CI_RUN_SHA ?? ''
+const ciTargetSha = process.env.AVENIZE_TARGET_SHA ?? ''
+if (ciRunConclusion === 'success' && ciRunSha && ciRunSha === ciTargetSha) {
+  pass(`Successful GitHub Actions CI run observed for ${ciRunSha.slice(0, 12)}`)
+} else {
+  block('A successful GitHub Actions execution for the exact assessed commit must be observed before CI evidence can certify release')
+}
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],
