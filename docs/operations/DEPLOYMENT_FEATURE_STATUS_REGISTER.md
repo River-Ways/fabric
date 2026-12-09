@@ -38,20 +38,28 @@
 
 ## Latest exact-head CI evidence — PR #937
 
-**Candidate SHA:** `cd217d8e811964898cfb8576cbb5635298767dc5`  
-**Observed:** 2026-12-09, approximately 08:55 UTC. These are PR checks, not production verification.
+**Previous fully observed candidate SHA:** `7f9badb7f840b4193420b5ae47fd1ff87b24ed19`  
+**Observed:** 2026-12-09, approximately 09:00 UTC. These are PR checks, not production verification.
 
-**Passed:** Brand Constitution, Store Readiness, Dependency Review, Standalone Feature Completeness Gate, Agent Harness Gate.
+**Passed:** CI (including 1,372 tests across 147 files), UX Tests, Store Readiness, Capability Foundation, Dependency Review, Agent Harness Gate, Brand Constitution, Standalone Feature Completeness Gate and CodeQL.
 
-**Failed / release blockers:**
-- Launch Security: 20-point audit has WARNs for route-by-route server authorization, two-tenant isolation, field-tampering/allowlist proof, auth throttling, bot protection and strict server-side input validation. It exits with a non-zero blocked result; do not convert WARNs into PASS without negative-test evidence.
-- ASAL-5 and Free Adversarial Security Battery: production dependency audit reports three high-severity issues in DOMPurify (<=3.4.18) and React Router (<=7.18.4); the full install audit reported 46 vulnerabilities (11 moderate, 33 high, 2 critical). Resolve via a reviewed lockfile/dependency update and rerun the audits; do not suppress the findings.
-- Acquisition Readiness: 11 pass, 1 fail, 3 blocked, 5 notes. The fail is incomplete free self-hosted certification wiring; blockers include Cloudflare live challenge, real payment lifecycle/revenue attribution and observed successful release-certification execution.
-- Chain Verification: browser-storage audit flags CookieConsent, Meta Pixel and legacy Join/Onboarding invite state in browser storage. Validate each finding and remove/reclassify only with a documented security rationale and tests.
-- Operationalization: CI regenerated 11 tracked files (703 insertions / 60 deletions) and correctly failed because changes were not committed. This includes contract/governance manifests and a historical migration file; reconcile through existing generator/migration PRs (#905/#907), never blindly commit generated migration-history rewrites.
-- Schema Drift: generated contract and governance artifacts are stale; dead-UI gate flags `AttendanceQuickAction.saveTimerSettings` as a silent failure. Fix the source/generator and rerun.
+**Failed / unresolved:**
+- Cloudflare PR Preview: typecheck, lint and unit tests passed; deployment preflight failed because `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` were absent. Build, artifact verification, preview deployment and URL publication were skipped. No preview was deployed.
+- Launch Security: static 20-point audit still reports warnings for server authorization, tenant isolation, field-tampering/allowlist proof, auth throttling, bot protection and strict server-side input validation. The gate correctly exits non-zero; no warnings were reclassified as passes.
+- ASAL-5 / Free Adversarial Security Battery: production audit reports three high-severity vulnerabilities in DOMPurify (<=3.4.18) and React Router (<=7.18.4); full install audit reports 46 findings (11 moderate, 33 high, 2 critical). Existing dependency remediation is tracked in [#902](https://github.com/River-Ways/fabric/pull/902), with related work in [#898](https://github.com/River-Ways/fabric/pull/898) and [#856](https://github.com/River-Ways/fabric/pull/856). Do not hand-edit or independently duplicate the lockfile remediation.
+- Schema Drift: database migration chain and RLS attack suite passed, but the cross-module business journey matrix failed; dead-UI gate identified `AttendanceQuickAction.saveTimerSettings`; generated contract manifest and governance registries were stale.
+- Operationalization: regeneration changed tracked generated artifacts, and the workflow correctly rejected uncommitted generated changes. It must be reconciled with #905/#907; do not blindly rewrite historical migration `20260822160000_contract_integrity_seed.sql`.
+- Chain Verification: browser-storage audit flagged legacy invite state in Join/Onboarding. The canonical remediation is already represented in [#922](https://github.com/River-Ways/fabric/pull/922); integrate and verify that implementation rather than creating a competing token-storage path.
+- Free Security Certification: Gitleaks, TruffleHog, MobSFscan and npm high/critical audit failed. TruffleHog reported 15 unverified historical findings and zero verified secrets; these require triage against source/history and must not be treated as confirmed live credentials. Semgrep reported 79 blocking findings; triage changed-file findings and existing accepted-risk policy before any suppression.
+- Launch Performance: production build and flamegraph passed, but the local preview server did not start because the package had no `preview` script.
+- Acquisition Readiness: 11 pass, 1 fail, 3 blocked, 5 notes. The fail is incomplete dedicated self-hosted certification wiring; Cloudflare live challenge and real payment lifecycle/revenue attribution remain external blockers.
 
-**Still running at the observation point:** Cloudflare PR Preview, CI, CodeQL, UX Tests, Capability Foundation, Launch Performance and Free Security Certification. Preview had passed checkout, install, typecheck and lint; unit tests were still running, so deployment and preview URL were not yet verified.
+**Repository fixes added after that evidence:**
+- Added `npm run preview` as `vite preview --host 127.0.0.1` so local performance smoke tests can start the built Vite app without exposing a public listener.
+- Updated `AttendanceQuickAction.saveTimerSettings` to log persistence failure and show the user an explicit error; in-view settings remain usable but the device persistence limitation is no longer silent.
+- New candidate head: `58b1c8ffcf86934e9b4bc4079b279b79515a789d`. Exact-head workflows must complete before either fix is certified.
+
+**External configuration and production limits:** Do not inject placeholder Supabase values, bypass deploy preflight, weaken the fail-closed gates, change repository/environment variables, alter Cloudflare challenge settings, modify DNS/routes, apply migrations, merge or deploy to production without separate owner approval. The PR preview can only be verified after the approved public Supabase build configuration is supplied through the appropriate protected environment.
 
 No check above certifies a production deployment or a real customer journey. Update this section only from a new exact-head run.
 
