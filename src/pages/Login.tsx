@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { getAuthErrorMessage } from '../lib/authErrors'
 import { useAuth } from '../lib/AuthContext'
 import { AvenizeMark } from '../components/AvenizeMark'
 import GoogleMark from '../components/GoogleMark'
@@ -128,22 +129,23 @@ export default function Login() {
     setLoading(true)
     setError(null)
     const identifier = email.trim().toLowerCase()
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) {
-      logSecurityEvent('login_failed', identifier, false, { reason: error.message })
-      setError(error.message)
-      setLoading(false)
-      return
-    }
-    if (data.session) {
-      const mfa = await getUserMfa(data.session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
-        setLoading(false)
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email: identifier, password })
+      if (error) {
+        logSecurityEvent('login_failed', identifier, false, { reason: error.message })
+        setError(getAuthErrorMessage(error, 'Sign-in failed. Please check your details and try again.', 'We could not reach Avenize. Check your connection and try signing in again.'))
         return
       }
+      if (data.session) {
+        const mfa = await getUserMfa(data.session)
+        if (mfaRequired(mfa)) setMfaChallenge(mfa)
+      }
+    } catch (loginFailure) {
+      console.error('Password sign-in request failed:', loginFailure)
+      setError(getAuthErrorMessage(loginFailure, 'Sign-in failed. Please try again.', 'We could not reach Avenize. Check your connection and try signing in again.'))
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   const handlePasswordKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -158,12 +160,16 @@ export default function Login() {
     // OAuth leaves this document; preserve the validated internal destination
     // in the same-origin tab session until AuthCallback consumes it.
     persistPendingPostLoginDestination(searchParams.get('redirect'))
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    })
-    if (error) {
-      setError(error.message)
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      })
+      if (error) setError(getAuthErrorMessage(error, 'Could not start sign-in. Please try again.', 'We could not reach Avenize. Check your connection and try again.'))
+    } catch (oauthFailure) {
+      console.error('OAuth sign-in request failed:', oauthFailure)
+      setError(getAuthErrorMessage(oauthFailure, 'Could not start sign-in. Please try again.', 'We could not reach Avenize. Check your connection and try again.'))
+    } finally {
       setOauthLoading(null)
     }
   }
