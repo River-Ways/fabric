@@ -28,6 +28,7 @@ permissions:
   actions: read
   checks: read
   pull-requests: read
+  administration: read
 
 # One production promotion at a time. Never cancel a half-finished deploy —
 # cancelling between asset upload and Worker promotion can leave production
@@ -92,6 +93,13 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
+
+      # Verify repository ruleset and production environment protections
+      # before any Cloudflare credentials are used.
+      - name: Verify GitHub production protections
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/verify-github-production-guards.mjs
 
       # Verify the exact merged PR behind this main commit before any build or
       # Cloudflare credentials are used. A missing, queued, failed or stale
