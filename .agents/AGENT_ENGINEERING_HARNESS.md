@@ -11,7 +11,7 @@ Orient → Trace → Plan → Implement → Test → Browser Verify → Security
 AI output is never proof of success.
 
 ## Delivery system
-Follow [the Avenize Engineering Delivery System](../docs/engineering/AVENIZE-ENGINEERING-DELIVERY-SYSTEM.md). It defines the work-item contract, XP engineering practices, Agile flow, existing seven-role accountability, independent validation, definition of done and evidence-based measures.
+Follow [the Avenize Engineering Delivery System](../docs/engineering/AVENIZE-ENGINEERING-DELIVERY-SYSTEM.md). Follow [the Continuous Execution and Tool Adoption Protocol](../docs/engineering/CONTINUOUS-EXECUTION-AND-TOOL-ADOPTION.md) for timeboxed implementation, blocker elimination, safe parallelism and evidence-led tool evaluation. It defines the work-item contract, XP engineering practices, Agile flow, existing seven-role accountability, independent validation, definition of done and evidence-based measures.
 
 Required sequence: **FIX → VERIFY → INDEPENDENTLY VALIDATE → CERTIFY → CLOSE**. The implementer cannot be the sole certifier. Do not create additional agent roles or parallel task/project systems.
 
