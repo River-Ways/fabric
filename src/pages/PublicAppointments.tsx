@@ -19,13 +19,6 @@ interface Service {
   color?: string
 }
 
-interface Staff {
-  id: string
-  full_name: string
-  avatar_url?: string
-  bio?: string
-}
-
 interface TimeSlot {
   time: string
   available: boolean
@@ -54,7 +47,6 @@ export default function PublicAppointmentsPage() {
 
   const [business, setBusiness] = useState<any>(null)
   const [services, setServices] = useState<Service[]>([])
-  const [,setStaffMembers] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [step, setStep] = useState(1)
 
@@ -100,7 +92,6 @@ export default function PublicAppointmentsPage() {
       if (!slug) {
         setBusiness(null)
         setServices([])
-        setStaffMembers([])
         setError('This booking link is incomplete. Please ask the business for its booking URL.')
         return
       }
@@ -113,7 +104,6 @@ export default function PublicAppointmentsPage() {
       const catalog = data as {
         business?: Record<string, unknown>
         services?: Service[]
-        staff?: Staff[]
       } | null
 
       if (!catalog?.business) {
@@ -126,7 +116,6 @@ export default function PublicAppointmentsPage() {
 
       setBusiness(catalog.business)
       setServices(catalog.services ?? [])
-      setStaffMembers(catalog.staff ?? [])
 
       const serviceId = searchParams.get('service')
       if (serviceId && (catalog.services ?? []).some((service) => service.id === serviceId)) {
