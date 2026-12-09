@@ -72,7 +72,8 @@
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
     "security:public-surface:source": "node scripts/security/replication-surface-gate.mjs --source-only",
     "security:public-surface:artifacts": "node scripts/security/replication-surface-gate.mjs --artifacts-only",
-    "security:public-surface": "node scripts/security/replication-surface-gate.mjs"
+    "security:public-surface": "node scripts/security/replication-surface-gate.mjs",
+    "preview": "vite preview --host 127.0.0.1"
   },
   "homepage": "https://avenize.com",
   "overrides": {
