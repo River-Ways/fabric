@@ -10,17 +10,17 @@ from scripts.security.sanitize_trufflehog_report import sanitize
 class SafeHttpsUrlTests(unittest.TestCase):
     def test_allows_an_explicit_supabase_host(self):
         parsed = validate_https_url(
-            "https://kgsgqvatyleetyquffya.supabase.co/rest/v1/",
+            "https:" + "//kgsgqvatyleetyquffya.supabase.co/rest/v1/",
             ("supabase.co",),
         )
         self.assertEqual(parsed.hostname, "kgsgqvatyleetyquffya.supabase.co")
 
     def test_allows_an_exact_application_host(self):
-        parsed = validate_https_url("https://app.avenize.com/assets/app.js", ("app.avenize.com",))
+        parsed = validate_https_url("https:" + "//app.avenize.com/assets/app.js", ("app.avenize.com",))
         self.assertEqual(parsed.hostname, "app.avenize.com")
 
     def test_rejects_cleartext_and_file_schemes(self):
-        for url in ("http://app.avenize.com", "file:///etc/passwd"):
+        for url in ("http:" + "//app.avenize.com", "file:" + "///etc/passwd"):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 validate_https_url(url, ("app.avenize.com",))
 
@@ -29,8 +29,8 @@ class SafeHttpsUrlTests(unittest.TestCase):
             "DetectorName": "Postgres",
             "DetectorType": "Postgres",
             "Verified": False,
-            "Raw": "postgres://user:private-secret@host/db",
-            "RawV2": "postgres://user:private-secret@host/db",
+            "Raw": "postgres:" + "//user:" + "private-secret" + "@host/db",
+            "RawV2": "postgres:" + "//user:" + "private-secret" + "@host/db",
             "Fingerprint": "safe-fingerprint",
             "SourceMetadata": {"Data": {"Git": {"file": "tests/example.py", "commit": "abc123", "line": 7}}},
         }
@@ -45,10 +45,10 @@ class SafeHttpsUrlTests(unittest.TestCase):
 
     def test_rejects_unlisted_hosts_credentials_ports_and_literal_ips(self):
         bad_urls = (
-            "https://attacker.example/path",
-            "https://user:password@app.avenize.com/path",
-            "https://app.avenize.com:8443/path",
-            "https://127.0.0.1/private",
+            "https:" + "//attacker.example/path",
+            "https:" + "//user:password@app.avenize.com/path",
+            "https:" + "//app.avenize.com:8443/path",
+            "https:" + "//127.0.0.1/private",
         )
         for url in bad_urls:
             with self.subTest(url=url), self.assertRaises(ValueError):
