@@ -157,12 +157,13 @@ BEGIN
      OR (v_business_id IS NOT NULL AND v_business_id <> v_target_business_id) THEN
     RAISE EXCEPTION 'Leave request is not available' USING ERRCODE = 'P0002';
   END IF;
-  v_business_id := COALESCE(v_business_id, v_target_business_id);
+  v_target_business_id := COALESCE(v_business_id, v_target_business_id);
+  v_business_id := v_target_business_id;
 
   SELECT COUNT(*) INTO v_actor_count
     FROM public.staff s
    WHERE s.user_id = auth.uid()
-     AND s.business_id = v_business_id
+     AND s.business_id = v_target_business_id
      AND COALESCE(s.is_active, TRUE)
      AND COALESCE(s.active, TRUE);
 
@@ -173,7 +174,7 @@ BEGIN
   SELECT * INTO v_actor
     FROM public.staff s
    WHERE s.user_id = auth.uid()
-     AND s.business_id = v_business_id
+     AND s.business_id = v_target_business_id
      AND COALESCE(s.is_active, TRUE)
      AND COALESCE(s.active, TRUE)
    FOR UPDATE;
@@ -187,7 +188,7 @@ BEGIN
   SELECT * INTO v_request
     FROM public.leave_requests lr
    WHERE lr.id = p_request_id
-     AND COALESCE(lr.business_id, v_business_id) = v_business_id
+     AND COALESCE(lr.business_id, v_target_business_id) = v_target_business_id
    FOR UPDATE;
 
   IF v_request.id IS NULL OR v_request.status <> 'pending' THEN
@@ -197,7 +198,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.staff requester
      WHERE requester.id = v_request.staff_id
-       AND requester.business_id = v_business_id
+       AND requester.business_id = v_target_business_id
   ) THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
@@ -210,7 +211,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.leave_types lt
      WHERE lt.id = v_request.leave_type_id
-       AND lt.business_id = v_business_id
+       AND lt.business_id = v_target_business_id
   ) THEN
     RAISE EXCEPTION 'Leave type is outside the request business' USING ERRCODE = '42501';
   END IF;
