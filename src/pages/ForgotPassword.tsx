@@ -99,7 +99,7 @@ export default function ForgotPassword() {
             className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
           />
 
-          <TurnstileWidget onTokenChange={setCaptchaToken} resetSignal={captchaResetSignal} />
+          <TurnstileWidget onTokenChange={setCaptchaToken} resetSignal={captchaResetSignal} onError={() => setError('Security verification could not load. Check your connection and try again.')} />
           <button
             type="submit"
             disabled={loading || (isTurnstileConfigured && !captchaToken)}
