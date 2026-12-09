@@ -4,6 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from scripts.security.safe_https import validate_https_url
+from scripts.security.sanitize_trufflehog_report import sanitize
 
 
 class SafeHttpsUrlTests(unittest.TestCase):
@@ -22,6 +23,25 @@ class SafeHttpsUrlTests(unittest.TestCase):
         for url in ("http://app.avenize.com", "file:///etc/passwd"):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 validate_https_url(url, ("app.avenize.com",))
+
+    def test_trufflehog_sanitizer_keeps_only_review_metadata(self):
+        record = {
+            "DetectorName": "Postgres",
+            "DetectorType": "Postgres",
+            "Verified": False,
+            "Raw": "postgres://user:private-secret@host/db",
+            "RawV2": "postgres://user:private-secret@host/db",
+            "Fingerprint": "safe-fingerprint",
+            "SourceMetadata": {"Data": {"Git": {"file": "tests/example.py", "commit": "abc123", "line": 7}}},
+        }
+
+        sanitized = sanitize(record)
+
+        self.assertEqual(sanitized["fingerprint"], "safe-fingerprint")
+        self.assertEqual(sanitized["file"], "tests/example.py")
+        self.assertNotIn("Raw", sanitized)
+        self.assertNotIn("RawV2", sanitized)
+        self.assertNotIn("private-secret", str(sanitized))
 
     def test_rejects_unlisted_hosts_credentials_ports_and_literal_ips(self):
         bad_urls = (
