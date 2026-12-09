@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Keep this aligned with android/variables.gradle. Manifest-only scanners
+         do not evaluate Gradle's targetSdkVersion and otherwise assume an old
+         Android target, producing a false StrandHogg task-hijacking finding. -->
+    <uses-sdk android:targetSdkVersion="36" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
