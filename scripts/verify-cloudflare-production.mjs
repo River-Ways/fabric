@@ -91,6 +91,18 @@ requireText('Preview deploy supplies VITE_SUPABASE_URL', cfPreview, /VITE_SUPABA
 requireText('Preview deploy supplies VITE_SUPABASE_ANON_KEY', cfPreview, /VITE_SUPABASE_ANON_KEY:/)
 requireText('Preview deploy verifies its artifact', cfPreview, /verify:cloudflare-build/)
 requireText('Production deploy verifies its artifact', cfProduction, /deploy:cloudflare/)
+const releaseWorkflow = await read('.github/workflows/release-evidence.yml')
+const releaseWaiter = await read('scripts/wait-for-release-evidence.mjs')
+const productionEvidence = await read('scripts/verify-release-commit.mjs')
+requireText('PR release evidence workflow exists', releaseWorkflow, /name:\\s*Avenize Release Evidence/)
+requireText('PR release evidence checks the exact head SHA', releaseWorkflow, /pull_request\\.head\\.sha/)
+requireText('PR release evidence waits for independent workflows', releaseWorkflow, /wait-for-release-evidence\\.mjs/)
+requireText('PR release evidence waiter includes core CI', releaseWaiter, /'CI'/)
+requireText('PR release evidence waiter includes security gates', releaseWaiter, /'Avenize Launch Security'[\\s\\S]*'ASAL-5 Security Gate'/)
+requireText('PR release evidence waiter fails closed on workflow failure', releaseWaiter, /if \\(failed\\.length\\) stop/)
+requireText('Production promotion verifies merged PR evidence', cfProduction, /verify-release-commit\\.mjs/)
+requireText('Production promotion can read release evidence', cfProduction, /actions:\\s*read[\\s\\S]*checks:\\s*read[\\s\\S]*pull-requests:\\s*read/)
+requireText('Production evidence verifier requires aggregate release check', productionEvidence, /'Avenize Release Evidence'/)
 
 // Crawl surface. These files are built into dist/ and served as static assets,
 // but a Cloudflare-managed robots.txt or a challenge rule can silently replace
