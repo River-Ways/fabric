@@ -17,7 +17,7 @@ for (const file of migrations) {
   for (const table of ['appointments','businesses','clients','services','staff']) for (const verb of ['SELECT','INSERT','UPDATE','DELETE']) if (new RegExp(`REVOKE\\s+(?:ALL(?:\\s+PRIVILEGES)?|${verb})\\s+ON\\s+TABLE\\s+public\\.${table}\\s+FROM\\s+anon`, 'i').test(text)) revoked.add(`${table}:${verb}`)
 }
 const publicBookingPage = readFileSync('src/pages/PublicAppointments.tsx', 'utf8')
-const directTenantTableRead = /\\.from\\(\\s*['"](?:businesses|clients|services|staff|appointments)['"]\\s*\\)/i.test(publicBookingPage)
+const directTenantTableRead = /\.from\(\s*['"](?:businesses|clients|services|staff|appointments)['"]\s*\)/i.test(publicBookingPage)
 const requiredPublicBookingRpcs = [
   'get_public_booking_catalog_by_slug',
   'get_public_booking_availability_by_slug',
