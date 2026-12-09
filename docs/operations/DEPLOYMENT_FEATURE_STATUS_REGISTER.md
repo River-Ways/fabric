@@ -35,6 +35,26 @@
 | Mobile app | Capacitor static readiness checks exist | IMPLEMENTED_UNVERIFIED | Native build, signing, device journey, store metadata/privacy review |
 | Branding and adaptive experience | Brand constitution and checks exist; experience-level validation remains incomplete | IMPLEMENTED_UNVERIFIED | Verify canonical brand, user/workspace theming, role-aware navigation, accessibility and responsive journeys |
 
+
+## Latest exact-head CI evidence — PR #937
+
+**Candidate SHA:** `cd217d8e811964898cfb8576cbb5635298767dc5`  
+**Observed:** 2026-12-09, approximately 08:55 UTC. These are PR checks, not production verification.
+
+**Passed:** Brand Constitution, Store Readiness, Dependency Review, Standalone Feature Completeness Gate, Agent Harness Gate.
+
+**Failed / release blockers:**
+- Launch Security: 20-point audit has WARNs for route-by-route server authorization, two-tenant isolation, field-tampering/allowlist proof, auth throttling, bot protection and strict server-side input validation. It exits with a non-zero blocked result; do not convert WARNs into PASS without negative-test evidence.
+- ASAL-5 and Free Adversarial Security Battery: production dependency audit reports three high-severity issues in DOMPurify (<=3.4.18) and React Router (<=7.18.4); the full install audit reported 46 vulnerabilities (11 moderate, 33 high, 2 critical). Resolve via a reviewed lockfile/dependency update and rerun the audits; do not suppress the findings.
+- Acquisition Readiness: 11 pass, 1 fail, 3 blocked, 5 notes. The fail is incomplete free self-hosted certification wiring; blockers include Cloudflare live challenge, real payment lifecycle/revenue attribution and observed successful release-certification execution.
+- Chain Verification: browser-storage audit flags CookieConsent, Meta Pixel and legacy Join/Onboarding invite state in browser storage. Validate each finding and remove/reclassify only with a documented security rationale and tests.
+- Operationalization: CI regenerated 11 tracked files (703 insertions / 60 deletions) and correctly failed because changes were not committed. This includes contract/governance manifests and a historical migration file; reconcile through existing generator/migration PRs (#905/#907), never blindly commit generated migration-history rewrites.
+- Schema Drift: generated contract and governance artifacts are stale; dead-UI gate flags `AttendanceQuickAction.saveTimerSettings` as a silent failure. Fix the source/generator and rerun.
+
+**Still running at the observation point:** Cloudflare PR Preview, CI, CodeQL, UX Tests, Capability Foundation, Launch Performance and Free Security Certification. Preview had passed checkout, install, typecheck and lint; unit tests were still running, so deployment and preview URL were not yet verified.
+
+No check above certifies a production deployment or a real customer journey. Update this section only from a new exact-head run.
+
 ## Evidence discipline
 
 - A state changes only when an evidence URL/artifact, exact SHA, environment and timestamp are recorded.
