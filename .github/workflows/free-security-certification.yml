@@ -79,13 +79,18 @@ jobs:
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:3.100.1 \
-            git file:///repo --results=verified,unknown --json --fail > "$report"
+            git file:///repo --results=verified,unknown --json > "$report"
           scan_status=$?
-          set -e
           python3 scripts/security/sanitize_trufflehog_report.py "$report" > "$sanitized"
+          sanitize_status=$?
+          python3 scripts/security/check_trufflehog_allowlist.py "$sanitized" scripts/security/trufflehog-fingerprint-allowlist.json
+          policy_status=$?
           rm -f "$report"
+          set -e
           echo "TruffleHog scan exit code: $scan_status"
-          exit "$scan_status"
+          if [ "$scan_status" -ne 0 ]; then exit "$scan_status"; fi
+          if [ "$sanitize_status" -ne 0 ]; then exit "$sanitize_status"; fi
+          exit "$policy_status"
       - name: Upload sanitized TruffleHog evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
