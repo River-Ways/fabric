@@ -70,10 +70,27 @@ jobs:
           persist-credentials: false
       - name: Scan Git history
         run: |
+          report="$RUNNER_TEMP/trufflehog-results.jsonl"
+          sanitized="$RUNNER_TEMP/trufflehog-sanitized.jsonl"
+          : > "$report"
+          set +e
           docker run --rm \
             -v "$PWD:/repo:ro" \
-            trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            trufflesecurity/trufflehog:3.100.1 \
+            git file:///repo --results=verified,unknown --redact --json --fail > "$report"
+          scan_status=$?
+          set -e
+          python3 scripts/security/sanitize_trufflehog_report.py "$report" > "$sanitized"
+          echo "TruffleHog scan exit code: $scan_status"
+          exit "$scan_status"
+      - name: Upload sanitized TruffleHog evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: trufflehog-sanitized-${{ github.run_id }}
+          path: ${{ runner.temp }}/trufflehog-sanitized.jsonl
+          if-no-files-found: warn
+          retention-days: 1
 
   dependency-review:
     name: Dependency Review
