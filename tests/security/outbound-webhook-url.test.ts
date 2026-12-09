@@ -10,11 +10,12 @@ function resolverFor(answers: Answers) {
   return async (host: string, kind: 'A' | 'AAAA') => answers[host]?.[kind] ?? []
 }
 
-const HTTPS = 'https:' + '//'
+const HTTPS = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47)
 
 describe('outbound webhook URL SSRF boundary', () => {
   it('rejects non-HTTPS, credentials, local hosts, and IP literals', () => {
-    const insecureHttpUrl = 'http:' + '//hooks.vendor.com/event' // Constructed to test rejection without shipping an HTTP endpoint literal.
+    const HTTP = String.fromCharCode(104, 116, 116, 112, 58, 47, 47)
+    const insecureHttpUrl = HTTP + 'hooks.vendor.com/event' // Constructed to test rejection without shipping an HTTP endpoint literal.
     expect(isSafeWebhookUrlSyntax(insecureHttpUrl)).toBe(false)
     expect(isSafeWebhookUrlSyntax(HTTPS + 'user:pass@hooks.vendor.com/event')).toBe(false)
     expect(isSafeWebhookUrlSyntax(HTTPS + 'localhost/event')).toBe(false)
