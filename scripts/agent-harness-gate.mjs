@@ -23,6 +23,7 @@ const requiredFiles = [
   '.agents/AGENT_ENGINEERING_HARNESS.md',
   '.agents/skills/codebase-memory-skill/SKILL.md',
   'docs/OPEN_SOURCE_CAPABILITY_CONSTITUTION.md',
+  'docs/engineering/AVENIZE-ENGINEERING-DELIVERY-SYSTEM.md',
   'governance/AVENIZE-INTELLIGENCE-CONSTITUTION.md',
   'src/lib/avenizeCapabilityRegistry.ts',
   'package.json',
@@ -88,8 +89,24 @@ for (const term of [
   'BROWSER-CONFIRMED',
   'SECURITY-CONFIRMED',
   'UNRESOLVED',
+  'FIX → VERIFY → INDEPENDENTLY VALIDATE → CERTIFY → CLOSE',
+  'CircleCI parity is demonstrated and approved',
 ]) {
   check(`harness-contract:${term.slice(0,24)}`, harness.includes(term), 'harness contract contains the required evidence rule')
+}
+
+
+const delivery = read('docs/engineering/AVENIZE-ENGINEERING-DELIVERY-SYSTEM.md') || ''
+for (const term of [
+  'Test-driven development',
+  'Pair programming and AI pairing',
+  'Continuous integration',
+  'independent validator',
+  'The implementer cannot be the sole certifier',
+  'Change failure and recovery rate',
+  'Do not adopt SAFe roles, ceremonies or hierarchy by default',
+]) {
+  check(`delivery-contract:${term.slice(0,24)}`, delivery.includes(term), 'delivery system preserves the required XP/Agile practice')
 }
 
 const output = {
