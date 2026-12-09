@@ -15,6 +15,7 @@ import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
 import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
 import SignupEntryChoice from '../components/SignupEntryChoice'
+import TurnstileWidget, { isTurnstileConfigured } from '../components/TurnstileWidget'
 
 const FEATURES = [
   { icon: Brain, textKey: 'signupFeatureBrain', text: 'One system — CRM, finance, HR, projects, all connected' },
@@ -47,6 +48,8 @@ export default function Signup() {
   const [oauthLoading, setOauthLoading] = useState<string | null>(null)
   const [resendLoading, setResendLoading] = useState(false)
   const [resendFeedback, setResendFeedback] = useState<string | null>(null)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaResetSignal, setCaptchaResetSignal] = useState(0)
 
   useEffect(() => { captureAttribution(); trackPageView(); trackSignupStarted() }, [])
 
@@ -89,6 +92,10 @@ export default function Signup() {
     e.preventDefault()
     setConfirmTouched(true)
     if (!validatePassword()) return
+    if (isTurnstileConfigured && !captchaToken) {
+      setError('Complete the security check before creating your workspace.')
+      return
+    }
 
     setLoading(true)
     setError(null)
@@ -106,6 +113,7 @@ export default function Signup() {
             pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
           },
           emailRedirectTo: `${window.location.origin}/auth/callback`,
+          captchaToken: captchaToken ?? undefined,
         },
       })
       if (signUpError) {
@@ -131,6 +139,8 @@ export default function Signup() {
       ))
     } finally {
       setLoading(false)
+      setCaptchaToken(null)
+      setCaptchaResetSignal((value) => value + 1)
     }
   }
 
@@ -181,7 +191,7 @@ export default function Signup() {
           <div><label className="block text-sm font-medium text-black mb-1.5">{tr('workEmail', 'Work Email')} <span className="text-[var(--av-danger)]">*</span></label><input type="email" autoComplete="email" required placeholder={tr('emailPlaceholder', 'you@company.com')} value={email} onChange={e => setEmail(e.target.value)} className="w-full rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 focus:border-[var(--av-primary)] transition" /></div>
           <div><label className="block text-sm font-medium text-black mb-1.5">{tr('password', 'Password')} <span className="text-[var(--av-danger)]">*</span></label><div className="relative"><input type={showPassword ? 'text' : 'password'} required minLength={8} autoComplete="new-password" placeholder={tr('passwordPlaceholder', 'Min. 8 characters')} value={password} onChange={e => { const next = e.target.value; setPassword(next); if (confirmTouched) validatePassword(next, confirmPassword) }} className="w-full rounded-xl border border-[var(--av-border)] px-4 py-3 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 focus:border-[var(--av-primary)] transition" /><button type="button" onClick={() => setShowPassword(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center text-black" aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? '◉' : '◌'}</button></div><div className="mt-2"><PasswordStrength password={password} /></div></div>
           <div><label className="block text-sm font-medium text-black mb-1.5">Confirm Password <span className="text-[var(--av-danger)]">*</span></label><div className="relative"><input type={showConfirmPassword ? 'text' : 'password'} required autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} onBlur={() => { setConfirmTouched(true); validatePassword(password, confirmPassword) }} onChange={e => { const next = e.target.value; setConfirmPassword(next); setConfirmTouched(true); validatePassword(password, next) }} className={`w-full rounded-xl border ${passwordError ? 'border-[var(--av-danger)] bg-[var(--av-danger-soft)]' : passwordsMatch ? 'border-[var(--av-success)]' : 'border-[var(--av-border)]'} px-4 py-3 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 focus:border-[var(--av-primary)] transition`} /><button type="button" onClick={() => setShowConfirmPassword(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center text-black" aria-label={showConfirmPassword ? 'Hide confirmation password' : 'Show confirmation password'}>{showConfirmPassword ? '◉' : '◌'}</button></div>{passwordError ? <p className="text-xs text-[var(--av-danger)] mt-1.5">{passwordError}</p> : passwordsMatch ? <p className="text-xs text-[var(--av-success)] mt-1.5">✓ Passwords match</p> : null}</div>
-        </div><button type="submit" aria-busy={loading} disabled={loading || !businessName || !fullName || !email || !password || !confirmPassword} className="w-full rounded-xl bg-[var(--av-primary)] text-white py-3.5 text-sm font-semibold hover:bg-[var(--av-primary-hover)] transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-[var(--av-shadow-lg)]">{loading ? <span className="av-loading-structure flex items-center justify-center gap-2" aria-hidden="true"><svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>Setting up...</span> : 'Create my workspace'}</button><p className="text-xs text-center text-black">By signing up, you agree to our <a href="/terms" className="text-[var(--av-primary)] hover:underline">Terms</a> and <a href="/privacy" className="text-[var(--av-primary)] hover:underline">Privacy Policy</a></p></form><div className="text-center pt-4 border-t border-white"><p className="text-sm text-black">Already have an account? <Link to="/login" className="text-[var(--av-primary)] font-medium hover:underline">Sign in</Link></p></div></div></div>
+        </div><TurnstileWidget onTokenChange={setCaptchaToken} resetSignal={captchaResetSignal} /><button type="submit" aria-busy={loading} disabled={loading || !businessName || !fullName || !email || !password || !confirmPassword || (isTurnstileConfigured && !captchaToken)} className="w-full rounded-xl bg-[var(--av-primary)] text-white py-3.5 text-sm font-semibold hover:bg-[var(--av-primary-hover)] transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-[var(--av-shadow-lg)]">{loading ? <span className="av-loading-structure flex items-center justify-center gap-2" aria-hidden="true"><svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>Setting up...</span> : 'Create my workspace'}</button><p className="text-xs text-center text-black">By signing up, you agree to our <a href="/terms" className="text-[var(--av-primary)] hover:underline">Terms</a> and <a href="/privacy" className="text-[var(--av-primary)] hover:underline">Privacy Policy</a></p></form><div className="text-center pt-4 border-t border-white"><p className="text-sm text-black">Already have an account? <Link to="/login" className="text-[var(--av-primary)] font-medium hover:underline">Sign in</Link></p></div></div></div>
     </div>
   )
 }
