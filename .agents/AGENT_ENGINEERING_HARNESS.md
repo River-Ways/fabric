@@ -1,7 +1,7 @@
 # Avenize Agent Engineering Harness
 
 Status: Adopted
-Scope: agent execution, browser verification, memory, security, research, diagrams and evidence.
+Scope: agent execution, browser verification, memory, security, research, diagrams, delivery practices and evidence.
 
 ## Mission
 Every agent change follows an evidence-first lifecycle:
@@ -9,6 +9,13 @@ Every agent change follows an evidence-first lifecycle:
 Orient → Trace → Plan → Implement → Test → Browser Verify → Security Verify → Diff Review → Deploy Verify → Record Evidence.
 
 AI output is never proof of success.
+
+## Delivery system
+Follow [the Avenize Engineering Delivery System](../docs/engineering/AVENIZE-ENGINEERING-DELIVERY-SYSTEM.md). It defines the work-item contract, XP engineering practices, Agile flow, existing seven-role accountability, independent validation, definition of done and evidence-based measures.
+
+Required sequence: **FIX → VERIFY → INDEPENDENTLY VALIDATE → CERTIFY → CLOSE**. The implementer cannot be the sole certifier. Do not create additional agent roles or parallel task/project systems.
+
+Use test-first development where practical, small reviewable changes, pairing for complex/high-risk work, continuous integration and safe incremental releases. CI checks must run against the exact SHA. GitHub Actions remains the active production-promotion path until CircleCI parity is demonstrated and approved; neither CI system receives production authority through this playbook.
 
 ## Capability contract
 Each specialist capability declares:
@@ -43,8 +50,9 @@ A task is CLOSED only when:
 3. browser journey is verified where applicable;
 4. security/tenant boundaries are checked;
 5. deployment/runtime behavior is verified where applicable;
-6. evidence is recorded;
-7. unresolved uncertainty is explicitly listed.
+6. independent validation is recorded;
+7. evidence is recorded;
+8. unresolved uncertainty is explicitly listed.
 
 ## Failure protocol
 Do not repeatedly retry the same failed approach. After two failed attempts, inspect logs/source, change approach, or escalate a blocker.
