@@ -81,6 +81,7 @@ jobs:
           scan_status=$?
           set -e
           python3 scripts/security/sanitize_trufflehog_report.py "$report" > "$sanitized"
+          rm -f "$report"
           echo "TruffleHog scan exit code: $scan_status"
           exit "$scan_status"
       - name: Upload sanitized TruffleHog evidence
