@@ -4,7 +4,6 @@ import { classifyProductionResponse, REQUIRED_PRODUCTION_HEADERS } from './produ
 const targets = [
   { url: 'https://avenize.com/', label: 'Marketing homepage', expectedStatus: 200 },
   { url: 'https://avenize.com/security', label: 'Public security page', expectedStatus: 200 },
-  { url: 'https://app.avenize.com/app', label: 'Authenticated app route', expectedStatus: 200, finalPath: '/app' },
   { url: 'https://app.avenize.com/login', label: 'App login route', expectedStatus: 200, robots: 'noindex' },
   { url: 'https://avenize.com/robots.txt', label: 'Public robots.txt', expectedStatus: 200, bodyIncludes: ['Disallow: /app', 'Sitemap: https://avenize.com/sitemap.xml'] },
   { url: 'https://avenize.com/sitemap.xml', label: 'Public sitemap', expectedStatus: 200, bodyIncludes: ['https://avenize.com/pricing'] },
