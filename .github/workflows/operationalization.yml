@@ -42,6 +42,10 @@ jobs:
           python3 scripts/generate_supabase_manifests.py
       - name: Apply safe source lint fixes in verification workspace
         run: npx oxlint --fix src supabase mobile scripts tests
+      - name: Expose safe source-hardening diff for review
+        if: always()
+        run: |
+          git diff -- scripts/store-readiness.mjs src/lib/staffColumns.ts tests/frontend/lib/productionCrashRegression.test.ts
       - name: Reject uncommitted automated changes
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
