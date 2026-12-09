@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 644
+    "functions": 645
   },
   "functions": [
     {
@@ -784,6 +784,13 @@
       "defined_in": "zzzzzzzzzzzzzz_passkey_ip_rate_limit.sql",
       "frontend_referenced": false,
       "name": "consume_auth_rate_limit",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "frontend_referenced": false,
+      "name": "consume_sarah_daily_quota",
       "security_sensitive": true,
       "signature": ""
     },
@@ -3777,7 +3784,7 @@
       "signature": ""
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "frontend_referenced": true,
       "name": "seed_ai_roles",
       "security_sensitive": true,
