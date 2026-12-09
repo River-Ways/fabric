@@ -62,23 +62,6 @@ BEGIN
       FROM public.services s
       WHERE s.business_id = v_business.id
         AND COALESCE(s.is_active, true) = true
-    ), '[]'::jsonb),
-    'staff', COALESCE((
-      SELECT jsonb_agg(
-        jsonb_build_object(
-          'id', st.id,
-          'full_name', COALESCE(to_jsonb(st)->>'full_name', to_jsonb(st)->>'name', 'Team member'),
-          'avatar_url', to_jsonb(st)->>'avatar_url',
-          'bio', to_jsonb(st)->>'bio'
-        ) ORDER BY COALESCE(to_jsonb(st)->>'full_name', to_jsonb(st)->>'name', '')
-      )
-      FROM public.staff st
-      WHERE st.business_id = v_business.id
-        AND COALESCE(
-          NULLIF(to_jsonb(st)->>'is_active', '')::boolean,
-          NULLIF(to_jsonb(st)->>'active', '')::boolean,
-          true
-        ) = true
     ), '[]'::jsonb)
   );
 END;
