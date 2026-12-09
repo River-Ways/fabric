@@ -76,3 +76,44 @@ As observed on 2026-10-08, every live probe of all three hosts returns
 rather than served: the Worker cannot be observed, and the crawl surface above
 is degraded. This is an external (Cloudflare account) blocker, not a repository
 defect — the verifier separates the two and exits `2` for the external case.
+
+## Mandatory GitHub release enforcement
+
+The repository's active `Protect main` ruleset currently requires one approving
+review but has no required status checks. The repository code cannot change that
+account-level setting. Before treating the pipeline as enforced, edit
+**Settings → Rules → Rulesets → Protect main** and add this single required
+status check:
+
+- `Avenize Release Evidence` (GitHub Actions)
+
+That check waits for the exact PR head SHA and fails closed unless all of these
+workflows complete successfully:
+
+- CI (typecheck, lint, unit tests, database migration/RLS tests, UX and build)
+- Schema Drift Check
+- Avenize Cloudflare PR Preview
+- Avenize Operationalization
+- Avenize Launch Security
+- ASAL-5 Security Gate
+- Avenize Brand Constitution
+- UX Tests
+- Dependency Review
+- Avenize Chain Verification
+- Capability Foundation Gate
+
+Do not mark this check optional and do not add a bypass actor. Keep the existing
+one-approval requirement. If the required check is not selectable yet, push a
+PR so GitHub registers its first run, then return to the ruleset and select it.
+
+The production workflow independently re-checks that the deployed main commit
+is the merge commit of a merged PR and that the same PR head has successful
+release evidence. It then performs typecheck, unit tests, localization,
+deployment-environment validation, Cloudflare build verification and live
+post-deploy probes. It remains manual and requires the protected `production`
+environment plus the operator's `PROMOTE` confirmation.
+
+Mobile store builds, acquisition/ads evidence and real-customer acceptance are
+separate launch certifications, not a reason to weaken security or silently
+mark a web deployment as fully launch-certified. They must remain explicitly
+blocked from the capabilities they govern until their own evidence passes.
