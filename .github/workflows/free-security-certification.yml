@@ -77,7 +77,7 @@ jobs:
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:3.100.1 \
-            git file:///repo --results=verified,unknown --redact --json --fail > "$report"
+            git file:///repo --results=verified,unknown --json --fail > "$report"
           scan_status=$?
           set -e
           python3 scripts/security/sanitize_trufflehog_report.py "$report" > "$sanitized"
