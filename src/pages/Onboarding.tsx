@@ -165,6 +165,7 @@ export default function Onboarding() {
     const metaName = (session?.user.user_metadata?.full_name as string | undefined) ?? ''
     if (metaName) return metaName
     if (preSignupContext?.fullName) return preSignupContext.fullName
+    return ''
   })
   const [jobTitle, setJobTitle] = useState('')
   const [industry, setIndustry] = useState(initialIndustry)
