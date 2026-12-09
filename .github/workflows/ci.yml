@@ -335,6 +335,33 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+      - name: Anonymous public-booking surface is RPC-scoped
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_public_booking_surface_lockdown.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_resource_ownership_authorization.sql
+      - name: Runtime tenant authorization (anon + cross-tenant denied)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_runtime_tenant_authorization.sql
+      - name: Function privilege closure (effective ACL after full chain)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_function_privilege_closure.sql
+
+      - name: Runtime authorization review regressions (PR #692 findings)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_runtime_authorization_review_regressions.sql
+      - name: Runtime authorization posture (no new unguarded client-executable fn)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          python3 scripts/security/check_runtime_authorization_posture.py
 
   edge-functions:
     name: Edge Functions Type Check

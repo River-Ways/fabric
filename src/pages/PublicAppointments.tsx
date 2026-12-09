@@ -19,13 +19,6 @@ interface Service {
   color?: string
 }
 
-interface Staff {
-  id: string
-  full_name: string
-  avatar_url?: string
-  bio?: string
-}
-
 interface TimeSlot {
   time: string
   available: boolean
@@ -33,7 +26,6 @@ interface TimeSlot {
 
 interface BookingForm {
   service_id: string
-  staff_id?: string
   date: string
   time: string
   name: string
@@ -54,7 +46,7 @@ export default function PublicAppointmentsPage() {
 
   const [business, setBusiness] = useState<any>(null)
   const [services, setServices] = useState<Service[]>([])
-  const [,setStaffMembers] = useState<Staff[]>([])
+  const [bookedAppointments, setBookedAppointments] = useState<Array<{ start_time: string; end_time: string }>>([])
   const [loading, setLoading] = useState(true)
   const [step, setStep] = useState(1)
 
@@ -66,7 +58,6 @@ export default function PublicAppointmentsPage() {
   // Form state
   const [form, setForm] = useState<BookingForm>({
     service_id: '',
-    staff_id: '',
     date: '',
     time: '',
     name: '',
@@ -88,66 +79,40 @@ export default function PublicAppointmentsPage() {
     if (selectedDate) {
       loadAvailableSlots()
     }
-  }, [selectedDate, form.service_id, form.staff_id])
+  }, [selectedDate, form.service_id])
 
   async function loadBusinessData() {
     try {
       setLoading(true)
 
-      // Get business by slug or default
-      let businessQuery = supabase
-        .from('businesses')
-        .select('*')
-        .limit(1)
+      // The public booking page runs unauthenticated, so it reaches no table
+      // directly: booking_page_data() is a SECURITY DEFINER RPC that returns
+      // only this business's display name/branding, active services and busy
+      // time windows. It never returns staff identities or customer details. A slug is REQUIRED, so a caller
+      // cannot enumerate tenants by omitting it.
+      const { data, error: rpcError } = await supabase.rpc('booking_page_data', {
+        p_slug: slug ?? null,
+      })
 
-      let bizError: { message: string } | null = null
-
-      if (slug) {
-        const { data: biz, error: slugError } = await supabase
-          .from('businesses')
-          .select('*')
-          .eq('slug', slug)
-          .maybeSingle()
-
-        if (slugError) bizError = slugError
-
-        if (biz) {
-          setBusiness(biz)
-          businessQuery = supabase
-            .from('businesses')
-            .select('*')
-            .eq('id', biz.id)
-        }
-      } else {
-        const { data: defaultBiz, error: defaultError } = await businessQuery.maybeSingle()
-        if (defaultError) bizError = defaultError
-        setBusiness(defaultBiz)
-      }
-
-      if (bizError) {
+      if (rpcError) {
         setError('We could not load this booking page right now. Please try again shortly.')
-        setLoading(false)
         return
       }
 
-      // Load services
-      const { data: servicesData } = await supabase
-        .from('services')
-        .select('*')
-        .order('name')
-
-      if (servicesData) {
-        setServices(servicesData)
+      const payload = (data ?? {}) as {
+        business?: any
+        services?: Service[]
+        appointments?: Array<{ start_time: string; end_time: string }>
       }
 
-      // Load staff
-      const { data: staffData } = await supabase
-        .from('staff')
-        .select('id, full_name, avatar_url, bio')
-        .order('full_name')
+      setBusiness(payload.business ?? null)
+      setServices(payload.services ?? [])
+      setBookedAppointments(payload.appointments ?? [])
 
-      if (staffData) {
-        setStaffMembers(staffData)
+      // The RPC fails closed without a slug: no business means no booking link.
+      if (!payload.business) {
+        setError('This booking link is not valid. Please use the link the business gave you.')
+        return
       }
 
       // Pre-select service from URL
@@ -169,28 +134,14 @@ export default function PublicAppointmentsPage() {
     const dateStr = selectedDate.toISOString().split('T')[0]
     const service = services.find(s => s.id === form.service_id)
 
-    // Real availability: query existing appointments for this business on the
-    // selected date (+ optional staff filter) and mark any slot whose window
-    // overlaps an existing appointment as taken. A booker never sees a slot
-    // they can't actually have.
-    const dayStart = new Date(dateStr + 'T00:00:00')
-    const dayEnd = new Date(dateStr + 'T23:59:59')
-
-    const query = supabase
-      .from('appointments')
-      .select('start_time, end_time, staff_id, status')
-      .eq('business_id', business.id)
-      .gte('start_time', dayStart.toISOString())
-      .lte('start_time', dayEnd.toISOString())
-      .in('status', ['confirmed', 'pending'])
-
-    if (form.staff_id) query.eq('staff_id', form.staff_id)
-
-    const { data: booked } = await query
+    // Availability comes from the availability projection booking_page_data()
+    // already returned (a minimal, non-identifying set of booked windows for
+    // this business). A booker never sees a slot they can't actually have, and
+    // never sees another tenant's data.
+    const booked = bookedAppointments
 
     const overlaps = (slotStart: Date, slotEnd: Date) =>
       (booked || []).some(b => {
-        if (b.status === 'cancelled') return false
         const bs = new Date(b.start_time)
         const be = new Date(b.end_time)
         return slotStart < be && bs < slotEnd
@@ -206,7 +157,7 @@ export default function PublicAppointmentsPage() {
     })
 
     setAvailableSlots(slots)
-    setForm(prev => ({ ...prev, date: dateStr, time: '', staff_id: prev.staff_id || '' }))
+    setForm(prev => ({ ...prev, date: dateStr, time: '' }))
   }
 
   async function submitBooking() {
@@ -235,7 +186,7 @@ export default function PublicAppointmentsPage() {
         p_start_time: appointmentDate.toISOString(),
         p_phone: form.phone || null,
         p_notes: form.notes || null,
-        p_staff_id: form.staff_id || null,
+        p_staff_id: null,
       })
 
       if (bookError) throw bookError

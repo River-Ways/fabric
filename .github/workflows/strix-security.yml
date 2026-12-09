@@ -13,7 +13,7 @@ on:
           - live
           - both
       live_target:
-        description: "Authorized live target URL"
+        description: "Authorized Avenize live target URL"
         required: true
         default: https://app.avenize.com
         type: string
@@ -23,12 +23,11 @@ permissions:
 
 jobs:
   strix:
-    name: Run Strix from upstream source
+    name: Run pinned Strix assessment
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       STRIX_LLM: ${{ vars.STRIX_LLM || 'openai/gpt-5.4' }}
-      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
       LIVE_TARGET: ${{ inputs.live_target }}
       TARGET_SCOPE: ${{ inputs.target_scope }}
     steps:
@@ -37,22 +36,34 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Checkout upstream Strix open-source repository
+      - name: Validate live target scope
+        if: inputs.target_scope == 'live' || inputs.target_scope == 'both'
+        env:
+          TARGET: ${{ inputs.live_target }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          value = os.environ["TARGET"]
+          parsed = urlparse(value)
+          allowed = {"avenize.com", "app.avenize.com"}
+          if (parsed.scheme != "https" or parsed.hostname not in allowed
+              or parsed.username or parsed.password or parsed.port not in (None, 443)
+              or parsed.fragment):
+              raise SystemExit("Rejected: target must be an HTTPS URL on avenize.com or app.avenize.com")
+          print("Authorized Avenize hostname accepted:", parsed.hostname)
+          PY
+
+      - name: Checkout pinned Strix source
         uses: actions/checkout@v4
         with:
           repository: usestrix/strix
+          ref: 215482eb2204cd30ac6b87520e3f5c6511e2e2e8
           path: .strix-source
           persist-credentials: false
           fetch-depth: 1
 
-      - name: Validate credentials
-        run: |
-          test -n "$LLM_API_KEY" || {
-            echo "::error::GitHub Actions secret LLM_API_KEY is not configured."
-            exit 1
-          }
-
-      - name: Install Strix directly from GitHub source
+      - name: Install pinned Strix source
         run: |
           python3 -m pip install --upgrade pip
           python3 -m pip install -e .strix-source
@@ -64,8 +75,14 @@ jobs:
 
       - name: Run authorized Strix assessment
         shell: bash
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
         run: |
           set -euo pipefail
+          test -n "$LLM_API_KEY" || {
+            echo "::error::GitHub Actions secret LLM_API_KEY is not configured."
+            exit 1
+          }
           args=()
           if [[ "$TARGET_SCOPE" == "repo" || "$TARGET_SCOPE" == "both" ]]; then
             args+=(--target "$GITHUB_WORKSPACE")
@@ -73,9 +90,9 @@ jobs:
           if [[ "$TARGET_SCOPE" == "live" || "$TARGET_SCOPE" == "both" ]]; then
             args+=(--target "$LIVE_TARGET")
           fi
-          echo "Starting authorized Strix assessment from usestrix/strix."
+          echo "Starting pinned Strix assessment."
           echo "Scope: $TARGET_SCOPE"
-          echo "Live target: $LIVE_TARGET"
+          echo "Live target hostname is restricted to the Avenize allowlist."
           strix -n "${args[@]}"
 
       - name: Upload Strix evidence
