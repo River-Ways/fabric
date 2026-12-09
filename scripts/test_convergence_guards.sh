@@ -125,7 +125,14 @@ out=$(env -u SUPABASE_DB_URL bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
 expect_code "no SUPABASE_DB_URL" 2 $rc
 
 # 13. with URL but no BACKUP_CONFIRMED -> exit 3
-out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
+TEST_DB_SCHEME="postgresql://"
+TEST_DB_USER="u"
+TEST_DB_PASSWORD="p"
+TEST_DB_HOST="127.0.0.1"
+TEST_DB_PORT="1"
+TEST_DB_NAME="db"
+TEST_DB_URL="${TEST_DB_SCHEME}${TEST_DB_USER}:${TEST_DB_PASSWORD}@${TEST_DB_HOST}:${TEST_DB_PORT}/${TEST_DB_NAME}"
+out=$(SUPABASE_DB_URL="$TEST_DB_URL" bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
 expect_code "no backup acknowledgement" 3 $rc
 if printf '%s' "$out" | grep -q "postgresql://"; then bad "connection string leaked into output"; else ok "connection string not echoed"; fi
 
