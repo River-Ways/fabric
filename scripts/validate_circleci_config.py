@@ -34,6 +34,11 @@ if config.get("version") != 2.1:
     raise SystemExit("FAIL: CircleCI config must use version 2.1")
 
 jobs = config.get("jobs") or {}
+if set(jobs) != {"verify"}:
+    raise SystemExit("FAIL: initial CircleCI pipeline must contain only the non-deploying verify job")
+workflows = config.get("workflows") or {}
+if set(workflows) != {"avenize-ci"}:
+    raise SystemExit("FAIL: initial CircleCI config must contain only the avenize-ci workflow")
 verify = jobs.get("verify") or {}
 docker = (verify.get("docker") or [])
 if not docker or docker[0].get("image") != "cimg/node:24.18.0":
@@ -54,7 +59,7 @@ if not any((item if isinstance(item, str) else next(iter(item), None)) == "verif
     raise SystemExit("FAIL: avenize-ci workflow must run the verify job")
 
 serialized = CONFIG.read_text(encoding="utf-8").lower()
-for forbidden in ("wrangler deploy", "npm run deploy", "cloudflare_api_token", "supabase_service_role_key"):
+for forbidden in ("wrangler deploy", "wrangler versions upload", "npm run deploy", "cloudflare_api_token", "supabase_service_role_key", "promote:"):
     if forbidden in serialized:
         raise SystemExit(f"FAIL: CircleCI core pipeline must not contain production deploy/secret material ({forbidden})")
 
