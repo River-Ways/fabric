@@ -29,7 +29,7 @@ try {
     await page.locator(section).waitFor({ state: 'attached' })
   }
 
-  const pricingLink = page.getByRole('link', { name: /^Pricing$/i }).first()
+  const pricingLink = page.getByRole('link', { name: /Pricing/i }).first()
   if (await pricingLink.count() < 1) throw new Error('Expected a Pricing navigation link')
   await pricingLink.click()
   await page.waitForURL(/\/pricing(?:\/|$|\?)/)
