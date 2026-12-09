@@ -161,7 +161,7 @@ jobs:
           mobsfscan --json --output security-artifacts/mobsfscan.json .
           scan_status=$?
           set -e
-          test -s security-artifacts/mobsfscan.json || exit "${scan_status:-1}"
+          if [ ! -s security-artifacts/mobsfscan.json ]; then echo "MobSFscan produced no report"; exit "${scan_status:-1}"; fi
           if [ "$scan_status" -gt 1 ]; then exit "$scan_status"; fi
           node scripts/security/mobsf-threshold.mjs security-artifacts/mobsfscan.json
       - name: Upload MobSFscan evidence
