@@ -161,7 +161,7 @@ RETURNS TABLE (booking_reference text, appointment_id uuid)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-AS $
+AS $book$
 DECLARE
   v_business_id uuid;
   v_duration integer;
@@ -257,7 +257,7 @@ BEGIN
   appointment_id := v_appointment_id;
   RETURN NEXT;
 END;
-$;
+$book$;
 
 -- Revoke the default PUBLIC execute grant before granting only the public
 -- booking RPCs required by the anonymous booking journey.
