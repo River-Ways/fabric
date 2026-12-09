@@ -265,6 +265,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/19_public_legacy_rpc_lockdown.sql
 
+      - name: Public booking RPC-only privacy contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/32_public_booking_rpc_privacy.sql
+
       - name: Public quote portal data minimization + signature contract
         env:
           PGPASSWORD: postgres
