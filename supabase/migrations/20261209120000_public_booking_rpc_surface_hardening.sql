@@ -1,0 +1,173 @@
+-- Public booking surface hardening.
+-- Public visitors may discover a business and book through narrow SECURITY DEFINER
+-- RPCs; they must not read or write tenant booking tables directly.
+BEGIN;
+
+DROP POLICY IF EXISTS "clients_public_update" ON public.clients;
+DROP POLICY IF EXISTS "clients_public_insert" ON public.clients;
+DROP POLICY IF EXISTS "appointments_public_select_by_ref" ON public.appointments;
+DROP POLICY IF EXISTS "appointments_public_insert" ON public.appointments;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public.businesses FROM anon';
+    EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public.clients FROM anon';
+    EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public.services FROM anon';
+    EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public.staff FROM anon';
+    EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public.appointments FROM anon';
+  END IF;
+END
+$$;
+
+CREATE OR REPLACE FUNCTION public.get_public_booking_catalog_by_slug(p_business_slug text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_business public.businesses%ROWTYPE;
+BEGIN
+  IF p_business_slug IS NULL OR btrim(p_business_slug) = '' THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT b.* INTO v_business
+  FROM public.businesses b
+  WHERE b.slug = lower(btrim(p_business_slug))
+  LIMIT 1;
+
+  IF NOT FOUND OR NOT COALESCE((to_jsonb(v_business)->>'is_active')::boolean, true) THEN
+    RETURN NULL;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'business', jsonb_build_object(
+      'id', v_business.id,
+      'slug', v_business.slug,
+      'business_name', COALESCE(to_jsonb(v_business)->>'business_name', to_jsonb(v_business)->>'name', 'Business')
+    ),
+    'services', COALESCE((
+      SELECT jsonb_agg(
+        jsonb_build_object(
+          'id', s.id,
+          'name', s.name,
+          'description', s.description,
+          'duration_minutes', s.duration_minutes,
+          'price', s.price,
+          'color', s.color
+        ) ORDER BY s.name
+      )
+      FROM public.services s
+      WHERE s.business_id = v_business.id
+        AND COALESCE(s.is_active, true) = true
+    ), '[]'::jsonb),
+    'staff', COALESCE((
+      SELECT jsonb_agg(
+        jsonb_build_object(
+          'id', st.id,
+          'full_name', COALESCE(to_jsonb(st)->>'full_name', to_jsonb(st)->>'name', 'Team member'),
+          'avatar_url', to_jsonb(st)->>'avatar_url',
+          'bio', to_jsonb(st)->>'bio'
+        ) ORDER BY COALESCE(to_jsonb(st)->>'full_name', to_jsonb(st)->>'name', '')
+      )
+      FROM public.staff st
+      WHERE st.business_id = v_business.id
+        AND COALESCE(
+          NULLIF(to_jsonb(st)->>'is_active', '')::boolean,
+          NULLIF(to_jsonb(st)->>'active', '')::boolean,
+          true
+        ) = true
+    ), '[]'::jsonb)
+  );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.get_public_booking_availability_by_slug(
+  p_business_slug text,
+  p_service_id uuid,
+  p_day_start timestamptz,
+  p_day_end timestamptz,
+  p_staff_id uuid DEFAULT NULL
+)
+RETURNS TABLE (start_time timestamptz, end_time timestamptz, staff_id uuid)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_business_id uuid;
+BEGIN
+  IF p_day_start IS NULL OR p_day_end IS NULL
+    OR p_day_end <= p_day_start
+    OR p_day_end - p_day_start > interval '26 hours' THEN
+    RAISE EXCEPTION 'invalid availability window' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT b.id INTO v_business_id
+  FROM public.businesses b
+  WHERE b.slug = lower(btrim(p_business_slug))
+    AND COALESCE((to_jsonb(b)->>'is_active')::boolean, true) = true;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'booking page not found' USING ERRCODE = '22023';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.services s
+    WHERE s.id = p_service_id
+      AND s.business_id = v_business_id
+      AND COALESCE(s.is_active, true) = true
+  ) THEN
+    RAISE EXCEPTION 'service not available' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_staff_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.staff st
+    WHERE st.id = p_staff_id
+      AND st.business_id = v_business_id
+      AND COALESCE(
+        NULLIF(to_jsonb(st)->>'is_active', '')::boolean,
+        NULLIF(to_jsonb(st)->>'active', '')::boolean,
+        true
+      ) = true
+  ) THEN
+    RAISE EXCEPTION 'staff member not available' USING ERRCODE = '22023';
+  END IF;
+
+  RETURN QUERY
+  SELECT a.start_time, a.end_time, a.staff_id
+  FROM public.appointments a
+  WHERE a.business_id = v_business_id
+    AND a.status IN ('confirmed', 'pending')
+    AND a.start_time < p_day_end
+    AND a.end_time > p_day_start
+    AND (p_staff_id IS NULL OR a.staff_id IS NULL OR a.staff_id = p_staff_id);
+END;
+$$;
+
+-- Revoke the default PUBLIC execute grant before granting only the public
+-- booking RPCs required by the anonymous booking journey.
+REVOKE ALL ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_public_booking_catalog_by_slug(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, timestamptz, timestamptz, uuid) FROM PUBLIC;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) TO anon';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_catalog_by_slug(text) TO anon';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, timestamptz, timestamptz, uuid) TO anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) TO authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_catalog_by_slug(text) TO authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, timestamptz, timestamptz, uuid) TO authenticated';
+  END IF;
+END
+$$;
+
+COMMIT;
+
+NOTIFY pgrst, 'reload schema';
