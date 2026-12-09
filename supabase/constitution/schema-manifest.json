@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 544,
     "views": 6
   },
   "tables": [
@@ -2607,6 +2607,12 @@
       "frontend_referenced": true,
       "kind": "table",
       "name": "sarah_action_runs"
+    },
+    {
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "sarah_daily_usage"
     },
     {
       "defined_in": "20260914145841_sarah_specialist_runs_audit.sql",
