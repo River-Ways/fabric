@@ -266,7 +266,10 @@ BEGIN
       -- re-grant (zzzzzzzzzz_reconcile_998_blanket_function_grant.sql) restored
       -- `authenticated`. The membership-checked wrapper execute_business_workflow
       -- is the client entry point and is untouched.
-      'execute_business_workflow_core'
+      'execute_business_workflow_core',
+      -- Internal integrity metadata probe has no application caller; it must
+      -- remain service_role-only rather than exposing schema inventory to clients.
+      'integrity_dependency_exists'
     )
   LOOP
     BEGIN
