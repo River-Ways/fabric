@@ -19,13 +19,6 @@ interface Service {
   color?: string
 }
 
-interface Staff {
-  id: string
-  full_name: string
-  avatar_url?: string
-  bio?: string
-}
-
 interface TimeSlot {
   time: string
   available: boolean
@@ -33,7 +26,6 @@ interface TimeSlot {
 
 interface BookingForm {
   service_id: string
-  staff_id?: string
   date: string
   time: string
   name: string
@@ -54,8 +46,7 @@ export default function PublicAppointmentsPage() {
 
   const [business, setBusiness] = useState<any>(null)
   const [services, setServices] = useState<Service[]>([])
-  const [,setStaffMembers] = useState<Staff[]>([])
-  const [bookedAppointments, setBookedAppointments] = useState<Array<{ start_time: string; end_time: string; staff_id: string | null; status: string }>>([])
+  const [bookedAppointments, setBookedAppointments] = useState<Array<{ start_time: string; end_time: string; status: string }>>([])
   const [loading, setLoading] = useState(true)
   const [step, setStep] = useState(1)
 
@@ -67,7 +58,6 @@ export default function PublicAppointmentsPage() {
   // Form state
   const [form, setForm] = useState<BookingForm>({
     service_id: '',
-    staff_id: '',
     date: '',
     time: '',
     name: '',
@@ -89,7 +79,7 @@ export default function PublicAppointmentsPage() {
     if (selectedDate) {
       loadAvailableSlots()
     }
-  }, [selectedDate, form.service_id, form.staff_id])
+  }, [selectedDate, form.service_id])
 
   async function loadBusinessData() {
     try {
@@ -112,13 +102,11 @@ export default function PublicAppointmentsPage() {
       const payload = (data ?? {}) as {
         business?: any
         services?: Service[]
-        staff?: Staff[]
-        appointments?: Array<{ start_time: string; end_time: string; staff_id: string | null; status: string }>
+        appointments?: Array<{ start_time: string; end_time: string; status: string }>
       }
 
       setBusiness(payload.business ?? null)
       setServices(payload.services ?? [])
-      setStaffMembers(payload.staff ?? [])
       setBookedAppointments(payload.appointments ?? [])
 
       // The RPC fails closed without a slug: no business means no booking link.
@@ -170,7 +158,7 @@ export default function PublicAppointmentsPage() {
     })
 
     setAvailableSlots(slots)
-    setForm(prev => ({ ...prev, date: dateStr, time: '', staff_id: prev.staff_id || '' }))
+    setForm(prev => ({ ...prev, date: dateStr, time: '' }))
   }
 
   async function submitBooking() {
@@ -199,7 +187,7 @@ export default function PublicAppointmentsPage() {
         p_start_time: appointmentDate.toISOString(),
         p_phone: form.phone || null,
         p_notes: form.notes || null,
-        p_staff_id: form.staff_id || null,
+        p_staff_id: null,
       })
 
       if (bookError) throw bookError
