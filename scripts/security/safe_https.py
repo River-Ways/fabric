@@ -2,7 +2,7 @@
 """HTTPS-only client for governance probes.
 
 The caller supplies an explicit host allowlist. This prevents dynamic probe
-inputs or fetched asset URLs from selecting file://, cleartext HTTP, literal
+inputs or fetched asset URLs from selecting file-scheme URLs, cleartext HTTP, literal
 IP, arbitrary ports, or an unrelated host. Redirects are not followed.
 """
 from __future__ import annotations
