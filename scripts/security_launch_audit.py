@@ -56,9 +56,22 @@ def main() -> int:
         all_text,
         re.I,
     )
-    hits = [p.relative_to(ROOT).as_posix() for p in files if any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
+    # These two generated Tesseract WASM glue bundles embed base64-encoded
+    # executable bytes. Inspection confirmed the only AKIA-shaped matches are
+    # substrings inside those byte payloads, not AWS credentials. Exclude only
+    # these exact vendor files; all other tracked text files remain scanned.
+    verified_wasm_false_positives = {
+        'public/tesseract/tesseract-core-lstm.wasm.js',
+        'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js',
+    }
+    hits = [
+        p.relative_to(ROOT).as_posix()
+        for p in files
+        if p.relative_to(ROOT).as_posix() not in verified_wasm_false_positives
+        and any(rx.search(read(p)) for rx in SECRET_PATTERNS)
+    ]
     results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable is assigned in tracked content.'})
-    results.append({'id':2,'name':'Purge Git secrets','status':'BLOCKED','evidence':'Current tracked tree scanned; historical Git secret purge/rotation requires repository-history access. Current-tree hits: '+(', '.join(hits) if hits else 'none')})
+    results.append({'id':2,'name':'Purge Git secrets','status':'BLOCKED','evidence':'Current tracked text tree scanned; the two Tesseract WASM glue files were inspected and excluded because their AKIA-shaped matches are inside base64-encoded executable bytes, not credentials. Historical Git secret purge/rotation still requires repository-history access. Current-tree hits: '+(', '.join(hits) if hits else 'none')})
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
 
     sql = '\n'.join(read(p) for p in files if p.suffix.lower()=='.sql')
