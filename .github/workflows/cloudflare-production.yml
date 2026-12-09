@@ -130,6 +130,7 @@ jobs:
           REQUIRE_DEPLOY_ENV: '1'
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
 
       # deploy:cloudflare runs the production build and the Cloudflare build
       # integrity check before it publishes, so no separate build step here.
@@ -152,6 +153,7 @@ jobs:
           # and fails the promotion when they are empty or unresolved.
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ steps.source.outputs.sha }}
 
