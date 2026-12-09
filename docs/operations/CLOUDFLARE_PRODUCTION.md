@@ -13,12 +13,12 @@
 `wrangler.jsonc` deploys the static Vite build from `dist` through the authoritative `cloudflare/worker.ts` entrypoint.
 The Worker provides SPA fallback, host-aware canonical redirects, app noindex/cache policy, and baseline security headers.
 
-The deployed Worker name is `avenize`. Keep this name aligned with `wrangler.jsonc`, the promotion workflow and production verification scripts.
+The live production routes currently target Worker `fabric`. Keep `wrangler.jsonc`, the promotion workflow and verification scripts aligned with `fabric`. A separate Worker named `avenize` exists but is not the current route target; do not deploy, rename, delete or route traffic to it as part of this source-only change.
 
 ## Required Cloudflare configuration
 
 1. The `avenize.com` zone must be active in Cloudflare.
-2. Deploy the `avenize` Worker using the controlled production promotion workflow and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in the production environment.
+2. Deploy the `fabric` Worker only after explicit production approval using the controlled production promotion workflow and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in the production environment.
 3. Route the apex and `app` host to the Worker through Cloudflare Custom Domains. Keep the marketing and application hostnames distinct at the application layer.
 4. Keep `assets.avenize.com` mapped to the R2 bucket that contains the Tesseract assets under `/tesseract/`.
 5. Verify HTTPS, DNS, CORS and the browser GET/worker fetch contract before the first production promotion.
@@ -71,7 +71,7 @@ Required Cloudflare-side actions before launch certification:
 
 Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is already proxied through Cloudflare. The source configuration and release workflow are ready, but the Worker attachment, R2 object delivery and live HTTPS smoke checks are not considered complete until the authenticated Cloudflare production connection is used for a controlled promotion.
 
-As observed on 2026-10-08, every live probe of all three hosts returns
+The latest automated verification attempt observed Managed Challenge responses for public probes. Treat live verification as blocked until a Cloudflare-side verifier allowlist/bypass or an approved browser verification is available.
 `HTTP 403` with `cf-mitigated: challenge`. Production is therefore shielded
 rather than served: the Worker cannot be observed, and the crawl surface above
 is degraded. This is an external (Cloudflare account) blocker, not a repository
