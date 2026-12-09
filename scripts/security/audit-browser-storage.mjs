@@ -18,7 +18,7 @@ for (const file of files) {
     const lineNo = index + 1
     // Consent preferences contain only category booleans and a timestamp.
     // This exact key is necessary to replay and withdraw Consent Mode; it is not a credential.
-    const storageCalls = [...line.matchAll(/(?:window\.)?(?:localStorage|sessionStorage)\.(?:setItem|getItem|removeItem)\s*\(\s*(['"])(.*?)\\1/g)]
+    const storageCalls = [...line.matchAll(/(?:window\.)?(?:localStorage|sessionStorage)\.(?:setItem|getItem|removeItem)\s*\(\s*(['"])(.*?)\1/g)]
     const consentPreference =
       ['src/components/CookieConsent.tsx', 'src/lib/metaPixel.ts'].includes(file) &&
       storageCalls.length === 1 &&
