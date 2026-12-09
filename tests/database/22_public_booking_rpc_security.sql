@@ -70,6 +70,7 @@ BEGIN
   END IF;
 
   IF position('on conflict (business_id, email) do nothing' in lower(fn_definition)) = 0
+     OR position('lower(c.email) = lower(btrim(p_email))' in lower(fn_definition)) = 0
      OR position('select c.id into v_client_id' in lower(fn_definition)) = 0
      OR position('do update set name = excluded.name' in lower(fn_definition)) > 0
      OR position('phone = coalesce(excluded.phone' in lower(fn_definition)) > 0 THEN
