@@ -47,6 +47,8 @@ INSERT INTO _priv_expected VALUES
   ('run_workflows_for_business_event',NULL,'internal', false,false,true),
   ('handler_operational_intelligence_event',NULL,'internal', false,false,true),
   ('execute_business_workflow_core',NULL,'internal', false,false,true),
+  ('integrity_dependency_exists','p_dependency_id uuid','internal', false,false,true),
+  ('plan_price_usd_cents','p_plan_code text, p_billing_cycle text','internal', false,false,true),
   ('seed_golden_dataset',NULL,'internal', false,false,true),
   ('cleanup_golden_datasets',NULL,'internal', false,false,true),
   ('record_otp_verification',NULL,'internal', false,false,true),
