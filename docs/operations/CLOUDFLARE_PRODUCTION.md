@@ -69,7 +69,7 @@ Required Cloudflare-side actions before launch certification:
 
 ## Current cutover state
 
-Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is already proxied through Cloudflare. The source configuration and release workflow are ready, but the Worker attachment, R2 object delivery and live HTTPS smoke checks are not considered complete until the authenticated Cloudflare production connection is used for a controlled promotion.
+The 2026-12-09 read-only control-plane check found: both Cloudflare Worker routes (`avenize.com/*` and `app.avenize.com/*`) point to `fabric`; the `app.avenize.com` proxied CNAME still targets a legacy Vercel DNS hostname; the apex is a proxied A record. The DNS target and Worker route are distinct controls. Do not change DNS in this branch. Reconcile the app CNAME through a separately reviewed Cloudflare change, then independently verify the origin response and served commit identity.
 
 The latest automated verification attempt observed Managed Challenge responses for public probes. Treat live verification as blocked until a Cloudflare-side verifier allowlist/bypass or an approved browser verification is available.
 `HTTP 403` with `cf-mitigated: challenge`. Production is therefore shielded
