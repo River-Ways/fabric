@@ -80,10 +80,25 @@ jobs:
           persist-credentials: false
       - name: Scan Git history
         run: |
+          mkdir -p security-artifacts
+          set +e
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            git file:///repo --results=verified,unknown --fail --json > security-artifacts/trufflehog.raw.jsonl
+          scan_status=$?
+          set -e
+          node scripts/security/trufflehog-summary.mjs security-artifacts/trufflehog.raw.jsonl security-artifacts/trufflehog-summary.json
+          rm -f security-artifacts/trufflehog.raw.jsonl
+          exit "$scan_status"
+      - name: Upload redacted TruffleHog evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: avenize-trufflehog-${{ github.run_id }}
+          path: security-artifacts/trufflehog-summary.json
+          if-no-files-found: warn
+          retention-days: 7
 
   dependency-review:
     name: Dependency Review
