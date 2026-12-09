@@ -1,0 +1,43 @@
+name: Avenize Release Evidence
+
+# One authoritative required check for main. It waits for the independent
+# quality, security, schema, preview and UX workflows on this exact PR head.
+# It does not replace those workflows; it certifies their combined result.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: avenize-release-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  release-evidence:
+    name: Avenize Release Evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    steps:
+      - name: Checkout exact PR head
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Wait for all required release workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RELEASE_EVIDENCE_TIMEOUT_MS: '5400000'
+          RELEASE_EVIDENCE_POLL_MS: '20000'
+        run: node scripts/wait-for-release-evidence.mjs
