@@ -135,7 +135,10 @@ BEGIN
      OR p_email !~* '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
      OR p_start_time IS NULL OR p_start_time <= now()
      OR (p_phone IS NOT NULL AND length(btrim(p_phone)) > 40)
-     OR (p_phone IS NOT NULL AND btrim(p_phone) !~ '^[+0-9() .-]*
+     OR (p_phone IS NOT NULL AND btrim(p_phone) !~ '^[+0-9() .-]*$')
+     OR (p_notes IS NOT NULL AND length(p_notes) > 1000)
+     OR (p_notes IS NOT NULL AND p_notes ~ '[[:cntrl:]]') THEN
+    RAISE EXCEPTION 'invalid booking details' USING ERRCODE = '22023';
   END IF;
 
   SELECT b.id INTO v_business_id
