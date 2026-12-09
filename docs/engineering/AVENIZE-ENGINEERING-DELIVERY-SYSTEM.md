@@ -68,7 +68,7 @@ Pair for high-risk changes, unfamiliar domains, complex debugging and critical u
 
 ### Continuous integration
 
-Integrate small changes frequently. CI must be deterministic, read-only by default and tied to the exact commit SHA. Keep GitHub Actions as the active production-promotion mechanism until CircleCI has demonstrated equivalent build, test, security, schema and preview/certification coverage and the migration is explicitly approved. CircleCI validation must not silently gain production credentials or deploy authority.
+Integrate small changes frequently. CI must be deterministic, read-only by default and tied to the exact commit SHA. CircleCI is the intended target CI platform for Avenize. The current `main` branch still contains GitHub Actions workflows and has no `.circleci/config.yml`; therefore the migration is not yet evidenced as complete in this repository snapshot. Preserve the existing checks as a temporary safety net until CircleCI demonstrates equivalent or better build, typecheck, lint, unit/integration/E2E, security, schema, design/UX and preview-certification coverage on the exact same commit SHA. Then migrate required status checks and release orchestration deliberately, verify failure/retry and artifact behavior, and only then retire superseded workflows with explicit approval. Do not run two full heavy pipelines indefinitely or burn CI quotas through duplicate schedules. Neither CircleCI nor GitHub Actions receives production credentials or deploy authority through this playbook; production release remains separately approval-gated.
 
 ### Refactoring and technical debt
 
