@@ -55,12 +55,15 @@ jobs:
           persist-credentials: false
       - name: Run Gitleaks
         run: |
-          mkdir -p security-artifacts
+          mkdir -p "$RUNNER_TEMP/avenize-gitleaks" security-artifacts
           docker run --rm \
             -v "$PWD:/repo:ro" \
-            -v "$PWD/security-artifacts:/reports" \
+            -v "$RUNNER_TEMP/avenize-gitleaks:/reports" \
             zricethezav/gitleaks:latest \
             detect --source=/repo --no-banner --redact --report-format=json --report-path=/reports/gitleaks.json --exit-code 1
+          if [ -f "$RUNNER_TEMP/avenize-gitleaks/gitleaks.json" ]; then
+            cp "$RUNNER_TEMP/avenize-gitleaks/gitleaks.json" security-artifacts/gitleaks.json
+          fi
       - name: Upload redacted Gitleaks evidence
         if: always()
         uses: actions/upload-artifact@v7
