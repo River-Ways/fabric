@@ -55,6 +55,8 @@ BEGIN
      OR position('length(btrim(p_email)) not between 3 and 254' in lower(fn_definition)) = 0
      OR position('p_start_time <= now()' in lower(fn_definition)) = 0
      OR position('length(p_notes) > 1000' in lower(fn_definition)) = 0 THEN
+    RAISE EXCEPTION 'FAIL: booking RPC input bounds or future-time validation are missing';
+  END IF;
 
   IF position('s.business_id = v_business_id' in lower(fn_definition)) = 0
      OR position('s.is_active is true' in lower(fn_definition)) = 0 THEN
