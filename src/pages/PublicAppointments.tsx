@@ -109,7 +109,6 @@ export default function PublicAppointmentsPage() {
       if (!catalog?.business) {
         setBusiness(null)
         setServices([])
-        setStaffMembers([])
         setError('This booking page could not be found or is unavailable.')
         return
       }
