@@ -146,7 +146,35 @@ def main() -> int:
     results.append({'id':9,'name':'Secure session cookies','status':'N/A','evidence':'Avenize is a Vite SPA using Supabase Auth client sessions rather than a custom password/session-cookie implementation.'})
     results.append({'id':10,'name':'Hash passwords','status':'PASS','evidence':'Password authentication is delegated to Supabase Auth; Avenize does not store application passwords.'})
     results.append({'id':11,'name':'Auth abuse throttling','status':'WARN','evidence':'Custom passkey flows use a trusted cf-connecting-ip value hashed server-side and a service-role-only atomic consume_auth_rate_limit RPC; browser roles are revoked and the database threshold/lockout test exists. Native Supabase Auth throttles and signup/password-reset abuse controls still need verification; bot protection is a separate open control.'})
-    results.append({'id':12,'name':'Add bot protection','status':'WARN','evidence':'No mandatory CAPTCHA/Turnstile gate is asserted by the repository. This remains an auth-edge configuration item before public paid acquisition.'})
+    turnstile_component = read(ROOT / 'src/components/TurnstileWidget.tsx')
+    turnstile_flows = all(
+        marker in read(ROOT / page)
+        for page, marker in [
+            ('src/pages/Signup.tsx', 'captchaToken: captchaToken ?? undefined'),
+            ('src/pages/Login.tsx', 'captchaToken: captchaToken ?? undefined'),
+            ('src/pages/ForgotPassword.tsx', 'captchaToken: captchaToken ?? undefined'),
+        ]
+    )
+    turnstile_csp = (
+        'https://challenges.cloudflare.com' in worker
+        and 'frame-src' in worker
+    )
+    turnstile_ready = (
+        bool(turnstile_component)
+        and 'VITE_TURNSTILE_SITE_KEY' in turnstile_component
+        and turnstile_flows
+        and turnstile_csp
+    )
+    results.append({
+        'id':12,
+        'name':'Add bot protection',
+        'status':'WARN',
+        'evidence': (
+            'Turnstile frontend support is implemented for sign-up, password sign-in, and password reset, including one-time token reset and the required Worker CSP origins. Supabase Auth CAPTCHA provider/secret activation and a real site key are external configuration and have not been independently verified; keep this control WARN until all three flows pass against a configured Supabase project.'
+            if turnstile_ready else
+            'A complete Turnstile frontend integration across sign-up, password sign-in, password reset, and the Worker CSP is not yet present; Supabase Auth CAPTCHA must be configured and tested before paid acquisition.'
+        )
+    })
     results.append({'id':13,'name':'Parameterize queries','status':'PASS','evidence':'Application data access uses Supabase query/RPC interfaces; no raw SQL execution path is exposed to browser input.'})
     results.append({'id':14,'name':'Validate all input','status':'WARN','evidence':'The public booking RPC now validates business slug, service, name, email, future time, phone, and notes at the database boundary. Route-specific schemas, unknown-field rejection, and negative tests for every remaining server endpoint are still required.'})
     dangerous = bool(re.search(r'dangerouslySetInnerHTML|\.innerHTML\s*=', code_text))
