@@ -110,3 +110,17 @@ Mobile store builds, acquisition/ads evidence and real-customer acceptance are
 separate launch certifications, not a reason to weaken security or silently
 mark a web deployment as fully launch-certified. They must remain explicitly
 blocked from the capabilities they govern until their own evidence passes.
+
+The same repository owner must also configure **Settings → Environments →
+production**:
+
+- Add at least one required reviewer (preferably a reviewer other than the
+  person who initiated the deployment).
+- Restrict deployment branches to `main`.
+- Keep production Cloudflare and Supabase build variables scoped to this
+  environment; do not place privileged service-role credentials in Vite
+  variables.
+- Do not enable administrator bypass for routine deployment approvals.
+
+The workflow's `environment: production` declaration only attaches the job to
+that environment; it does not create reviewer protection by itself.
