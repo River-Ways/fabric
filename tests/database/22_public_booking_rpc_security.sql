@@ -66,6 +66,13 @@ BEGIN
     RAISE EXCEPTION 'FAIL: booking RPC does not bind active staff to the selected business';
   END IF;
 
+  IF position('on conflict (business_id, email) do nothing' in lower(fn_definition)) = 0
+     OR position('select c.id into v_client_id' in lower(fn_definition)) = 0
+     OR position('do update set name = excluded.name' in lower(fn_definition)) > 0
+     OR position('phone = coalesce(excluded.phone' in lower(fn_definition)) > 0 THEN
+    RAISE EXCEPTION 'FAIL: anonymous booking must not overwrite an existing CRM contact name or phone';
+  END IF;
+
   IF position('pg_advisory_xact_lock' in lower(fn_definition)) = 0
      OR position('a.business_id = v_business_id' in lower(fn_definition)) = 0
      OR position('a.start_time < v_end' in lower(fn_definition)) = 0
