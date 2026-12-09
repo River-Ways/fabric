@@ -180,7 +180,6 @@ jobs:
       - name: Verify governance registries are committed
         run: git diff --exit-code -- governance/ supabase/constitution/
       - name: Governance contracts gate
-      - name: Governance contracts gate
         run: python3 scripts/governance/avenize_governance.py contracts
       - name: Governance meta + security gates
         run: |
