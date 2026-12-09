@@ -115,14 +115,9 @@ const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-
 const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
-// The dedicated self-hosted runner is an optional cost-optimization path, not a
-// release dependency. Hosted GitHub runners remain the supported certification
-// fallback; absence of the optional runner must never fail the release gate.
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) {
-  note('Optional free self-hosted certification workflow is configured; it is not required for release')
-} else {
-  note('Optional free self-hosted certification workflow is unavailable; hosted GitHub runners remain the release-critical path')
-}
+if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
+else fail('Full free self-hosted certification workflow wiring')
+note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
 block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
 
 for (const [path, label] of [
