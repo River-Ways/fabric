@@ -8,7 +8,7 @@ The authoritative flow is:
 
 1. Push/merge the approved code to `main`.
 2. CI validates typecheck, tests, schema/contract checks, migrations, Edge Functions, design, performance and build gates.
-3. Cloudflare Workers Builds (or an explicitly controlled Wrangler deployment) builds the exact approved SHA.
+3. the controlled GitHub Actions Wrangler workflow builds and deploys the exact approved SHA.
 4. Cloudflare serves `avenize.com` and `app.avenize.com` through the Avenize Worker with SPA routing and host-aware redirects.
 5. Live verification validates the deployed contract and real production journeys.
 
@@ -43,7 +43,7 @@ Cloudflare's current Workers Static Assets model supports React/Vite SPAs and `s
 
 The repository contains `wrangler.jsonc` with:
 
-- Worker name `avenize`
+- Worker name `fabric` (the currently routed production Worker)
 - static assets served from `dist`
 - SPA fallback routing
 - custom domains for `avenize.com` and `app.avenize.com`
@@ -79,7 +79,7 @@ Preferred production flow:
 npm run deploy:cloudflare
 ```
 
-For repository-driven production releases, connect the repository to Cloudflare Workers Builds and configure the production branch as `main`. Cloudflare's current GitHub integration can build and deploy a Worker automatically from the connected repository.
+Production promotion is deliberately manual through `.github/workflows/cloudflare-production.yml`; it requires `main`, an explicit `PROMOTE` confirmation and the protected `production` environment. Do not enable a second automatic Cloudflare Workers Builds production trigger.
 
 Do not use `npm run deploy` with Vercel. The repository's `deploy` script now delegates to Cloudflare.
 
