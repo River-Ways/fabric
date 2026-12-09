@@ -220,7 +220,7 @@ BEGIN
   -- Serialize booking attempts per business/day so concurrent callers cannot
   -- both pass the overlap check and claim the same slot.
   PERFORM pg_advisory_xact_lock(
-    hashtextextended(v_business_id::text || ':' || (p_start_time AT TIME ZONE 'UTC')::date::text, 0)
+    hashtextextended(v_business_id::text, 0)
   );
 
   IF EXISTS (
