@@ -46,7 +46,7 @@ export default function PublicAppointmentsPage() {
 
   const [business, setBusiness] = useState<any>(null)
   const [services, setServices] = useState<Service[]>([])
-  const [bookedAppointments, setBookedAppointments] = useState<Array<{ start_time: string; end_time: string; status: string }>>([])
+  const [bookedAppointments, setBookedAppointments] = useState<Array<{ start_time: string; end_time: string }>>([])
   const [loading, setLoading] = useState(true)
   const [step, setStep] = useState(1)
 
@@ -102,7 +102,7 @@ export default function PublicAppointmentsPage() {
       const payload = (data ?? {}) as {
         business?: any
         services?: Service[]
-        appointments?: Array<{ start_time: string; end_time: string; status: string }>
+        appointments?: Array<{ start_time: string; end_time: string }>
       }
 
       setBusiness(payload.business ?? null)
@@ -142,7 +142,6 @@ export default function PublicAppointmentsPage() {
 
     const overlaps = (slotStart: Date, slotEnd: Date) =>
       (booked || []).some(b => {
-        if (b.status === 'cancelled') return false
         const bs = new Date(b.start_time)
         const be = new Date(b.end_time)
         return slotStart < be && bs < slotEnd
