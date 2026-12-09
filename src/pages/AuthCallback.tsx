@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { acceptConfirmedInvite } from '../lib/inviteAcceptance'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
@@ -171,15 +172,11 @@ export default function AuthCallback() {
         setError('This invitation confirmation has expired. Ask the business owner to send a new invitation.')
         return
       }
-      const staffName = String(
-        activeSession.user.user_metadata?.full_name ||
-        activeSession.user.user_metadata?.name ||
-        '',
+      const { error: inviteError } = await acceptConfirmedInvite(
+        supabase,
+        inviteToken,
+        activeSession.user,
       )
-      const { error: inviteError } = await supabase.rpc('accept_invite', {
-        p_token: inviteToken,
-        p_staff_name: staffName,
-      })
       if (inviteError) {
         setError(inviteError.message || 'We could not accept this invitation. Please ask the business owner to send a new link.')
         return
