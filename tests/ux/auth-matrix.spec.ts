@@ -111,6 +111,13 @@ test.describe('Auth launch matrix — public surface', () => {
     await expect(page.locator('body')).not.toContainText('404')
   })
 
+  test('auth callback renders a recoverable error when code exchange loses connectivity', async ({ page }) => {
+    await page.route('**/auth/v1/token**', route => route.abort('failed'))
+    await page.goto('/auth/callback?code=interrupted-auth-code')
+    await expect(page.getByRole('alert')).toContainText(/could not complete sign in|could not reach avenize|expired or was interrupted/i)
+    await expect(page.getByRole('button', { name: /back to sign in/i })).toBeVisible()
+  })
+
   test('deep-link bounce preserves the return path (?redirect=)', async ({ page }) => {
     await page.goto('/app/finance')
     // RequireAuth should bounce to login carrying the original destination
