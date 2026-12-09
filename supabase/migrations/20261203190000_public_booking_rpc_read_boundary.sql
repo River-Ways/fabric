@@ -186,11 +186,20 @@ BEGIN
 
   -- Anonymous booking must never be able to overwrite an existing CRM
   -- contact's identity or phone by submitting a booking with the same email.
+  -- Resolve case-insensitively first so legacy mixed-case emails are reused too.
   -- The business-scoped advisory lock serializes this insert-or-read sequence.
-  INSERT INTO public.clients (business_id, name, email, phone)
-  VALUES (v_business_id, btrim(p_name), lower(btrim(p_email)), NULLIF(btrim(p_phone), ''))
-  ON CONFLICT (business_id, email) DO NOTHING
-  RETURNING id INTO v_client_id;
+  SELECT c.id INTO v_client_id
+  FROM public.clients c
+  WHERE c.business_id = v_business_id
+    AND lower(c.email) = lower(btrim(p_email))
+  LIMIT 1;
+
+  IF v_client_id IS NULL THEN
+    INSERT INTO public.clients (business_id, name, email, phone)
+    VALUES (v_business_id, btrim(p_name), lower(btrim(p_email)), NULLIF(btrim(p_phone), ''))
+    ON CONFLICT (business_id, email) DO NOTHING
+    RETURNING id INTO v_client_id;
+  END IF;
 
   IF v_client_id IS NULL THEN
     SELECT c.id INTO v_client_id
