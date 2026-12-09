@@ -33,6 +33,25 @@ test.describe('Auth launch matrix — public surface', () => {
     await expect(page.getByText(/google/i).first()).toBeVisible()
   })
 
+  test('signup recovers cleanly when the auth request loses network connectivity', async ({ page }) => {
+    await page.route('**/auth/v1/signup**', route => route.abort('failed'))
+    await page.goto('/signup')
+    await page.getByRole('button', { name: /set up a workspace/i }).first().click()
+    await page.getByRole('button', { name: /6–15 people/i }).click()
+    await page.getByRole('button', { name: /Win and manage more customers/i }).click()
+    await page.getByRole('button', { name: /continue to account setup/i }).click()
+
+    await page.getByPlaceholder('Acme Nigeria Ltd').fill('Northstar Services')
+    await page.getByPlaceholder('Chinedu Okonkwo').fill('Ada Okafor')
+    await page.getByPlaceholder('you@company.com').fill('ada@example.test')
+    await page.getByPlaceholder('Min. 8 characters').fill('StrongPass!234')
+    await page.getByPlaceholder('Re-enter your password').fill('StrongPass!234')
+    await page.getByRole('button', { name: /create my workspace/i }).click()
+
+    await expect(page.getByRole('alert')).toContainText(/could not reach avenize|interrupted signup/i)
+    await expect(page.getByRole('button', { name: /create my workspace/i })).toBeEnabled()
+  })
+
   test('forgot-password renders and submits to a confirmation state', async ({ page }) => {
     await page.goto('/forgot-password')
     await expect(page.locator('input[type="email"]')).toBeVisible()
