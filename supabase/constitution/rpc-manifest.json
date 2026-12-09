@@ -117,7 +117,7 @@
     },
     {
       "defined_in": "20261206080000_harden_expense_claim_transitions.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "name": "approve_expense_claim",
       "security_sensitive": true,
       "signature": ""
@@ -2581,7 +2581,7 @@
     },
     {
       "defined_in": "20261206080000_harden_expense_claim_transitions.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "name": "mark_expense_claim_reimbursed",
       "security_sensitive": true,
       "signature": ""
@@ -3225,7 +3225,7 @@
     },
     {
       "defined_in": "20261206080000_harden_expense_claim_transitions.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "name": "reject_expense_claim",
       "security_sensitive": true,
       "signature": ""
