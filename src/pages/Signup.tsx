@@ -124,9 +124,11 @@ export default function Signup() {
       navigate('/auth/callback', { replace: true })
     } catch (signupFailure) {
       console.error('Signup request failed:', signupFailure)
-      setError(signupFailure instanceof Error && signupFailure.message
-        ? 'We could not reach Avenize to create your account. Check your connection and try again.'
-        : 'Something interrupted signup. Please try again.')
+      setError(getAuthErrorMessage(
+        signupFailure,
+        'Something interrupted signup. Please try again.',
+        'We could not reach Avenize to create your account. Check your connection and try again.',
+      ))
     } finally {
       setLoading(false)
     }
