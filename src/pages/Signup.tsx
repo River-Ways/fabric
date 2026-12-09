@@ -95,7 +95,12 @@ export default function Signup() {
         },
       })
       if (signUpError) {
-        setError(signUpError.message || 'Could not create the account. Please try again.')
+        const failureMessage = signUpError.message || ''
+        const isNetworkFailure = /network|fetch|load failed|timeout|connection/i.test(failureMessage)
+          || signUpError.name === 'AuthRetryableFetchError'
+        setError(isNetworkFailure
+          ? 'We could not reach Avenize to create your account. Check your connection and try again.'
+          : failureMessage || 'Could not create the account. Please try again.')
         return
       }
 
