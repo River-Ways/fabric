@@ -2,6 +2,7 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { getAuthErrorMessage } from '../lib/authErrors'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -14,15 +15,19 @@ export default function ForgotPassword() {
     setLoading(true)
     setError(null)
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
-    })
-
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-    } else {
-      setSuccess(true)
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
+      })
+      if (error) {
+        setError(getAuthErrorMessage(error, 'Could not send a reset link. Please try again.', 'We could not reach Avenize. Check your connection and try again.'))
+      } else {
+        setSuccess(true)
+      }
+    } catch (resetFailure) {
+      console.error('Password reset request failed:', resetFailure)
+      setError(getAuthErrorMessage(resetFailure, 'Could not send a reset link. Please try again.', 'We could not reach Avenize. Check your connection and try again.'))
+    } finally {
       setLoading(false)
     }
   }
@@ -69,7 +74,7 @@ export default function ForgotPassword() {
         </div>
 
         {error && (
-          <div className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-lg px-4 py-3 text-sm">
+          <div role="alert" className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-lg px-4 py-3 text-sm">
             {error}
           </div>
         )}
