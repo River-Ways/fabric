@@ -87,8 +87,8 @@ export default function PublicAppointmentsPage() {
 
       // The public booking page runs unauthenticated, so it reaches no table
       // directly: booking_page_data() is a SECURITY DEFINER RPC that returns
-      // only this business's branding, active services, bookable staff and a
-      // minimal availability projection. A slug is REQUIRED, so a caller
+      // only this business's display name/branding, active services and busy
+      // time windows. It never returns staff identities or customer details. A slug is REQUIRED, so a caller
       // cannot enumerate tenants by omitting it.
       const { data, error: rpcError } = await supabase.rpc('booking_page_data', {
         p_slug: slug ?? null,
