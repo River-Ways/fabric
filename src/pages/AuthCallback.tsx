@@ -112,6 +112,11 @@ export default function AuthCallback() {
           return
         }
         if (data.session) setExchangedSession(data.session)
+        // If a valid session is already present, still remove the opaque invite
+        // token from browser history before accepting it below.
+        if (inviteTokenRef.current) {
+          window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
+        }
       }
 
       setCallbackReady(true)
