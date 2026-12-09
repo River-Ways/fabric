@@ -109,6 +109,14 @@ SELECT tests.expect_denied_as('anon', $q$SELECT public.mark_automation_run_succe
 SELECT tests.expect_denied_as('anon', $q$SELECT public.record_outcome('c1000000-0000-0000-0000-00000000000b'::uuid,'{}'::jsonb)$q$, 'anon record_outcome');
 SELECT tests.expect_denied_as('anon', $q$SELECT public.generate_reporting_update('c1000000-0000-0000-0000-00000000000b'::uuid,current_date)$q$, 'anon generate_reporting_update');
 
+-- ---- GROUP 4a: internal integrity/pricing helpers are not client-callable --
+SELECT tests.expect_denied_as('anon', $q$SELECT public.integrity_dependency_exists('00000000-0000-0000-0000-000000000000'::uuid)$q$, 'anon internal integrity dependency probe');
+SELECT tests.expect_denied_as('authenticated', $q$SELECT public.integrity_dependency_exists('00000000-0000-0000-0000-000000000000'::uuid)$q$, 'authenticated internal integrity dependency probe');
+SELECT tests.expect_denied_as('anon', $q$SELECT public.plan_price_usd_cents('starter','monthly')$q$, 'anon internal USD pricing helper');
+SELECT tests.expect_denied_as('authenticated', $q$SELECT public.plan_price_usd_cents('starter','monthly')$q$, 'authenticated internal USD pricing helper');
+SELECT tests.expect_ok_as('service_role', $q$SELECT public.integrity_dependency_exists('00000000-0000-0000-0000-000000000000'::uuid)$q$, 'service_role internal integrity dependency probe');
+SELECT tests.expect_ok_as('service_role', $q$SELECT public.plan_price_usd_cents('starter','monthly')$q$, 'service_role internal USD pricing helper');
+
 -- ---- GROUP 4b: legacy bootstrap + golden seeders are not anon/authenticated --
 SELECT tests.expect_denied_as('anon', $q$SELECT * FROM public.bootstrap_business('x','y','z@evil.test','h')$q$, 'anon legacy bootstrap_business');
 SELECT tests.expect_denied_as('authenticated', $q$SELECT * FROM public.bootstrap_business('x','y','z@evil.test','h')$q$, 'authenticated legacy bootstrap_business');
