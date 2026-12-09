@@ -101,6 +101,8 @@ for (const term of [
   'Test-driven development',
   'Pair programming and AI pairing',
   'Continuous integration',
+  'CircleCI is the intended target CI platform',
+  'no `.circleci/config.yml`',
   'independent validator',
   'The implementer cannot be the sole certifier',
   'Change failure and recovery rate',
