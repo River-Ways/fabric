@@ -84,10 +84,14 @@ while (Date.now() - started < timeoutMs) {
     lastReport = report
   }
 
-  if (failed.length) stop(`required workflow(s) failed:\n- ${failed.join('\n- ')}`)
   if (passed.length === requiredWorkflows.length) {
     console.log(`RELEASE EVIDENCE PASS: all ${requiredWorkflows.length} required workflows succeeded.`)
     process.exit(0)
+  }
+  // Wait for every required workflow to finish so one early failure does not
+  // hide other independent blockers. Re-runs are picked up by latest attempt.
+  if (pending.length === 0 && failed.length) {
+    stop(`required workflow(s) failed:\n- ${failed.join('\n- ')}`)
   }
 
   await new Promise((resolve) => setTimeout(resolve, pollMs))
