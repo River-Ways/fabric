@@ -118,16 +118,15 @@ def _live_converged() -> tuple[bool, str]:
     """
     import subprocess
 
-    env = {
-        **{k: v for k, v in __import__("os").environ.items()},
-    }
     try:
+        # Fixed interpreter and in-repository script path; inherit the process
+        # environment instead of copying arbitrary values into a child env map.
         proc = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
             capture_output=True,
             text=True,
             timeout=300,
-            env=env,
+            check=False,
         )
     except Exception as e:  # noqa: BLE001
         return False, f"live probe could not run: {e}"
