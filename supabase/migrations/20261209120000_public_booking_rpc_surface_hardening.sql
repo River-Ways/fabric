@@ -147,6 +147,118 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.book_appointment_by_slug(
+  p_business_slug text,
+  p_service_id uuid,
+  p_name text,
+  p_email text,
+  p_start_time timestamptz,
+  p_phone text DEFAULT NULL,
+  p_notes text DEFAULT NULL,
+  p_staff_id uuid DEFAULT NULL
+)
+RETURNS TABLE (booking_reference text, appointment_id uuid)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $
+DECLARE
+  v_business_id uuid;
+  v_duration integer;
+  v_client_id uuid;
+  v_end timestamptz;
+  v_ref text;
+  v_appointment_id uuid;
+BEGIN
+  IF p_name IS NULL OR length(btrim(p_name)) < 2 OR length(btrim(p_name)) > 160
+    OR p_email IS NULL OR length(btrim(p_email)) < 3 OR length(btrim(p_email)) > 254
+    OR position('@' in btrim(p_email)) < 2 THEN
+    RAISE EXCEPTION 'valid name and email are required' USING ERRCODE = '22023';
+  END IF;
+  IF p_phone IS NOT NULL AND length(btrim(p_phone)) > 40 THEN
+    RAISE EXCEPTION 'phone number is too long' USING ERRCODE = '22023';
+  END IF;
+  IF p_notes IS NOT NULL AND length(p_notes) > 1000 THEN
+    RAISE EXCEPTION 'booking notes are too long' USING ERRCODE = '22023';
+  END IF;
+  IF p_start_time IS NULL OR p_start_time <= now() THEN
+    RAISE EXCEPTION 'booking time must be in the future' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT b.id INTO v_business_id
+  FROM public.businesses b
+  WHERE b.slug = lower(btrim(p_business_slug))
+    AND COALESCE((to_jsonb(b)->>'is_active')::boolean, true) = true;
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'booking page not found' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT s.duration_minutes INTO v_duration
+  FROM public.services s
+  WHERE s.id = p_service_id
+    AND s.business_id = v_business_id
+    AND COALESCE(s.is_active, true) = true;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'service not available' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_staff_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.staff st
+    WHERE st.id = p_staff_id
+      AND st.business_id = v_business_id
+      AND COALESCE(
+        NULLIF(to_jsonb(st)->>'is_active', '')::boolean,
+        NULLIF(to_jsonb(st)->>'active', '')::boolean,
+        true
+      ) = true
+  ) THEN
+    RAISE EXCEPTION 'staff member not available' USING ERRCODE = '22023';
+  END IF;
+
+  v_end := p_start_time + make_interval(mins => COALESCE(v_duration, 60));
+
+  -- Serialize booking attempts per business/day so concurrent callers cannot
+  -- both pass the overlap check and claim the same slot.
+  PERFORM pg_advisory_xact_lock(
+    hashtextextended(v_business_id::text || ':' || (p_start_time AT TIME ZONE 'UTC')::date::text, 0)
+  );
+
+  IF EXISTS (
+    SELECT 1 FROM public.appointments a
+    WHERE a.business_id = v_business_id
+      AND a.status IN ('confirmed', 'pending')
+      AND (p_staff_id IS NULL OR a.staff_id IS NULL OR a.staff_id = p_staff_id)
+      AND a.start_time < v_end
+      AND a.end_time > p_start_time
+  ) THEN
+    RAISE EXCEPTION 'that time slot has just been taken' USING ERRCODE = '23505';
+  END IF;
+
+  INSERT INTO public.clients (business_id, business_name, email, phone)
+  VALUES (v_business_id, btrim(p_name), lower(btrim(p_email)), NULLIF(btrim(p_phone), ''))
+  ON CONFLICT (business_id, email)
+  DO UPDATE SET business_name = EXCLUDED.business_name,
+                phone = COALESCE(EXCLUDED.phone, public.clients.phone)
+  RETURNING id INTO v_client_id;
+
+  v_ref := 'APT-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
+
+  INSERT INTO public.appointments (
+    business_id, client_id, service_id, staff_id,
+    start_time, end_time, status, notes, booking_reference
+  )
+  VALUES (
+    v_business_id, v_client_id, p_service_id, p_staff_id,
+    p_start_time, v_end, 'confirmed', NULLIF(btrim(p_notes), ''), v_ref
+  )
+  RETURNING id INTO v_appointment_id;
+
+  booking_reference := v_ref;
+  appointment_id := v_appointment_id;
+  RETURN NEXT;
+END;
+$;
+
 -- Revoke the default PUBLIC execute grant before granting only the public
 -- booking RPCs required by the anonymous booking journey.
 REVOKE ALL ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) FROM PUBLIC;
