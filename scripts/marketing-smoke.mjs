@@ -12,7 +12,7 @@ page.on('pageerror', (error) => pageErrors.push(error.message))
 try {
   const response = await page.goto(baseUrl, { waitUntil: 'networkidle' })
   if (!response || !response.ok()) throw new Error(`Marketing page returned ${response?.status() ?? 'no response'}`)
-  await page.getByRole('heading', { name: /You built the business/i }).waitFor()
+  await page.getByRole('heading', { name: /Your business is connected/i }).waitFor()
   await page.locator('#stories').waitFor()
   await page.locator('#capabilities').waitFor()
   await page.locator('#pricing').waitFor()
