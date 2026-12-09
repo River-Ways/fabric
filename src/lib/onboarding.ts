@@ -72,7 +72,11 @@ export function classifyMembershipPreflight(data: unknown, error: unknown): Memb
 }
 
 async function resolveExistingMembership(): Promise<MembershipPreflightResult> {
-  const { data, error } = await supabase.rpc('resolve_current_user_context')
+  // Match AuthContext's canonical identity resolver. Both the route gate and
+  // the create-workspace preflight must make the same membership decision;
+  // a parallel RPC with a different contract can otherwise classify an
+  // existing member as a new account during onboarding.
+  const { data, error } = await supabase.rpc('get_current_membership')
   const result = classifyMembershipPreflight(data, error)
   if (result.status === 'unavailable') {
     console.warn('Could not preflight onboarding identity:', error)
