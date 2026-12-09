@@ -4591,7 +4591,7 @@
       "defined_in": "20261206080000_harden_expense_claim_transitions.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_claim_id uuid, p_approved_by uuid, p_comments text"
       ]
@@ -8478,7 +8478,7 @@
       "defined_in": "20261206080000_harden_expense_claim_transitions.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_claim_id uuid, p_reimbursed_by uuid"
       ]
@@ -9496,7 +9496,7 @@
       "defined_in": "20261206080000_harden_expense_claim_transitions.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_claim_id uuid, p_rejected_by uuid, p_rejection_reason text"
       ]
@@ -12299,7 +12299,9 @@
     "enforce_content_quality_gate": [
       ""
     ],
-    "enforce_expense_claim_transition_authorization": [],
+    "enforce_expense_claim_transition_authorization": [
+      ""
+    ],
     "enforce_notification_recipient_tenant": [
       ""
     ],
@@ -12785,7 +12787,9 @@
     "mark_chat_conversation_read": [
       "p_conversation_id uuid"
     ],
-    "mark_expense_claim_reimbursed": [],
+    "mark_expense_claim_reimbursed": [
+      "p_claim_id uuid, p_reimbursed_by uuid"
+    ],
     "mark_notification_read": [
       "p_notification_id uuid, p_user_id uuid"
     ],
@@ -13065,7 +13069,9 @@
     "register_for_event": [
       "p_event_id uuid, p_email text, p_full_name text, p_phone text, p_company text, p_custom_answers jsonb"
     ],
-    "reject_expense_claim": [],
+    "reject_expense_claim": [
+      "p_claim_id uuid, p_rejected_by uuid, p_rejection_reason text"
+    ],
     "reject_leave_request": [
       "p_request_id uuid, p_rejected_by uuid, p_rejection_reason text"
     ],
@@ -13948,6 +13954,7 @@
       "adjust_inventory_stock",
       "advance_incident",
       "advance_migration",
+      "approve_expense_claim",
       "approve_leave_request",
       "approve_requisition",
       "attribution_revenue",
@@ -14083,6 +14090,7 @@
       "log_platform_error",
       "log_security_event",
       "mark_chat_conversation_read",
+      "mark_expense_claim_reimbursed",
       "mark_recommendation_acted",
       "mark_signature_viewed",
       "market_intelligence",
@@ -14128,6 +14136,7 @@
       "record_signature",
       "refresh_business_metrics",
       "register_for_event",
+      "reject_expense_claim",
       "reject_leave_request",
       "reject_receipt",
       "release_organization_legal_hold",
