@@ -47,10 +47,10 @@ RETURNS jsonb
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog
 AS $$
   WITH biz AS (
-    SELECT id, name, brand_name, logo_url, slug, industry, address, phone
+    SELECT id, name AS business_name, brand_name, logo_url, slug
     FROM public.businesses
     WHERE p_slug IS NOT NULL AND btrim(p_slug) <> '' AND slug = p_slug
     LIMIT 1
@@ -65,18 +65,10 @@ AS $$
         WHERE business_id = (SELECT id FROM biz) AND COALESCE(is_active, true)
       ) s
     ), '[]'::jsonb),
-    'staff', COALESCE((
-      SELECT jsonb_agg(to_jsonb(st) ORDER BY st.full_name)
-      FROM (
-        SELECT id, COALESCE(full_name, name) AS full_name, avatar_url, bio
-        FROM public.staff
-        WHERE business_id = (SELECT id FROM biz) AND COALESCE(active, is_active, true)
-      ) st
-    ), '[]'::jsonb),
     'appointments', COALESCE((
       SELECT jsonb_agg(to_jsonb(a))
       FROM (
-        SELECT start_time, end_time, staff_id, status
+        SELECT start_time, end_time, status
         FROM public.appointments
         WHERE business_id = (SELECT id FROM biz)
           AND status IN ('confirmed', 'pending')
@@ -90,8 +82,9 @@ $$;
 COMMENT ON FUNCTION public.booking_page_data(text) IS
   'Public booking read path. SECURITY DEFINER so anonymous bookers need no table privileges; returns only business branding, active services, bookable staff and a minimal availability projection for the business identified by slug.';
 
-DO $$
+DO $
 BEGIN
+  EXECUTE 'REVOKE ALL ON FUNCTION public.booking_page_data(text) FROM PUBLIC';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.booking_page_data(text) TO anon';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.booking_page_data(text) TO authenticated';
 EXCEPTION WHEN undefined_object THEN
