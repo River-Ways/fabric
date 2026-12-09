@@ -52,6 +52,25 @@ test.describe('Auth launch matrix — public surface', () => {
     await expect(page.getByRole('button', { name: /create my workspace/i })).toBeEnabled()
   })
 
+  test('login recovers cleanly when the auth request loses network connectivity', async ({ page }) => {
+    await page.route('**/auth/v1/token**', route => route.abort('failed'))
+    await page.goto('/login')
+    await page.getByLabel('Email').fill('ada@example.test')
+    await page.getByLabel('Password').fill('StrongPass!234')
+    await page.getByRole('button', { name: /^sign in$/i }).click()
+    await expect(page.getByRole('alert')).toContainText(/could not reach avenize/i)
+    await expect(page.getByRole('button', { name: /^sign in$/i })).toBeEnabled()
+  })
+
+  test('password reset recovers cleanly when the auth request loses network connectivity', async ({ page }) => {
+    await page.route('**/auth/v1/recover**', route => route.abort('failed'))
+    await page.goto('/forgot-password')
+    await page.getByPlaceholder('Enter your email').fill('ada@example.test')
+    await page.getByRole('button', { name: /send reset link/i }).click()
+    await expect(page.getByRole('alert')).toContainText(/could not reach avenize/i)
+    await expect(page.getByRole('button', { name: /send reset link/i })).toBeEnabled()
+  })
+
   test('forgot-password renders and submits to a confirmation state', async ({ page }) => {
     await page.goto('/forgot-password')
     await expect(page.locator('input[type="email"]')).toBeVisible()
