@@ -20,6 +20,14 @@ describe('Android manifest target SDK', () => {
     expect(declared).toBe(gradleTarget)
   })
 
+  it('clears task affinity for the exported deep-link activity', () => {
+    expect(manifest).toMatch(/android:taskAffinity=""/)
+  })
+
+  it('disables adb backup of application data', () => {
+    expect(manifest).toMatch(/android:allowBackup="false"/)
+  })
+
   it('targets Android 10 or newer', () => {
     const declared = Number(manifest.match(/android:targetSdkVersion="(\d+)"/)?.[1])
     expect(declared).toBeGreaterThanOrEqual(29)
