@@ -73,8 +73,8 @@ def safe_https_open(
     host = parsed.hostname.rstrip(".").lower()
     path = urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
 
-    # nosemgrep: python.lang.security.audit.httpsconnection-detected.httpsconnection-detected
     # validate_https_url enforces the host allowlist; default SSL context verifies TLS; redirects are not followed.
+    # nosemgrep: python.lang.security.audit.httpsconnection-detected.httpsconnection-detected
     connection = http.client.HTTPSConnection(
         host,
         port=443,
