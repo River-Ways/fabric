@@ -16,7 +16,7 @@ describe('Android native tapjacking and task-hijacking boundary', () => {
 
   it('keeps the exported deep-link activity on a modern target SDK and isolated task affinity', () => {
     expect(gradle).toMatch(/targetSdkVersion\s+36/)
-    expect(manifest).toContain('android:launchMode="singleTask"')
+    expect(manifest).toContain('android:launchMode="singleInstance"')
     expect(manifest).toContain('android:taskAffinity=""')
     expect(manifest).toContain('android:exported="true"')
   })
