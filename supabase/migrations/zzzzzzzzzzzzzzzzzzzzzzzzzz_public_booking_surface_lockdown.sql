@@ -84,7 +84,7 @@ $$;
 COMMENT ON FUNCTION public.booking_page_data(text) IS
   'Public booking read path. SECURITY DEFINER so anonymous bookers need no table privileges; returns only business display fields, active services and busy time windows for the business identified by slug. No staff identity or customer details are returned.';
 
-DO $
+DO $$
 BEGIN
   EXECUTE 'REVOKE ALL ON FUNCTION public.booking_page_data(text) FROM PUBLIC';
   EXECUTE 'GRANT EXECUTE ON FUNCTION public.booking_page_data(text) TO anon';
