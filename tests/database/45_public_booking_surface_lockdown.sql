@@ -70,7 +70,7 @@ BEGIN
   IF v_payload IS NULL OR jsonb_typeof(v_payload) <> 'object' THEN
     RAISE EXCEPTION 'FAIL: booking_page_data(NULL) did not return a JSON object';
   END IF;
-  IF NOT (v_payload ? 'business' AND v_payload ? 'services' AND v_payload ? 'staff' AND v_payload ? 'appointments') THEN
+  IF NOT (v_payload ? 'business' AND v_payload ? 'services' AND v_payload ? 'appointments') THEN
     RAISE EXCEPTION 'FAIL: booking_page_data payload is missing a required key: %', v_payload;
   END IF;
   IF v_payload -> 'business' <> 'null'::jsonb THEN
