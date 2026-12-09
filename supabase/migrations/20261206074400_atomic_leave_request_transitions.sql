@@ -198,7 +198,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.staff requester
      WHERE requester.id = v_request.staff_id
-       AND requester.business_id = v_target_business_id
+       AND requester.business_id = v_business_id
   ) THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
@@ -211,7 +211,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.leave_types lt
      WHERE lt.id = v_request.leave_type_id
-       AND lt.business_id = v_target_business_id
+       AND lt.business_id = v_business_id
   ) THEN
     RAISE EXCEPTION 'Leave type is outside the request business' USING ERRCODE = '42501';
   END IF;
