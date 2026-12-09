@@ -13,11 +13,11 @@
 | Worker `fabric` | Latest observed Wrangler deployment 2026-11-13 | DEPLOYED_UNVERIFIED | Confirm active version/source identity; do not replace without approval |
 | Worker `avenize` | Separate Worker has deployment/version 3 dated 2026-12-03; not named by live routes | BLOCKED | Keep isolated; do not promote or delete |
 | Wrangler production config | Previously named `avenize`; this branch aligns it to live `fabric` | IMPLEMENTED_UNVERIFIED | CI and review required |
-| GitHub production workflow | Manual `PROMOTE`, main-only, protected production environment; uses Wrangler config | IMPLEMENTED_UNVERIFIED | Run non-production validation; no production dispatch |
-| Cloudflare PR preview | Workflow exists; latest inspected PR preview stopped at build-env preflight | BLOCKED | Provide approved GitHub Actions build variables via secure repository/environment settings; do not reveal values |
+| Active production promotion | GitHub Actions manual `PROMOTE`, main-only, protected production environment; retained only until CircleCI release parity is independently verified and approved | IMPLEMENTED_UNVERIFIED | Keep manual; no production dispatch from this PR |
+| Cloudflare PR preview | Isolated PR Worker workflow exists; latest observed run still stops at deploy-env preflight because `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are absent | BLOCKED | Supply approved public build variables through protected preview settings; do not use placeholders or change production config |
 | Vercel | Git deployment disabled by repository policy | TESTED (source/config) | Keep disabled |
 | Live smoke verification | Managed Challenge returned HTTP 403 to automated probes | BLOCKED | Cloudflare-side challenge policy/verifier access must be resolved |
-| GitHub workflow release evidence | PR #909 had a mix of passing, running, queued and failed checks | BLOCKED | Re-run exact-head checks after remediation |
+| CircleCI CI target | `.circleci/config.yml` added in PR #937 as a non-deploying core pipeline; no CircleCI project connection or successful CircleCI run observed yet | IMPLEMENTED_UNVERIFIED | Connect the project and port database, security, schema, preview, performance, mobile and certification gates; keep GitHub Actions active until parity |
 
 ## Product journeys and feature status
 
@@ -36,7 +36,7 @@
 | Branding and adaptive experience | Brand constitution and checks exist; experience-level validation remains incomplete | IMPLEMENTED_UNVERIFIED | Verify canonical brand, user/workspace theming, role-aware navigation, accessibility and responsive journeys |
 
 
-## Latest exact-head CI evidence — PR #937
+## Previous exact-head CI evidence — PR #937 (baseline SHA 7f9badb)
 
 **Previous fully observed candidate SHA:** `7f9badb7f840b4193420b5ae47fd1ff87b24ed19`  
 **Observed:** 2026-12-09, approximately 09:00 UTC. These are PR checks, not production verification.
@@ -62,6 +62,26 @@
 **External configuration and production limits:** Do not inject placeholder Supabase values, bypass deploy preflight, weaken the fail-closed gates, change repository/environment variables, alter Cloudflare challenge settings, modify DNS/routes, apply migrations, merge or deploy to production without separate owner approval. The PR preview can only be verified after the approved public Supabase build configuration is supplied through the appropriate protected environment.
 
 No check above certifies a production deployment or a real customer journey. Update this section only from a new exact-head run.
+
+
+## Implementation updates — PR #937
+
+**Current candidate SHA:** `86f2ae823c35c93effba07ec1ff66012fcb2f2ac`  
+**PR:** [#937](https://github.com/River-Ways/fabric/pull/937) — draft; not merge-ready.  
+**Latest run:** GitHub Actions checks have started for this exact candidate. The core CircleCI config is committed but is not yet connected to a CircleCI project, so no CircleCI execution is claimed.
+
+Implemented on the candidate:
+- Align Wrangler and static release assertions to the currently routed Cloudflare Worker `fabric`; preserve live routes and production configuration.
+- Add the deployment/feature certification standard and status register.
+- Add the non-deploying CircleCI core validation pipeline. It does not deploy, modify routes, or require production secrets.
+- Keep GitHub Actions as the manual production-promotion path until CircleCI has successful, equivalent build/test/security/schema/preview/certification evidence and separate approval.
+- Carry the reviewed patched dependency set from #902 into this candidate; the exact-head Dependency Review and production high/critical dependency audit have passed on the previous fully observed candidate.
+- Fix the generic tenant-guard migration so it preserves the dedicated internal/browser authorization boundary for `link_entities`; the database migration test must pass on the current exact head before this is certified.
+- Preserve applied migration history during contract generation and refresh the generated production contract manifest.
+- Align browser-storage audit rules with consent-preference storage, update the marketing smoke journey to the canonical landing page, add the Vite preview command, and surface attendance timer persistence errors.
+- Correct the Ads Readiness runner policy: hosted GitHub Actions is sufficient for release-critical CI; a self-hosted runner is optional, not a release dependency. The gate no longer self-blocks while its own workflow is running.
+
+**Known remaining blockers:** CircleCI project connection and successful run; current GitHub Actions exact-head matrix; preview Supabase public build variables; effective live RLS/authorization/tenant/mass-assignment proof; trusted auth throttling and bot protection; Cloudflare Managed Challenge access for live verification; real payment lifecycle and revenue attribution; review of 9 generated operationalization outputs (PR #905 artifact); historical unverified TruffleHog matches. No production deployment, DNS/route change, secret/config mutation, migration apply, merge, or payment has occurred.
 
 ## Evidence discipline
 
