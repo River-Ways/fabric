@@ -182,12 +182,25 @@ BEGIN
     RAISE EXCEPTION 'that time slot has just been taken' USING ERRCODE = '23505';
   END IF;
 
+  -- Anonymous booking must never be able to overwrite an existing CRM
+  -- contact's identity or phone by submitting a booking with the same email.
+  -- The business-scoped advisory lock serializes this insert-or-read sequence.
   INSERT INTO public.clients (business_id, name, email, phone)
   VALUES (v_business_id, btrim(p_name), lower(btrim(p_email)), NULLIF(btrim(p_phone), ''))
-  ON CONFLICT (business_id, email)
-  DO UPDATE SET name = EXCLUDED.name,
-                phone = COALESCE(EXCLUDED.phone, public.clients.phone)
+  ON CONFLICT (business_id, email) DO NOTHING
   RETURNING id INTO v_client_id;
+
+  IF v_client_id IS NULL THEN
+    SELECT c.id INTO v_client_id
+    FROM public.clients c
+    WHERE c.business_id = v_business_id
+      AND lower(c.email) = lower(btrim(p_email))
+    LIMIT 1;
+  END IF;
+
+  IF v_client_id IS NULL THEN
+    RAISE EXCEPTION 'could not resolve booking contact' USING ERRCODE = '40001';
+  END IF;
 
   v_ref := 'APT-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
 
