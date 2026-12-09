@@ -29,3 +29,17 @@ See `transactional-email-templates.sql`. It inserts the two canonical onboarding
 ## Release boundary
 
 Until those checks pass, signup and invitation creation can succeed while email delivery remains unavailable. Do not describe email as operational, and do not use a fake successful delivery status. No secrets, provider settings, templates, migrations or customer emails were changed by this investigation.
+
+## Auth CAPTCHA rollout (Cloudflare Turnstile)
+
+The web client now supports the same Turnstile proof on all three Supabase Auth password flows:
+- Email/password sign-up (auth.signUp)
+- Email/password sign-in (auth.signInWithPassword)
+- Password reset (auth.resetPasswordForEmail)
+
+The widget is enabled only when the public build variable VITE_TURNSTILE_SITE_KEY is present. Configure the matching private Turnstile secret in Supabase Dashboard → Authentication → Bot and Abuse Protection, select Cloudflare Turnstile, and enable CAPTCHA protection. Add the site key as the VITE_TURNSTILE_SITE_KEY GitHub Actions secret so both preview and production builds receive it. The secret key must remain in Supabase Auth configuration and must never be placed in a VITE_* variable.
+
+Before enabling Supabase CAPTCHA enforcement, verify the complete sign-up, sign-in, and password-reset journeys on a non-production Supabase project with the real Turnstile widget. The app deliberately blocks the three password actions when a site key is configured but no valid token has been issued. A missing site key leaves the existing Auth journeys unchanged; it does not mean CAPTCHA enforcement is active. OAuth and passkey flows are separate and are not represented as CAPTCHA-protected by this integration.
+
+The Cloudflare Worker CSP permits only the Turnstile script and challenge frame origins required by the widget. The widget token is single-use: it is cleared and the challenge reset after every Auth request, and expired/error callbacks clear the token.
+
