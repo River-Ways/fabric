@@ -135,7 +135,188 @@ BEGIN
      OR p_email !~* '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
      OR p_start_time IS NULL OR p_start_time <= now()
      OR (p_phone IS NOT NULL AND length(btrim(p_phone)) > 40)
-     OR (p_phone IS NOT NULL AND btrim(p_phone) !~ '^[+0-9() .-]* THEN
+     OR (p_phone IS NOT NULL AND btrim(p_phone) !~ '^[+0-9() .-]*
+  END IF;
+
+  SELECT b.id INTO v_business_id
+  FROM public.businesses b
+  WHERE b.slug = btrim(p_business_slug);
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'booking page not found' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT s.duration_minutes INTO v_duration
+  FROM public.services s
+  WHERE s.id = p_service_id
+    AND s.business_id = v_business_id
+    AND s.is_active IS TRUE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'service not available' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_staff_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.staff st
+    WHERE st.id = p_staff_id
+      AND st.business_id = v_business_id
+      AND COALESCE(st.is_active, true)
+      AND COALESCE(st.active, true)
+  ) THEN
+    RAISE EXCEPTION 'staff member not available' USING ERRCODE = '22023';
+  END IF;
+
+  v_end := p_start_time + make_interval(mins => COALESCE(v_duration, 60));
+
+  -- A per-business transaction lock prevents concurrent requests from both
+  -- passing the overlap check and creating a double booking.
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_business_id::text, 0));
+
+  IF EXISTS (
+    SELECT 1 FROM public.appointments a
+    WHERE a.business_id = v_business_id
+      AND a.status IN ('confirmed', 'pending')
+      AND (p_staff_id IS NULL OR a.staff_id IS NULL OR a.staff_id = p_staff_id)
+      AND a.start_time < v_end
+      AND a.end_time > p_start_time
+  ) THEN
+    RAISE EXCEPTION 'that time slot has just been taken' USING ERRCODE = '23505';
+  END IF;
+
+  -- Anonymous booking must never be able to overwrite an existing CRM
+  -- contact's identity or phone by submitting a booking with the same email.
+  -- The business-scoped advisory lock serializes this insert-or-read sequence.
+  INSERT INTO public.clients (business_id, name, email, phone)
+  VALUES (v_business_id, btrim(p_name), lower(btrim(p_email)), NULLIF(btrim(p_phone), ''))
+  ON CONFLICT (business_id, email) DO NOTHING
+  RETURNING id INTO v_client_id;
+
+  IF v_client_id IS NULL THEN
+    SELECT c.id INTO v_client_id
+    FROM public.clients c
+    WHERE c.business_id = v_business_id
+      AND lower(c.email) = lower(btrim(p_email))
+    LIMIT 1;
+  END IF;
+
+  IF v_client_id IS NULL THEN
+    RAISE EXCEPTION 'could not resolve booking contact' USING ERRCODE = '40001';
+  END IF;
+
+  v_ref := 'APT-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
+
+  INSERT INTO public.appointments (
+    business_id, client_id, service_id, staff_id,
+    start_time, end_time, status, notes, booking_reference
+  )
+  VALUES (
+    v_business_id, v_client_id, p_service_id, p_staff_id,
+    p_start_time, v_end, 'confirmed', NULLIF(btrim(p_notes), ''), v_ref
+  )
+  RETURNING id INTO v_appointment_id;
+
+  booking_reference := v_ref;
+  appointment_id := v_appointment_id;
+  RETURN NEXT;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.book_appointment_by_slug(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT, UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT, UUID) TO anon, authenticated;
+
+NOTIFY pgrst, 'reload schema';
+)
+     OR (p_notes IS NOT NULL AND length(p_notes) > 1000)
+     OR (p_notes IS NOT NULL AND p_notes ~ '[[:cntrl:]]') THEN
+    RAISE EXCEPTION 'invalid booking details' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT b.id INTO v_business_id
+  FROM public.businesses b
+  WHERE b.slug = btrim(p_business_slug);
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'booking page not found' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT s.duration_minutes INTO v_duration
+  FROM public.services s
+  WHERE s.id = p_service_id
+    AND s.business_id = v_business_id
+    AND s.is_active IS TRUE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'service not available' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_staff_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.staff st
+    WHERE st.id = p_staff_id
+      AND st.business_id = v_business_id
+      AND COALESCE(st.is_active, true)
+      AND COALESCE(st.active, true)
+  ) THEN
+    RAISE EXCEPTION 'staff member not available' USING ERRCODE = '22023';
+  END IF;
+
+  v_end := p_start_time + make_interval(mins => COALESCE(v_duration, 60));
+
+  -- A per-business transaction lock prevents concurrent requests from both
+  -- passing the overlap check and creating a double booking.
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_business_id::text, 0));
+
+  IF EXISTS (
+    SELECT 1 FROM public.appointments a
+    WHERE a.business_id = v_business_id
+      AND a.status IN ('confirmed', 'pending')
+      AND (p_staff_id IS NULL OR a.staff_id IS NULL OR a.staff_id = p_staff_id)
+      AND a.start_time < v_end
+      AND a.end_time > p_start_time
+  ) THEN
+    RAISE EXCEPTION 'that time slot has just been taken' USING ERRCODE = '23505';
+  END IF;
+
+  -- Anonymous booking must never be able to overwrite an existing CRM
+  -- contact's identity or phone by submitting a booking with the same email.
+  -- The business-scoped advisory lock serializes this insert-or-read sequence.
+  INSERT INTO public.clients (business_id, name, email, phone)
+  VALUES (v_business_id, btrim(p_name), lower(btrim(p_email)), NULLIF(btrim(p_phone), ''))
+  ON CONFLICT (business_id, email) DO NOTHING
+  RETURNING id INTO v_client_id;
+
+  IF v_client_id IS NULL THEN
+    SELECT c.id INTO v_client_id
+    FROM public.clients c
+    WHERE c.business_id = v_business_id
+      AND lower(c.email) = lower(btrim(p_email))
+    LIMIT 1;
+  END IF;
+
+  IF v_client_id IS NULL THEN
+    RAISE EXCEPTION 'could not resolve booking contact' USING ERRCODE = '40001';
+  END IF;
+
+  v_ref := 'APT-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
+
+  INSERT INTO public.appointments (
+    business_id, client_id, service_id, staff_id,
+    start_time, end_time, status, notes, booking_reference
+  )
+  VALUES (
+    v_business_id, v_client_id, p_service_id, p_staff_id,
+    p_start_time, v_end, 'confirmed', NULLIF(btrim(p_notes), ''), v_ref
+  )
+  RETURNING id INTO v_appointment_id;
+
+  booking_reference := v_ref;
+  appointment_id := v_appointment_id;
+  RETURN NEXT;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.book_appointment_by_slug(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT, UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT, UUID) TO anon, authenticated;
+
+NOTIFY pgrst, 'reload schema';
+)
+     OR (p_notes IS NOT NULL AND length(p_notes) > 1000)
+     OR (p_notes IS NOT NULL AND p_notes ~ '[[:cntrl:]]') THEN
     RAISE EXCEPTION 'invalid booking details' USING ERRCODE = '22023';
   END IF;
 
