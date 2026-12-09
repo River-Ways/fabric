@@ -94,6 +94,13 @@ requireText('Production deploy verifies its artifact', cfProduction, /deploy:clo
 const releaseWorkflow = await read('.github/workflows/release-evidence.yml')
 const releaseWaiter = await read('scripts/wait-for-release-evidence.mjs')
 const productionEvidence = await read('scripts/verify-release-commit.mjs')
+const githubGuards = await read('scripts/verify-github-production-guards.mjs')
+requireText('Production promotion verifies GitHub repository and environment guards', cfProduction, /verify-github-production-guards\\.mjs/)
+requireText('Production promotion can inspect GitHub administration settings', cfProduction, /administration:\\s*read/)
+requireText('GitHub guard script requires the aggregate release check', githubGuards, /Avenize Release Evidence/)
+requireText('GitHub guard script requires production reviewers', githubGuards, /required_reviewers/)
+requireText('GitHub guard script prevents self-approval', githubGuards, /prevent_self_review/)
+
 const browserProbe = await read('scripts/security/production-security-probe-browser.mjs')
 const asal5Workflow = await read('.github/workflows/asal5-security.yml')
 requireText('Production security npm script uses the browser probe', pkg, /production-security-probe-browser/)
