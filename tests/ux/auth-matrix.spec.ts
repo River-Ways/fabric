@@ -33,6 +33,25 @@ test.describe('Auth launch matrix — public surface', () => {
     await expect(page.getByText(/google/i).first()).toBeVisible()
   })
 
+  test('signup prevents duplicate OAuth requests and recovers after a network failure', async ({ page }) => {
+    let authorizeRequests = 0
+    await page.route('**/auth/v1/authorize**', async route => {
+      authorizeRequests += 1
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await route.abort('failed')
+    })
+    await page.goto('/signup')
+    await page.getByRole('button', { name: /set up a workspace/i }).first().click()
+    await page.getByRole('button', { name: /continue to account setup/i }).click()
+
+    const googleButton = page.getByRole('button', { name: /continue with google/i })
+    await googleButton.click()
+    await expect(page.getByRole('button', { name: /connecting/i })).toBeDisabled()
+    await expect(page.getByRole('alert')).toContainText(/could not reach avenize/i)
+    await expect(page.getByRole('button', { name: /continue with google/i })).toBeEnabled()
+    expect(authorizeRequests).toBe(1)
+  })
+
   test('signup recovers cleanly when the auth request loses network connectivity', async ({ page }) => {
     await page.route('**/auth/v1/signup**', route => route.abort('failed'))
     await page.goto('/signup')
