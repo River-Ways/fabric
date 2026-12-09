@@ -24,6 +24,7 @@ const requiredFiles = [
   '.agents/skills/codebase-memory-skill/SKILL.md',
   'docs/OPEN_SOURCE_CAPABILITY_CONSTITUTION.md',
   'docs/engineering/AVENIZE-ENGINEERING-DELIVERY-SYSTEM.md',
+  'docs/engineering/CONTINUOUS-EXECUTION-AND-TOOL-ADOPTION.md',
   'governance/AVENIZE-INTELLIGENCE-CONSTITUTION.md',
   'src/lib/avenizeCapabilityRegistry.ts',
   'package.json',
@@ -109,6 +110,19 @@ for (const term of [
   'Do not adopt SAFe roles, ceremonies or hierarchy by default',
 ]) {
   check(`delivery-contract:${term.slice(0,24)}`, delivery.includes(term), 'delivery system preserves the required XP/Agile practice')
+}
+
+const execution = read('docs/engineering/CONTINUOUS-EXECUTION-AND-TOOL-ADOPTION.md') || ''
+for (const term of [
+  '60-minute execution interval',
+  'Blocker elimination protocol',
+  'Parallel execution and integration',
+  'Tool and library adoption policy',
+  'Agent execution safety',
+  'Evidence ledger schema',
+  'Never work around a security',
+]) {
+  check(`continuous-execution:${term.slice(0,24)}`, execution.includes(term), 'continuous execution protocol preserves safe acceleration requirements')
 }
 
 const output = {
