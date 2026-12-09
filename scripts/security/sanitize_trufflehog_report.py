@@ -2,6 +2,7 @@
 """Emit a secret-safe TruffleHog report for manual false-positive review."""
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -11,6 +12,12 @@ def sanitize(record: dict) -> dict:
     metadata = record.get("SourceMetadata") or {}
     data = metadata.get("Data") or {}
     git = data.get("Git") or {}
+    raw_value = record.get("RawV2") or record.get("Raw") or ""
+    fingerprint = (
+        record.get("Fingerprint")
+        or record.get("RawV2Fingerprint")
+        or (hashlib.sha256(str(raw_value).encode("utf-8")).hexdigest() if raw_value else None)
+    )
     return {
         "detector": record.get("DetectorName") or record.get("DetectorType"),
         "detector_type": record.get("DetectorType"),
@@ -18,7 +25,7 @@ def sanitize(record: dict) -> dict:
         "file": git.get("file"),
         "commit": git.get("commit"),
         "line": git.get("line"),
-        "fingerprint": record.get("Fingerprint") or record.get("RawV2Fingerprint"),
+        "fingerprint": fingerprint,
     }
 
 
