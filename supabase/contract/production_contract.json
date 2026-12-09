@@ -8255,7 +8255,7 @@
     {
       "kind": "function",
       "name": "link_entities",
-      "defined_in": "zzzzzzzzzz_link_entities_internal_callers.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_internal_caller_final_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
