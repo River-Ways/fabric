@@ -2,6 +2,7 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { getAuthErrorMessage } from '../lib/authErrors'
 import { useAuth } from '../lib/AuthContext'
 import { mergePreSignupContext, readPreSignupContext, persistPreSignupContext, type PreSignupContext } from '../lib/preSignupContext'
 import PasswordStrength from '../components/PasswordStrength'
@@ -95,12 +96,7 @@ export default function Signup() {
         },
       })
       if (signUpError) {
-        const failureMessage = signUpError.message || ''
-        const isNetworkFailure = /network|fetch|load failed|timeout|connection/i.test(failureMessage)
-          || signUpError.name === 'AuthRetryableFetchError'
-        setError(isNetworkFailure
-          ? 'We could not reach Avenize to create your account. Check your connection and try again.'
-          : failureMessage || 'Could not create the account. Please try again.')
+        setError(getAuthErrorMessage(signUpError, 'Could not create the account. Please try again.', 'We could not reach Avenize to create your account. Check your connection and try again.'))
         return
       }
 
