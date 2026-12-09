@@ -114,7 +114,7 @@ requireText('PR release evidence checks the exact head SHA', releaseWorkflow, /p
 requireText('PR release evidence waits for independent workflows', releaseWorkflow, /wait-for-release-evidence\.mjs/)
 requireText('PR release evidence waiter includes core CI', releaseWaiter, /'CI'/)
 requireText('PR release evidence waiter includes security gates', releaseWaiter, /'Avenize Launch Security'[\s\S]*'ASAL-5 Security Gate'/)
-requireText('PR release evidence waiter fails closed on workflow failure', releaseWaiter, /if \(failed\.length\) stop/)
+requireText('PR release evidence waiter fails closed after all checks finish', releaseWaiter, /pending\.length === 0 && failed\.length/)
 requireText('Production promotion verifies merged PR evidence', cfProduction, /verify-release-commit\.mjs/)
 requireText('Production promotion can read release evidence', cfProduction, /actions:\s*read[\s\S]*checks:\s*read[\s\S]*pull-requests:\s*read/)
 requireText('Production evidence verifier requires aggregate release check', productionEvidence, /'Avenize Release Evidence'/)
