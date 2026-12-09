@@ -11,6 +11,10 @@ describe('Android task hijacking protection', () => {
     expect(targetSdk).toBeGreaterThanOrEqual(29)
   })
 
+  it('disables Android auto-backup for locally cached business and session data', () => {
+    expect(manifest).toContain('android:allowBackup=\"false\"')
+  })
+
   it('uses an empty task affinity for the deep-link activity', () => {
     const mainActivity = manifest.match(/<activity[\s\S]*?android:name="\.MainActivity"[\s\S]*?>/)?.[0] ?? ''
     expect(mainActivity).toContain('android:launchMode="singleTask"')
