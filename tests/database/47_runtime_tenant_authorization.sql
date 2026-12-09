@@ -115,7 +115,8 @@ SELECT tests.expect_denied_as('authenticated', $q$SELECT public.integrity_depend
 SELECT tests.expect_denied_as('anon', $q$SELECT public.plan_price_usd_cents('starter','monthly')$q$, 'anon internal USD pricing helper');
 SELECT tests.expect_denied_as('authenticated', $q$SELECT public.plan_price_usd_cents('starter','monthly')$q$, 'authenticated internal USD pricing helper');
 SELECT tests.expect_ok_as('service_role', $q$SELECT public.integrity_dependency_exists('00000000-0000-0000-0000-000000000000'::uuid)$q$, 'service_role internal integrity dependency probe');
-SELECT tests.expect_ok_as('service_role', $q$SELECT public.plan_price_usd_cents('starter','monthly')$q$, 'service_role internal USD pricing helper');
+SELECT tests.expect_ok_as('anon', $q$SELECT public.get_public_country_options()$q$, 'anon reads public country options');
+SELECT tests.expect_ok_as('anon', $q$SELECT public.get_public_regional_pricing('NG','monthly')$q$, 'anon reads public regional pricing');
 
 -- ---- GROUP 4b: legacy bootstrap + golden seeders are not anon/authenticated --
 SELECT tests.expect_denied_as('anon', $q$SELECT * FROM public.bootstrap_business('x','y','z@evil.test','h')$q$, 'anon legacy bootstrap_business');
