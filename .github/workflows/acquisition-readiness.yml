@@ -25,21 +25,26 @@ on:
       - 'wrangler.jsonc'
       - '.github/workflows/acquisition-readiness.yml'
   workflow_dispatch:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
 
 permissions:
   contents: read
 
 concurrency:
-  group: avenize-acquisition-readiness-${{ github.ref }}
+  group: avenize-acquisition-readiness-${{ github.event.workflow_run.head_sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
   source-gate:
     name: Fail-closed acquisition source gate
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -48,6 +53,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Run acquisition readiness gate
         shell: bash
+        env:
+          AVENIZE_CI_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion || '' }}
+          AVENIZE_CI_RUN_SHA: ${{ github.event.workflow_run.head_sha || '' }}
+          AVENIZE_TARGET_SHA: ${{ github.event.workflow_run.head_sha || '' }}
         run: |
           set -o pipefail
           npm run avenize:ads-readiness 2>&1 | tee acquisition-readiness.json
