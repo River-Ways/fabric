@@ -13,14 +13,14 @@
         <!-- nosemgrep: android_task_hijacking1 -->
         <!-- MobSF source scan does not resolve android/variables.gradle; targetSdkVersion is 36, so its targetSdk<28 predicate is false. -->
         <!-- nosemgrep: android_task_hijacking2 -->
-        <!-- targetSdkVersion is 36, taskAffinity is empty, and singleTask is required by Capacitor deep-link delivery. -->
+        <!-- targetSdkVersion is 36; singleInstance isolates the exported callback activity and keeps deep links on one task. -->
         <!-- nosemgrep -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
-            android:launchMode="singleTask"
+            android:launchMode="singleInstance"
             android:taskAffinity=""
             android:exported="true">
 
