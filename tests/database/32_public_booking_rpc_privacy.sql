@@ -48,9 +48,29 @@ BEGIN
       'public.get_public_booking_catalog_by_slug(text)'::regprocedure,
       'public.get_public_booking_availability_by_slug(text,uuid,timestamptz,timestamptz,uuid)'::regprocedure
     )
-      AND (NOT p.prosecdef OR NOT ('search_path=public' = ANY(COALESCE(p.proconfig, ARRAY[]::text[]))))
+      AND (NOT p.prosecdef OR NOT ('search_path=pg_catalog, public, avenize_private' = ANY(COALESCE(p.proconfig, ARRAY[]::text[]))))
   ) THEN
-    RAISE EXCEPTION 'public booking RPCs must be SECURITY DEFINER with a fixed search_path';
+    RAISE EXCEPTION 'public booking forwarding RPCs must be SECURITY DEFINER with a fixed search_path';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    WHERE p.oid IN (
+      'avenize_private.book_appointment_by_slug(text,uuid,text,text,timestamptz,text,text,uuid)'::regprocedure,
+      'avenize_private.get_public_booking_catalog_by_slug(text)'::regprocedure,
+      'avenize_private.get_public_booking_availability_by_slug(text,uuid,timestamptz,timestamptz,uuid)'::regprocedure
+    )
+      AND (p.prosecdef OR NOT ('search_path=pg_catalog, public' = ANY(COALESCE(p.proconfig, ARRAY[]::text[]))))
+  ) THEN
+    RAISE EXCEPTION 'private booking implementations must be SECURITY INVOKER with a fixed search_path';
+  END IF;
+
+  IF has_schema_privilege('anon', 'avenize_private', 'USAGE')
+    OR has_function_privilege('anon', 'avenize_private.book_appointment_by_slug(text,uuid,text,text,timestamptz,text,text,uuid)', 'EXECUTE')
+    OR has_function_privilege('anon', 'avenize_private.get_public_booking_catalog_by_slug(text)', 'EXECUTE')
+    OR has_function_privilege('anon', 'avenize_private.get_public_booking_availability_by_slug(text,uuid,timestamptz,timestamptz,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not access the non-exposed booking implementation schema';
   END IF;
 
   IF EXISTS (
@@ -60,7 +80,10 @@ BEGIN
     WHERE p.oid IN (
       'public.book_appointment_by_slug(text,uuid,text,text,timestamptz,text,text,uuid)'::regprocedure,
       'public.get_public_booking_catalog_by_slug(text)'::regprocedure,
-      'public.get_public_booking_availability_by_slug(text,uuid,timestamptz,timestamptz,uuid)'::regprocedure
+      'public.get_public_booking_availability_by_slug(text,uuid,timestamptz,timestamptz,uuid)'::regprocedure,
+      'avenize_private.book_appointment_by_slug(text,uuid,text,text,timestamptz,text,text,uuid)'::regprocedure,
+      'avenize_private.get_public_booking_catalog_by_slug(text)'::regprocedure,
+      'avenize_private.get_public_booking_availability_by_slug(text,uuid,timestamptz,timestamptz,uuid)'::regprocedure
     )
       AND acl.grantee = 0
       AND acl.privilege_type = 'EXECUTE'
