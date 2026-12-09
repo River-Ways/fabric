@@ -43,6 +43,8 @@ export default function Signup() {
   const [industry, setIndustry] = useState(() => preSignupContext?.industry ?? '')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [resendLoading, setResendLoading] = useState(false)
+  const [resendFeedback, setResendFeedback] = useState<string | null>(null)
 
   useEffect(() => { captureAttribution(); trackPageView(); trackSignupStarted() }, [])
 
@@ -70,33 +72,50 @@ export default function Signup() {
   }
 
   const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault(); setConfirmTouched(true); if (!validatePassword()) return
-    setLoading(true); setError(null)
-    const { data: authData, error: signUpError } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        data: {
-          full_name: fullName,
-          business_name: businessName,
-          industry,
-          team_size: preSignupContext?.teamSize ?? null,
-          first_win: preSignupContext?.firstWin ?? null,
-          pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
+    e.preventDefault()
+    setConfirmTouched(true)
+    if (!validatePassword()) return
+
+    setLoading(true)
+    setError(null)
+    try {
+      const { data: authData, error: signUpError } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            full_name: fullName.trim(),
+            business_name: businessName.trim(),
+            industry,
+            team_size: preSignupContext?.teamSize ?? null,
+            first_win: preSignupContext?.firstWin ?? null,
+            pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
+          },
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
-    })
-    if (signUpError) {
-      const message = signUpError.message || 'Could not create the account. Please try again.'
-      setError(message); setLoading(false); return
+      })
+      if (signUpError) {
+        setError(signUpError.message || 'Could not create the account. Please try again.')
+        return
+      }
+
+      persistPreSignupContext(null)
+      if (!authData.session) {
+        setStep('success')
+        return
+      }
+
+      // Keep one canonical first-run path for email/password and OAuth users.
+      // AuthCallback waits for membership resolution, then routes to Onboarding.
+      navigate('/auth/callback', { replace: true })
+    } catch (signupFailure) {
+      console.error('Signup request failed:', signupFailure)
+      setError(signupFailure instanceof Error && signupFailure.message
+        ? 'We could not reach Avenize to create your account. Check your connection and try again.'
+        : 'Something interrupted signup. Please try again.')
+    } finally {
+      setLoading(false)
     }
-    persistPreSignupContext(null)
-    if (!authData.session) { setStep('success'); setLoading(false); return }
-    // Keep one canonical first-run path for email/password and OAuth users.
-    // AuthCallback waits for membership resolution, then routes to Onboarding.
-    navigate('/auth/callback', { replace: true })
-    setLoading(false)
   }
 
 
@@ -108,8 +127,23 @@ export default function Signup() {
   }
 
   const handleResendEmail = async () => {
-    try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } }); if (resendError) throw resendError; setError(null) }
-    catch { setError('Failed to resend email') }
+    if (resendLoading) return
+    setResendLoading(true)
+    setResendFeedback(null)
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      })
+      if (resendError) throw resendError
+      setResendFeedback('A new confirmation link has been sent. Check your inbox and spam folder.')
+    } catch (resendFailure) {
+      console.warn('Signup confirmation resend failed:', resendFailure)
+      setResendFeedback('We could not resend the confirmation email. Please wait a moment and try again.')
+    } finally {
+      setResendLoading(false)
+    }
   }
 
   if (step !== 'success' && !entryChoiceDone) {
@@ -117,7 +151,7 @@ export default function Signup() {
   }
 
   if (step === 'success') return (
-    <div className="av-auth-success min-h-screen flex items-center justify-center bg-[var(--av-surface-2)] px-4"><div className="w-full max-w-md bg-white rounded-2xl shadow-xl shadow-blue-900/5 p-8 text-center space-y-6"><div className="flex justify-center"><div className="w-16 h-16 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center"><Check className="w-8 h-8 text-[var(--av-success)]" /></div></div><div><h2 className="text-2xl font-bold text-black">{tr('checkEmail', 'Check your email')}</h2><p className="text-sm text-black mt-2">{tr('confirmationSent', 'We sent a confirmation link to')}</p><p className="font-semibold text-[var(--av-primary)] mt-1">{email}</p></div><div className="bg-[var(--av-primary-subtle)] rounded-xl p-5 text-left space-y-3"><p className="text-sm font-medium text-black">{tr('nextSteps', 'Next steps:')}</p><ol className="text-sm text-black space-y-2">{[tr('stepClickLink', 'Click the confirmation link in your email'), tr('stepBusinessSetup', `Your business "${businessName}" will be set up`), tr('stepStartUsing', 'Start using Avenize with your team')].map((stepText, i) => <li key={i} className="flex items-center gap-3"><span className="w-5 h-5 rounded-full bg-[var(--av-primary)] text-white text-xs flex items-center justify-center flex-shrink-0">{i + 1}</span>{stepText}</li>)}</ol></div><div className="space-y-2"><p className="text-xs text-black">{tr('noEmail', "Didn't receive the email? Check your spam folder.")}</p><button onClick={handleResendEmail} className="text-sm text-[var(--av-primary)] hover:underline font-medium">{tr('resendEmail', 'Resend confirmation email')}</button></div><Link to="/login" className="text-sm text-black font-medium flex items-center justify-center gap-1 pt-4 border-t border-white">← {tr('backToSignin', 'Back to sign in')}</Link></div></div>
+    <div className="av-auth-success min-h-screen flex items-center justify-center bg-[var(--av-surface-2)] px-4"><div className="w-full max-w-md bg-white rounded-2xl shadow-xl shadow-blue-900/5 p-8 text-center space-y-6"><div className="flex justify-center"><div className="w-16 h-16 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center"><Check className="w-8 h-8 text-[var(--av-success)]" /></div></div><div><h2 className="text-2xl font-bold text-black">{tr('checkEmail', 'Check your email')}</h2><p className="text-sm text-black mt-2">{tr('confirmationSent', 'We sent a confirmation link to')}</p><p className="font-semibold text-[var(--av-primary)] mt-1">{email}</p></div><div className="bg-[var(--av-primary-subtle)] rounded-xl p-5 text-left space-y-3"><p className="text-sm font-medium text-black">{tr('nextSteps', 'Next steps:')}</p><ol className="text-sm text-black space-y-2">{[tr('stepClickLink', 'Click the confirmation link in your email'), tr('stepBusinessSetup', `Your business "${businessName}" will be set up`), tr('stepStartUsing', 'Start using Avenize with your team')].map((stepText, i) => <li key={i} className="flex items-center gap-3"><span className="w-5 h-5 rounded-full bg-[var(--av-primary)] text-white text-xs flex items-center justify-center flex-shrink-0">{i + 1}</span>{stepText}</li>)}</ol></div><div className="space-y-2"><p className="text-xs text-black">{tr('noEmail', "Didn't receive the email? Check your spam folder.")}</p>{resendFeedback && <p role="status" aria-live="polite" className="text-xs text-black">{resendFeedback}</p>}<button type="button" onClick={handleResendEmail} disabled={resendLoading} className="text-sm text-[var(--av-primary)] hover:underline font-medium disabled:opacity-50 disabled:cursor-wait">{resendLoading ? 'Sending…' : tr('resendEmail', 'Resend confirmation email')}</button></div><Link to="/login" className="text-sm text-black font-medium flex items-center justify-center gap-1 pt-4 border-t border-white">← {tr('backToSignin', 'Back to sign in')}</Link></div></div>
   )
 
   return (
