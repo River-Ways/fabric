@@ -68,8 +68,16 @@ export default function Signup() {
 
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
     setError(null)
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/auth/callback`, scopes: provider === 'github' ? 'read:user user:email' : undefined } })
-    if (oauthError) setError(oauthError.message)
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: `${window.location.origin}/auth/callback`, scopes: provider === 'github' ? 'read:user user:email' : undefined },
+      })
+      if (oauthError) setError(getAuthErrorMessage(oauthError, 'Could not start sign-in. Please try again.', 'We could not reach Avenize. Check your connection and try again.'))
+    } catch (oauthFailure) {
+      console.error('Signup OAuth request failed:', oauthFailure)
+      setError(getAuthErrorMessage(oauthFailure, 'Could not start sign-in. Please try again.', 'We could not reach Avenize. Check your connection and try again.'))
+    }
   }
 
   const handleSubmit = async (e: FormEvent) => {
