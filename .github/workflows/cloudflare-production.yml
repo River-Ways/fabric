@@ -147,15 +147,15 @@ jobs:
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ steps.source.outputs.sha }}
 
-      # Intentionally fails the run when production cannot be verified. A red
-      # result here after a successful deploy means "deployed but not verified",
-      # which is the honest state. A BLOCKED verdict means Cloudflare's bot
-      # challenge shielded the probes — allowlist the verifier, or confirm the
-      # hosts manually in a browser, then record that as the verification.
+      # Use a real Chromium browser here. Cloudflare's browser challenge can
+      # reject plain Node fetch requests even while the public site is healthy.
+      # A challenge page is still a failure; the browser must complete the
+      # challenge and observe the actual Worker response and security headers.
+      - name: Install Chromium for live verification
+        run: npx playwright install --with-deps chromium
+
       - name: Verify production is live (fails if unverified)
-        run: VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
-        env:
-          WORKERS_CI_COMMIT_SHA: ${{ steps.source.outputs.sha }}
+        run: node scripts/security/production-security-probe-browser.mjs
 
       - name: Deployment summary
         if: always()
