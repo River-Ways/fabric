@@ -7,8 +7,8 @@ Avenize production serving is Cloudflare-first. The application is built as a Re
 The authoritative flow is:
 
 1. Push/merge the approved code to `main`.
-2. CI validates typecheck, tests, schema/contract checks, migrations, Edge Functions, design, performance and build gates.
-3. the controlled GitHub Actions Wrangler workflow builds and deploys the exact approved SHA.
+2. CircleCI is the target for source validation. The initial `.circleci/config.yml` runs locked install, typecheck, lint, unit tests, UI contracts, localization, harness, anti-slop, store-readiness, Cloudflare config/build checks and the production build. The migration is incomplete until the remaining database, security, preview and certification workflows have equivalent successful CircleCI evidence.
+3. Until CircleCI release parity is independently verified and approved, the controlled GitHub Actions Wrangler workflow remains the active manual production-promotion path and builds/deploys only the exact approved SHA.
 4. Cloudflare serves `avenize.com` and `app.avenize.com` through the Avenize Worker with SPA routing and host-aware redirects.
 5. Live verification validates the deployed contract and real production journeys.
 
@@ -35,7 +35,8 @@ Cloudflare's current Workers Static Assets model supports React/Vite SPAs and `s
 2. **Supabase Project** — production backend is provisioned and contract-verified.
 3. **Cloudflare zone** — `avenize.com` is active in Cloudflare.
 4. **Cloudflare Worker** — the `wrangler.jsonc` configuration is connected to the production Worker.
-5. **GitHub Actions** — authoritative source/release orchestration; Cloudflare remains the runtime.
+5. **CircleCI** — target CI validation platform; the initial pipeline is non-deploying.
+6. **GitHub Actions** — current manual production-promotion mechanism only, retained until CircleCI release parity is verified and separately approved.
 
 ---
 
@@ -49,7 +50,7 @@ The repository contains `wrangler.jsonc` with:
 - custom domains for `avenize.com` and `app.avenize.com`
 - `workers_dev` disabled for production
 
-Production is promoted only through the controlled GitHub Actions workflow and a tightly scoped Wrangler API token. Do not put Cloudflare credentials in the repository or chat.
+Production is promoted only through the controlled GitHub Actions workflow and a tightly scoped Wrangler API token while CircleCI release parity remains unverified. The CircleCI pipeline must not deploy, change routes, or mutate production configuration. Do not put Cloudflare credentials in the repository or chat.
 
 For CI/CD, Cloudflare documents the required `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` secret pattern; scope the token to the smallest account/zone permissions needed.
 
