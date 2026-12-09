@@ -29,9 +29,9 @@ def read(path: str) -> str:
 def read_if_exists(path: str) -> str:
     """Read an optional file.
 
-    Production promotion moved to Cloudflare Workers Builds, so the manual
-    PROMOTE workflow may legitimately be absent. When it is present it is still
-    validated, but its absence must not crash the gate.
+    Production promotion is a controlled manual GitHub Actions workflow. The file
+    remains optional for local brand-only checks, but when present its approval
+    and main-branch restrictions are validated.
     """
     try:
         return read(path)
