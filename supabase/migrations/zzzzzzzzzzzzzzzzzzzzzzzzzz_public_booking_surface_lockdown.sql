@@ -68,7 +68,7 @@ AS $$
     'appointments', COALESCE((
       SELECT jsonb_agg(to_jsonb(a))
       FROM (
-        SELECT start_time, end_time, status
+        SELECT start_time, end_time
         FROM public.appointments
         WHERE business_id = (SELECT id FROM biz)
           AND status IN ('confirmed', 'pending')
@@ -80,7 +80,7 @@ AS $$
 $$;
 
 COMMENT ON FUNCTION public.booking_page_data(text) IS
-  'Public booking read path. SECURITY DEFINER so anonymous bookers need no table privileges; returns only business branding, active services, bookable staff and a minimal availability projection for the business identified by slug.';
+  'Public booking read path. SECURITY DEFINER so anonymous bookers need no table privileges; returns only business branding, active services, a minimal availability projection for the business identified by slug.';
 
 DO $
 BEGIN
