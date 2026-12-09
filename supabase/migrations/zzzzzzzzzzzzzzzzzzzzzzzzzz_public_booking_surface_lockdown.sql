@@ -82,7 +82,7 @@ AS $$
 $$;
 
 COMMENT ON FUNCTION public.booking_page_data(text) IS
-  'Public booking read path. SECURITY DEFINER so anonymous bookers need no table privileges; returns only business branding, active services, a minimal availability projection for the business identified by slug.';
+  'Public booking read path. SECURITY DEFINER so anonymous bookers need no table privileges; returns only business display fields, active services and busy time windows for the business identified by slug. No staff identity or customer details are returned.';
 
 DO $
 BEGIN
