@@ -24,10 +24,26 @@ try {
 
   for (const target of targets) {
     try {
-      const response = await page.goto(target.url, { waitUntil: 'domcontentloaded' })
+      // Start observing a successful navigation before goto. If Cloudflare
+      // presents a solvable Managed Challenge first, Chromium must complete it
+      // and reload the target before this probe can pass.
+      const challengeResolution = page.waitForResponse(
+        (candidate) => candidate.url() === target.url && candidate.status() >= 200 && candidate.status() < 400,
+        { timeout: 20000 },
+      ).catch(() => null)
+      let response = await page.goto(target.url, { waitUntil: 'domcontentloaded' })
       if (!response) {
         failures.push(`${target.label}: browser navigation returned no HTTP response`)
         continue
+      }
+      if (response.status() === 403 && response.headers()['cf-mitigated'] === 'challenge') {
+        const resolved = await challengeResolution
+        if (!resolved) {
+          failures.push(`${target.label}: Chromium could not complete Cloudflare Managed Challenge`)
+          continue
+        }
+        response = resolved
+        await page.waitForLoadState('domcontentloaded').catch(() => undefined)
       }
 
       const status = response.status()
