@@ -139,12 +139,13 @@ jobs:
       - name: Scan source
         run: |
           mkdir -p security-artifacts
-          mobsfscan --json --output security-artifacts/mobsfscan.json . || {
-            code=$?
-            test -s security-artifacts/mobsfscan.json || exit $code
-            cat security-artifacts/mobsfscan.json
-            exit $code
-          }
+          set +e
+          mobsfscan --json --output security-artifacts/mobsfscan.json .
+          scan_status=$?
+          set -e
+          test -s security-artifacts/mobsfscan.json || exit "${scan_status:-1}"
+          if [ "$scan_status" -gt 1 ]; then exit "$scan_status"; fi
+          node scripts/security/mobsf-threshold.mjs security-artifacts/mobsfscan.json
       - name: Upload MobSFscan evidence
         if: always()
         uses: actions/upload-artifact@v7
