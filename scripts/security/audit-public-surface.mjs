@@ -18,10 +18,6 @@ for (const file of migrations) {
 }
 const publicBookingPage = readFileSync('src/pages/PublicAppointments.tsx', 'utf8')
 const directTenantTableRead = /\\.from\\(\\s*['"](?:businesses|clients|services|staff|appointments)['"]\\s*\\)/i.test(publicBookingPage)
-if (directTenantTableRead) {
-  // Public visitors must not query tenant tables directly; the narrowly scoped
-  // SECURITY DEFINER RPCs return only the booking catalogue and free/busy windows.
-}
 const requiredPublicBookingRpcs = [
   'get_public_booking_catalog_by_slug',
   'get_public_booking_availability_by_slug',
