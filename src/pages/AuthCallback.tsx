@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { getAuthErrorMessage } from '../lib/authErrors'
 import { useAuth } from '../lib/AuthContext'
 import { resolvePendingInviteToken } from '../lib/pendingInvite'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
@@ -69,6 +70,7 @@ export default function AuthCallback() {
     exchangeStartedRef.current = true
 
     const completeCallback = async () => {
+      try {
       const errorParam = searchParams.get('error')
       const errorDescription = searchParams.get('error_description')
       const code = searchParams.get('code')
@@ -113,6 +115,14 @@ export default function AuthCallback() {
       }
 
       setCallbackReady(true)
+      } catch (callbackFailure) {
+        console.error('Authentication callback failed:', callbackFailure)
+        setError(getAuthErrorMessage(
+          callbackFailure,
+          'We could not complete this sign-in. Return to Avenize and try again.',
+          'We could not reach Avenize to complete sign-in. Check your connection and try again.',
+        ))
+      }
     }
 
     void completeCallback()
@@ -126,7 +136,14 @@ export default function AuthCallback() {
     // treating a valid confirmed session as an anonymous/expired callback.
     if (membership === 'anonymous' && (exchangedSession || session)) return
     routeStartedRef.current = true
-    void routeAfterCallback(exchangedSession || session)
+    void routeAfterCallback(exchangedSession || session).catch((routeFailure: unknown) => {
+      console.error('Post-authentication routing failed:', routeFailure)
+      setError(getAuthErrorMessage(
+        routeFailure,
+        'Your sign-in completed, but we could not finish setting up your workspace. Please try again.',
+        'Your sign-in is secure, but Avenize could not finish loading your workspace. Check your connection and try again.',
+      ))
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [callbackReady, membership, exchangedSession])
 
@@ -183,8 +200,6 @@ export default function AuthCallback() {
       }
       if (inviteError || !acceptedInvite || (Array.isArray(acceptedInvite) && acceptedInvite.length === 0)) {
         const detail = inviteError?.message || 'The invitation could not be accepted.'
-        if (/invalid or expired|already accepted/i.test(detail)) {
-        }
         setError(/email mismatch/i.test(detail)
           ? 'This invitation belongs to a different email address. Sign in using the email the invitation was sent to.'
           : /invalid or expired|already accepted/i.test(detail)
