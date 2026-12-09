@@ -76,6 +76,24 @@ begin
 end
 $do$;
 
+-- Personal XP is user-owned state, not public data. The earlier
+-- 100_workspace_personalization.sql contract explicitly grants CRUD only to
+-- authenticated users, but the later 998 blanket grant reintroduced anon and
+-- elevated verbs (including TRUNCATE, which bypasses RLS). Keep only the
+-- authenticated CRUD path and its auth.uid()-scoped policy.
+DO $user_xp$
+BEGIN
+  IF to_regclass('public.user_xp') IS NOT NULL THEN
+    DROP POLICY IF EXISTS user_xp_own_delete ON public.user_xp;
+    DROP POLICY IF EXISTS user_xp_own_insert ON public.user_xp;
+    DROP POLICY IF EXISTS user_xp_own_select ON public.user_xp;
+    DROP POLICY IF EXISTS user_xp_own_update ON public.user_xp;
+    REVOKE ALL ON TABLE public.user_xp FROM PUBLIC, anon, authenticated;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_xp TO authenticated;
+  END IF;
+END
+$user_xp$;
+
 -- Self-assert: no RLS-enabled, deny-all public table may grant a client role.
 do $do$
 declare
