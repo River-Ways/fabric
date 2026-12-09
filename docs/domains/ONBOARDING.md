@@ -103,3 +103,26 @@ to grant access.
 6. Run `npm run typecheck`, the focused entry-choice unit test, existing auth
    and onboarding tests, UI contract/constitution gates, then the full local
    verification route. Verify deployed behavior separately before release.
+
+### Verified signup handoff
+
+For email/password signup, the business name and profile details are stored in
+Supabase Auth user metadata. After email verification, `AuthCallback` uses that
+metadata to call the canonical `create_business_and_owner` RPC; it does not
+route the normal verified-email path through the setup wizard again.
+
+For Google/GitHub signup, the signup form's business name, full name and
+discovery answers are preserved in the existing `avenize_pre_signup` context
+before redirecting to the provider. `AuthCallback` hydrates those values into
+user metadata, and the onboarding wizard uses the retained local context as a
+fallback if the refreshed session metadata has not arrived yet. The fields
+remain editable and are persisted when setup completes.
+
+This metadata and local context are personalization/handoff data only. They
+are never proof of business ownership or authorization; the canonical
+server-side RPC remains the only business-creation path.
+
+Acceptance: email signup → confirmation → canonical server-side business
+creation; OAuth signup → callback → prefilled editable onboarding → canonical
+business creation. Both paths preserve the same tenant and authorization
+boundaries.

@@ -55,10 +55,23 @@ jobs:
           persist-credentials: false
       - name: Run Gitleaks
         run: |
+          mkdir -p "$RUNNER_TEMP/avenize-gitleaks" security-artifacts
           docker run --rm \
             -v "$PWD:/repo:ro" \
+            -v "$RUNNER_TEMP/avenize-gitleaks:/reports" \
             zricethezav/gitleaks:latest \
-            detect --source=/repo --no-banner --redact --exit-code 1
+            detect --source=/repo --no-banner --redact --report-format=json --report-path=/reports/gitleaks.json --exit-code 1
+          if [ -f "$RUNNER_TEMP/avenize-gitleaks/gitleaks.json" ]; then
+            cp "$RUNNER_TEMP/avenize-gitleaks/gitleaks.json" security-artifacts/gitleaks.json
+          fi
+      - name: Upload redacted Gitleaks evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: avenize-gitleaks-${{ github.run_id }}
+          path: security-artifacts/gitleaks.json
+          if-no-files-found: warn
+          retention-days: 7
 
   trufflehog:
     name: TruffleHog verified/unknown secret scan
@@ -70,10 +83,25 @@ jobs:
           persist-credentials: false
       - name: Scan Git history
         run: |
+          mkdir -p security-artifacts
+          set +e
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            git file:///repo --results=verified,unknown --fail --json > security-artifacts/trufflehog.raw.jsonl
+          scan_status=$?
+          set -e
+          node scripts/security/trufflehog-summary.mjs security-artifacts/trufflehog.raw.jsonl security-artifacts/trufflehog-summary.json
+          rm -f security-artifacts/trufflehog.raw.jsonl
+          exit "$scan_status"
+      - name: Upload redacted TruffleHog evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: avenize-trufflehog-${{ github.run_id }}
+          path: security-artifacts/trufflehog-summary.json
+          if-no-files-found: warn
+          retention-days: 7
 
   dependency-review:
     name: Dependency Review
@@ -129,12 +157,13 @@ jobs:
       - name: Scan source
         run: |
           mkdir -p security-artifacts
-          mobsfscan --json --output security-artifacts/mobsfscan.json . || {
-            code=$?
-            test -s security-artifacts/mobsfscan.json || exit $code
-            cat security-artifacts/mobsfscan.json
-            exit $code
-          }
+          set +e
+          mobsfscan --json --output security-artifacts/mobsfscan.json .
+          scan_status=$?
+          set -e
+          if [ ! -s security-artifacts/mobsfscan.json ]; then echo "MobSFscan produced no report"; exit 1; fi
+          if [ "$scan_status" -gt 1 ]; then exit "$scan_status"; fi
+          node scripts/security/mobsf-threshold.mjs security-artifacts/mobsfscan.json
       - name: Upload MobSFscan evidence
         if: always()
         uses: actions/upload-artifact@v7

@@ -1,0 +1,374 @@
+version: 2.1
+
+# CircleCI is the target CI validator. GitHub Actions remains the active
+# production-promotion path until CircleCI parity is proven and the owner
+# explicitly approves cutover. This pipeline never deploys or mutates production.
+
+commands:
+  install_node_dependencies:
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - avenize-npm-v2-{{ checksum "package-lock.json" }}
+            - avenize-npm-v2-
+      - run:
+          name: Install locked dependencies
+          command: npm ci --no-audit --no-fund
+          no_output_timeout: 20m
+      - save_cache:
+          key: avenize-npm-v2-{{ checksum "package-lock.json" }}
+          paths:
+            - ~/.npm
+
+jobs:
+  validate:
+    docker:
+      - image: cimg/node:24.18.0
+    resource_class: small
+    working_directory: ~/project
+    environment:
+      CI: "true"
+      VITE_SUPABASE_URL: "https://example.supabase.co"
+      VITE_SUPABASE_ANON_KEY: "ci-build-only-placeholder-not-for-deploy"
+    steps:
+      - install_node_dependencies
+      - run:
+          name: TypeScript type check
+          command: npm run typecheck
+          no_output_timeout: 20m
+      - run:
+          name: Lint
+          command: npm run lint
+          no_output_timeout: 10m
+      - run:
+          name: Unit tests
+          command: npm run test:unit
+          no_output_timeout: 20m
+      - run:
+          name: Localization catalogs and formatting
+          command: |
+            npm run avenize:localization:gate
+            npm run avenize:localization:format-gate
+          no_output_timeout: 10m
+      - run:
+          name: Production compilation and source security gates
+          command: npm run build
+          no_output_timeout: 30m
+      - run:
+          name: Bundle analysis (advisory signal)
+          command: node scripts/bundle_analysis.mjs || echo "Bundle analysis emitted an advisory; see job output."
+          no_output_timeout: 10m
+      - persist_to_workspace:
+          root: ~/project
+          paths:
+            - dist
+      - store_artifacts:
+          path: dist
+          destination: build-dist
+
+  governance:
+    docker:
+      - image: cimg/node:24.18.0
+    resource_class: small
+    working_directory: ~/project
+    environment:
+      CI: "true"
+    steps:
+      - install_node_dependencies
+      - run:
+          name: Python governance and source contracts
+          command: |
+            python3 scripts/check_schema_drift.py
+            python3 scripts/check_session_lifecycle.py
+            python3 scripts/check_design_constitution.py
+            python3 scripts/check_ui_constitution.py
+          no_output_timeout: 15m
+      - run:
+          name: Brand, design, UI and agent harness gates
+          command: |
+            npm run avenize:brand:check
+            npm run avenize:design:skill-stack
+            npm run avenize:anti-slop
+            npm run test:ui-contract
+            npm run avenize:harness
+            npm run avenize:store-readiness
+          no_output_timeout: 20m
+      - run:
+          name: Production governance and generated contract checks
+          command: |
+            npm run avenize:governance:check
+            npm run avenize:governance:schema
+            npm run avenize:governance:standalone
+            npm run avenize:governance:drift
+          no_output_timeout: 20m
+
+  database:
+    docker:
+      - image: cimg/node:24.18.0
+      - image: postgres:15
+        name: postgres
+        environment:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_avenize
+    resource_class: small
+    working_directory: ~/project
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: test_avenize
+    steps:
+      - checkout
+      - run:
+          name: Install PostgreSQL client
+          command: |
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends postgresql-client python3
+          no_output_timeout: 10m
+      - run:
+          name: Apply Supabase compatibility shim
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
+      - run:
+          name: Apply every migration and fail on new migration errors
+          command: python3 scripts/check_migration_apply.py
+          no_output_timeout: 30m
+      - run:
+          name: Assert schema is queryable
+          command: psql -v ON_ERROR_STOP=1 -c "SELECT count(*) AS businesses FROM businesses; SELECT count(*) AS staff FROM staff; SELECT count(*) AS migrations FROM supabase_migrations.schema_migrations;"
+      - run:
+          name: Cross-tenant RLS attack suite
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/04_rls_attack_suite.sql
+      - run:
+          name: Money-table write lockdown
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/17_money_table_write_lockdown.sql
+      - run:
+          name: Pre-auth account lockout RPC lockdown
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/18_auth_rate_limit_rpc_lockdown.sql
+      - run:
+          name: Legacy public RPC surface lockdown
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/19_public_legacy_rpc_lockdown.sql
+      - run:
+          name: Public booking RPC-only privacy contract
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/32_public_booking_rpc_privacy.sql
+      - run:
+          name: Public quote portal data minimization
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/20_quote_portal_contract.sql
+      - run:
+          name: Passkey trusted IP rate-limit RPC
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/21_passkey_rate_limit_rpc.sql
+      - run:
+          name: Platform error ingest scope and rate limit
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/20_platform_error_ingest_scope.sql
+      - run:
+          name: Payment E2E closeout contract (database-only)
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
+      - run:
+          name: Security event isolation
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/08_security_event_isolation.sql
+      - run:
+          name: Trigger field resolution and shadowed columns
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/09_trigger_field_resolution.sql
+      - run:
+          name: Notification email canonical route
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/36_notification_email_canonical_route.sql
+      - run:
+          name: Export runtime context
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/40_export_runtime_context.sql
+      - run:
+          name: Multi-user organisation journeys
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/41_multi_user_journeys.sql
+      - run:
+          name: Functions that write columns actually run
+          command: psql -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+
+  edge_functions:
+    docker:
+      - image: cimg/node:24.18.0
+    resource_class: small
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Install Deno
+          command: |
+            curl -fsSL https://deno.land/install.sh | sh
+            echo 'export DENO_INSTALL="$HOME/.deno"' >> "$BASH_ENV"
+            echo 'export PATH="$DENO_INSTALL/bin:$PATH"' >> "$BASH_ENV"
+      - run:
+          name: Type-check every Supabase Edge Function
+          command: bash scripts/check_edge_functions.sh
+          no_output_timeout: 20m
+
+  security:
+    docker:
+      - image: cimg/node:24.18.0
+    resource_class: small
+    working_directory: ~/project
+    steps:
+      - install_node_dependencies
+      - setup_remote_docker:
+          version: docker24
+      - run:
+          name: Prepare security evidence directory
+          command: mkdir -p security-artifacts
+      - run:
+          name: Run npm and application security gates
+          command: |
+            set +e
+            npm run security:all
+            echo "$?" > security-artifacts/security-all.exit
+            npm audit --audit-level=high --omit=dev
+            echo "$?" > security-artifacts/npm-audit.exit
+            node scripts/security/audit-public-surface.mjs
+            echo "$?" > security-artifacts/public-surface.exit
+            node scripts/security/audit-browser-storage.mjs
+            echo "$?" > security-artifacts/browser-storage.exit
+            set -e
+          no_output_timeout: 30m
+      - run:
+          name: Gitleaks full-history scan (redacted report)
+          command: |
+            mkdir -p /tmp/avenize-gitleaks
+            set +e
+            docker run --rm -v "$PWD:/repo:ro" -v "/tmp/avenize-gitleaks:/reports" zricethezav/gitleaks:latest               detect --source=/repo --no-banner --redact --report-format=json --report-path=/reports/gitleaks.json --exit-code 1
+            status=$?
+            set -e
+            cp /tmp/avenize-gitleaks/gitleaks.json security-artifacts/gitleaks.json 2>/dev/null || true
+            echo "$status" > security-artifacts/gitleaks.exit
+      - run:
+          name: TruffleHog full-history scan (sanitized report)
+          command: |
+            set +e
+            docker run --rm -v "$PWD:/repo:ro" trufflesecurity/trufflehog:latest               git file:///repo --results=verified,unknown --fail --json > security-artifacts/trufflehog.raw.jsonl
+            status=$?
+            set -e
+            node scripts/security/trufflehog-summary.mjs security-artifacts/trufflehog.raw.jsonl security-artifacts/trufflehog-summary.json
+            rm -f security-artifacts/trufflehog.raw.jsonl
+            echo "$status" > security-artifacts/trufflehog.exit
+      - run:
+          name: MobSFscan source security (ERROR/CRITICAL threshold)
+          command: |
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends python3-venv
+            python3 -m venv .venv-mobsf
+            . .venv-mobsf/bin/activate
+            pip install --upgrade mobsfscan
+            set +e
+            mobsfscan --json --output security-artifacts/mobsfscan.json .
+            scan_status=$?
+            set -e
+            if [ ! -s security-artifacts/mobsfscan.json ]; then echo "MobSFscan produced no report"; exit 1; fi
+            if [ "$scan_status" -gt 1 ]; then echo "MobSFscan execution failed"; exit "$scan_status"; fi
+            node scripts/security/mobsf-threshold.mjs security-artifacts/mobsfscan.json
+            echo "$?" > security-artifacts/mobsf.exit
+      - run:
+          name: Enforce security scan exit statuses
+          command: |
+            status=0
+            for report in security-all npm-audit public-surface browser-storage gitleaks trufflehog mobsf; do
+              code=$(cat "security-artifacts/$report.exit" 2>/dev/null || echo 1)
+              if [ "$code" -ne 0 ]; then
+                echo "FAIL: $report returned exit $code"
+                status=1
+              fi
+            done
+            exit "$status"
+      - when: always
+        steps:
+          - store_artifacts:
+              path: security-artifacts
+              destination: security-artifacts
+
+  browser:
+    docker:
+      - image: cimg/node:24.18.0
+    resource_class: small
+    working_directory: ~/project
+    environment:
+      CI: "true"
+      VITE_SUPABASE_URL: "https://example.supabase.co"
+      VITE_SUPABASE_ANON_KEY: "ci-build-only-placeholder-not-for-deploy"
+    steps:
+      - install_node_dependencies
+      - attach_workspace:
+          at: ~/project
+      - run:
+          name: Install Playwright browsers
+          command: npx playwright install --with-deps chromium webkit
+          no_output_timeout: 20m
+      - run:
+          name: UX test suite
+          command: npm run test:ux
+          no_output_timeout: 30m
+      - run:
+          name: End-to-end test suite
+          command: npm run test:e2e
+          no_output_timeout: 30m
+      - run:
+          name: Start local production preview and verify marketing journey
+          command: |
+            nohup npm run preview -- --host 127.0.0.1 > /tmp/avenize-preview.log 2>&1 &
+            ready=0
+            for attempt in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:4173/ >/dev/null; then ready=1; break; fi
+              sleep 1
+            done
+            if [ "$ready" -ne 1 ]; then cat /tmp/avenize-preview.log; exit 1; fi
+            node scripts/marketing-smoke.mjs
+          no_output_timeout: 10m
+      - when: always
+        steps:
+          - store_artifacts:
+              path: playwright-report
+              destination: playwright-report
+          - store_artifacts:
+              path: artifacts/perf
+              destination: marketing-performance
+
+  release_evidence:
+    docker:
+      - image: cimg/node:24.18.0
+    resource_class: small
+    working_directory: ~/project
+    environment:
+      CI: "true"
+    steps:
+      - install_node_dependencies
+      - run:
+          name: External release readiness evidence (no deployment)
+          command: |
+            set +e
+            npm run avenize:ads-readiness
+            ads_status=$?
+            npm run security:production
+            production_status=$?
+            echo "Ads readiness exit: $ads_status"
+            echo "Production security probe exit: $production_status"
+            if [ "$ads_status" -ne 0 ] || [ "$production_status" -ne 0 ]; then exit 1; fi
+          no_output_timeout: 30m
+
+workflows:
+  release_gate:
+    jobs:
+      - validate
+      - governance
+      - database
+      - edge_functions
+      - security
+      - browser:
+          requires:
+            - validate
+      - release_evidence:
+          requires:
+            - validate
+            - governance
+            - database
+            - edge_functions
+            - security
+            - browser
+          filters:
+            branches:
+              only: main

@@ -14,9 +14,18 @@ for (const file of migrations) {
   if (/CREATE POLICY\s+["']appointments_public_select_by_ref["']\s+ON\s+public\.appointments[\s\S]{0,500}?FOR\s+SELECT/i.test(text)) appointmentsPublicSelect = true
   if (/DROP POLICY IF EXISTS\s+["']appointments_public_insert["']/i.test(text)) appointmentsPublicInsert = false
   if (/CREATE POLICY\s+["']appointments_public_insert["']\s+ON\s+public\.appointments[\s\S]{0,500}?FOR\s+INSERT/i.test(text)) appointmentsPublicInsert = true
-  for (const table of ['appointments','businesses','clients','services','staff']) for (const verb of ['SELECT','INSERT','UPDATE','DELETE']) if (new RegExp(`REVOKE\\s+${verb}\\s+ON\\s+TABLE\\s+public\\.${table}\\s+FROM\\s+anon`, 'i').test(text)) revoked.add(`${table}:${verb}`)
+  for (const table of ['appointments','businesses','clients','services','staff']) for (const verb of ['SELECT','INSERT','UPDATE','DELETE']) if (new RegExp(`REVOKE\\s+(?:ALL(?:\\s+PRIVILEGES)?|${verb})\\s+ON\\s+TABLE\\s+public\\.${table}\\s+FROM\\s+anon`, 'i').test(text)) revoked.add(`${table}:${verb}`)
 }
+const publicBookingPage = readFileSync('src/pages/PublicAppointments.tsx', 'utf8')
+const directTenantTableRead = /\.from\(\s*['"](?:businesses|clients|services|staff|appointments)['"]\s*\)/i.test(publicBookingPage)
+const requiredPublicBookingRpcs = [
+  'get_public_booking_catalog_by_slug',
+  'get_public_booking_availability_by_slug',
+  'book_appointment_by_slug',
+]
 const failures = []
+if (directTenantTableRead) failures.push('PublicAppointments: anonymous page still queries tenant tables directly')
+for (const rpc of requiredPublicBookingRpcs) if (!publicBookingPage.includes(`supabase.rpc('${rpc}'`)) failures.push(`PublicAppointments: required RPC ${rpc} is not used`)
 if (clientsPublicUpdate) failures.push('clients: anonymous UPDATE policy remains active')
 if (clientsPublicInsert) failures.push('clients: anonymous INSERT policy remains active')
 if (appointmentsPublicSelect) failures.push('appointments: broad anonymous SELECT policy remains active')
