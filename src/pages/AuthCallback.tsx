@@ -63,6 +63,8 @@ export default function AuthCallback() {
   const [exchangedSession, setExchangedSession] = useState<typeof session>(null)
   const exchangeStartedRef = useRef(false)
   const routeStartedRef = useRef(false)
+  // Capture before the one-time auth code is removed from the address bar.
+  const inviteTokenRef = useRef(searchParams.get('token'))
 
   useEffect(() => {
     if (exchangeStartedRef.current) return
@@ -136,7 +138,7 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
+    if (membership === 'anonymous' && !activeSession) {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
       return
@@ -153,6 +155,34 @@ export default function AuthCallback() {
         navigate('/login?mfa=1', { replace: true })
         return
       }
+    }
+
+    // An invitation is accepted only after the confirmation code has been
+    // exchanged and the account's MFA requirement has been satisfied. The
+    // token is captured before URL cleanup and is never persisted in storage.
+    const inviteToken = inviteTokenRef.current
+    if (inviteToken) {
+      if (!activeSession) {
+        setError('This invitation confirmation has expired. Ask the business owner to send a new invitation.')
+        return
+      }
+      const staffName = String(
+        activeSession.user.user_metadata?.full_name ||
+        activeSession.user.user_metadata?.name ||
+        '',
+      )
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName,
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'We could not accept this invitation. Please ask the business owner to send a new link.')
+        return
+      }
+      inviteTokenRef.current = null
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
