@@ -21,6 +21,19 @@ describe('acceptConfirmedInvite', () => {
     expect(result.error).toBeNull()
   })
 
+  it('uses an empty staff name when the provider has no profile name', async () => {
+    const rpc = vi.fn(async (_name: 'accept_invite', _args: { p_token: string; p_staff_name: string }) => ({
+      error: null as { message: string } | null,
+    }))
+
+    await acceptConfirmedInvite({ rpc }, 'opaque-token', {})
+
+    expect(rpc).toHaveBeenCalledWith('accept_invite', {
+      p_token: 'opaque-token',
+      p_staff_name: '',
+    })
+  })
+
   it('falls back to the provider name and returns RPC errors unchanged', async () => {
     const rpcError = { message: 'Invitation has expired' }
     const rpc = vi.fn(async (_name: 'accept_invite', _args: { p_token: string; p_staff_name: string }) => ({
