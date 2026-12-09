@@ -25,6 +25,9 @@ on:
 
 permissions:
   contents: read
+  actions: read
+  checks: read
+  pull-requests: read
 
 # One production promotion at a time. Never cancel a half-finished deploy —
 # cancelling between asset upload and Worker promotion can leave production
@@ -89,6 +92,15 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
+
+      # Verify the exact merged PR behind this main commit before any build or
+      # Cloudflare credentials are used. A missing, queued, failed or stale
+      # required workflow is a hard stop, not a warning.
+      - name: Verify merged PR release evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ steps.source.outputs.sha }}
+        run: node scripts/verify-release-commit.mjs
 
       - name: Install
         run: npm ci --no-audit --no-fund
