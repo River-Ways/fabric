@@ -44,8 +44,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          # workflow_run only executes trusted main code; never check out PR-controlled code here.
-          ref: ${{ github.event_name == 'workflow_run' && 'main' || github.sha }}
+          # github.sha is the trusted default-branch SHA for workflow_run events;
+          # PR events use their merge SHA under read-only pull_request permissions.
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
