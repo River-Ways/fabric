@@ -125,7 +125,8 @@ note('The dedicated avenize-free runner remains a separate infrastructure repair
 const ciRunConclusion = process.env.AVENIZE_CI_RUN_CONCLUSION ?? ''
 const ciRunSha = process.env.AVENIZE_CI_RUN_SHA ?? ''
 const ciTargetSha = process.env.AVENIZE_TARGET_SHA ?? ''
-if (ciRunConclusion === 'success' && ciRunSha && ciRunSha === ciTargetSha) {
+const ciSourceSha = process.env.AVENIZE_SOURCE_SHA ?? ''
+if (ciRunConclusion === 'success' && ciRunSha && ciRunSha === ciTargetSha && ciTargetSha === ciSourceSha) {
   pass(`Successful GitHub Actions CI run observed for ${ciRunSha.slice(0, 12)}`)
 } else {
   block('A successful GitHub Actions execution for the exact assessed commit must be observed before CI evidence can certify release')
