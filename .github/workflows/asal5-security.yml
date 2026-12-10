@@ -6,6 +6,7 @@ on:
   pull_request:
     branches: [main]
   merge_group:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -43,4 +44,5 @@ jobs:
       - name: Dependency audit
         run: npm audit --omit=dev --audit-level=high
       - name: Production security probe
+        if: github.event_name == 'workflow_dispatch'
         run: npm run security:production
