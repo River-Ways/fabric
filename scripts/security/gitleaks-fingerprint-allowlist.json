@@ -163,7 +163,7 @@
       "rule_id": "aws-access-token"
     },
     {
-      "fingerprint": "b00712f750c9de78f935b4e6effdce6cdbba1cd:docs/operations/AVZ-29_RELEASE_EVIDENCE.md:aws-access-token:54",
+      "fingerprint": "b00712f750c95de78f935b4e6effdce6cdbba1cd:docs/operations/AVZ-29_RELEASE_EVIDENCE.md:aws-access-token:54",
       "file": "docs/operations/AVZ-29_RELEASE_EVIDENCE.md",
       "rule_id": "aws-access-token"
     },
