@@ -7,6 +7,8 @@
  * Worker and report a successful release.
  */
 import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const API = 'https://api.cloudflare.com/client/v4'
 const ACCOUNT_ID = (process.env.CLOUDFLARE_ACCOUNT_ID ?? '').trim()
@@ -17,23 +19,6 @@ const HOSTS = ['avenize.com', 'app.avenize.com']
 function stop(message) {
   console.error(`FAIL: ${message}`)
   process.exit(1)
-}
-
-async function readJson(path) {
-  try {
-    const response = await fetch(`${API}${path}`, {
-      headers: { Authorization: `Bearer ${API_TOKEN}`, Accept: 'application/json' },
-      signal: AbortSignal.timeout(15000),
-    })
-    const payload = await response.json()
-    if (!response.ok || payload.success !== true) {
-      const details = (payload.errors ?? []).map((error) => error.message).filter(Boolean).join('; ')
-      throw new Error(`Cloudflare API returned HTTP ${response.status}${details ? `: ${details}` : ''}`)
-    }
-    return payload.result
-  } catch (error) {
-    stop(error instanceof Error ? error.message : 'Cloudflare API request failed')
-  }
 }
 
 export async function verifyCloudflareTarget({
@@ -94,7 +79,7 @@ export async function verifyCloudflareTarget({
   return { workerName, zone: ZONE_NAME, results }
 }
 
-if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   try {
     const result = await verifyCloudflareTarget()
     for (const item of result.results) console.log(`PASS: ${item.hostname} is served by Worker ${result.workerName}`)
