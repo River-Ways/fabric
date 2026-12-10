@@ -19,7 +19,7 @@ The deployed Worker name is `avenize`. Keep this name aligned with `wrangler.jso
 
 CircleCI is the normal verification and controlled production-release orchestrator:
 
-1. Every branch/PR runs the `verify` job: locked install, typecheck, lint, unit/UI contract tests, localization, brand/UI constitution, and production build (which includes `security:all`).
+1. Every branch/PR runs CircleCI verification: locked install, typecheck, lint, unit/UI contract tests, localization, brand/UI constitution, agent/design/session/schema regression contracts, and production build (which includes `security:all`). Python contracts run in parallel with the Node job.
 2. A commit reaching `main` must pass `verify` before the `approve-production` gate appears.
 3. A human with CircleCI project access must explicitly approve that gate. No PR, push, or successful build deploys production automatically.
 4. The `deploy-production` job runs only on `main`, uses the `avenize-production` context, validates the required build inputs, runs the existing Cloudflare build/config checks, deploys the exact checked-out commit, and runs live smoke checks.
@@ -39,7 +39,7 @@ Do not put secrets in the repository, commit messages, build artifacts, or PR co
 
 The existing `.github/workflows/cloudflare-production.yml` remains a manually triggered fallback while the CircleCI context and first controlled CircleCI promotion are being verified. It is not an automatic deployment trigger. After CircleCI's controlled path has been proven end-to-end, retire the duplicate fallback so there is one routine production release path.
 
-The PR preview workflow remains a separate preview-only mechanism until preview deployment is deliberately moved and validated in CircleCI. It must never target the production Worker or custom domains.
+The GitHub Actions CI workflow now retains only specialized database migration/RLS, Deno Edge Functions, browser UX and E2E suites that have not yet moved to CircleCI; duplicate typecheck/lint/unit/build jobs were removed. The PR preview workflow remains a separate preview-only mechanism until preview deployment is deliberately moved and validated in CircleCI. It must never target the production Worker or custom domains.
 
 Cloudflare Workers Builds automatic Git-based production deployment remains disabled.
 
