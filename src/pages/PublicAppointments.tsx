@@ -19,13 +19,6 @@ interface Service {
   color?: string
 }
 
-interface Staff {
-  id: string
-  full_name: string
-  avatar_url?: string
-  bio?: string
-}
-
 interface TimeSlot {
   time: string
   available: boolean
@@ -54,7 +47,6 @@ export default function PublicAppointmentsPage() {
 
   const [business, setBusiness] = useState<any>(null)
   const [services, setServices] = useState<Service[]>([])
-  const [,setStaffMembers] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [step, setStep] = useState(1)
 
@@ -97,7 +89,7 @@ export default function PublicAppointmentsPage() {
       // Get business by slug or default
       let businessQuery = supabase
         .from('businesses')
-        .select('*')
+        .select('id, name, slug')
         .limit(1)
 
       let bizError: { message: string } | null = null
@@ -105,7 +97,7 @@ export default function PublicAppointmentsPage() {
       if (slug) {
         const { data: biz, error: slugError } = await supabase
           .from('businesses')
-          .select('*')
+          .select('id, name, slug')
           .eq('slug', slug)
           .maybeSingle()
 
@@ -115,7 +107,7 @@ export default function PublicAppointmentsPage() {
           setBusiness(biz)
           businessQuery = supabase
             .from('businesses')
-            .select('*')
+            .select('id, name, slug')
             .eq('id', biz.id)
         }
       } else {
@@ -133,22 +125,13 @@ export default function PublicAppointmentsPage() {
       // Load services
       const { data: servicesData } = await supabase
         .from('services')
-        .select('*')
+        .select('id, business_id, name, description, duration_minutes, price, color, is_active')
         .order('name')
 
       if (servicesData) {
         setServices(servicesData)
       }
 
-      // Load staff
-      const { data: staffData } = await supabase
-        .from('staff')
-        .select('id, full_name, avatar_url, bio')
-        .order('full_name')
-
-      if (staffData) {
-        setStaffMembers(staffData)
-      }
 
       // Pre-select service from URL
       const serviceId = searchParams.get('service')
@@ -337,7 +320,7 @@ export default function PublicAppointmentsPage() {
       <div className="bg-white border-b border-[var(--av-border)] px-6 py-4">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-xl font-semibold text-[var(--av-text)]">
-            {business?.business_name || 'Book an Appointment'}
+            {business?.name || 'Book an Appointment'}
           </h1>
           <p className="text-sm text-[var(--av-text-muted)] mt-0.5">Schedule your appointment online</p>
         </div>
