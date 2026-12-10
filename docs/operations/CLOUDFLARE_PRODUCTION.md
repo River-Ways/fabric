@@ -74,9 +74,10 @@ The protected CircleCI context must provide:
 
 The acquisition-readiness evidence gate is deliberately operator-invoked after
 CircleCI has completed successfully. The GitHub workflow accepts a full commit
-SHA, verifies the `ci/circleci: verify` commit status for that exact SHA, and
-only then runs `npm run avenize:ads-readiness`. It is not a per-PR or
-per-push check and does not treat GitHub Actions as the CI authority.
+SHA, verifies both `ci/circleci: verify` and
+`ci/circleci: python-contracts` commit statuses for that exact SHA, and only
+then runs `npm run avenize:ads-readiness`. It is not a per-PR or per-push
+check and does not treat GitHub Actions as the CI authority.
 
 ## Release identity
 
