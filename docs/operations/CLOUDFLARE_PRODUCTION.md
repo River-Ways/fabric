@@ -70,6 +70,15 @@ The protected CircleCI context must provide:
 - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for the intended
   production Supabase project.
 
+## Release identity
+
+Every production build writes `dist/release.json` with the application name,
+exact Git commit SHA and build timestamp. The artifact verifier checks that the
+manifest matches `VITE_GIT_SHA` before upload. After promotion, the live
+verifier fetches `https://avenize.com/release.json` and requires its commit to
+match `CIRCLE_SHA1`. This catches stale routes, deployment to the wrong Worker,
+or a successful upload that did not become the version serving the public host.
+
 ## Rollback procedure
 
 Cloudflare keeps recent Worker versions and supports an operator-triggered
