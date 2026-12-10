@@ -116,29 +116,22 @@ def _live_converged() -> tuple[bool, str]:
     Returns (converged, detail). Never raises — a probe that cannot run is NOT
     convergence.
     """
-    import subprocess
+    import importlib.util
 
     try:
-        # Execute only the fixed in-repository verifier with an argument vector.
-        # No shell, interpolated command string, or caller-controlled arguments.
-        proc = subprocess.Popen(
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            shell=False,
-        )
-        try:
-            stdout, stderr = proc.communicate(timeout=300)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.communicate()
-            return False, "live probe timed out after 300 seconds"
+        # Reuse the read-only probe's callable directly. That probe performs
+        # the two bounded verifier subprocesses with fixed script names; this
+        # validator does not need to construct or execute a shell command.
+        probe_path = ROOT / "scripts" / "probe_convergence_state.py"
+        spec = importlib.util.spec_from_file_location("avenize_probe_convergence_state", probe_path)
+        if spec is None or spec.loader is None:
+            return False, "live probe module could not be loaded"
+        probe = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(probe)
+        code, detail = probe.check()
+        return code == 0, detail
     except Exception as e:  # noqa: BLE001
         return False, f"live probe could not run: {e}"
-    out = (stdout or "").strip().splitlines()
-    detail = out[-1] if out else (stderr or "").strip()[:200]
-    return proc.returncode == 0, detail
 
 
 def main() -> int:
