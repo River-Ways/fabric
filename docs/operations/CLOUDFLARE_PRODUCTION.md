@@ -82,9 +82,13 @@ or a successful upload that did not become the version serving the public host.
 ## Rollback procedure
 
 Cloudflare keeps recent Worker versions and supports an operator-triggered
-rollback. First identify a known-good deployed version in the Cloudflare
-Workers dashboard or with `wrangler deployments list`. Then, after explicit
-operator approval, run:
+rollback. First identify the Worker currently serving the production routes and
+a known-good deployed version in the Cloudflare Workers dashboard or with
+`wrangler deployments list`. The command below applies only after the
+production target reconciliation above has established `avenize` as the
+verified route owner. While the live routes still point to `fabric`, do not
+run this command against `avenize`; rollback must target the actual routed
+Worker. After explicit operator approval, run:
 
 ```sh
 npx wrangler@4.133.0 rollback <KNOWN_GOOD_VERSION_ID> --name avenize --config wrangler.jsonc
