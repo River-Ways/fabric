@@ -50,6 +50,21 @@ describe('Cloudflare production target preflight', () => {
       .rejects.toThrow(/does not target Worker "avenize"/)
   })
 
+  it('does not let a custom-domain record mask a conflicting route', async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(response([{ id: 'zone-1', name: 'avenize.com', account: { id: accountId } }]))
+      .mockResolvedValueOnce(response([
+        { pattern: 'avenize.com/*', script: 'fabric' },
+        { pattern: 'app.avenize.com/*', script: 'avenize' },
+      ]))
+      .mockResolvedValueOnce(response([
+        { hostname: 'avenize.com', service: 'avenize', enabled: true },
+      ]))
+
+    await expect(verifyCloudflareTarget({ accountId, apiToken, fetchImpl, configPath }))
+      .rejects.toThrow(/avenize\.com: route -> fabric/)
+  })
+
   it('fails closed when production credentials are missing', async () => {
     await expect(verifyCloudflareTarget({ accountId: '', apiToken: '', fetchImpl: vi.fn(), configPath }))
       .rejects.toThrow(/CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are required/)
