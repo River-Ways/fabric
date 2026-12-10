@@ -15,20 +15,41 @@ The Worker provides SPA fallback, host-aware canonical redirects, app noindex/ca
 
 The deployed Worker name is `avenize`. Keep this name aligned with `wrangler.jsonc`, the promotion workflow and production verification scripts.
 
+## Release path
+
+CircleCI is the normal verification and controlled production-release orchestrator:
+
+1. Every branch/PR runs the `verify` job: locked install, typecheck, lint, unit/UI contract tests, localization, brand/UI constitution, and production build (which includes `security:all`).
+2. A commit reaching `main` must pass `verify` before the `approve-production` gate appears.
+3. A human with CircleCI project access must explicitly approve that gate. No PR, push, or successful build deploys production automatically.
+4. The `deploy-production` job runs only on `main`, uses the `avenize-production` context, validates the required build inputs, runs the existing Cloudflare build/config checks, deploys the exact checked-out commit, and runs live smoke checks.
+
+### One-time CircleCI context setup
+
+Create a CircleCI context named `avenize-production` and add these environment variables to it:
+
+- `CLOUDFLARE_API_TOKEN` — scoped to the required Workers deployment permissions.
+- `CLOUDFLARE_ACCOUNT_ID` — the intended Cloudflare account.
+- `VITE_SUPABASE_URL` — the production Supabase project URL.
+- `VITE_SUPABASE_ANON_KEY` — the publishable/anon client key (not a service-role key).
+
+Do not put secrets in the repository, commit messages, build artifacts, or PR comments. Do not use the production context on ordinary verification jobs or PR previews.
+
+### Existing GitHub Actions workflows
+
+The existing `.github/workflows/cloudflare-production.yml` remains a manually triggered fallback while the CircleCI context and first controlled CircleCI promotion are being verified. It is not an automatic deployment trigger. After CircleCI's controlled path has been proven end-to-end, retire the duplicate fallback so there is one routine production release path.
+
+The PR preview workflow remains a separate preview-only mechanism until preview deployment is deliberately moved and validated in CircleCI. It must never target the production Worker or custom domains.
+
+Cloudflare Workers Builds automatic Git-based production deployment remains disabled.
+
 ## Required Cloudflare configuration
 
 1. The `avenize.com` zone must be active in Cloudflare.
-2. Deploy the `avenize` Worker using the controlled production promotion workflow and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in the production environment.
+2. The production Worker uses the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` values stored in the protected CircleCI context.
 3. Route the apex and `app` host to the Worker through Cloudflare Custom Domains. Keep the marketing and application hostnames distinct at the application layer.
 4. Keep `assets.avenize.com` mapped to the R2 bucket that contains the Tesseract assets under `/tesseract/`.
 5. Verify HTTPS, DNS, CORS and the browser GET/worker fetch contract before the first production promotion.
-
-## Release process
-
-Production deployment is deliberately manual through `.github/workflows/cloudflare-production.yml`.
-The operator must run it from `main` and type `PROMOTE` to start a deployment. This prevents ordinary branch activity from becoming production traffic.
-
-Cloudflare Workers Builds is **not** the current production trigger. Do not enable automatic Git-based production deploys unless the release-control policy is intentionally changed.
 
 ## Smoke checks after cutover
 
@@ -69,10 +90,12 @@ Required Cloudflare-side actions before launch certification:
 
 ## Current cutover state
 
-Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is already proxied through Cloudflare. The source configuration and release workflow are ready, but the Worker attachment, R2 object delivery and live HTTPS smoke checks are not considered complete until the authenticated Cloudflare production connection is used for a controlled promotion.
+The source release path is configured for a human-approved CircleCI promotion,
+but the protected CircleCI context and first controlled promotion still need
+operator setup/verification. No production deployment is implied by a passing
+CI check or by merging a PR.
 
-As observed on 2026-10-08, every live probe of all three hosts returns
-`HTTP 403` with `cf-mitigated: challenge`. Production is therefore shielded
-rather than served: the Worker cannot be observed, and the crawl surface above
-is degraded. This is an external (Cloudflare account) blocker, not a repository
-defect — the verifier separates the two and exits `2` for the external case.
+Historical live probes on 2026-10-08 returned `HTTP 403` with
+`cf-mitigated: challenge`. Treat this as a historical observation, not a
+current status claim. The live smoke job will distinguish an external
+Cloudflare challenge from a repository defect.
