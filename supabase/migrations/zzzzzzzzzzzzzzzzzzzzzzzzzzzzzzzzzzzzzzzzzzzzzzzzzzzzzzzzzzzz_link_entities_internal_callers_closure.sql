@@ -31,7 +31,7 @@ DECLARE
   v_subject text;
 BEGIN
   v_subject := nullif(
-    coalesce(current_setting('request.jwt.claims', true), '{}')::jsonb ->> 'sub',
+    coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb ->> 'sub',
     ''
   );
 
