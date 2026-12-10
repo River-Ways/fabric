@@ -61,6 +61,9 @@ jobs:
           name: Validate production build inputs
           command: npm run verify:deploy-env
       - run:
+          name: Verify Cloudflare production routing target
+          command: npm run verify:cloudflare-target
+      - run:
           name: Deploy verified build to Cloudflare
           command: |
             export VITE_SITE_URL="https://avenize.com"
