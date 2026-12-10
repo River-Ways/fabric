@@ -9,26 +9,36 @@ const pageErrors = []
 await mkdir('artifacts/perf', { recursive: true })
 page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()) })
 page.on('pageerror', (error) => pageErrors.push(error.message))
+
 try {
   const response = await page.goto(baseUrl, { waitUntil: 'networkidle' })
   if (!response || !response.ok()) throw new Error(`Marketing page returned ${response?.status() ?? 'no response'}`)
-  await page.getByRole('heading', { name: /You built the business/i }).waitFor()
-  await page.locator('#stories').waitFor()
-  await page.locator('#capabilities').waitFor()
-  await page.locator('#pricing').waitFor()
-  if (await page.getByRole('link', { name: /see pricing/i }).count() < 1) throw new Error('Expected canonical /pricing CTA on the marketing page')
-  await page.getByRole('link', { name: /get started/i }).first().click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('heading', { name: /what kind of business are you running/i }).waitFor()
-  await dialog.getByRole('button', { name: /services & consulting/i }).click()
-  await dialog.getByRole('button', { name: /^Next$/i }).click()
-  await dialog.getByRole('button', { name: /1–5 people/i }).click()
-  await dialog.getByRole('button', { name: /^Next$/i }).click()
-  await dialog.getByRole('button', { name: /Know what is happening/i }).click()
-  await dialog.getByRole('button', { name: /Continue to free setup/i }).click()
-  await page.waitForURL(/\/signup\?from=marketing-onboarding/)
+
+  // Assert the current canonical LandingCanonical experience rather than the
+  // retired marketing shell's headings, anchors and modal onboarding flow.
+  await page.getByRole('heading', { level: 1, name: /Your business is connected/i }).waitFor()
+  for (const section of ['#why', '#business', '#experience']) {
+    await page.locator(section).waitFor()
+  }
+  if (await page.locator('a[href="/pricing"]').count() < 1) {
+    throw new Error('Expected a canonical Pricing link on the marketing page')
+  }
+
+  // Exercise the perspective tabs and connected-business map, not just static
+  // page presence, so the smoke test protects the actual interactive surface.
+  await page.getByRole('tab', { name: /Understand/i }).click()
+  await page.getByRole('tabpanel').getByRole('heading', { name: /Understand why it matters/i }).waitFor()
+
+  await page.locator('.av-map-node--work').click()
+  await page.getByText('Projects reveal their dependencies.').waitFor()
+
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
+  await page.locator('a[href="/signup"]').first().click()
+  await page.waitForURL(/\/signup(?:\?.*)?$/)
+
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
   console.log(`Marketing smoke passed for ${baseUrl}`)
-} finally { await browser.close() }
+} finally {
+  await browser.close()
+}
