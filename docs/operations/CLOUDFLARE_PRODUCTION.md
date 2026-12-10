@@ -43,6 +43,51 @@ The PR preview workflow remains a separate preview-only mechanism until preview 
 
 Cloudflare Workers Builds automatic Git-based production deployment remains disabled.
 
+## Production target reconciliation (required before first CircleCI release)
+
+A read-only Cloudflare account inspection on 2026-12-10 found that both
+`avenize.com/*` and `app.avenize.com/*` were routed to the existing Worker
+`fabric`. A separate Worker named `avenize` existed, but no Worker custom
+domains were attached to it. The repository's `wrangler.jsonc` declares
+`avenize` as the intended production Worker.
+
+The CircleCI production job now runs
+`npm run verify:cloudflare-target` before Wrangler. It fails closed unless
+both production hostnames route to or are attached as custom domains to the
+Worker named in `wrangler.jsonc`. This prevents a green build from publishing
+to an unattached Worker while the live hostnames continue serving another one.
+
+Before the first CircleCI production release, an operator must reconcile this
+difference deliberately. Confirm which Worker is the intended production
+owner, plan the hostname cutover, and verify the exact routes/custom domains.
+Do not remove the existing `fabric` routes or attach the domains to `avenize`
+as an unattended CI side effect.
+
+The protected CircleCI context must provide:
+- `CLOUDFLARE_API_TOKEN` with the least privileges needed to read the zone,
+  Worker domains and Worker routes, and deploy the existing Worker.
+- `CLOUDFLARE_ACCOUNT_ID` for the intended account.
+- `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for the intended
+  production Supabase project.
+
+## Rollback procedure
+
+Cloudflare keeps recent Worker versions and supports an operator-triggered
+rollback. First identify a known-good deployed version in the Cloudflare
+Workers dashboard or with `wrangler deployments list`. Then, after explicit
+operator approval, run:
+
+```sh
+npx wrangler@4.133.0 rollback <KNOWN_GOOD_VERSION_ID> --name avenize --config wrangler.jsonc
+```
+
+Verify the marketing and app smoke checks after the rollback. A Worker rollback
+does **not** roll back Supabase data, database migrations, R2 objects, or other
+connected resources. Database changes must remain backward-compatible with the
+previous application version; use expand/contract migrations and a separate
+data-recovery procedure where required. Also account for cached pages requesting
+assets from the newer version during Cloudflare propagation.
+
 ## Required Cloudflare configuration
 
 1. The `avenize.com` zone must be active in Cloudflare.
