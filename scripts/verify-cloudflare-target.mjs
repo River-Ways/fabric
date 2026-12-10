@@ -16,10 +16,6 @@ const API_TOKEN = (process.env.CLOUDFLARE_API_TOKEN ?? '').trim()
 const ZONE_NAME = 'avenize.com'
 const HOSTS = ['avenize.com', 'app.avenize.com']
 
-function stop(message) {
-  console.error(`FAIL: ${message}`)
-  process.exit(1)
-}
 
 export async function verifyCloudflareTarget({
   accountId = ACCOUNT_ID,
