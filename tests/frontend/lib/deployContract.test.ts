@@ -69,6 +69,13 @@ describe('deployment contract', () => {
     })
   })
 
+  describe('launch security certification remains operator-invoked', () => {
+    it('keeps the unresolved 20-point evidence audit out of routine PR checks', () => {
+      expect(read('.github/workflows/security-launch.yml'))
+        .toContain("if: github.event_name == 'workflow_dispatch'")
+    })
+  })
+
   describe('production-only security evidence does not block ordinary PR verification', () => {
     it('runs the unresolved launch audit only on explicit certification', () => {
       expect(read('.github/workflows/security-battery.yml'))
