@@ -68,7 +68,7 @@ const ciSourceSha = process.env.AVENIZE_SOURCE_SHA ?? process.env.CIRCLE_SHA1 ??
 const ciRunId = process.env.CIRCLE_WORKFLOW_ID ?? process.env.CIRCLE_BUILD_NUM ?? ''
 const observedCircleStatus =
   process.env.AVENIZE_CIRCLECI_STATUS_STATE === 'success' &&
-  process.env.AVENIZE_CIRCLECI_STATUS_CONTEXT === 'ci/circleci: verify' &&
+  process.env.AVENIZE_CIRCLECI_STATUS_CONTEXT === 'ci/circleci: verify,ci/circleci: python-contracts' &&
   process.env.AVENIZE_CIRCLECI_STATUS_SHA === ciTargetSha &&
   process.env.AVENIZE_CIRCLECI_STATUS_URL?.startsWith('https://app.circleci.com/') &&
   ciTargetSha === ciSourceSha
