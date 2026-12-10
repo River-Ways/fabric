@@ -69,6 +69,23 @@ describe('deployment contract', () => {
     })
   })
 
+  describe('acquisition certification trusts completed CircleCI evidence only', () => {
+    it('runs manually against an exact SHA instead of blocking every PR', () => {
+      const workflow = read('.github/workflows/acquisition-readiness.yml')
+      expect(workflow).toContain('workflow_dispatch:')
+      expect(workflow).toContain('target_sha:')
+      expect(workflow).not.toContain('pull_request:')
+      expect(workflow).not.toContain('workflow_run:')
+    })
+
+    it('requires both CircleCI verification jobs for the exact commit', () => {
+      const verifier = read('scripts/verify-circleci-status.mjs')
+      expect(verifier).toContain('ci/circleci: verify')
+      expect(verifier).toContain('ci/circleci: python-contracts')
+      expect(read('scripts/ads-readiness-gate.mjs')).toContain('AVENIZE_CIRCLECI_STATUS_SHA')
+    })
+  })
+
   describe('Vercel is disabled and cannot contradict the Worker', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
