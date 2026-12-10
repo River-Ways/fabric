@@ -1,7 +1,7 @@
 // Public Appointments Page
 // Unauthenticated customer booking
 
-import { formatDate, formatNumber, formatCurrency } from '../lib/format'
+import { formatDate, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -17,13 +17,6 @@ interface Service {
   duration_minutes: number
   price?: number
   color?: string
-}
-
-interface Staff {
-  id: string
-  full_name: string
-  avatar_url?: string
-  bio?: string
 }
 
 interface TimeSlot {
@@ -54,7 +47,6 @@ export default function PublicAppointmentsPage() {
 
   const [business, setBusiness] = useState<any>(null)
   const [services, setServices] = useState<Service[]>([])
-  const [,setStaffMembers] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [step, setStep] = useState(1)
 
@@ -93,71 +85,56 @@ export default function PublicAppointmentsPage() {
   async function loadBusinessData() {
     try {
       setLoading(true)
+      setError(null)
 
-      // Get business by slug or default
-      let businessQuery = supabase
-        .from('businesses')
-        .select('*')
-        .limit(1)
-
-      let bizError: { message: string } | null = null
-
-      if (slug) {
-        const { data: biz, error: slugError } = await supabase
-          .from('businesses')
-          .select('*')
-          .eq('slug', slug)
-          .maybeSingle()
-
-        if (slugError) bizError = slugError
-
-        if (biz) {
-          setBusiness(biz)
-          businessQuery = supabase
-            .from('businesses')
-            .select('*')
-            .eq('id', biz.id)
-        }
-      } else {
-        const { data: defaultBiz, error: defaultError } = await businessQuery.maybeSingle()
-        if (defaultError) bizError = defaultError
-        setBusiness(defaultBiz)
-      }
-
-      if (bizError) {
-        setError('We could not load this booking page right now. Please try again shortly.')
-        setLoading(false)
+      // Never select an arbitrary first tenant on a public route. The booking
+      // page is addressable only through an explicit business slug.
+      if (!slug) {
+        setBusiness(null)
+        setServices([])
+        setError('This booking page could not be found. Please use the business booking link.')
         return
       }
 
-      // Load services
-      const { data: servicesData } = await supabase
+      const { data: biz, error: businessError } = await supabase
+        .from('businesses')
+        .select('id,slug,name,logo_url')
+        .eq('slug', slug)
+        .maybeSingle()
+
+      if (businessError) throw businessError
+      if (!biz) {
+        setBusiness(null)
+        setServices([])
+        setError('This booking page could not be found. Please check the link and try again.')
+        return
+      }
+
+      setBusiness(biz)
+
+      // Public RLS exposes active service rows, so the query MUST additionally
+      // scope them to this exact business. Without this predicate a public
+      // booking page can list active services belonging to every tenant.
+      const { data: servicesData, error: servicesError } = await supabase
         .from('services')
-        .select('*')
+        .select('id,name,description,duration_minutes,price,color')
+        .eq('business_id', biz.id)
+        .eq('is_active', true)
         .order('name')
 
-      if (servicesData) {
-        setServices(servicesData)
-      }
+      if (servicesError) throw servicesError
+      setServices(servicesData || [])
 
-      // Load staff
-      const { data: staffData } = await supabase
-        .from('staff')
-        .select('id, full_name, avatar_url, bio')
-        .order('full_name')
-
-      if (staffData) {
-        setStaffMembers(staffData)
-      }
-
-      // Pre-select service from URL
+      // Pre-select service from URL only after the business-scoped catalog loads.
       const serviceId = searchParams.get('service')
-      if (serviceId) {
+      if (serviceId && (servicesData || []).some(service => service.id === serviceId)) {
         setForm(prev => ({ ...prev, service_id: serviceId }))
       }
     } catch (err) {
       console.error('Error loading business data:', err)
-      setError('Failed to load booking information')
+      setBusiness(null)
+      setServices([])
+      setError('We could not load this booking page right now. Please try again shortly.')
     } finally {
       setLoading(false)
     }
@@ -337,7 +314,7 @@ export default function PublicAppointmentsPage() {
       <div className="bg-white border-b border-[var(--av-border)] px-6 py-4">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-xl font-semibold text-[var(--av-text)]">
-            {business?.business_name || 'Book an Appointment'}
+            {business?.name || 'Book an Appointment'}
           </h1>
           <p className="text-sm text-[var(--av-text-muted)] mt-0.5">Schedule your appointment online</p>
         </div>
