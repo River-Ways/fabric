@@ -40,6 +40,12 @@ jobs:
       - run:
           name: Production build and security gates
           command: npm run build
+      - run:
+          name: Verify Cloudflare release configuration
+          command: npm run verify:cloudflare-config
+      - run:
+          name: Verify deployable build artifact
+          command: npm run verify:cloudflare-build
 
   deploy-production:
     docker:
