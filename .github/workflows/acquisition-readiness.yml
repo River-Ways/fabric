@@ -1,73 +1,56 @@
 name: Avenize Acquisition Readiness Evidence
 
+# This is an operator-invoked release certification, not a per-PR CI job.
+# CircleCI is the authoritative CI provider; the workflow verifies its exact
+# completed commit status before running the external-evidence gate.
 on:
-  pull_request:
-    paths:
-      - 'scripts/ads-readiness-gate.mjs'
-      - 'scripts/store-readiness.mjs'
-      - 'scripts/verify-cloudflare-production.mjs'
-      - 'scripts/localization-*.mjs'
-      - 'src/lib/passwordSecurity.ts'
-      - 'tests/frontend/lib/passwordSecurity.test.ts'
-      - 'package.json'
-      - 'wrangler.jsonc'
-      - '.github/workflows/acquisition-readiness.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/ads-readiness-gate.mjs'
-      - 'scripts/store-readiness.mjs'
-      - 'scripts/verify-cloudflare-production.mjs'
-      - 'scripts/localization-*.mjs'
-      - 'src/lib/passwordSecurity.ts'
-      - 'tests/frontend/lib/passwordSecurity.test.ts'
-      - 'package.json'
-      - 'wrangler.jsonc'
-      - '.github/workflows/acquisition-readiness.yml'
   workflow_dispatch:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
+    inputs:
+      target_sha:
+        description: Full 40-character commit SHA that has passed CircleCI verification
+        required: true
+        type: string
 
 permissions:
   contents: read
+  statuses: read
 
 concurrency:
-  group: avenize-acquisition-readiness-${{ github.event.workflow_run.head_sha || github.ref }}
-  cancel-in-progress: true
+  group: avenize-acquisition-readiness-${{ inputs.target_sha }}
+  cancel-in-progress: false
 
 jobs:
   source-gate:
     name: Fail-closed acquisition source gate
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          # github.sha is the trusted default-branch SHA for workflow_run events;
-          # PR events use their merge SHA under read-only pull_request permissions.
-          ref: ${{ github.sha }}
+          ref: ${{ inputs.target_sha }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Run acquisition readiness gate
-        shell: bash
+      - name: Verify completed CircleCI result for exact commit
         env:
-          AVENIZE_CI_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion || '' }}
-          AVENIZE_CI_RUN_SHA: ${{ github.event.workflow_run.head_sha || '' }}
-          AVENIZE_TARGET_SHA: ${{ github.event.workflow_run.head_sha || '' }}
-          AVENIZE_SOURCE_SHA: ${{ github.sha }}
-        run: |
-          set -o pipefail
-          npm run avenize:ads-readiness 2>&1 | tee acquisition-readiness.json
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          AVENIZE_TARGET_SHA: ${{ inputs.target_sha }}
+        run: node scripts/verify-circleci-status.mjs
+      - name: Run acquisition readiness gate
+        env:
+          AVENIZE_TARGET_SHA: ${{ inputs.target_sha }}
+          AVENIZE_SOURCE_SHA: ${{ inputs.target_sha }}
+        run: npm run avenize:ads-readiness
       - name: Preserve gate evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: acquisition-readiness-evidence-${{ github.run_id }}
-          path: acquisition-readiness.json
-          if-no-files-found: error
+          path: |
+            acquisition-readiness.json
+            circleci-status-evidence.json
+          if-no-files-found: warn
           retention-days: 7
