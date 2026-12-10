@@ -45,6 +45,29 @@ describe('deployment contract', () => {
     })
   })
 
+  describe('CircleCI is the controlled production release path', () => {
+    it('requires a human approval on main before production deployment', () => {
+      const circleci = read('.circleci/config.yml')
+      expect(circleci).toContain('fabric-release:')
+      expect(circleci).toContain('type: approval')
+      expect(circleci).toContain('only: main')
+      expect(circleci).toContain('context: avenize-production')
+    })
+
+    it('checks the live Cloudflare routing target before running Wrangler deploy', () => {
+      const circleci = read('.circleci/config.yml')
+      expect(circleci).toContain('command: npm run verify:cloudflare-target')
+      expect(circleci.indexOf('command: npm run verify:cloudflare-target'))
+        .toBeLessThan(circleci.indexOf('command: npm run deploy:cloudflare'))
+      expect(read('scripts/verify-cloudflare-target.mjs')).toContain('does not target Worker')
+    })
+
+    it('stamps the Cloudflare build with the exact CircleCI commit', () => {
+      const circleci = read('.circleci/config.yml')
+      expect(circleci).toContain('VITE_GIT_SHA="$CIRCLE_SHA1"')
+    })
+  })
+
   describe('Vercel is disabled and cannot contradict the Worker', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
