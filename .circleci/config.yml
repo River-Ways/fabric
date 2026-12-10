@@ -16,7 +16,7 @@ jobs:
 
   verify:
     docker:
-      - image: cimg/node:24.15
+      - image: cimg/node:24.18.0
     working_directory: ~/fabric
     environment:
       CI: "true"
@@ -69,7 +69,7 @@ jobs:
 
   deploy-production:
     docker:
-      - image: cimg/node:24.15
+      - image: cimg/node:24.18.0
     working_directory: ~/fabric
     environment:
       CI: "true"
