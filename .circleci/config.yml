@@ -1,6 +1,19 @@
 version: 2.1
 
 jobs:
+  python-contracts:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/fabric
+    steps:
+      - checkout
+      - run:
+          name: Schema, session and design regression contracts
+          command: |
+            python3 scripts/check_schema_drift.py
+            python3 scripts/check_session_lifecycle.py
+            python3 scripts/check_design_constitution.py
+
   verify:
     docker:
       - image: cimg/node:24.15
@@ -24,9 +37,6 @@ jobs:
           name: Agent harness and repository regression contracts
           command: |
             node scripts/agent-harness-gate.mjs
-            python3 scripts/check_schema_drift.py
-            python3 scripts/check_session_lifecycle.py
-            python3 scripts/check_design_constitution.py
             npm run avenize:design:skill-stack
             npm run avenize:anti-slop
             npm run avenize:localization:format-gate
@@ -100,11 +110,13 @@ jobs:
 workflows:
   fabric-release:
     jobs:
+      - python-contracts
       - verify
       - approve-production:
           type: approval
           requires:
             - verify
+            - python-contracts
           filters:
             branches:
               only: main
