@@ -60,6 +60,7 @@ describe('deployment contract', () => {
       expect(circleci.indexOf('command: npm run verify:cloudflare-target'))
         .toBeLessThan(circleci.indexOf('command: npm run deploy:cloudflare'))
       expect(read('scripts/verify-cloudflare-target.mjs')).toContain('does not target Worker')
+      expect(read('.github/workflows/cloudflare-production.yml')).toContain('verify:cloudflare-target')
     })
 
     it('stamps the Cloudflare build with the exact CircleCI commit', () => {
