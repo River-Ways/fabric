@@ -120,7 +120,7 @@ requireText('Shippable mobile shell is the Capacitor app', await read('capacitor
 // environment. Never substitute a local sentinel: that turns a missing release
 // identity into a false-green production gate.
 if (process.env.WORKERS_CI_COMMIT_SHA) {
-  requireText('Workers Builds commit context', process.env.WORKERS_CI_COMMIT_SHA, /^[0-9a-f]{7,64}$/i)
+  requireText('Release commit identity is a valid Git SHA', process.env.WORKERS_CI_COMMIT_SHA, /^[0-9a-f]{7,64}$/i)
 } else {
   note('Workers Builds commit context is unavailable outside the Cloudflare build environment')
 }
@@ -186,7 +186,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       label: 'Served release manifest matches the deployed commit',
       url: 'https://avenize.com/release.json',
       status: 200,
-      headers: { 'content-type': /application\\/json/i },
+      headers: { 'content-type': /application\/json/i },
       expectedCommit: process.env.WORKERS_CI_COMMIT_SHA,
     })
   } else {
