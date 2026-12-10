@@ -2440,7 +2440,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzz_link_entities_internal_callers.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_internal_caller_final_closure.sql",
       "frontend_referenced": false,
       "name": "link_entities",
       "security_sensitive": true,
