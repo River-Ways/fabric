@@ -68,16 +68,9 @@ jobs:
           command: VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
 
 workflows:
-  fabric-verification:
+  fabric-release:
     jobs:
       - verify
-
-  controlled-production-release:
-    jobs:
-      - verify:
-          filters:
-            branches:
-              only: main
       - approve-production:
           type: approval
           requires:
