@@ -119,24 +119,25 @@ def _live_converged() -> tuple[bool, str]:
     import subprocess
 
     try:
-        # Fixed interpreter and in-repository script path; inherit the process
-        # environment instead of copying arbitrary values into a child env map.
-        # Fixed interpreter and local script path, no user-supplied arguments, shell disabled, bounded timeout.
-        # Fixed interpreter and repository-local script; list argv, shell=False,
-        # no user-controlled arguments. The scanner's command-injection match
-        # is a false positive for this bounded local verifier invocation.
-        proc = subprocess.run(  # nosemgrep: dangerous-subprocess-use-tainted-env-args
+        # Execute only the fixed in-repository verifier with an argument vector.
+        # No shell, interpolated command string, or caller-controlled arguments.
+        proc = subprocess.Popen(
             [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
-            timeout=300,
-            check=False,
             shell=False,
         )
+        try:
+            stdout, stderr = proc.communicate(timeout=300)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            return False, "live probe timed out after 300 seconds"
     except Exception as e:  # noqa: BLE001
         return False, f"live probe could not run: {e}"
-    out = (proc.stdout or "").strip().splitlines()
-    detail = out[-1] if out else (proc.stderr or "").strip()[:200]
+    out = (stdout or "").strip().splitlines()
+    detail = out[-1] if out else (stderr or "").strip()[:200]
     return proc.returncode == 0, detail
 
 
