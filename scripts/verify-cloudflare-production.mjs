@@ -91,7 +91,7 @@ requireText('Production deploy verifies its artifact', cfProduction, /deploy:clo
 requireText('CircleCI release pipeline exists', circleci, /fabric-release:/)
 requireText('CircleCI production release requires manual approval', circleci, /type:\s*approval/)
 requireText('CircleCI production job uses protected context', circleci, /context:\s*avenize-production/)
-requireText('CircleCI checks live routing target before deployment', circleci, /verify:cloudflare-target[\\s\\S]*?deploy:cloudflare/)
+requireText('CircleCI checks live routing target before deployment', circleci, /verify:cloudflare-target[\s\S]*?deploy:cloudflare/)
 requireText('Cloudflare live target preflight script exists', targetPreflight, /does not target Worker/)
 
 // Crawl surface. These files are built into dist/ and served as static assets,
