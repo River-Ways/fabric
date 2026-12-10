@@ -76,6 +76,12 @@ jobs:
             export VITE_GIT_SHA="$CIRCLE_SHA1"
             npm run deploy:cloudflare
       - run:
+          name: Record Cloudflare deployment history
+          command: npx --yes wrangler@4.133.0 deployments list --name avenize --config wrangler.jsonc --json | tee cloudflare-deployments.json
+      - store_artifacts:
+          path: cloudflare-deployments.json
+          destination: release/cloudflare-deployments.json
+      - run:
           name: Verify production routes and deployed commit identity
           command: |
             export WORKERS_CI_COMMIT_SHA="$CIRCLE_SHA1"
