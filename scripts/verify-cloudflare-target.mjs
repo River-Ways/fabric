@@ -58,7 +58,9 @@ export async function verifyCloudflareTarget({
     const domain = domains.find((item) => item.hostname === hostname && item.service === workerName && item.enabled !== false)
     const routedToTarget = route?.script === workerName
     const attachedToTarget = Boolean(domain)
-    const pass = routedToTarget || attachedToTarget
+    // A conflicting route takes precedence in the diagnosis: a custom-domain
+    // record must not mask an active route sending traffic to another Worker.
+    const pass = route ? routedToTarget : attachedToTarget
     const actual = route?.script ? `route -> ${route.script}` : domain ? `custom domain -> ${workerName}` : 'no matching route or custom-domain attachment'
     return { hostname, pass, actual }
   })
