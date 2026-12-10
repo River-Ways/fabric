@@ -58,7 +58,7 @@ describe('deployment contract', () => {
       const circleci = read('.circleci/config.yml')
       expect(circleci).toContain('command: npm run verify:cloudflare-target')
       expect(circleci.indexOf('command: npm run verify:cloudflare-target'))
-        .toBeLessThan(circleci.indexOf('command: npm run deploy:cloudflare'))
+        .toBeLessThan(circleci.indexOf('npm run deploy:cloudflare'))
       expect(read('scripts/verify-cloudflare-target.mjs')).toContain('does not target Worker')
       expect(read('.github/workflows/cloudflare-production.yml')).toContain('verify:cloudflare-target')
     })
