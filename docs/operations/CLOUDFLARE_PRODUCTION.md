@@ -70,6 +70,14 @@ The protected CircleCI context must provide:
 - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for the intended
   production Supabase project.
 
+## Acquisition readiness certification
+
+The acquisition-readiness evidence gate is deliberately operator-invoked after
+CircleCI has completed successfully. The GitHub workflow accepts a full commit
+SHA, verifies the `ci/circleci: verify` commit status for that exact SHA, and
+only then runs `npm run avenize:ads-readiness`. It is not a per-PR or
+per-push check and does not treat GitHub Actions as the CI authority.
+
 ## Release identity
 
 Every production build writes `dist/release.json` with the application name,
