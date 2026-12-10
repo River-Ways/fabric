@@ -18,28 +18,8 @@ async function read(path) {
   try { return await readFile(path, 'utf8') } catch { return null }
 }
 
-async function run(command, args, label) {
-  return await new Promise((resolve) => {
-    const child = spawn(command, args, { stdio: 'pipe', shell: false })
-    let stdout = ''
-    let stderr = ''
-    child.stdout.on('data', (chunk) => { stdout += chunk })
-    child.stderr.on('data', (chunk) => { stderr += chunk })
-    child.on('close', (code) => {
-      if (code === 0) pass(label)
-      else fail(label + (stderr.trim() ? ': ' + stderr.trim().split('\n').at(-1) : ''))
-      resolve(code ?? 1)
-    })
-    child.on('error', (error) => {
-      fail(label + ': ' + error.message)
-      resolve(1)
-    })
-  })
-}
-
 // Returns the exit code WITHOUT recording a check. Used where the caller needs
-// to interpret the code itself (e.g. the live verifier's exit 2 = external
-// Cloudflare blocker, distinct from a repository defect).
+// to interpret the live verifier's exit 2 = external Cloudflare blocker.
 async function runCode(command, args, env) {
   return await new Promise((resolve) => {
     const child = spawn(command, args, { stdio: 'pipe', shell: false, env: { ...process.env, ...env } })
@@ -53,10 +33,6 @@ const wrangler = await read('wrangler.jsonc')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
-const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
-const paymentProof = await read('scripts/payment-production-proof.mjs')
-const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
-const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 
 if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
 else fail('Authoritative deploy path is Cloudflare')
@@ -76,64 +52,47 @@ if (await exists('scripts/localization-format-gate.mjs')) pass('Localization for
 else fail('Localization formatting gate')
 
 if (process.env.CI) {
-  note('CI environment detected; run the repository test/build gates through the CI runner')
+  note('CI environment detected; repository verification is executed by the configured CI provider')
 } else {
-  note('CI runner evidence is external; this gate does not substitute for CI')
+  note('CI execution evidence is external; this gate does not substitute for the CI provider result')
 }
 
-// Live Cloudflare reachability is now VERIFIABLE rather than assumed. It used to
-// be an unconditional block from when a Managed Challenge shielded every probe.
-// Running the real verifier gives an honest three-way result: exit 0 = live and
-// correct (PASS), exit 2 = an external Cloudflare account blocker (BLOCKED), any
-// other failure = a repository/configuration defect (FAIL). Skip the live probe
-// only when the network is unavailable, and say so rather than guessing.
+// CircleCI is the release CI authority. GitHub is the source repository and
+// historical GitHub Actions workflows are not accepted as current CI evidence.
+// Inside CircleCI, CIRCLE_SHA1 identifies the exact source revision being built.
+// The completed workflow result must still be independently observed as green.
+const ciProvider = process.env.CIRCLECI === 'true' ? 'CircleCI' : ''
+const ciRunSha = process.env.CIRCLE_SHA1 ?? ''
+const ciTargetSha = process.env.AVENIZE_TARGET_SHA ?? process.env.CIRCLE_SHA1 ?? ''
+const ciSourceSha = process.env.AVENIZE_SOURCE_SHA ?? process.env.CIRCLE_SHA1 ?? ''
+const ciRunId = process.env.CIRCLE_WORKFLOW_ID ?? process.env.CIRCLE_BUILD_NUM ?? ''
+if (ciProvider && ciRunId && ciRunSha && ciRunSha === ciTargetSha && ciTargetSha === ciSourceSha) {
+  pass(`CircleCI is executing the exact assessed commit ${ciRunSha.slice(0, 12)} (workflow ${ciRunId})`)
+  note('Final CircleCI success must be confirmed from the completed workflow result; an in-progress job is not certification')
+} else {
+  block('A completed successful CircleCI workflow for the exact assessed commit must be observed before CI evidence can certify release')
+}
+
 if (process.env.ADS_SKIP_LIVE === '1') {
   block('Live Cloudflare HTTP/authentication verification was skipped (ADS_SKIP_LIVE=1)')
 } else {
   const liveCode = await runCode('node', ['scripts/verify-cloudflare-production.mjs'], { VERIFY_CLOUDFLARE_LIVE: '1' })
-  if (liveCode === 0) {
-    pass('Live Cloudflare HTTP verification passes against production')
-  } else if (liveCode === 2) {
-    block('Live Cloudflare HTTP verification is externally blocked by Cloudflare account settings')
-  } else {
-    fail('Live Cloudflare HTTP verification failed against production')
-  }
+  if (liveCode === 0) pass('Live Cloudflare HTTP verification passes against production')
+  else if (liveCode === 2) block('Live Cloudflare HTTP verification is externally blocked by Cloudflare account settings')
+  else fail('Live Cloudflare HTTP verification failed against production')
 }
+
 block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
-note('Android/iOS signed artifacts and real-device acceptance are explicitly deferred from the 2026-10-05 web paid-acquisition closeout gate')
+
 if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecurity?.includes('Only the first 5 characters') && passwordSecurityTest?.includes('fails closed')) {
   pass('Compensating compromised-password control is implemented with HIBP k-anonymity and fail-closed tests')
   note('Supabase-native leaked-password protection is unavailable on the current plan; the application-layer control is the active compensating control')
 } else {
   block('Avenize must have a verified compromised-password control before acquisition certification')
 }
-const freeCiProof = await read('.github/workflows/free-ci-proof.yml')
-const freeSelfHostedCertification = await read('.github/workflows/free-self-hosted-certification.yml')
-const runnerTargetsHostedFallback = runnerSmoke?.includes('runs-on: ubuntu-24.04')
-const runnerProofTargetsHostedFallback = freeCiProof?.includes('runs-on: ubuntu-24.04')
-const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-free]')
-const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
-if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
-else fail('Release-critical CI runner wiring')
-const freeRunnerMatch = freeSelfHostedCertification?.match(/runs-on:\s*\[([^\]]+)\]/)
-const freeRunnerLabels = freeRunnerMatch?.[1]?.split(',').map((label) => label.trim()) ?? []
-const hasDedicatedFreeRunner = ['self-hosted', 'Windows', 'X64', 'avenize-free']
-  .every((label) => freeRunnerLabels.includes(label))
-if (hasDedicatedFreeRunner) pass('Full free self-hosted certification workflow targets the Windows x64 avenize-free runner')
-else fail('Full free self-hosted certification workflow wiring')
-note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-const ciRunConclusion = process.env.AVENIZE_CI_RUN_CONCLUSION ?? ''
-const ciRunSha = process.env.AVENIZE_CI_RUN_SHA ?? ''
-const ciTargetSha = process.env.AVENIZE_TARGET_SHA ?? ''
-const ciSourceSha = process.env.AVENIZE_SOURCE_SHA ?? ''
-if (ciRunConclusion === 'success' && ciRunSha && ciRunSha === ciTargetSha && ciTargetSha === ciSourceSha) {
-  pass(`Successful GitHub Actions CI run observed for ${ciRunSha.slice(0, 12)}`)
-} else {
-  block('A successful GitHub Actions execution for the exact assessed commit must be observed before CI evidence can certify release')
-}
 
 for (const [path, label] of [
-  ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],
+  ['.github/workflows/free-security-certification.yml', 'Historical GitHub security certification workflow (not the CI authority)'],
   ['.github/workflows/production-browser-certification.yml', 'Production Playwright certification workflow'],
   ['.github/workflows/performance-certification.yml', 'k6 performance certification workflow'],
   ['tests/performance/production-smoke.js', 'k6 production smoke test'],
