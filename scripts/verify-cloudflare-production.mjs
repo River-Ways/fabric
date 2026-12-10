@@ -181,6 +181,18 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
     },
   ]
 
+  if (process.env.WORKERS_CI_COMMIT_SHA) {
+    liveChecks.push({
+      label: 'Served release manifest matches the deployed commit',
+      url: 'https://avenize.com/release.json',
+      status: 200,
+      headers: { 'content-type': /application\\/json/i },
+      expectedCommit: process.env.WORKERS_CI_COMMIT_SHA,
+    })
+  } else {
+    note('Live release identity check skipped because WORKERS_CI_COMMIT_SHA was not supplied')
+  }
+
   for (const check of liveChecks) {
     try {
       const response = await fetch(check.url, { redirect: 'manual' })
@@ -196,9 +208,17 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
         const actual = response.headers.get(header)
         if (!actual || !expected.test(actual)) ok = false
       }
-      if (ok && check.bodyIncludes) {
+      if (ok && (check.bodyIncludes || check.expectedCommit)) {
         const body = await response.text()
-        if (!body.includes(check.bodyIncludes)) ok = false
+        if (check.bodyIncludes && !body.includes(check.bodyIncludes)) ok = false
+        if (check.expectedCommit) {
+          try {
+            const manifest = JSON.parse(body)
+            if (manifest.application !== 'avenize' || manifest.commit !== check.expectedCommit) ok = false
+          } catch {
+            ok = false
+          }
+        }
       }
       if (ok) pass(check.label)
       else if (check.bodyIncludes) failCheck(check, `${check.label} (served content does not match the repository file)`)
