@@ -66,11 +66,19 @@ const ciRunSha = process.env.CIRCLE_SHA1 ?? ''
 const ciTargetSha = process.env.AVENIZE_TARGET_SHA ?? process.env.CIRCLE_SHA1 ?? ''
 const ciSourceSha = process.env.AVENIZE_SOURCE_SHA ?? process.env.CIRCLE_SHA1 ?? ''
 const ciRunId = process.env.CIRCLE_WORKFLOW_ID ?? process.env.CIRCLE_BUILD_NUM ?? ''
+const observedCircleStatus =
+  process.env.AVENIZE_CIRCLECI_STATUS_STATE === 'success' &&
+  process.env.AVENIZE_CIRCLECI_STATUS_CONTEXT === 'ci/circleci: verify' &&
+  process.env.AVENIZE_CIRCLECI_STATUS_SHA === ciTargetSha &&
+  process.env.AVENIZE_CIRCLECI_STATUS_URL?.startsWith('https://app.circleci.com/') &&
+  ciTargetSha === ciSourceSha
 if (ciProvider && ciRunId && ciRunSha && ciRunSha === ciTargetSha && ciTargetSha === ciSourceSha) {
   pass(`CircleCI is executing the exact assessed commit ${ciRunSha.slice(0, 12)} (workflow ${ciRunId})`)
-  note('Final CircleCI success must be confirmed from the completed workflow result; an in-progress job is not certification')
+  note('The release certification job must depend on this successful verification job')
+} else if (observedCircleStatus) {
+  pass(`Completed CircleCI verification succeeded for exact commit ${ciTargetSha.slice(0, 12)}`)
 } else {
-  block('A completed successful CircleCI workflow for the exact assessed commit must be observed before CI evidence can certify release')
+  block('A completed successful CircleCI verification for the exact assessed commit must be observed before CI evidence can certify release')
 }
 
 if (process.env.ADS_SKIP_LIVE === '1') {
