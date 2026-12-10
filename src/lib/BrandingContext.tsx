@@ -55,14 +55,15 @@ function setThemeVariables(branding: Branding) {
   root.style.setProperty('--avenize-primary', primary); root.style.setProperty('--avenize-accent', accent); root.style.setProperty('--avenize-bg', bg); root.style.setProperty('--avenize-background', bg); root.style.setProperty('--avenize-offwhite', bg); root.style.setProperty('--avenize-accent-start', primary); root.style.setProperty('--avenize-accent-end', accent); root.style.setProperty('--avenize-text', text)
   if (branding.border_radius) root.style.setProperty('--av-radius-md', { none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem' }[branding.border_radius])
   if (branding.font_family && branding.font_family !== 'default') {
-    // The design-system token consumed by application typography is --av-font-sans.
-    // Keep the legacy alias in sync for older surfaces while applying the same
-    // workspace font consistently across both token contracts.
+    // Apply workspace typography to the canonical body token and the shared
+    // design-system/legacy aliases so every surface resolves the same font.
+    root.style.setProperty('--av-font-product', branding.font_family)
     root.style.setProperty('--av-font-sans', branding.font_family)
     root.style.setProperty('--av-font-family', branding.font_family)
   } else {
     // Removing the inline override restores the canonical Hanken/system stack
     // declared by the design-system stylesheet.
+    root.style.removeProperty('--av-font-product')
     root.style.removeProperty('--av-font-sans')
     root.style.removeProperty('--av-font-family')
   }
