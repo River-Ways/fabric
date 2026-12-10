@@ -62,7 +62,10 @@ jobs:
           command: npm run verify:deploy-env
       - run:
           name: Deploy verified build to Cloudflare
-          command: npm run deploy:cloudflare
+          command: |
+            export VITE_SITE_URL="https://avenize.com"
+            export VITE_GIT_SHA="$CIRCLE_SHA1"
+            npm run deploy:cloudflare
       - run:
           name: Verify production routes and application delivery
           command: VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
