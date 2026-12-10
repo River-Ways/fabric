@@ -93,7 +93,7 @@ requireText('CircleCI production release requires manual approval', circleci, /t
 requireText('CircleCI production job uses protected context', circleci, /context:\s*avenize-production/)
 requireText('CircleCI checks live routing target before deployment', circleci, /verify:cloudflare-target[\s\S]*?deploy:cloudflare/)
 requireText('Cloudflare live target preflight script exists', targetPreflight, /does not target Worker/)
-requireText('Manual GitHub production fallback checks the Cloudflare target before deploy', cfProduction, /verify:cloudflare-target[\\s\\S]*?deploy:cloudflare/)
+requireText('Manual GitHub production fallback checks the Cloudflare target before deploy', cfProduction, /verify:cloudflare-target[\s\S]*?deploy:cloudflare/)
 
 // Crawl surface. These files are built into dist/ and served as static assets,
 // but a Cloudflare-managed robots.txt or a challenge rule can silently replace
