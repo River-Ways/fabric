@@ -77,11 +77,18 @@ jobs:
           scan_status=$?
           python3 scripts/security/sanitize_gitleaks_report.py "$report" > "$sanitized"
           sanitize_status=$?
+          if [ "$sanitize_status" -eq 0 ]; then
+            python3 scripts/security/check_gitleaks_allowlist.py "$sanitized" scripts/security/gitleaks-fingerprint-allowlist.json
+            review_status=$?
+          else
+            review_status=$sanitize_status
+          fi
           rm -f "$report"
           set -e
           echo "Gitleaks scan exit code: $scan_status"
+          if [ "$scan_status" -gt 1 ]; then exit "$scan_status"; fi
           if [ "$sanitize_status" -ne 0 ]; then exit "$sanitize_status"; fi
-          exit "$scan_status"
+          exit "$review_status"
       - name: Upload sanitized Gitleaks evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
