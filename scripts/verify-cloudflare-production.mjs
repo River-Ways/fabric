@@ -80,12 +80,19 @@ requireAbsent(
 // contract, so the gate cannot be silently bypassed by editing a workflow.
 const cfProduction = await read('.github/workflows/cloudflare-production.yml')
 const cfPreview = await read('.github/workflows/cloudflare-preview.yml')
+const circleci = await read('.circleci/config.yml')
+const targetPreflight = await read('scripts/verify-cloudflare-target.mjs')
 requireText('Production deploy supplies VITE_SUPABASE_URL', cfProduction, /VITE_SUPABASE_URL:/)
 requireText('Production deploy supplies VITE_SUPABASE_ANON_KEY', cfProduction, /VITE_SUPABASE_ANON_KEY:/)
 requireText('Preview deploy supplies VITE_SUPABASE_URL', cfPreview, /VITE_SUPABASE_URL:/)
 requireText('Preview deploy supplies VITE_SUPABASE_ANON_KEY', cfPreview, /VITE_SUPABASE_ANON_KEY:/)
 requireText('Preview deploy verifies its artifact', cfPreview, /verify:cloudflare-build/)
 requireText('Production deploy verifies its artifact', cfProduction, /deploy:cloudflare/)
+requireText('CircleCI release pipeline exists', circleci, /fabric-release:/)
+requireText('CircleCI production release requires manual approval', circleci, /type:\s*approval/)
+requireText('CircleCI production job uses protected context', circleci, /context:\s*avenize-production/)
+requireText('CircleCI checks live routing target before deployment', circleci, /verify:cloudflare-target[\\s\\S]*?deploy:cloudflare/)
+requireText('Cloudflare live target preflight script exists', targetPreflight, /does not target Worker/)
 
 // Crawl surface. These files are built into dist/ and served as static assets,
 // but a Cloudflare-managed robots.txt or a challenge rule can silently replace
