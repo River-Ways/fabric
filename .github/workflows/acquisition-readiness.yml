@@ -39,12 +39,13 @@ concurrency:
 jobs:
   source-gate:
     name: Fail-closed acquisition source gate
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # workflow_run only executes trusted main code; never check out PR-controlled code here.
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -57,6 +58,7 @@ jobs:
           AVENIZE_CI_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion || '' }}
           AVENIZE_CI_RUN_SHA: ${{ github.event.workflow_run.head_sha || '' }}
           AVENIZE_TARGET_SHA: ${{ github.event.workflow_run.head_sha || '' }}
+          AVENIZE_SOURCE_SHA: ${{ github.sha }}
         run: |
           set -o pipefail
           npm run avenize:ads-readiness 2>&1 | tee acquisition-readiness.json
