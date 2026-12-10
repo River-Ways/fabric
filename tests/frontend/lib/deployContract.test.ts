@@ -63,9 +63,16 @@ describe('deployment contract', () => {
       expect(read('.github/workflows/cloudflare-production.yml')).toContain('verify:cloudflare-target')
     })
 
+    it('uses the exact repository Node pin for verification and deployment', () => {
+      const nodePin = read('.nvmrc').trim()
+      const circleci = read('.circleci/config.yml')
+      expect(circleci).toContain(`cimg/node:${nodePin}`)
+    })
+
     it('stamps the Cloudflare build with the exact CircleCI commit', () => {
       const circleci = read('.circleci/config.yml')
       expect(circleci).toContain('VITE_GIT_SHA="$CIRCLE_SHA1"')
+      expect(circleci).toContain('WORKERS_CI_COMMIT_SHA="$CIRCLE_SHA1"')
     })
   })
 
