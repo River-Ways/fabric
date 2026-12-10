@@ -70,8 +70,10 @@ jobs:
             export VITE_GIT_SHA="$CIRCLE_SHA1"
             npm run deploy:cloudflare
       - run:
-          name: Verify production routes and application delivery
-          command: VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
+          name: Verify production routes and deployed commit identity
+          command: |
+            export WORKERS_CI_COMMIT_SHA="$CIRCLE_SHA1"
+            VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
 
 workflows:
   fabric-release:
