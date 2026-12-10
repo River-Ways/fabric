@@ -11,36 +11,84 @@ jobs:
       - checkout
       - restore_cache:
           keys:
-            - npm-v1-{{ checksum "package-lock.json" }}
-            - npm-v1-
+            - npm-v2-{{ checksum "package-lock.json" }}
+            - npm-v2-
       - run:
           name: Install locked dependencies
           command: npm ci
       - save_cache:
-          key: npm-v1-{{ checksum "package-lock.json" }}
+          key: npm-v2-{{ checksum "package-lock.json" }}
           paths:
             - ~/.npm
-      - run:
-          name: Security and supply-chain gates
-          command: npm run security:all
       - run:
           name: TypeScript validation
           command: npm run typecheck
       - run:
-          name: Unit and contract tests
+          name: Lint
+          command: npm run lint
+      - run:
+          name: Unit and UI contract tests
           command: |
             npm run test:unit
             npm run test:ui-contract
       - run:
-          name: Brand and UI constitution
+          name: Localization, brand and UI constitution
           command: |
+            npm run avenize:localization:gate
             npm run avenize:brand:check
             npm run avenize:ui:constitution
       - run:
-          name: Production build
+          name: Production build and security gates
           command: npm run build
+
+  deploy-production:
+    docker:
+      - image: cimg/node:24.15
+    working_directory: ~/fabric
+    environment:
+      CI: "true"
+      REQUIRE_DEPLOY_ENV: "1"
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - npm-v2-{{ checksum "package-lock.json" }}
+            - npm-v2-
+      - run:
+          name: Install locked dependencies
+          command: npm ci
+      - run:
+          name: Validate production build inputs
+          command: npm run verify:deploy-env
+      - run:
+          name: Deploy verified build to Cloudflare
+          command: npm run deploy:cloudflare
+      - run:
+          name: Verify production routes and application delivery
+          command: VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
 
 workflows:
   fabric-verification:
     jobs:
       - verify
+
+  controlled-production-release:
+    jobs:
+      - verify:
+          filters:
+            branches:
+              only: main
+      - approve-production:
+          type: approval
+          requires:
+            - verify
+          filters:
+            branches:
+              only: main
+      - deploy-production:
+          context: avenize-production
+          requires:
+            - approve-production
+          filters:
+            branches:
+              only: main
