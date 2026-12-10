@@ -92,6 +92,17 @@ describe('deployment contract', () => {
     })
   })
 
+  describe('release identity is verified end-to-end', () => {
+    it('writes and verifies a commit-specific release manifest in the production artifact', () => {
+      const pkg = JSON.parse(read('package.json'))
+      expect(pkg.scripts.build).toContain('write-release-manifest.mjs')
+      expect(read('scripts/write-release-manifest.mjs')).toContain('VITE_GIT_SHA')
+      expect(read('scripts/verify-cloudflare-build.mjs')).toContain('dist/release.json')
+      expect(read('scripts/verify-cloudflare-production.mjs')).toContain('expectedCommit')
+      expect(read('.circleci/config.yml')).toContain('WORKERS_CI_COMMIT_SHA="$CIRCLE_SHA1"')
+    })
+  })
+
   describe('the deploy artifact is verified before it is published', () => {
     it('the build verifier checks bundle configuration, not just index.html', () => {
       const script = read('scripts/verify-cloudflare-build.mjs')
