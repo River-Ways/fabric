@@ -143,22 +143,28 @@ export default function PublicAppointmentsPage() {
   async function loadAvailableSlots() {
     if (!selectedDate || !form.service_id || !business) return
 
-    const dateStr = selectedDate.toISOString().split('T')[0]
+    // Build the date in the browser's local calendar zone. toISOString()
+    // would shift the selected day for users east/west of UTC.
+    const dateStr = [
+      selectedDate.getFullYear(),
+      String(selectedDate.getMonth() + 1).padStart(2, '0'),
+      String(selectedDate.getDate()).padStart(2, '0'),
+    ].join('-')
     const service = services.find(s => s.id === form.service_id)
 
-    // Real availability: query existing appointments for this business on the
-    // selected date (+ optional staff filter) and mark any slot whose window
-    // overlaps an existing appointment as taken. A booker never sees a slot
-    // they can't actually have.
-    const dayStart = new Date(dateStr + 'T00:00:00')
-    const dayEnd = new Date(dateStr + 'T23:59:59')
+    // Fetch every appointment window that overlaps this local calendar day,
+    // including bookings that began before midnight and end during the day.
+    const dayStart = new Date(selectedDate)
+    dayStart.setHours(0, 0, 0, 0)
+    const dayEnd = new Date(selectedDate)
+    dayEnd.setHours(23, 59, 59, 999)
 
     const query = supabase
       .from('appointments')
       .select('start_time, end_time, staff_id, status')
       .eq('business_id', business.id)
-      .gte('start_time', dayStart.toISOString())
-      .lte('start_time', dayEnd.toISOString())
+      .lt('start_time', dayEnd.toISOString())
+      .gt('end_time', dayStart.toISOString())
       .in('status', ['confirmed', 'pending'])
 
     if (form.staff_id) query.eq('staff_id', form.staff_id)
