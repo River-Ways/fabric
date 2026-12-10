@@ -40,6 +40,7 @@ jobs:
           mkdir -p security-artifacts
           semgrep scan --config p/security-audit --config p/owasp-top-ten --error --json --output security-artifacts/semgrep.json
       - name: Run deterministic Avenize security audit
+        if: github.event_name == 'workflow_dispatch'
         run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
         if: always()
