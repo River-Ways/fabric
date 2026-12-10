@@ -1,5 +1,10 @@
 name: Avenize Mobile Native Build
 
+# Native builds are intentionally scoped to native shell/config changes.
+# Web-only source and package-script changes are verified by CircleCI; run this
+# workflow manually when changing a native plugin dependency without touching
+# the native project/config files.
+
 # Release-gate workflow for the current web/native source of truth.
 # Artifacts are QA-only until signed store distribution is enabled.
 
@@ -9,9 +14,6 @@ on:
     paths:
       - 'android/**'
       - 'ios/**'
-      - 'src/**'
-      - 'package.json'
-      - 'package-lock.json'
       - 'capacitor.config.ts'
       - '.github/workflows/mobile-native-build.yml'
   # Without this the native gates only ran after a merge, so a change that
@@ -22,9 +24,6 @@ on:
     paths:
       - 'android/**'
       - 'ios/**'
-      - 'src/**'
-      - 'package.json'
-      - 'package-lock.json'
       - 'capacitor.config.ts'
       - '.github/workflows/mobile-native-build.yml'
   workflow_dispatch:
