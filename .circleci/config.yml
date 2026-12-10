@@ -1,0 +1,46 @@
+version: 2.1
+
+jobs:
+  verify:
+    docker:
+      - image: cimg/node:24.15
+    working_directory: ~/fabric
+    environment:
+      CI: "true"
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - npm-v1-{{ checksum "package-lock.json" }}
+            - npm-v1-
+      - run:
+          name: Install locked dependencies
+          command: npm ci
+      - save_cache:
+          key: npm-v1-{{ checksum "package-lock.json" }}
+          paths:
+            - ~/.npm
+      - run:
+          name: Security and supply-chain gates
+          command: npm run security:all
+      - run:
+          name: TypeScript validation
+          command: npm run typecheck
+      - run:
+          name: Unit and contract tests
+          command: |
+            npm run test:unit
+            npm run test:ui-contract
+      - run:
+          name: Brand and UI constitution
+          command: |
+            npm run avenize:brand:check
+            npm run avenize:ui:constitution
+      - run:
+          name: Production build
+          command: npm run build
+
+workflows:
+  fabric-verification:
+    jobs:
+      - verify
