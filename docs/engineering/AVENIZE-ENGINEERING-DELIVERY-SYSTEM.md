@@ -9,6 +9,8 @@ Deliver small, secure, customer-valued increments with short feedback loops. Use
 
 This is one operating system for the existing Avenize workforce. It does not create additional agent roles, duplicate project-management systems or override repository/domain constitutions.
 
+The practical course sequence, role-based competency evidence and workforce pre-onboarding requirements are defined in [XP, Agile Learning and Workforce Pre-Onboarding](./XP-AGILE-LEARNING-AND-WORKFORCE-PRE-ONBOARDING.md). That pathway is internal workforce preparation, not a prerequisite imposed on customer onboarding.
+
 ## Non-negotiable delivery lifecycle
 
 1. **Discover:** identify the user/business outcome, affected workflow, current behavior and evidence gap.
