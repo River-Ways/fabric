@@ -69,6 +69,18 @@ describe('deployment contract', () => {
     })
   })
 
+  describe('production-only security evidence does not block ordinary PR verification', () => {
+    it('runs the unresolved launch audit only on explicit certification', () => {
+      expect(read('.github/workflows/security-battery.yml'))
+        .toContain("if: github.event_name == 'workflow_dispatch'")
+    })
+
+    it('runs the live production probe only on explicit certification', () => {
+      expect(read('.github/workflows/asal5-security.yml'))
+        .toContain("if: github.event_name == 'workflow_dispatch'")
+    })
+  })
+
   describe('acquisition certification trusts completed CircleCI evidence only', () => {
     it('runs manually against an exact SHA instead of blocking every PR', () => {
       const workflow = read('.github/workflows/acquisition-readiness.yml')
