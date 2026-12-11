@@ -2,6 +2,7 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { getAuthErrorMessage } from '../lib/authErrors'
 import { checkPasswordCompromised, passwordSecurityMessage } from '../lib/passwordSecurity'
 
 export default function UpdatePassword() {
@@ -18,13 +19,22 @@ export default function UpdatePassword() {
 
   useEffect(() => {
     let mounted = true
-    void supabase.auth.getSession().then(({ data, error }) => {
-      if (!mounted) return
-      if (error || !data.session) {
-        setError('This password reset link is expired or invalid. Please request a new reset link.')
+    const restoreRecoverySession = async () => {
+      try {
+        const { data, error: sessionError } = await supabase.auth.getSession()
+        if (!mounted) return
+        if (sessionError || !data.session) {
+          setError('This password reset link is expired or invalid. Please request a new reset link.')
+        }
+      } catch (sessionFailure) {
+        if (!mounted) return
+        console.warn('Password recovery session check failed:', sessionFailure)
+        setError('We could not verify this password reset link. Check your connection and request a new link if the problem continues.')
+      } finally {
+        if (mounted) setSessionReady(true)
       }
-      setSessionReady(true)
-    })
+    }
+    void restoreRecoverySession()
     return () => {
       mounted = false
     }
@@ -52,23 +62,26 @@ export default function UpdatePassword() {
     setLoading(true)
     setError(null)
 
-    const passwordCheck = await checkPasswordCompromised(password)
-    const passwordSecurityError = passwordSecurityMessage(passwordCheck)
-    if (passwordSecurityError) {
-      setError(passwordSecurityError)
-      setLoading(false)
-      return
-    }
+    try {
+      // This check intentionally fails closed: an unavailable breach-check
+      // service must never allow a password update to bypass the control.
+      const passwordCheck = await checkPasswordCompromised(password)
+      const passwordSecurityError = passwordSecurityMessage(passwordCheck)
+      if (passwordSecurityError) {
+        setError(passwordSecurityError)
+        return
+      }
 
-    const { error } = await supabase.auth.updateUser({
-      password,
-    })
-
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-    } else {
+      const { error: updateError } = await supabase.auth.updateUser({ password })
+      if (updateError) {
+        setError(getAuthErrorMessage(updateError, 'Could not update your password. Please try again.', 'We could not reach Avenize. Check your connection and try again.'))
+        return
+      }
       setSuccess(true)
+    } catch (updateFailure) {
+      console.error('Password update request failed:', updateFailure)
+      setError(getAuthErrorMessage(updateFailure, 'Could not update your password. Please try again.', 'We could not reach Avenize. Check your connection and try again.'))
+    } finally {
       setLoading(false)
     }
   }
@@ -111,7 +124,7 @@ export default function UpdatePassword() {
         </div>
 
         {error && (
-          <div className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-lg px-4 py-3 text-sm">
+          <div role="alert" className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-lg px-4 py-3 text-sm">
             {error}
           </div>
         )}
@@ -147,6 +160,7 @@ export default function UpdatePassword() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-black hover:text-black"
               >
                 {showPassword ? (
@@ -182,6 +196,7 @@ export default function UpdatePassword() {
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                aria-label={showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-black hover:text-black"
               >
                 {showConfirmPassword ? (

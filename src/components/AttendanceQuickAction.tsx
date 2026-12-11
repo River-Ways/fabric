@@ -4,7 +4,7 @@ import { CheckCircle2, Clock3, LocateFixed, LogIn, LogOut, RefreshCw, ShieldChec
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from './Toast'
-import { enqueuePresenceAction, getPresenceQueue, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
+import { withPresenceQueueSyncLock, enqueuePresenceAction, getPresenceQueue, getPresenceQueueState, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
 import { businessDateKey } from '../lib/businessTimezone'
 import { useAttendanceTimezone } from '../lib/useAttendanceTimezone'
 import { resolveAttendanceDisplay, type AttendanceSessionRow } from '../lib/attendanceSession'
@@ -69,7 +69,12 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
 
   const saveTimerSettings = (next: WorkTimerSettings) => {
     setTimerSettings(next)
-    try { window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next)) } catch { /* Settings remain usable for this view. */ }
+    try {
+      window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next))
+    } catch (error) {
+      console.error('attendance.timer-settings.persist', error)
+      showToast('Timer settings could not be saved in this browser. The change will apply until you leave this page.', 'error')
+    }
   }
 
   const load = useCallback(async () => {
@@ -119,7 +124,31 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     }
   }, [staffId, timezone])
 
-  useEffect(() => { void load() }, [load])
+  const syncQueue = useCallback(() => withPresenceQueueSyncLock(async () => {
+    if (!navigator.onLine) return
+    const queueState = getPresenceQueueState()
+    if (!queueState.available) { setQueued(0); showToast(queueState.error || 'Saved offline attendance events cannot be read. Existing data has been preserved.', 'error'); return }
+    const items = queueState.actions.filter(item => item.kind === 'clock_in' || item.kind === 'clock_out')
+    setQueued(queueState.actions.length)
+    for (const item of items) {
+      try {
+        const { error } = await supabase.rpc(item.kind === 'clock_in' ? 'clock_in_staff' : 'clock_out_staff', item.payload)
+        if (error) throw error
+        if (!removePresenceAction(item.id)) throw new Error('The server confirmed the event, but this browser could not update its saved queue. It remains stored locally.')
+      } catch (error) {
+        // Keep unconfirmed events queued; an RPC error can be transient or ambiguous.
+        console.error('attendance.quick.sync', error)
+        showToast('A queued attendance event could not be confirmed and remains queued. Open Attendance to review its status before retrying.', 'error')
+        break
+      }
+    }
+    const remaining = getPresenceQueueState()
+    setQueued(remaining.available ? remaining.actions.length : 0)
+    if (!remaining.available) { showToast(remaining.error || 'Saved offline attendance events could not be re-read. Existing data has been preserved.', 'error'); return }
+    await load()
+  }), [load, showToast])
+
+  useEffect(() => { if (navigator.onLine) void syncQueue(); else void load() }, [load, syncQueue])
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
@@ -127,13 +156,15 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   }, [])
 
   useEffect(() => {
-    const onOnline = () => { setOnline(true); void load() }
+    const onOnline = () => { setOnline(true); void syncQueue() }
     const onOffline = () => setOnline(false)
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
-    setQueued(getPresenceQueue().length)
+    const queueState = getPresenceQueueState()
+    setQueued(queueState.available ? queueState.actions.length : 0)
+    if (!queueState.available) showToast(queueState.error || 'Saved offline attendance events could not be read. Existing data has been preserved.', 'error')
     return () => { window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline) }
-  }, [load])
+  }, [load, syncQueue])
 
   const todayKey = businessDateKey(new Date(), timezone)
   const display = useMemo(
@@ -182,7 +213,12 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     if (elapsedHours < timerSettings.reminderAfterHours || reminderSentRef.current === active.id) return
     reminderSentRef.current = active.id
     if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification('Avenize work timer reminder', { body: 'Your work session has been running for ' + timerSettings.reminderAfterHours + ' hours. Check your attendance when convenient.' })
+      try {
+        new Notification('Avenize work timer reminder', { body: 'Your work session has been running for ' + timerSettings.reminderAfterHours + ' hours. Check your attendance when convenient.' })
+      } catch (error) {
+        console.warn('attendance.notifications.display', error)
+        showToast('Your work timer is still running, but this browser could not display the reminder.', 'info')
+      }
     }
   }, [active?.id, active?.check_in_at, checkedIn, now, timerSettings.browserReminders, timerSettings.reminderAfterHours])
 
@@ -201,9 +237,13 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     }
 
     if (!navigator.onLine) {
-      enqueuePresenceAction({ kind, payload, id: clientEventId })
-      setQueued(getPresenceQueue().length)
-      showToast(`${kind === 'clock_in' ? 'Check-in' : 'Check-out'} saved offline. It will sync when you reconnect.`, 'success')
+      const queuedAction = enqueuePresenceAction({ kind, payload, id: clientEventId })
+      if (queuedAction) {
+        setQueued(getPresenceQueue().length)
+        showToast(`${kind === 'clock_in' ? 'Check-in' : 'Check-out'} saved offline. It will sync when you reconnect.`, 'success')
+      } else {
+        showToast('This browser could not save the action offline. Reconnect before trying again.', 'error')
+      }
       setBusy(false)
       return
     }
@@ -216,9 +256,13 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     } catch (error: any) {
       const message = String(error?.message || '')
       if (!navigator.onLine || /fetch|network|Failed to/i.test(message)) {
-        enqueuePresenceAction({ kind, payload, id: clientEventId })
-        setQueued(getPresenceQueue().length)
-        showToast('Network interrupted. The event is safely queued and will retry.', 'info')
+        const queuedAction = enqueuePresenceAction({ kind, payload, id: clientEventId })
+        if (queuedAction) {
+          setQueued(getPresenceQueue().length)
+          showToast('Network interrupted. The event is safely queued and will retry.', 'info')
+        } else {
+          showToast('Network interrupted and this browser could not save the event. Reconnect before retrying.', 'error')
+        }
       } else {
         if (message.includes('STALE_SESSION')) {
           showToast('This session exceeded the 24-hour maximum. Resolve the stale session to stop the timer.', 'error')
@@ -284,9 +328,21 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
           <input aria-label="Enable browser timer reminders" type="checkbox" checked={timerSettings.browserReminders} onChange={async event => {
             const enabled = event.target.checked
             if (enabled && 'Notification' in window && Notification.permission === 'default') {
-              const permission = await Notification.requestPermission()
-              saveTimerSettings({ ...timerSettings, browserReminders: permission === 'granted' })
-            } else saveTimerSettings({ ...timerSettings, browserReminders: enabled && 'Notification' in window && Notification.permission === 'granted' })
+              try {
+                const permission = await Notification.requestPermission()
+                saveTimerSettings({ ...timerSettings, browserReminders: permission === 'granted' })
+                if (permission !== 'granted') showToast('Browser notifications were not enabled. You can still use the in-app work timer.', 'info')
+              } catch (error) {
+                console.error('attendance.notifications.permission', error)
+                saveTimerSettings({ ...timerSettings, browserReminders: false })
+                showToast('Notification permission could not be requested. Your attendance timer will continue to work in the app.', 'error')
+              }
+            } else {
+              const supported = 'Notification' in window
+              const granted = supported && Notification.permission === 'granted'
+              saveTimerSettings({ ...timerSettings, browserReminders: enabled && granted })
+              if (enabled && !granted) showToast(supported ? 'Allow notifications in your browser settings to enable reminders.' : 'This browser does not support notifications. Your in-app timer remains available.', 'info')
+            }
           }} className="mt-1 h-4 w-4 accent-[var(--av-primary)]" />
         </div>
         <p className="sm:col-span-2 text-xs text-[var(--av-text-muted)]">These display preferences are saved in this browser. Attendance times and the 24-hour maximum remain controlled by Avenize’s server.</p>

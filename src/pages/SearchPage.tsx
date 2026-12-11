@@ -51,7 +51,7 @@ export default function SearchPage() {
 
   // Load saved searches
   useEffect(() => {
-    getSavedSearches().then(data => setSavedSearches(data))
+    getSavedSearches().then(data => setSavedSearches(data)).catch(error => { console.warn('[SearchPage] saved searches unavailable:', error); setSavedSearches([]) })
     
     // Load recent searches from localStorage
     try {
@@ -62,11 +62,20 @@ export default function SearchPage() {
 
   // Get autocomplete suggestions
   useEffect(() => {
+    let cancelled = false
     const getSuggestions = async () => {
       if (query.length >= 2 && !results.length) {
-        const sugg = await getSearchSuggestions(query)
-        setSuggestions(sugg)
-        setShowSuggestions(sugg.length > 0)
+        try {
+          const sugg = await getSearchSuggestions(query)
+          if (cancelled) return
+          setSuggestions(sugg)
+          setShowSuggestions(sugg.length > 0)
+        } catch (error) {
+          if (cancelled) return
+          console.warn('[SearchPage] autocomplete unavailable:', error)
+          setSuggestions([])
+          setShowSuggestions(false)
+        }
       } else {
         setSuggestions([])
         setShowSuggestions(false)
@@ -74,7 +83,7 @@ export default function SearchPage() {
     }
     
     const timer = setTimeout(getSuggestions, 150)
-    return () => clearTimeout(timer)
+    return () => { cancelled = true; clearTimeout(timer) }
   }, [query])
 
   // Search on submit
@@ -92,7 +101,12 @@ export default function SearchPage() {
       // Save to recent searches
       const recent = [searchQuery, ...recentSearches.filter(s => s !== searchQuery)].slice(0, 10)
       setRecentSearches(recent)
-      localStorage.setItem('recent_searches', JSON.stringify(recent))
+      try {
+        localStorage.setItem('recent_searches', JSON.stringify(recent))
+      } catch {
+        // Search results are primary; recent-search persistence is optional.
+        console.warn('[SearchPage] recent searches could not be saved in this browser')
+      }
     } catch (e) {
       console.error('Search failed:', e)
       setResults([])

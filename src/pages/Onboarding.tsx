@@ -4,7 +4,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { resolvePostLoginDestination } from '../lib/loginRedirect'
-import { createBusinessAndOwner } from '../lib/onboarding'
+import { readPreSignupContext, persistPreSignupContext } from '../lib/preSignupContext'
+import { createBusinessAndOwner, hasConfirmedBusinessMembership } from '../lib/onboarding'
+import { buildWorkspaceBrandingPayload, normalizeWebsite } from '../lib/workspaceProfile'
 import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
 import { logUsageEvent } from '../lib/useUsageTracking'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
@@ -18,9 +20,12 @@ import {
 
 // Professional brand colors - hardcoded for reliability
 const BRAND_COLORS = [
-  { id: 'midnight', name: 'Midnight', hex: '#111827', previewBg: '#1F2937', previewText: '#FFFFFF' },
-  { id: 'slate', name: 'Slate', hex: '#0f172a', previewBg: '#1e293b', previewText: '#FFFFFF' },
-  { id: 'cloud', name: 'Cloud', hex: '#FFFFFF', previewBg: '#F3F4F6', previewText: '#111827' },
+  { id: 'obsidian-lime', name: 'Obsidian + Electric Lime', primary: '#111827', accent: '#B7F000', previewBg: '#111827', previewText: '#B7F000' },
+  { id: 'ocean-sky', name: 'Ocean + Sky', primary: '#075985', accent: '#38BDF8', previewBg: '#075985', previewText: '#E0F2FE' },
+  { id: 'emerald-mint', name: 'Emerald + Mint', primary: '#065F46', accent: '#34D399', previewBg: '#065F46', previewText: '#D1FAE5' },
+  { id: 'violet-orchid', name: 'Violet + Orchid', primary: '#5B21B6', accent: '#C4B5FD', previewBg: '#5B21B6', previewText: '#F5F3FF' },
+  { id: 'amber-sun', name: 'Amber + Sun', primary: '#92400E', accent: '#F59E0B', previewBg: '#92400E', previewText: '#FFFBEB' },
+  { id: 'mono', name: 'Monochrome', primary: '#18181B', accent: '#A1A1AA', previewBg: '#18181B', previewText: '#FAFAFA' },
 ]
 
 // Shared brand tokens — routed through the --av-* design system so the public
@@ -53,8 +58,8 @@ const STEPS = [
   },
   {
     icon: Palette,
-    title: 'Your Theme',
-    description: 'Choose your look',
+    title: 'Your Brand',
+    description: 'Choose your workspace colors',
   },
   {
     icon: TrendingUp,
@@ -102,25 +107,6 @@ const INDUSTRIES = [
   { id: 'other', name: 'Other', emoji: '📋' },
 ]
 
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
-
-function readPreSignupContext(): PreSignupContext | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as PreSignupContext
-    return parsed && typeof parsed === 'object' ? parsed : null
-  } catch {
-    return null
-  }
-}
-
 function teamSizeLabel(value?: string | null): string | null {
   if (!value) return null
   return value === '1-5' ? '1–5 people' : value === '6-15' ? '6–15 people' : value === '16-30' ? '16–30 people' : value === '31-75' ? '31–75 people' : value === '76+' ? '76+ people' : value
@@ -164,21 +150,15 @@ export default function Onboarding() {
   const initialTeamSize = metadataTeamSize || preSignupContext?.teamSize || null
   const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
 
-  const [businessName, setBusinessName] = useState('')
-  const [fullName, setFullName] = useState(() => {
-    // OAuth signups: AuthCallback stashes the provider profile so the wizard
-    // opens with the person's name already filled. Consumed once here.
-    const metaName = (session?.user.user_metadata?.full_name as string | undefined) ?? ''
-    if (metaName) return metaName
-    try {
-      const pending = localStorage.getItem('avenize_oauth_pending')
-      if (!pending) return ''
-      const parsed = JSON.parse(pending) as { fullName?: string }
-      return parsed.fullName ?? ''
-    } catch {
-      return ''
-    }
-  })
+  const [businessName, setBusinessName] = useState(() => typeof session?.user?.user_metadata?.business_name === 'string' ? session.user.user_metadata.business_name : '')
+  const [businessWebsite, setBusinessWebsite] = useState('')
+  const [businessPhone, setBusinessPhone] = useState('')
+  const [businessAddress, setBusinessAddress] = useState('')
+  // OAuth profile details come from the authenticated provider metadata.
+  // Do not persist profile/identity data in browser storage.
+  const [fullName, setFullName] = useState(
+    () => (session?.user.user_metadata?.full_name as string | undefined) ?? '',
+  )
   const [jobTitle, setJobTitle] = useState('')
   const [industry, setIndustry] = useState(initialIndustry)
   const [teamSize] = useState(initialTeamSize)
@@ -188,8 +168,13 @@ export default function Onboarding() {
   // industry defaults once they pick an industry (step 4); the user can toggle
   // on the tools step (step 3). Persisted after business creation succeeds.
   const [selectedTools, setSelectedToolsState] = useState<ToolKey[]>(() => INDUSTRY_DEFAULT_TOOLS[initialIndustry] || [])
+  const [hasCustomToolSelection, setHasCustomToolSelection] = useState(false)
 
   const handleNext = async () => {
+    if (step === 0 && businessWebsite.trim() && !normalizeWebsite(businessWebsite)) {
+      setError('Enter a valid website address, such as yourbusiness.com.')
+      return
+    }
     if (step === 0 && !businessName.trim()) {
       setError('Please enter your business name')
       return
@@ -211,7 +196,7 @@ export default function Onboarding() {
 
     // When the user picks an industry (step 3) and advances, refresh the
     // selection with sensible defaults only if no explicit tools were selected.
-    if (step === 3 && industry && selectedTools.length === 0) {
+    if (step === 3 && industry && !hasCustomToolSelection) {
       setSelectedToolsState(INDUSTRY_DEFAULT_TOOLS[industry] || INDUSTRY_DEFAULT_TOOLS.other)
     }
 
@@ -222,7 +207,31 @@ export default function Onboarding() {
     }
   }
 
+  // Workspace identity is created first by the canonical RPC; profile/brand
+  // persistence is then a required onboarding step with a safe retry path.
+  // If this write fails, the user stays in the wizard. A retry resolves the
+  // existing membership and replays this idempotent business_id upsert.
+  const persistWorkspaceBranding = async (businessId: string) => {
+    if (!selectedColor) return new Error('Choose a workspace color theme before continuing.')
+    const { error: brandingError } = await supabase.from('business_branding').upsert(
+      buildWorkspaceBrandingPayload({
+        businessId,
+        businessName,
+        website: businessWebsite,
+        phone: businessPhone,
+        address: businessAddress,
+        industry,
+        teamSize,
+        primaryColor: selectedColor.primary,
+        accentColor: selectedColor.accent,
+      }),
+      { onConflict: 'business_id' },
+    )
+    return brandingError
+  }
+
   const completeSetup = async () => {
+    if (loading) return
     // The SECURITY DEFINER RPC is granted only to `authenticated` and keys
     // every write off auth.uid(). If the session isn't restored into the
     // client yet (getSession() still pending) or has expired, this call goes
@@ -269,7 +278,17 @@ export default function Onboarding() {
         // record and go to the app, NOT to attempt direct inserts (RLS denies
         // those by design post-074) and show a misleading error.
         if (result.reason === 'already_member') {
-          await refreshStaff()
+          const existingMembership = await refreshStaff()
+          if (!hasConfirmedBusinessMembership(existingMembership)) {
+            setError('Your workspace already exists, but membership could not yet be confirmed. Please retry this step; your business will not be created twice.')
+            return
+          }
+          const brandingError = await persistWorkspaceBranding(existingMembership.business_id)
+          if (brandingError) {
+            console.warn('Workspace profile and brand palette could not be saved:', brandingError.message)
+            setError('Your workspace exists, but its profile and brand could not be saved yet. Check your connection and retry; your workspace will not be created twice.')
+            return
+          }
           navigate(postSetupDestination, { replace: true })
           return
         }
@@ -290,9 +309,14 @@ export default function Onboarding() {
         payload: { industry, teamSize, firstWin },
       })
 
-      if (selectedColor) {
-        localStorage.setItem('avenize_theme_bg', selectedColor.hex)
-        localStorage.setItem('avenize_theme_text', selectedColor.previewText)
+      // Persist the workspace profile and selected brand palette on the
+      // canonical business_branding record. BrandingProvider loads this
+      // tenant-scoped record after refreshStaff resolves membership.
+      const brandingError = await persistWorkspaceBranding(businessId)
+      if (brandingError) {
+        console.warn('Workspace profile and brand palette could not be saved:', brandingError.message)
+        setError('Your workspace was created, but its profile and brand could not be saved yet. Check your connection and retry; your workspace will not be created twice.')
+        return
       }
       // Persist the workspace tool selection (best-effort — if the table is
       // missing on this deployment, the cache + show-all default keep things
@@ -330,7 +354,7 @@ export default function Onboarding() {
         moduleKey: 'onboarding',
         action: 'onboarding_complete',
         context: {
-          steps_reached: step,
+          steps_reached: step + 1,
           duration_seconds: Math.round((Date.now() - startedAtRef.current) / 1000),
           industry,
           team_size: teamSize,
@@ -351,19 +375,22 @@ export default function Onboarding() {
           landingPath: attribution.landingPath,
           entityType: 'business',
           entityId: businessId,
-        }).finally(() => clearStoredAttribution())
+        }).then((referralId) => { if (referralId) clearStoredAttribution() }).catch((error) => { console.warn('Onboarding attribution could not be recorded:', error) })
       }
 
       // Clear the pre-signup context only after onboarding succeeds so it can
       // safely act as a fallback across auth/callback transitions.
-      try { localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
+      persistPreSignupContext(null)
 
       // Wait for AuthContext to resolve the new membership, then enter the
       // app via the router (no full-page reload). Without the refresh,
       // RequireAuth would see the stale 'onboarding_required' state and bounce
       // the brand-new owner straight back here.
-      await refreshStaff()
-      localStorage.removeItem('avenize_oauth_pending')
+      const activatedMembership = await refreshStaff()
+      if (!hasConfirmedBusinessMembership(activatedMembership)) {
+        setError('Your workspace was created, but membership could not yet be confirmed. Please retry this step; your business will not be created twice.')
+        return
+      }
       navigate(postSetupDestination, { replace: true })
     } catch (err: any) {
       console.error('Setup error:', err)
@@ -466,6 +493,20 @@ export default function Onboarding() {
                 className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
                 autoFocus
               />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1.5 text-sm font-medium text-[var(--av-text-secondary)]">
+                  Business phone <span className="font-normal">(optional)</span>
+                  <input type="tel" value={businessPhone} onChange={e => setBusinessPhone(e.target.value)} placeholder="+234 800 000 0000" autoComplete="tel" className="w-full rounded-lg border border-[var(--av-border)] bg-white px-4 py-3 text-sm text-[var(--av-text)]" />
+                </label>
+                <label className="space-y-1.5 text-sm font-medium text-[var(--av-text-secondary)]">
+                  Website <span className="font-normal">(optional)</span>
+                  <input type="url" value={businessWebsite} onChange={e => setBusinessWebsite(e.target.value)} placeholder="https://yourbusiness.com" autoComplete="url" className="w-full rounded-lg border border-[var(--av-border)] bg-white px-4 py-3 text-sm text-[var(--av-text)]" />
+                </label>
+              </div>
+              <label className="block space-y-1.5 text-sm font-medium text-[var(--av-text-secondary)]">
+                Business address <span className="font-normal">(optional)</span>
+                <input type="text" value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} placeholder="City, state or business address" autoComplete="street-address" className="w-full rounded-lg border border-[var(--av-border)] bg-white px-4 py-3 text-sm text-[var(--av-text)]" />
+              </label>
             </div>
           )}
 
@@ -504,8 +545,8 @@ export default function Onboarding() {
           {step === 2 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[var(--av-text)]">Choose your theme</h2>
-                <p className="text-[var(--av-text-secondary)] mt-2">Pick a background color for your workspace.</p>
+                <h2 className="text-2xl font-bold text-[var(--av-text)]">Choose your brand palette</h2>
+                <p className="text-[var(--av-text-secondary)] mt-2">Choose a primary and accent color for your workspace. Your team will see the same brand.</p>
               </div>
               <div className="grid grid-cols-3 gap-4">
                 {BRAND_COLORS.map((color) => (
@@ -517,19 +558,19 @@ export default function Onboarding() {
                         ? 'shadow-lg ring-2 ring-[var(--av-primary)] ring-offset-2'
                         : 'hover:shadow-md'
                     }`}
-                    style={{ backgroundColor: color.hex }}
+                    style={{ backgroundColor: color.primary }}
                   >
                     <div 
                       className="w-full h-12 rounded-lg mb-2 flex items-center justify-center text-lg font-bold shadow-sm"
                       style={{ 
                         backgroundColor: color.previewBg,
                         color: color.previewText,
-                        borderColor: color.id === 'cloud' ? '#cbd5e1' : '#1e293b'
+                        borderColor: color.id === 'mono' ? '#71717A' : color.accent
                       }}
                     >
                       A
                     </div>
-                    <span className="block text-sm font-semibold text-center text-[var(--av-text)]">
+                    <span className="block text-sm font-semibold text-center" style={{ color: color.previewText }}>
                       {color.name}
                     </span>
                     {selectedColor?.id === color.id && (
@@ -542,7 +583,7 @@ export default function Onboarding() {
               </div>
               <div className="bg-[var(--av-primary)]/8 border border-[var(--av-primary)]/30 rounded-lg px-4 py-3">
                 <p className="text-xs text-[var(--av-primary)] text-center">
-                  Text color auto-adjusts for optimal readability
+                  Choose a starting palette for your workspace. You can refine it later in Branding Settings.
                 </p>
               </div>
             </div>
@@ -579,9 +620,9 @@ export default function Onboarding() {
           {step === 4 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[var(--av-text)]">What will you use most?</h2>
+                <h2 className="text-2xl font-bold text-[var(--av-text)]">Set your starting priorities</h2>
                 <p className="text-[var(--av-text-secondary)] mt-2">
-                  Pick the tools you want front and center. You can change these anytime in Settings.
+                  Choose what Avenize should bring forward first. Your customers, work, people and money remain connected in one workspace. You can change your priorities anytime.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-3 max-h-[320px] overflow-y-auto pr-1">
@@ -591,11 +632,12 @@ export default function Onboarding() {
                     <button
                       key={tool.key}
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setHasCustomToolSelection(true)
                         setSelectedToolsState((prev) =>
                           on ? prev.filter((t) => t !== tool.key) : [...prev, tool.key],
                         )
-                      }
+                      }}
                       className={`p-3 rounded-xl border-2 text-left transition-all flex items-start gap-2 ${
                         on
                           ? 'border-[var(--av-primary)] bg-[var(--av-primary)]/8'
@@ -619,8 +661,8 @@ export default function Onboarding() {
               </div>
               <p className="text-xs text-[#9AA0A6]">
                 {selectedTools.length === 0
-                  ? "No tools selected — we'll show everything you're authorized for."
-                  : `${selectedTools.length} selected. Other tools stay available but out of your way.`}
+                  ? "No priorities selected — Avenize will adapt your workspace to your role and business context."
+                  : `${selectedTools.length} priorities set. Every feature you're authorized to use remains available in your workspace.`}
               </p>
             </div>
           )}
@@ -648,7 +690,7 @@ export default function Onboarding() {
                 </div>
               )}
               <div className="bg-white rounded-xl p-4 text-left">
-                <p className="text-sm font-medium text-[var(--av-text)] mb-2">What you get with Avenize:</p>
+                <p className="text-sm font-medium text-[var(--av-text)] mb-2">One connected workspace for your business:</p>
                 <ul className="space-y-2 text-sm text-[var(--av-text)]">
                   <li className="flex items-center gap-2">
                     <Check size={16} className="text-[#157342]" />

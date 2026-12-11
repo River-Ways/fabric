@@ -68,23 +68,28 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   const loadAccessible = async (_uid: string): Promise<AccessibleBusiness[]> => {
-    const { data, error } = await supabase.rpc('get_current_accessible_businesses')
-    if (error || !data) return []
-    const rows = data as Array<Omit<AccessibleBusiness, 'name' | 'entity_type'>>
-    if (!rows.length) return []
-    // Join business names for display (RLS lets the user read businesses they
-    // are a member of — the same set the RPC returned).
-    const ids = rows.map(r => r.business_id)
-    const { data: biz } = await supabase
-      .from('businesses')
-      .select('id, name, entity_type')
-      .in('id', ids)
-    const nameMap = new Map((biz ?? []).map((b: any) => [b.id, b] as const))
-    return rows.map(r => ({
-      ...r,
-      name: nameMap.get(r.business_id)?.name,
-      entity_type: nameMap.get(r.business_id)?.entity_type,
-    }))
+    try {
+      const { data, error } = await supabase.rpc('get_current_accessible_businesses')
+      if (error || !data) return []
+      const rows = data as Array<Omit<AccessibleBusiness, 'name' | 'entity_type'>>
+      if (!rows.length) return []
+      // Join business names for display (RLS lets the user read businesses they
+      // are a member of — the same set the RPC returned).
+      const ids = rows.map(r => r.business_id)
+      const { data: biz } = await supabase
+        .from('businesses')
+        .select('id, name, entity_type')
+        .in('id', ids)
+      const nameMap = new Map((biz ?? []).map((b: any) => [b.id, b] as const))
+      return rows.map(r => ({
+        ...r,
+        name: nameMap.get(r.business_id)?.name,
+        entity_type: nameMap.get(r.business_id)?.entity_type,
+      }))
+    } catch (error) {
+      console.error('business-context.load-accessible', error)
+      return []
+    }
   }
 
   const refresh = async () => {
@@ -106,7 +111,10 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
       if (!active) return
       setAccessible(list)
       // Restore a previously-chosen subsidiary if still accessible.
-      const saved = localStorage.getItem(STORAGE_KEY(userId))
+      let saved: string | null = null
+      try { saved = localStorage.getItem(STORAGE_KEY(userId)) } catch {
+        // The server-provided default remains usable when browser storage is blocked.
+      }
       if (saved && list.some(b => b.business_id === saved)) {
         setActiveBusinessId(saved)
       } else {
@@ -121,7 +129,11 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const setActiveBusiness = (businessId: string) => {
     if (!accessible.some(b => b.business_id === businessId)) return
     setActiveBusinessId(businessId)
-    if (userId) localStorage.setItem(STORAGE_KEY(userId), businessId)
+    if (userId) {
+      try { localStorage.setItem(STORAGE_KEY(userId), businessId) } catch {
+        console.warn('Active business preference could not be saved in this browser.')
+      }
+    }
     // The experience context caches by business_id; switching subsidiaries
     // invalidates that cache so the home adapts to the new business.
     clearExperienceContextCache()

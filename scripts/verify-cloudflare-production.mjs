@@ -45,8 +45,13 @@ requireText('Cloudflare SPA fallback', wrangler, /"not_found_handling":\s*"singl
 // the whole JS/CSS bundle on every page load. Assert the exclusion cannot return.
 requireText('Cloudflare worker-first routing covers static assets', wrangler, /"run_worker_first":\s*\[\s*"\/\*"\s*\]/)
 requireAbsent('Cloudflare worker-first routing does not bypass /assets/*', wrangler, /"run_worker_first":\s*\[[^\]]*"!\/assets\/\*"/)
-requireText('Apex custom domain', wrangler, /"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
-requireText('App custom domain', wrangler, /"pattern":\s*"app\.avenize\.com"\s*,\s*"custom_domain":\s*true/)
+// Existing proxied DNS records are managed separately. Bind the Worker to
+// Cloudflare zone routes instead of asking Wrangler to provision custom-domain
+// DNS records; this avoids the custom-domain records API path and preserves
+// the existing apex, www and app DNS records.
+requireText('Apex Worker route', wrangler, /"pattern":\s*"avenize\.com\/\*"\s*,\s*"zone_name":\s*"avenize\.com"/)
+requireText('WWW Worker route', wrangler, /"pattern":\s*"www\.avenize\.com\/\*"\s*,\s*"zone_name":\s*"avenize\.com"/)
+requireText('App Worker route', wrangler, /"pattern":\s*"app\.avenize\.com\/\*"\s*,\s*"zone_name":\s*"avenize\.com"/)
 requireText('Cloudflare asset binding', wrangler, /"binding":\s*"ASSETS"/)
 requireText('Worker source exists', worker, /env\.ASSETS\.fetch/)
 requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'/)
@@ -86,6 +91,33 @@ requireText('Preview deploy supplies VITE_SUPABASE_URL', cfPreview, /VITE_SUPABA
 requireText('Preview deploy supplies VITE_SUPABASE_ANON_KEY', cfPreview, /VITE_SUPABASE_ANON_KEY:/)
 requireText('Preview deploy verifies its artifact', cfPreview, /verify:cloudflare-build/)
 requireText('Production deploy verifies its artifact', cfProduction, /deploy:cloudflare/)
+const releaseWorkflow = await read('.github/workflows/release-evidence.yml')
+const releaseWaiter = await read('scripts/wait-for-release-evidence.mjs')
+const productionEvidence = await read('scripts/verify-release-commit.mjs')
+const githubGuards = await read('scripts/verify-github-production-guards.mjs')
+requireText('Production promotion verifies GitHub repository and environment guards', cfProduction, /verify-github-production-guards/)
+requireText('Production promotion can inspect GitHub administration settings', cfProduction, /administration:\\s*read/)
+requireText('GitHub guard script requires the aggregate release check', githubGuards, /Avenize Release Evidence/)
+requireText('GitHub guard script requires production reviewers', githubGuards, /required_reviewers/)
+requireText('GitHub guard script prevents self-approval', githubGuards, /prevent_self_review/)
+
+const browserProbe = await read('scripts/security/production-security-probe-browser.mjs')
+const asal5Workflow = await read('.github/workflows/asal5-security.yml')
+requireText('Production security npm script uses the browser probe', pkg, /production-security-probe-browser/)
+requireText('ASAL-5 installs Chromium for the production probe', asal5Workflow, /playwright install --with-deps chromium/)
+requireText('Production promotion installs Chromium for live verification', cfProduction, /playwright install --with-deps chromium/)
+requireText('Browser probe launches Chromium', browserProbe, /chromium\.launch/)
+requireText('Browser probe enforces required production headers', browserProbe, /REQUIRED_PRODUCTION_HEADERS/)
+
+requireText('PR release evidence workflow exists', releaseWorkflow, /name:\s*Avenize Release Evidence/)
+requireText('PR release evidence checks the exact head SHA', releaseWorkflow, /pull_request\.head\.sha/)
+requireText('PR release evidence waits for independent workflows', releaseWorkflow, /wait-for-release-evidence\.mjs/)
+requireText('PR release evidence waiter includes core CI', releaseWaiter, /'CI'/)
+requireText('PR release evidence waiter includes security gates', releaseWaiter, /'Avenize Launch Security'[\s\S]*'ASAL-5 Security Gate'/)
+requireText('PR release evidence waiter fails closed after all checks finish', releaseWaiter, /pending\.length === 0 && failed\.length/)
+requireText('Production promotion verifies merged PR evidence', cfProduction, /verify-release-commit\.mjs/)
+requireText('Production promotion can read release evidence', cfProduction, /actions:\s*read[\s\S]*checks:\s*read[\s\S]*pull-requests:\s*read/)
+requireText('Production evidence verifier requires aggregate release check', productionEvidence, /'Avenize Release Evidence'/)
 
 // Crawl surface. These files are built into dist/ and served as static assets,
 // but a Cloudflare-managed robots.txt or a challenge rule can silently replace

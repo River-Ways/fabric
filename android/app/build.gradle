@@ -6,7 +6,10 @@ android {
     defaultConfig {
         applicationId "com.avenize.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
+        // Keep the security target explicit for static mobile scanners; this
+        // matches android/variables.gradle and mitigates legacy task-hijacking
+        // behavior while preserving Capacitor's singleTask deep-link contract.
+        targetSdkVersion 36
         versionCode 1
         versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

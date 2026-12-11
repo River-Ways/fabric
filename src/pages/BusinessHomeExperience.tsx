@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { ArrowRight, X } from 'lucide-react'
 import BusinessCommandCenter from '../components/BusinessCommandCenter'
 import AttendanceQuickAction from '../components/AttendanceQuickAction'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useExperienceContext } from '../lib/useExperienceContext'
+import { getFirstWinGuidance } from '../lib/firstWinGuidance'
 import { deriveFunction, deriveSeniority, functionLabel, getFunctionHome, seniorityLabel } from '../lib/functionHome'
 import {
   fetchBusinessBrain,
@@ -20,6 +23,7 @@ interface ActionItem { id: string; title: string; to: string; tone: 'red' | 'amb
 
 export default function BusinessHomeExperience() {
   const { session, staff, membership } = useAuth()
+  const navigate = useNavigate()
   const ctx = useExperienceContext()
   const bid = staff?.business_id ?? null
   const [brain, setBrain] = useState<BusinessBrain | null>(null)
@@ -27,10 +31,25 @@ export default function BusinessHomeExperience() {
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
   const [ledger, setLedger] = useState<ValueLedger | null>(null)
   const [actions, setActions] = useState<ActionItem[]>([])
+  const [dismissedFirstWinFor, setDismissedFirstWinFor] = useState<string | null>(null)
+  const firstWin = typeof session?.user?.user_metadata?.first_win === 'string' ? session.user.user_metadata.first_win : ''
+  const firstWinGuide = getFirstWinGuidance(firstWin)
+  const firstWinToolActive = firstWinGuide ? ctx.isToolActive(firstWinGuide.tool) : false
+  const firstWinAction = firstWinToolActive ? firstWinGuide?.action : 'Review workspace tools'
+  const firstWinDestination = firstWinToolActive ? firstWinGuide?.to : '/app/settings/workspace'
 
   const fn = useMemo(() => deriveFunction(staff?.job_title, staff?.department, ctx.activeTools ?? []), [staff?.job_title, staff?.department, ctx.activeTools])
   const sen = useMemo(() => deriveSeniority(staff?.active_role ?? staff?.role ?? null), [staff?.active_role, staff?.role])
   const homeConfig = useMemo(() => getFunctionHome(fn, sen), [fn, sen])
+
+  const showFirstWin = useMemo(() => {
+    if (!session?.user?.id || !firstWinGuide) return false
+    try {
+      return window.localStorage.getItem(`avenize_first_win_dismissed_${session.user.id}`) !== 'true'
+    } catch {
+      return true
+    }
+  }, [session?.user?.id, firstWinGuide]) && dismissedFirstWinFor !== session?.user?.id
 
   useEffect(() => {
     // Membership resolution is authoritative. Do not start tenant-scoped
@@ -80,6 +99,23 @@ export default function BusinessHomeExperience() {
     <main aria-label={`${functionLabel(fn)} home`} className="av-business-home" data-avenize-home="true" style={{ background: 'var(--av-home-bg)', minHeight: '100%' }}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 space-y-4">
         {membership === 'member' && staff?.id && <AttendanceQuickAction staffId={staff.id} />}
+        {membership === 'member' && !ctx.loading && firstWinGuide && showFirstWin && (
+          <section className="flex flex-col gap-4 rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5 sm:flex-row sm:items-center sm:justify-between" aria-label="Your first business outcome">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Your first win</p>
+              <h2 className="mt-1 text-lg font-semibold text-[var(--av-text)]">{firstWinGuide.title}</h2>
+              <p className="mt-1 max-w-2xl text-sm text-[var(--av-text-secondary)]">{firstWinToolActive ? firstWinGuide.description : `${firstWinGuide.description} The related tool is not currently active in this workspace; review available tools before starting.`}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button type="button" onClick={() => navigate(firstWinDestination || '/app')} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--av-primary)] px-4 text-sm font-semibold text-white">
+                {firstWinAction} <ArrowRight size={16} />
+              </button>
+              <button type="button" onClick={() => { try { window.localStorage.setItem(`avenize_first_win_dismissed_${session?.user?.id}`, 'true') } catch { /* best effort */ }; setDismissedFirstWinFor(session?.user?.id ?? null) }} className="inline-flex min-h-11 w-11 items-center justify-center rounded-lg border border-[var(--av-border)] text-[var(--av-text-muted)]" aria-label="Dismiss first win guidance">
+                <X size={16} />
+              </button>
+            </div>
+          </section>
+        )}
         <BusinessCommandCenter
           brain={brain}
           health={health}

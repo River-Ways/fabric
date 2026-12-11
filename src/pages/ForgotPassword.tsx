@@ -2,28 +2,43 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { getAuthErrorMessage } from '../lib/authErrors'
+import TurnstileWidget, { isTurnstileConfigured } from '../components/TurnstileWidget'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaResetSignal, setCaptchaResetSignal] = useState(0)
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    setLoading(true)
     setError(null)
+    if (isTurnstileConfigured && !captchaToken) {
+      setError('Complete the security check before requesting a reset link.')
+      return
+    }
+    setLoading(true)
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
-    })
-
-    if (error) {
-      setError(error.message)
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
+        captchaToken: captchaToken ?? undefined,
+      })
+      if (error) {
+        setError(getAuthErrorMessage(error, 'Could not send a reset link. Please try again.', 'We could not reach Avenize. Check your connection and try again.'))
+      } else {
+        setSuccess(true)
+      }
+    } catch (resetFailure) {
+      console.error('Password reset request failed:', resetFailure)
+      setError(getAuthErrorMessage(resetFailure, 'Could not send a reset link. Please try again.', 'We could not reach Avenize. Check your connection and try again.'))
+    } finally {
       setLoading(false)
-    } else {
-      setSuccess(true)
-      setLoading(false)
+      setCaptchaToken(null)
+      setCaptchaResetSignal((value) => value + 1)
     }
   }
 
@@ -69,7 +84,7 @@ export default function ForgotPassword() {
         </div>
 
         {error && (
-          <div className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-lg px-4 py-3 text-sm">
+          <div role="alert" className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-lg px-4 py-3 text-sm">
             {error}
           </div>
         )}
@@ -84,9 +99,10 @@ export default function ForgotPassword() {
             className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
           />
 
+          <TurnstileWidget onTokenChange={setCaptchaToken} resetSignal={captchaResetSignal} onError={() => setError('Security verification could not load. Check your connection and try again.')} />
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || (isTurnstileConfigured && !captchaToken)}
             className="w-full rounded-lg avenize-gradient text-white py-3 text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
           >
             {loading ? 'Sending...' : 'Send reset link'}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Install Avenize on your phone, tablet or computer.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+  <link rel="manifest" href="/manifest.json">
+  <title>Install Avenize</title>
+  <style>
+    :root{color-scheme:light;font-family:"Hanken Grotesk",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#111827;background:#f7f8f5}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh}
+    main{width:min(760px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,7vw,72px) 0}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:48px;font-weight:800;letter-spacing:.12em}
+    .brand img{width:38px;height:38px}
+    .eyebrow{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#647064}
+    h1{font-size:clamp(38px,7vw,64px);line-height:.98;letter-spacing:-.055em;margin:14px 0 18px;max-width:650px}
+    .lead{font-size:18px;line-height:1.55;color:#59645b;max-width:620px;margin:0 0 30px}
+    .panel{background:#fff;border:1px solid #e3e8df;border-radius:24px;padding:clamp(20px,4vw,32px);box-shadow:0 18px 55px rgba(17,24,39,.07)}
+    .actions{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0 14px}
+    button,a.button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:#111827;color:#fff;text-decoration:none;font:inherit;font-weight:750;cursor:pointer}
+    a.secondary{background:#eef2e9;color:#111827}
+    button:disabled{opacity:.55;cursor:default}
+    #install-help{margin:16px 0 0;padding:14px 16px;border-radius:12px;background:#f2f5ed;color:#394438;font-size:14px;line-height:1.55}
+    #install-help[hidden]{display:none}
+    .platforms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+    .platform{padding:15px;border:1px solid #e7ebe4;border-radius:14px}
+    .platform strong{display:block;margin-bottom:5px;font-size:14px}
+    .platform span{display:block;color:#667064;font-size:13px;line-height:1.45}
+    .foot{margin-top:22px;color:#778075;font-size:13px;line-height:1.5}
+    @media(max-width:620px){.brand{margin-bottom:34px}.actions{flex-direction:column}button,a.button{width:100%}.platforms{grid-template-columns:1fr}}
+  </style>
+  <script src="/install.js" defer></script>
+</head>
+<body>
+  <main>
+    <div class="brand"><img src="/brand/avenize-mark.svg" alt=""><span>AVENIZE</span></div>
+    <p class="eyebrow">One workspace. Every screen.</p>
+    <h1>Bring your business with you.</h1>
+    <p class="lead">Install Avenize on a phone, tablet or computer for a focused, app-like experience. Your account and workspace remain the same across devices.</p>
+    <section class="panel" aria-labelledby="install-title">
+      <p class="eyebrow" id="install-title">Install Avenize</p>
+      <p id="install-status">Checking whether this browser supports direct installation…</p>
+      <div class="actions">
+        <button type="button" id="install-button" disabled>Install Avenize</button>
+        <a class="button secondary" href="/login">Open the web app</a>
+      </div>
+      <p id="install-help" role="status" aria-live="polite" hidden></p>
+    </section>
+    <div class="platforms" aria-label="Installation guidance by device">
+      <div class="platform"><strong>Android</strong><span>Chrome: use Install app when offered, or browser menu → Install app.</span></div>
+      <div class="platform"><strong>iPhone and iPad</strong><span>Safari: Share → Add to Home Screen. Other browsers may not offer this option.</span></div>
+      <div class="platform"><strong>Windows and macOS</strong><span>Chrome or Edge: use the install icon in the address bar or the browser menu → Install Avenize.</span></div>
+    </div>
+    <p class="foot">Avenize remains available in your browser if installation is unavailable. Native store downloads will be listed only after signed release builds are verified.</p>
+  </main>
+</body>
+</html>

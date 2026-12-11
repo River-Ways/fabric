@@ -38,6 +38,11 @@ function classifyRpcError(message: string, code?: string): BusinessCreationResul
   return { ok: false, reason: 'error', message }
 }
 
+/** A successful creation RPC must be followed by an authoritative membership. */
+export function hasConfirmedBusinessMembership(membership: { business_id?: string | null } | null | undefined): boolean {
+  return typeof membership?.business_id === 'string' && membership.business_id.trim().length > 0
+}
+
 export function extractBusinessId(data: unknown): string | null {
   const row = Array.isArray(data) ? data[0] : data
   if (typeof row === 'string') return row
@@ -48,15 +53,54 @@ export function extractBusinessId(data: unknown): string | null {
   return null
 }
 
-async function resolveExistingMembership(): Promise<string | null> {
-  const { data, error } = await supabase.rpc('resolve_current_user_context')
-  if (error) {
-    console.warn('Could not preflight onboarding identity:', error)
-    return null
-  }
+export type MembershipPreflightResult =
+  | { status: 'verified_empty' }
+  | { status: 'already_member'; businessId: string }
+  | { status: 'unavailable' }
 
+/** A failed identity lookup is not evidence that the user has no workspace. */
+export function classifyMembershipPreflight(data: unknown, error: unknown): MembershipPreflightResult {
+  if (error) return { status: 'unavailable' }
   const row = Array.isArray(data) ? data[0] : data
-  return row?.business_id || null
+  const businessId = row && typeof row === 'object'
+    ? (row as Record<string, unknown>).business_id
+    : null
+  if (typeof businessId === 'string' && businessId.trim()) {
+    return { status: 'already_member', businessId: businessId.trim() }
+  }
+  return { status: 'verified_empty' }
+}
+
+async function resolveExistingMembership(): Promise<MembershipPreflightResult> {
+  // Match AuthContext's canonical identity resolver. Both the route gate and
+  // the create-workspace preflight must make the same membership decision;
+  // a parallel RPC with a different contract can otherwise classify an
+  // existing member as a new account during onboarding.
+  const { data, error } = await supabase.rpc('get_current_membership')
+  const result = classifyMembershipPreflight(data, error)
+  if (result.status === 'unavailable') {
+    console.warn('Could not preflight onboarding identity:', error)
+  }
+  return result
+}
+
+/** Queue the welcome message through the canonical transactional email ledger.
+ * Best-effort: email delivery must never roll back or block workspace creation.
+ */
+async function queueWelcomeEmail(businessId: string): Promise<void> {
+  try {
+    const { data, error } = await supabase.functions.invoke('queue-transactional-email', {
+      body: {
+        business_id: businessId,
+        template: 'welcome',
+      },
+    })
+    if (error || !data?.queued) {
+      console.warn('Welcome email was not queued:', error?.message || data?.error || 'template or delivery configuration unavailable')
+    }
+  } catch (error) {
+    console.warn('Welcome email queueing failed; workspace creation remains successful:', error)
+  }
 }
 
 /** Persist the public discovery provenance captured before signup.
@@ -103,8 +147,15 @@ async function persistSignupAttribution(businessId: string): Promise<void> {
 }
 
 export async function createBusinessAndOwner(input: BusinessCreationInput): Promise<BusinessCreationResult> {
-  const existingBusinessId = await resolveExistingMembership()
-  if (existingBusinessId) {
+  const membershipPreflight = await resolveExistingMembership()
+  if (membershipPreflight.status === 'unavailable') {
+    return {
+      ok: false,
+      reason: 'unavailable',
+      message: 'We could not verify your existing workspace membership. Please retry before creating a workspace.',
+    }
+  }
+  if (membershipPreflight.status === 'already_member') {
     return { ok: false, reason: 'already_member', message: 'User already belongs to a business' }
   }
 
@@ -135,6 +186,7 @@ export async function createBusinessAndOwner(input: BusinessCreationInput): Prom
   }
 
   await persistSignupAttribution(businessId)
+  void queueWelcomeEmail(businessId)
   trackBusinessCreated()
   trackOnboardingComplete()
   return { ok: true, businessId }

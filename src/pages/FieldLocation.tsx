@@ -5,7 +5,7 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
-import { enqueuePresenceAction, getPresenceQueue, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
+import { withPresenceQueueSyncLock, enqueuePresenceAction, getPresenceQueue, getPresenceQueueState, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
 import { MotionButton, MotionCard, StatePulse } from '../components/OrganismMotion'
 
 type Visit = { id: string; assigned_staff_id: string; customer_name: string; customer_address: string | null; latitude: number | null; longitude: number | null; radius_meters: number; scheduled_at: string | null; status: string; arrived_at: string | null; completed_at: string | null; arrival_distance_meters: number | null; arrival_verification_status: string; completion_distance_meters: number | null; completion_verification_status: string; outcome: string | null; notes: string | null }
@@ -22,11 +22,17 @@ export default function FieldLocation() {
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [showCreate, setShowCreate] = useState(false)
+  const [creatingVisit, setCreatingVisit] = useState(false)
   const [form, setForm] = useState({ assigned_staff_id: '', customer_name: '', customer_address: '', latitude: '', longitude: '', radius_meters: '150', scheduled_at: '', notes: '' })
-  const [queued, setQueued] = useState(getPresenceQueue().filter(x => x.kind.includes('visit')).length)
+  const [queued, setQueued] = useState(() => { const state = getPresenceQueueState(); return state.available ? state.actions.filter(x => x.kind.includes('visit')).length : 0 })
 
   const load = useCallback(async () => {
-    if (!staff?.business_id || !staff.id) return
+    if (!staff?.business_id || !staff.id) {
+      setVisits([])
+      setTeam([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
     try {
       const [{ data: visitData, error: visitError }, { data: staffData }] = await Promise.all([
@@ -40,27 +46,58 @@ export default function FieldLocation() {
     finally { setLoading(false) }
   }, [isManager, showToast, staff?.business_id, staff?.id])
 
-  const flushQueue = useCallback(async () => {
+  const flushQueue = useCallback(() => withPresenceQueueSyncLock(async () => {
     if (!navigator.onLine) return
-    for (const item of getPresenceQueue().filter(x => x.kind === 'start_visit' || x.kind === 'complete_visit')) {
+    const queueState = getPresenceQueueState()
+    if (!queueState.available) { setQueued(0); showToast(queueState.error || 'Saved offline field events cannot be read. Existing data has been preserved.', 'error'); return }
+    for (const item of queueState.actions.filter(x => x.kind === 'start_visit' || x.kind === 'complete_visit')) {
       try {
         const fn = item.kind === 'start_visit' ? 'start_field_visit' : 'complete_field_visit'
         const { error } = await supabase.rpc(fn, item.payload)
         if (error) throw error
-        removePresenceAction(item.id)
+        if (!removePresenceAction(item.id)) throw new Error('The server confirmed the event, but this browser could not update its saved queue. It remains stored locally.')
       } catch (error: any) {
-        if (String(error?.message || '').match(/fetch|network|Failed to/i)) break
-        removePresenceAction(item.id)
-        showToast('A queued field event could not be applied and needs attention.', 'error')
+        // A lost response can leave the server action completed while the client still has its queue item.
+        // Reconcile the authoritative visit state before deciding whether this retry is still pending.
+        const message = String(error?.message || error || '')
+        if (message.includes('VISIT_CLOSED') && staff?.id) {
+          const { data: current, error: verifyError } = await supabase
+            .from('field_visits')
+            .select('status,arrived_at,completed_at')
+            .eq('id', String(item.payload.p_visit_id || ''))
+            .eq('assigned_staff_id', staff.id)
+            .maybeSingle()
+          const alreadyApplied = !verifyError && (
+            item.kind === 'start_visit'
+              ? Boolean(current?.arrived_at)
+              : current?.status === 'completed' && Boolean(current?.completed_at)
+          )
+          if (alreadyApplied) {
+            if (!removePresenceAction(item.id)) {
+              showToast('The server already reflects this visit action, but the saved offline queue could not be updated. It remains stored locally.', 'error')
+              break
+            }
+            continue
+          }
+        }
+        // Keep the event queued until the server confirms it; an RPC error may be transient or ambiguous.
+        showToast('A queued field event could not be confirmed and remains queued. Reconnect and retry before taking a duplicate action.', 'error')
+        break
       }
     }
-    setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length)
+    const remaining = getPresenceQueueState()
+    setQueued(remaining.available ? remaining.actions.filter(x => x.kind.includes('visit')).length : 0)
+    if (!remaining.available) { showToast(remaining.error || 'Saved offline field events could not be re-read. Existing data has been preserved.', 'error'); return }
     await load()
-  }, [load, showToast])
+  }), [load, showToast, staff?.id])
 
   useEffect(() => {
     if (!session) return
-    void load()
+    const queueState = getPresenceQueueState()
+    setQueued(queueState.available ? queueState.actions.filter(x => x.kind.includes('visit')).length : 0)
+    if (!queueState.available) showToast(queueState.error || 'Saved offline field events could not be read. Existing data has been preserved.', 'error')
+    if (navigator.onLine) void flushQueue()
+    else void load()
     const onOnline = () => { setOnline(true); void flushQueue() }
     const onOffline = () => setOnline(false)
     window.addEventListener('online', onOnline); window.addEventListener('offline', onOffline)
@@ -74,25 +111,57 @@ export default function FieldLocation() {
     try { position = await getPosition() } catch { /* evidence remains explicit as unavailable */ }
     const base = { p_visit_id: visit.id, p_lat: position?.coords.latitude ?? null, p_lng: position?.coords.longitude ?? null, p_accuracy_meters: position?.coords.accuracy ?? null, p_device: navigator.userAgent.slice(0,240), p_network_state: presenceNetworkState(), p_client_event_id: id }
     const payload = kind === 'complete_visit' ? { ...base, p_outcome: 'Completed', p_notes: visit.notes || null } : base
-    if (!navigator.onLine) { enqueuePresenceAction({ kind, payload, id }); setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length); showToast('Visit event saved offline and queued for sync.', 'success'); setBusyId(null); return }
+    if (!navigator.onLine) { const queuedAction = enqueuePresenceAction({ kind, payload, id }); if (queuedAction) { setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length); showToast('Visit event saved offline and queued for sync.', 'success') } else { showToast('This browser could not save the visit offline. Reconnect before trying again.', 'error') } setBusyId(null); return }
     try {
       const { data, error } = await supabase.rpc(kind === 'start_visit' ? 'start_field_visit' : 'complete_field_visit', payload)
       if (error) throw error
       showToast(data?.verification_status === 'verified' ? 'Visit verified from your current location.' : 'Visit recorded; location evidence is not fully verified.', data?.verification_status === 'verified' ? 'success' : 'info')
       await load()
     } catch (error: any) {
-      if (!navigator.onLine || String(error?.message || '').match(/fetch|network|Failed to/i)) { enqueuePresenceAction({ kind, payload, id }); setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length); showToast('Network interrupted. The field event is queued safely.', 'info') }
+      if (!navigator.onLine || String(error?.message || '').match(/fetch|network|Failed to/i)) { const queuedAction = enqueuePresenceAction({ kind, payload, id }); if (queuedAction) { setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length); showToast('Network interrupted. The field event is queued safely.', 'info') } else { showToast('Network interrupted and this browser could not save the field event. Reconnect before retrying.', 'error') } }
       else showToast(String(error?.message || 'Field visit action failed.'), 'error')
     } finally { setBusyId(null) }
   }
 
   const createVisit = async () => {
-    if (!form.assigned_staff_id || !form.customer_name) return
+    if (creatingVisit) return
+    if (!form.assigned_staff_id || !form.customer_name.trim()) {
+      showToast('Choose a team member and enter a customer name.', 'error')
+      return
+    }
+    const hasLatitude = form.latitude.trim() !== ''
+    const hasLongitude = form.longitude.trim() !== ''
+    const latitude = hasLatitude ? Number(form.latitude) : null
+    const longitude = hasLongitude ? Number(form.longitude) : null
+    if (hasLatitude !== hasLongitude) {
+      showToast('Enter both latitude and longitude, or leave both blank.', 'error')
+      return
+    }
+    if (latitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) {
+      showToast('Enter a valid latitude between -90 and 90.', 'error')
+      return
+    }
+    if (longitude !== null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180)) {
+      showToast('Enter a valid longitude between -180 and 180.', 'error')
+      return
+    }
+    const radius = form.radius_meters.trim() ? Number(form.radius_meters) : 150
+    if (!Number.isFinite(radius) || radius <= 0) {
+      showToast('Verification radius must be a positive number of metres.', 'error')
+      return
+    }
+    const scheduledAt = form.scheduled_at ? new Date(form.scheduled_at) : null
+    if (scheduledAt && !Number.isFinite(scheduledAt.getTime())) {
+      showToast('Enter a valid scheduled date and time.', 'error')
+      return
+    }
+    setCreatingVisit(true)
     try {
-      const { error } = await supabase.rpc('create_field_visit', { p_assigned_staff_id: form.assigned_staff_id, p_customer_name: form.customer_name, p_customer_address: form.customer_address || null, p_lat: form.latitude ? Number(form.latitude) : null, p_lng: form.longitude ? Number(form.longitude) : null, p_radius_meters: Number(form.radius_meters) || 150, p_scheduled_at: form.scheduled_at ? new Date(form.scheduled_at).toISOString() : null, p_notes: form.notes || null })
+      const { error } = await supabase.rpc('create_field_visit', { p_assigned_staff_id: form.assigned_staff_id, p_customer_name: form.customer_name.trim(), p_customer_address: form.customer_address.trim() || null, p_lat: latitude, p_lng: longitude, p_radius_meters: radius, p_scheduled_at: scheduledAt?.toISOString() ?? null, p_notes: form.notes.trim() || null })
       if (error) throw error
       setShowCreate(false); setForm({ assigned_staff_id:'',customer_name:'',customer_address:'',latitude:'',longitude:'',radius_meters:'150',scheduled_at:'',notes:'' }); showToast('Field visit assigned.', 'success'); await load()
     } catch (error: any) { showToast(String(error?.message || 'Could not create field visit.'), 'error') }
+    finally { setCreatingVisit(false) }
   }
 
   const active = useMemo(() => visits.filter(v => !['completed','cancelled'].includes(v.status)).length, [visits])
@@ -115,7 +184,7 @@ export default function FieldLocation() {
         <input value={form.radius_meters} onChange={e=>setForm({...form,radius_meters:e.target.value})} placeholder="Verification radius (m)" className="border rounded-lg px-3 py-2" />
         <input type="datetime-local" value={form.scheduled_at} onChange={e=>setForm({...form,scheduled_at:e.target.value})} className="border rounded-lg px-3 py-2" />
         <textarea value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} placeholder="Visit objective / notes" className="border rounded-lg px-3 py-2 md:col-span-2" />
-        <div className="md:col-span-2 flex justify-end gap-2"><button onClick={()=>setShowCreate(false)} className="px-4 py-2 rounded-lg border">Cancel</button><MotionButton onClick={()=>void createVisit()} className="px-4 py-2 rounded-lg bg-[var(--av-success)] text-white">Create visit</MotionButton></div>
+        <div className="md:col-span-2 flex justify-end gap-2"><button onClick={()=>setShowCreate(false)} className="px-4 py-2 rounded-lg border">Cancel</button><MotionButton disabled={creatingVisit || !form.assigned_staff_id || !form.customer_name.trim()} onClick={()=>void createVisit()} className="px-4 py-2 rounded-lg bg-[var(--av-success)] text-white disabled:opacity-50 disabled:cursor-not-allowed">{creatingVisit ? 'Assigning…' : 'Create visit'}</MotionButton></div>
       </MotionCard>}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4"><Metric title="Active visits" value={active}/><Metric title="Verified arrivals" value={verified}/><Metric title="Completed" value={visits.filter(v=>v.status==='completed').length}/><Metric title="Coverage" value={visits.length ? `${Math.round((verified/visits.length)*100)}%` : '—'}/></div>
       <MotionCard className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">

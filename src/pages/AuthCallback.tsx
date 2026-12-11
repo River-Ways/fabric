@@ -9,30 +9,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { getAuthErrorMessage } from '../lib/authErrors'
 import { useAuth } from '../lib/AuthContext'
-import { createBusinessAndOwner } from '../lib/onboarding'
+import { resolvePendingInviteToken } from '../lib/pendingInvite'
+import { readPreSignupContext } from '../lib/preSignupContext'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
-
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
-
-function readPreSignupContext(): PreSignupContext | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as PreSignupContext
-    return parsed && typeof parsed === 'object' ? parsed : null
-  } catch {
-    return null
-  }
-}
 
 async function hydratePreSignupContext(): Promise<void> {
   const context = readPreSignupContext()
@@ -55,7 +38,7 @@ async function hydratePreSignupContext(): Promise<void> {
 
 export default function AuthCallback() {
   const navigate = useNavigate()
-  const { session, membership, refreshStaff } = useAuth()
+  const { session, membership, refreshStaff, signOut } = useAuth()
   const [searchParams] = useSearchParams()
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string>('')
@@ -69,6 +52,7 @@ export default function AuthCallback() {
     exchangeStartedRef.current = true
 
     const completeCallback = async () => {
+      try {
       const errorParam = searchParams.get('error')
       const errorDescription = searchParams.get('error_description')
       const code = searchParams.get('code')
@@ -101,8 +85,14 @@ export default function AuthCallback() {
         if (data.session) setExchangedSession(data.session)
         // Remove the one-time code immediately after a successful exchange.
         // This prevents accidental re-exchange on refresh/back navigation.
-        const cleanUrl = `${window.location.origin}${window.location.pathname}`
-        window.history.replaceState({}, document.title, cleanUrl)
+        const cleanUrl = new URL(window.location.href)
+        const inviteToken = resolvePendingInviteToken(searchParams.get('token'))
+        cleanUrl.search = ''
+        cleanUrl.hash = ''
+        // Keep only the validated invite token until accept_invite succeeds.
+        // The one-time PKCE code is removed immediately and never re-used.
+        if (inviteToken) cleanUrl.searchParams.set('token', inviteToken)
+        window.history.replaceState({}, document.title, cleanUrl.toString())
       } else {
         const { data, error: sessionError } = await supabase.auth.getSession()
         if (sessionError) {
@@ -113,6 +103,14 @@ export default function AuthCallback() {
       }
 
       setCallbackReady(true)
+      } catch (callbackFailure) {
+        console.error('Authentication callback failed:', callbackFailure)
+        setError(getAuthErrorMessage(
+          callbackFailure,
+          'We could not complete this sign-in. Return to Avenize and try again.',
+          'We could not reach Avenize to complete sign-in. Check your connection and try again.',
+        ))
+      }
     }
 
     void completeCallback()
@@ -121,8 +119,19 @@ export default function AuthCallback() {
   useEffect(() => {
     if (!callbackReady || routeStartedRef.current) return
     if (membership === 'loading') return
+    // The code exchange can produce a session one render before AuthContext's
+    // membership resolver observes it. Wait for that resolver instead of
+    // treating a valid confirmed session as an anonymous/expired callback.
+    if (membership === 'anonymous' && (exchangedSession || session)) return
     routeStartedRef.current = true
-    void routeAfterCallback(exchangedSession || session)
+    void routeAfterCallback(exchangedSession || session).catch((routeFailure: unknown) => {
+      console.error('Post-authentication routing failed:', routeFailure)
+      setError(getAuthErrorMessage(
+        routeFailure,
+        'Your sign-in completed, but we could not finish setting up your workspace. Please try again.',
+        'Your sign-in is secure, but Avenize could not finish loading your workspace. Check your connection and try again.',
+      ))
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [callbackReady, membership, exchangedSession])
 
@@ -153,6 +162,44 @@ export default function AuthCallback() {
         navigate('/login?mfa=1', { replace: true })
         return
       }
+    }
+
+    // Invite signup confirmation must accept the invitation before the
+    // generic new-account path can route the user into workspace creation.
+    // The token is preserved in the canonical callback URL and also stored
+    // locally as a same-device recovery fallback.
+    const pendingInviteToken = resolvePendingInviteToken(searchParams.get('token'))
+    if (membership === 'onboarding_required' && activeSession && pendingInviteToken) {
+      setMessage('Accepting your team invitation…')
+      const inviteName = activeSession.user.user_metadata?.full_name || activeSession.user.user_metadata?.name || ''
+      let acceptedInvite: unknown = null
+      let inviteError: { message?: string } | null = null
+      try {
+        const result = await supabase.rpc('accept_invite', {
+          p_token: pendingInviteToken,
+          p_staff_name: inviteName,
+        })
+        acceptedInvite = result.data
+        inviteError = result.error
+      } catch (requestError) {
+        console.warn('Invitation acceptance request failed:', requestError)
+        setError('We could not reach Avenize to accept this invitation. Check your connection and reopen the invitation link.')
+        return
+      }
+      if (inviteError || !acceptedInvite || (Array.isArray(acceptedInvite) && acceptedInvite.length === 0)) {
+        const detail = inviteError?.message || 'The invitation could not be accepted.'
+        setError(/email mismatch/i.test(detail)
+          ? 'This invitation belongs to a different email address. Sign in using the email the invitation was sent to.'
+          : /invalid or expired|already accepted/i.test(detail)
+            ? 'This invitation has expired or was already used. Ask your organization administrator for a new invitation.'
+            : detail)
+        return
+      }
+      consumePendingPostLoginDestination()
+      await refreshStaff()
+      window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
+      navigate('/app', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
@@ -192,30 +239,8 @@ export default function AuthCallback() {
       return
     }
 
-    const businessName = metadata.business_name
-    const industry = metadata.industry ?? null
-    const fullName = metadata.full_name || metadata.name || ''
-
-    if (businessName) {
-      setMessage(`Setting up ${businessName}…`)
-      const result = await createBusinessAndOwner({ businessName, industry, staffName: fullName })
-      if (!result.ok) {
-        if (result.reason === 'already_member') {
-          await refreshStaff()
-          navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
-          return
-        }
-        if (result.reason === 'unavailable') {
-          navigate(onboardingDestination, { replace: true })
-          return
-        }
-        setError(result.message || 'Your email was confirmed, but we could not finish setting up your business. Please try again.')
-        return
-      }
-      await refreshStaff()
-      navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
-      return
-    }
+    // All new workspace creation now goes through the guided Onboarding wizard.
+    // Signup metadata pre-fills its business name and industry fields.
 
     navigate(onboardingDestination, { replace: true })
   }
@@ -225,7 +250,10 @@ export default function AuthCallback() {
       <div className="min-h-screen flex items-center justify-center bg-[var(--av-bg,#F8F9FA)] px-4">
         <div className="w-full max-w-md bg-[var(--av-surface,#fff)] rounded-2xl border border-black/[0.06] p-8 text-center space-y-6">
           <div className="w-16 h-16 rounded-full bg-[var(--av-danger-soft)] flex items-center justify-center mx-auto"><svg className="w-8 h-8 text-[var(--av-danger)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></div>
-          <div><h2 className="text-xl font-semibold text-[var(--av-text)]">Something went wrong</h2><p className="text-sm text-[var(--av-text-secondary)] mt-2">{error}</p></div>
+          <div><h2 className="text-xl font-semibold text-[var(--av-text)]">Something went wrong</h2><p role="alert" className="text-sm text-[var(--av-text-secondary)] mt-2">{error}</p></div>
+          {error.includes('different email address') && session && (
+            <button onClick={async () => { await signOut(); window.location.assign('/login') }} className="inline-block px-6 py-3 rounded-xl border border-[var(--av-border)] text-[var(--av-text)] font-medium">Switch account</button>
+          )}
           <button onClick={() => window.location.assign('/login')} className="inline-block px-6 py-3 rounded-xl avenize-gradient text-white font-medium">Back to Sign In</button>
         </div>
       </div>
