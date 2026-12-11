@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { enqueuePresenceAction, getPresenceQueue } from '../../../src/lib/presenceQueue'
+import { enqueuePresenceAction, getPresenceQueue, getPresenceQueueState, removePresenceAction } from '../../../src/lib/presenceQueue'
 
 describe('presence queue persistence', () => {
   beforeEach(() => localStorage.clear())
@@ -38,6 +38,36 @@ describe('presence queue persistence', () => {
     enqueuePresenceAction({ kind: 'clock_in', id: 'event-3', payload: {} })
     enqueuePresenceAction({ kind: 'clock_in', id: 'event-3', payload: {} })
 
+    expect(getPresenceQueue()).toHaveLength(1)
+  })
+
+  it('preserves malformed queue data and refuses to overwrite it', () => {
+    localStorage.setItem('avenize:presence-queue:v1', '{damaged')
+    const state = getPresenceQueueState()
+
+    expect(state.available).toBe(false)
+    expect(state.actions).toEqual([])
+    expect(state.error).toMatch(/damaged/)
+    expect(enqueuePresenceAction({ kind: 'clock_in', id: 'new-event', payload: {} })).toBeNull()
+    expect(localStorage.getItem('avenize:presence-queue:v1')).toBe('{damaged')
+  })
+
+  it('rejects structurally invalid queue entries without discarding them', () => {
+    const raw = JSON.stringify([{ id: 'bad', kind: 'unknown', createdAt: 'today', payload: {} }])
+    localStorage.setItem('avenize:presence-queue:v1', raw)
+
+    expect(getPresenceQueueState().available).toBe(false)
+    expect(localStorage.getItem('avenize:presence-queue:v1')).toBe(raw)
+  })
+
+  it('does not report a queued item as removed when storage cannot be updated', () => {
+    enqueuePresenceAction({ kind: 'clock_in', id: 'event-4', payload: {} })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError')
+    })
+
+    expect(removePresenceAction('event-4')).toBe(false)
+    vi.restoreAllMocks()
     expect(getPresenceQueue()).toHaveLength(1)
   })
 })
