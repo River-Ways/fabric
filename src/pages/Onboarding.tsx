@@ -375,7 +375,7 @@ export default function Onboarding() {
           landingPath: attribution.landingPath,
           entityType: 'business',
           entityId: businessId,
-        }).catch((error) => { console.warn('Onboarding attribution could not be recorded:', error) }).finally(() => clearStoredAttribution())
+        }).then((referralId) => { if (referralId) clearStoredAttribution() }).catch((error) => { console.warn('Onboarding attribution could not be recorded:', error) })
       }
 
       // Clear the pre-signup context only after onboarding succeeds so it can
