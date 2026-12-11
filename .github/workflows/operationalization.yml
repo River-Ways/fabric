@@ -4,7 +4,9 @@ on:
   push:
     branches: [main, 'fix/continuous-operationalization-*']
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - 'fix/ci-release-gates-*'
 
 concurrency:
   group: avenize-operationalization-${{ github.ref }}
@@ -23,7 +25,7 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
@@ -31,7 +33,7 @@ jobs:
       - run: npm ci
       - name: Restore generated assets before source-only hardening
         run: |
-          git fetch origin main --depth=1
+          # fetch-depth: 0 already includes origin/main; no credentialed fetch is needed.
           git checkout origin/main -- public/tesseract || true
       - name: Apply operational hardening codemods in verification workspace
         run: node scripts/operational-hardening-codemod.mjs
@@ -42,10 +44,11 @@ jobs:
           python3 scripts/generate_supabase_manifests.py
       - name: Apply safe source lint fixes in verification workspace
         run: npx oxlint --fix src supabase mobile scripts tests
-      - name: Expose safe source-hardening diff for review
+      - name: Expose generated contract and source-hardening diffs for review
         if: always()
         run: |
           git diff -- scripts/store-readiness.mjs src/lib/staffColumns.ts tests/frontend/lib/productionCrashRegression.test.ts
+          git diff -- supabase/constitution/rpc-manifest.json supabase/constitution/schema-manifest.json supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql
       - name: Reject uncommitted automated changes
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then

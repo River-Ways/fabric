@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 645,
+    "functions": 646,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -213,7 +213,7 @@
       "defined_in": "043_signatures_appointments_schema.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -7537,6 +7537,17 @@
     },
     {
       "kind": "function",
+      "name": "get_public_booking_availability",
+      "defined_in": "20261211000000_public_booking_availability_rpc.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text, p_day_start timestamptz, p_day_end timestamptz, p_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "get_public_profile",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -12475,6 +12486,9 @@
     "get_pricing_tiers": [
       ""
     ],
+    "get_public_booking_availability": [
+      "p_business_slug text, p_day_start timestamptz, p_day_end timestamptz, p_staff_id uuid"
+    ],
     "get_public_profile": [
       "p_business_id uuid"
     ],
@@ -13625,7 +13639,6 @@
       "announcements",
       "anomaly_events",
       "api_keys",
-      "appointments",
       "approval_actions",
       "approval_decisions",
       "approval_requests",
@@ -13989,6 +14002,7 @@
       "get_organization_consolidation_scope",
       "get_organization_operating_structure",
       "get_pricing_tiers",
+      "get_public_booking_availability",
       "get_quote_by_token",
       "get_signature_request_by_token",
       "get_staff_roles",

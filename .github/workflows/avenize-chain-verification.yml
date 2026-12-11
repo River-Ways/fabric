@@ -2,7 +2,9 @@ name: Avenize Chain Verification
 
 on:
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - 'fix/ci-release-gates-*'
   push:
     branches:
       - main
@@ -103,6 +105,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/04_rls_attack_suite.sql
+      - name: Public booking availability isolation
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/65_public_booking_availability_security.sql
       - name: Money-table write lockdown (998 blanket-grant regression)
         env:
           PGPASSWORD: postgres
