@@ -51,7 +51,12 @@ export default function AssetManagementPage() {
   }, [staff?.business_id])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      setAssets([])
+      setCategories([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
 
     try {
