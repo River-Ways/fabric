@@ -67,15 +67,15 @@ CREATE POLICY public_booking_availability_read ON public.appointments
 
 -- Remove broad table grants (including legacy default grants). Re-grant only
 -- the columns required for public booking; RLS limits rows to published slugs.
-REVOKE SELECT ON TABLE public.appointments FROM anon;
-REVOKE INSERT ON TABLE public.appointments FROM anon;
-REVOKE SELECT ON TABLE public.businesses FROM anon;
-REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE public.businesses FROM anon;
-REVOKE SELECT ON TABLE public.clients FROM anon;
-REVOKE INSERT ON TABLE public.clients FROM anon;
-REVOKE UPDATE ON TABLE public.clients FROM anon;
-REVOKE SELECT ON TABLE public.services FROM anon;
-REVOKE SELECT ON TABLE public.staff FROM anon;
+REVOKE SELECT ON TABLE public.appointments FROM PUBLIC, anon;
+REVOKE INSERT ON TABLE public.appointments FROM PUBLIC, anon;
+REVOKE SELECT ON TABLE public.businesses FROM PUBLIC, anon;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE public.businesses FROM PUBLIC, anon;
+REVOKE SELECT ON TABLE public.clients FROM PUBLIC, anon;
+REVOKE INSERT ON TABLE public.clients FROM PUBLIC, anon;
+REVOKE UPDATE ON TABLE public.clients FROM PUBLIC, anon;
+REVOKE SELECT ON TABLE public.services FROM PUBLIC, anon;
+REVOKE SELECT ON TABLE public.staff FROM PUBLIC, anon;
 
 -- Also remove any prior column-level SELECT grants; table-level REVOKE alone
 -- does not revoke independently granted column privileges.
@@ -93,7 +93,7 @@ BEGIN
 
     IF v_columns IS NOT NULL THEN
       EXECUTE format(
-        'REVOKE SELECT (%s) ON TABLE public.%I FROM anon',
+        'REVOKE SELECT (%s) ON TABLE public.%I FROM PUBLIC, anon',
         v_columns,
         v_table
       );
