@@ -19,7 +19,7 @@ The shared core is not a second backend. Cloudflare Workers and Supabase/Postgre
 
 ## Shared contract
 
-`WorkspaceSection` is the canonical platform-neutral workspace destination contract:
+`WorkspaceSection` is the canonical platform-neutral workspace destination contract. `try_from_key` is the strict parser for untrusted persisted values and FFI boundaries; the legacy `from_key` fallback remains for existing UI callers while they migrate:
 
 | Stable key | Display label |
 | --- | --- |
