@@ -42,6 +42,12 @@ describe('account-scoped offline presence queue', () => {
     expect(queue.getPresenceQueue('user-a')).toEqual([])
   })
 
+  it('surfaces storage failures instead of claiming an action was queued', async () => {
+    mockStorage.setItem.mockImplementation(() => { throw new Error('QuotaExceededError') })
+    const queue = await import('../../../src/lib/presenceQueue')
+    expect(() => queue.enqueuePresenceAction('user-a', { kind: 'clock_in', payload: { p_client_event_id: 'no-storage' } })).toThrow('OFFLINE_QUEUE_UNAVAILABLE')
+  })
+
   it('filters malformed or unsupported persisted actions before they can be replayed', async () => {
     const key = 'avenize:presence-queue:v2:user-a'
     mockStorage.setItem(key, JSON.stringify([
