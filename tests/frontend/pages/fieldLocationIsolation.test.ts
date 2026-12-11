@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+const source = readFileSync(resolve(process.cwd(), 'src/pages/FieldLocation.tsx'), 'utf8')
+
+describe('field visit account and workspace isolation contract', () => {
+  it('clears prior workspace data when the authenticated identity is unavailable', () => {
+    expect(source).toContain('if (!session || !businessId || !staffId)')
+    expect(source).toContain('setVisits([]); setTeam([]); setLoading(false)')
+  })
+
+  it('ignores responses from a previous workspace load', () => {
+    expect(source).toContain('const loadRequestRef = useRef(0)')
+    expect(source).toContain('const requestId = ++loadRequestRef.current')
+    expect(source).toContain('if (requestId !== loadRequestRef.current) return')
+    expect(source).toContain('if (requestId === loadRequestRef.current) setLoading(false)')
+  })
+
+  it('queries visits and team members using the captured business identifier', () => {
+    expect(source).toContain(".eq('business_id', businessId)")
+    expect(source).not.toContain(".eq('business_id', staff.business_id)")
+  })
+
+  it('refreshes the visible pending count when the signed-in account changes', () => {
+    expect(source).toContain('setQueued(getPresenceQueue(userId).filter(x => x.kind.includes(\'visit\')).length)')
+    expect(source).toContain('[flushQueue, load, session, userId]')
+  })
+})
