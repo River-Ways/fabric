@@ -336,4 +336,11 @@ describe('attendance page fail-closed loading behavior', () => {
     expect(attendancePage).toContain('[load,showToast,userId]')
     expect(attendancePage).toContain('setQueued(getPresenceQueue(userId).length)')
   })
+  
+  it('binds clock actions to the identity and workspace that initiated them', () => {
+    expect(attendancePage).toContain('const activeScopeRef=useRef({userId,staffId:staff?.id,businessId})')
+    expect(attendancePage).toContain('if(!session||!userId||!staff?.id||!businessId)return')
+    expect(attendancePage).toContain('activeScopeRef.current.businessId!==actionScope.businessId')
+  })
+
 })
