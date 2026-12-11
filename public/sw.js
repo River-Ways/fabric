@@ -12,19 +12,25 @@ const MAX_CACHE_ITEMS = 100
 const MAX_IMAGE_CACHE_ITEMS = 50
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(STATIC_CACHE).then((cache) => cache.addAll(STATIC_ASSETS)))
-  self.skipWaiting()
+  // Do not activate this worker until its offline shell is safely cached.
+  // If precaching fails, the previous worker remains in control.
+  event.waitUntil(
+    caches.open(STATIC_CACHE)
+      .then((cache) => cache.addAll(STATIC_ASSETS))
+      .then(() => self.skipWaiting()),
+  )
 })
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => Promise.all(
-      cacheNames
-        .filter((name) => name.startsWith('avenize-') && !name.startsWith(CACHE_PREFIX))
-        .map((name) => caches.delete(name)),
-    )),
+    caches.keys()
+      .then((cacheNames) => Promise.all(
+        cacheNames
+          .filter((name) => name.startsWith('avenize-') && !name.startsWith(CACHE_PREFIX))
+          .map((name) => caches.delete(name)),
+      ))
+      .then(() => self.clients.claim()),
   )
-  self.clients.claim()
 })
 
 self.addEventListener('fetch', (event) => {
