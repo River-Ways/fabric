@@ -38,6 +38,11 @@ describe('field visit account and workspace isolation contract', () => {
     expect(source).toContain('[flushQueue, load, session, userId]')
   })
   
+  it('reports when an offline field event cannot be persisted locally', () => {
+    expect(source).toContain('Offline storage is unavailable. This visit event was not saved')
+    expect(source).toContain('Network interrupted and offline storage is unavailable')
+  })
+
   it('binds visit actions to the assigned staff member and initiating workspace', () => {
     expect(source).toContain('visit.assigned_staff_id !== staff.id')
     expect(source).toContain('const actionScope = { userId, staffId: staff.id, businessId: staff.business_id }')
