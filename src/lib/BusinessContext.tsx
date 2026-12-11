@@ -153,7 +153,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     setActiveBusiness,
     refresh,
     loading: loading || !identityResolved,
-  }), [visibleActiveBusinessId, visibleBusinesses, loading, identityResolved])
+  }), [visibleActiveBusinessId, visibleBusinesses, loading, identityResolved, setActiveBusiness, refresh])
 
   return <BusinessContext.Provider value={value}>{children}</BusinessContext.Provider>
 }
