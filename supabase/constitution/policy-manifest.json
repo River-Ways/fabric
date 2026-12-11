@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 372
+    "policies": 376
   },
   "policies": [
     {
@@ -122,6 +122,11 @@
       "defined_in": "20260914232954_security_partial_schema_reconciliation.sql",
       "policy": "api_keys_owner_manage",
       "table": "api_keys"
+    },
+    {
+      "policy": "public_booking_availability_read",
+      "table": "appointments",
+      "defined_in": "20261203190000_public_booking_rpc_read_boundary.sql"
     },
     {
       "defined_in": "070_enforcement_gate.sql",
@@ -467,6 +472,11 @@
       "defined_in": "095_risk_register.sql",
       "policy": "business_risks_update",
       "table": "business_risks"
+    },
+    {
+      "policy": "public_booking_catalog_read",
+      "table": "businesses",
+      "defined_in": "20261203190000_public_booking_rpc_read_boundary.sql"
     },
     {
       "defined_in": "20260819050000_quick_capture_multimodal.sql",
@@ -1617,6 +1627,16 @@
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "policy": "sod_viewable",
       "table": "separation_of_duties_rules"
+    },
+    {
+      "policy": "public_booking_services_read",
+      "table": "services",
+      "defined_in": "20261203190000_public_booking_rpc_read_boundary.sql"
+    },
+    {
+      "policy": "services_business_member_select",
+      "table": "services",
+      "defined_in": "20261203190000_public_booking_rpc_read_boundary.sql"
     },
     {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
