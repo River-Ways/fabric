@@ -20,7 +20,7 @@ if (!/resolveDns\(host, 'A'\)/.test(targetGuard) || !/resolveDns\(host, 'AAAA'\)
 
 if (failures.length) {
   console.error('SECURITY: webhook egress audit failed:')
-  failures.forEach((failure) => console.error(\`- \${failure}\`))
+  failures.forEach((failure) => console.error(`- ${failure}`))
   process.exit(1)
 }
 console.log('SECURITY: webhook egress audit passed — bounded input/output, HTTPS-only public destinations, DNS SSRF guards, redirect blocking, rate limiting and outbound timeout enforced.')
