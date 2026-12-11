@@ -14,6 +14,8 @@ for (const file of migrations) {
   if (/CREATE POLICY\s+["']appointments_public_select_by_ref["']\s+ON\s+public\.appointments[\s\S]{0,500}?FOR\s+SELECT/i.test(text)) appointmentsPublicSelect = true
   if (/DROP POLICY IF EXISTS\s+["']appointments_public_insert["']/i.test(text)) appointmentsPublicInsert = false
   if (/CREATE POLICY\s+["']appointments_public_insert["']\s+ON\s+public\.appointments[\s\S]{0,500}?FOR\s+INSERT/i.test(text)) appointmentsPublicInsert = true
+  if (/DROP POLICY IF EXISTS\s+["']?services_business_member_select["']?/i.test(text)) servicesBusinessMemberSelect = false
+  if (/CREATE POLICY\s+["']?services_business_member_select["']?\s+ON\s+public\.services[\s\S]{0,700}?FOR\s+SELECT\s+TO\s+authenticated[\s\S]{0,700}?business_id\s*=\s*\(SELECT\s+business_id\s+FROM\s+public\.get_current_staff\(\)\)/i.test(text)) servicesBusinessMemberSelect = true
   for (const table of ['appointments','businesses','clients','services','staff']) for (const verb of ['SELECT','INSERT','UPDATE','DELETE']) if (new RegExp(`REVOKE\\s+${verb}\\s+ON\\s+TABLE\\s+public\\.${table}\\s+FROM\\s+anon`, 'i').test(text)) revoked.add(`${table}:${verb}`)
 }
 const failures = []
