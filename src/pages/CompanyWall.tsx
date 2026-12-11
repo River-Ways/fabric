@@ -37,7 +37,10 @@ export default function CompanyWall() {
   const dbState = useDbState()
   const { showToast } = useToast()
   const [searchParams] = useSearchParams()
-  const initialTab = (searchParams.get('tab') as 'recognition' | 'polls' | null) || 'all'
+  const requestedTab = searchParams.get('tab')
+  const initialTab = requestedTab === 'recognition' || requestedTab === 'polls'
+    ? requestedTab
+    : 'all'
   const [tab, setTab] = useState<'all' | 'recognition' | 'announcements' | 'events' | 'polls'>(initialTab)
   const [feed, setFeed] = useState<any[]>([])
   const [polls, setPolls] = useState<any[]>([])
