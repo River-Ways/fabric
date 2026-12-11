@@ -231,6 +231,7 @@ export default function Onboarding() {
   }
 
   const completeSetup = async () => {
+    if (loading) return
     // The SECURITY DEFINER RPC is granted only to `authenticated` and keys
     // every write off auth.uid(). If the session isn't restored into the
     // client yet (getSession() still pending) or has expired, this call goes
