@@ -84,7 +84,7 @@ export default function FieldLocation() {
     setQueued(remaining.available ? remaining.actions.filter(x => x.kind.includes('visit')).length : 0)
     if (!remaining.available) { showToast(remaining.error || 'Saved offline field events could not be re-read. Existing data has been preserved.', 'error'); return }
     await load()
-  }), [load, showToast])
+  }), [load, showToast, staff?.id])
 
   useEffect(() => {
     if (!session) return
