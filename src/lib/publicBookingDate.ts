@@ -36,7 +36,7 @@ function zonedMidnightUtc(year: number, month: number, day: number, timeZone: st
 /** Preserve the calendar day selected in the date picker, independent of UTC. */
 export function formatLocalBookingDate(date: Date): string {
   const { year, month, day } = dateParts(date)
-  return \`\${year}-\${String(month).padStart(2, '0')}-\${String(day).padStart(2, '0')}\`
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
 /**
