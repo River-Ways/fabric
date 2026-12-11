@@ -139,7 +139,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     const onOffline = () => setOnline(false)
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
-    setQueued(getPresenceQueue().length)
+    setQueued(getPresenceQueue(session?.user?.id || '').length)
     return () => { window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline) }
   }, [load])
 
@@ -209,8 +209,8 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     }
 
     if (!navigator.onLine) {
-      enqueuePresenceAction({ kind, payload, id: clientEventId })
-      setQueued(getPresenceQueue().length)
+      enqueuePresenceAction(session?.user?.id || '', { kind, payload, id: clientEventId })
+      setQueued(getPresenceQueue(session?.user?.id || '').length)
       showToast(`${kind === 'clock_in' ? 'Check-in' : 'Check-out'} saved offline. It will sync when you reconnect.`, 'success')
       setBusy(false)
       return
@@ -224,8 +224,8 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     } catch (error: any) {
       const message = String(error?.message || '')
       if (!navigator.onLine || /fetch|network|Failed to/i.test(message)) {
-        enqueuePresenceAction({ kind, payload, id: clientEventId })
-        setQueued(getPresenceQueue().length)
+        enqueuePresenceAction(session?.user?.id || '', { kind, payload, id: clientEventId })
+        setQueued(getPresenceQueue(session?.user?.id || '').length)
         showToast('Network interrupted. The event is safely queued and will retry.', 'info')
       } else {
         if (message.includes('STALE_SESSION')) {
