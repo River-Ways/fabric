@@ -337,6 +337,11 @@ describe('attendance page fail-closed loading behavior', () => {
     expect(attendancePage).toContain('setQueued(getPresenceQueue(userId).length)')
   })
   
+  it('does not claim offline success if local queue storage fails', () => {
+    expect(attendancePage).toContain('Offline storage is unavailable. This attendance event was not saved')
+    expect(attendancePage).toContain('Network interrupted and offline storage is unavailable')
+  })
+
   it('binds clock actions to the identity and workspace that initiated them', () => {
     expect(attendancePage).toContain('const activeScopeRef=useRef({userId,staffId:staff?.id,businessId})')
     expect(attendancePage).toContain('if(!session||!userId||!staff?.id||!businessId)return')
