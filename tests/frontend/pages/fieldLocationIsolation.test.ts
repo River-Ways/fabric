@@ -31,4 +31,11 @@ describe('field visit account and workspace isolation contract', () => {
     expect(source).toContain('setQueued(getPresenceQueue(userId).filter(x => x.kind.includes(\'visit\')).length)')
     expect(source).toContain('[flushQueue, load, session, userId]')
   })
+  
+  it('binds visit actions to the assigned staff member and initiating workspace', () => {
+    expect(source).toContain('visit.assigned_staff_id !== staff.id')
+    expect(source).toContain('const actionScope = { userId, staffId: staff.id, businessId: staff.business_id }')
+    expect(source).toContain('activeScopeRef.current.businessId !== actionScope.businessId')
+  })
+
 })
