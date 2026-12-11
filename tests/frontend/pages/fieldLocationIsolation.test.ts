@@ -5,6 +5,12 @@ import { resolve } from 'node:path'
 const source = readFileSync(resolve(process.cwd(), 'src/pages/FieldLocation.tsx'), 'utf8')
 
 describe('field visit account and workspace isolation contract', () => {
+  it('clears visits, team members and draft form state when the workspace changes', () => {
+    expect(source).toContain('const lastLoadedScopeRef = useRef(`${userId}:${staff?.id || \'\'}:${staff?.business_id || \'\'}`)')
+    expect(source).toContain('if (lastLoadedScopeRef.current !== scopeKey)')
+    expect(source).toContain('setVisits([]); setTeam([]); setShowCreate(false); setBusyId(null)')
+  })
+
   it('clears prior workspace data when the authenticated identity is unavailable', () => {
     expect(source).toContain('if (!session || !businessId || !staffId)')
     expect(source).toContain('setVisits([]); setTeam([]); setLoading(false)')
