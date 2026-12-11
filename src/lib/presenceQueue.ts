@@ -9,6 +9,16 @@ export type PresenceQueueState = {
 }
 
 const KEY = 'avenize:presence-queue:v1'
+
+// Only one tab should replay queued events at a time. Web Locks is optional;
+// browsers without it retain the existing server-side idempotency safeguards.
+export function withPresenceQueueSyncLock<T>(task: () => Promise<T>): Promise<T> {
+  if (typeof navigator === 'undefined') return task()
+  const lockManager = (navigator as Navigator & {
+    locks?: { request: <Result>(name: string, callback: () => Promise<Result>) => Promise<Result> }
+  }).locks
+  return lockManager ? lockManager.request('avenize:presence-queue:sync', task) : task()
+}
 const VALID_KINDS = new Set(['clock_in', 'clock_out', 'start_visit', 'complete_visit'])
 
 function readQueueOrThrow(): PresenceAction[] {
