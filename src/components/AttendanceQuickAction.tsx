@@ -213,7 +213,12 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     if (elapsedHours < timerSettings.reminderAfterHours || reminderSentRef.current === active.id) return
     reminderSentRef.current = active.id
     if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification('Avenize work timer reminder', { body: 'Your work session has been running for ' + timerSettings.reminderAfterHours + ' hours. Check your attendance when convenient.' })
+      try {
+        new Notification('Avenize work timer reminder', { body: 'Your work session has been running for ' + timerSettings.reminderAfterHours + ' hours. Check your attendance when convenient.' })
+      } catch (error) {
+        console.warn('attendance.notifications.display', error)
+        showToast('Your work timer is still running, but this browser could not display the reminder.', 'info')
+      }
     }
   }, [active?.id, active?.check_in_at, checkedIn, now, timerSettings.browserReminders, timerSettings.reminderAfterHours])
 
