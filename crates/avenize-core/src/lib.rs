@@ -33,8 +33,7 @@ impl Money {
     /// authoritative Avenize currency catalogue.
     pub fn new(minor_units: i128, currency_code: impl Into<String>) -> Result<Self, MoneyError> {
         let currency_code = currency_code.into();
-        if currency_code.len() != 3
-            || !currency_code.bytes().all(|byte| byte.is_ascii_uppercase())
+        if currency_code.len() != 3 || !currency_code.bytes().all(|byte| byte.is_ascii_uppercase())
         {
             return Err(MoneyError::InvalidCurrencyCode);
         }
@@ -71,8 +70,8 @@ impl Money {
             return Err(MoneyError::CurrencyMismatch);
         }
 
-        let minor_units = operation(self.minor_units, other.minor_units)
-            .ok_or(MoneyError::Overflow)?;
+        let minor_units =
+            operation(self.minor_units, other.minor_units).ok_or(MoneyError::Overflow)?;
 
         Ok(Self {
             minor_units,
@@ -138,7 +137,6 @@ mod tests {
         assert_eq!(min.checked_sub(&one), Err(MoneyError::Overflow));
     }
 }
-
 
 /// Stable destinations shared by Avenize desktop navigation.
 ///
@@ -241,7 +239,14 @@ mod navigation_tests {
     fn exposes_all_sections_in_canonical_order() {
         assert_eq!(
             WorkspaceSection::ALL.map(WorkspaceSection::key),
-            ["overview", "finance", "customers", "projects", "people", "inventory"]
+            [
+                "overview",
+                "finance",
+                "customers",
+                "projects",
+                "people",
+                "inventory"
+            ]
         );
     }
 
