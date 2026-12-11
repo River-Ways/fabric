@@ -53,6 +53,11 @@ export default function CompanyWall() {
 
   useEffect(() => {
     const version = ++requestVersion.current
+    // Clear the previous tenant's content immediately, not only after the
+    // next network response arrives.
+    setFeed([])
+    setPolls([])
+    setLoading(Boolean(bid))
     void loadFeed(version)
     void loadPolls(version)
     return () => { requestVersion.current += 1 }
@@ -100,22 +105,26 @@ export default function CompanyWall() {
   }
 
   async function vote(pollId: string, option: string) {
+    const version = requestVersion.current
     const { error } = await supabase.from('poll_votes').upsert({
       poll_id: pollId, option, voter_id: staff?.id, business_id: bid,
     })
     if (error) { showToast('Could not record vote', 'error'); return }
-    showToast('Vote recorded', 'success'); loadPolls()
+    showToast('Vote recorded', 'success')
+    if (version === requestVersion.current) void loadPolls(version)
   }
 
   async function createPoll() {
     if (!newPollQ.trim() || !bid) return
+    const version = requestVersion.current
     const options = newPollOpts.split('\n').map(o => o.trim()).filter(Boolean)
     if (options.length < 2) { showToast('Add at least two options', 'error'); return }
     const { error } = await supabase.from('polls').insert({
       question: newPollQ.trim(), options, created_by: staff?.id, business_id: bid, status: 'open',
     })
     if (error) { showToast('Could not create poll', 'error'); return }
-    setNewPollQ(''); showToast('Poll posted', 'success'); loadPolls()
+    setNewPollQ(''); showToast('Poll posted', 'success')
+    if (version === requestVersion.current) void loadPolls(version)
   }
 
   const feedKindByTab = {
