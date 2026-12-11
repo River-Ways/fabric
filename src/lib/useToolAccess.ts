@@ -4,7 +4,7 @@
  * Combines: plan entitlements + functional role access
  */
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
 import { resolvePlanRoleTools } from './toolAccessPolicy'
@@ -104,98 +104,95 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
   const [hasAccess, setHasAccess] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const requestVersion = useRef(0)
 
   const checkAccess = useCallback(async () => {
+    const version = ++requestVersion.current
+    // Revoke the previous result while the new identity/tool decision loads.
+    setHasAccess(false)
+    setLoading(true)
+    setError(null)
+
     if (!staff) {
-      setHasAccess(false)
-      setLoading(false)
+      if (version === requestVersion.current) setLoading(false)
       return
     }
 
-    // Owners and admins see everything
+    // Owners and admins see everything.
     if (PRIVILEGED_ROLES.includes(staff.role || '')) {
-      setHasAccess(true)
-      setLoading(false)
+      if (version === requestVersion.current) {
+        setHasAccess(true)
+        setLoading(false)
+      }
+      return
+    }
+
+    if (!staff.business_id) {
+      if (version === requestVersion.current) {
+        setError('No active workspace is selected')
+        setLoading(false)
+      }
       return
     }
 
     try {
-      // Load the business's ACTUAL entitlements from the DB (single source of
-      // truth) instead of defaulting to the hardcoded professional set.
-      if (!staff.business_id) {
-        setHasAccess(false)
-        setError('No active workspace is selected')
-        return
-      }
       const { data: ent, error: entitlementError } = await supabase
         .from('business_entitlements')
         .select('features')
         .eq('business_id', staff.business_id)
         .maybeSingle()
+
+      if (version !== requestVersion.current) return
       if (entitlementError) {
-        setHasAccess(false)
         setError('Failed to verify workspace entitlements')
         return
       }
+
       const planTools = derivePlanTools(ent?.features as any)
+      if (!planTools.has(tool)) return
 
-      if (planTools.has(tool)) {
-        // Plan allows this tool - check functional role
-        const { data: roleData, error: roleError } = await supabase
-          .from('staff_functional_roles')
-          .select(`
-            functional_role_id,
-            functional_roles (
-              functional_role_tools (tool_key)
-            )
-          `)
-          .eq('staff_id', staff.id)
+      const { data: roleData, error: roleError } = await supabase
+        .from('staff_functional_roles')
+        .select(`
+          functional_role_id,
+          functional_roles (
+            functional_role_tools (tool_key)
+          )
+        `)
+        .eq('staff_id', staff.id)
 
-        if (roleError) {
-          // A failed role lookup is not evidence that the user has no role
-          // restrictions. Do not grant plan-only access on an unknown result.
-          setHasAccess(false)
-          setError('Failed to verify functional-role permissions')
-          return
-        }
-
-        // Get union of all tools from all roles
-        const allowedTools = new Set<string>()
-        for (const assignment of (roleData || []) as RoleToolAssignment[]) {
-          const roles = assignment.functional_roles || []
-          for (const role of roles) {
-            const frt = role.functional_role_tools || []
-            for (const t of frt) {
-              allowedTools.add(t.tool_key)
-            }
-          }
-        }
-
-        // If no functional roles assigned, fall back to plan
-        if (allowedTools.size === 0) {
-          setHasAccess(true)
-        } else {
-          setHasAccess(allowedTools.has(tool))
-        }
-      } else {
-        // Plan doesn't include this tool
-        setHasAccess(false)
+      if (version !== requestVersion.current) return
+      if (roleError) {
+        // An unresolved role lookup is not proof that restrictions are absent.
+        setError('Failed to verify functional-role permissions')
+        return
       }
-      
-      setError(null)
+
+      const allowedTools = new Set<string>()
+      for (const assignment of (roleData || []) as RoleToolAssignment[]) {
+        const roles = assignment.functional_roles || []
+        for (const role of roles) {
+          const roleTools = role.functional_role_tools || []
+          for (const item of roleTools) allowedTools.add(item.tool_key)
+        }
+      }
+
+      // No assigned functional role means plan access; otherwise both gates
+      // must allow the requested tool.
+      setHasAccess(allowedTools.size === 0 || allowedTools.has(tool))
     } catch (err) {
+      if (version !== requestVersion.current) return
       console.error('Error checking tool access:', err)
-      // Access checks fail closed: a transient lookup failure must not grant
-      // a tool that the current plan or functional role may not permit.
       setHasAccess(false)
       setError('Failed to check tool access')
     } finally {
-      setLoading(false)
+      if (version === requestVersion.current) setLoading(false)
     }
   }, [staff, tool])
 
   useEffect(() => {
-    checkAccess()
+    void checkAccess()
+    return () => { requestVersion.current += 1 }
   }, [checkAccess])
 
   return { hasAccess, loading, error }
