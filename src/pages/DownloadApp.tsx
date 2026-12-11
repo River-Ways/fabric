@@ -36,7 +36,7 @@ export default function DownloadApp() {
         </div>
 
         <div className="mt-16 grid gap-5 md:grid-cols-3">
-          <article className="rounded-2xl border border-[var(--av-border)] bg-white p-6">
+          <article className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-6">
             <Smartphone size={26} className="text-[var(--av-primary)]" aria-hidden="true" />
             <h2 className="mt-5 text-xl font-semibold">Android</h2>
             <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-[var(--av-text-muted)]">
@@ -45,7 +45,7 @@ export default function DownloadApp() {
               <li>Open the browser menu and choose Install app or Add to Home screen.</li>
             </ol>
           </article>
-          <article className="rounded-2xl border border-[var(--av-border)] bg-white p-6">
+          <article className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-6">
             <Smartphone size={26} className="text-[var(--av-primary)]" aria-hidden="true" />
             <h2 className="mt-5 text-xl font-semibold">iPhone and iPad</h2>
             <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-[var(--av-text-muted)]">
@@ -54,7 +54,7 @@ export default function DownloadApp() {
               <li>Choose Add to Home Screen and confirm.</li>
             </ol>
           </article>
-          <article className="rounded-2xl border border-[var(--av-border)] bg-white p-6">
+          <article className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-6">
             <Laptop size={26} className="text-[var(--av-primary)]" aria-hidden="true" />
             <h2 className="mt-5 text-xl font-semibold">Windows, Mac and Linux</h2>
             <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-[var(--av-text-muted)]">
