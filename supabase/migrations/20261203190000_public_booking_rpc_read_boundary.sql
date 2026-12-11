@@ -27,8 +27,8 @@ DROP POLICY IF EXISTS "appointments_public_select_by_ref" ON public.appointments
 DROP POLICY IF EXISTS "services_business_select" ON public.services;
 -- Restore the authenticated tenant-scoped read path removed with the legacy
 -- policy. The old policy also exposed every active service across tenants.
-DROP POLICY IF EXISTS "services_business_member_select" ON public.services;
-CREATE POLICY "services_business_member_select" ON public.services
+DROP POLICY IF EXISTS services_business_member_select ON public.services;
+CREATE POLICY services_business_member_select ON public.services
   FOR SELECT TO authenticated
   USING (business_id = (SELECT business_id FROM public.get_current_staff()));
 
