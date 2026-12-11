@@ -28,6 +28,8 @@ export default function FieldLocation() {
   const userId = session?.user?.id || ''
   const activeUserIdRef = useRef(userId)
   activeUserIdRef.current = userId
+  const activeScopeRef = useRef({ userId, staffId: staff?.id, businessId: staff?.business_id })
+  activeScopeRef.current = { userId, staffId: staff?.id, businessId: staff?.business_id }
 
   const load = useCallback(async () => {
     const requestId = ++loadRequestRef.current
@@ -84,31 +86,38 @@ export default function FieldLocation() {
   }, [flushQueue, load, session, userId])
 
   const act = async (visit: Visit, kind: 'start_visit' | 'complete_visit') => {
+    if (!session || !userId || !staff?.id || !staff.business_id || visit.assigned_staff_id !== staff.id) return
+    const actionScope = { userId, staffId: staff.id, businessId: staff.business_id }
     setBusyId(visit.id)
     const id = crypto.randomUUID()
     let position: GeolocationPosition | null = null
     try { position = await getPosition() } catch { /* evidence remains explicit as unavailable */ }
+    if (activeScopeRef.current.userId !== actionScope.userId || activeScopeRef.current.staffId !== actionScope.staffId || activeScopeRef.current.businessId !== actionScope.businessId) { setBusyId(null); return }
     const base = { p_visit_id: visit.id, p_lat: position?.coords.latitude ?? null, p_lng: position?.coords.longitude ?? null, p_accuracy_meters: position?.coords.accuracy ?? null, p_device: navigator.userAgent.slice(0,240), p_network_state: presenceNetworkState(), p_client_event_id: id }
     const payload = kind === 'complete_visit' ? { ...base, p_outcome: 'Completed', p_notes: visit.notes || null } : base
     if (!navigator.onLine) { enqueuePresenceAction(session?.user?.id || '', { kind, payload, id }); setQueued(getPresenceQueue(session?.user?.id || '').filter(x => x.kind.includes('visit')).length); showToast('Visit event saved offline and queued for sync.', 'success'); setBusyId(null); return }
     try {
       const { data, error } = await supabase.rpc(kind === 'start_visit' ? 'start_field_visit' : 'complete_field_visit', payload)
       if (error) throw error
+      if (activeScopeRef.current.userId !== actionScope.userId || activeScopeRef.current.staffId !== actionScope.staffId || activeScopeRef.current.businessId !== actionScope.businessId) return
       showToast(data?.verification_status === 'verified' ? 'Visit verified from your current location.' : 'Visit recorded; location evidence is not fully verified.', data?.verification_status === 'verified' ? 'success' : 'info')
       await load()
     } catch (error: any) {
+      if (activeScopeRef.current.userId !== actionScope.userId || activeScopeRef.current.staffId !== actionScope.staffId || activeScopeRef.current.businessId !== actionScope.businessId) return
       if (!navigator.onLine || String(error?.message || '').match(/fetch|network|Failed to/i)) { enqueuePresenceAction(session?.user?.id || '', { kind, payload, id }); setQueued(getPresenceQueue(session?.user?.id || '').filter(x => x.kind.includes('visit')).length); showToast('Network interrupted. The field event is queued safely.', 'info') }
       else showToast(String(error?.message || 'Field visit action failed.'), 'error')
     } finally { setBusyId(null) }
   }
 
   const createVisit = async () => {
-    if (!form.assigned_staff_id || !form.customer_name) return
+    if (!session || !userId || !staff?.id || !staff.business_id || !isManager || !form.assigned_staff_id || !form.customer_name) return
+    const actionScope = { userId, staffId: staff.id, businessId: staff.business_id }
     try {
       const { error } = await supabase.rpc('create_field_visit', { p_assigned_staff_id: form.assigned_staff_id, p_customer_name: form.customer_name, p_customer_address: form.customer_address || null, p_lat: form.latitude ? Number(form.latitude) : null, p_lng: form.longitude ? Number(form.longitude) : null, p_radius_meters: Number(form.radius_meters) || 150, p_scheduled_at: form.scheduled_at ? new Date(form.scheduled_at).toISOString() : null, p_notes: form.notes || null })
       if (error) throw error
+      if (activeScopeRef.current.userId !== actionScope.userId || activeScopeRef.current.staffId !== actionScope.staffId || activeScopeRef.current.businessId !== actionScope.businessId) return
       setShowCreate(false); setForm({ assigned_staff_id:'',customer_name:'',customer_address:'',latitude:'',longitude:'',radius_meters:'150',scheduled_at:'',notes:'' }); showToast('Field visit assigned.', 'success'); await load()
-    } catch (error: any) { showToast(String(error?.message || 'Could not create field visit.'), 'error') }
+    } catch (error: any) { if (activeScopeRef.current.userId === actionScope.userId && activeScopeRef.current.staffId === actionScope.staffId && activeScopeRef.current.businessId === actionScope.businessId) showToast(String(error?.message || 'Could not create field visit.'), 'error') }
   }
 
   const active = useMemo(() => visits.filter(v => !['completed','cancelled'].includes(v.status)).length, [visits])
