@@ -17,7 +17,7 @@ for (const file of migrations) {
   if (/DROP POLICY IF EXISTS\s+["']?services_business_member_select["']?/i.test(text)) servicesBusinessMemberSelect = false
   if (/DROP POLICY IF EXISTS\s+["']?public_booking_availability_read["']?\s+ON\s+public\.appointments/i.test(text)) appointmentsPublicAvailabilityRead = false
   if (/CREATE POLICY\s+["']?public_booking_availability_read["']?\s+ON\s+public\.appointments/i.test(text)) appointmentsPublicAvailabilityRead = true
-  if (/GRANT\s+SELECT(?:\s*\([^)]*\))?\s+ON\s+TABLE\s+public\.appointments\s+TO\s+[^;]*\banon\b/i.test(text)) appointmentsAnonSelectGrant = true
+  if (/GRANT\s+SELECT(?:\s*\([^)]*\))?\s+ON\s+TABLE\s+public\.appointments\s+TO\s+[^;]*\b(?:anon|PUBLIC)\b/i.test(text)) appointmentsAnonSelectGrant = true
   if (/REVOKE\s+SELECT\s+ON\s+TABLE\s+public\.appointments\s+FROM\s+PUBLIC\s*,\s*anon/i.test(text)) appointmentsAnonSelectGrant = false
   if (/REVOKE\s+SELECT\s*\([^)]*\)\s+ON\s+TABLE\s+public\.appointments\s+FROM\s+PUBLIC\s*,\s*anon/i.test(text)) appointmentsAnonSelectGrant = false
   if (/CREATE POLICY\s+["']?services_business_member_select["']?\s+ON\s+public\.services[\s\S]{0,700}?FOR\s+SELECT\s+TO\s+authenticated[\s\S]{0,700}?business_id\s*=\s*\(SELECT\s+business_id\s+FROM\s+public\.get_current_staff\(\)\)/i.test(text)) servicesBusinessMemberSelect = true
