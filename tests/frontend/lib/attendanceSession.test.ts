@@ -279,6 +279,14 @@ describe('attendance dashboard quick action query contract', () => {
     expect(quickAction).toContain('Enable browser timer reminders')
   })
 
+  it('keeps timer preferences separate between signed-in accounts on a shared device', () => {
+    expect(quickAction).toContain('const { staff, session } = useAuth()')
+    expect(quickAction).toContain('`${TIMER_SETTINGS_KEY}.${session.user.id}`')
+    expect(quickAction).toContain('window.localStorage.getItem(key)')
+    expect(quickAction).toContain('window.localStorage.setItem(timerSettingsKey, JSON.stringify(next))')
+    expect(quickAction).toContain('useEffect(() => { setTimerSettings(readTimerSettings(timerSettingsKey)) }, [timerSettingsKey])')
+  })
+
   it('automatically invokes the bounded stale-session recovery once per session', () => {
     expect(quickAction).toContain('recoveredSessionRef.current === active.id')
     expect(quickAction).toContain('void recoverStale()')
