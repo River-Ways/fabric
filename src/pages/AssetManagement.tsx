@@ -1,5 +1,5 @@
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import {
   Package, Plus, Wrench, MapPin, User, RefreshCw, Search, ChevronDown, CheckCircle, Clock, X
 } from 'lucide-react'
@@ -24,7 +24,7 @@ interface Asset {
   category_id: string
   status: string
   location: string
-  assigned_to: any
+  assigned_to: { full_name: string; email: string | null; avatar_url: string | null } | null
   assigned_date: string
   purchase_date: string
   purchase_cost: number
@@ -209,7 +209,14 @@ export default function AssetManagementPage() {
   )
 }
 
-function StatCard({ title, value, icon, color }: any) {
+interface StatCardProps {
+  title: string
+  value: string
+  icon: ReactNode
+  color: string
+}
+
+function StatCard({ title, value, icon, color }: StatCardProps) {
   return (
     <div className="bg-white rounded-xl  p-4">
       <div className={`w-10 h-10 rounded-lg ${color} flex items-center justify-center text-white mb-3`}>
