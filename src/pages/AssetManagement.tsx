@@ -1,5 +1,5 @@
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
-import { useState, useEffect, type ReactNode } from 'react'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
 import {
   Package, Plus, Wrench, MapPin, User, RefreshCw, Search, ChevronDown, CheckCircle, Clock, X
 } from 'lucide-react'
@@ -45,12 +45,19 @@ export default function AssetManagementPage() {
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [filterCategory, setFilterCategory] = useState<string>('all')
+  const requestVersion = useRef(0)
 
   useEffect(() => {
-    loadData()
+    const version = ++requestVersion.current
+    // Never display the previous workspace's assets while the next tenant loads.
+    setAssets([])
+    setCategories([])
+    setLoading(Boolean(staff?.business_id))
+    void loadData(version)
+    return () => { requestVersion.current += 1 }
   }, [staff?.business_id])
 
-  async function loadData() {
+  async function loadData(version = requestVersion.current) {
     if (!staff?.business_id) {
       setAssets([])
       setCategories([])
@@ -72,6 +79,7 @@ export default function AssetManagementPage() {
         .eq('business_id', staff.business_id)
         .order('name')
 
+      if (version !== requestVersion.current) return
       const assetsWithCats: Asset[] = (asts || []).map(a => ({
         ...a,
         category: cats?.find(c => c.id === a.category_id) || a.category,
@@ -80,9 +88,9 @@ export default function AssetManagementPage() {
       setAssets(assetsWithCats)
       setCategories(cats || [])
     } catch (e) {
-      console.error('Failed to load assets:', e)
+      if (version === requestVersion.current) console.error('Failed to load assets:', e)
     } finally {
-      setLoading(false)
+      if (version === requestVersion.current) setLoading(false)
     }
   }
 
