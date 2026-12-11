@@ -90,13 +90,17 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       const { data: urlData } = supabase.storage.from('brand-assets').getPublicUrl(fileName); const fieldMap = { logo: 'logo_url', logo_dark: 'logo_dark_url', favicon: 'favicon_url' } as const; await updateBranding({ [fieldMap[type]]: urlData.publicUrl }); return urlData.publicUrl
     } catch (err) { console.error('Error uploading logo:', err); setError('Failed to upload brand asset'); return null }
   }, [updateBranding])
-  const resetBranding = useCallback(async () => { if (saveTimeoutRef.current) { clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = null }; brandingRef.current = DEFAULT_BRANDING; setBranding(DEFAULT_BRANDING); if (businessIdRef.current) {
-    // Supabase resolves with { error }; the try/catch that used to be here could
-    // never fire, so a failed delete left the stored branding in place while the
-    // UI showed the defaults — it reappeared on the next load.
-    const { error: resetError } = await supabase.from('business_branding').delete().eq('business_id', businessIdRef.current)
+  const resetBranding = useCallback(async () => {
+    if (saveTimeoutRef.current) { clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = null }
+    const businessId = businessIdRef.current
+    brandingRef.current = DEFAULT_BRANDING
+    setBranding(DEFAULT_BRANDING)
+    if (!businessId) return
+    // Capture the workspace before awaiting: the active workspace may change
+    // while the delete is in flight, but the reset must never target the new one.
+    const { error: resetError } = await supabase.from('business_branding').delete().eq('business_id', businessId)
     if (resetError) { console.error('Error resetting branding:', resetError); throw resetError }
-  } }, [])
+  }, [])
   return <BrandingContext.Provider value={{ branding, loading, saving, error, updateBranding, uploadLogo, resetBranding, saveBranding }}>{children}</BrandingContext.Provider>
 }
 export function useBranding() { const context = useContext(BrandingContext); if (!context) throw new Error('useBranding must be used within BrandingProvider'); return context }
