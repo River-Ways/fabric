@@ -5,7 +5,7 @@
 
 import { formatDate } from '../lib/format'
 import type { StaffVisibleBirthday } from '../lib/staffColumns'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -47,10 +47,18 @@ export default function CompanyWall() {
   const [loading, setLoading] = useState(true)
   const [newPollQ, setNewPollQ] = useState('')
   const [newPollOpts, setNewPollOpts] = useState('Yes\nNo')
+  // Ignore responses started under a previous workspace selection. Without this
+  // guard, a slow request for workspace A can overwrite workspace B's feed.
+  const requestVersion = useRef(0)
 
-  useEffect(() => { loadFeed(); loadPolls() }, [bid])
+  useEffect(() => {
+    const version = ++requestVersion.current
+    void loadFeed(version)
+    void loadPolls(version)
+    return () => { requestVersion.current += 1 }
+  }, [bid])
 
-  async function loadFeed() {
+  async function loadFeed(version = requestVersion.current) {
     if (!bid) {
       setFeed([])
       setLoading(false)
@@ -65,6 +73,7 @@ export default function CompanyWall() {
       // date_of_birth column is not readable by ordinary members.
       supabase.rpc('staff_visible_birthdays'),
     ])
+    if (version !== requestVersion.current) return
     const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data || []) : []
     const items: any[] = []
     pick(rec).forEach((r: any) => items.push({ kind: 'recognition', date: r.created_at, data: r }))
@@ -80,12 +89,13 @@ export default function CompanyWall() {
     setFeed(items); setLoading(false)
   }
 
-  async function loadPolls() {
+  async function loadPolls(version = requestVersion.current) {
     if (!bid) {
       setPolls([])
       return
     }
     const { data } = await supabase.from('polls').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(10)
+    if (version !== requestVersion.current) return
     setPolls(data || [])
   }
 
