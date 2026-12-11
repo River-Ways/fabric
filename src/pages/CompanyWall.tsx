@@ -108,7 +108,16 @@ export default function CompanyWall() {
     setNewPollQ(''); showToast('Poll posted', 'success'); loadPolls()
   }
 
-  const filtered = tab === 'all' ? feed : feed.filter(f => f.kind === tab.slice(0, -1) || (tab === 'polls' && false))
+  const feedKindByTab = {
+    recognition: 'recognition',
+    announcements: 'announcement',
+    events: 'event',
+  } as const
+  const filtered = tab === 'all'
+    ? feed
+    : tab === 'polls'
+      ? []
+      : feed.filter(item => item.kind === feedKindByTab[tab])
 
   const TABS = [
     { k: 'all', label: 'All', icon: Sparkles },
