@@ -51,12 +51,16 @@ export default function CompanyWall() {
   useEffect(() => { loadFeed(); loadPolls() }, [bid])
 
   async function loadFeed() {
-    if (!bid) return
+    if (!bid) {
+      setFeed([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
     const [rec, ann, ev, people] = await Promise.allSettled([
-      supabase.from('recognition').select('*').order('created_at', { ascending: false }).limit(20),
-      supabase.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
-      supabase.from('events').select('*').order('start_date', { ascending: true }).limit(20),
+      supabase.from('recognition').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(20),
+      supabase.from('announcements').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(20),
+      supabase.from('events').select('*').eq('business_id', bid).order('start_date', { ascending: true }).limit(20),
       // Birthdays come from a projection that returns month/day only; the raw
       // date_of_birth column is not readable by ordinary members.
       supabase.rpc('staff_visible_birthdays'),
@@ -77,8 +81,11 @@ export default function CompanyWall() {
   }
 
   async function loadPolls() {
-    if (!bid) return
-    const { data } = await supabase.from('polls').select('*').order('created_at', { ascending: false }).limit(10)
+    if (!bid) {
+      setPolls([])
+      return
+    }
+    const { data } = await supabase.from('polls').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(10)
     setPolls(data || [])
   }
 
