@@ -41,6 +41,7 @@ export default function AssetManagementPage() {
   const [assets, setAssets] = useState<Asset[]>([])
   const [categories, setCategories] = useState<AssetCategory[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState<string>('all')
@@ -52,6 +53,7 @@ export default function AssetManagementPage() {
     // Never display the previous workspace's assets while the next tenant loads.
     setAssets([])
     setCategories([])
+    setLoadError(false)
     setLoading(Boolean(staff?.business_id))
     void loadData(version)
     return () => { requestVersion.current += 1 }
@@ -61,23 +63,27 @@ export default function AssetManagementPage() {
     if (!staff?.business_id) {
       setAssets([])
       setCategories([])
+      setLoadError(false)
       setLoading(false)
       return
     }
     setLoading(true)
+    setLoadError(false)
 
     try {
-      const { data: cats } = await supabase
+      const { data: cats, error: categoriesError } = await supabase
         .from('asset_categories')
         .select('*')
         .eq('business_id', staff.business_id)
         .eq('is_active', true)
+      if (categoriesError) throw categoriesError
 
-      const { data: asts } = await supabase
+      const { data: asts, error: assetsError } = await supabase
         .from('assets')
         .select('*, category:asset_categories(*), assigned_to:staff(full_name, email, avatar_url)')
         .eq('business_id', staff.business_id)
         .order('name')
+      if (assetsError) throw assetsError
 
       if (version !== requestVersion.current) return
       const assetsWithCats: Asset[] = (asts || []).map(a => ({
@@ -88,7 +94,12 @@ export default function AssetManagementPage() {
       setAssets(assetsWithCats)
       setCategories(cats || [])
     } catch (e) {
-      if (version === requestVersion.current) console.error('Failed to load assets:', e)
+      if (version === requestVersion.current) {
+        console.error('Failed to load assets:', e)
+        setAssets([])
+        setCategories([])
+        setLoadError(true)
+      }
     } finally {
       if (version === requestVersion.current) setLoading(false)
     }
@@ -141,6 +152,15 @@ export default function AssetManagementPage() {
           </button>
         )}
       </div>
+
+      {loadError && (
+        <div role="alert" className="mb-4 rounded-lg border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] p-3 text-sm text-[var(--av-text)]">
+          <div className="flex items-center justify-between gap-3">
+            <span>Assets could not be loaded. Check your connection and try again.</span>
+            <button type="button" onClick={() => void loadData()} className="shrink-0 font-semibold underline">Retry</button>
+          </div>
+        </div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
