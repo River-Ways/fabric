@@ -13,6 +13,12 @@ describe('workspace branding isolation contract', () => {
     expect(source).toContain('if (!nextBusinessId)')
   })
 
+  it('does not let a previous workspace save overwrite the active workspace status', () => {
+    expect(source).toContain('if (businessIdRef.current === businessId) setError(\'Failed to save branding\')')
+    expect(source).toContain('if (businessIdRef.current === businessId) setSaving(false)')
+    expect(source).toContain('setError(null); setSaving(false); if (typeof window !== \'undefined\') setThemeVariables(DEFAULT_BRANDING)')
+  })
+
   it('restores the Avenize favicon when a workspace has no custom favicon', () => {
     expect(source).toContain("favicon.href = branding.favicon_url || '/favicon.svg'")
   })
