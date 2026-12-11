@@ -14,5 +14,6 @@
   "routes": [
     { "pattern": "avenize.com", "custom_domain": true },
     { "pattern": "app.avenize.com", "custom_domain": true }
-  ]
+  ],
+  "previews": {}
 }
