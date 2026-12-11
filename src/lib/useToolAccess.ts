@@ -71,12 +71,12 @@ const BASE_TOOLS: ToolKey[] = ['dashboard', 'crm', 'people', 'tasks', 'settings'
 // row (plan + features JSONB) — the single DB source of truth, the same one
 // has_feature() and can_access_module() consult. Returns BASE_TOOLS plus every
 // tool mapped from a feature flag that is true for this business.
-function derivePlanTools(features: Record<string, boolean> | null | undefined): Set<ToolKey> {
+function derivePlanTools(features: unknown): Set<ToolKey> {
   const set = new Set<ToolKey>(BASE_TOOLS)
-  if (!features) return set
-  for (const [feature, on] of Object.entries(features)) {
-    if (on && feature in FEATURE_TO_TOOLS) {
-      for (const t of FEATURE_TO_TOOLS[feature]) set.add(t)
+  if (!features || typeof features !== 'object' || Array.isArray(features)) return set
+  for (const [feature, enabled] of Object.entries(features)) {
+    if (enabled === true && feature in FEATURE_TO_TOOLS) {
+      for (const tool of FEATURE_TO_TOOLS[feature]) set.add(tool)
     }
   }
   return set
@@ -148,7 +148,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
         return
       }
 
-      const planTools = derivePlanTools(ent?.features as any)
+      const planTools = derivePlanTools(ent?.features)
       if (!planTools.has(tool)) return
 
       const { data: roleData, error: roleError } = await supabase
@@ -243,7 +243,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
         return
       }
 
-      const planTools = derivePlanTools(ent?.features as any)
+      const planTools = derivePlanTools(ent?.features)
       const { data, error: roleError } = await supabase
         .from('staff_functional_roles')
         .select(`
