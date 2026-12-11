@@ -173,8 +173,9 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
       setError(null)
     } catch (err) {
       console.error('Error checking tool access:', err)
-      // On error, be permissive (staff can see tools) - safer for UX
-      setHasAccess(true)
+      // Access checks fail closed: a transient lookup failure must not grant
+      // a tool that the current plan or functional role may not permit.
+      setHasAccess(false)
       setError('Failed to check tool access')
     } finally {
       setLoading(false)
