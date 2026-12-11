@@ -103,8 +103,14 @@ export default function AuthCallback() {
         if (data.session) setExchangedSession(data.session)
         // Remove the one-time code immediately after a successful exchange.
         // This prevents accidental re-exchange on refresh/back navigation.
-        const cleanUrl = `${window.location.origin}${window.location.pathname}`
-        window.history.replaceState({}, document.title, cleanUrl)
+        const cleanUrl = new URL(window.location.href)
+        const inviteToken = resolvePendingInviteToken(searchParams.get('token'))
+        cleanUrl.search = ''
+        cleanUrl.hash = ''
+        // Keep only the validated invite token until accept_invite succeeds.
+        // The one-time PKCE code is removed immediately and never re-used.
+        if (inviteToken) cleanUrl.searchParams.set('token', inviteToken)
+        window.history.replaceState({}, document.title, cleanUrl.toString())
       } else {
         const { data, error: sessionError } = await supabase.auth.getSession()
         if (sessionError) {
