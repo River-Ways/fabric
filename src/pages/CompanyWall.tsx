@@ -45,6 +45,7 @@ export default function CompanyWall() {
   const [feed, setFeed] = useState<any[]>([])
   const [polls, setPolls] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [newPollQ, setNewPollQ] = useState('')
   const [newPollOpts, setNewPollOpts] = useState('Yes\nNo')
   // Ignore responses started under a previous workspace selection. Without this
@@ -57,6 +58,7 @@ export default function CompanyWall() {
     // next network response arrives.
     setFeed([])
     setPolls([])
+    setLoadError(false)
     setLoading(Boolean(bid))
     void loadFeed(version)
     void loadPolls(version)
@@ -66,10 +68,12 @@ export default function CompanyWall() {
   async function loadFeed(version = requestVersion.current) {
     if (!bid) {
       setFeed([])
+      setLoadError(false)
       setLoading(false)
       return
     }
     setLoading(true)
+    setLoadError(false)
     const [rec, ann, ev, people] = await Promise.allSettled([
       supabase.from('recognition').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(20),
       supabase.from('announcements').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(20),
@@ -79,7 +83,11 @@ export default function CompanyWall() {
       supabase.rpc('staff_visible_birthdays'),
     ])
     if (version !== requestVersion.current) return
-    const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data || []) : []
+    const failed = [rec, ann, ev, people].some((result) =>
+      result.status === 'rejected' || Boolean(result.value?.error),
+    )
+    setLoadError(failed)
+    const pick = (r: any) => r.status === 'fulfilled' && !r.value.error ? (r.value.data || []) : []
     const items: any[] = []
     pick(rec).forEach((r: any) => items.push({ kind: 'recognition', date: r.created_at, data: r }))
     pick(ann).forEach((a: any) => items.push({ kind: 'announcement', date: a.created_at, data: a }))
@@ -99,8 +107,13 @@ export default function CompanyWall() {
       setPolls([])
       return
     }
-    const { data } = await supabase.from('polls').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(10)
+    const { data, error } = await supabase.from('polls').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(10)
     if (version !== requestVersion.current) return
+    if (error) {
+      setLoadError(true)
+      setPolls([])
+      return
+    }
     setPolls(data || [])
   }
 
@@ -149,6 +162,16 @@ export default function CompanyWall() {
   return (
     <div className="p-6 max-w-4xl mx-auto">
       <DbStateBanner state={dbState} />
+      {loadError && (
+        <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] p-3 text-sm text-[var(--av-text)]">
+          <span>Some Company Wall information could not be loaded.</span>
+          <button type="button" onClick={() => {
+            const version = requestVersion.current
+            void loadFeed(version)
+            void loadPolls(version)
+          }} className="shrink-0 font-semibold underline">Retry</button>
+        </div>
+      )}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-[var(--av-text)] flex items-center gap-2">
           <Sparkles size={24} className="text-[var(--av-primary)]" /> Company Wall
