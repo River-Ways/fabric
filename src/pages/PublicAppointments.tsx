@@ -1,11 +1,11 @@
 // Public Appointments Page
 // Unauthenticated customer booking
 
-import { formatDate, formatNumber, formatCurrency } from '../lib/format'
+import { formatDate, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { formatLocalBookingDate, getBusinessDayBounds } from '../lib/publicBookingDate'
+import { formatLocalBookingDate, getBusinessDateTime, getBusinessDayBounds } from '../lib/publicBookingDate'
 import {
   Calendar, CheckCircle2,
   AlertCircle, ChevronLeft, ChevronRight, Loader2
@@ -132,8 +132,8 @@ export default function PublicAppointmentsPage() {
 
       // Pre-select service from URL
       const serviceId = searchParams.get('service')
-      if (serviceId) {
-        setForm(prev => ({ ...prev, service_id: serviceId }))
+      if (serviceId && (servicesData ?? []).some(service => service.id === serviceId)) {
+        setForm(prev => ({ ...prev, service_id: serviceId, date: '', time: '' }))
       }
     } catch (err) {
       console.error('Error loading business data:', err)
@@ -184,9 +184,8 @@ export default function PublicAppointmentsPage() {
     const duration = service?.duration_minutes || 60
     const now = new Date()
     const slots: TimeSlot[] = TIME_SLOTS.map(time => {
-      const [h, m] = time.split(':').map(Number)
-      const slotStart = new Date(selectedDate)
-      slotStart.setHours(h, m, 0, 0)
+      const slotStart = getBusinessDateTime(selectedDate, time, business?.timezone)
+      if (!slotStart) return { time, available: false }
       const slotEnd = new Date(slotStart.getTime() + duration * 60000)
       return { time, available: slotStart > now && !overlaps(slotStart, slotEnd) }
     })
@@ -212,7 +211,13 @@ export default function PublicAppointmentsPage() {
       // a SELECT policy anon can never hold. The RPC validates the business +
       // service, upserts the client, guards double-booking, and returns the
       // booking reference atomically.
-      const appointmentDate = new Date(`${form.date}T${form.time}`)
+      const appointmentDate = selectedDate
+        ? getBusinessDateTime(selectedDate, form.time, business.timezone)
+        : null
+      if (!appointmentDate) {
+        setError('That local time is unavailable. Please choose another time.')
+        return
+      }
 
       const { data, error: bookError } = await supabase.rpc('book_appointment_by_slug', {
         p_business_slug: business.slug,
@@ -378,10 +383,12 @@ export default function PublicAppointmentsPage() {
             <h2 className="text-lg font-semibold text-[var(--av-text)] mb-4">Select a Service</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {services.map(service => (
-                <div
+                <button
+                  type="button"
                   key={service.id}
-                  onClick={() => setForm(prev => ({ ...prev, service_id: service.id }))}
-                  className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                  aria-pressed={form.service_id === service.id}
+                  onClick={() => setForm(prev => ({ ...prev, service_id: service.id, time: '' }))}
+                  className={`w-full text-left p-4 rounded-xl border-2 cursor-pointer transition-all ${
                     form.service_id === service.id
                       ? 'border-[var(--av-border-strong)] bg-[var(--av-primary-soft)]'
                       : 'border-[var(--av-border)] hover:border-[var(--av-border-strong)]'
@@ -395,7 +402,7 @@ export default function PublicAppointmentsPage() {
                       )}
                     </div>
                     <div className="text-right">
-                      {service.price && (
+                      {service.price !== undefined && service.price !== null && (
                         <p className="font-semibold text-[var(--av-text)]">
                           {formatCurrency(service.price)}
                         </p>
@@ -405,7 +412,7 @@ export default function PublicAppointmentsPage() {
                       </p>
                     </div>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
 
@@ -552,9 +559,12 @@ export default function PublicAppointmentsPage() {
 
             <div className="bg-white rounded-xl border border-[var(--av-border)] p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+                <label htmlFor="booking-name" className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
                 <input
+                  id="booking-name"
                   type="text"
+                  autoComplete="name"
+                  required
                   value={form.name}
                   onChange={(e) => setForm(prev => ({ ...prev, name: e.target.value }))}
                   className="w-full px-4 py-2 border border-[var(--av-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -563,9 +573,12 @@ export default function PublicAppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
+                <label htmlFor="booking-email" className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
                 <input
+                  id="booking-email"
                   type="email"
+                  autoComplete="email"
+                  required
                   value={form.email}
                   onChange={(e) => setForm(prev => ({ ...prev, email: e.target.value }))}
                   className="w-full px-4 py-2 border border-[var(--av-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -574,9 +587,12 @@ export default function PublicAppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Phone *</label>
+                <label htmlFor="booking-phone" className="block text-sm font-medium text-gray-700 mb-1">Phone *</label>
                 <input
+                  id="booking-phone"
                   type="tel"
+                  autoComplete="tel"
+                  required
                   value={form.phone}
                   onChange={(e) => setForm(prev => ({ ...prev, phone: e.target.value }))}
                   className="w-full px-4 py-2 border border-[var(--av-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -585,8 +601,9 @@ export default function PublicAppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
+                <label htmlFor="booking-notes" className="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
                 <textarea
+                  id="booking-notes"
                   value={form.notes}
                   onChange={(e) => setForm(prev => ({ ...prev, notes: e.target.value }))}
                   rows={3}
