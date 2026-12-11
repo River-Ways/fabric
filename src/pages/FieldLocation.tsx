@@ -60,7 +60,8 @@ export default function FieldLocation() {
 
   useEffect(() => {
     if (!session) return
-    void load()
+    if (navigator.onLine) void flushQueue()
+    else void load()
     const onOnline = () => { setOnline(true); void flushQueue() }
     const onOffline = () => setOnline(false)
     window.addEventListener('online', onOnline); window.addEventListener('offline', onOffline)
