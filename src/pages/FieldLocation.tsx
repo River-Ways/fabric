@@ -51,6 +51,29 @@ export default function FieldLocation() {
         if (error) throw error
         if (!removePresenceAction(item.id)) throw new Error('The server confirmed the event, but this browser could not update its saved queue. It remains stored locally.')
       } catch (error: any) {
+        // A lost response can leave the server action completed while the client still has its queue item.
+        // Reconcile the authoritative visit state before deciding whether this retry is still pending.
+        const message = String(error?.message || error || '')
+        if (message.includes('VISIT_CLOSED') && staff?.id) {
+          const { data: current, error: verifyError } = await supabase
+            .from('field_visits')
+            .select('status,arrived_at,completed_at')
+            .eq('id', String(item.payload.p_visit_id || ''))
+            .eq('assigned_staff_id', staff.id)
+            .maybeSingle()
+          const alreadyApplied = !verifyError && (
+            item.kind === 'start_visit'
+              ? Boolean(current?.arrived_at)
+              : current?.status === 'completed' && Boolean(current?.completed_at)
+          )
+          if (alreadyApplied) {
+            if (!removePresenceAction(item.id)) {
+              showToast('The server already reflects this visit action, but the saved offline queue could not be updated. It remains stored locally.', 'error')
+              break
+            }
+            continue
+          }
+        }
         // Keep the event queued until the server confirms it; an RPC error may be transient or ambiguous.
         showToast('A queued field event could not be confirmed and remains queued. Reconnect and retry before taking a duplicate action.', 'error')
         break
@@ -64,6 +87,9 @@ export default function FieldLocation() {
 
   useEffect(() => {
     if (!session) return
+    const queueState = getPresenceQueueState()
+    setQueued(queueState.available ? queueState.actions.filter(x => x.kind.includes('visit')).length : 0)
+    if (!queueState.available) showToast(queueState.error || 'Saved offline field events could not be read. Existing data has been preserved.', 'error')
     if (navigator.onLine) void flushQueue()
     else void load()
     const onOnline = () => { setOnline(true); void flushQueue() }
