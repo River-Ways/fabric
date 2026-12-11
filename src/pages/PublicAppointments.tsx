@@ -2,7 +2,7 @@
 // Unauthenticated customer booking
 
 import { formatDate, formatCurrency } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { formatLocalBookingDate, getBusinessDateTime, getBusinessDayBounds } from '../lib/publicBookingDate'
@@ -72,6 +72,8 @@ export default function PublicAppointmentsPage() {
   const [submitting, setSubmitting] = useState(false)
   const [bookingRef, setBookingRef] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const businessRequestId = useRef(0)
+  const availabilityRequestId = useRef(0)
 
   useEffect(() => {
     loadBusinessData()
@@ -84,6 +86,13 @@ export default function PublicAppointmentsPage() {
   }, [selectedDate, form.service_id, form.staff_id])
 
   async function loadBusinessData() {
+    const requestId = ++businessRequestId.current
+    availabilityRequestId.current += 1
+    setForm(prev => ({ ...prev, service_id: '', staff_id: '', date: '', time: '' }))
+    setSelectedDate(null)
+    setAvailableSlots([])
+    setStep(1)
+    setBookingRef(null)
     try {
       setLoading(true)
       setError(null)
@@ -104,6 +113,7 @@ export default function PublicAppointmentsPage() {
         .eq('slug', slug)
         .maybeSingle()
 
+      if (requestId !== businessRequestId.current) return
       if (businessError || !resolvedBusiness) {
         setBusiness(null)
         setServices([])
@@ -121,6 +131,7 @@ export default function PublicAppointmentsPage() {
         .eq('is_active', true)
         .order('name')
 
+      if (requestId !== businessRequestId.current) return
       if (servicesError) {
         setBusiness(null)
         setServices([])
@@ -136,14 +147,16 @@ export default function PublicAppointmentsPage() {
         setForm(prev => ({ ...prev, service_id: serviceId, date: '', time: '' }))
       }
     } catch (err) {
+      if (requestId !== businessRequestId.current) return
       console.error('Error loading business data:', err)
       setError('Failed to load booking information')
     } finally {
-      setLoading(false)
+      if (requestId === businessRequestId.current) setLoading(false)
     }
   }
 
   async function loadAvailableSlots() {
+    const requestId = ++availabilityRequestId.current
     if (!selectedDate || !form.service_id || !business) return
 
     const dateStr = formatLocalBookingDate(selectedDate)
@@ -166,6 +179,7 @@ export default function PublicAppointmentsPage() {
     if (form.staff_id) query.eq('staff_id', form.staff_id)
 
     const { data: booked, error: availabilityError } = await query
+    if (requestId !== availabilityRequestId.current) return
 
     if (availabilityError) {
       setAvailableSlots([])
