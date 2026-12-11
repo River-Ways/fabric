@@ -12,28 +12,10 @@ import { supabase } from '../lib/supabase'
 import { getAuthErrorMessage } from '../lib/authErrors'
 import { useAuth } from '../lib/AuthContext'
 import { resolvePendingInviteToken } from '../lib/pendingInvite'
+import { readPreSignupContext } from '../lib/preSignupContext'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
-
-type PreSignupContext = {
-  industry?: string | null
-  teamSize?: string | null
-  firstWin?: string | null
-  capturedAt?: string | null
-}
-
-function readPreSignupContext(): PreSignupContext | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as PreSignupContext
-    return parsed && typeof parsed === 'object' ? parsed : null
-  } catch {
-    return null
-  }
-}
 
 async function hydratePreSignupContext(): Promise<void> {
   const context = readPreSignupContext()
