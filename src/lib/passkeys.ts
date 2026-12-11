@@ -18,11 +18,15 @@ async function callWebauthn(action: string, payload: Record<string, unknown> = {
   const { data, error } = await supabase.functions.invoke('webauthn', {
     body: { action, ...payload },
   })
+  const serverError: unknown = data && typeof data === 'object' && 'error' in data
+    ? (data as { error?: unknown }).error
+    : undefined
+  const serverMessage = typeof serverError === 'string' ? serverError.trim() : ''
+
   if (error) {
-    const msg = (data as any)?.error || error.message
-    throw new Error(msg)
+    throw new Error(serverMessage || error.message)
   }
-  if (data?.error) throw new Error(data.error)
+  if (serverMessage) throw new Error(serverMessage)
   return data
 }
 
