@@ -681,7 +681,7 @@ export default function PublicAppointmentsPage() {
               </div>
 
               <p className="text-sm text-[var(--av-text-muted)] mt-6">
-                A confirmation email has been sent to <strong>{form.email}</strong>
+                Keep this reference for your records. Contact the business directly if you need to change your appointment.
               </p>
             </div>
           </div>
