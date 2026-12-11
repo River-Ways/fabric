@@ -220,9 +220,13 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     }
 
     if (!navigator.onLine) {
-      enqueuePresenceAction(userId, { kind, payload, id: clientEventId })
-      setQueued(getPresenceQueue(userId).length)
-      showToast(`${kind === 'clock_in' ? 'Check-in' : 'Check-out'} saved offline. It will sync when you reconnect.`, 'success')
+      try {
+        enqueuePresenceAction(userId, { kind, payload, id: clientEventId })
+        setQueued(getPresenceQueue(userId).length)
+        showToast(kind === 'clock_in' ? 'Check-in saved offline. It will sync when you reconnect.' : 'Check-out saved offline. It will sync when you reconnect.', 'success')
+      } catch {
+        showToast('Offline storage is unavailable. This attendance event was not saved; reconnect before retrying.', 'error')
+      }
       setBusy(false)
       return
     }
@@ -237,9 +241,13 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
       if (activeScopeRef.current.userId !== actionScope.userId || activeScopeRef.current.staffId !== actionScope.staffId || activeScopeRef.current.businessId !== actionScope.businessId) return
       const message = String(error?.message || '')
       if (!navigator.onLine || /fetch|network|Failed to/i.test(message)) {
-        enqueuePresenceAction(session?.user?.id || '', { kind, payload, id: clientEventId })
-        setQueued(getPresenceQueue(session?.user?.id || '').length)
-        showToast('Network interrupted. The event is safely queued and will retry.', 'info')
+        try {
+          enqueuePresenceAction(userId, { kind, payload, id: clientEventId })
+          setQueued(getPresenceQueue(userId).length)
+          showToast('Network interrupted. The event is safely queued and will retry.', 'info')
+        } catch {
+          showToast('Network interrupted and offline storage is unavailable. This event was not queued; verify attendance before retrying.', 'error')
+        }
       } else {
         if (message.includes('STALE_SESSION')) {
           showToast('This session exceeded the 24-hour maximum. Resolve the stale session to stop the timer.', 'error')
