@@ -323,9 +323,21 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
           <input aria-label="Enable browser timer reminders" type="checkbox" checked={timerSettings.browserReminders} onChange={async event => {
             const enabled = event.target.checked
             if (enabled && 'Notification' in window && Notification.permission === 'default') {
-              const permission = await Notification.requestPermission()
-              saveTimerSettings({ ...timerSettings, browserReminders: permission === 'granted' })
-            } else saveTimerSettings({ ...timerSettings, browserReminders: enabled && 'Notification' in window && Notification.permission === 'granted' })
+              try {
+                const permission = await Notification.requestPermission()
+                saveTimerSettings({ ...timerSettings, browserReminders: permission === 'granted' })
+                if (permission !== 'granted') showToast('Browser notifications were not enabled. You can still use the in-app work timer.', 'info')
+              } catch (error) {
+                console.error('attendance.notifications.permission', error)
+                saveTimerSettings({ ...timerSettings, browserReminders: false })
+                showToast('Notification permission could not be requested. Your attendance timer will continue to work in the app.', 'error')
+              }
+            } else {
+              const supported = 'Notification' in window
+              const granted = supported && Notification.permission === 'granted'
+              saveTimerSettings({ ...timerSettings, browserReminders: enabled && granted })
+              if (enabled && !granted) showToast(supported ? 'Allow notifications in your browser settings to enable reminders.' : 'This browser does not support notifications. Your in-app timer remains available.', 'info')
+            }
           }} className="mt-1 h-4 w-4 accent-[var(--av-primary)]" />
         </div>
         <p className="sm:col-span-2 text-xs text-[var(--av-text-muted)]">These display preferences are saved in this browser. Attendance times and the 24-hour maximum remain controlled by Avenize’s server.</p>
