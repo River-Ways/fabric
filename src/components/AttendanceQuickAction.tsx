@@ -4,7 +4,7 @@ import { CheckCircle2, Clock3, LocateFixed, LogIn, LogOut, RefreshCw, ShieldChec
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from './Toast'
-import { enqueuePresenceAction, getPresenceQueue, getPresenceQueueState, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
+import { withPresenceQueueSyncLock, enqueuePresenceAction, getPresenceQueue, getPresenceQueueState, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
 import { businessDateKey } from '../lib/businessTimezone'
 import { useAttendanceTimezone } from '../lib/useAttendanceTimezone'
 import { resolveAttendanceDisplay, type AttendanceSessionRow } from '../lib/attendanceSession'
@@ -124,7 +124,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     }
   }, [staffId, timezone])
 
-  const syncQueue = useCallback(async () => {
+  const syncQueue = useCallback(() => withPresenceQueueSyncLock(async () => {
     if (!navigator.onLine) return
     const queueState = getPresenceQueueState()
     if (!queueState.available) { setQueued(0); showToast(queueState.error || 'Saved offline attendance events cannot be read. Existing data has been preserved.', 'error'); return }
@@ -146,7 +146,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     setQueued(remaining.available ? remaining.actions.length : 0)
     if (!remaining.available) { showToast(remaining.error || 'Saved offline attendance events could not be re-read. Existing data has been preserved.', 'error'); return }
     await load()
-  }, [load, showToast])
+  }), [load, showToast])
 
   useEffect(() => { if (navigator.onLine) void syncQueue(); else void load() }, [load, syncQueue])
 
