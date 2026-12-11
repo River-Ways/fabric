@@ -29,7 +29,7 @@ For each status change, record the exact commit SHA, CI run URL and conclusion, 
 
 - Branch: work/rust-mobile-shared-core-foundation
 - Core toolchain: Rust 1.95.0
-- Latest implementation commit: 5335c096fae397c10b4596441645ba9295a88def (MobileMoney invariant encapsulation).
+- Latest implementation commit: 3646d4c87e1952a35fa351172810637e5714ca69 (MobileMoney invariant encapsulation and accessor contract test).
 - Latest push-event workflow lookup returned no runs for that exact commit; no fresh CI evidence is available.
 - Earlier Rust core run failed at cargo fmt --all -- --check; Clippy and tests were skipped. The reported formatting discrepancy was corrected in later commits, but formatting, Clippy and tests remain uncertified.
 - PR #727 remains draft and unmerged. No production deployment or release is authorized by this ledger.
