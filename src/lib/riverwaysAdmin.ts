@@ -1,4 +1,4 @@
-import { supabase } from './supabase'
+import { isSupabaseConfigured, supabase } from './supabase'
 
 export type RiverwaysAdminOverview = {
   generated_at: string
@@ -17,12 +17,14 @@ export type RiverwaysAdminOverview = {
 }
 
 export async function isRiverwaysAdmin(): Promise<boolean> {
+  if (!isSupabaseConfigured) return false
   const { data, error } = await supabase.rpc('is_riverways_admin')
   if (error) return false
   return data === true
 }
 
 export async function getRiverwaysAdminOverview(): Promise<RiverwaysAdminOverview> {
+  if (!isSupabaseConfigured) throw new Error('Avenize backend is not configured. Riverways admin data is unavailable.')
   const { data, error } = await supabase.rpc('riverways_admin_overview')
   if (error) throw error
   return data as RiverwaysAdminOverview
