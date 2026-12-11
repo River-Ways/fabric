@@ -36,6 +36,14 @@ describe('public booking business-timezone date handling', () => {
     expect(end.toISOString()).toBe('2026-03-09T04:00:00.000Z')
   })
 
+  it('uses 25-hour business days when daylight saving time ends', () => {
+    const selected = new Date(2026, 10, 1, 12, 0, 0)
+    const { start, end } = getBusinessDayBounds(selected, 'America/New_York')
+
+    expect(start.toISOString()).toBe('2026-11-01T04:00:00.000Z')
+    expect(end.toISOString()).toBe('2026-11-02T05:00:00.000Z')
+  })
+
   it('converts a Lagos business wall-clock appointment to the correct UTC instant', () => {
     const selected = new Date(2026, 11, 11, 12, 0, 0)
 
