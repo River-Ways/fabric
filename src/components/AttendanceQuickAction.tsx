@@ -91,6 +91,8 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     }
     setLoading(true)
     setLoadError(false)
+    setToday(null)
+    setOpenSession(null)
     try {
       const { data, error } = await supabase
         .from('attendance_records')
