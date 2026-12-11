@@ -90,24 +90,30 @@ export default function PublicAppointmentsPage() {
       setBusiness(null)
       setServices([])
 
-      // Resolve exactly one published booking business before loading its catalogue.
-      const businessQuery = supabase
+      if (!slug) {
+        setBusiness(null)
+        setServices([])
+        setError('This booking page is unavailable. Please use the business booking link.')
+        return
+      }
+
+      // Resolve one published business; public booking never selects an arbitrary tenant.
+      const { data: resolvedBusiness, error: businessError } = await supabase
         .from('businesses')
         .select('id, name, slug')
-
-      const { data: resolvedBusiness, error: businessError } = slug
-        ? await businessQuery.eq('slug', slug).maybeSingle()
-        : await businessQuery.not('slug', 'is', null).limit(1).maybeSingle()
+        .eq('slug', slug)
+        .maybeSingle()
 
       if (businessError || !resolvedBusiness) {
         setBusiness(null)
-        setError('This booking page is unavailable. Please check the link or try again later.')
+        setServices([])
+        setError('We could not load this booking page right now. Please try again shortly.')
         return
       }
 
       setBusiness(resolvedBusiness)
 
-      // A booking page must never mix services from another tenant.
+      // Keep the public catalogue tenant-scoped and limited to active services.
       const { data: servicesData, error: servicesError } = await supabase
         .from('services')
         .select('id, business_id, name, description, duration_minutes, price, color, is_active')
@@ -116,6 +122,8 @@ export default function PublicAppointmentsPage() {
         .order('name')
 
       if (servicesError) {
+        setBusiness(null)
+        setServices([])
         setError('We could not load this business’s services right now. Please try again shortly.')
         return
       }
@@ -157,7 +165,13 @@ export default function PublicAppointmentsPage() {
 
     if (form.staff_id) query.eq('staff_id', form.staff_id)
 
-    const { data: booked } = await query
+    const { data: booked, error: availabilityError } = await query
+
+    if (availabilityError) {
+      setAvailableSlots([])
+      setError('We could not check availability right now. Please try again.')
+      return
+    }
 
     const overlaps = (slotStart: Date, slotEnd: Date) =>
       (booked || []).some(b => {
@@ -168,14 +182,16 @@ export default function PublicAppointmentsPage() {
       })
 
     const duration = service?.duration_minutes || 60
+    const now = new Date()
     const slots: TimeSlot[] = TIME_SLOTS.map(time => {
       const [h, m] = time.split(':').map(Number)
       const slotStart = new Date(selectedDate)
       slotStart.setHours(h, m, 0, 0)
       const slotEnd = new Date(slotStart.getTime() + duration * 60000)
-      return { time, available: !overlaps(slotStart, slotEnd) }
+      return { time, available: slotStart > now && !overlaps(slotStart, slotEnd) }
     })
 
+    setError(null)
     setAvailableSlots(slots)
     setForm(prev => ({ ...prev, date: dateStr, time: '', staff_id: prev.staff_id || '' }))
   }
