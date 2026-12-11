@@ -246,7 +246,16 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
           }
           setLoading(false)
         })
-    })()
+        .catch((error) => {
+          console.error('Failed to load functional-role tools:', error)
+          setTools(Array.from(planTools))
+          setLoading(false)
+        })
+    })().catch((error) => {
+      console.error('Failed to load workspace tool entitlements:', error)
+      setTools([])
+      setLoading(false)
+    })
   }, [staff])
 
   return { tools, loading }
