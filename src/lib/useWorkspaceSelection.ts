@@ -209,12 +209,13 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
   const isToolSelected = useCallback(
     (tool: string) => {
       // No curation yet → show all (selection is a removal filter only).
+      if (!userId || loadedUserId !== userId) return true
       if (!selectionCompleted || selectedTools.length === 0) return true
       return selectedTools.includes(tool)
     },
-    [selectedTools, selectionCompleted],
+    [loadedUserId, selectedTools, selectionCompleted, userId],
   )
 
   const identityResolved = !!userId && loadedUserId === userId
-  return { selectedTools: identityResolved ? selectedTools : [], selectionCompleted: identityResolved && selectionCompleted, loading: loading || !identityResolved, toggleTool, setSelectedTools, isToolSelected }
+  return { selectedTools: identityResolved ? selectedTools : [], selectionCompleted: identityResolved && selectionCompleted, loading: !!userId && (loading || !identityResolved), toggleTool, setSelectedTools, isToolSelected }
 }
