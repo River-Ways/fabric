@@ -206,9 +206,13 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     }
 
     if (!navigator.onLine) {
-      enqueuePresenceAction({ kind, payload, id: clientEventId })
-      setQueued(getPresenceQueue().length)
-      showToast(`${kind === 'clock_in' ? 'Check-in' : 'Check-out'} saved offline. It will sync when you reconnect.`, 'success')
+      const queuedAction = enqueuePresenceAction({ kind, payload, id: clientEventId })
+      if (queuedAction) {
+        setQueued(getPresenceQueue().length)
+        showToast(`${kind === 'clock_in' ? 'Check-in' : 'Check-out'} saved offline. It will sync when you reconnect.`, 'success')
+      } else {
+        showToast('This browser could not save the action offline. Reconnect before trying again.', 'error')
+      }
       setBusy(false)
       return
     }
@@ -221,9 +225,13 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     } catch (error: any) {
       const message = String(error?.message || '')
       if (!navigator.onLine || /fetch|network|Failed to/i.test(message)) {
-        enqueuePresenceAction({ kind, payload, id: clientEventId })
-        setQueued(getPresenceQueue().length)
-        showToast('Network interrupted. The event is safely queued and will retry.', 'info')
+        const queuedAction = enqueuePresenceAction({ kind, payload, id: clientEventId })
+        if (queuedAction) {
+          setQueued(getPresenceQueue().length)
+          showToast('Network interrupted. The event is safely queued and will retry.', 'info')
+        } else {
+          showToast('Network interrupted and this browser could not save the event. Reconnect before retrying.', 'error')
+        }
       } else {
         if (message.includes('STALE_SESSION')) {
           showToast('This session exceeded the 24-hour maximum. Resolve the stale session to stop the timer.', 'error')
