@@ -89,6 +89,16 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Verify production contract coverage
         run: python3 scripts/generate_contract_manifest.py
+      - name: Preserve generated contract artifacts for review
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: generated-contract-artifacts-${{ github.run_id }}
+          path: |
+            supabase/contract/production_contract.json
+            supabase/migrations/20260822160000_contract_integrity_seed.sql
+          if-no-files-found: error
+          retention-days: 1
       - name: Verify generated contract artifacts are committed
         run: |
           if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql; then
@@ -114,7 +124,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
@@ -157,7 +167,18 @@ jobs:
         run: |
           python3 scripts/governance/emit_enforcement_registry.py
           python3 scripts/generate_supabase_manifests.py
-          git diff --exit-code -- governance/ supabase/constitution/
+      - name: Preserve generated governance registries for review
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: generated-governance-artifacts-${{ github.run_id }}
+          path: |
+            governance/
+            supabase/constitution/
+          if-no-files-found: error
+          retention-days: 1
+      - name: Verify governance registries are committed
+        run: git diff --exit-code -- governance/ supabase/constitution/
       - name: Governance contracts gate
         run: python3 scripts/governance/avenize_governance.py contracts
       - name: Governance meta + security gates

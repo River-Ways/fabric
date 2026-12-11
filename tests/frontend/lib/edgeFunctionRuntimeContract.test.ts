@@ -153,7 +153,7 @@ describe('browser-invoked edge functions handle CORS preflight', () => {
   it('the production verifier checks the CORS preflight, not just reachability', () => {
     const src = read('scripts/verify_production_contract.py')
     expect(src).toMatch(/def browser_preflight_ok/)
-    expect(src).toContain('Access-Control-Allow-Origin')
+    expect(src.toLowerCase()).toContain('access-control-allow-origin')
     // The verdict must fail when a browser-referenced function cannot preflight.
     expect(src).toMatch(/preflight_failed/)
     expect(src).toMatch(/edge_functions_preflight_failed/)

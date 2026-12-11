@@ -45,6 +45,73 @@ describe('deployment contract', () => {
     })
   })
 
+  describe('CircleCI is the controlled production release path', () => {
+    it('requires a human approval on main before production deployment', () => {
+      const circleci = read('.circleci/config.yml')
+      expect(circleci).toContain('fabric-release:')
+      expect(circleci).toContain('type: approval')
+      expect(circleci).toContain('only: main')
+      expect(circleci).toContain('context: avenize-production')
+    })
+
+    it('checks the live Cloudflare routing target before running Wrangler deploy', () => {
+      const circleci = read('.circleci/config.yml')
+      expect(circleci).toContain('command: npm run verify:cloudflare-target')
+      expect(circleci.indexOf('command: npm run verify:cloudflare-target'))
+        .toBeLessThan(circleci.indexOf('npm run deploy:cloudflare'))
+      expect(read('scripts/verify-cloudflare-target.mjs')).toContain('does not target Worker')
+      expect(read('.github/workflows/cloudflare-production.yml')).toContain('verify:cloudflare-target')
+    })
+
+    it('uses the exact repository Node pin for verification and deployment', () => {
+      const nodePin = read('.nvmrc').trim()
+      const circleci = read('.circleci/config.yml')
+      expect(circleci).toContain(`cimg/node:${nodePin}`)
+    })
+
+    it('stamps the Cloudflare build with the exact CircleCI commit', () => {
+      const circleci = read('.circleci/config.yml')
+      expect(circleci).toContain('VITE_GIT_SHA="$CIRCLE_SHA1"')
+      expect(circleci).toContain('WORKERS_CI_COMMIT_SHA="$CIRCLE_SHA1"')
+    })
+  })
+
+  describe('launch security certification remains operator-invoked', () => {
+    it('keeps the unresolved 20-point evidence audit out of routine PR checks', () => {
+      expect(read('.github/workflows/security-launch.yml'))
+        .toContain("if: github.event_name == 'workflow_dispatch'")
+    })
+  })
+
+  describe('production-only security evidence does not block ordinary PR verification', () => {
+    it('runs the unresolved launch audit only on explicit certification', () => {
+      expect(read('.github/workflows/security-battery.yml'))
+        .toContain("if: github.event_name == 'workflow_dispatch'")
+    })
+
+    it('runs the live production probe only on explicit certification', () => {
+      expect(read('.github/workflows/asal5-security.yml'))
+        .toContain("if: github.event_name == 'workflow_dispatch'")
+    })
+  })
+
+  describe('acquisition certification trusts completed CircleCI evidence only', () => {
+    it('runs manually against an exact SHA instead of blocking every PR', () => {
+      const workflow = read('.github/workflows/acquisition-readiness.yml')
+      expect(workflow).toContain('workflow_dispatch:')
+      expect(workflow).toContain('target_sha:')
+      expect(workflow).not.toContain('pull_request:')
+      expect(workflow).not.toContain('workflow_run:')
+    })
+
+    it('requires both CircleCI verification jobs for the exact commit', () => {
+      const verifier = read('scripts/verify-circleci-status.mjs')
+      expect(verifier).toContain('ci/circleci: verify')
+      expect(verifier).toContain('ci/circleci: python-contracts')
+      expect(read('scripts/ads-readiness-gate.mjs')).toContain('AVENIZE_CIRCLECI_STATUS_SHA')
+    })
+  })
+
   describe('Vercel is disabled and cannot contradict the Worker', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
@@ -66,6 +133,17 @@ describe('deployment contract', () => {
       expect(raw).not.toMatch(/"Content-Security-Policy"/i)
       expect(raw).not.toMatch(/"Strict-Transport-Security"/i)
       expect(vercel.headers).toBeUndefined()
+    })
+  })
+
+  describe('release identity is verified end-to-end', () => {
+    it('writes and verifies a commit-specific release manifest in the production artifact', () => {
+      const pkg = JSON.parse(read('package.json'))
+      expect(pkg.scripts.build).toContain('write-release-manifest.mjs')
+      expect(read('scripts/write-release-manifest.mjs')).toContain('VITE_GIT_SHA')
+      expect(read('scripts/verify-cloudflare-build.mjs')).toContain('dist/release.json')
+      expect(read('scripts/verify-cloudflare-production.mjs')).toContain('expectedCommit')
+      expect(read('.circleci/config.yml')).toContain('WORKERS_CI_COMMIT_SHA="$CIRCLE_SHA1"')
     })
   })
 

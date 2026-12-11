@@ -16,10 +16,13 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT))
+from scripts.security.safe_https import safe_https_open
 OUT = ROOT / "governance" / "security_findings.json"
 PROJECT_REF = "kgsgqvatyleetyquffya"
 
@@ -62,8 +65,10 @@ def via_management_api(token: str) -> dict | None:
         headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
     )
     try:
-        with urllib.request.urlopen(req, timeout=30) as res:
-            return json.loads(res.read().decode())
+        res = safe_https_open(req, timeout=30, allowed_hosts=("api.supabase.com",))
+        if res.status != 200:
+            return {"error": f"Management API returned HTTP {res.status}"}
+        return json.loads(res.read().decode())
     except Exception as e:  # noqa: BLE001
         return {"error": str(e)}
 

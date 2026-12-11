@@ -27,9 +27,9 @@ type WorkTimerSettings = { format: 'clock' | 'words'; reminderAfterHours: number
 const TIMER_SETTINGS_KEY = 'avenize.workTimerSettings.v1'
 const DEFAULT_TIMER_SETTINGS: WorkTimerSettings = { format: 'clock', reminderAfterHours: 8, browserReminders: false }
 
-function readTimerSettings(): WorkTimerSettings {
+function readTimerSettings(key = TIMER_SETTINGS_KEY): WorkTimerSettings {
   try {
-    const raw = window.localStorage.getItem(TIMER_SETTINGS_KEY)
+    const raw = window.localStorage.getItem(key)
     if (!raw) return DEFAULT_TIMER_SETTINGS
     const parsed = JSON.parse(raw) as Partial<WorkTimerSettings>
     return { format: parsed.format === 'words' ? 'words' : 'clock', reminderAfterHours: [4, 6, 8, 10, 12].includes(Number(parsed.reminderAfterHours)) ? Number(parsed.reminderAfterHours) : 8, browserReminders: parsed.browserReminders === true }
@@ -52,7 +52,7 @@ async function getPosition() {
 
 export default function AttendanceQuickAction({ staffId }: { staffId: string }) {
   const { showToast } = useToast()
-  const { staff } = useAuth()
+  const { staff, session } = useAuth()
   const timezone = useAttendanceTimezone(staff?.business_id)
   const [today, setToday] = useState<AttendanceRecord | null>(null)
   const [openSession, setOpenSession] = useState<AttendanceRecord | null>(null)
@@ -62,26 +62,37 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   const [now, setNow] = useState(Date.now())
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine)
   const [queued, setQueued] = useState(0)
-  const [timerSettings, setTimerSettings] = useState<WorkTimerSettings>(() => readTimerSettings())
+  const timerSettingsKey = session?.user?.id ? `${TIMER_SETTINGS_KEY}.${session.user.id}` : `${TIMER_SETTINGS_KEY}.anonymous`
+  const [timerSettings, setTimerSettings] = useState<WorkTimerSettings>(() => readTimerSettings(timerSettingsKey))
   const [settingsOpen, setSettingsOpen] = useState(false)
   const recoveredSessionRef = useRef<string | null>(null)
   const reminderSentRef = useRef<string | null>(null)
+  const loadRequestRef = useRef(0)
+  const userId = session?.user?.id || ''
+  const businessId = staff?.business_id
+  const activeScopeRef = useRef({ userId, staffId: staff?.id, businessId })
+  activeScopeRef.current = { userId, staffId: staff?.id, businessId }
 
   const saveTimerSettings = (next: WorkTimerSettings) => {
     setTimerSettings(next)
-    try { window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next)) } catch { /* Settings remain usable for this view. */ }
+    try {
+      window.localStorage.setItem(timerSettingsKey, JSON.stringify(next))
+    } catch {
+      // Keep the in-view setting active, but tell the user it will not persist.
+      showToast("Timer settings couldn't be saved on this device. They'll apply until you leave this view.", 'info')
+    }
   }
 
   const load = useCallback(async () => {
-    if (!staffId) {
-      setToday(null)
-      setOpenSession(null)
-      setLoadError(true)
-      setLoading(false)
+    const requestId = ++loadRequestRef.current
+    if (!session || !userId || !businessId || !staff?.id || staffId !== staff.id) {
+      setToday(null); setOpenSession(null); setLoadError(true); setLoading(false)
       return
     }
     setLoading(true)
     setLoadError(false)
+    setToday(null)
+    setOpenSession(null)
     try {
       const { data, error } = await supabase
         .from('attendance_records')
@@ -92,11 +103,10 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
         .limit(1)
         .maybeSingle()
       if (error) throw error
+      if (requestId !== loadRequestRef.current) return
       setToday((data as AttendanceRecord | null) ?? null)
 
-      // Also fetch the OPEN session. After midnight an overnight shift's row is
-      // still dated to the previous day, so reading today's row alone would
-      // hide an in-progress session and offer a duplicate check-in.
+      // Also fetch the OPEN session so overnight shifts remain visible.
       const { data: open, error: openError } = await supabase
         .from('attendance_records')
         .select('id,date,check_in_at,check_out_at,work_hours,verification_status')
@@ -107,19 +117,21 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
         .limit(1)
         .maybeSingle()
       if (openError) throw openError
+      if (requestId !== loadRequestRef.current) return
       setOpenSession((open as AttendanceRecord | null) ?? null)
     } catch (error) {
-      // If the session state is unknown, never leave stale actions enabled.
-      setToday(null)
-      setOpenSession(null)
-      setLoadError(true)
-      console.error('attendance.quick.load', error)
+      if (requestId === loadRequestRef.current) {
+        setToday(null); setOpenSession(null); setLoadError(true)
+        console.error('attendance.quick.load', error)
+      }
     } finally {
-      setLoading(false)
+      if (requestId === loadRequestRef.current) setLoading(false)
     }
-  }, [staffId, timezone])
+  }, [businessId, session, staff?.id, staffId, timezone, userId])
 
   useEffect(() => { void load() }, [load])
+
+  useEffect(() => { setTimerSettings(readTimerSettings(timerSettingsKey)) }, [timerSettingsKey])
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
@@ -131,9 +143,9 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     const onOffline = () => setOnline(false)
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
-    setQueued(getPresenceQueue().length)
+    setQueued(getPresenceQueue(userId).length)
     return () => { window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline) }
-  }, [load])
+  }, [load, userId])
 
   const todayKey = businessDateKey(new Date(), timezone)
   const display = useMemo(
@@ -149,13 +161,17 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   const completed = display.state === 'completed'
   const stale = display.stale
   const recoverStale = async () => {
+    if (!session || !userId || !businessId || !staff?.id || staffId !== staff.id) return
+    const actionScope = { userId, staffId: staff.id, businessId }
     setBusy(true)
     try {
       const { data, error } = await supabase.rpc('resolve_stale_attendance_session', { p_client_event_id: crypto.randomUUID() })
       if (error) throw error
+      if (activeScopeRef.current.userId !== actionScope.userId || activeScopeRef.current.staffId !== actionScope.staffId || activeScopeRef.current.businessId !== actionScope.businessId) return
       showToast(`Stale work session closed at the ${Number(data?.work_hours || 24).toFixed(2)}h maximum.`, 'success')
       await load()
     } catch (error: any) {
+      if (activeScopeRef.current.userId !== actionScope.userId || activeScopeRef.current.staffId !== actionScope.staffId || activeScopeRef.current.businessId !== actionScope.businessId) return
       const message = String(error?.message || '')
       showToast(message.includes('SESSION_NOT_STALE') ? 'This session is no longer stale. Refreshing its current state.' : message.includes('NOT_CLOCKED_IN') ? 'There is no open work session to recover.' : 'The stale work session could not be recovered. Try again.', 'error')
       await load()
@@ -187,10 +203,13 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   }, [active?.id, active?.check_in_at, checkedIn, now, timerSettings.browserReminders, timerSettings.reminderAfterHours])
 
   const perform = async (kind: 'clock_in' | 'clock_out') => {
+    if (!session || !userId || !businessId || !staff?.id || staffId !== staff.id) return
+    const actionScope = { userId, staffId: staff.id, businessId }
     setBusy(true)
     const clientEventId = crypto.randomUUID()
     let position: GeolocationPosition | null = null
     try { position = await getPosition() } catch { /* Server policy decides whether location is required. */ }
+    if (activeScopeRef.current.userId !== actionScope.userId || activeScopeRef.current.staffId !== actionScope.staffId || activeScopeRef.current.businessId !== actionScope.businessId) { setBusy(false); return }
     const payload = {
       p_lat: position?.coords.latitude ?? null,
       p_lng: position?.coords.longitude ?? null,
@@ -201,9 +220,13 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     }
 
     if (!navigator.onLine) {
-      enqueuePresenceAction({ kind, payload, id: clientEventId })
-      setQueued(getPresenceQueue().length)
-      showToast(`${kind === 'clock_in' ? 'Check-in' : 'Check-out'} saved offline. It will sync when you reconnect.`, 'success')
+      try {
+        enqueuePresenceAction(userId, { kind, payload, id: clientEventId })
+        setQueued(getPresenceQueue(userId).length)
+        showToast(kind === 'clock_in' ? 'Check-in saved offline. It will sync when you reconnect.' : 'Check-out saved offline. It will sync when you reconnect.', 'success')
+      } catch {
+        showToast('Offline storage is unavailable. This attendance event was not saved; reconnect before retrying.', 'error')
+      }
       setBusy(false)
       return
     }
@@ -211,14 +234,20 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     try {
       const { data, error } = await supabase.rpc(kind === 'clock_in' ? 'clock_in_staff' : 'clock_out_staff', payload)
       if (error) throw error
+      if (activeScopeRef.current.userId !== actionScope.userId || activeScopeRef.current.staffId !== actionScope.staffId || activeScopeRef.current.businessId !== actionScope.businessId) return
       showToast(data?.verification_status === 'verified' ? 'Work session recorded and location verified.' : 'Work session recorded.', 'success')
       await load()
     } catch (error: any) {
+      if (activeScopeRef.current.userId !== actionScope.userId || activeScopeRef.current.staffId !== actionScope.staffId || activeScopeRef.current.businessId !== actionScope.businessId) return
       const message = String(error?.message || '')
       if (!navigator.onLine || /fetch|network|Failed to/i.test(message)) {
-        enqueuePresenceAction({ kind, payload, id: clientEventId })
-        setQueued(getPresenceQueue().length)
-        showToast('Network interrupted. The event is safely queued and will retry.', 'info')
+        try {
+          enqueuePresenceAction(userId, { kind, payload, id: clientEventId })
+          setQueued(getPresenceQueue(userId).length)
+          showToast('Network interrupted. The event is safely queued and will retry.', 'info')
+        } catch {
+          showToast('Network interrupted and offline storage is unavailable. This event was not queued; verify attendance before retrying.', 'error')
+        }
       } else {
         if (message.includes('STALE_SESSION')) {
           showToast('This session exceeded the 24-hour maximum. Resolve the stale session to stop the timer.', 'error')

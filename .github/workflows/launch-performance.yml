@@ -56,6 +56,7 @@ jobs:
         env:
           MARKETING_URL: http://127.0.0.1:4173/
           PLAYWRIGHT_BROWSERS_PATH: 0
+          ALLOW_BACKENDLESS_MARKETING_PREVIEW: '1'
         run: npx playwright install --with-deps chromium && node scripts/marketing-smoke.mjs
       - name: Lighthouse smoke
         run: npx lhci collect --url=http://127.0.0.1:4173/ --numberOfRuns=2

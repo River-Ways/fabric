@@ -65,15 +65,34 @@ for (const capability of [
   check(`capability:${capability}`, registry.includes(`id: '${capability}'`), 'capability is registered in the Avenize source of truth')
 }
 
-const ci = read('.github/workflows/ci.yml') || ''
-check('ci:read-only', /permissions:\s*\n\s*contents:\s*read/.test(ci), 'canonical CI does not receive repository write permission')
-for (const job of ['typecheck:', 'lint:', 'unit-tests:', 'build:', 'e2e-tests:']) {
-  check(`ci-job:${job}`, ci.includes(job), 'canonical CI contains the expected verification gate')
+const ci = read('.circleci/config.yml') || ''
+const verifyJob = ci.slice(ci.indexOf('  verify:'), ci.indexOf('  deploy-production:'))
+const pythonJob = ci.slice(ci.indexOf('  python-contracts:'), ci.indexOf('  verify:'))
+check('ci:circleci-authority', /version:\s*2\.1/.test(ci) && verifyJob.length > 0, 'CircleCI owns the canonical source/build verification')
+check(
+  'ci:verification-is-unprivileged',
+  !/context:\s*avenize-production|CLOUDFLARE_API_TOKEN/.test(verifyJob),
+  'ordinary verification runs without production credentials',
+)
+for (const command of [
+  'npm run typecheck',
+  'npm run lint',
+  'npm run test:unit',
+  'npm run build',
+  'npm run verify:cloudflare-config',
+  'npm run verify:cloudflare-build',
+]) {
+  check(`ci:verify-command:${command}`, verifyJob.includes(command), 'CircleCI runs the required source/build regression gate')
 }
 check(
-  'ci:build-depends-on-gates',
-  /needs:\s*\[[^\]]*agent-harness[^\]]*typecheck[^\]]*lint[^\]]*unit-tests[^\]]*/.test(ci),
-  'build is downstream of deterministic verification gates including the agent harness',
+  'ci:python-contracts-parallel',
+  pythonJob.includes('check_schema_drift.py') && pythonJob.includes('check_session_lifecycle.py') && pythonJob.includes('check_design_constitution.py'),
+  'schema, session and design contracts run in the parallel Python job',
+)
+check(
+  'ci:production-is-approved',
+  /approve-production:[\s\S]*?type:\s*approval[\s\S]*?deploy-production:[\s\S]*?context:\s*avenize-production/.test(ci),
+  'production deployment is behind a separate manual approval and protected context',
 )
 
 const browser = read('.github/workflows/production-browser-certification.yml') || ''

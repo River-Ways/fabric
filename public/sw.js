@@ -1,13 +1,13 @@
 // Avenize Service Worker - Advanced Offline Support & Caching
 // Release version is intentionally bumped when auth/runtime contracts change.
 // v11: never retain a stale HTML shell that can reference removed hashed bundles.
-const CACHE_VERSION = 'v11'
+const CACHE_VERSION = 'v12'
 const CACHE_PREFIX = `avenize-${CACHE_VERSION}`
 const STATIC_CACHE = `${CACHE_PREFIX}-static`
 const DYNAMIC_CACHE = `${CACHE_PREFIX}-dynamic`
 const IMAGE_CACHE = `${CACHE_PREFIX}-images`
 
-const STATIC_ASSETS = ['/index.html', '/manifest.json', '/favicon.svg']
+const STATIC_ASSETS = ['/index.html', '/manifest.json', '/favicon.svg', '/icons/icon-192x192.png', '/icons/icon-512x512.png']
 const MAX_CACHE_ITEMS = 100
 const MAX_IMAGE_CACHE_ITEMS = 50
 

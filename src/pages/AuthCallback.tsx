@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { acceptConfirmedInvite } from '../lib/inviteAcceptance'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
@@ -63,6 +64,8 @@ export default function AuthCallback() {
   const [exchangedSession, setExchangedSession] = useState<typeof session>(null)
   const exchangeStartedRef = useRef(false)
   const routeStartedRef = useRef(false)
+  // Capture before the one-time auth code is removed from the address bar.
+  const inviteTokenRef = useRef(searchParams.get('token'))
 
   useEffect(() => {
     if (exchangeStartedRef.current) return
@@ -110,6 +113,11 @@ export default function AuthCallback() {
           return
         }
         if (data.session) setExchangedSession(data.session)
+        // If a valid session is already present, still remove the opaque invite
+        // token from browser history before accepting it below.
+        if (inviteTokenRef.current) {
+          window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
+        }
       }
 
       setCallbackReady(true)
@@ -136,7 +144,7 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
+    if (membership === 'anonymous' && !activeSession) {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
       return
@@ -153,6 +161,30 @@ export default function AuthCallback() {
         navigate('/login?mfa=1', { replace: true })
         return
       }
+    }
+
+    // An invitation is accepted only after the confirmation code has been
+    // exchanged and the account's MFA requirement has been satisfied. The
+    // token is captured before URL cleanup and is never persisted in storage.
+    const inviteToken = inviteTokenRef.current
+    if (inviteToken) {
+      if (!activeSession) {
+        setError('This invitation confirmation has expired. Ask the business owner to send a new invitation.')
+        return
+      }
+      const { error: inviteError } = await acceptConfirmedInvite(
+        supabase,
+        inviteToken,
+        activeSession.user,
+      )
+      if (inviteError) {
+        setError(inviteError.message || 'We could not accept this invitation. Please ask the business owner to send a new link.')
+        return
+      }
+      inviteTokenRef.current = null
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
