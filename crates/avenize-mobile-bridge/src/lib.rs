@@ -21,7 +21,7 @@ pub enum MobileWorkspaceSection {
 }
 
 impl MobileWorkspaceSection {
-        pub const fn key(self) -> &'static str {
+    pub const fn key(self) -> &'static str {
         match self {
             Self::Overview => "overview",
             Self::Finance => "finance",
@@ -79,8 +79,8 @@ pub struct MobileMoney {
 
 impl MobileMoney {
     pub fn new(minor_units: i64, currency_code: String) -> Result<Self, MobileBridgeError> {
-        let amount = Money::new(i128::from(minor_units), currency_code.clone())
-            .map_err(map_money_error)?;
+        let amount =
+            Money::new(i128::from(minor_units), currency_code.clone()).map_err(map_money_error)?;
         Self::from_core(amount)
     }
 
@@ -90,8 +90,8 @@ impl MobileMoney {
     }
 
     fn from_core(amount: Money) -> Result<Self, MobileBridgeError> {
-        let minor_units = i64::try_from(amount.minor_units())
-            .map_err(|_| MobileBridgeError::Overflow)?;
+        let minor_units =
+            i64::try_from(amount.minor_units()).map_err(|_| MobileBridgeError::Overflow)?;
         Ok(Self {
             minor_units,
             currency_code: amount.currency_code().to_owned(),
@@ -116,10 +116,7 @@ pub fn parse_workspace_section(key: String) -> Result<MobileWorkspaceSection, Mo
     Ok(section.into())
 }
 
-pub fn money_add(
-    left: MobileMoney,
-    right: MobileMoney,
-) -> Result<MobileMoney, MobileBridgeError> {
+pub fn money_add(left: MobileMoney, right: MobileMoney) -> Result<MobileMoney, MobileBridgeError> {
     let total = left
         .to_core()?
         .checked_add(&right.to_core()?)
@@ -148,16 +145,19 @@ fn map_money_error(error: MoneyError) -> MobileBridgeError {
 
 #[cfg(test)]
 mod tests {
-    use avenize_core::WorkspaceSection;
     use super::{
         MobileBridgeError, MobileMoney, MobileWorkspaceSection, money_add, money_subtract,
         parse_workspace_section, workspace_sections,
     };
+    use avenize_core::WorkspaceSection;
 
     #[test]
     fn exposes_workspace_sections_in_canonical_order() {
         assert_eq!(
-            workspace_sections().iter().map(|section| section.key()).collect::<Vec<_>>(),
+            workspace_sections()
+                .iter()
+                .map(|section| section.key())
+                .collect::<Vec<_>>(),
             WorkspaceSection::ALL.map(WorkspaceSection::key).to_vec()
         );
     }
@@ -246,10 +246,7 @@ mod tests {
     fn detects_bridge_range_overflow() {
         let left = MobileMoney::new(i64::MAX, "NGN".to_owned()).unwrap();
         let right = MobileMoney::new(1, "NGN".to_owned()).unwrap();
-        assert_eq!(
-            money_add(left, right),
-            Err(MobileBridgeError::Overflow)
-        );
+        assert_eq!(money_add(left, right), Err(MobileBridgeError::Overflow));
     }
 
     #[test]
