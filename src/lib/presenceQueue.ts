@@ -42,7 +42,10 @@ function writeQueue(userId: string, queue: PresenceAction[]) {
 export function enqueuePresenceAction(userId: string, action: Omit<PresenceAction, 'id' | 'createdAt'> & Partial<Pick<PresenceAction, 'id' | 'createdAt'>>) {
   const queue = readQueue(userId)
   const next: PresenceAction = { ...action, id: action.id ?? crypto.randomUUID(), createdAt: action.createdAt ?? new Date().toISOString() } as PresenceAction
-  if (!queue.some(item => item.id === next.id)) { queue.push(next); writeQueue(userId, queue) }
+  if (!queue.some(item => item.id === next.id)) {
+    queue.push(next)
+    try { writeQueue(userId, queue) } catch { throw new Error('OFFLINE_QUEUE_UNAVAILABLE') }
+  }
   return next
 }
 
