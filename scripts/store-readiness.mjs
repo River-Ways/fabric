@@ -74,7 +74,7 @@ requireText('App host boot registers manifest and service worker', appBoot, /man
 requireText('Service worker caches install page and PWA icons', pwaWorker, /'\/install\.html'[\s\S]*'\/icons\/icon-192x192\.png'[\s\S]*'\/icons\/icon-512x512\.png'/)
 requireText('PWA install page links manifest and install controller', pwaInstall, /rel="manifest"[\s\S]*install\.js/)
 requireText('PWA install controller supports native prompt and platform guidance', pwaInstallScript, /beforeinstallprompt[\s\S]*Safari[\s\S]*Chrome or Edge/)
-requireText('Marketing download page links to app-origin install flow', downloadPage, /https:\/\/app\.avenize\.com\/install\.html/)
+checks.push(downloadPage?.includes('https://app.avenize.com/install.html') ? 'PASS: Marketing download page links to app-origin install flow' : 'FAIL: Marketing download page links to app-origin install flow')
 requireText('Marketing home navigation exposes app download', marketingHome, /href="\/download\/"/)
 
 if (privacyManifest && /<key>NSPrivacyAccessedAPITypes<\/key>\s*<array\/>/.test(privacyManifest)) warnings.push('WARN: PrivacyInfo.xcprivacy has no app-level required-reason API entries; audit the final app and every bundled SDK before App Store submission.')
