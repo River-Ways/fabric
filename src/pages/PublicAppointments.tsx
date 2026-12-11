@@ -195,7 +195,6 @@ export default function PublicAppointmentsPage() {
 
     const overlaps = (slotStart: Date, slotEnd: Date) =>
       (booked || []).some((b: BusyWindow) => {
-        if (b.status === 'cancelled') return false
         const bs = new Date(b.start_time)
         const be = new Date(b.end_time)
         return slotStart < be && bs < slotEnd
