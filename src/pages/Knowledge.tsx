@@ -81,11 +81,11 @@ export default function Knowledge() {
         if (!selectedSpace) setSelectedSpace(data[0] as KBSpace)
       } else {
         setSpaces([])
-        
+        setLoading(false)
       }
     } catch {
       setSpaces([])
-      
+      setLoading(false)
     }
   }
 
