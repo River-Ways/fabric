@@ -1,5 +1,5 @@
 import { formatDateTime } from '../lib/format'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, MapPin, Navigation, Plus, RefreshCw, ShieldCheck, Wifi, WifiOff } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
@@ -24,48 +24,58 @@ export default function FieldLocation() {
   const [showCreate, setShowCreate] = useState(false)
   const [form, setForm] = useState({ assigned_staff_id: '', customer_name: '', customer_address: '', latitude: '', longitude: '', radius_meters: '150', scheduled_at: '', notes: '' })
   const [queued, setQueued] = useState(getPresenceQueue(session?.user?.id || '').filter(x => x.kind.includes('visit')).length)
+  const loadRequestRef = useRef(0)
+  const userId = session?.user?.id || ''
 
   const load = useCallback(async () => {
-    if (!staff?.business_id || !staff.id) return
+    const requestId = ++loadRequestRef.current
+    const businessId = staff?.business_id
+    const staffId = staff?.id
+    if (!session || !businessId || !staffId) {
+      setVisits([]); setTeam([]); setLoading(false); setShowCreate(false); setBusyId(null)
+      return
+    }
     setLoading(true)
     try {
       const [{ data: visitData, error: visitError }, { data: staffData }] = await Promise.all([
-        supabase.from('field_visits').select('id,assigned_staff_id,customer_name,customer_address,latitude,longitude,radius_meters,scheduled_at,status,arrived_at,completed_at,arrival_distance_meters,arrival_verification_status,completion_distance_meters,completion_verification_status,outcome,notes').eq('business_id', staff.business_id).order('scheduled_at', { ascending: true }),
-        isManager ? supabase.from('staff').select('id,name,full_name,role').eq('business_id', staff.business_id).order('full_name') : Promise.resolve({ data: [] as Staff[], error: null }),
+        supabase.from('field_visits').select('id,assigned_staff_id,customer_name,customer_address,latitude,longitude,radius_meters,scheduled_at,status,arrived_at,completed_at,arrival_distance_meters,arrival_verification_status,completion_distance_meters,completion_verification_status,outcome,notes').eq('business_id', businessId).order('scheduled_at', { ascending: true }),
+        isManager ? supabase.from('staff').select('id,name,full_name,role').eq('business_id', businessId).order('full_name') : Promise.resolve({ data: [] as Staff[], error: null }),
       ])
       if (visitError) throw visitError
+      if (requestId !== loadRequestRef.current) return
       setVisits((visitData || []) as Visit[])
       setTeam((staffData || []) as Staff[])
-    } catch (error) { console.error('field_visits.load', error); showToast('Field visits could not be refreshed.', 'error') }
-    finally { setLoading(false) }
-  }, [isManager, showToast, staff?.business_id, staff?.id])
+    } catch (error) { if (requestId === loadRequestRef.current) { console.error('field_visits.load', error); showToast('Field visits could not be refreshed.', 'error') } }
+    finally { if (requestId === loadRequestRef.current) setLoading(false) }
+  }, [isManager, session, showToast, staff?.business_id, staff?.id])
 
   const flushQueue = useCallback(async () => {
-    if (!navigator.onLine) return
-    for (const item of getPresenceQueue(session?.user?.id || '').filter(x => x.kind === 'start_visit' || x.kind === 'complete_visit')) {
+    if (!navigator.onLine || !userId) return
+    for (const item of getPresenceQueue(userId).filter(x => x.kind === 'start_visit' || x.kind === 'complete_visit')) {
       try {
         const fn = item.kind === 'start_visit' ? 'start_field_visit' : 'complete_field_visit'
         const { error } = await supabase.rpc(fn, item.payload)
         if (error) throw error
-        removePresenceAction(session?.user?.id || '', item.id)
+        removePresenceAction(userId, item.id)
       } catch (error: any) {
         if (String(error?.message || '').match(/fetch|network|Failed to/i)) break
         removePresenceAction(session?.user?.id || '', item.id)
         showToast('A queued field event could not be applied and needs attention.', 'error')
       }
     }
-    setQueued(getPresenceQueue(session?.user?.id || '').filter(x => x.kind.includes('visit')).length)
+    setQueued(getPresenceQueue(userId).filter(x => x.kind.includes('visit')).length)
     await load()
-  }, [load, showToast])
+  }, [load, showToast, userId])
 
   useEffect(() => {
-    if (!session) return
+    setQueued(getPresenceQueue(userId).filter(x => x.kind.includes('visit')).length)
     void load()
+    if (!session) return
     const onOnline = () => { setOnline(true); void flushQueue() }
     const onOffline = () => setOnline(false)
     window.addEventListener('online', onOnline); window.addEventListener('offline', onOffline)
     return () => { window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline) }
-  }, [flushQueue, load, session])
+  }, [flushQueue, load, session, userId])
 
   const act = async (visit: Visit, kind: 'start_visit' | 'complete_visit') => {
     setBusyId(visit.id)
