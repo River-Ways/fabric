@@ -1,4 +1,5 @@
 import { formatDate } from '../lib/format'
+import { BUSINESS_PLAYBOOKS, buildPlaybookDocument, type BusinessPlaybook } from '../lib/businessPlaybooks'
 import { AvenizeState } from '../components/AvenizeState'
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
@@ -52,6 +53,7 @@ export default function Knowledge() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [history, setHistory] = useState<{ title: string; content: any }[]>([])
   const [showHistory, setShowHistory] = useState(false)
+  const [addingPlaybook, setAddingPlaybook] = useState<string | null>(null)
 
   // Build nested page tree
   const buildTree = (pages: KBPage[]): KBPage[] => {
@@ -181,6 +183,40 @@ export default function Knowledge() {
       setHistory((prev) => [{ title: editingPage.title, content: editingPage.content }, ...prev].slice(0, 10))
     }
     setSaving(false)
+  }
+
+  const addPlaybookToKnowledge = async (playbook: BusinessPlaybook) => {
+    if (!selectedSpace) {
+      showToast('Create or select a knowledge space before adding a playbook.', 'error')
+      return
+    }
+    setAddingPlaybook(playbook.id)
+    try {
+      const { data, error } = await supabase
+        .from('kb_pages')
+        .insert({
+          space_id: selectedSpace.id,
+          parent_id: null,
+          title: playbook.title,
+          content: buildPlaybookDocument(playbook),
+          icon_emoji: playbook.icon,
+          created_by: staff?.id,
+          last_edited_by: staff?.id,
+        })
+        .select()
+        .single()
+      if (error || !data) {
+        showToast('Could not add this playbook. Check your access and try again.', 'error')
+        return
+      }
+      showToast('Playbook added to your knowledge base.', 'success')
+      await loadPages(selectedSpace.id)
+      await selectPage(data as KBPage)
+    } catch {
+      showToast('Could not add this playbook. Please try again.', 'error')
+    } finally {
+      setAddingPlaybook(null)
+    }
   }
 
   const createPage = async () => {
@@ -544,23 +580,60 @@ export default function Knowledge() {
             </div>
           </div>
         ) : (
-          /* Welcome / Empty State */
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center max-w-md">
-              <div className="w-20 h-20 rounded-2xl avenize-gradient flex items-center justify-center text-white text-3xl mx-auto mb-6">
-                📚
+          /* Business playbook library — practical starting points saved into the
+             existing tenant-scoped knowledge base, not a parallel content store. */
+          <div className="flex-1 overflow-y-auto p-5 sm:p-8">
+            <div className="max-w-6xl mx-auto space-y-6">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Avenize Knowledge</p>
+                  <h2 className="text-2xl font-semibold text-[var(--av-text)] mt-1">Business playbooks</h2>
+                  <p className="text-sm text-[var(--av-text-secondary)] mt-2 max-w-2xl">
+                    Practical guides for winning work, running operations, understanding your numbers and improving the business.
+                    Add a playbook to your workspace, then adapt it to your own processes.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowNewPage(true)}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium hover:opacity-90"
+                >
+                  <Plus size={16} /> Create a page
+                </button>
               </div>
-              <h2 className="text-xl font-semibold text-black mb-2">Knowledge Base</h2>
-              <p className="text-sm text-black mb-6">
-                Your team's documentation hub. Create pages, organize with spaces, and keep everything in one place.
+
+              {!selectedSpace && (
+                <div className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)]">
+                  Create a knowledge space to save playbooks. The guides below can be browsed now and added once a space exists.
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                {BUSINESS_PLAYBOOKS.map((playbook) => (
+                  <article key={playbook.id} className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-5 flex flex-col gap-3 shadow-[var(--av-shadow-sm)]">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-2xl" aria-hidden="true">{playbook.icon}</span>
+                      <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--av-text-muted)]">{playbook.category}</span>
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-[var(--av-text)]">{playbook.title}</h3>
+                      <p className="text-sm text-[var(--av-text-secondary)] mt-1">{playbook.summary}</p>
+                    </div>
+                    <div className="mt-auto pt-2 border-t border-[var(--av-border)]">
+                      <p className="text-xs text-[var(--av-text-muted)] mb-3"><strong>Outcome:</strong> {playbook.outcome}</p>
+                      <button
+                        onClick={() => addPlaybookToKnowledge(playbook)}
+                        disabled={!selectedSpace || addingPlaybook !== null}
+                        className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-[var(--av-primary)] text-[var(--av-primary)] text-sm font-medium hover:bg-[var(--av-primary)]/5 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {addingPlaybook === playbook.id ? 'Adding…' : <><Plus size={14} /> Add to knowledge</>}
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              <p className="text-xs text-[var(--av-text-muted)]">
+                These are adaptable starting guides, not business diagnoses. Base decisions on your records; label assumptions and unknowns.
               </p>
-              <button
-                onClick={() => setShowNewPage(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium hover:opacity-90 transition"
-              >
-                <Plus size={16} />
-                Create your first page
-              </button>
             </div>
           </div>
         )}
