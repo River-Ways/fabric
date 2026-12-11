@@ -4,7 +4,9 @@ on:
   push:
     branches: [main, 'fix/continuous-operationalization-*']
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - 'fix/ci-release-gates-*'
 
 concurrency:
   group: avenize-operationalization-${{ github.ref }}
