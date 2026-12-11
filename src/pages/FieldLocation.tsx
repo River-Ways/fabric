@@ -5,7 +5,7 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
-import { enqueuePresenceAction, getPresenceQueue, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
+import { enqueuePresenceAction, getPresenceQueue, getPresenceQueueState, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
 import { MotionButton, MotionCard, StatePulse } from '../components/OrganismMotion'
 
 type Visit = { id: string; assigned_staff_id: string; customer_name: string; customer_address: string | null; latitude: number | null; longitude: number | null; radius_meters: number; scheduled_at: string | null; status: string; arrived_at: string | null; completed_at: string | null; arrival_distance_meters: number | null; arrival_verification_status: string; completion_distance_meters: number | null; completion_verification_status: string; outcome: string | null; notes: string | null }
@@ -23,7 +23,7 @@ export default function FieldLocation() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [showCreate, setShowCreate] = useState(false)
   const [form, setForm] = useState({ assigned_staff_id: '', customer_name: '', customer_address: '', latitude: '', longitude: '', radius_meters: '150', scheduled_at: '', notes: '' })
-  const [queued, setQueued] = useState(getPresenceQueue().filter(x => x.kind.includes('visit')).length)
+  const [queued, setQueued] = useState(() => { const state = getPresenceQueueState(); return state.available ? state.actions.filter(x => x.kind.includes('visit')).length : 0 })
 
   const load = useCallback(async () => {
     if (!staff?.business_id || !staff.id) return
@@ -42,19 +42,23 @@ export default function FieldLocation() {
 
   const flushQueue = useCallback(async () => {
     if (!navigator.onLine) return
-    for (const item of getPresenceQueue().filter(x => x.kind === 'start_visit' || x.kind === 'complete_visit')) {
+    const queueState = getPresenceQueueState()
+    if (!queueState.available) { setQueued(0); showToast(queueState.error || 'Saved offline field events cannot be read. Existing data has been preserved.', 'error'); return }
+    for (const item of queueState.actions.filter(x => x.kind === 'start_visit' || x.kind === 'complete_visit')) {
       try {
         const fn = item.kind === 'start_visit' ? 'start_field_visit' : 'complete_field_visit'
         const { error } = await supabase.rpc(fn, item.payload)
         if (error) throw error
-        removePresenceAction(item.id)
+        if (!removePresenceAction(item.id)) throw new Error('The server confirmed the event, but this browser could not update its saved queue. It remains stored locally.')
       } catch (error: any) {
         // Keep the event queued until the server confirms it; an RPC error may be transient or ambiguous.
         showToast('A queued field event could not be confirmed and remains queued. Reconnect and retry before taking a duplicate action.', 'error')
         break
       }
     }
-    setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length)
+    const remaining = getPresenceQueueState()
+    setQueued(remaining.available ? remaining.actions.filter(x => x.kind.includes('visit')).length : 0)
+    if (!remaining.available) { showToast(remaining.error || 'Saved offline field events could not be re-read. Existing data has been preserved.', 'error'); return }
     await load()
   }, [load, showToast])
 
