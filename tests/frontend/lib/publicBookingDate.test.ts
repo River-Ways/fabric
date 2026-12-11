@@ -58,6 +58,13 @@ describe('public booking business-timezone date handling', () => {
       .toBe('2026-12-11T14:30:00.000Z')
   })
 
+  it('resolves repeated fall-back wall-clock times to the first occurrence', () => {
+    const selected = new Date(2026, 10, 1, 12, 0, 0)
+
+    expect(getBusinessDateTime(selected, '01:30', 'America/New_York')?.toISOString())
+      .toBe('2026-11-01T05:30:00.000Z')
+  })
+
   it('rejects a local time skipped by the daylight-saving transition', () => {
     const selected = new Date(2026, 2, 8, 12, 0, 0)
 
