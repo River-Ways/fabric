@@ -104,6 +104,9 @@ export function useExperienceContext(): ExperienceContext {
       setProfileLoading(false)
       return
     }
+    // Never carry the previous tenant's industry or headcount into this
+    // workspace while its own profile is loading.
+    setProfile(null)
     setProfileLoading(true)
     let cancelled = false
     ;(async () => {
@@ -116,17 +119,20 @@ export function useExperienceContext(): ExperienceContext {
           supabase.from('staff').select('id', { count: 'exact', head: true }).eq('business_id', bid),
         ])
         if (cancelled) return
+        if (biz.error) throw biz.error
+        if (head.error) throw head.error
         const p: BusinessProfile = {
-          industry: (biz.data as any)?.industry ?? null,
+          industry: typeof biz.data?.industry === 'string' ? biz.data.industry : null,
           companySize: head.count ?? 0,
         }
         businessProfileCache.set(bid, p)
         setProfile(p)
-      } catch {
+      } catch (error) {
         if (cancelled) return
-        const p: BusinessProfile = { industry: null, companySize: 0 }
-        businessProfileCache.set(bid, p)
-        setProfile(p)
+        // Keep a safe empty presentation, but do not cache a failed read as
+        // authoritative profile data. A later mount can retry the lookup.
+        console.warn('Failed to load workspace experience profile:', error)
+        setProfile(null)
       } finally {
         if (!cancelled) setProfileLoading(false)
       }

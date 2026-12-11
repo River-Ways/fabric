@@ -150,9 +150,37 @@ async function resolveStaffIdentity(_userId: string): Promise<CurrentStaffIdenti
     if (isClockSkewError(error)) throw new ClockSkewError()
     throw error
   }
-  const rows = Array.isArray(data) ? data : []
-  const match = rows.find((row: CurrentStaffIdentity) => row?.id && row.business_id)
-  return match ?? null
+
+  // The RPC contract is RETURNS TABLE(id uuid, business_id uuid, role text,
+  // is_active boolean). Treat an unexpected payload as a resolver failure,
+  // never as proof that the user has no membership (which would start
+  // onboarding for an existing account).
+  if (!Array.isArray(data)) {
+    throw new Error('Membership resolver returned an invalid response')
+  }
+
+  const rows: CurrentStaffIdentity[] = data.map((value: unknown) => {
+    if (!value || typeof value !== 'object') {
+      throw new Error('Membership resolver returned an invalid row')
+    }
+    const row = value as Record<string, unknown>
+    if (
+      typeof row.id !== 'string' || row.id.length === 0 ||
+      typeof row.business_id !== 'string' || row.business_id.length === 0 ||
+      typeof row.role !== 'string' ||
+      typeof row.is_active !== 'boolean'
+    ) {
+      throw new Error('Membership resolver returned an incomplete identity')
+    }
+    return {
+      id: row.id,
+      business_id: row.business_id,
+      role: row.role,
+      is_active: row.is_active,
+    }
+  })
+
+  return rows[0] ?? null
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
