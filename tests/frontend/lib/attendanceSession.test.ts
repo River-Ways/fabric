@@ -325,6 +325,11 @@ describe('attendance page fail-closed loading behavior', () => {
     expect(attendancePage).toContain('if(requestId===loadRequestRef.current)setLoading(false)')
   })
 
+  it('stops attendance queue replay if the signed-in account changes mid-sync', () => {
+    expect(attendancePage).toContain('const activeUserIdRef=useRef(userId)')
+    expect(attendancePage).toContain('if(activeUserIdRef.current!==userId)return')
+  })
+
   it('scopes offline queue replay and pending counts to the current account', () => {
     expect(attendancePage).toContain('const loadRequestRef=useRef(0); const userId=session?.user?.id || \'\'')
     expect(attendancePage).toContain('if(!navigator.onLine||!userId)return')
