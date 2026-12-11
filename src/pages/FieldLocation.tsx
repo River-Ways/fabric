@@ -30,11 +30,18 @@ export default function FieldLocation() {
   activeUserIdRef.current = userId
   const activeScopeRef = useRef({ userId, staffId: staff?.id, businessId: staff?.business_id })
   activeScopeRef.current = { userId, staffId: staff?.id, businessId: staff?.business_id }
+  const lastLoadedScopeRef = useRef(`${userId}:${staff?.id || ''}:${staff?.business_id || ''}`)
 
   const load = useCallback(async () => {
     const requestId = ++loadRequestRef.current
     const businessId = staff?.business_id
     const staffId = staff?.id
+    const scopeKey = `${userId}:${staffId || ''}:${businessId || ''}`
+    if (lastLoadedScopeRef.current !== scopeKey) {
+      lastLoadedScopeRef.current = scopeKey
+      setVisits([]); setTeam([]); setShowCreate(false); setBusyId(null)
+      setForm({ assigned_staff_id: '', customer_name: '', customer_address: '', latitude: '', longitude: '', radius_meters: '150', scheduled_at: '', notes: '' })
+    }
     if (!session || !businessId || !staffId) {
       setVisits([]); setTeam([]); setLoading(false); setShowCreate(false); setBusyId(null)
       return
@@ -51,7 +58,7 @@ export default function FieldLocation() {
       setTeam((staffData || []) as Staff[])
     } catch (error) { if (requestId === loadRequestRef.current) { console.error('field_visits.load', error); showToast('Field visits could not be refreshed.', 'error') } }
     finally { if (requestId === loadRequestRef.current) setLoading(false) }
-  }, [isManager, session, showToast, staff?.business_id, staff?.id])
+  }, [isManager, session, showToast, staff?.business_id, staff?.id, userId])
 
   const flushQueue = useCallback(async () => {
     if (!navigator.onLine || !userId) return
