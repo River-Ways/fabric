@@ -144,7 +144,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     await load()
   }, [load, showToast])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { if (navigator.onLine) void syncQueue(); else void load() }, [load, syncQueue])
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
