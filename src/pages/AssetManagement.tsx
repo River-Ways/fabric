@@ -204,6 +204,7 @@ export default function AssetManagementPage() {
               asset={asset}
               statusConfig={statusConfig}
               isAdmin={isAdmin}
+              businessId={staff?.business_id ?? ''}
               onUpdate={() => loadData()}
             />
           ))
@@ -242,11 +243,12 @@ function StatCard({ title, value, icon, color }: StatCardProps) {
 }
 
 function AssetCard({ 
-  asset, statusConfig, isAdmin, onUpdate 
+  asset, statusConfig, isAdmin, businessId, onUpdate 
 }: { 
   asset: Asset
   statusConfig: Record<string, { bg: string; text: string }>
   isAdmin: boolean
+  businessId: string
   onUpdate: () => void
 }) {
   const status = statusConfig[asset.status] || statusConfig.active
@@ -255,7 +257,8 @@ function AssetCard({
   async function handleStatusChange(newStatus: string) {
     // Dead try/catch: the builder resolves with { error } instead of throwing,
     // so a failed status change closed the menu as though it had applied.
-    const { error } = await supabase.from('assets').update({ status: newStatus }).eq('id', asset.id)
+    if (!businessId) return
+    const { error } = await supabase.from('assets').update({ status: newStatus }).eq('id', asset.id).eq('business_id', businessId)
     if (error) {
       console.error('Failed to update status:', error)
       alert('That status could not be saved — please try again.')
