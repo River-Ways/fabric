@@ -27,7 +27,12 @@ export default function FieldLocation() {
   const [queued, setQueued] = useState(() => { const state = getPresenceQueueState(); return state.available ? state.actions.filter(x => x.kind.includes('visit')).length : 0 })
 
   const load = useCallback(async () => {
-    if (!staff?.business_id || !staff.id) return
+    if (!staff?.business_id || !staff.id) {
+      setVisits([])
+      setTeam([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
     try {
       const [{ data: visitData, error: visitError }, { data: staffData }] = await Promise.all([
