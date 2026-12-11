@@ -294,15 +294,9 @@ export default function PublicAppointmentsPage() {
   function isDateSelectable(date: Date): boolean {
     const today = new Date()
     today.setHours(0, 0, 0, 0)
-    const dayOfWeek = date.getDay()
-    
-    // Can't book in the past
-    if (date < today) return false
-    
-    // Can't book on weekends (optional - remove if needed)
-    if (dayOfWeek === 0 || dayOfWeek === 6) return false
-    
-    return true
+    // Let the business's actual availability determine whether a date can be booked.
+    // Do not impose a global weekday-only rule on businesses that operate weekends.
+    return date >= today
   }
 
   function isToday(date: Date): boolean {
