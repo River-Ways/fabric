@@ -14,7 +14,7 @@ const KEY = 'avenize:presence-queue:v1'
 // browsers without it retain the existing server-side idempotency safeguards.
 export function withPresenceQueueSyncLock<T>(task: () => Promise<T>): Promise<T> {
   if (typeof navigator === 'undefined') return task()
-  const lockManager = (navigator as Navigator & {
+  const lockManager = (navigator as unknown as {
     locks?: { request: <Result>(name: string, callback: () => Promise<Result>) => Promise<Result> }
   }).locks
   return lockManager ? lockManager.request('avenize:presence-queue:sync', task) : task()
