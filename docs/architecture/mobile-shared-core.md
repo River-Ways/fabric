@@ -40,6 +40,7 @@ The next step is a UniFFI adapter over this contract. UniFFI 0.32.2 remains the 
 
 Initial bridge surface should be deliberately small and value-oriented:
 
+- enumerate the six canonical workspace sections in shared navigation order;
 - parse and return stable workspace section keys;
 - construct and inspect validated money values;
 - perform checked same-currency addition/subtraction;
