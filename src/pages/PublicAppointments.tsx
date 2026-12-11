@@ -168,17 +168,18 @@ export default function PublicAppointmentsPage() {
     // they can't actually have.
     const { start: dayStart, end: dayEnd } = getBusinessDayBounds(selectedDate, business?.timezone)
 
-    const query = supabase
-      .from('appointments')
-      .select('start_time, end_time, staff_id, status')
-      .eq('business_id', business.id)
-      .lt('start_time', dayEnd.toISOString())
-      .gt('end_time', dayStart.toISOString())
-      .in('status', ['confirmed', 'pending'])
-
-    if (form.staff_id) query.eq('staff_id', form.staff_id)
-
-    const { data: booked, error: availabilityError } = await query
+    // Availability is resolved server-side for this published business.
+    // Anonymous clients receive only busy start/end windows, never appointment
+    // rows, staff identifiers, business IDs, or customer-linked fields.
+    const { data: booked, error: availabilityError } = await supabase.rpc(
+      'get_public_booking_availability',
+      {
+        p_business_slug: business.slug,
+        p_day_start: dayStart.toISOString(),
+        p_day_end: dayEnd.toISOString(),
+        p_staff_id: form.staff_id || null,
+      },
+    )
     if (requestId !== availabilityRequestId.current) return
 
     if (availabilityError) {
