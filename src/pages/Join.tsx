@@ -311,7 +311,7 @@ export default function Join() {
           </div>
 
           {error && (
-            <div className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-xl px-4 py-3 text-sm">
+            <div role="alert" aria-live="polite" className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-xl px-4 py-3 text-sm">
               {error}
             </div>
           )}
@@ -478,7 +478,7 @@ export default function Join() {
 
         {/* Error */}
         {error && (
-          <div className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-xl px-4 py-3 text-sm">
+          <div role="alert" aria-live="polite" className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-xl px-4 py-3 text-sm">
             {error}
           </div>
         )}
