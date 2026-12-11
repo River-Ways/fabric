@@ -27,9 +27,9 @@ type WorkTimerSettings = { format: 'clock' | 'words'; reminderAfterHours: number
 const TIMER_SETTINGS_KEY = 'avenize.workTimerSettings.v1'
 const DEFAULT_TIMER_SETTINGS: WorkTimerSettings = { format: 'clock', reminderAfterHours: 8, browserReminders: false }
 
-function readTimerSettings(): WorkTimerSettings {
+function readTimerSettings(key = TIMER_SETTINGS_KEY): WorkTimerSettings {
   try {
-    const raw = window.localStorage.getItem(TIMER_SETTINGS_KEY)
+    const raw = window.localStorage.getItem(key)
     if (!raw) return DEFAULT_TIMER_SETTINGS
     const parsed = JSON.parse(raw) as Partial<WorkTimerSettings>
     return { format: parsed.format === 'words' ? 'words' : 'clock', reminderAfterHours: [4, 6, 8, 10, 12].includes(Number(parsed.reminderAfterHours)) ? Number(parsed.reminderAfterHours) : 8, browserReminders: parsed.browserReminders === true }
@@ -52,7 +52,7 @@ async function getPosition() {
 
 export default function AttendanceQuickAction({ staffId }: { staffId: string }) {
   const { showToast } = useToast()
-  const { staff } = useAuth()
+  const { staff, session } = useAuth()
   const timezone = useAttendanceTimezone(staff?.business_id)
   const [today, setToday] = useState<AttendanceRecord | null>(null)
   const [openSession, setOpenSession] = useState<AttendanceRecord | null>(null)
@@ -62,7 +62,8 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   const [now, setNow] = useState(Date.now())
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine)
   const [queued, setQueued] = useState(0)
-  const [timerSettings, setTimerSettings] = useState<WorkTimerSettings>(() => readTimerSettings())
+  const timerSettingsKey = session?.user?.id ? `${TIMER_SETTINGS_KEY}.${session.user.id}` : `${TIMER_SETTINGS_KEY}.anonymous`
+  const [timerSettings, setTimerSettings] = useState<WorkTimerSettings>(() => readTimerSettings(timerSettingsKey))
   const [settingsOpen, setSettingsOpen] = useState(false)
   const recoveredSessionRef = useRef<string | null>(null)
   const reminderSentRef = useRef<string | null>(null)
@@ -70,7 +71,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   const saveTimerSettings = (next: WorkTimerSettings) => {
     setTimerSettings(next)
     try {
-      window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next))
+      window.localStorage.setItem(timerSettingsKey, JSON.stringify(next))
     } catch {
       // Keep the in-view setting active, but tell the user it will not persist.
       showToast("Timer settings couldn't be saved on this device. They'll apply until you leave this view.", 'info')
@@ -125,6 +126,8 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   }, [staffId, timezone])
 
   useEffect(() => { void load() }, [load])
+
+  useEffect(() => { setTimerSettings(readTimerSettings(timerSettingsKey)) }, [timerSettingsKey])
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
