@@ -1,11 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { enqueuePresenceAction, getPresenceQueue, getPresenceQueueState, removePresenceAction } from '../../../src/lib/presenceQueue'
+import { enqueuePresenceAction, getPresenceQueue, getPresenceQueueState, removePresenceAction, withPresenceQueueSyncLock } from '../../../src/lib/presenceQueue'
 
 describe('presence queue persistence', () => {
   beforeEach(() => localStorage.clear())
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
     localStorage.clear()
+  })
+
+  it('uses the browser lock manager to serialize queue replay across tabs', async () => {
+    const request = vi.fn(async (_name: string, task: () => Promise<string>) => task())
+    vi.stubGlobal('navigator', { locks: { request } })
+
+    await expect(withPresenceQueueSyncLock(async () => 'synced')).resolves.toBe('synced')
+    expect(request).toHaveBeenCalledWith('avenize:presence-queue:sync', expect.any(Function))
+  })
+
+  it('continues queue replay on browsers without Web Locks support', async () => {
+    vi.stubGlobal('navigator', {})
+    const task = vi.fn(async () => 'synced')
+
+    await expect(withPresenceQueueSyncLock(task)).resolves.toBe('synced')
+    expect(task).toHaveBeenCalledOnce()
   })
 
   it('returns the action only after it has been persisted', () => {
