@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { formatLocalBookingDate, getLocalBookingDayBounds } from '../../../src/lib/publicBookingDate'
+import { formatLocalBookingDate, getBusinessDayBounds } from '../../../src/lib/publicBookingDate'
 
 const previousTimezone = process.env.TZ
 
@@ -12,17 +12,33 @@ afterAll(() => {
   else process.env.TZ = previousTimezone
 })
 
-describe('public booking local date handling', () => {
-  it('preserves the selected calendar date in the Nigeria timezone', () => {
+describe('public booking business-timezone date handling', () => {
+  it('preserves the selected calendar date in Nigeria despite its UTC offset', () => {
     const selected = new Date(2026, 11, 11, 0, 0, 0, 0)
 
     expect(selected.toISOString()).toBe('2026-12-10T23:00:00.000Z')
     expect(formatLocalBookingDate(selected)).toBe('2026-12-11')
   })
 
-  it('uses a half-open local-day interval across the UTC boundary', () => {
-    const selected = new Date(2026, 11, 11, 12, 30, 0, 0)
-    const { start, end } = getLocalBookingDayBounds(selected)
+  it('uses the business local day, not the visitor browser timezone', () => {
+    const selected = new Date(2026, 11, 11, 12, 30, 0)
+    const { start, end } = getBusinessDayBounds(selected, 'Africa/Lagos')
+
+    expect(start.toISOString()).toBe('2026-12-10T23:00:00.000Z')
+    expect(end.toISOString()).toBe('2026-12-11T23:00:00.000Z')
+  })
+
+  it('uses 23-hour business days when daylight saving time begins', () => {
+    const selected = new Date(2026, 2, 8, 12, 0, 0)
+    const { start, end } = getBusinessDayBounds(selected, 'America/New_York')
+
+    expect(start.toISOString()).toBe('2026-03-08T05:00:00.000Z')
+    expect(end.toISOString()).toBe('2026-03-09T04:00:00.000Z')
+  })
+
+  it('falls back safely for an invalid timezone', () => {
+    const selected = new Date(2026, 11, 11, 12, 0, 0)
+    const { start, end } = getBusinessDayBounds(selected, 'not/a-real-timezone')
 
     expect(start.toISOString()).toBe('2026-12-10T23:00:00.000Z')
     expect(end.toISOString()).toBe('2026-12-11T23:00:00.000Z')
