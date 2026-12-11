@@ -2,13 +2,13 @@
  * Resolve navigation/tool visibility without allowing functional roles to
  * grant features that the workspace plan does not include.
  *
- * An empty role set means no functional-role restriction has been assigned;
- * callers must not use an empty set to represent a failed permission lookup.
+ * A null role set means no functional role is assigned. An empty set means a
+ * role is assigned but grants no tools, so access must remain restricted.
  */
 export function resolvePlanRoleTools<T extends string>(
   planTools: ReadonlySet<T>,
-  roleTools: ReadonlySet<string>,
+  roleTools: ReadonlySet<string> | null,
 ): T[] {
-  if (roleTools.size === 0) return Array.from(planTools)
+  if (roleTools === null) return Array.from(planTools)
   return Array.from(planTools).filter((tool) => roleTools.has(tool))
 }
