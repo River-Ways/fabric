@@ -13,6 +13,10 @@ describe('workspace branding isolation contract', () => {
     expect(source).toContain('if (!nextBusinessId)')
   })
 
+  it('restores the Avenize favicon when a workspace has no custom favicon', () => {
+    expect(source).toContain("favicon.href = branding.favicon_url || '/favicon.svg'")
+  })
+
   it('builds a valid soft primary token from RGB and hex theme colors', () => {
     expect(source).toContain("'--av-primary-soft', `color-mix(in srgb, ${primary} 10%, transparent)`")
   })
