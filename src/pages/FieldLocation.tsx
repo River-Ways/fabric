@@ -74,14 +74,14 @@ export default function FieldLocation() {
     try { position = await getPosition() } catch { /* evidence remains explicit as unavailable */ }
     const base = { p_visit_id: visit.id, p_lat: position?.coords.latitude ?? null, p_lng: position?.coords.longitude ?? null, p_accuracy_meters: position?.coords.accuracy ?? null, p_device: navigator.userAgent.slice(0,240), p_network_state: presenceNetworkState(), p_client_event_id: id }
     const payload = kind === 'complete_visit' ? { ...base, p_outcome: 'Completed', p_notes: visit.notes || null } : base
-    if (!navigator.onLine) { enqueuePresenceAction({ kind, payload, id }); setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length); showToast('Visit event saved offline and queued for sync.', 'success'); setBusyId(null); return }
+    if (!navigator.onLine) { const queuedAction = enqueuePresenceAction({ kind, payload, id }); if (queuedAction) { setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length); showToast('Visit event saved offline and queued for sync.', 'success') } else { showToast('This browser could not save the visit offline. Reconnect before trying again.', 'error') } setBusyId(null); return }
     try {
       const { data, error } = await supabase.rpc(kind === 'start_visit' ? 'start_field_visit' : 'complete_field_visit', payload)
       if (error) throw error
       showToast(data?.verification_status === 'verified' ? 'Visit verified from your current location.' : 'Visit recorded; location evidence is not fully verified.', data?.verification_status === 'verified' ? 'success' : 'info')
       await load()
     } catch (error: any) {
-      if (!navigator.onLine || String(error?.message || '').match(/fetch|network|Failed to/i)) { enqueuePresenceAction({ kind, payload, id }); setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length); showToast('Network interrupted. The field event is queued safely.', 'info') }
+      if (!navigator.onLine || String(error?.message || '').match(/fetch|network|Failed to/i)) { const queuedAction = enqueuePresenceAction({ kind, payload, id }); if (queuedAction) { setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length); showToast('Network interrupted. The field event is queued safely.', 'info') } else { showToast('Network interrupted and this browser could not save the field event. Reconnect before retrying.', 'error') } }
       else showToast(String(error?.message || 'Field visit action failed.'), 'error')
     } finally { setBusyId(null) }
   }
