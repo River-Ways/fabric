@@ -124,10 +124,40 @@ export default function FieldLocation() {
   }
 
   const createVisit = async () => {
-    if (creatingVisit || !form.assigned_staff_id || !form.customer_name.trim()) return
+    if (creatingVisit) return
+    if (!form.assigned_staff_id || !form.customer_name.trim()) {
+      showToast('Choose a team member and enter a customer name.', 'error')
+      return
+    }
+    const hasLatitude = form.latitude.trim() !== ''
+    const hasLongitude = form.longitude.trim() !== ''
+    const latitude = hasLatitude ? Number(form.latitude) : null
+    const longitude = hasLongitude ? Number(form.longitude) : null
+    if (hasLatitude !== hasLongitude) {
+      showToast('Enter both latitude and longitude, or leave both blank.', 'error')
+      return
+    }
+    if (latitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) {
+      showToast('Enter a valid latitude between -90 and 90.', 'error')
+      return
+    }
+    if (longitude !== null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180)) {
+      showToast('Enter a valid longitude between -180 and 180.', 'error')
+      return
+    }
+    const radius = form.radius_meters.trim() ? Number(form.radius_meters) : 150
+    if (!Number.isFinite(radius) || radius <= 0) {
+      showToast('Verification radius must be a positive number of metres.', 'error')
+      return
+    }
+    const scheduledAt = form.scheduled_at ? new Date(form.scheduled_at) : null
+    if (scheduledAt && !Number.isFinite(scheduledAt.getTime())) {
+      showToast('Enter a valid scheduled date and time.', 'error')
+      return
+    }
     setCreatingVisit(true)
     try {
-      const { error } = await supabase.rpc('create_field_visit', { p_assigned_staff_id: form.assigned_staff_id, p_customer_name: form.customer_name.trim(), p_customer_address: form.customer_address.trim() || null, p_lat: form.latitude ? Number(form.latitude) : null, p_lng: form.longitude ? Number(form.longitude) : null, p_radius_meters: Number(form.radius_meters) || 150, p_scheduled_at: form.scheduled_at ? new Date(form.scheduled_at).toISOString() : null, p_notes: form.notes.trim() || null })
+      const { error } = await supabase.rpc('create_field_visit', { p_assigned_staff_id: form.assigned_staff_id, p_customer_name: form.customer_name.trim(), p_customer_address: form.customer_address.trim() || null, p_lat: latitude, p_lng: longitude, p_radius_meters: radius, p_scheduled_at: scheduledAt?.toISOString() ?? null, p_notes: form.notes.trim() || null })
       if (error) throw error
       setShowCreate(false); setForm({ assigned_staff_id:'',customer_name:'',customer_address:'',latitude:'',longitude:'',radius_meters:'150',scheduled_at:'',notes:'' }); showToast('Field visit assigned.', 'success'); await load()
     } catch (error: any) { showToast(String(error?.message || 'Could not create field visit.'), 'error') }
