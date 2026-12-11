@@ -73,11 +73,21 @@ pub enum MobileBridgeError {
 /// rather than truncated.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MobileMoney {
-    pub minor_units: i64,
-    pub currency_code: String,
+    minor_units: i64,
+    currency_code: String,
 }
 
 impl MobileMoney {
+    /// Return the amount in the smallest currency unit.
+    pub const fn minor_units(&self) -> i64 {
+        self.minor_units
+    }
+
+    /// Return the validated three-letter uppercase currency code.
+    pub fn currency_code(&self) -> &str {
+        &self.currency_code
+    }
+
     pub fn new(minor_units: i64, currency_code: String) -> Result<Self, MobileBridgeError> {
         let amount =
             Money::new(i128::from(minor_units), currency_code.clone()).map_err(map_money_error)?;
@@ -194,10 +204,7 @@ mod tests {
         let right = MobileMoney::new(250, "NGN".to_owned()).unwrap();
         assert_eq!(
             money_add(left, right),
-            Ok(MobileMoney {
-                minor_units: 1_750,
-                currency_code: "NGN".to_owned(),
-            })
+            Ok(MobileMoney::new(1_750, "NGN".to_owned()).unwrap())
         );
     }
 
@@ -207,10 +214,7 @@ mod tests {
         let right = MobileMoney::new(250, "NGN".to_owned()).unwrap();
         assert_eq!(
             money_subtract(left, right),
-            Ok(MobileMoney {
-                minor_units: 1_250,
-                currency_code: "NGN".to_owned(),
-            })
+            Ok(MobileMoney::new(1_250, "NGN".to_owned()).unwrap())
         );
     }
 
