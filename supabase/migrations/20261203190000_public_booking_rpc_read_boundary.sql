@@ -102,7 +102,7 @@ BEGIN
 END;
 $revoke_column_grants$;
 
-GRANT SELECT (id, name, slug) ON TABLE public.businesses TO anon;
+GRANT SELECT (id, name, slug, timezone) ON TABLE public.businesses TO anon;
 GRANT SELECT (id, business_id, name, description, duration_minutes, price, color, is_active)
   ON TABLE public.services TO anon;
 GRANT SELECT (business_id, start_time, end_time, staff_id, status)
