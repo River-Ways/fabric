@@ -25,6 +25,11 @@ interface TimeSlot {
   available: boolean
 }
 
+interface BusyWindow {
+  start_time: string
+  end_time: string
+}
+
 interface BookingForm {
   service_id: string
   staff_id?: string
@@ -189,7 +194,7 @@ export default function PublicAppointmentsPage() {
     }
 
     const overlaps = (slotStart: Date, slotEnd: Date) =>
-      (booked || []).some(b => {
+      (booked || []).some((b: BusyWindow) => {
         if (b.status === 'cancelled') return false
         const bs = new Date(b.start_time)
         const be = new Date(b.end_time)
