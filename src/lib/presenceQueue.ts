@@ -8,6 +8,7 @@ function queueKey(userId: string) {
   return KEY_PREFIX + encodeURIComponent(userId)
 }
 function readQueue(userId: string): PresenceAction[] {
+  if (!userId) return []
   try {
     const raw = localStorage.getItem(queueKey(userId))
     if (!raw) return []
@@ -23,6 +24,6 @@ export function enqueuePresenceAction(userId: string, action: Omit<PresenceActio
   return next
 }
 export function getPresenceQueue(userId: string) { return readQueue(userId) }
-export function removePresenceAction(userId: string, id: string) { writeQueue(userId, readQueue(userId).filter(item => item.id !== id)) }
-export function clearPresenceQueue(userId: string) { localStorage.removeItem(queueKey(userId)) }
+export function removePresenceAction(userId: string, id: string) { if (userId) writeQueue(userId, readQueue(userId).filter(item => item.id !== id)) }
+export function clearPresenceQueue(userId: string) { if (userId) localStorage.removeItem(queueKey(userId)) }
 export function presenceNetworkState() { return typeof navigator !== 'undefined' && navigator.onLine ? 'online' : 'offline' }
