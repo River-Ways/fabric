@@ -62,11 +62,20 @@ export default function SearchPage() {
 
   // Get autocomplete suggestions
   useEffect(() => {
+    let cancelled = false
     const getSuggestions = async () => {
       if (query.length >= 2 && !results.length) {
-        const sugg = await getSearchSuggestions(query)
-        setSuggestions(sugg)
-        setShowSuggestions(sugg.length > 0)
+        try {
+          const sugg = await getSearchSuggestions(query)
+          if (cancelled) return
+          setSuggestions(sugg)
+          setShowSuggestions(sugg.length > 0)
+        } catch (error) {
+          if (cancelled) return
+          console.warn('[SearchPage] autocomplete unavailable:', error)
+          setSuggestions([])
+          setShowSuggestions(false)
+        }
       } else {
         setSuggestions([])
         setShowSuggestions(false)
@@ -74,7 +83,7 @@ export default function SearchPage() {
     }
     
     const timer = setTimeout(getSuggestions, 150)
-    return () => clearTimeout(timer)
+    return () => { cancelled = true; clearTimeout(timer) }
   }, [query])
 
   // Search on submit
