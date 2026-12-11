@@ -4,7 +4,7 @@ import { CheckCircle2, Clock3, LocateFixed, LogIn, LogOut, RefreshCw, ShieldChec
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from './Toast'
-import { enqueuePresenceAction, getPresenceQueue, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
+import { enqueuePresenceAction, getPresenceQueue, getPresenceQueueState, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
 import { businessDateKey } from '../lib/businessTimezone'
 import { useAttendanceTimezone } from '../lib/useAttendanceTimezone'
 import { resolveAttendanceDisplay, type AttendanceSessionRow } from '../lib/attendanceSession'
@@ -126,13 +126,15 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
 
   const syncQueue = useCallback(async () => {
     if (!navigator.onLine) return
-    const items = getPresenceQueue().filter(item => item.kind === 'clock_in' || item.kind === 'clock_out')
-    setQueued(getPresenceQueue().length)
+    const queueState = getPresenceQueueState()
+    if (!queueState.available) { setQueued(0); showToast(queueState.error || 'Saved offline attendance events cannot be read. Existing data has been preserved.', 'error'); return }
+    const items = queueState.actions.filter(item => item.kind === 'clock_in' || item.kind === 'clock_out')
+    setQueued(queueState.actions.length)
     for (const item of items) {
       try {
         const { error } = await supabase.rpc(item.kind === 'clock_in' ? 'clock_in_staff' : 'clock_out_staff', item.payload)
         if (error) throw error
-        removePresenceAction(item.id)
+        if (!removePresenceAction(item.id)) throw new Error('The server confirmed the event, but this browser could not update its saved queue. It remains stored locally.')
       } catch (error) {
         // Keep unconfirmed events queued; an RPC error can be transient or ambiguous.
         console.error('attendance.quick.sync', error)
@@ -140,7 +142,9 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
         break
       }
     }
-    setQueued(getPresenceQueue().length)
+    const remaining = getPresenceQueueState()
+    setQueued(remaining.available ? remaining.actions.length : 0)
+    if (!remaining.available) { showToast(remaining.error || 'Saved offline attendance events could not be re-read. Existing data has been preserved.', 'error'); return }
     await load()
   }, [load, showToast])
 
@@ -156,7 +160,9 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     const onOffline = () => setOnline(false)
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
-    setQueued(getPresenceQueue().length)
+    const queueState = getPresenceQueueState()
+    setQueued(queueState.available ? queueState.actions.length : 0)
+    if (!queueState.available) showToast(queueState.error || 'Saved offline attendance events could not be read. Existing data has been preserved.', 'error')
     return () => { window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline) }
   }, [load, syncQueue])
 
