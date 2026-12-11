@@ -156,7 +156,28 @@ pub enum WorkspaceSection {
     Inventory,
 }
 
+/// Error returned when an untrusted workspace key is not canonical.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorkspaceSectionError {
+    InvalidKey,
+}
+
 impl WorkspaceSection {
+    /// Parse only a canonical persisted key. Use this at trust boundaries and
+    /// FFI edges; unlike the compatibility parser, it never silently falls
+    /// back to Overview.
+    pub fn try_from_key(key: &str) -> Result<Self, WorkspaceSectionError> {
+        match key {
+            "overview" => Ok(Self::Overview),
+            "finance" => Ok(Self::Finance),
+            "customers" => Ok(Self::Customers),
+            "projects" => Ok(Self::Projects),
+            "people" => Ok(Self::People),
+            "inventory" => Ok(Self::Inventory),
+            _ => Err(WorkspaceSectionError::InvalidKey),
+        }
+    }
+
     /// Canonical navigation order shared by Avenize clients.
     pub const ALL: [Self; 6] = [
         Self::Overview,
@@ -235,6 +256,23 @@ mod navigation_tests {
     fn unknown_or_malformed_keys_fall_back_to_overview() {
         for key in ["", "Finance", "payroll", "../finance", "unknown"] {
             assert_eq!(WorkspaceSection::from_key(key), WorkspaceSection::Overview);
+        }
+    }
+
+    #[test]
+    fn strict_parser_accepts_every_canonical_key() {
+        for section in WorkspaceSection::ALL {
+            assert_eq!(WorkspaceSection::try_from_key(section.key()), Ok(section));
+        }
+    }
+
+    #[test]
+    fn strict_parser_rejects_unknown_and_malformed_keys() {
+        for key in ["", "Finance", "payroll", "../finance", "unknown"] {
+            assert_eq!(
+                WorkspaceSection::try_from_key(key),
+                Err(super::WorkspaceSectionError::InvalidKey)
+            );
         }
     }
 
