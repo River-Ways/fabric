@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { AvenizeMark } from './AvenizeMark'
 
 type Identity = {
   staff_id: string
@@ -68,12 +69,12 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
 
   if (membership === 'loading' || (membership === 'onboarding_required' && !identityChecked)) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white" aria-busy="true">
-        <div className="flex flex-col items-center gap-3 text-center px-6">
-          <div className="w-10 h-10 rounded-xl bg-[var(--av-primary)] flex items-center justify-center">
-            <span className="text-white font-bold text-lg">A</span>
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-home-bg)] text-[var(--av-text)]" aria-busy="true">
+        <div role="status" aria-live="polite" className="flex flex-col items-center gap-3 text-center px-6">
+          <div className="w-11 h-11 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] flex items-center justify-center">
+            <AvenizeMark size={25} />
           </div>
-          <div className="w-7 h-7 border-2 border-[var(--av-border)] border-t-[var(--av-primary)] rounded-full animate-spin" />
+          <div aria-hidden="true" className="w-7 h-7 border-2 border-[var(--av-border)] border-t-[var(--av-primary)] rounded-full animate-spin motion-reduce:animate-none" />
           <p className="text-sm text-[var(--av-text-muted)]">Restoring your workspace…</p>
         </div>
       </div>
@@ -86,16 +87,16 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
 
   if (membership === 'error' || identityError) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-home-bg)] text-[var(--av-text)]">
         <div className="flex flex-col items-center gap-4 text-center px-4">
-          <div className="w-10 h-10 rounded-xl bg-[var(--av-primary)] flex items-center justify-center">
-            <span className="text-white font-bold text-lg">A</span>
+          <div className="w-11 h-11 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] flex items-center justify-center">
+            <AvenizeMark size={25} />
           </div>
           <p className="text-[var(--av-text)] font-medium">We couldn't verify your account</p>
           <p className="text-sm text-[var(--av-text-muted)]">Your workspace was not changed. Check your connection and try again.</p>
           <button
             onClick={() => { setIdentityError(false); setIdentityChecked(false); setRetryToken(value => value + 1); void refreshStaff() }}
-            className="px-5 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm hover:bg-[var(--av-primary-hover)]"
+            className="px-5 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm hover:bg-[var(--av-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--av-home-bg)]"
           >
             Retry
           </button>
