@@ -3,7 +3,7 @@
  * Read completed CircleCI commit statuses from GitHub before allowing the
  * manually invoked acquisition-readiness gate to certify CI evidence.
  */
-import { appendFile, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 
 const repository = (process.env.GITHUB_REPOSITORY ?? '').trim()
 const token = (process.env.GITHUB_TOKEN ?? '').trim()
@@ -39,26 +39,29 @@ const statuses = requiredContexts.map((context) => {
   const status = (payload.statuses ?? []).find((item) => item.context === context)
   if (!status) fail(`No ${context} status exists for the requested commit`)
   if (status.state !== 'success') fail(`${context} status is "${status.state}", not success`)
-  if (typeof status.target_url !== 'string' || !status.target_url.startsWith('https://app.circleci.com/')) {
-    fail(`${context} does not link to a CircleCI workflow`)
+  if (typeof status.target_url !== 'string') fail(`${context} has no CircleCI workflow URL`)
+  let target
+  try {
+    target = new URL(status.target_url)
+  } catch {
+    fail(`${context} has an invalid CircleCI workflow URL`)
   }
-  return {
-    context,
-    state: status.state,
-    target_url: status.target_url,
-    updated_at: status.updated_at,
+  if (target.protocol !== 'https:' || target.hostname !== 'app.circleci.com' || target.username || target.password) {
+    fail(`${context} does not link to the trusted CircleCI host`)
   }
+  // Do not persist or export API-provided URLs or timestamps. They are
+  // unnecessary for the pass/fail proof and are untrusted network data.
+  return { context, state: 'success' }
 })
 
 const evidence = { repository, sha, statuses }
 await writeFile('circleci-status-evidence.json', `${JSON.stringify(evidence, null, 2)}\n`, 'utf8')
 if (process.env.GITHUB_ENV) {
-  await appendFile(process.env.GITHUB_ENV, [
+  await writeFile(process.env.GITHUB_ENV, [
     'AVENIZE_CIRCLECI_STATUS_STATE=success',
     `AVENIZE_CIRCLECI_STATUS_CONTEXT=${requiredContexts.join(',')}`,
     `AVENIZE_CIRCLECI_STATUS_SHA=${sha}`,
-    `AVENIZE_CIRCLECI_STATUS_URL=${statuses[0].target_url}`,
     '',
-  ].join('\n'))
+  ].join('\n'), { flag: 'a' })
 }
 console.log(`PASS: both CircleCI jobs succeeded for ${sha.slice(0, 12)}.`)
