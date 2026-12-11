@@ -26,7 +26,12 @@ export function enqueuePresenceAction(action: Omit<PresenceAction, 'id' | 'creat
   } as PresenceAction
   if (!queue.some(item => item.id === next.id)) {
     queue.push(next)
-    writeQueue(queue)
+    try {
+      writeQueue(queue)
+    } catch {
+      // Never report an offline action as queued when browser storage is unavailable.
+      return null
+    }
   }
   return next
 }
