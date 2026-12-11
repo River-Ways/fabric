@@ -37,4 +37,11 @@ describe('workspace branding isolation contract', () => {
     expect(source).toContain("setError('Failed to upload brand asset')")
     expect(source).toContain("catch (err) { console.error('Error uploading logo:', err); setError('Failed to upload brand asset'); return null }")
   })
+  
+  it('deletes branding only for the workspace captured when reset began', () => {
+    expect(source).toContain('const businessId = businessIdRef.current')
+    expect(source).toContain(".delete().eq('business_id', businessId)")
+    expect(source).not.toContain(".delete().eq('business_id', businessIdRef.current)")
+  })
+
 })
