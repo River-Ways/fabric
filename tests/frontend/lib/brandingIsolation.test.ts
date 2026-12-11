@@ -13,6 +13,10 @@ describe('workspace branding isolation contract', () => {
     expect(source).toContain('if (!nextBusinessId)')
   })
 
+  it('builds a valid soft primary token from RGB and hex theme colors', () => {
+    expect(source).toContain("'--av-primary-soft', `color-mix(in srgb, ${primary} 10%, transparent)`")
+  })
+
   it('binds each logo upload to the workspace that started it', () => {
     expect(source).toContain('const businessId = businessIdRef.current')
     expect(source).toContain('${businessId}/${type}/${crypto.randomUUID()}')
