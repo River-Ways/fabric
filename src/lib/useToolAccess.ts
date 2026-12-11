@@ -146,10 +146,10 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
         .eq('staff_id', staff.id)
       if (requestId !== requestRef.current) return
       if (roleError) {
-        // Preserve the documented plan-only fallback when the optional role
-        // assignment schema is unavailable, but never bypass plan entitlements.
-        setHasAccess(true)
-        setError('Functional role access could not be checked; plan access is shown.')
+        // An unreadable role assignment is not proof of permission. Fail closed
+        // rather than silently granting every plan-entitled tool.
+        setHasAccess(false)
+        setError('Functional role access could not be verified')
         setResolvedScope(scopeKey)
         return
       }
@@ -231,9 +231,9 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
           .eq('staff_id', staff.id)
         if (!isCurrent()) return
         if (error) {
-          // Optional role schema drift retains the established plan-only
-          // fallback; entitlement lookup failures above remain fail-closed.
-          setTools(Array.from(planTools))
+          // Role assignment could not be verified: expose no tools until the
+          // permission source is healthy rather than silently widening access.
+          setTools([])
         } else {
           const allowedTools = new Set<ToolKey>(planTools)
           for (const assignment of (data || []) as RoleToolAssignment[]) {
