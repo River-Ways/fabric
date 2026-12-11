@@ -19,6 +19,12 @@ REVOKE SELECT (business_id, start_time, end_time, staff_id, status)
 CREATE SCHEMA IF NOT EXISTS private;
 GRANT USAGE ON SCHEMA private TO anon, authenticated;
 
+-- The anonymous schema usage above must not make other private helpers
+-- callable through inherited PUBLIC function privileges.
+ALTER DEFAULT PRIVILEGES IN SCHEMA private REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA private FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.can_access_business(UUID) TO authenticated;
+
 CREATE OR REPLACE FUNCTION private.get_public_booking_availability_impl(
   p_business_slug TEXT,
   p_day_start TIMESTAMPTZ,
