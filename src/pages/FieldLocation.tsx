@@ -23,7 +23,7 @@ export default function FieldLocation() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [showCreate, setShowCreate] = useState(false)
   const [form, setForm] = useState({ assigned_staff_id: '', customer_name: '', customer_address: '', latitude: '', longitude: '', radius_meters: '150', scheduled_at: '', notes: '' })
-  const [queued, setQueued] = useState(getPresenceQueue().filter(x => x.kind.includes('visit')).length)
+  const [queued, setQueued] = useState(getPresenceQueue(session?.user?.id || '').filter(x => x.kind.includes('visit')).length)
 
   const load = useCallback(async () => {
     if (!staff?.business_id || !staff.id) return
@@ -42,19 +42,19 @@ export default function FieldLocation() {
 
   const flushQueue = useCallback(async () => {
     if (!navigator.onLine) return
-    for (const item of getPresenceQueue().filter(x => x.kind === 'start_visit' || x.kind === 'complete_visit')) {
+    for (const item of getPresenceQueue(session?.user?.id || '').filter(x => x.kind === 'start_visit' || x.kind === 'complete_visit')) {
       try {
         const fn = item.kind === 'start_visit' ? 'start_field_visit' : 'complete_field_visit'
         const { error } = await supabase.rpc(fn, item.payload)
         if (error) throw error
-        removePresenceAction(item.id)
+        removePresenceAction(session?.user?.id || '', item.id)
       } catch (error: any) {
         if (String(error?.message || '').match(/fetch|network|Failed to/i)) break
-        removePresenceAction(item.id)
+        removePresenceAction(session?.user?.id || '', item.id)
         showToast('A queued field event could not be applied and needs attention.', 'error')
       }
     }
-    setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length)
+    setQueued(getPresenceQueue(session?.user?.id || '').filter(x => x.kind.includes('visit')).length)
     await load()
   }, [load, showToast])
 
@@ -74,14 +74,14 @@ export default function FieldLocation() {
     try { position = await getPosition() } catch { /* evidence remains explicit as unavailable */ }
     const base = { p_visit_id: visit.id, p_lat: position?.coords.latitude ?? null, p_lng: position?.coords.longitude ?? null, p_accuracy_meters: position?.coords.accuracy ?? null, p_device: navigator.userAgent.slice(0,240), p_network_state: presenceNetworkState(), p_client_event_id: id }
     const payload = kind === 'complete_visit' ? { ...base, p_outcome: 'Completed', p_notes: visit.notes || null } : base
-    if (!navigator.onLine) { enqueuePresenceAction({ kind, payload, id }); setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length); showToast('Visit event saved offline and queued for sync.', 'success'); setBusyId(null); return }
+    if (!navigator.onLine) { enqueuePresenceAction(session?.user?.id || '', { kind, payload, id }); setQueued(getPresenceQueue(session?.user?.id || '').filter(x => x.kind.includes('visit')).length); showToast('Visit event saved offline and queued for sync.', 'success'); setBusyId(null); return }
     try {
       const { data, error } = await supabase.rpc(kind === 'start_visit' ? 'start_field_visit' : 'complete_field_visit', payload)
       if (error) throw error
       showToast(data?.verification_status === 'verified' ? 'Visit verified from your current location.' : 'Visit recorded; location evidence is not fully verified.', data?.verification_status === 'verified' ? 'success' : 'info')
       await load()
     } catch (error: any) {
-      if (!navigator.onLine || String(error?.message || '').match(/fetch|network|Failed to/i)) { enqueuePresenceAction({ kind, payload, id }); setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length); showToast('Network interrupted. The field event is queued safely.', 'info') }
+      if (!navigator.onLine || String(error?.message || '').match(/fetch|network|Failed to/i)) { enqueuePresenceAction(session?.user?.id || '', { kind, payload, id }); setQueued(getPresenceQueue(session?.user?.id || '').filter(x => x.kind.includes('visit')).length); showToast('Network interrupted. The field event is queued safely.', 'info') }
       else showToast(String(error?.message || 'Field visit action failed.'), 'error')
     } finally { setBusyId(null) }
   }
