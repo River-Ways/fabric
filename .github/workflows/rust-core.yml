@@ -5,6 +5,7 @@ on:
     branches:
       - experiment/rust-gpui-desktop-foundation
       - work/rust-mobile-shared-core-foundation
+      - work/rust-gpui-workspace-surfaces-clean-base-20261115
     paths:
       - 'Cargo.toml'
       - 'Cargo.lock'
