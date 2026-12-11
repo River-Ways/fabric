@@ -17,7 +17,7 @@ This ledger is the source of truth for migration status. A status may advance on
 |---|---|---:|---|---|---|
 | RUST-001 | Platform-neutral money primitives | 2 | Implementing | Rust core | avenize-core::Money; checked add/subtract and currency/overflow tests. Requires green workspace CI and parity vectors before certification. |
 | RUST-002 | Canonical workspace section contract | 2 | Implementing | Rust core | Strict parser and canonical order in avenize-core; mobile adapter derives its list from WorkspaceSection::ALL. Requires green workspace CI and cross-client contract vectors. |
-| RUST-003 | Mobile bridge foundation | 2 | Implementing | Mobile bridge | avenize-mobile-bridge uses core types and maps typed errors. UniFFI adapter is deliberately not yet added. |
+| RUST-003 | Mobile bridge foundation | 2 | Implementing | Mobile bridge | avenize-mobile-bridge uses core types, maps typed errors, and encapsulates MobileMoney fields behind validated construction and read-only accessors. UniFFI adapter is deliberately not yet added. |
 | RUST-004 | UniFFI Kotlin/Swift adapter proof | 3 | Proposed | Mobile platform | Blocked on RUST-001–003 quality gate; next: isolated adapter prototype, pinned generator/runtime, deterministic binding generation and Kotlin/Swift compile checks. |
 | RUST-005 | GPUI desktop shared-core integration | 4 | Proposed | Desktop | Existing six-section GPUI workspace must be preserved. Requires Windows-target compile/test evidence. |
 
@@ -29,8 +29,9 @@ For each status change, record the exact commit SHA, CI run URL and conclusion, 
 
 - Branch: work/rust-mobile-shared-core-foundation
 - Core toolchain: Rust 1.95.0
-- Latest known Rust core run before branch-trigger correction: failed at cargo fmt --all -- --check; Clippy and tests were skipped.
-- The reported formatting discrepancy was corrected in a subsequent commit, but a passing run on that exact commit is still required.
+- Latest implementation commit: 5335c096fae397c10b4596441645ba9295a88def (MobileMoney invariant encapsulation).
+- Latest push-event workflow lookup returned no runs for that exact commit; no fresh CI evidence is available.
+- Earlier Rust core run failed at cargo fmt --all -- --check; Clippy and tests were skipped. The reported formatting discrepancy was corrected in later commits, but formatting, Clippy and tests remain uncertified.
 - PR #727 remains draft and unmerged. No production deployment or release is authorized by this ledger.
 
 Update this snapshot only from fresh CI evidence. Do not infer a pass from source inspection or a successful metadata-only check.
