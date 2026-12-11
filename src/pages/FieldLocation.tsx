@@ -5,7 +5,7 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
-import { enqueuePresenceAction, getPresenceQueue, getPresenceQueueState, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
+import { withPresenceQueueSyncLock, enqueuePresenceAction, getPresenceQueue, getPresenceQueueState, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
 import { MotionButton, MotionCard, StatePulse } from '../components/OrganismMotion'
 
 type Visit = { id: string; assigned_staff_id: string; customer_name: string; customer_address: string | null; latitude: number | null; longitude: number | null; radius_meters: number; scheduled_at: string | null; status: string; arrived_at: string | null; completed_at: string | null; arrival_distance_meters: number | null; arrival_verification_status: string; completion_distance_meters: number | null; completion_verification_status: string; outcome: string | null; notes: string | null }
@@ -41,7 +41,7 @@ export default function FieldLocation() {
     finally { setLoading(false) }
   }, [isManager, showToast, staff?.business_id, staff?.id])
 
-  const flushQueue = useCallback(async () => {
+  const flushQueue = useCallback(() => withPresenceQueueSyncLock(async () => {
     if (!navigator.onLine) return
     const queueState = getPresenceQueueState()
     if (!queueState.available) { setQueued(0); showToast(queueState.error || 'Saved offline field events cannot be read. Existing data has been preserved.', 'error'); return }
@@ -84,7 +84,7 @@ export default function FieldLocation() {
     setQueued(remaining.available ? remaining.actions.filter(x => x.kind.includes('visit')).length : 0)
     if (!remaining.available) { showToast(remaining.error || 'Saved offline field events could not be re-read. Existing data has been preserved.', 'error'); return }
     await load()
-  }, [load, showToast])
+  }), [load, showToast])
 
   useEffect(() => {
     if (!session) return
