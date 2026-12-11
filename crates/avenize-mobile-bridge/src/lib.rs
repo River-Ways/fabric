@@ -7,7 +7,7 @@
 //! Authentication, tenant authorization, networking and business writes stay
 //! in the authoritative backend.
 
-use avenize_core::{Money, MoneyError, WorkspaceSection};
+use avenize_core::{Money, MoneyError, WorkspaceSection, WorkspaceSectionError};
 
 /// Stable mobile-facing workspace destinations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,15 +111,9 @@ impl MobileMoney {
 /// Parse only canonical workspace keys; unknown values are errors, not a
 /// silent fallback to Overview. This is safer for persisted mobile routes.
 pub fn parse_workspace_section(key: String) -> Result<MobileWorkspaceSection, MobileBridgeError> {
-    let section = match key.as_str() {
-        "overview" => WorkspaceSection::Overview,
-        "finance" => WorkspaceSection::Finance,
-        "customers" => WorkspaceSection::Customers,
-        "projects" => WorkspaceSection::Projects,
-        "people" => WorkspaceSection::People,
-        "inventory" => WorkspaceSection::Inventory,
-        _ => return Err(MobileBridgeError::InvalidWorkspaceSection),
-    };
+    let section = WorkspaceSection::try_from_key(&key).map_err(|error| match error {
+        WorkspaceSectionError::InvalidKey => MobileBridgeError::InvalidWorkspaceSection,
+    })?;
     Ok(section.into())
 }
 
