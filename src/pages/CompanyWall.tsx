@@ -127,7 +127,7 @@ export default function CompanyWall() {
         {TABS.map(t => {
           const Icon = t.icon
           return (
-            <button key={t.k} onClick={() => setTab(t.k as any)}
+            <button key={t.k} onClick={() => setTab(t.k)}
               className={`px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                 tab === t.k ? 'bg-white text-[var(--av-primary)] shadow-[var(--av-shadow-sm)]'
                 : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>
