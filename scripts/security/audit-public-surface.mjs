@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 const migrations = execFileSync('git', ['ls-files', '--', 'supabase/migrations/*.sql'], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean).sort()
-let clientsPublicUpdate = false, clientsPublicInsert = false, appointmentsPublicSelect = false, appointmentsPublicInsert = false, servicesBusinessMemberSelect = false
+let clientsPublicUpdate = false, clientsPublicInsert = false, appointmentsPublicSelect = false, appointmentsPublicInsert = false, appointmentsPublicAvailabilityRead = false, appointmentsAnonSelectGrant = false, servicesBusinessMemberSelect = false
 const revoked = new Set()
 for (const file of migrations) {
   const text = readFileSync(file, 'utf8')
@@ -22,7 +22,7 @@ const failures = []
 if (clientsPublicUpdate) failures.push('clients: anonymous UPDATE policy remains active')
 if (clientsPublicInsert) failures.push('clients: anonymous INSERT policy remains active')
 if (appointmentsPublicSelect) failures.push('appointments: broad anonymous SELECT policy remains active')
-if (appointmentsPublicInsert) failures.push('appointments: anonymous INSERT policy remains active')
+if (appointmentsPublicInsert) failures.push('appointments: anonymous INSERT policy remains active')\nif (appointmentsPublicAvailabilityRead) failures.push('appointments: public availability SELECT policy remains active')\nif (appointmentsAnonSelectGrant) failures.push('appointments: anonymous SELECT grant remains active; use the scoped availability RPC')
 if (!servicesBusinessMemberSelect) failures.push('services: authenticated member SELECT policy is missing')
 for (const required of ['appointments:SELECT','appointments:INSERT','businesses:SELECT','clients:INSERT','clients:UPDATE','services:SELECT','staff:SELECT']) if (!revoked.has(required)) failures.push(`${required}: anonymous privilege has not been explicitly revoked`)
 if (failures.length) { console.error('SECURITY: public-surface audit failed:'); failures.forEach(f => console.error(`- ${f}`)); process.exit(1) }
