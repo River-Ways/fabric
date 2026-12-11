@@ -57,7 +57,7 @@ BEGIN
   IF NOT has_column_privilege('anon', 'public.businesses', 'id', 'SELECT')
      OR NOT has_column_privilege('anon', 'public.businesses', 'name', 'SELECT')
      OR NOT has_column_privilege('anon', 'public.businesses', 'slug', 'SELECT')
-     OR has_column_privilege('anon', 'public.businesses', 'email', 'SELECT') THEN
+     OR has_column_privilege('anon', 'public.businesses', 'phone', 'SELECT') THEN
     RAISE EXCEPTION 'FAIL: public business catalogue column grants are not least-privilege';
   END IF;
 
