@@ -26,6 +26,8 @@ export default function FieldLocation() {
   const [queued, setQueued] = useState(getPresenceQueue(session?.user?.id || '').filter(x => x.kind.includes('visit')).length)
   const loadRequestRef = useRef(0)
   const userId = session?.user?.id || ''
+  const activeUserIdRef = useRef(userId)
+  activeUserIdRef.current = userId
 
   const load = useCallback(async () => {
     const requestId = ++loadRequestRef.current
@@ -52,17 +54,21 @@ export default function FieldLocation() {
   const flushQueue = useCallback(async () => {
     if (!navigator.onLine || !userId) return
     for (const item of getPresenceQueue(userId).filter(x => x.kind === 'start_visit' || x.kind === 'complete_visit')) {
+      if (activeUserIdRef.current !== userId) return
       try {
         const fn = item.kind === 'start_visit' ? 'start_field_visit' : 'complete_field_visit'
         const { error } = await supabase.rpc(fn, item.payload)
         if (error) throw error
+        if (activeUserIdRef.current !== userId) return
         removePresenceAction(userId, item.id)
       } catch (error: any) {
+        if (activeUserIdRef.current !== userId) return
         if (String(error?.message || '').match(/fetch|network|Failed to/i)) break
-        removePresenceAction(session?.user?.id || '', item.id)
+        removePresenceAction(userId, item.id)
         showToast('A queued field event could not be applied and needs attention.', 'error')
       }
     }
+    if (activeUserIdRef.current !== userId) return
     setQueued(getPresenceQueue(userId).filter(x => x.kind.includes('visit')).length)
     await load()
   }, [load, showToast, userId])
