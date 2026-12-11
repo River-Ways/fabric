@@ -1,8 +1,7 @@
 name: Avenize Acquisition Readiness Evidence
 
-# This is an operator-invoked release certification, not a per-PR CI job.
-# CircleCI is the authoritative CI provider; the workflow verifies its exact
-# completed commit status before running the external-evidence gate.
+# Operator-invoked certification. CircleCI is authoritative for source CI;
+# this workflow checks only commits already reachable from protected main.
 on:
   workflow_dispatch:
     inputs:
@@ -24,14 +23,34 @@ jobs:
     name: Fail-closed acquisition source gate
     runs-on: ubuntu-latest
     steps:
+      # Start from trusted main. Do not check out an arbitrary workflow_dispatch
+      # input before proving that it is already part of the protected history.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ inputs.target_sha }}
+          ref: main
           persist-credentials: false
+      - name: Validate target is reachable from protected main
+        shell: bash
+        env:
+          AVENIZE_TARGET_SHA: ${{ inputs.target_sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$AVENIZE_TARGET_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "target_sha must be a full 40-character commit SHA" >&2
+            exit 1
+          fi
+          git fetch --no-tags origin main
+          git cat-file -e "$AVENIZE_TARGET_SHA^{commit}"
+          if ! git merge-base --is-ancestor "$AVENIZE_TARGET_SHA" FETCH_HEAD; then
+            echo "target_sha is not reachable from protected main" >&2
+            exit 1
+          fi
+          git checkout --detach "$AVENIZE_TARGET_SHA"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
-          cache: npm
+          # Deliberately no dependency cache: certification must not let an
+          # operator-supplied ref populate a cache used by trusted workflows.
       - run: npm ci --ignore-scripts
       - name: Verify completed CircleCI result for exact commit
         env:
