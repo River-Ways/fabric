@@ -102,7 +102,17 @@ export default function FieldLocation() {
     if (activeScopeRef.current.userId !== actionScope.userId || activeScopeRef.current.staffId !== actionScope.staffId || activeScopeRef.current.businessId !== actionScope.businessId) { setBusyId(null); return }
     const base = { p_visit_id: visit.id, p_lat: position?.coords.latitude ?? null, p_lng: position?.coords.longitude ?? null, p_accuracy_meters: position?.coords.accuracy ?? null, p_device: navigator.userAgent.slice(0,240), p_network_state: presenceNetworkState(), p_client_event_id: id }
     const payload = kind === 'complete_visit' ? { ...base, p_outcome: 'Completed', p_notes: visit.notes || null } : base
-    if (!navigator.onLine) { enqueuePresenceAction(session?.user?.id || '', { kind, payload, id }); setQueued(getPresenceQueue(session?.user?.id || '').filter(x => x.kind.includes('visit')).length); showToast('Visit event saved offline and queued for sync.', 'success'); setBusyId(null); return }
+    if (!navigator.onLine) {
+      try {
+        enqueuePresenceAction(userId, { kind, payload, id })
+        setQueued(getPresenceQueue(userId).filter(x => x.kind.includes('visit')).length)
+        showToast('Visit event saved offline and queued for sync.', 'success')
+      } catch {
+        showToast('Offline storage is unavailable. This visit event was not saved; reconnect before retrying.', 'error')
+      }
+      setBusyId(null)
+      return
+    }
     try {
       const { data, error } = await supabase.rpc(kind === 'start_visit' ? 'start_field_visit' : 'complete_field_visit', payload)
       if (error) throw error
@@ -111,7 +121,15 @@ export default function FieldLocation() {
       await load()
     } catch (error: any) {
       if (activeScopeRef.current.userId !== actionScope.userId || activeScopeRef.current.staffId !== actionScope.staffId || activeScopeRef.current.businessId !== actionScope.businessId) return
-      if (!navigator.onLine || String(error?.message || '').match(/fetch|network|Failed to/i)) { enqueuePresenceAction(session?.user?.id || '', { kind, payload, id }); setQueued(getPresenceQueue(session?.user?.id || '').filter(x => x.kind.includes('visit')).length); showToast('Network interrupted. The field event is queued safely.', 'info') }
+      if (!navigator.onLine || String(error?.message || '').match(/fetch|network|Failed to/i)) {
+        try {
+          enqueuePresenceAction(userId, { kind, payload, id })
+          setQueued(getPresenceQueue(userId).filter(x => x.kind.includes('visit')).length)
+          showToast('Network interrupted. The field event is queued safely.', 'info')
+        } catch {
+          showToast('Network interrupted and offline storage is unavailable. This visit event was not queued; verify its status before retrying.', 'error')
+        }
+      }
       else showToast(String(error?.message || 'Field visit action failed.'), 'error')
     } finally { setBusyId(null) }
   }
