@@ -40,6 +40,9 @@ describe('Avenize installable web app contract', () => {
     expect(boot).toContain("navigator.serviceWorker.register('/sw.js')")
     expect(boot).toContain("host === 'app.avenize.com'")
     expect(serviceWorker).toContain("'/manifest.json'")
+    expect(serviceWorker).toContain("const CACHE_VERSION = 'v12'")
+    expect(serviceWorker).toContain("'/icons/icon-192x192.png'")
+    expect(serviceWorker).toContain("'/icons/icon-512x512.png'")
     expect(serviceWorker).toContain("request.mode === 'navigate'")
   })
 
