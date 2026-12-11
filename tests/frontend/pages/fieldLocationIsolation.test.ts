@@ -22,6 +22,11 @@ describe('field visit account and workspace isolation contract', () => {
     expect(source).not.toContain(".eq('business_id', staff.business_id)")
   })
 
+  it('stops queue replay if the signed-in account changes mid-sync', () => {
+    expect(source).toContain('const activeUserIdRef = useRef(userId)')
+    expect(source).toContain('if (activeUserIdRef.current !== userId) return')
+  })
+
   it('refreshes the visible pending count when the signed-in account changes', () => {
     expect(source).toContain('setQueued(getPresenceQueue(userId).filter(x => x.kind.includes(\'visit\')).length)')
     expect(source).toContain('[flushQueue, load, session, userId]')
