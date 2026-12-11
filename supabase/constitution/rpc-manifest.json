@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 645
+    "functions": 646
   },
   "functions": [
     {
@@ -1981,6 +1981,13 @@
       "defined_in": "20260924215000_align_usd_pricing_catalog_rpc.sql",
       "frontend_referenced": true,
       "name": "get_pricing_tiers",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261211000000_public_booking_availability_rpc.sql",
+      "frontend_referenced": true,
+      "name": "get_public_booking_availability",
       "security_sensitive": true,
       "signature": ""
     },
