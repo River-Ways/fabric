@@ -124,6 +124,26 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     }
   }, [staffId, timezone])
 
+  const syncQueue = useCallback(async () => {
+    if (!navigator.onLine) return
+    const items = getPresenceQueue().filter(item => item.kind === 'clock_in' || item.kind === 'clock_out')
+    setQueued(getPresenceQueue().length)
+    for (const item of items) {
+      try {
+        const { error } = await supabase.rpc(item.kind === 'clock_in' ? 'clock_in_staff' : 'clock_out_staff', item.payload)
+        if (error) throw error
+        removePresenceAction(item.id)
+      } catch (error) {
+        // Keep unconfirmed events queued; an RPC error can be transient or ambiguous.
+        console.error('attendance.quick.sync', error)
+        showToast('A queued attendance event could not be confirmed and remains queued. Open Attendance to review its status before retrying.', 'error')
+        break
+      }
+    }
+    setQueued(getPresenceQueue().length)
+    await load()
+  }, [load, showToast])
+
   useEffect(() => { void load() }, [load])
 
   useEffect(() => {
@@ -132,13 +152,13 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   }, [])
 
   useEffect(() => {
-    const onOnline = () => { setOnline(true); void load() }
+    const onOnline = () => { setOnline(true); void syncQueue() }
     const onOffline = () => setOnline(false)
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
     setQueued(getPresenceQueue().length)
     return () => { window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline) }
-  }, [load])
+  }, [load, syncQueue])
 
   const todayKey = businessDateKey(new Date(), timezone)
   const display = useMemo(
