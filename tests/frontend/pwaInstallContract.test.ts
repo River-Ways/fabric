@@ -46,6 +46,12 @@ describe('Avenize installable web app contract', () => {
     expect(serviceWorker).toContain("request.mode === 'navigate'")
   })
 
+  it('keeps install instructions on semantic workspace-aware surface tokens', () => {
+    const downloadPage = read('src/pages/DownloadApp.tsx')
+    expect(downloadPage).toContain('bg-[var(--av-surface)]')
+    expect(downloadPage).not.toContain('bg-white')
+  })
+
   it('keeps the marketing download route reachable in the application router', () => {
     expect(boot).toContain("link.href = '/download/'")
     expect(routes).toContain('path="/download"')
