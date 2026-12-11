@@ -350,7 +350,7 @@ function AssetCard({
         )}
         {asset.assigned_to && (
           <div className="flex items-center gap-2 text-sm">
-            <Avatar name={asset.assigned_to.full_name} src={asset.assigned_to.avatar_url} size={28} />
+            <Avatar name={asset.assigned_to.full_name} src={asset.assigned_to.avatar_url ?? undefined} size={28} />
             <span>{asset.assigned_to.full_name}</span>
           </div>
         )}
