@@ -269,7 +269,11 @@ export default function Onboarding() {
         // record and go to the app, NOT to attempt direct inserts (RLS denies
         // those by design post-074) and show a misleading error.
         if (result.reason === 'already_member') {
-          await refreshStaff()
+          const existingMembership = await refreshStaff()
+          if (!existingMembership?.business_id) {
+            setError('Your workspace already exists, but membership could not yet be confirmed. Please retry this step; your business will not be created twice.')
+            return
+          }
           navigate(postSetupDestination, { replace: true })
           return
         }
@@ -362,7 +366,11 @@ export default function Onboarding() {
       // app via the router (no full-page reload). Without the refresh,
       // RequireAuth would see the stale 'onboarding_required' state and bounce
       // the brand-new owner straight back here.
-      await refreshStaff()
+      const activatedMembership = await refreshStaff()
+      if (!activatedMembership?.business_id) {
+        setError('Your workspace was created, but membership could not yet be confirmed. Please retry this step; your business will not be created twice.')
+        return
+      }
       localStorage.removeItem('avenize_oauth_pending')
       navigate(postSetupDestination, { replace: true })
     } catch (err: any) {

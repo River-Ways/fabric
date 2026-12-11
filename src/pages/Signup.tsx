@@ -123,6 +123,15 @@ export default function Signup() {
       setError(result.reason === 'unavailable' ? 'The business creation service is not yet configured on this deployment. Please contact support.' : result.message || 'Failed to create business. Please contact support.'); setLoading(false); return
     }
     const resolved = await refreshStaff()
+    // A successful creation RPC is not enough to activate the client: the
+    // authoritative membership resolver must confirm the new workspace before
+    // routing into the protected app. Keep the user on this screen if it does
+    // not, rather than bouncing them into a second onboarding attempt.
+    if (!resolved?.business_id) {
+      setError('Your account was created, but we could not yet confirm your workspace membership. Please retry or contact support if this continues.')
+      setLoading(false)
+      return
+    }
     if (resolved?.business_id) {
       const attribution = getStoredAttribution()
       if (attribution) {
