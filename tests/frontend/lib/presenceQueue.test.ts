@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { enqueuePresenceAction, getPresenceQueue, clearPresenceQueue } from '../../../src/lib/presenceQueue'
+import { enqueuePresenceAction, getPresenceQueue } from '../../../src/lib/presenceQueue'
 
 describe('presence queue persistence', () => {
   beforeEach(() => localStorage.clear())
