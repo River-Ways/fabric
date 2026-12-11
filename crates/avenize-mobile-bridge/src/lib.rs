@@ -199,6 +199,14 @@ mod tests {
     }
 
     #[test]
+    fn exposes_only_validated_money_values_through_accessors() {
+        let amount = MobileMoney::new(1_500, "NGN".to_owned()).unwrap();
+
+        assert_eq!(amount.minor_units(), 1_500);
+        assert_eq!(amount.currency_code(), "NGN");
+    }
+
+    #[test]
     fn adds_same_currency_money() {
         let left = MobileMoney::new(1_500, "NGN".to_owned()).unwrap();
         let right = MobileMoney::new(250, "NGN".to_owned()).unwrap();
