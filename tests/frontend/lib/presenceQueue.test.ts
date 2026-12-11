@@ -41,4 +41,17 @@ describe('account-scoped offline presence queue', () => {
     expect(queue.getPresenceQueue('')).toEqual([])
     expect(queue.getPresenceQueue('user-a')).toEqual([])
   })
+
+  it('filters malformed or unsupported persisted actions before they can be replayed', async () => {
+    const key = 'avenize:presence-queue:v2:user-a'
+    mockStorage.setItem(key, JSON.stringify([
+      { id: 'valid', kind: 'clock_in', createdAt: '2026-12-11T08:00:00.000Z', payload: { p_client_event_id: 'valid' } },
+      { id: 'unknown-kind', kind: 'delete_account', createdAt: '2026-12-11T08:00:00.000Z', payload: {} },
+      { id: 'array-payload', kind: 'clock_out', createdAt: '2026-12-11T08:00:00.000Z', payload: [] },
+      { id: 'bad-date', kind: 'start_visit', createdAt: 'not-a-date', payload: {} },
+      { id: 'missing-id', kind: 'complete_visit', createdAt: '2026-12-11T08:00:00.000Z', payload: {} },
+    ]))
+    const queue = await import('../../../src/lib/presenceQueue')
+    expect(queue.getPresenceQueue('user-a').map(item => item.id)).toEqual(['valid'])
+  })
 })
