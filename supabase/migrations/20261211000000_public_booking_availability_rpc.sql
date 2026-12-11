@@ -11,7 +11,15 @@ REVOKE SELECT ON TABLE public.appointments FROM PUBLIC, anon;
 REVOKE SELECT (business_id, start_time, end_time, staff_id, status)
   ON TABLE public.appointments FROM PUBLIC, anon;
 
-CREATE OR REPLACE FUNCTION public.get_public_booking_availability(
+-- The public RPC is SECURITY INVOKER. Its narrowly scoped helper lives in
+-- the non-exposed private schema, so the Data API exposes only the wrapper.
+-- Guest booking is intentionally unauthenticated; the helper therefore
+-- validates the published slug, one-day bounds and optional staff membership,
+-- and returns only busy intervals with no customer or appointment identifiers.
+CREATE SCHEMA IF NOT EXISTS private;
+GRANT USAGE ON SCHEMA private TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION private.get_public_booking_availability_impl(
   p_business_slug TEXT,
   p_day_start TIMESTAMPTZ,
   p_day_end TIMESTAMPTZ,
@@ -71,12 +79,38 @@ BEGIN
 END;
 $function$;
 
+REVOKE ALL ON FUNCTION private.get_public_booking_availability_impl(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, UUID)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.get_public_booking_availability_impl(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, UUID)
+  TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_public_booking_availability(
+  p_business_slug TEXT,
+  p_day_start TIMESTAMPTZ,
+  p_day_end TIMESTAMPTZ,
+  p_staff_id UUID DEFAULT NULL
+)
+RETURNS TABLE (start_time TIMESTAMPTZ, end_time TIMESTAMPTZ)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = pg_catalog, public, pg_temp
+AS $function$
+  SELECT busy.start_time, busy.end_time
+  FROM private.get_public_booking_availability_impl(
+    p_business_slug,
+    p_day_start,
+    p_day_end,
+    p_staff_id
+  ) AS busy;
+$function$;
+
 REVOKE ALL ON FUNCTION public.get_public_booking_availability(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, UUID)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, UUID)
   TO anon, authenticated;
 
 COMMENT ON FUNCTION public.get_public_booking_availability(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, UUID)
-  IS 'Returns only busy time intervals for one published business and one local day; does not expose appointment or customer records.';
+  IS 'Public, invoker-rights booking RPC. Returns only busy time intervals for one published business and one local day.';
 
 NOTIFY pgrst, 'reload schema';
