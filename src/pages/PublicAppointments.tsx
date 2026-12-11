@@ -5,6 +5,7 @@ import { formatDate, formatNumber, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { formatLocalBookingDate, getLocalBookingDayBounds } from '../lib/publicBookingDate'
 import {
   Calendar, CheckCircle2,
   AlertCircle, ChevronLeft, ChevronRight, Loader2
@@ -86,52 +87,37 @@ export default function PublicAppointmentsPage() {
     try {
       setLoading(true)
 
-      // Get business by slug or default
-      let businessQuery = supabase
+      // Resolve exactly one published booking business before loading its catalogue.
+      const businessQuery = supabase
         .from('businesses')
         .select('id, name, slug')
-        .limit(1)
 
-      let bizError: { message: string } | null = null
+      const { data: resolvedBusiness, error: businessError } = slug
+        ? await businessQuery.eq('slug', slug).maybeSingle()
+        : await businessQuery.not('slug', 'is', null).limit(1).maybeSingle()
 
-      if (slug) {
-        const { data: biz, error: slugError } = await supabase
-          .from('businesses')
-          .select('id, name, slug')
-          .eq('slug', slug)
-          .maybeSingle()
-
-        if (slugError) bizError = slugError
-
-        if (biz) {
-          setBusiness(biz)
-          businessQuery = supabase
-            .from('businesses')
-            .select('id, name, slug')
-            .eq('id', biz.id)
-        }
-      } else {
-        const { data: defaultBiz, error: defaultError } = await businessQuery.maybeSingle()
-        if (defaultError) bizError = defaultError
-        setBusiness(defaultBiz)
-      }
-
-      if (bizError) {
-        setError('We could not load this booking page right now. Please try again shortly.')
-        setLoading(false)
+      if (businessError || !resolvedBusiness) {
+        setBusiness(null)
+        setError('This booking page is unavailable. Please check the link or try again later.')
         return
       }
 
-      // Load services
-      const { data: servicesData } = await supabase
+      setBusiness(resolvedBusiness)
+
+      // A booking page must never mix services from another tenant.
+      const { data: servicesData, error: servicesError } = await supabase
         .from('services')
         .select('id, business_id, name, description, duration_minutes, price, color, is_active')
+        .eq('business_id', resolvedBusiness.id)
+        .eq('is_active', true)
         .order('name')
 
-      if (servicesData) {
-        setServices(servicesData)
+      if (servicesError) {
+        setError('We could not load this business’s services right now. Please try again shortly.')
+        return
       }
 
+      setServices(servicesData ?? [])
 
       // Pre-select service from URL
       const serviceId = searchParams.get('service')
@@ -149,22 +135,21 @@ export default function PublicAppointmentsPage() {
   async function loadAvailableSlots() {
     if (!selectedDate || !form.service_id || !business) return
 
-    const dateStr = selectedDate.toISOString().split('T')[0]
+    const dateStr = formatLocalBookingDate(selectedDate)
     const service = services.find(s => s.id === form.service_id)
 
     // Real availability: query existing appointments for this business on the
     // selected date (+ optional staff filter) and mark any slot whose window
     // overlaps an existing appointment as taken. A booker never sees a slot
     // they can't actually have.
-    const dayStart = new Date(dateStr + 'T00:00:00')
-    const dayEnd = new Date(dateStr + 'T23:59:59')
+    const { start: dayStart, end: dayEnd } = getLocalBookingDayBounds(selectedDate)
 
     const query = supabase
       .from('appointments')
       .select('start_time, end_time, staff_id, status')
       .eq('business_id', business.id)
-      .gte('start_time', dayStart.toISOString())
-      .lte('start_time', dayEnd.toISOString())
+      .lt('start_time', dayEnd.toISOString())
+      .gt('end_time', dayStart.toISOString())
       .in('status', ['confirmed', 'pending'])
 
     if (form.staff_id) query.eq('staff_id', form.staff_id)
