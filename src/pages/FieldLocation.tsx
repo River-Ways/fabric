@@ -22,6 +22,7 @@ export default function FieldLocation() {
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [showCreate, setShowCreate] = useState(false)
+  const [creatingVisit, setCreatingVisit] = useState(false)
   const [form, setForm] = useState({ assigned_staff_id: '', customer_name: '', customer_address: '', latitude: '', longitude: '', radius_meters: '150', scheduled_at: '', notes: '' })
   const [queued, setQueued] = useState(() => { const state = getPresenceQueueState(); return state.available ? state.actions.filter(x => x.kind.includes('visit')).length : 0 })
 
@@ -118,12 +119,14 @@ export default function FieldLocation() {
   }
 
   const createVisit = async () => {
-    if (!form.assigned_staff_id || !form.customer_name) return
+    if (creatingVisit || !form.assigned_staff_id || !form.customer_name.trim()) return
+    setCreatingVisit(true)
     try {
-      const { error } = await supabase.rpc('create_field_visit', { p_assigned_staff_id: form.assigned_staff_id, p_customer_name: form.customer_name, p_customer_address: form.customer_address || null, p_lat: form.latitude ? Number(form.latitude) : null, p_lng: form.longitude ? Number(form.longitude) : null, p_radius_meters: Number(form.radius_meters) || 150, p_scheduled_at: form.scheduled_at ? new Date(form.scheduled_at).toISOString() : null, p_notes: form.notes || null })
+      const { error } = await supabase.rpc('create_field_visit', { p_assigned_staff_id: form.assigned_staff_id, p_customer_name: form.customer_name.trim(), p_customer_address: form.customer_address.trim() || null, p_lat: form.latitude ? Number(form.latitude) : null, p_lng: form.longitude ? Number(form.longitude) : null, p_radius_meters: Number(form.radius_meters) || 150, p_scheduled_at: form.scheduled_at ? new Date(form.scheduled_at).toISOString() : null, p_notes: form.notes.trim() || null })
       if (error) throw error
       setShowCreate(false); setForm({ assigned_staff_id:'',customer_name:'',customer_address:'',latitude:'',longitude:'',radius_meters:'150',scheduled_at:'',notes:'' }); showToast('Field visit assigned.', 'success'); await load()
     } catch (error: any) { showToast(String(error?.message || 'Could not create field visit.'), 'error') }
+    finally { setCreatingVisit(false) }
   }
 
   const active = useMemo(() => visits.filter(v => !['completed','cancelled'].includes(v.status)).length, [visits])
@@ -146,7 +149,7 @@ export default function FieldLocation() {
         <input value={form.radius_meters} onChange={e=>setForm({...form,radius_meters:e.target.value})} placeholder="Verification radius (m)" className="border rounded-lg px-3 py-2" />
         <input type="datetime-local" value={form.scheduled_at} onChange={e=>setForm({...form,scheduled_at:e.target.value})} className="border rounded-lg px-3 py-2" />
         <textarea value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} placeholder="Visit objective / notes" className="border rounded-lg px-3 py-2 md:col-span-2" />
-        <div className="md:col-span-2 flex justify-end gap-2"><button onClick={()=>setShowCreate(false)} className="px-4 py-2 rounded-lg border">Cancel</button><MotionButton onClick={()=>void createVisit()} className="px-4 py-2 rounded-lg bg-[var(--av-success)] text-white">Create visit</MotionButton></div>
+        <div className="md:col-span-2 flex justify-end gap-2"><button onClick={()=>setShowCreate(false)} className="px-4 py-2 rounded-lg border">Cancel</button><MotionButton disabled={creatingVisit || !form.assigned_staff_id || !form.customer_name.trim()} onClick={()=>void createVisit()} className="px-4 py-2 rounded-lg bg-[var(--av-success)] text-white disabled:opacity-50 disabled:cursor-not-allowed">{creatingVisit ? 'Assigning…' : 'Create visit'}</MotionButton></div>
       </MotionCard>}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4"><Metric title="Active visits" value={active}/><Metric title="Verified arrivals" value={verified}/><Metric title="Completed" value={visits.filter(v=>v.status==='completed').length}/><Metric title="Coverage" value={visits.length ? `${Math.round((verified/visits.length)*100)}%` : '—'}/></div>
       <MotionCard className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
