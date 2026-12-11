@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+const source = readFileSync(resolve(process.cwd(), 'src/lib/BrandingContext.tsx'), 'utf8')
+
+describe('workspace branding isolation contract', () => {
+  it('clears the previous workspace theme when the active business changes or signs out', () => {
+    expect(source).toContain('const nextBusinessId = staff?.business_id ?? null')
+    expect(source).toContain('businessIdRef.current = nextBusinessId')
+    expect(source).toContain('brandingRef.current = DEFAULT_BRANDING')
+    expect(source).toContain('setThemeVariables(DEFAULT_BRANDING)')
+    expect(source).toContain('if (!nextBusinessId)')
+  })
+
+  it('binds each logo upload to the workspace that started it', () => {
+    expect(source).toContain('const businessId = businessIdRef.current')
+    expect(source).toContain('${businessId}/${type}/${crypto.randomUUID()}')
+    expect(source).toContain('if (businessIdRef.current !== businessId) return null')
+  })
+
+  it('surfaces storage upload failures instead of silently returning null', () => {
+    expect(source).toContain("setError('Failed to upload brand asset')")
+  })
+})
