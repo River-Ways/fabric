@@ -26,6 +26,11 @@ describe('quick attendance account and workspace isolation', () => {
     expect(source).toContain('activeScopeRef.current.businessId !== actionScope.businessId')
   })
 
+  it('does not claim an offline attendance event was saved when storage fails', () => {
+    expect(source).toContain('Offline storage is unavailable. This attendance event was not saved')
+    expect(source).toContain('Network interrupted and offline storage is unavailable')
+  })
+
   it('queues offline actions only under the authenticated account', () => {
     expect(source).toContain("enqueuePresenceAction(userId, { kind, payload, id: clientEventId })")
     expect(source).toContain('setQueued(getPresenceQueue(userId).length)')
