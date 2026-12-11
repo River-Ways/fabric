@@ -108,6 +108,14 @@ impl MobileMoney {
     }
 }
 
+/// Return the canonical workspace destinations in product navigation order.
+///
+/// Clients should use this list as the shared source of truth instead of
+/// maintaining independent section lists that can drift across platforms.
+pub fn workspace_sections() -> Vec<MobileWorkspaceSection> {
+    MobileWorkspaceSection::ALL.to_vec()
+}
+
 /// Parse only canonical workspace keys; unknown values are errors, not a
 /// silent fallback to Overview. This is safer for persisted mobile routes.
 pub fn parse_workspace_section(key: String) -> Result<MobileWorkspaceSection, MobileBridgeError> {
@@ -153,6 +161,14 @@ mod tests {
         MobileBridgeError, MobileMoney, MobileWorkspaceSection, money_add, money_subtract,
         parse_workspace_section,
     };
+
+    #[test]
+    fn exposes_workspace_sections_in_canonical_order() {
+        assert_eq!(
+            workspace_sections(),
+            MobileWorkspaceSection::ALL.to_vec()
+        );
+    }
 
     #[test]
     fn parses_every_canonical_workspace_key() {
