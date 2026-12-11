@@ -49,9 +49,9 @@ export default function FieldLocation() {
         if (error) throw error
         removePresenceAction(item.id)
       } catch (error: any) {
-        if (String(error?.message || '').match(/fetch|network|Failed to/i)) break
-        removePresenceAction(item.id)
-        showToast('A queued field event could not be applied and needs attention.', 'error')
+        // Keep the event queued until the server confirms it; an RPC error may be transient or ambiguous.
+        showToast('A queued field event could not be confirmed and remains queued. Reconnect and retry before taking a duplicate action.', 'error')
+        break
       }
     }
     setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length)
