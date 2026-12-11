@@ -207,6 +207,29 @@ export default function Onboarding() {
     }
   }
 
+  // Workspace identity is created first by the canonical RPC; profile/brand
+  // persistence is then a required onboarding step with a safe retry path.
+  // If this write fails, the user stays in the wizard. A retry resolves the
+  // existing membership and replays this idempotent business_id upsert.
+  const persistWorkspaceBranding = async (businessId: string) => {
+    if (!selectedColor) return new Error('Choose a workspace color theme before continuing.')
+    const { error: brandingError } = await supabase.from('business_branding').upsert(
+      buildWorkspaceBrandingPayload({
+        businessId,
+        businessName,
+        website: businessWebsite,
+        phone: businessPhone,
+        address: businessAddress,
+        industry,
+        teamSize,
+        primaryColor: selectedColor.primary,
+        accentColor: selectedColor.accent,
+      }),
+      { onConflict: 'business_id' },
+    )
+    return brandingError
+  }
+
   const completeSetup = async () => {
     // The SECURITY DEFINER RPC is granted only to `authenticated` and keys
     // every write off auth.uid(). If the session isn't restored into the
@@ -259,6 +282,12 @@ export default function Onboarding() {
             setError('Your workspace already exists, but membership could not yet be confirmed. Please retry this step; your business will not be created twice.')
             return
           }
+          const brandingError = await persistWorkspaceBranding(existingMembership.business_id)
+          if (brandingError) {
+            console.warn('Workspace profile and brand palette could not be saved:', brandingError.message)
+            setError('Your workspace exists, but its profile and brand could not be saved yet. Check your connection and retry; your workspace will not be created twice.')
+            return
+          }
           navigate(postSetupDestination, { replace: true })
           return
         }
@@ -282,22 +311,11 @@ export default function Onboarding() {
       // Persist the workspace profile and selected brand palette on the
       // canonical business_branding record. BrandingProvider loads this
       // tenant-scoped record after refreshStaff resolves membership.
-      if (selectedColor) {
-        const { error: brandingError } = await supabase.from('business_branding').upsert(
-          buildWorkspaceBrandingPayload({
-            businessId,
-            businessName,
-            website: businessWebsite,
-            phone: businessPhone,
-            address: businessAddress,
-            industry,
-            teamSize,
-            primaryColor: selectedColor.primary,
-            accentColor: selectedColor.accent,
-          }),
-          { onConflict: 'business_id' },
-        )
-        if (brandingError) console.warn('Workspace profile and brand palette could not be saved:', brandingError.message)
+      const brandingError = await persistWorkspaceBranding(businessId)
+      if (brandingError) {
+        console.warn('Workspace profile and brand palette could not be saved:', brandingError.message)
+        setError('Your workspace was created, but its profile and brand could not be saved yet. Check your connection and retry; your workspace will not be created twice.')
+        return
       }
       // Persist the workspace tool selection (best-effort — if the table is
       // missing on this deployment, the cache + show-all default keep things
