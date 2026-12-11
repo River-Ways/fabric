@@ -12,6 +12,7 @@ on:
       - 'crates/**'
       - 'desktop/**'
       - 'docs/architecture/rust-migration-standard.md'
+      - 'docs/architecture/rust-migration-evidence-ledger.md'
       - 'docs/architecture/mobile-shared-core.md'
       - '.github/workflows/rust-core.yml'
       - 'tests/test_rust_core_workflow_concurrency.py'
