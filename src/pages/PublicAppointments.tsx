@@ -5,7 +5,7 @@ import { formatDate, formatNumber, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { formatLocalBookingDate, getLocalBookingDayBounds } from '../lib/publicBookingDate'
+import { formatLocalBookingDate, getBusinessDayBounds } from '../lib/publicBookingDate'
 import {
   Calendar, CheckCircle2,
   AlertCircle, ChevronLeft, ChevronRight, Loader2
@@ -100,7 +100,7 @@ export default function PublicAppointmentsPage() {
       // Resolve one published business; public booking never selects an arbitrary tenant.
       const { data: resolvedBusiness, error: businessError } = await supabase
         .from('businesses')
-        .select('id, name, slug')
+        .select('id, name, slug, timezone')
         .eq('slug', slug)
         .maybeSingle()
 
@@ -153,7 +153,7 @@ export default function PublicAppointmentsPage() {
     // selected date (+ optional staff filter) and mark any slot whose window
     // overlaps an existing appointment as taken. A booker never sees a slot
     // they can't actually have.
-    const { start: dayStart, end: dayEnd } = getLocalBookingDayBounds(selectedDate)
+    const { start: dayStart, end: dayEnd } = getBusinessDayBounds(selectedDate, business?.timezone)
 
     const query = supabase
       .from('appointments')
