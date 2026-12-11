@@ -51,7 +51,7 @@ export default function SearchPage() {
 
   // Load saved searches
   useEffect(() => {
-    getSavedSearches().then(data => setSavedSearches(data))
+    getSavedSearches().then(data => setSavedSearches(data)).catch(error => { console.warn('[SearchPage] saved searches unavailable:', error); setSavedSearches([]) })
     
     // Load recent searches from localStorage
     try {
