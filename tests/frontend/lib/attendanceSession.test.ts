@@ -321,6 +321,7 @@ describe('attendance page fail-closed loading behavior', () => {
     expect(attendancePage).toContain('const loadRequestRef=useRef(0)')
     expect(attendancePage).toContain('const requestId=++loadRequestRef.current')
     expect(attendancePage).toContain('if(requestId!==loadRequestRef.current)return')
+    expect(attendancePage).toContain('if(!session||!staffId||!businessId)')
     expect(attendancePage).toContain('if(requestId===loadRequestRef.current)setLoading(false)')
   })
 
