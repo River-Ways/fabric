@@ -10,7 +10,7 @@ describe('public appointment access boundary', () => {
 
   it('requires a published slug and scopes active services to that business', () => {
     expect(page).toContain('if (!slug)')
-    expect(page).toContain(".select('id, name, slug')")
+    expect(page).toContain(".select('id, name, slug, timezone')")
     expect(page).toContain(".select('id, business_id, name, description, duration_minutes, price, color, is_active')")
     expect(page).toContain(".eq('business_id', resolvedBusiness.id)")
     expect(page).toContain(".eq('is_active', true)")
@@ -25,7 +25,7 @@ describe('public appointment access boundary', () => {
     expect(page).not.toContain('client_id')
     expect(page).not.toContain(".select('*')")
     expect(page).toContain('formatLocalBookingDate(selectedDate)')
-    expect(page).toContain('getLocalBookingDayBounds(selectedDate)')
+    expect(page).toContain('getBusinessDayBounds(selectedDate, business?.timezone)')
     expect(page).not.toContain("selectedDate.toISOString().split('T')[0]")
     expect(page).toContain('slotStart > now')
     expect(page).toContain(".lt('start_time', dayEnd.toISOString())")
@@ -45,13 +45,13 @@ describe('public appointment access boundary', () => {
   })
 
   it('revokes broad anonymous grants and restores only column-level reads', () => {
-    expect(migration).toContain('REVOKE SELECT ON TABLE public.appointments FROM anon')
-    expect(migration).toContain('REVOKE SELECT ON TABLE public.businesses FROM anon')
-    expect(migration).toContain('REVOKE SELECT ON TABLE public.services FROM anon')
-    expect(migration).toContain('REVOKE SELECT ON TABLE public.clients FROM anon')
-    expect(migration).toContain('REVOKE SELECT ON TABLE public.staff FROM anon')
-    expect(migration).toContain('REVOKE SELECT (%s) ON TABLE public.%I FROM anon')
-    expect(migration).toContain('GRANT SELECT (id, name, slug) ON TABLE public.businesses TO anon')
+    expect(migration).toContain('REVOKE SELECT ON TABLE public.appointments FROM PUBLIC, anon')
+    expect(migration).toContain('REVOKE SELECT ON TABLE public.businesses FROM PUBLIC, anon')
+    expect(migration).toContain('REVOKE SELECT ON TABLE public.services FROM PUBLIC, anon')
+    expect(migration).toContain('REVOKE SELECT ON TABLE public.clients FROM PUBLIC, anon')
+    expect(migration).toContain('REVOKE SELECT ON TABLE public.staff FROM PUBLIC, anon')
+    expect(migration).toContain('REVOKE SELECT (%s) ON TABLE public.%I FROM PUBLIC, anon')
+    expect(migration).toContain('GRANT SELECT (id, name, slug, timezone) ON TABLE public.businesses TO anon')
     expect(migration).toContain('GRANT SELECT (business_id, start_time, end_time, staff_id, status)')
     expect(migration).not.toContain('\\set ON_ERROR_STOP')
   })
