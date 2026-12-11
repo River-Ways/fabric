@@ -177,9 +177,10 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
         }
       }
 
-      // No assigned functional role means plan access; otherwise both gates
-      // must allow the requested tool.
-      setHasAccess(allowedTools.size === 0 || allowedTools.has(tool))
+      // An assignment row is a restriction even when its role grants no tools.
+      // Only the absence of assignments falls back to plan-level access.
+      const hasAssignedRole = (roleData || []).length > 0
+      setHasAccess(!hasAssignedRole || allowedTools.has(tool))
     } catch (err) {
       if (version !== requestVersion.current) return
       console.error('Error checking tool access:', err)
@@ -269,7 +270,8 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
         }
       }
 
-      setTools(resolvePlanRoleTools(planTools, allowedTools))
+      const hasAssignedRole = (data || []).length > 0
+      setTools(resolvePlanRoleTools(planTools, hasAssignedRole ? allowedTools : null))
       setLoading(false)
     }
 
