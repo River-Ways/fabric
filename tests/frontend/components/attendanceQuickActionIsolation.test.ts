@@ -9,6 +9,10 @@ describe('quick attendance account and workspace isolation', () => {
     expect(source).toContain('if (!session || !userId || !businessId || !staff?.id || staffId !== staff.id)')
   })
 
+  it('clears prior attendance rows before refreshing the current identity', () => {
+    expect(source).toContain('setToday(null)\n    setOpenSession(null)')
+  })
+
   it('ignores stale attendance reads between the today and open-session queries', () => {
     expect(source).toContain('const loadRequestRef = useRef(0)')
     expect(source).toContain('const requestId = ++loadRequestRef.current')
