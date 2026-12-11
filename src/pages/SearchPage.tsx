@@ -92,7 +92,12 @@ export default function SearchPage() {
       // Save to recent searches
       const recent = [searchQuery, ...recentSearches.filter(s => s !== searchQuery)].slice(0, 10)
       setRecentSearches(recent)
-      localStorage.setItem('recent_searches', JSON.stringify(recent))
+      try {
+        localStorage.setItem('recent_searches', JSON.stringify(recent))
+      } catch {
+        // Search results are primary; recent-search persistence is optional.
+        console.warn('[SearchPage] recent searches could not be saved in this browser')
+      }
     } catch (e) {
       console.error('Search failed:', e)
       setResults([])
