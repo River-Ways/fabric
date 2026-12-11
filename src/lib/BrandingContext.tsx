@@ -88,7 +88,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       if (error) { console.error('Error uploading logo:', error); setError('Failed to upload brand asset'); return null }
       if (businessIdRef.current !== businessId) return null
       const { data: urlData } = supabase.storage.from('brand-assets').getPublicUrl(fileName); const fieldMap = { logo: 'logo_url', logo_dark: 'logo_dark_url', favicon: 'favicon_url' } as const; await updateBranding({ [fieldMap[type]]: urlData.publicUrl }); return urlData.publicUrl
-    } catch (err) { console.error('Error uploading logo:', err); return null }
+    } catch (err) { console.error('Error uploading logo:', err); setError('Failed to upload brand asset'); return null }
   }, [updateBranding])
   const resetBranding = useCallback(async () => { if (saveTimeoutRef.current) { clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = null }; brandingRef.current = DEFAULT_BRANDING; setBranding(DEFAULT_BRANDING); if (businessIdRef.current) {
     // Supabase resolves with { error }; the try/catch that used to be here could
