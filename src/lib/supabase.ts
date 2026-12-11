@@ -27,7 +27,18 @@ export const supabase: SupabaseClient = createClient(
       autoRefreshToken: true,
     },
     realtime: { params: { eventsPerSecond: 10 } },
-    global: { headers: { 'X-Client-Info': 'avenize' } },
+    global: {
+      headers: { 'X-Client-Info': 'avenize' },
+      // Never send application data to the placeholder host when build-time
+      // backend configuration is missing. Feature guards should fail closed,
+      // and this transport guard is the final network boundary.
+      fetch: (input, init) => {
+        if (!isSupabaseConfigured) {
+          return Promise.reject(new Error('Avenize backend is not configured'))
+        }
+        return globalThis.fetch(input, init)
+      },
+    },
   }
 )
 
