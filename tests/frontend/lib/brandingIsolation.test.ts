@@ -25,5 +25,6 @@ describe('workspace branding isolation contract', () => {
 
   it('surfaces storage upload failures instead of silently returning null', () => {
     expect(source).toContain("setError('Failed to upload brand asset')")
+    expect(source).toContain("catch (err) { console.error('Error uploading logo:', err); setError('Failed to upload brand asset'); return null }")
   })
 })
