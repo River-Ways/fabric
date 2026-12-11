@@ -68,6 +68,8 @@ requireText('PWA manifest starts in the canonical app origin', pwaManifest, /"st
 requireText('PWA manifest is scoped to the app origin', pwaManifest, /"scope"\s*:\s*"https:\/\/app\.avenize\.com\//)
 requireText('PWA manifest includes standard 192px icon', pwaManifest, /icon-192x192\.png/)
 requireText('PWA manifest includes standard 512px icon', pwaManifest, /icon-512x512\.png/)
+requireText('Web install surfaces expose an Apple touch icon', pwaInstall, /apple-touch-icon[\s\S]*icon-192x192\.png/)
+requireText('Main app shell exposes an Apple touch icon', await read('index.html'), /apple-touch-icon[\s\S]*icon-192x192\.png/)
 requireText('App host boot registers manifest and service worker', appBoot, /manifest\.json[\s\S]*serviceWorker\.register\('\/sw\.js'\)/)
 requireText('Service worker caches install page and PWA icons', pwaWorker, /'\/install\.html'[\s\S]*'\/icons\/icon-192x192\.png'[\s\S]*'\/icons\/icon-512x512\.png'/)
 requireText('PWA install page links manifest and install controller', pwaInstall, /rel="manifest"[\s\S]*install\.js/)
