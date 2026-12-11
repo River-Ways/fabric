@@ -86,6 +86,9 @@ export default function PublicAppointmentsPage() {
   async function loadBusinessData() {
     try {
       setLoading(true)
+      setError(null)
+      setBusiness(null)
+      setServices([])
 
       // Resolve exactly one published booking business before loading its catalogue.
       const businessQuery = supabase
