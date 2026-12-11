@@ -24,6 +24,12 @@ describe('tool access identity and entitlement isolation', () => {
     expect(source).not.toContain('setHasAccess(true)\n      setError(\'Failed to check tool access\')')
   })
 
+  it('fails closed when functional role assignments cannot be read', () => {
+    expect(source).toContain("setError('Functional role access could not be verified')")
+    expect(source).toContain('// Role assignment could not be verified: expose no tools until the')
+    expect(source).toContain('setTools([])')
+  })
+
   it('hides the previous accessible tool list while a new staff identity resolves', () => {
     expect(source).toContain('const current = !!staff && resolvedScope === scopeKey')
     expect(source).toContain('return { tools: current ? tools : [], loading: !!staff && (loading || !current) }')
