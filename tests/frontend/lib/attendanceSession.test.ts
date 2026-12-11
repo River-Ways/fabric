@@ -316,4 +316,18 @@ describe('attendance page fail-closed loading behavior', () => {
     expect(attendancePage).toContain('setLoading(true); setLoadError(false); setToday(null); setRecords([])')
     expect(attendancePage).toContain('Checking current session…')
   })
+
+  it('ignores stale attendance responses after the signed-in identity changes', () => {
+    expect(attendancePage).toContain('const loadRequestRef=useRef(0)')
+    expect(attendancePage).toContain('const requestId=++loadRequestRef.current')
+    expect(attendancePage).toContain('if(requestId!==loadRequestRef.current)return')
+    expect(attendancePage).toContain('if(requestId===loadRequestRef.current)setLoading(false)')
+  })
+
+  it('scopes offline queue replay and pending counts to the current account', () => {
+    expect(attendancePage).toContain('const loadRequestRef=useRef(0); const userId=session?.user?.id || \'\'')
+    expect(attendancePage).toContain('if(!navigator.onLine||!userId)return')
+    expect(attendancePage).toContain('[load,showToast,userId]')
+    expect(attendancePage).toContain('setQueued(getPresenceQueue(userId).length)')
+  })
 })
