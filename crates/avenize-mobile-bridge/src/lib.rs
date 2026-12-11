@@ -21,16 +21,7 @@ pub enum MobileWorkspaceSection {
 }
 
 impl MobileWorkspaceSection {
-    pub const ALL: [Self; 6] = [
-        Self::Overview,
-        Self::Finance,
-        Self::Customers,
-        Self::Projects,
-        Self::People,
-        Self::Inventory,
-    ];
-
-    pub const fn key(self) -> &'static str {
+        pub const fn key(self) -> &'static str {
         match self {
             Self::Overview => "overview",
             Self::Finance => "finance",
@@ -113,7 +104,7 @@ impl MobileMoney {
 /// Clients should use this list as the shared source of truth instead of
 /// maintaining independent section lists that can drift across platforms.
 pub fn workspace_sections() -> Vec<MobileWorkspaceSection> {
-    MobileWorkspaceSection::ALL.to_vec()
+    WorkspaceSection::ALL.map(Into::into).to_vec()
 }
 
 /// Parse only canonical workspace keys; unknown values are errors, not a
@@ -157,22 +148,23 @@ fn map_money_error(error: MoneyError) -> MobileBridgeError {
 
 #[cfg(test)]
 mod tests {
+    use avenize_core::WorkspaceSection;
     use super::{
         MobileBridgeError, MobileMoney, MobileWorkspaceSection, money_add, money_subtract,
-        parse_workspace_section,
+        parse_workspace_section, workspace_sections,
     };
 
     #[test]
     fn exposes_workspace_sections_in_canonical_order() {
         assert_eq!(
-            workspace_sections(),
-            MobileWorkspaceSection::ALL.to_vec()
+            workspace_sections().iter().map(|section| section.key()).collect::<Vec<_>>(),
+            WorkspaceSection::ALL.map(WorkspaceSection::key).to_vec()
         );
     }
 
     #[test]
     fn parses_every_canonical_workspace_key() {
-        for section in MobileWorkspaceSection::ALL {
+        for section in workspace_sections() {
             assert_eq!(
                 parse_workspace_section(section.key().to_owned()),
                 Ok(section)
