@@ -73,8 +73,9 @@ export default function FieldLocation() {
       } catch (error: any) {
         if (activeUserIdRef.current !== userId) return
         if (String(error?.message || '').match(/fetch|network|Failed to/i)) break
-        removePresenceAction(userId, item.id)
-        showToast('A queued field event could not be applied and needs attention.', 'error')
+        // Preserve the action for explicit recovery; a server rejection is not proof it is safe to discard.
+        showToast('A queued field event could not be applied. It remains saved and needs attention before retrying.', 'error')
+        break
       }
     }
     if (activeUserIdRef.current !== userId) return
