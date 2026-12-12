@@ -8,7 +8,7 @@ import {
 describe('business playbook library', () => {
   it('provides a distinct starter playbook for each core business need', () => {
     const ids = BUSINESS_PLAYBOOKS.map((playbook) => playbook.id)
-    expect(ids).toHaveLength(12)
+    expect(ids).toHaveLength(15)
     expect(new Set(ids).size).toBe(ids.length)
     expect(BUSINESS_PLAYBOOKS.map((playbook) => playbook.category)).toEqual(
       expect.arrayContaining([
@@ -19,6 +19,7 @@ describe('business playbook library', () => {
         'For builders',
         'Improve your business',
         'Develop your people',
+        'Improve your business',
       ]),
     )
   })
@@ -39,8 +40,25 @@ describe('business playbook library', () => {
         'employee-onboarding',
         'policy-sop-protocol-management',
         'reference-verification',
+        'structured-interview-management',
+        'interview-ai-use-integrity',
+        'business-process-discovery',
       ]),
     )
+  })
+
+  it('keeps interview integrity based on transparent rules and job evidence', () => {
+    const integrity = BUSINESS_PLAYBOOKS.find((item) => item.id === 'interview-ai-use-integrity')!
+    const content = buildPlaybookText(integrity)
+    expect(content).toContain('not proof of AI assistance or dishonesty')
+    expect(content).toContain('Do not score confidence, honesty, emotion, personality or integrity from facial expressions')
+  })
+
+  it('includes process discovery and control ownership', () => {
+    const discovery = BUSINESS_PLAYBOOKS.find((item) => item.id === 'business-process-discovery')!
+    const content = buildPlaybookText(discovery)
+    expect(content).toContain('process register')
+    expect(content).toContain('accountable process owner')
   })
 
   it('converts a playbook into the knowledge editor document shape', () => {
