@@ -135,7 +135,7 @@ export const BUSINESS_PLAYBOOKS: BusinessPlaybook[] = [
       { heading: 'Keep or change priorities', guidance: 'Decide what to continue, stop or change. Limit new priorities to the capacity the business can realistically fund.' },
       { heading: 'Commit', guidance: 'Set the next 90-day targets, owners, milestones and review date. Record decisions in the business knowledge base.' },
     ],
-  },,
+  },
   {
     id: 'candidate-cv-review',
     category: 'Develop your people',
