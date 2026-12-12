@@ -8,7 +8,7 @@ import {
 describe('business playbook library', () => {
   it('provides a distinct starter playbook for each core business need', () => {
     const ids = BUSINESS_PLAYBOOKS.map((playbook) => playbook.id)
-    expect(ids).toHaveLength(8)
+    expect(ids).toHaveLength(12)
     expect(new Set(ids).size).toBe(ids.length)
     expect(BUSINESS_PLAYBOOKS.map((playbook) => playbook.category)).toEqual(
       expect.arrayContaining([
@@ -18,6 +18,7 @@ describe('business playbook library', () => {
         'Know your numbers',
         'For builders',
         'Improve your business',
+        'Develop your people',
       ]),
     )
   })
@@ -29,6 +30,17 @@ describe('business playbook library', () => {
       expect(text).toContain('observed facts, inferences, estimates, unknowns')
       expect(playbook.sections.length).toBeGreaterThan(0)
     }
+  })
+
+  it('includes role-related hiring, employee onboarding and policy workflows', () => {
+    expect(BUSINESS_PLAYBOOKS.map((playbook) => playbook.id)).toEqual(
+      expect.arrayContaining([
+        'candidate-cv-review',
+        'employee-onboarding',
+        'policy-sop-protocol-management',
+        'reference-verification',
+      ]),
+    )
   })
 
   it('converts a playbook into the knowledge editor document shape', () => {
