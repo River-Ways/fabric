@@ -94,7 +94,7 @@ export default function Join() {
   }
 
   const switchAccount = async () => {
-    const { error: signOutError } = await supabase.auth.signOut()
+    const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' })
     if (signOutError) {
       setError('Could not switch accounts. Please sign out and try again.')
       return
