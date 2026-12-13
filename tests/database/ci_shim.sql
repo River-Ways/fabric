@@ -99,6 +99,8 @@ CREATE TABLE IF NOT EXISTS auth.users (
   email TEXT UNIQUE,
   encrypted_password TEXT,
   raw_user_meta_data JSONB DEFAULT '{}'::JSONB,
+  email_confirmed_at TIMESTAMPTZ,
+  confirmed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
