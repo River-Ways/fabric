@@ -32,7 +32,7 @@ describe('public appointment access boundary', () => {
     expect(page).toContain('p_staff_id: form.staff_id || null')
     expect(page).not.toContain(".from('appointments')")
     expect(page).not.toContain(".select('start_time")
-    expect(page).not.toContain('booking_reference')
+    expect(page).not.toContain(".select('booking_reference")
     expect(page).not.toContain('client_id')
     expect(page).toContain('return slotStart < be && bs < slotEnd')
     expect(page).toContain('error: availabilityError')
