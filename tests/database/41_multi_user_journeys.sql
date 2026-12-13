@@ -333,4 +333,71 @@ BEGIN
 END
 $g6$;
 
+-- ---------- GROUP 7: welcome email is self-addressed, confirmed and idempotent ----------
+DO $g7$
+DECLARE
+  v_result jsonb;
+  v_again jsonb;
+  v_event_id uuid;
+  v_recipient text;
+  v_first_name_html text;
+  v_business_name_html text;
+  v_count integer;
+BEGIN
+  IF has_function_privilege('anon', 'public.enqueue_welcome_email()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: anonymous callers can enqueue welcome emails';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.enqueue_welcome_email()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated members cannot request their own welcome email';
+  END IF;
+
+  PERFORM tests.set_claims(NULL);
+  v_result := public.enqueue_welcome_email();
+  IF v_result ->> 'error' <> 'not_authenticated' THEN
+    RAISE EXCEPTION 'TEST FAIL: unauthenticated caller queued a welcome email: %', v_result;
+  END IF;
+
+  UPDATE auth.users
+  SET email_confirmed_at = now(),
+      raw_user_meta_data = jsonb_build_object('full_name', '<img> Journey Owner')
+  WHERE id = 'b0000000-0000-4000-8000-000000000003';
+  UPDATE public.businesses
+  SET name = '<script>alert(1)</script> JourneyBiz'
+  WHERE id = 'b0000000-0000-4000-8000-000000000002';
+
+  PERFORM tests.set_claims('b0000000-0000-4000-8000-000000000003');
+  v_result := public.enqueue_welcome_email();
+  IF v_result ->> 'status' <> 'queued' THEN
+    RAISE EXCEPTION 'TEST FAIL: verified member welcome email was not queued: %', v_result;
+  END IF;
+
+  v_event_id := (v_result ->> 'email_event_id')::uuid;
+  SELECT recipient, payload ->> 'firstNameHtml', payload ->> 'businessNameHtml'
+    INTO v_recipient, v_first_name_html, v_business_name_html
+  FROM public.email_events
+  WHERE id = v_event_id AND template = 'welcome';
+
+  IF lower(v_recipient) <> 'journey.owner@probe.test' THEN
+    RAISE EXCEPTION 'TEST FAIL: welcome email recipient was not derived from the authenticated account';
+  END IF;
+  IF v_first_name_html NOT LIKE '&lt;img&gt;%' OR v_business_name_html NOT LIKE '&lt;script&gt;%' THEN
+    RAISE EXCEPTION 'TEST FAIL: user-controlled welcome content was not HTML escaped';
+  END IF;
+
+  v_again := public.enqueue_welcome_email();
+  IF v_again ->> 'status' <> 'already_queued' OR (v_again ->> 'email_event_id')::uuid <> v_event_id THEN
+    RAISE EXCEPTION 'TEST FAIL: welcome email enqueue was not idempotent: %', v_again;
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.email_events
+  WHERE recipient = 'journey.owner@probe.test' AND template = 'welcome';
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: expected exactly one welcome email event, found %', v_count;
+  END IF;
+
+  RAISE NOTICE 'ok: welcome mail is authenticated, verified, self-addressed, escaped and idempotent';
+END
+$g7$;
+
 ROLLBACK;
