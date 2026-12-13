@@ -4,8 +4,8 @@
 
 CREATE TABLE IF NOT EXISTS public.welcome_email_dispatches (
   user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  email_event_id uuid NOT NULL REFERENCES public.email_events(id) ON DELETE CASCADE,
-  business_id uuid NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  email_event_id uuid NOT NULL,
+  business_id uuid NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
