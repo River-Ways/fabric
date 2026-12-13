@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { getUserMfa, isMfaVerified, mfaRequired } from '../lib/mfa'
 
 type InviteInfo = {
   business_name: string
@@ -68,6 +69,13 @@ export default function Join() {
     if (!inviteId || !info || !session?.user) return
     setSubmitting(true)
     setError(null)
+
+    const mfa = await getUserMfa(session)
+    if (mfaRequired(mfa) && !isMfaVerified(session.user.id)) {
+      navigate(`/login?mfa=1&redirect=${encodeURIComponent(`/join/${inviteId}`)}`, { replace: true })
+      setSubmitting(false)
+      return
+    }
 
     const invitedEmail = info.email.trim().toLowerCase()
     const currentEmail = (session.user.email || '').trim().toLowerCase()
