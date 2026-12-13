@@ -7,6 +7,10 @@ describe('public appointment access boundary', () => {
     'supabase/migrations/20261203190000_public_booking_rpc_read_boundary.sql',
     'utf8',
   )
+  const availabilityMigration = readFileSync(
+    'supabase/migrations/20261211000000_public_booking_availability_rpc.sql',
+    'utf8',
+  )
 
   it('requires a published slug and scopes active services to that business', () => {
     expect(page).toContain('if (!slug)')
@@ -18,19 +22,32 @@ describe('public appointment access boundary', () => {
     expect(page).not.toContain(".select('*')")
   })
 
-  it('reads only non-identifying availability and uses the business local day', () => {
-    expect(page).toContain(".select('start_time, end_time, staff_id, status')")
-    expect(page).toContain(".from('appointments')")
-    expect(page).not.toContain(".select('booking_reference")
-    expect(page).not.toContain('client_id')
-    expect(page).not.toContain(".select('*')")
+  it('resolves non-identifying availability through the tenant-scoped RPC and business local day', () => {
     expect(page).toContain('formatLocalBookingDate(selectedDate)')
     expect(page).toContain('getBusinessDayBounds(selectedDate, business?.timezone)')
-    expect(page).not.toContain("selectedDate.toISOString().split('T')[0]")
-    expect(page).toContain('slotStart > now')
-    expect(page).toContain(".lt('start_time', dayEnd.toISOString())")
-    expect(page).toContain(".gt('end_time', dayStart.toISOString())")
+    expect(page).toContain("'get_public_booking_availability'")
+    expect(page).toContain('p_business_slug: business.slug')
+    expect(page).toContain('p_day_start: dayStart.toISOString()')
+    expect(page).toContain('p_day_end: dayEnd.toISOString()')
+    expect(page).toContain('p_staff_id: form.staff_id || null')
+    expect(page).not.toContain(".from('appointments')")
+    expect(page).not.toContain(".select('start_time")
+    expect(page).not.toContain('booking_reference')
+    expect(page).not.toContain('client_id')
+    expect(page).toContain('return slotStart < be && bs < slotEnd')
     expect(page).toContain('error: availabilityError')
+
+    expect(availabilityMigration).toContain('CREATE OR REPLACE FUNCTION public.get_public_booking_availability')
+    expect(availabilityMigration).toContain('SECURITY INVOKER')
+    expect(availabilityMigration).toContain('private.get_public_booking_availability_impl')
+    expect(availabilityMigration).toContain('AND a.business_id = v_business_id')
+    expect(availabilityMigration).toContain("AND a.status IN ('confirmed', 'pending')")
+    expect(availabilityMigration).toContain('a.start_time < p_day_end')
+    expect(availabilityMigration).toContain('a.end_time > p_day_start')
+    expect(availabilityMigration).toContain('RETURNS TABLE (start_time TIMESTAMPTZ, end_time TIMESTAMPTZ)')
+    expect(availabilityMigration).toContain('GRANT EXECUTE ON FUNCTION public.get_public_booking_availability')
+    expect(availabilityMigration).not.toContain('client_id')
+    expect(availabilityMigration).not.toContain('booking_reference')
   })
 
   it('limits anonymous rows to public booking businesses and active services', () => {
