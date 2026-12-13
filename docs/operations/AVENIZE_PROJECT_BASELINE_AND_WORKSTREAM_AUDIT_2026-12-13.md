@@ -538,3 +538,20 @@ A literal comparison of the production migration version IDs with the timestamp 
 This is a **source-to-live migration identity mismatch signal**, not proof that 432 migrations are missing from the repository or that 253 source migrations should be applied. The repository contains legacy/baselined files, renamed migrations and custom ordering conventions, so a literal prefix comparison is not sufficient to decide what is safe to apply.
 
 It is nevertheless a P0 release-control gap: the project currently lacks a demonstrated one-to-one reconciliation from the migration files that would ship in the release to the migrations actually applied in production. Build a signed mapping of source file → stable migration identity → checksum → production ledger record → resulting schema objects. Do not rename, reapply, delete, squash or replay production migrations until that mapping is independently reviewed.
+
+
+### 17.5.1 Anonymous SECURITY DEFINER endpoint review — targeted privacy checks
+
+The 14 anonymous-executable functions were inspected at the definition level. Many are intentional public/token workflows rather than ordinary tenant APIs:
+- Public pricing/country/currency lookups expose catalog information.
+- Quote lookup and quote response use an access token, enforce a minimum token length, and check expiry/state.
+- Portal invitation/session functions use opaque tokens and expiry/status checks.
+- Signature view/decline/record functions use signer tokens and request/signer state checks.
+
+This confirms why the advisor warning must not trigger a blanket revoke. These endpoints need an explicit public API inventory and per-function acceptance tests.
+
+Two targeted privacy/validation questions require follow-up:
+1. `get_signature_request_by_token` returns an `all_signers` array containing other signers' names, email addresses, statuses and signature-image URLs to a caller presenting one signer's token. Confirm that cross-signer visibility is an intentional, consented part of the signing experience; otherwise narrow the response to the authorized signer or an approved disclosure set.
+2. `record_signature` accepts `p_signature_image_url` from the caller and stores it. Confirm that the UI/Edge/storage path guarantees this is a controlled private-storage object or otherwise validates the allowed URL scheme/host/path. A token alone does not establish that an arbitrary URL is safe to render later.
+
+These are privacy and input-validation review items, not a declaration of an exploitable vulnerability. No function grants or definitions were changed.
