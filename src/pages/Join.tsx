@@ -5,7 +5,6 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 
 type InviteInfo = {
-  business_id: string
   business_name: string
   role: string
   email: string
@@ -46,7 +45,7 @@ export default function Join() {
   useEffect(() => {
     if (!inviteId) return
     
-    supabase.rpc('get_invite_info', { invite_id: inviteId }).then(({ data, error: rpcError }) => {
+    supabase.rpc('get_public_invite_preview', { p_token: inviteId }).then(({ data, error: rpcError }) => {
       if (rpcError || !data || data.length === 0) {
         setInfo(null)
       } else {
