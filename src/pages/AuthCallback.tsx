@@ -22,6 +22,23 @@ type PreSignupContext = {
   capturedAt?: string | null
 }
 
+function readPendingInviteToken(urlToken: string | null): string | null {
+  const fromUrl = urlToken?.trim()
+  if (fromUrl && fromUrl.length >= 32) return fromUrl
+
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem('avenize_pending_invite')
+    if (!raw) return null
+    const pending = JSON.parse(raw) as { token?: unknown }
+    return typeof pending.token === 'string' && pending.token.trim().length >= 32
+      ? pending.token.trim()
+      : null
+  } catch {
+    return null
+  }
+}
+
 function readPreSignupContext(): PreSignupContext | null {
   if (typeof window === 'undefined') return null
   try {
@@ -153,6 +170,34 @@ export default function AuthCallback() {
         navigate('/login?mfa=1', { replace: true })
         return
       }
+    }
+
+    // An invitation is a one-time capability, but accepting it still requires
+    // the authenticated session whose email must match the invitation.
+    // Prefer the callback URL for cross-device email confirmation; fall back
+    // to the same-browser handoff stored by Join.tsx.
+    const inviteToken = readPendingInviteToken(searchParams.get('token'))
+    if (inviteToken && activeSession) {
+      setMessage('Joining your invited workspace…')
+      const metadata = activeSession.user.user_metadata || {}
+      const staffName = typeof metadata.full_name === 'string' ? metadata.full_name : null
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName,
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'We could not complete your invitation. Please retry or ask the workspace owner for a new invitation.')
+        return
+      }
+
+      try {
+        window.localStorage.removeItem('avenize_pending_invite')
+      } catch {
+        // The database acceptance is authoritative; stale local storage is harmless.
+      }
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
