@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 describe('public invitation preview boundary', () => {
   it('uses the dedicated token-scoped preview RPC before account creation', () => {
     const join = readFileSync('src/pages/Join.tsx', 'utf8')
+    const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
     expect(join).toContain("supabase.rpc('get_public_invite_preview', { p_token: inviteId })")
     expect(join).not.toContain("supabase.rpc('get_invite_info'")
     expect(join).toContain('const loginWithInvite = inviteId')
@@ -12,6 +13,7 @@ describe('public invitation preview boundary', () => {
     expect(join).toContain('const mfa = await getUserMfa(session)')
     expect(join).toContain('if (mfaRequired(mfa) && !isMfaVerified(session.user.id))')
     expect(join).toContain('navigate(loginWithInvite, { replace: true })')
+    expect(callback).toContain('const pendingInviteToken = pendingRedirect?.match(/^\\/join\\/([0-9a-f]{64})$/)?.[1] ?? null')
     expect(join).toContain("supabase.auth.signOut({ scope: 'local' })")
     expect(join).not.toContain('supabase.auth.signOut()')
   })
