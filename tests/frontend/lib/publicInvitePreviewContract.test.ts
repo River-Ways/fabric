@@ -14,7 +14,7 @@ describe('public invitation preview boundary', () => {
     expect(migration).toMatch(/i\.used = false/)
     expect(migration).toMatch(/i\.expires_at > now\(\)/)
     expect(migration).toMatch(/GRANT EXECUTE ON FUNCTION public\.get_public_invite_preview\(text\) TO anon, authenticated/)
-    expect(migration).toMatch(/business_name text[\\s\\S]*role text[\\s\\S]*email text/)
+    expect(migration).toMatch(/business_name text[\s\S]*role text[\s\S]*email text/)
     expect(migration).not.toContain('p_business_id')
   })
 })
