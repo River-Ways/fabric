@@ -351,7 +351,7 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: authenticated members cannot request their own welcome email';
   END IF;
 
-  PERFORM tests.set_claims(NULL);
+  PERFORM set_config('request.jwt.claims', '', false);
   v_result := public.enqueue_welcome_email();
   IF v_result ->> 'error' <> 'not_authenticated' THEN
     RAISE EXCEPTION 'TEST FAIL: unauthenticated caller queued a welcome email: %', v_result;
