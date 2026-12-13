@@ -16,7 +16,7 @@ if (!/get_public_invite_preview/.test(preview) || !/SECURITY DEFINER/.test(previ
 if (!/length\(btrim\(p_token\)\)\s*=\s*64/.test(preview) || !/'\^\[0-9a-f\]\{64\}\$'/.test(preview)) failures.push('public invite preview must require a 256-bit hexadecimal token')
 if (!/i\.used\s*=\s*false/.test(preview) || !/i\.expires_at\s+IS\s+NULL[\s\S]*i\.expires_at\s*>\s*now\(\)/.test(preview)) failures.push('public invite preview must exclude used and expired invitations')
 if (!/GRANT EXECUTE ON FUNCTION public\.get_public_invite_preview\(text\) TO anon, authenticated/i.test(preview)) failures.push('public invite preview must be callable by invited users before signup')
-if (!/Email mismatch/.test(inviteHardening) || !/GRANT EXECUTE ON FUNCTION public\.accept_invite\(text,text\) TO authenticated/i.test(inviteHardening)) failures.push('invite acceptance must remain authenticated and enforce invited-email matching')
+if (!/Email mismatch/.test(inviteHardening) || !/GRANT EXECUTE ON FUNCTION public\.accept_invite\(text,\s*text\) TO authenticated/i.test(inviteHardening)) failures.push('invite acceptance must remain authenticated and enforce invited-email matching')
 
 if (failures.length) {
   console.error('SECURITY: invitation entrypoint audit failed:')
