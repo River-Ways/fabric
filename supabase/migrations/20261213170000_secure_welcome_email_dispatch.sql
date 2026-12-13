@@ -71,8 +71,8 @@ BEGIN
   FROM public.staff AS st
   JOIN public.businesses AS b ON b.id = st.business_id
   WHERE st.user_id = v_user_id
-    AND COALESCE(st.active, true)
-    AND COALESCE(st.is_active, true)
+    AND st.active IS TRUE
+    AND st.is_active IS TRUE
   ORDER BY st.id
   LIMIT 1;
 
