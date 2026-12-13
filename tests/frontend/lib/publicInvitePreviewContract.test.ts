@@ -6,6 +6,10 @@ describe('public invitation preview boundary', () => {
     const join = readFileSync('src/pages/Join.tsx', 'utf8')
     expect(join).toContain("supabase.rpc('get_public_invite_preview', { p_token: inviteId })")
     expect(join).not.toContain("supabase.rpc('get_invite_info'")
+    expect(join).toContain('const loginWithInvite = inviteId')
+    expect(join).toContain('session ? void acceptExistingInvite() : setStep(\'account\')')
+    expect(join).toContain('if (currentEmail !== invitedEmail)')
+    expect(join).toContain('navigate(loginWithInvite, { replace: true })')
   })
 
   it('keeps anonymous preview separate from authenticated acceptance', () => {
