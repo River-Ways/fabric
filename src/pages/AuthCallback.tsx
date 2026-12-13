@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { acceptConfirmedInvite } from '../lib/inviteAcceptance'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
@@ -63,6 +64,8 @@ export default function AuthCallback() {
   const [exchangedSession, setExchangedSession] = useState<typeof session>(null)
   const exchangeStartedRef = useRef(false)
   const routeStartedRef = useRef(false)
+  // Capture the opaque invitation token before callback URL cleanup.
+  const inviteTokenRef = useRef(searchParams.get('token'))
 
   useEffect(() => {
     if (exchangeStartedRef.current) return
@@ -110,6 +113,11 @@ export default function AuthCallback() {
           return
         }
         if (data.session) setExchangedSession(data.session)
+        // Remove an invitation token from browser history even when the
+        // confirmation callback arrives with an existing authenticated session.
+        if (inviteTokenRef.current) {
+          window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
+        }
       }
 
       setCallbackReady(true)
@@ -136,7 +144,7 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
+    if (membership === 'anonymous' && !activeSession) {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
       return
@@ -155,9 +163,30 @@ export default function AuthCallback() {
       }
     }
 
-    // Consume only after the MFA gate so the selected destination survives a
-    // required second factor and is then removed from tab storage exactly once.
+    // Consume the tab-scoped redirect only after MFA, then recover an
+    // invitation capability from the strict /join/<256-bit-token> route.
     const pendingRedirect = consumePendingPostLoginDestination()
+    const pendingInviteToken = pendingRedirect?.match(/^\/join\/([0-9a-f]{64})$/)?.[1] ?? null
+
+    // Accept a confirmed invitation only after session exchange and MFA.
+    // Keep the invitation flow behind the same authenticated MFA boundary.
+    const inviteToken = inviteTokenRef.current || pendingInviteToken
+    if (inviteToken) {
+      if (!activeSession) {
+        setError('This invitation confirmation has expired. Ask the business owner to send a new invitation.')
+        return
+      }
+      const { error: inviteError } = await acceptConfirmedInvite(supabase, inviteToken, activeSession.user)
+      if (inviteError) {
+        setError(inviteError.message || 'We could not accept this invitation. Please ask the business owner to send a new link.')
+        return
+      }
+      inviteTokenRef.current = null
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
+    }
+
     const onboardingDestination = pendingRedirect
       ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
       : '/onboarding'

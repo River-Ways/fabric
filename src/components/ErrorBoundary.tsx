@@ -1,4 +1,4 @@
-import { Component, ReactNode } from 'react'
+import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
 import { qcLogger, issueReporter } from '../lib/quality-control'
 import { captureException } from '../lib/sentry'
@@ -7,7 +7,7 @@ interface Props {
   children: ReactNode
   fallback?: ReactNode
   businessId?: string
-  onError?: (error: Error, errorInfo: any) => void
+  onError?: (error: Error, errorInfo: ErrorInfo) => void
 }
 
 interface State {
@@ -26,7 +26,7 @@ export default class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, error }
   }
 
-  componentDidCatch(error: Error, errorInfo: any) {
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     // Set the reference ID immediately. Telemetry must never prevent the
     // boundary from rendering its recovery UI.
     const errorId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'

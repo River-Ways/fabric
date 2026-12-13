@@ -1,5 +1,5 @@
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
 import {
   Package, Plus, Wrench, MapPin, User, RefreshCw, Search, ChevronDown, CheckCircle, Clock, X
 } from 'lucide-react'
@@ -24,7 +24,7 @@ interface Asset {
   category_id: string
   status: string
   location: string
-  assigned_to: any
+  assigned_to: { full_name: string; email: string | null; avatar_url: string | null } | null
   assigned_date: string
   purchase_date: string
   purchase_cost: number
@@ -41,32 +41,51 @@ export default function AssetManagementPage() {
   const [assets, setAssets] = useState<Asset[]>([])
   const [categories, setCategories] = useState<AssetCategory[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [filterCategory, setFilterCategory] = useState<string>('all')
+  const requestVersion = useRef(0)
 
   useEffect(() => {
-    loadData()
+    const version = ++requestVersion.current
+    // Never display the previous workspace's assets while the next tenant loads.
+    setAssets([])
+    setCategories([])
+    setLoadError(false)
+    setLoading(Boolean(staff?.business_id))
+    void loadData(version)
+    return () => { requestVersion.current += 1 }
   }, [staff?.business_id])
 
-  async function loadData() {
-    if (!staff?.business_id) return
+  async function loadData(version = requestVersion.current) {
+    if (!staff?.business_id) {
+      setAssets([])
+      setCategories([])
+      setLoadError(false)
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadError(false)
 
     try {
-      const { data: cats } = await supabase
+      const { data: cats, error: categoriesError } = await supabase
         .from('asset_categories')
         .select('*')
         .eq('business_id', staff.business_id)
         .eq('is_active', true)
+      if (categoriesError) throw categoriesError
 
-      const { data: asts } = await supabase
+      const { data: asts, error: assetsError } = await supabase
         .from('assets')
         .select('*, category:asset_categories(*), assigned_to:staff(full_name, email, avatar_url)')
         .eq('business_id', staff.business_id)
         .order('name')
+      if (assetsError) throw assetsError
 
+      if (version !== requestVersion.current) return
       const assetsWithCats: Asset[] = (asts || []).map(a => ({
         ...a,
         category: cats?.find(c => c.id === a.category_id) || a.category,
@@ -75,9 +94,14 @@ export default function AssetManagementPage() {
       setAssets(assetsWithCats)
       setCategories(cats || [])
     } catch (e) {
-      console.error('Failed to load assets:', e)
+      if (version === requestVersion.current) {
+        console.error('Failed to load assets:', e)
+        setAssets([])
+        setCategories([])
+        setLoadError(true)
+      }
     } finally {
-      setLoading(false)
+      if (version === requestVersion.current) setLoading(false)
     }
   }
 
@@ -128,6 +152,15 @@ export default function AssetManagementPage() {
           </button>
         )}
       </div>
+
+      {loadError && (
+        <div role="alert" className="mb-4 rounded-lg border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] p-3 text-sm text-[var(--av-text)]">
+          <div className="flex items-center justify-between gap-3">
+            <span>Assets could not be loaded. Check your connection and try again.</span>
+            <button type="button" onClick={() => void loadData()} className="shrink-0 font-semibold underline">Retry</button>
+          </div>
+        </div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
@@ -191,6 +224,7 @@ export default function AssetManagementPage() {
               asset={asset}
               statusConfig={statusConfig}
               isAdmin={isAdmin}
+              businessId={staff?.business_id ?? ''}
               onUpdate={() => loadData()}
             />
           ))
@@ -209,7 +243,14 @@ export default function AssetManagementPage() {
   )
 }
 
-function StatCard({ title, value, icon, color }: any) {
+interface StatCardProps {
+  title: string
+  value: string
+  icon: ReactNode
+  color: string
+}
+
+function StatCard({ title, value, icon, color }: StatCardProps) {
   return (
     <div className="bg-white rounded-xl  p-4">
       <div className={`w-10 h-10 rounded-lg ${color} flex items-center justify-center text-white mb-3`}>
@@ -222,11 +263,12 @@ function StatCard({ title, value, icon, color }: any) {
 }
 
 function AssetCard({ 
-  asset, statusConfig, isAdmin, onUpdate 
+  asset, statusConfig, isAdmin, businessId, onUpdate 
 }: { 
   asset: Asset
   statusConfig: Record<string, { bg: string; text: string }>
   isAdmin: boolean
+  businessId: string
   onUpdate: () => void
 }) {
   const status = statusConfig[asset.status] || statusConfig.active
@@ -235,7 +277,8 @@ function AssetCard({
   async function handleStatusChange(newStatus: string) {
     // Dead try/catch: the builder resolves with { error } instead of throwing,
     // so a failed status change closed the menu as though it had applied.
-    const { error } = await supabase.from('assets').update({ status: newStatus }).eq('id', asset.id)
+    if (!businessId) return
+    const { error } = await supabase.from('assets').update({ status: newStatus }).eq('id', asset.id).eq('business_id', businessId)
     if (error) {
       console.error('Failed to update status:', error)
       alert('That status could not be saved — please try again.')
@@ -307,7 +350,7 @@ function AssetCard({
         )}
         {asset.assigned_to && (
           <div className="flex items-center gap-2 text-sm">
-            <Avatar name={asset.assigned_to.full_name} src={asset.assigned_to.avatar_url} size={28} />
+            <Avatar name={asset.assigned_to.full_name} src={asset.assigned_to.avatar_url ?? undefined} size={28} />
             <span>{asset.assigned_to.full_name}</span>
           </div>
         )}

@@ -22,10 +22,11 @@ interface ModuleAccess {
 const CLOSED: ModuleAccess = { can_access: false, entitled: false, ready: false }
 const cache = new Map<string, ModuleAccess>()
 
-function isRpcMissing(error: any): boolean {
-  if (!error) return false
-  const code = error.code || ''
-  const msg = (error.message || '').toLowerCase()
+function isRpcMissing(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const value = error as { code?: unknown; message?: unknown }
+  const code = typeof value.code === 'string' ? value.code : ''
+  const msg = typeof value.message === 'string' ? value.message.toLowerCase() : ''
   return code === 'PGRST202' || code === '404' || msg.includes('could not find the function')
 }
 
@@ -92,8 +93,17 @@ export function useAccessibleModules() {
           return
         }
         const next = new Set<string>()
-        ;(data as any[] | null)?.forEach?.((r: any) => {
-          if (r?.can_access === true && r?.entitled === true && r?.ready === true) next.add(r.module_key)
+        ;(Array.isArray(data) ? data : []).forEach((value: unknown) => {
+          if (!value || typeof value !== 'object') return
+          const row = value as Record<string, unknown>
+          if (
+            row.can_access === true &&
+            row.entitled === true &&
+            row.ready === true &&
+            typeof row.module_key === 'string'
+          ) {
+            next.add(row.module_key)
+          }
         })
         setModules(next)
         setLoading(false)

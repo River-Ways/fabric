@@ -5,7 +5,7 @@
 
 import { formatDate } from '../lib/format'
 import type { StaffVisibleBirthday } from '../lib/staffColumns'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -37,28 +37,57 @@ export default function CompanyWall() {
   const dbState = useDbState()
   const { showToast } = useToast()
   const [searchParams] = useSearchParams()
-  const initialTab = (searchParams.get('tab') as 'recognition' | 'polls' | null) || 'all'
+  const requestedTab = searchParams.get('tab')
+  const initialTab = requestedTab === 'recognition' || requestedTab === 'polls'
+    ? requestedTab
+    : 'all'
   const [tab, setTab] = useState<'all' | 'recognition' | 'announcements' | 'events' | 'polls'>(initialTab)
   const [feed, setFeed] = useState<any[]>([])
   const [polls, setPolls] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [newPollQ, setNewPollQ] = useState('')
   const [newPollOpts, setNewPollOpts] = useState('Yes\nNo')
+  // Ignore responses started under a previous workspace selection. Without this
+  // guard, a slow request for workspace A can overwrite workspace B's feed.
+  const requestVersion = useRef(0)
 
-  useEffect(() => { loadFeed(); loadPolls() }, [bid])
+  useEffect(() => {
+    const version = ++requestVersion.current
+    // Clear the previous tenant's content immediately, not only after the
+    // next network response arrives.
+    setFeed([])
+    setPolls([])
+    setLoadError(false)
+    setLoading(Boolean(bid))
+    void loadFeed(version)
+    void loadPolls(version)
+    return () => { requestVersion.current += 1 }
+  }, [bid])
 
-  async function loadFeed() {
-    if (!bid) return
+  async function loadFeed(version = requestVersion.current) {
+    if (!bid) {
+      setFeed([])
+      setLoadError(false)
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadError(false)
     const [rec, ann, ev, people] = await Promise.allSettled([
-      supabase.from('recognition').select('*').order('created_at', { ascending: false }).limit(20),
-      supabase.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
-      supabase.from('events').select('*').order('start_date', { ascending: true }).limit(20),
+      supabase.from('recognition').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(20),
+      supabase.from('announcements').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(20),
+      supabase.from('events').select('*').eq('business_id', bid).order('start_date', { ascending: true }).limit(20),
       // Birthdays come from a projection that returns month/day only; the raw
       // date_of_birth column is not readable by ordinary members.
       supabase.rpc('staff_visible_birthdays'),
     ])
-    const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data || []) : []
+    if (version !== requestVersion.current) return
+    const failed = [rec, ann, ev, people].some((result) =>
+      result.status === 'rejected' || Boolean(result.value?.error),
+    )
+    setLoadError(failed)
+    const pick = (r: any) => r.status === 'fulfilled' && !r.value.error ? (r.value.data || []) : []
     const items: any[] = []
     pick(rec).forEach((r: any) => items.push({ kind: 'recognition', date: r.created_at, data: r }))
     pick(ann).forEach((a: any) => items.push({ kind: 'announcement', date: a.created_at, data: a }))
@@ -73,32 +102,54 @@ export default function CompanyWall() {
     setFeed(items); setLoading(false)
   }
 
-  async function loadPolls() {
-    if (!bid) return
-    const { data } = await supabase.from('polls').select('*').order('created_at', { ascending: false }).limit(10)
+  async function loadPolls(version = requestVersion.current) {
+    if (!bid) {
+      setPolls([])
+      return
+    }
+    const { data, error } = await supabase.from('polls').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(10)
+    if (version !== requestVersion.current) return
+    if (error) {
+      setLoadError(true)
+      setPolls([])
+      return
+    }
     setPolls(data || [])
   }
 
   async function vote(pollId: string, option: string) {
+    const version = requestVersion.current
     const { error } = await supabase.from('poll_votes').upsert({
       poll_id: pollId, option, voter_id: staff?.id, business_id: bid,
     })
     if (error) { showToast('Could not record vote', 'error'); return }
-    showToast('Vote recorded', 'success'); loadPolls()
+    showToast('Vote recorded', 'success')
+    if (version === requestVersion.current) void loadPolls(version)
   }
 
   async function createPoll() {
     if (!newPollQ.trim() || !bid) return
+    const version = requestVersion.current
     const options = newPollOpts.split('\n').map(o => o.trim()).filter(Boolean)
     if (options.length < 2) { showToast('Add at least two options', 'error'); return }
     const { error } = await supabase.from('polls').insert({
       question: newPollQ.trim(), options, created_by: staff?.id, business_id: bid, status: 'open',
     })
     if (error) { showToast('Could not create poll', 'error'); return }
-    setNewPollQ(''); showToast('Poll posted', 'success'); loadPolls()
+    setNewPollQ(''); showToast('Poll posted', 'success')
+    if (version === requestVersion.current) void loadPolls(version)
   }
 
-  const filtered = tab === 'all' ? feed : feed.filter(f => f.kind === tab.slice(0, -1) || (tab === 'polls' && false))
+  const feedKindByTab = {
+    recognition: 'recognition',
+    announcements: 'announcement',
+    events: 'event',
+  } as const
+  const filtered = tab === 'all'
+    ? feed
+    : tab === 'polls'
+      ? []
+      : feed.filter(item => item.kind === feedKindByTab[tab])
 
   const TABS = [
     { k: 'all', label: 'All', icon: Sparkles },
@@ -111,6 +162,16 @@ export default function CompanyWall() {
   return (
     <div className="p-6 max-w-4xl mx-auto">
       <DbStateBanner state={dbState} />
+      {loadError && (
+        <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] p-3 text-sm text-[var(--av-text)]">
+          <span>Some Company Wall information could not be loaded.</span>
+          <button type="button" onClick={() => {
+            const version = requestVersion.current
+            void loadFeed(version)
+            void loadPolls(version)
+          }} className="shrink-0 font-semibold underline">Retry</button>
+        </div>
+      )}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-[var(--av-text)] flex items-center gap-2">
           <Sparkles size={24} className="text-[var(--av-primary)]" /> Company Wall
@@ -124,7 +185,7 @@ export default function CompanyWall() {
         {TABS.map(t => {
           const Icon = t.icon
           return (
-            <button key={t.k} onClick={() => setTab(t.k as any)}
+            <button key={t.k} onClick={() => setTab(t.k)}
               className={`px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                 tab === t.k ? 'bg-white text-[var(--av-primary)] shadow-[var(--av-shadow-sm)]'
                 : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>
