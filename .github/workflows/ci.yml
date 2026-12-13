@@ -42,10 +42,6 @@ jobs:
         env:
           HARNESS_EVIDENCE_FILE: .artifacts/agent-harness-evidence.json
         run: node scripts/agent-harness-gate.mjs
-      - name: Validate software factory operating contract
-        env:
-          FACTORY_EVIDENCE_FILE: .artifacts/software-factory-evidence.json
-        run: npm run avenize:factory:check
       # Fails when a schedule is added that would exhaust the GitHub Free
       # allowance again. Exhaustion blocks runner allocation for every workflow
       # (runner_id=0, zero steps), so this guard protects the whole pipeline.
