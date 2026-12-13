@@ -211,6 +211,8 @@ $g5$;
 DO $g6$
 DECLARE
   v_payload jsonb;
+  v_submit jsonb;
+  v_status text;
 BEGIN
   INSERT INTO public.signature_requests (
     id, business_id, created_by, title, document_name, document_url, status
@@ -258,6 +260,38 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: signer progress projection did not preserve both signers';
   END IF;
   RAISE NOTICE 'ok: signing token reveals own identity and minimal signer progress only';
+
+  IF NOT has_function_privilege('anon', 'public.record_signature(text,text,inet,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: anonymous external signer cannot submit a token-authorized signature';
+  END IF;
+
+  v_submit := public.record_signature(
+    'sig-' || repeat('b', 40),
+    'https://attacker.example/forged-signature.png',
+    NULL,
+    'journey privacy test'
+  );
+  IF v_submit ->> 'error' <> 'invalid_signature' THEN
+    RAISE EXCEPTION 'TEST FAIL: external URL was accepted as a signature image';
+  END IF;
+
+  SELECT status INTO v_status
+  FROM public.signature_signers
+  WHERE id = 'b0000000-0000-4000-8000-000000000032';
+  IF v_status <> 'pending' THEN
+    RAISE EXCEPTION 'TEST FAIL: rejected external signature changed signer state';
+  END IF;
+
+  v_submit := public.record_signature(
+    'sig-' || repeat('b', 40),
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j8ZkAAAAASUVORK5CYII=',
+    NULL,
+    'journey privacy test'
+  );
+  IF v_submit ->> 'ok' <> 'true' THEN
+    RAISE EXCEPTION 'TEST FAIL: valid bounded PNG signature was rejected: %', v_submit;
+  END IF;
+  RAISE NOTICE 'ok: anonymous signing accepts a bounded PNG and rejects arbitrary remote URLs';
 END
 $g6$;
 
