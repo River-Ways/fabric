@@ -38,15 +38,15 @@ BEGIN
     RAISE EXCEPTION 'FAIL: anonymous public booking RPC grant is missing';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_proc p
+  IF (
+    SELECT count(*) FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
       AND p.proname IN ('get_public_booking_page','get_public_booking_availability','book_appointment_by_slug')
       AND p.prosecdef
       AND p.proconfig::text ILIKE '%search_path=%pg_temp%'
-  ) THEN
-    RAISE EXCEPTION 'FAIL: expected public booking SECURITY DEFINER function configuration is missing';
+  ) <> 3 THEN
+    RAISE EXCEPTION 'FAIL: all three public booking RPCs must be SECURITY DEFINER with an explicit search_path';
   END IF;
 
   IF public.get_public_booking_page('no-such-public-booking-page') IS NOT NULL THEN
