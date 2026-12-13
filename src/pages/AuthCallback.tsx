@@ -167,8 +167,7 @@ export default function AuthCallback() {
 
     // An invitation is a one-time capability, but accepting it still requires
     // the authenticated session whose email must match the invitation.
-    // Prefer the callback URL for cross-device email confirmation; fall back
-    // to the same-browser handoff stored by Join.tsx.
+    // The confirmation URL also supports invitees who open their email on another device.
     if (inviteToken && activeSession) {
       setMessage('Joining your invited workspace…')
       const metadata = activeSession.user.user_metadata || {}
