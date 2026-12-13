@@ -92,7 +92,8 @@ BEGIN
     );
   END IF;
 
-  v_first_name := split_part(btrim(COALESCE(NULLIF(v_full_name, ''), 'there')), ' ', 1);
+  v_first_name := left(regexp_replace(split_part(btrim(COALESCE(NULLIF(v_full_name, ''), 'there')), ' ', 1), '[[:cntrl:]]', '', 'g'), 80);
+  v_business_name := left(regexp_replace(COALESCE(v_business_name, ''), '[[:cntrl:]]', '', 'g'), 160);
   v_first_name_html := replace(replace(replace(replace(replace(v_first_name, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;'), '''', '&#39;');
   v_business_name_html := replace(replace(replace(replace(replace(COALESCE(v_business_name, ''), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;'), '''', '&#39;');
   v_event_id := gen_random_uuid();
