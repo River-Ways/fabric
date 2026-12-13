@@ -631,3 +631,25 @@ For every Edge Function, the master register must record:
 - supersession status and approved deprecation decision.
 
 The function manifest, generated deployment plan, live inventory and source directory must be generated/reconciled by one deterministic process. A function cannot be certified merely because it returns HTTP 200 to an OPTIONS probe.
+
+
+## 19. Current audit-PR CI evidence (final observed head)
+
+The audit PR #950 is documentation-only (two files: this report and the CSV inventory; no application code). On its observed head `eb27c9a2aac1383b3126dbdc26a671ffb5305b0d`, GitHub reported:
+
+| Check | Result | Observed detail |
+|---|---|---|
+| Avenize Agent Harness Gate | PASS | Passed |
+| Standalone Feature Completeness Gate | PASS | Passed |
+| Dependency Review | FAIL | The configured `deny-licenses: GPL-2.0;GPL-3.0` is rejected as invalid input |
+| ASAL-5 Security Gate | FAIL | 1,138 warnings and 0 errors were reported; gate exits non-zero |
+| Avenize Launch Security | FAIL / BLOCKED | 20-point security audit returned a BLOCKED verdict plus warnings; not a GO |
+| Avenize Brand Constitution | FAIL | Gate exits non-zero; root cause not isolated in this pass |
+| CI | PENDING | No final result observed at snapshot time |
+| CodeQL | IN PROGRESS | No final result observed |
+| UX Tests | IN PROGRESS | No final result observed |
+| Avenize Chain Verification | IN PROGRESS | No final result observed |
+
+The 1,138 warning report includes React effect dependency/state-update patterns, unused imports, render-time component creation and similar source-quality findings across pages such as Reports, Leads, CommentsAndTimeline, People, Appraisals, Operations and BusinessInfrastructure. The report records the aggregate; it does not claim every warning is a security defect.
+
+**Decision:** PR #950 remains draft and unmerged. Its failed checks are not to be bypassed to merge an audit document. Resolve the underlying repository gate/configuration issues in the planned CI/release workstream, then rerun checks against the final exact head.
