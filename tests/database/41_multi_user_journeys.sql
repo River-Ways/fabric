@@ -66,6 +66,44 @@ BEGIN
 END
 $fixture$;
 
+-- ---------- GROUP 0: a bearer token can preview, but never accept, anonymously ----------
+DO $g0$
+DECLARE
+  v_business uuid;
+  v_name text;
+  v_role text;
+  v_email text;
+  v_valid boolean;
+  v_rows integer;
+BEGIN
+  IF NOT has_function_privilege('anon', 'public.get_invite_info(text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: anon cannot execute the token-gated invitation preview';
+  END IF;
+  IF has_function_privilege('anon', 'public.accept_invite(text,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: anon can execute invitation acceptance';
+  END IF;
+
+  SELECT p_business_id, p_business_name, p_role, p_email, p_valid
+    INTO v_business, v_name, v_role, v_email, v_valid
+  FROM public.get_invite_info('jtok_' || repeat('z', 40));
+
+  IF v_business <> 'b0000000-0000-4000-8000-000000000002'
+     OR v_name <> 'JourneyBiz'
+     OR v_role <> 'team_lead'
+     OR lower(v_email) <> 'journey.invitee@probe.test'
+     OR v_valid IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: valid invite preview returned unexpected data';
+  END IF;
+
+  SELECT count(*) INTO v_rows
+  FROM public.get_invite_info('not-a-valid-invitation-token');
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: a short/invalid token returned % preview row(s)', v_rows;
+  END IF;
+  RAISE NOTICE 'ok: anonymous preview is token-gated and acceptance remains authenticated-only';
+END
+$g0$;
+
 -- ---------- GROUP 1: an invited employee joins as their own member ----------
 DO $g1$
 DECLARE v_biz uuid; v_staff uuid; v_role text; v_cnt int; v_own int;
