@@ -1,0 +1,281 @@
+# Avenize Project Baseline and Workstream Audit
+
+**Audit date:** 2026-12-13  
+**Repository:** `River-Ways/fabric`  
+**Default branch:** `main`  
+**Audited main SHA:** `ee853666ec98fde08273db0f83dad35f6829b227`  
+**Audit branch:** `docs/project-baseline-audit-20261213`  
+**Status:** Repository/workstream reconnaissance completed; runtime, production and data-plane certification remain open.
+
+## 1. Executive decision
+
+Avenize is not blocked primarily by a shortage of feature ideas. The immediate delivery risk is uncontrolled work-in-progress: many large open PRs, divergent candidate branches, stacked dependencies, repeated edits to the same source and migration files, generated contract drift, and incomplete CI/release evidence.
+
+**Project decision:** pause new feature implementation while the current work is reconciled. Do not merge or close PRs solely from title, age, draft state or apparent overlap. First compare complete diffs, tests, migration effects, branch ancestry and production evidence.
+
+No runtime code, database, secret, deployment configuration, production route, payment or feature flag was changed during this audit. This branch contains audit documentation only.
+
+## 2. Scope and method
+
+The audit used GitHub repository metadata and source-control evidence:
+- Confirmed repository default branch and current main ref.
+- Enumerated open pull requests through paginated GitHub REST results.
+- Enumerated the first three pages of repository branches.
+- Compared PR base/head refs and commit ancestry for key candidates.
+- Compared changed-file lists to identify overlapping work.
+- Inspected selected source patches, including onboarding and public booking security changes.
+- Inspected selected CI run/job results and logs.
+- Reviewed existing architecture and operational documentation already present in the repository.
+
+This is a repository and workstream baseline, not a complete live production audit. It does not establish current deployed Worker SHA, live Cloudflare route targets, live Supabase schema/RLS state, production secrets, customer data state, or end-to-end customer readiness.
+
+## 3. Repository baseline
+
+| Item | Observed evidence | Assessment |
+|---|---|---|
+| Repository | `River-Ways/fabric` | Confirmed correct connected repository |
+| Default branch | `main` | Confirmed |
+| Main ref | `ee853666ec98fde08273db0f83dad35f6829b227` | Baseline recorded |
+| Open PRs | 289 (100 + 100 + 89 across three API pages) | High work-in-progress volume |
+| Draft PRs | 273 | Most work is not declared review-ready |
+| Ready PRs | 16 | Small review-ready minority |
+| PRs targeting a non-main branch | 74 | Dependency/stacking risk |
+| PRs last updated more than 30 days before audit date | 119 | Stale-work triage required |
+| Branch inventory | At least 300 names across first three listing pages | Branch cleanup and ownership mapping required |
+
+PR title keyword searches show substantial activity around CI/release/gates, security/authorization, onboarding, CRM/customer experience, AI/automation, brand/design and HR/people. Those keyword counts overlap and are not a count of unique requirements or completed capabilities.
+
+### Interpretation
+
+- An open PR is not proof of an implemented or usable feature.
+- A mergeable flag is not a security, migration or product-readiness certification.
+- A draft flag is not proof that the work is abandoned.
+- A stale PR may contain useful work, but must be revalidated against current main and current requirements.
+- Non-main base branches mean the PR may depend on another unmerged PR. These must be treated as dependency chains, not independent merge candidates.
+
+## 4. High-risk PR overlap and dependency findings
+
+### 4.1 Customer One candidate conflict
+
+| PR | Scope | Diff size | State |
+|---|---|---:|---|
+| [#870](https://github.com/River-Ways/fabric/pull/870) | Broad Customer One candidate: brand, onboarding, reliability and security | 225 files; +15,885 / -3,678 | Ready for review, not merged |
+| [#909](https://github.com/River-Ways/fabric/pull/909) | Signup-to-first-win onboarding and transactional email closeout | 169 files; +8,424 / -1,166 | Draft, not merged |
+
+Both target `main`, but their branch histories diverge. Comparing the candidate branch refs reports 495 commits ahead on #909 and 469 commits behind relative to #870's branch. Their changed-file lists overlap in **78 files**.
+
+**Disposition:** do not merge #870 and #909 independently. Select one canonical Customer One integration base only after a complete file-level comparison, migration comparison, test review and dependency reconciliation. Preserve useful unique work from the other branch as explicitly reviewed changes, not as a blind merge.
+
+### 4.2 Onboarding overlap
+
+| PR | Scope | Changed files | Overlap with #909 |
+|---|---|---:|---:|
+| [#909](https://github.com/River-Ways/fabric/pull/909) | Customer One onboarding closeout | 169 | — |
+| [#922](https://github.com/River-Ways/fabric/pull/922) | Onboarding resume, recovery and invitation journey | 50 | 27 |
+| [#936](https://github.com/River-Ways/fabric/pull/936) | Verified membership before activation | 3 | 3 |
+| [#939](https://github.com/River-Ways/fabric/pull/939) | Invitation confirmation and release-gate repairs | 120 | 67 |
+
+#909, #922, #936 and #939 all touch important shared signup, invitation, callback or onboarding surfaces. #936 is a small, focused change, but its three files are also changed by #909 and #922.
+
+**Disposition:** consolidate into one canonical onboarding/auth flow. Review the narrow membership-activation guard from #936 as a candidate invariant to preserve. Do not merge the overlapping onboarding PRs without resolving the source-of-truth implementation and tests.
+
+### 4.3 Public booking security duplication
+
+| PR | Base | Scope |
+|---|---|---|
+| [#939](https://github.com/River-Ways/fabric/pull/939) | main | Broad invitation/security/release-gate candidate; also modifies public booking |
+| [#943](https://github.com/River-Ways/fabric/pull/943) | #939 branch | Dedicated public booking availability RPC security change |
+| [#944](https://github.com/River-Ways/fabric/pull/944) | main | Quick-win hardening; includes public booking and other fixes |
+
+#943 and #944 both add `supabase/migrations/20261211000000_public_booking_availability_rpc.sql`. The inspected migration patches are identical (122 lines). The two PRs overlap in 10 changed files. #943's branch is reported non-mergeable and is 21 commits ahead / 76 behind its base branch. #939 and #944 overlap in 39 files.
+
+The public booking source changes in #939 and #944 are also materially overlapping. #943 changes the availability query to use the RPC.
+
+**Disposition:** one canonical public-booking security implementation and one migration history only. Reconcile the final source, database contract, generated manifests, migration ordering and tests before any integration. Do not apply or replay either migration in production as part of this audit.
+
+### 4.4 Stacked workstreams
+
+| Workstream | Observed chain | Risk |
+|---|---|---|
+| Business Playbooks / HR lifecycle | #945 (main) → #946 (base #945 branch) → #947 (base #946 branch) | Child PRs cannot be treated as independent mainline changes |
+| Human Business Layer / Business Wrapped | #920 (main) → #923 (base #920 branch) → #926 (base #923 branch) | Product and UX work is stacked; related fixes also target the intermediate branch |
+| Customer One follow-on fixes | #870 branch → #918, #891, #888, #887 and #885 | Several fixes depend on the Customer One candidate branch |
+| Public booking | #939 branch → #943 | Security RPC branch depends on a broad unmerged release-gate branch |
+| Ads Gate product integration | #772 → #778 → #795 | Integrated release and product workflow chain |
+| Design / workspace redesign | #676 / #696 / related redesign branches | Multiple alternative redesign bases remain open |
+
+**Disposition:** create an explicit dependency graph for every non-main PR. Merge order must follow the dependency graph only after each parent candidate is certified. Superseded branches should be closed only after their unique changes have been preserved or explicitly rejected.
+
+## 5. Other high-value PR inventory
+
+These are relevant work items, not approved merge recommendations.
+
+| PR | Area | Audit observation |
+|---|---|---|
+| #921 | Three-stage infrastructure roadmap | Documentation-only; useful input to master delivery plan |
+| #948 | Three-stage build plan and B2B visibility architecture | Documentation-only; useful input; its latest checks are not all green |
+| #944 | Quick-win hardening | Broad 54-file candidate; overlaps with #939 and #943 |
+| #941 | Web app distribution/PWA | Separate distribution work; assess against current mobile strategy |
+| #929 | Aven companion / trusted agent UI | Foundation work; review permissions, human approval and execution boundaries |
+| #920/#923/#926 | Human Business Layer / Wrapped | Stacked product work; ensure claims remain evidence-backed |
+| #945/#946/#947 | Playbooks / People lifecycle / governance | Stacked domain work |
+| #886 | Files and document intelligence | Review against the unified documents, spreadsheets, presentations and file-management product scope |
+| #865 | Ads Gate evidence-driven blockers | Reconcile with current Ads Readiness gate and production evidence |
+| #859 | Support Command Centre | Review against actual support operations and tenant boundaries |
+| #857 | Business Workforce hub | Review against People/HR workstream and existing People module |
+| #725/#724/#720/#585 | Finance, payroll and settlement | Multiple historical finance/security candidates; reconcile against current ledger and Paystack contracts |
+| #692 and older security PRs | Catalog-wide authorization and security | Revalidate against current migration state and runtime evidence |
+
+## 6. CI, generated artifacts and release evidence
+
+### 6.1 Main branch checks
+
+The current `main` ref is still `ee853666ec98fde08273db0f83dad35f6829b227`.
+
+The first 100 check-run records returned for that SHA include 60 failures, 35 successes and 5 skipped checks. The API reports 156 check-run records in total; the 60/35/5 breakdown describes the first returned page, not all 156 records.
+
+A recent Workers Build check for `fabric` on the main SHA failed. Recent main-branch workflow logs also show:
+- `health-check` cannot start because required GitHub Actions configuration values are missing: `SUPABASE_URL`, `PLATFORM_HEALTH_CRON_SECRET`, and `PAYSTACK_RECONCILE_CRON_SECRET`.
+- Production verification reports missing `SUPABASE_URL` / `SUPABASE_KEY` in the workflow environment and therefore does not produce a production verification report.
+- The Unified Contract and Engineering Gate has failed in recent runs.
+
+These are observations about the CI environment and evidence path. They do not prove that production secrets are absent from Cloudflare or Supabase. Do not copy secrets into this report or request them in chat.
+
+### 6.2 Documentation PR #948 check evidence
+
+The latest observed PR #948 run has:
+- CI: Edge Functions Type Check failed; Build and Playwright E2E were skipped.
+- Operationalization: failed because the job generated repository changes that were not committed to the source branch.
+- The operationalization diff included 11 files and 703 insertions / 60 deletions, including the enforcement registry, store-readiness script, staff column helper, generated Supabase index/policy/RPC/schema/trigger manifests, production contract, migration seed and regression test.
+
+The Edge Functions type-check log ends with a Deno dependency/lockfile resolution failure. This needs a reproducible lockfile and source-resolution fix, not a bypass.
+
+**Interpretation:** generated contract/manifests are not consistently reproducible from the committed source. This is a release-integrity problem and should be fixed as a shared platform concern before the consolidated release.
+
+### 6.3 CI requirements to add to the master plan
+
+- Deterministic Deno and Node dependency resolution.
+- Generated-artifact freshness checks with a documented regeneration command.
+- A clear rule for which generated manifests are committed and how they are verified.
+- CI workflows must not silently write changes and then fail without actionable artifacts.
+- Distinguish missing CI secrets/configuration from application defects.
+- Ensure critical gates run on the actual release candidate branch and exact SHA.
+- Build and E2E must not be silently skipped in a candidate certification.
+- Record test result, exact commit SHA, environment, timestamp and artifact for every certification.
+
+## 7. Existing architecture and governance assets
+
+The repository already contains substantial architecture material. Consolidate and reconcile these rather than creating competing specifications:
+
+- `docs/constitution/AVENIZE_PRODUCT_CONSTITUTION.md`
+- `docs/architecture/AVENIZE_MASTER_PRODUCT_ARCHITECTURE.md`
+- `docs/architecture/AVENIZE_ENGINEERING_CONSTITUTION.md`
+- `docs/architecture/SUBSYSTEM_INVENTORY.md`
+- `docs/ALL_USER_TOOL_COVERAGE.md`
+- `docs/IN_APP_CAPABILITY_GAP_LEDGER.md`
+- `docs/REPO_CAPABILITY_CONSOLIDATION_PLAN.md`
+- `docs/ROADMAP.md`
+- `docs/OPERATING_BACKBONE_ANALYSIS.md`
+- `docs/domains/ONBOARDING.md`
+- `docs/commercial/MARKETPLACE_MONETIZATION.md`
+- `docs/operations/ADS_READINESS.md`
+- `docs/architecture/AVENIZE_INFRASTRUCTURE_2030_STAGED_ROADMAP.md` (PR #921)
+- `docs/architecture/AVENIZE_THREE_STAGE_COMPLETE_BUILD_PLAN.md` (PR #948)
+- `docs/commercial/B2B_VISIBILITY_DISCOVERY_GROWTH_NETWORK.md` (PR #948)
+
+Historical documentation has conflicting readiness descriptions. For example, `FEATURE_REVIEW.md` and `ROADMAP.md` have described some surfaces differently. No readiness claim should be carried forward without source-level, test-level and production evidence.
+
+### Required documentation governance
+
+Establish this hierarchy:
+1. Avenize Product Constitution.
+2. Master Architecture and Domain Boundaries.
+3. Master Requirements and Implementation Register.
+4. Domain/workstream specifications.
+5. Engineering tasks and PRs.
+6. Test, certification and production evidence.
+
+Every requirement needs a unique ID, owner, user outcome, stage, priority, functional depth, lifecycle scenarios, dependencies, data/API/permission impacts, failure handling, acceptance criteria, tests and evidence.
+
+## 8. Risk register
+
+| ID | Risk | Priority | Evidence | Required action |
+|---|---|---|---|---|
+| AUD-001 | Competing Customer One candidates | P0 | #870/#909: 78 shared files; divergent branch histories | Select one canonical candidate after full diff review |
+| AUD-002 | Onboarding logic split across PRs | P0 | #909/#922/#936/#939 shared files | Consolidate signup, invitation, membership and onboarding into one flow |
+| AUD-003 | Duplicate public-booking migration | P0 | #943/#944 identical 122-line migration | Keep one migration and one canonical RPC implementation |
+| AUD-004 | Generated contract/manifests drift | P0 | PR #948 operationalization modifies 11 generated/source files | Make generation deterministic and add freshness gate |
+| AUD-005 | CI environment lacks required health-check configuration | P0 | Main health-check logs | Configure through approved secret-management process; never bypass |
+| AUD-006 | Release checks are not consistently green | P0 | Main and PR #948 check evidence | Repair failing gates and certify exact release SHA |
+| AUD-007 | Large non-main PR dependency chains | P1 | 74 non-main base PRs | Build dependency graph and integrate in controlled order |
+| AUD-008 | Stale work obscures current scope | P1 | 119 PRs not updated for >30 days | Review each for unique value, supersession and current relevance |
+| AUD-009 | Excessive parallel branches | P1 | At least 300 branch names in first three pages | Map PR-to-branch ownership; archive only after disposition |
+| AUD-010 | Conflicting readiness claims | P1 | Existing docs and candidate descriptions | Evidence-backed feature certification register |
+| AUD-011 | Production deployment target not independently established | P0 | No live Cloudflare route/Worker SHA proof in this audit | Separate read-only production verification before release planning |
+| AUD-012 | Live database and RLS state not established | P0 | GitHub source alone cannot prove applied migration state | Read-only schema/migration/RLS inspection and independent verification |
+| AUD-013 | Test execution not reproducible on candidate | P0 | Deno check, build/E2E skip, missing CI config | Restore deterministic CI and complete candidate test matrix |
+| AUD-014 | Customer-facing B2B promotion can be confused with Avenize acquisition Ads Gate | P1 | Product scope discussions and docs | Keep two distinct products, requirements and certification gates |
+
+## 9. What is confirmed, and what remains unverified
+
+### Confirmed from repository evidence
+- Correct repository and current main ref.
+- Open PR volume, draft/ready split, non-main base count and stale count.
+- High-impact file overlap and dependency relationships for the inspected PRs.
+- Identical public-booking migration patch in #943 and #944.
+- Main and PR #948 CI failure evidence described above.
+- Existing architecture documentation inventory.
+
+### Not established by this GitHub audit
+- Current Cloudflare production route mapping and active Worker deployment SHA.
+- Whether the live production app is serving the same code as the repository's main branch.
+- Live Supabase schema, RLS policies, applied migration ledger and edge-function deployment state.
+- Current production secrets, provider credentials, email delivery status and Paystack configuration.
+- Whether a real customer can complete the entire journey in the currently deployed app.
+- Current live Ads Gate GO/NO-GO status from fresh external evidence.
+- Complete feature-by-feature runtime quality, accessibility, performance and mobile behaviour.
+- Whether any old PR's unique code has already been deployed by a separate release path.
+
+These require read-only access to the authoritative production systems and controlled test accounts. Do not infer them from code, a green unit test or a PR description.
+
+## 10. Recommended workstream disposition
+
+| Workstream | Immediate disposition |
+|---|---|
+| Customer One | Freeze new onboarding feature work; reconcile #870/#909/#922/#936/#939 and select one candidate |
+| Quick wins | Compare #944 against the selected Customer One base; separate independent fixes from shared files and migrations |
+| Public booking security | Consolidate #939/#943/#944 into one implementation and one migration |
+| CI/release gates | Fix generated-artifact drift, Deno lock resolution and missing CI configuration evidence |
+| Playbooks/HR | Preserve #945→#946→#947 dependency order; review for scope overlap with People and Knowledge |
+| Human Business Layer | Preserve #920→#923→#926 chain; validate evidence provenance and avoid duplicate CRM features |
+| Ads Gate | Reconcile existing #865/#776/#772/#778 and current readiness docs; do not equate this with customer B2B promotion |
+| Design/branding | Select one canonical design system implementation; compare current main and candidate branch results before further redesign |
+| Legacy/stale PRs | Review unique changes and dependencies; do not mass-close based on age |
+| B2B growth network | Keep #948 as a product architecture input; maintain separation between business promotion and Avenize's own acquisition |
+
+## 11. Phase 0 exit criteria
+
+Repository/workstream reconciliation is ready to close only when:
+- [x] Correct repository and main SHA are recorded.
+- [x] Open PRs are enumerated through all three result pages.
+- [x] Major Customer One, onboarding, public-booking, playbook and Human Business Layer overlaps are identified.
+- [x] Selected CI failures and generated-artifact drift are evidenced.
+- [ ] All 289 PRs have an explicit retain / integrate / supersede / close / defer disposition.
+- [ ] Every non-main PR dependency is mapped to its parent and integration order.
+- [ ] A canonical Customer One candidate is selected and independently reviewed.
+- [ ] Read-only production and database baselines are captured.
+- [ ] A single master requirements register is reconciled with existing feature registries and architecture documents.
+
+The first four criteria are complete. The remaining criteria are intentionally not marked complete.
+
+## 12. Next execution order
+
+1. Complete PR disposition and dependency graph.
+2. Complete source inventory by domain and map existing implementation to the feature registry.
+3. Establish read-only production and database baselines.
+4. Reconcile architecture documents into one authority and one master requirements register.
+5. Complete product depth, lifecycle, industry, role, integration and exception coverage.
+6. Approve the three-stage implementation plan and release acceptance criteria.
+7. Only then resume the consolidated coding programme.
+
+**Release rule:** development commits and test builds may happen throughout implementation. Production deployment remains deferred until the approved coding scope is complete, the consolidated candidate is fully tested and independently certified, and the owner explicitly approves the one planned production deployment.
