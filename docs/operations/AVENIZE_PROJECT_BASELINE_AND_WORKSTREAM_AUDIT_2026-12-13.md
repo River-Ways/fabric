@@ -361,3 +361,7 @@ A machine-readable inventory has been added at [`AVENIZE_OPEN_PR_INVENTORY_2026-
 ### Audit PR head and CI evidence
 
 The latest audit PR #950 head after adding the full CSV inventory is `d97a504f825b2d7223483b1b75fc94170ca7efcc`. The observed CI failures above were run against an earlier head, not this latest commit. No current-head green CI evidence has been observed. PR #950 remains draft and unmerged.
+
+### Final audit snapshot correction
+
+The report and CSV inventory were subsequently committed again. The current PR #950 head is now `09ec6ee59b34469ed9a0d8ca82012544689d841c`. The earlier `d97a504f...` value above identifies the immediately preceding inventory commit, not the final audit branch head. The CSV was re-fetched and verified at 291 data rows plus its header. CI for the final head remains unverified.
