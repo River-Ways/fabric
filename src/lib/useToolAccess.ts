@@ -7,7 +7,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
-import { resolvePlanRoleTools } from './toolAccessPolicy'
+import { collectFunctionalRoleTools, resolvePlanRoleTools, type FunctionalRoleToolAssignment } from './toolAccessPolicy'
 
 // All available tools in the system. `description` is a short, plain-language
 // summary of what the tool does — shown in onboarding + workspace settings so
@@ -92,13 +92,6 @@ interface UseToolAccessResult {
 }
 
 // Helper type for Supabase nested query
-type RoleToolAssignment = {
-  functional_role_id: string
-  functional_roles?: Array<{
-    functional_role_tools?: Array<{ tool_key: string }>
-  }>
-}
-
 export function useToolAccess(tool: ToolKey): UseToolAccessResult {
   const { staff } = useAuth()
   const [hasAccess, setHasAccess] = useState(false)
@@ -168,18 +161,12 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
         return
       }
 
-      const allowedTools = new Set<string>()
-      for (const assignment of (roleData || []) as RoleToolAssignment[]) {
-        const roles = assignment.functional_roles || []
-        for (const role of roles) {
-          const roleTools = role.functional_role_tools || []
-          for (const item of roleTools) allowedTools.add(item.tool_key)
-        }
-      }
+      const assignments = (roleData || []) as FunctionalRoleToolAssignment[]
+      const allowedTools = collectFunctionalRoleTools(assignments)
 
       // An assignment row is a restriction even when its role grants no tools.
       // Only the absence of assignments falls back to plan-level access.
-      const hasAssignedRole = (roleData || []).length > 0
+      const hasAssignedRole = assignments.length > 0
       setHasAccess(!hasAssignedRole || allowedTools.has(tool))
     } catch (err) {
       if (version !== requestVersion.current) return
@@ -261,16 +248,10 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
         return
       }
 
-      const allowedTools = new Set<string>()
-      for (const assignment of (data || []) as RoleToolAssignment[]) {
-        const roles = assignment.functional_roles || []
-        for (const role of roles) {
-          const roleTools = role.functional_role_tools || []
-          for (const item of roleTools) allowedTools.add(item.tool_key)
-        }
-      }
+      const assignments = (data || []) as FunctionalRoleToolAssignment[]
+      const allowedTools = collectFunctionalRoleTools(assignments)
 
-      const hasAssignedRole = (data || []).length > 0
+      const hasAssignedRole = assignments.length > 0
       setTools(resolvePlanRoleTools(planTools, hasAssignedRole ? allowedTools : null))
       setLoading(false)
     }
