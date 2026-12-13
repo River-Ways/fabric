@@ -208,8 +208,6 @@ export default function SignDocument() {
   }
 
   // ----- Submit -----
-
-  // ----- Submit -----
   const getSignatureUrl = async (): Promise<string | null> => {
     if (mode === 'draw') {
       if (!hasDrawnRef.current) return null
@@ -236,23 +234,6 @@ export default function SignDocument() {
     return canvas.toDataURL('image/png')
   }
 
-  const uploadDataUrl = async (dataUrl: string): Promise<string> => {
-    if (!signer) return dataUrl
-    // For drawn/typed signatures stored as data URLs, upload to Storage so
-    // the record has a persistent, fetchable URL.
-    const blob = await (await fetch(dataUrl)).blob()
-    const path = `signatures/${signer.id}-${Date.now()}.png`
-    const { error: upErr } = await supabase.storage.from('signatures').upload(path, blob, {
-      cacheControl: '3600',
-      upsert: true,
-    })
-    if (upErr) {
-      console.warn('Storage upload failed, falling back to data URL', upErr)
-      return dataUrl
-    }
-    const { data: urlData } = supabase.storage.from('signatures').getPublicUrl(path)
-    return urlData.publicUrl
-  }
 
   const handleSign = async () => {
     if (!token) return
