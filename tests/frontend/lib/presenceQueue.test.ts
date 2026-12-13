@@ -6,6 +6,7 @@ const storage = () => {
     getItem: vi.fn((key: string) => values.get(key) ?? null),
     setItem: vi.fn((key: string, value: string) => values.set(key, value)),
     removeItem: vi.fn((key: string) => values.delete(key)),
+    values,
     clear: () => values.clear(),
   }
 }
@@ -17,6 +18,11 @@ describe('account-scoped offline presence queue', () => {
   beforeEach(() => {
     Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: mockStorage })
     mockStorage.clear()
+    // Reset one-off storage failures so they cannot leak into later tests.
+    mockStorage.setItem.mockReset()
+    mockStorage.setItem.mockImplementation((key, value) => {
+      mockStorage.values.set(key, value)
+    })
     vi.resetModules()
   })
   afterEach(() => {
