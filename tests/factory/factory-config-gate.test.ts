@@ -21,7 +21,7 @@ const fixture = () => {
     ].join('\n'),
     '.agents/AGENT_ENGINEERING_HARNESS.md': 'AI output is never proof of success',
     'docs/operations/AI_DEV_OPERATING_SYSTEM.md': 'Continuous closure loop\ninspect -> classify -> fix -> test -> verify -> release -> re-scan',
-    'docs/SARAH_FABLE_ORCHESTRATION_CONSTITUTION.md': 'No unbounded agent loops\nfailed node must stop dependent nodes',
+    'docs/SARAH_FABLE_ORCHESTRATION_CONSTITUTION.md': 'No unbounded agent loops\nA failed node must stop dependent nodes',
     'src/lib/avenizeCapabilityRegistry.ts': "id: 'ai-workforce'\nid: 'business-memory'\nid: 'agent-harness'",
     'scripts/agent-harness-gate.mjs': 'harness',
     'scripts/avenize_control_plane.py': 'control plane',
