@@ -17,7 +17,7 @@ INSERT INTO public.transactional_email_templates (
 ) VALUES (
   'welcome',
   'Welcome to Avenize, {{firstNameText}}!',
-  '<!doctype html><html><body style="font-family:Arial,sans-serif;color:#202124"><h1>Welcome to Avenize</h1><p>Hi {{firstNameHtml}},</p><p>Your Avenize workspace is ready. {{#businessNameHtml}}You are joining <strong>{{businessNameHtml}}</strong>.{{/businessNameHtml}}</p><p>Open your workspace: <a href="{{appUrl}}">{{appUrl}}</a></p><p>Need help? Reply to this email and our team will help.</p></body></html>',
+  '<!doctype html><html><body style="font-family:Arial,sans-serif;color:black"><h1>Welcome to Avenize</h1><p>Hi {{firstNameHtml}},</p><p>Your Avenize workspace is ready. {{#businessNameHtml}}You are joining <strong>{{businessNameHtml}}</strong>.{{/businessNameHtml}}</p><p>Open your workspace: <a href="{{appUrl}}">{{appUrl}}</a></p><p>Need help? Reply to this email and our team will help.</p></body></html>',
   'Welcome to Avenize, {{firstNameText}}!\n\nYour Avenize workspace is ready. {{#businessNameText}}You are joining {{businessNameText}}.{{/businessNameText}}\n\nOpen your workspace: {{appUrl}}\n\nNeed help? Reply to this email and our team will help.',
   true
 )
