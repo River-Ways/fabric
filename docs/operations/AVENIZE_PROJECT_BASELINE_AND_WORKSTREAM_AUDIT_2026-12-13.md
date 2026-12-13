@@ -434,3 +434,92 @@ The existing documents do not yet provide one reconciled, current, evidence-back
 These are **coverage gaps in the consolidated specification**, not proof that no code or partial document exists. Each must be searched and reconciled before being marked missing or sent to implementation.
 
 **Inventory snapshot note:** the CSV is a point-in-time snapshot created after PRs #949 and #950 appeared. Because #950 is itself the audit PR, its row reflects the PR metadata at inventory-generation time; subsequent additions to #950 are not retroactively reflected. The CSV is an inventory artifact, not a live query.
+
+
+## 17. Read-only production infrastructure and database audit
+
+This section adds live control-plane evidence. All calls in this section were read-only. No Cloudflare, Supabase, DNS, route, database, secret or deployment setting was changed.
+
+### 17.1 GitHub mainline age
+
+The audited main SHA `ee853666ec98fde08273db0f83dad35f6829b227` was committed **2026-11-26 21:55:49 UTC**. This is the current default-branch ref observed during the audit, not a December 13 code commit. The PR queue and active development branches have moved substantially beyond this mainline snapshot.
+
+**Risk:** code reviews, PR bases, CI and release evidence must be reconciled against this exact main SHA before integration. Do not assume recent PR activity has reached main.
+
+### 17.2 Cloudflare production routing
+
+Read-only Cloudflare account and zone inspection confirms:
+- The `avenize.com` zone is active and not paused.
+- `avenize.com/*` routes to Worker **`avenize`**.
+- `app.avenize.com/*` routes to Worker **`avenize`**.
+- The `fabric` Worker has no active zone routes in the returned script inventory.
+- The current `avenize` deployment is at 100% traffic on Worker version 3, deployed **2026-12-03 14:21 UTC**.
+- The `avenize` Worker source extracted from its deployed source map matches the current main-branch `cloudflare/worker.ts` byte-for-byte (10,823 characters).
+- The Worker has an `ASSETS` binding. The source comparison proves the Worker control code, but does not independently prove that the static SPA asset bundle was built from the same Git SHA.
+
+**Important correction:** the previously discussed production route switch from `fabric` to `avenize` is already reflected in the live Cloudflare route configuration. Do not repeat that route change. It is not a pending deployment task.
+
+The Cloudflare account's account-level `enforce_twofactor` setting is **false**. This does not prove that the account owner has no MFA, but it means the account is not enforcing two-factor authentication at the account setting level. Treat this as a security-hardening item; do not change it without the owner's approval.
+
+### 17.3 Supabase project inventory
+
+Two active/healthy projects were discovered:
+
+| Environment | Region | Database engine | Applied migration records |
+|---|---|---|---:|
+| Production project (the project ref referenced by the canonical architecture) | eu-north-1 | PostgreSQL 17.6.1.155 | 495 |
+| `avenize-staging` | eu-west-1 | PostgreSQL 17.11.0.003 | 3 |
+
+Production's latest applied migration record is version `20261203110734`, named `20261203120000_beta_feedback_insert_policy`.
+
+The staging project has only three migration records, dated November 17 and November 27, and none of their migration version IDs match the production ledger. It is therefore **not a migration-synchronized copy of production** and must not be treated as a reliable production-parity test environment without a deliberate reconciliation.
+
+The current main branch contains 469 migration files, compared with 495 applied production migration records. The repository file names and live migration ledger names do not map one-to-one under a simple name comparison. This count difference alone does not prove exactly 26 missing files; it does prove that a canonical source-to-live migration mapping is not yet established.
+
+**P0 requirement:** generate a complete migration reconciliation by stable migration identity and SQL checksum, including renamed/baselined migrations, migrations applied outside the current repository history, and source migrations not present in the live ledger. Do not run, replay, renumber or apply migrations as part of this audit.
+
+### 17.4 Live schema and Edge Function footprint
+
+Read-only metadata reports:
+- 594 tables across non-system schemas.
+- 538 tables in `public`; all 538 have RLS enabled and none are RLS-disabled.
+- 570 tables across the returned schemas have RLS enabled; 24 RLS-disabled relations are in platform-managed/internal schemas such as `auth`, `vault`, `net`, `realtime`, `extensions` and `supabase_migrations`. These require schema-aware classification, not a blanket RLS change.
+- 39 deployed Supabase Edge Functions are reported ACTIVE.
+
+This differs from the August 24 subsystem inventory's 12 Edge Functions and older schema counts. The old inventory must be refreshed rather than copied forward.
+
+### 17.5 Supabase security and performance advisor findings
+
+The current project issue scan returned warnings/information, not a confirmed critical-severity incident. Findings include:
+
+| Advisor finding | Affected count | Assessment |
+|---|---:|---|
+| Public executable SECURITY DEFINER functions | 14 | Review each function's intended public contract, token checks, data returned and mutation scope |
+| Authenticated executable SECURITY DEFINER functions | 323 | Large privileged RPC surface; verify membership guards, role checks, search paths and grants |
+| SECURITY DEFINER functions without function-level search_path | 0 | Positive control from the catalog query |
+| Leaked password protection disabled | 1 | Auth hardening required; do not change without owner approval and rollout plan |
+| Auth RLS initplan warnings | 215 | Performance optimization backlog |
+| Multiple permissive policies | 1,073 | Policy overlap and query-planning review; do not remove policies by count alone |
+| Unindexed foreign keys | 455 | Performance and write-amplification review |
+| Unused indexes | 325 | Validate workload and retention before any removal |
+| RLS enabled with no policy | 1 | `public.security_audit_log`; matches the documented deny-all posture, but confirm intended service/admin read path |
+
+The 14 anon-executable SECURITY DEFINER functions include token-oriented public portal, quote and signature flows as well as public pricing/currency lookup. Their presence is not automatically a vulnerability; each must be reviewed for token entropy, expiry, replay resistance, data minimization, caller scope and safe state transitions. The 323 authenticated-executable SECURITY DEFINER functions similarly require a systematic authorization audit.
+
+A catalog query found 560 SECURITY DEFINER functions in `public`, of which 14 are executable by `anon` and 323 by `authenticated`; none were missing a function-level search_path setting. This is a more precise baseline than treating every linter warning as a confirmed exploit.
+
+### 17.6 Production verification still not complete
+
+The read-only control-plane baseline now confirms routing, Worker identity/version, source parity for the Worker file, project identity/status, migration counts, table/RLS counts, Edge Function count and advisor findings.
+
+Still unverified:
+- Exact static asset bundle/build SHA served by the current Worker.
+- Full migration file-to-ledger reconciliation and schema diff.
+- Every SECURITY DEFINER function's effective authorization contract.
+- RLS policy correctness across all business and platform tables.
+- Edge Function runtime health and secret configuration.
+- Authenticated owner/invitee/customer journeys in the deployed app.
+- Payment initiation, provider verification, webhook idempotency, ledger and entitlement end-to-end in a controlled environment.
+- Current backup/PITR, restore drill, RPO/RTO and production incident readiness.
+
+Do not convert these findings into automatic production changes. They become explicit audit work items with acceptance tests and evidence requirements.
