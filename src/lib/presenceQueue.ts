@@ -22,6 +22,8 @@ function isPresenceAction(value: unknown): value is PresenceAction {
   if (typeof action.kind !== 'string' || !PRESENCE_ACTION_KINDS.has(action.kind as PresenceAction['kind'])) return false
   if (typeof action.createdAt !== 'string' || !Number.isFinite(Date.parse(action.createdAt))) return false
   if (!action.payload || typeof action.payload !== 'object' || Array.isArray(action.payload)) return false
+  const clientEventId = (action.payload as Record<string, unknown>).p_client_event_id
+  if (typeof clientEventId !== 'string' || clientEventId.trim().length === 0 || clientEventId !== action.id) return false
   return true
 }
 
@@ -42,6 +44,7 @@ function writeQueue(userId: string, queue: PresenceAction[]) {
 export function enqueuePresenceAction(userId: string, action: Omit<PresenceAction, 'id' | 'createdAt'> & Partial<Pick<PresenceAction, 'id' | 'createdAt'>>) {
   const queue = readQueue(userId)
   const next: PresenceAction = { ...action, id: action.id ?? crypto.randomUUID(), createdAt: action.createdAt ?? new Date().toISOString() } as PresenceAction
+  if (!isPresenceAction(next)) throw new Error('INVALID_OFFLINE_PRESENCE_ACTION')
   if (!queue.some(item => item.id === next.id)) {
     queue.push(next)
     try { writeQueue(userId, queue) } catch { throw new Error('OFFLINE_QUEUE_UNAVAILABLE') }
