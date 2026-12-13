@@ -10,6 +10,8 @@ describe('public invitation preview boundary', () => {
     expect(join).toContain('session ? void acceptExistingInvite() : setStep(\'account\')')
     expect(join).toContain('if (currentEmail !== invitedEmail)')
     expect(join).toContain('navigate(loginWithInvite, { replace: true })')
+    expect(join).toContain("supabase.auth.signOut({ scope: 'local' })")
+    expect(join).not.toContain('supabase.auth.signOut()')
   })
 
   it('keeps anonymous preview separate from authenticated acceptance', () => {
