@@ -432,3 +432,5 @@ The existing documents do not yet provide one reconciled, current, evidence-back
 - support, disputes, moderation, SLAs and partner operational ownership.
 
 These are **coverage gaps in the consolidated specification**, not proof that no code or partial document exists. Each must be searched and reconciled before being marked missing or sent to implementation.
+
+**Inventory snapshot note:** the CSV is a point-in-time snapshot created after PRs #949 and #950 appeared. Because #950 is itself the audit PR, its row reflects the PR metadata at inventory-generation time; subsequent additions to #950 are not retroactively reflected. The CSV is an inventory artifact, not a live query.
