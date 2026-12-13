@@ -364,4 +364,4 @@ The latest audit PR #950 head after adding the full CSV inventory is `d97a504f82
 
 ### Final audit snapshot correction
 
-The report and CSV inventory were subsequently committed again. The current PR #950 head is now `09ec6ee59b34469ed9a0d8ca82012544689d841c`. The earlier `d97a504f...` value above identifies the immediately preceding inventory commit, not the final audit branch head. The CSV was re-fetched and verified at 291 data rows plus its header. CI for the final head remains unverified.
+The report and CSV inventory were subsequently committed again. The previously cited `d97a504f...` and `09ec6ee...` values identify intermediate revisions, not the final audit branch head. Use the live head shown on [PR #950](https://github.com/River-Ways/fabric/pull/950) as the current SHA. The CSV was re-fetched and verified at 291 data rows plus its header. CI for the final head remains unverified.
