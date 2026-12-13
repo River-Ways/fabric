@@ -719,3 +719,38 @@ The source currently calls:
 These can be separate functions, but they must agree on one membership state contract and fail-closed semantics. The role model also distinguishes `UserRole` values (owner/admin/manager/team_lead/staff) from `MemberKind` values (staff/consultant/vendor/expert/partner). The architecture must specify how member kind, business role, active role/persona, entitlements and module permissions compose without conflating them.
 
 **Stage 1 priority:** fix and test the invite-confirmation handoff and converge owner signup methods onto one canonical onboarding journey before Customer One certification.
+
+
+### 20.6 Live database contract confirms additional P0 identity defects
+
+A read-only query against production function definitions and grants confirms:
+
+**Invitation preview permission mismatch**
+- `Join.tsx` calls `get_invite_info(invite_id)` before the invitee creates an account or signs in.
+- Production `get_invite_info(text)` is SECURITY DEFINER but has `anon_exec = false` and `authenticated_exec = true`.
+- The applied migration `20260914171401_security_harden_invite_token_entrypoints_v1` explicitly revokes execution from `anon` and grants it to `authenticated`.
+- The older migration comment describes `get_invite_info` as public for the join page, but the later hardening migration changed the grant without the inspected Join page changing its pre-auth call.
+
+**Confirmed P0 defect:** a logged-out invitee cannot call the RPC that loads the invitation details. The public Join page handles the RPC error by displaying the invitation as invalid. This blocks the normal unauthenticated invitation entry path before account creation.
+
+**Membership resolver still fails open in production**
+- Production `get_current_membership()`, `get_current_staff()` and `resolve_current_user_context()` still use `COALESCE(is_active, active, true)`.
+- If both activity flags are NULL, these functions treat the member as active.
+- The source contains `zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql`, intended to make the helpers fail closed, but that migration name is absent from the production applied migration ledger.
+- The production definitions therefore do not match the intended current source security closure.
+
+**Confirmed P0 security defect:** deactivated or inconsistent membership rows can be treated as active when both flags are NULL. The intended fail-closed closure migration is not recorded as applied. The fix must be validated against all membership resolver functions and deactivation/re-activation workflows before any production migration is considered.
+
+**Authentication rate-limit control is not wired**
+- The source `src/lib/authSecurity.ts` defines `checkAuthRateLimit`, `recordAuthFailure` and `resetAuthRateLimit`, but repository search found no consumer outside that module.
+- In production, those three SECURITY DEFINER RPCs are executable by neither `anon` nor `authenticated`.
+- The helper's comments describe fail-open behaviour when the RPC is unavailable.
+
+**Finding:** this is not an effective client-side authentication rate-limit control as currently integrated. The source helper appears unused, and its RPC permissions would reject browser callers. Design a server-enforced rate-limit path and test it before treating brute-force protection as complete.
+
+**Positive live authorization checks**
+- `create_business_and_owner` is executable by authenticated users only and checks `auth.uid()`, existing membership and required account email.
+- `accept_invite` is executable by authenticated users only; it checks `auth.uid()`, token length, expiry/unused state, invited-email equality and duplicate membership.
+- `get_current_accessible_businesses` is authenticated-only and returns direct membership or active group-owner/group-admin organization scope.
+
+These positive controls should be preserved while fixing the invitation preview and membership fail-open defects.
