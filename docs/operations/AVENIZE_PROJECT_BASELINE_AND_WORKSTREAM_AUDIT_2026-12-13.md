@@ -340,3 +340,24 @@ On that earlier head, the following checks failed:
 - **Dependency Review** — configuration rejected the `deny-licenses` value `GPL-2.0;GPL-3.0` as invalid input.
 - **Launch Security** — static 20-point audit returned a blocked verdict and warnings; not a GO.
 Other observed checks included successes and still-running jobs. Do not treat this draft audit PR as certified or merge-ready. These failures are evidence about repository-wide gates/configuration, not evidence that the documentation itself changes application behaviour.
+
+
+## 15. Complete open-PR metadata inventory
+
+A machine-readable inventory has been added at [`AVENIZE_OPEN_PR_INVENTORY_2026-12-13.csv`](AVENIZE_OPEN_PR_INVENTORY_2026-12-13.csv).
+
+- The initial baseline contained 289 open PRs before this audit's documentation PR was created.
+- A new software-factory PR #949 appeared during the audit, and this audit's own PR is #950.
+- The refreshed inventory therefore contains **291 open PR records**, including #949 and #950.
+- Each row records PR number/title, base/head branch, draft state, last update, age at the audit date, changed-file count, additions/deletions and a preliminary review action.
+- Every row is explicitly marked `METADATA_ONLY_NOT_CERTIFIED`. The inventory does not pretend that all 291 diffs have received code review.
+
+### Newly observed PR #949
+
+[PR #949 — Governed Avenize Software Factory foundation](https://github.com/River-Ways/fabric/pull/949) is a five-file, 15-commit draft PR with 340 additions and 13 deletions. It adds an operating contract, a deterministic factory configuration gate and tests. Its description explicitly says test execution has not yet been performed and it does not introduce a new database, provider, secret, deployment or persistent agent runtime.
+
+**Disposition:** retain for architecture review, not implementation approval. Assess it against the existing Avenize engineering delivery system, agent harness, role definitions and governance documents. Avoid introducing a second queue, duplicate roles or an unactivated autonomous runtime.
+
+### Audit PR head and CI evidence
+
+The latest audit PR #950 head after adding the full CSV inventory is `d97a504f825b2d7223483b1b75fc94170ca7efcc`. The observed CI failures above were run against an earlier head, not this latest commit. No current-head green CI evidence has been observed. PR #950 remains draft and unmerged.
