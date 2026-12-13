@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolvePlanRoleTools } from '../../../src/lib/toolAccessPolicy'
+import { collectFunctionalRoleTools, resolvePlanRoleTools } from '../../../src/lib/toolAccessPolicy'
 
 describe('plan and functional-role tool access', () => {
   it('keeps the plan as the ceiling when a role grants additional tools', () => {
@@ -19,6 +19,20 @@ describe('plan and functional-role tool access', () => {
     const plan = new Set(['dashboard', 'crm'])
 
     expect(resolvePlanRoleTools(plan, new Set())).toEqual([])
+  })
+
+  it('reads PostgREST many-to-one functional role relations returned as objects', () => {
+    const allowed = collectFunctionalRoleTools([
+      { functional_roles: { functional_role_tools: [{ tool_key: 'crm' }, { tool_key: 'reports' }] } },
+    ])
+    expect([...allowed]).toEqual(['crm', 'reports'])
+  })
+
+  it('also accepts array-shaped nested relations and ignores malformed tool keys', () => {
+    const allowed = collectFunctionalRoleTools([
+      { functional_roles: [{ functional_role_tools: [{ tool_key: 'inventory' }, { tool_key: null }] }] },
+    ])
+    expect([...allowed]).toEqual(['inventory'])
   })
 
   it('returns no tools when the plan grants none, even if a role grants tools', () => {
