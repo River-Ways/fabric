@@ -76,8 +76,9 @@ BEGIN
   RAISE NOTICE 'TEST GROUP 1 PASS: seeded 4 divergent rows; fail-open read reports a deactivated row as active';
 END $$;
 
--- Apply the real migration. \ir resolves relative to this script, so it works
--- from any working directory.
+-- Apply the timestamped production migration and the canonical final-chain
+-- closure. \ir resolves relative to this script, so it works from any directory.
+\ir ../../supabase/migrations/20261213140000_staff_active_flag_consistency_versioned_closure.sql
 \ir ../../supabase/migrations/zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql
 
 -- TEST GROUP 2: the migration reconciled every seeded row to the documented rule
