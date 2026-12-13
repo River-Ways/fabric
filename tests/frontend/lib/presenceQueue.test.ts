@@ -54,6 +54,20 @@ describe('account-scoped offline presence queue', () => {
     expect(() => queue.enqueuePresenceAction('user-a', { kind: 'clock_in', payload: { p_client_event_id: 'no-storage' } })).toThrow('OFFLINE_QUEUE_UNAVAILABLE')
   })
 
+  it('requires a matching idempotency key before an action can be queued', async () => {
+    const queue = await import('../../../src/lib/presenceQueue')
+    expect(() => queue.enqueuePresenceAction('user-a', {
+      kind: 'clock_in',
+      payload: {},
+    })).toThrow('INVALID_OFFLINE_PRESENCE_ACTION')
+    expect(() => queue.enqueuePresenceAction('user-a', {
+      kind: 'clock_in',
+      id: 'queue-id',
+      payload: { p_client_event_id: 'different-id' },
+    })).toThrow('INVALID_OFFLINE_PRESENCE_ACTION')
+    expect(queue.getPresenceQueue('user-a')).toEqual([])
+  })
+
   it('filters malformed or unsupported persisted actions before they can be replayed', async () => {
     const key = 'avenize:presence-queue:v2:user-a'
     mockStorage.setItem(key, JSON.stringify([
