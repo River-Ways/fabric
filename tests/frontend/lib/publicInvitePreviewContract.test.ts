@@ -9,6 +9,8 @@ describe('public invitation preview boundary', () => {
     expect(join).toContain('const loginWithInvite = inviteId')
     expect(join).toContain('session ? void acceptExistingInvite() : setStep(\'account\')')
     expect(join).toContain('if (currentEmail !== invitedEmail)')
+    expect(join).toContain('const mfa = await getUserMfa(session)')
+    expect(join).toContain('if (mfaRequired(mfa) && !isMfaVerified(session.user.id))')
     expect(join).toContain('navigate(loginWithInvite, { replace: true })')
     expect(join).toContain("supabase.auth.signOut({ scope: 'local' })")
     expect(join).not.toContain('supabase.auth.signOut()')
