@@ -66,6 +66,7 @@
     "avenize:design:intelligence": "node scripts/check_design_intelligence.mjs",
     "avenize:design:skill-stack": "node scripts/check_design_skill_stack.mjs",
     "avenize:harness": "node scripts/agent-harness-gate.mjs",
+    "avenize:factory:check": "node scripts/factory-config-gate.mjs",
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
