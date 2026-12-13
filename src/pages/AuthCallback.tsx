@@ -163,9 +163,14 @@ export default function AuthCallback() {
       }
     }
 
+    // Consume the tab-scoped redirect only after MFA, then recover an
+    // invitation capability from the strict /join/<256-bit-token> route.
+    const pendingRedirect = consumePendingPostLoginDestination()
+    const pendingInviteToken = pendingRedirect?.match(/^\/join\/([0-9a-f]{64})$/)?.[1] ?? null
+
     // Accept a confirmed invitation only after session exchange and MFA.
-    // The opaque token is never copied into browser storage.
-    const inviteToken = inviteTokenRef.current
+    // The URL token or short-lived tab redirect is never persisted in localStorage.
+    const inviteToken = inviteTokenRef.current || pendingInviteToken
     if (inviteToken) {
       if (!activeSession) {
         setError('This invitation confirmation has expired. Ask the business owner to send a new invitation.')
@@ -182,9 +187,6 @@ export default function AuthCallback() {
       return
     }
 
-    // Consume only after the MFA gate so the selected destination survives a
-    // required second factor and is then removed from tab storage exactly once.
-    const pendingRedirect = consumePendingPostLoginDestination()
     const onboardingDestination = pendingRedirect
       ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
       : '/onboarding'
