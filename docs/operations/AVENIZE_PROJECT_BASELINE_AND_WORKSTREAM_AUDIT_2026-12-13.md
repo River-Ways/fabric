@@ -555,3 +555,79 @@ Two targeted privacy/validation questions require follow-up:
 2. `record_signature` accepts `p_signature_image_url` from the caller and stores it. Confirm that the UI/Edge/storage path guarantees this is a controlled private-storage object or otherwise validates the allowed URL scheme/host/path. A token alone does not establish that an arbitrary URL is safe to render later.
 
 These are privacy and input-validation review items, not a declaration of an exploitable vulnerability. No function grants or definitions were changed.
+
+
+## 18. Application source inventory and live Edge Function reconciliation
+
+### 18.1 Current application surface size
+
+A read-only source inventory of main reports:
+- 157 page modules in `src/pages`;
+- 180 distinct route path declarations in `src/App.tsx` (including public and authenticated application routes);
+- 63 direct component files plus nested component directories;
+- 170 files in `src/lib`;
+- 24 domain specification files;
+- 36 Edge Function source directories, excluding `_shared`.
+
+This confirms Avenize already has a very broad application surface. The next task is not to create more pages indiscriminately; it is to map every route/page to a canonical capability, user role, domain service, data contract, permission model and lifecycle acceptance test.
+
+The current route map includes internal CRM, finance, accounting, HR, appraisals, payroll, operations, inventory, projects, procurement, knowledge, documents, analytics, intelligence, automation, governance and admin surfaces. It also includes public booking, lead, industry, quote, signing, invitation and portal routes. It does not currently expose an obvious public individual-business showcase or public B2B marketplace route. Those remain planned growth-ecosystem capabilities, not proven shipped features.
+
+### 18.2 Design-system source findings
+
+`src/main.tsx` imports one global stylesheet entry point, `src/styles/avenize.css`. That entry point imports `index.css` plus eight Avenize stylesheet layers in an explicit cascade order.
+
+A static scan of the nine active stylesheet files found:
+- 88,190 characters of CSS;
+- 180 custom-property declarations representing 123 distinct variable names;
+- 37 variable names with repeated declarations (some repeated within a single file, some across layers);
+- 205 hard-coded hexadecimal colour literals.
+
+The repository has 13 Avenize stylesheet files in total; four are not imported by the main global entry point and need to be classified as legacy, component-specific or intentionally unused. This scan does not prove every repeated token is a visual conflict, but it confirms that token ownership, cascade precedence and dead stylesheet cleanup need a dedicated design-system consolidation pass.
+
+### 18.3 Source manifest vs generated deployment inventory vs live functions
+
+The current source manifest `supabase/constitution/edge-function-manifest.json` contains **36** function names, matching the 36 function source directories. The live production project reports **39 ACTIVE** functions.
+
+Set comparison:
+- 35 functions are present in both source and live.
+- 4 live functions have no source directory in current main: `process-crm-activity`, `refresh-deal-follow-through`, `refresh-deal-risk`, `send-welcome-email`.
+- 1 source function is not deployed live: `maxkb-knowledge`.
+
+The generated `governance/edge_deployment_plan.json` says `total_in_manifest: 12`, and `governance/edge_inventory.json` records 1 deployed, 11 missing and 6 legacy extras. Those generated inventory files and the August 25 Governance Certification Report are stale relative to the current 36-entry manifest and the live 39-function inventory.
+
+The deployment plan generator reads the 36-entry source manifest, so the checked-in 12-entry generated plan is a concrete generated-artifact drift defect. It must be regenerated from a fresh live inventory and then independently verified. Do not use the stale 12/7/6 inventory to deploy, revoke, delete or deprecate any function.
+
+### 18.4 Legacy live functions and the welcome-email concern
+
+The four live-only functions correspond to legacy extras already documented in the repository's older governance plan. That plan says HOLD and prohibits deletion without a human decision. Preserve that rule.
+
+The live `send-welcome-email` function is version 14 and currently reports `verify_jwt: true`. Its deployed code:
+- accepts `email`, `fullName` and `businessName` from the request body;
+- sends through the Resend API using a service-level key;
+- does not independently call `auth.getUser`, verify the recipient belongs to the authenticated user, verify a signup event, check business membership, enforce idempotency or rate-limit sends;
+- interpolates `firstName` and `businessName` into HTML without escaping;
+- has a source comment instructing deployment with `--no-verify-jwt`, which conflicts with the live `verify_jwt: true` setting.
+
+The old governance plan says this function is not frontend-referenced and is hypothesised to be superseded by `email-service`. Its current app call path was not found in the inspected main AuthCallback/Signup/Onboarding files.
+
+**Risk assessment:** any valid authenticated caller able to invoke this deployed function may be able to send a welcome-themed email to an arbitrary recipient with caller-controlled HTML content. This creates email-abuse, brand-impersonation and content-injection risk. This is a high-priority security review item, not proof of observed abuse.
+
+**Required handling:** confirm no legitimate production caller remains; inspect provider logs and invocation telemetry; compare with the canonical `email-service` template/ledger workflow; then propose an approved disable/hardening action with rollback. Do not delete or change the live function during the audit.
+
+The other three live-only functions are also not in current main source. Their deployed code performs JWT/user and staff lookups, but their business authorization and intended replacement by `execute-automation` must be independently validated before any deprecation decision.
+
+### 18.5 Required source-to-live function certification
+
+For every Edge Function, the master register must record:
+- source path and source commit;
+- manifest membership and owner;
+- live deployment status, version and code hash;
+- JWT verification setting and caller model;
+- required secrets by name (never values);
+- authorization and tenant boundary;
+- frontend, webhook, cron or internal callers;
+- idempotency, rate limits, retries and observability;
+- supersession status and approved deprecation decision.
+
+The function manifest, generated deployment plan, live inventory and source directory must be generated/reconciled by one deterministic process. A function cannot be certified merely because it returns HTTP 200 to an OPTIONS probe.
