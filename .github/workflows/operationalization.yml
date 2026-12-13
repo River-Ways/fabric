@@ -35,6 +35,7 @@ jobs:
           git checkout origin/main -- public/tesseract || true
       - name: Apply operational hardening codemods in verification workspace
         run: node scripts/operational-hardening-codemod.mjs
+      # Generated governance, schema and production-contract artifacts must match source migrations.
       - name: Regenerate committed contract and governance artifacts
         run: |
           python3 scripts/generate_contract_manifest.py
