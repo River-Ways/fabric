@@ -523,3 +523,18 @@ Still unverified:
 - Current backup/PITR, restore drill, RPO/RTO and production incident readiness.
 
 Do not convert these findings into automatic production changes. They become explicit audit work items with acceptance tests and evidence requirements.
+
+
+### 17.3.1 Migration identity comparison — high-risk reconciliation gap
+
+A literal comparison of the production migration version IDs with the timestamp prefixes of the current main-branch migration filenames found:
+- 469 migration files in main;
+- 316 source files with a 14-digit timestamp prefix;
+- 495 applied production migration records;
+- only 63 exact timestamp-prefix matches;
+- 432 production version IDs not represented by a current source filename prefix;
+- 253 timestamped source files whose prefix is not present in the production ledger.
+
+This is a **source-to-live migration identity mismatch signal**, not proof that 432 migrations are missing from the repository or that 253 source migrations should be applied. The repository contains legacy/baselined files, renamed migrations and custom ordering conventions, so a literal prefix comparison is not sufficient to decide what is safe to apply.
+
+It is nevertheless a P0 release-control gap: the project currently lacks a demonstrated one-to-one reconciliation from the migration files that would ship in the release to the migrations actually applied in production. Build a signed mapping of source file → stable migration identity → checksum → production ledger record → resulting schema objects. Do not rename, reapply, delete, squash or replay production migrations until that mapping is independently reviewed.
