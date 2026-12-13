@@ -754,3 +754,42 @@ A read-only query against production function definitions and grants confirms:
 - `get_current_accessible_businesses` is authenticated-only and returns direct membership or active group-owner/group-admin organization scope.
 
 These positive controls should be preserved while fixing the invitation preview and membership fail-open defects.
+
+
+## 21. Audit completion state and release blockers
+
+### Completed in this audit pass
+- Repository identity, main SHA/date and full open-PR metadata inventory.
+- High-risk PR overlap/dependency analysis for Customer One, onboarding, booking, playbooks and Human Business Layer.
+- Existing product/architecture/roadmap document reconciliation.
+- Read-only Cloudflare route and Worker deployment/source comparison.
+- Read-only production and staging Supabase project, migration-ledger, table/RLS, Edge Function and advisor inventory.
+- Source application surface inventory (pages, routes, components, libraries, domain docs and stylesheets).
+- Stage 1 identity/onboarding source-flow review and targeted live RPC grant/function-definition review.
+- Audit report and point-in-time PR inventory committed on a draft-only branch.
+
+### Still open — not certified
+- Full file-by-file review and disposition of all 291 open PRs. The CSV is metadata-only; high-risk candidates received deeper diff review.
+- Source-to-production migration identity/checksum reconciliation.
+- Full authorization review of 323 authenticated SECURITY DEFINER functions and 14 anonymous-executable functions.
+- Complete RLS policy and cross-tenant negative-test coverage across the 538 public tables.
+- All 39 live Edge Functions reconciled to source, manifest, caller, secrets-by-name and deprecation status.
+- Production app static asset build SHA and authenticated end-to-end customer journeys.
+- Production backup/PITR, restore drill, RPO/RTO and incident-response evidence.
+- Complete product capability, lifecycle, industry, role and specialist workflow mapping.
+- Full Customer One workflow certification and current Ads Gate external evidence.
+
+### P0 findings that block Stage 1 certification
+1. Public invite preview is called before login but the live `get_invite_info` RPC denies `anon`.
+2. Email-confirmed invitation acceptance stores a token but no current callback code consumes it or calls `accept_invite`.
+3. Production membership resolvers still use fail-open activity-flag coalescing; the intended fail-closed migration is not in the applied ledger.
+4. Production migration identity cannot yet be reconciled to the current source migration set; staging has only three migration records and is not production-parity.
+5. Live Edge Function inventory, current 36-entry manifest, generated 12-entry deployment plan and old governance inventory disagree.
+6. The live legacy `send-welcome-email` function can be invoked by authenticated callers with caller-controlled recipient and HTML fields; it requires a controlled abuse/privacy review.
+7. Mainline and release gates are not green; CI and security checks need deterministic, reproducible evidence.
+
+### Release policy reaffirmed
+
+No feature coding is started from this audit document. The findings enter the master requirements/defect register. Resolve the architecture and source-of-truth questions first, then complete the approved coding scope, run the full consolidated candidate test suite, independently certify it, and deploy once only after explicit owner approval.
+
+This is a completed **baseline and high-risk architecture audit pass**, not a claim that every product feature, every PR, every function or every production journey has been fully certified.
