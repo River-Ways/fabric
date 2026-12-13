@@ -16,7 +16,7 @@ type InviteInfo = {
 export default function Join() {
   const { inviteId } = useParams()
   const navigate = useNavigate()
-  const { refreshStaff } = useAuth()
+  const { refreshStaff, session } = useAuth()
   const [info, setInfo] = useState<InviteInfo | null>(null)
   const [loadingInfo, setLoadingInfo] = useState(true)
   const [fullName, setFullName] = useState('')
@@ -28,6 +28,9 @@ export default function Join() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [step, setStep] = useState<'review' | 'account' | 'success'>('review')
+  const loginWithInvite = inviteId
+    ? `/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`
+    : '/login'
 
   const validatePassword = () => {
     if (password.length < 8) {
@@ -60,6 +63,44 @@ export default function Join() {
       setLoadingInfo(false)
     })
   }, [inviteId])
+
+  const acceptExistingInvite = async () => {
+    if (!inviteId || !info || !session?.user) return
+    setSubmitting(true)
+    setError(null)
+
+    const invitedEmail = info.email.trim().toLowerCase()
+    const currentEmail = (session.user.email || '').trim().toLowerCase()
+    if (currentEmail !== invitedEmail) {
+      setError(`This invitation was sent to ${info.email}. Switch to that email address to accept it.`)
+      setSubmitting(false)
+      return
+    }
+
+    const metadata = session.user.user_metadata || {}
+    const staffName = String(metadata.full_name || metadata.name || fullName || '')
+    const { error: rpcError } = await supabase.rpc('accept_invite', {
+      p_token: inviteId,
+      p_staff_name: staffName,
+    })
+    if (rpcError) {
+      setError(rpcError.message)
+      setSubmitting(false)
+      return
+    }
+
+    await refreshStaff()
+    navigate('/app', { replace: true })
+  }
+
+  const switchAccount = async () => {
+    const { error: signOutError } = await supabase.auth.signOut()
+    if (signOutError) {
+      setError('Could not switch accounts. Please sign out and try again.')
+      return
+    }
+    navigate(loginWithInvite, { replace: true })
+  }
 
   const handleSignUp = async (e: FormEvent) => {
     e.preventDefault()
@@ -333,7 +374,7 @@ export default function Join() {
           <div className="pt-4 border-t border-black/5 text-center">
             <p className="text-sm text-black">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link to={loginWithInvite} className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
                 Sign in
               </Link>
             </p>
@@ -393,16 +434,23 @@ export default function Join() {
         {/* Actions */}
         <div className="space-y-3">
           <button
-            onClick={() => setStep('account')}
-            className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold"
+            onClick={() => session ? void acceptExistingInvite() : setStep('account')}
+            disabled={submitting}
+            className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold disabled:opacity-50"
           >
-            Accept Invitation
+            {submitting ? 'Accepting invitation…' : 'Accept Invitation'}
           </button>
+          {session?.user?.email && (
+            <p className="text-xs text-center text-black/60">
+              Signed in as {session.user.email}. If this is not the invited address,{' '}
+              <button type="button" onClick={() => void switchAccount()} className="font-semibold underline">switch account</button>.
+            </p>
+          )}
           
           <div className="text-center">
             <p className="text-sm text-black">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link to={loginWithInvite} className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
                 Sign in
               </Link>
             </p>
