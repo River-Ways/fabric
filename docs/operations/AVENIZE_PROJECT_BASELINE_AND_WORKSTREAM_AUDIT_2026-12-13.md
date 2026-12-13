@@ -365,3 +365,70 @@ The latest audit PR #950 head after adding the full CSV inventory is `d97a504f82
 ### Final audit snapshot correction
 
 The report and CSV inventory were subsequently committed again. The previously cited `d97a504f...` and `09ec6ee...` values identify intermediate revisions, not the final audit branch head. Use the live head shown on [PR #950](https://github.com/River-Ways/fabric/pull/950) as the current SHA. The CSV was re-fetched and verified at 291 data rows plus its header. CI for the final head remains unverified.
+
+
+## 16. Architecture-document reconciliation findings
+
+A source review of the existing architecture documents shows that Avenize already has a strong set of governing principles and capability maps. The problem is that some are historical snapshots and others are current planning artifacts. They must be reconciled before another architecture document is treated as authoritative.
+
+### 16.1 Canonical architecture is historically pinned
+
+`docs/constitution/AVENIZE_PRODUCT_CONSTITUTION.md`, `docs/architecture/AVENIZE_MASTER_PRODUCT_ARCHITECTURE.md`, and `docs/architecture/SUBSYSTEM_INVENTORY.md` are Version 1.0 / audit artifacts dated **2026-08-24**, verified against main SHA `93ed1b0`.
+
+The subsystem inventory's evidence snapshot reports:
+- 225 tables, 19 RPCs and 4 storage buckets;
+- 723/723 Vitest tests at that historical baseline;
+- 946 contract objects;
+- several subsystems classified COMPLETE or COMPLETE code-side/deploy-gated;
+- Search and Mobile classified PARTIAL;
+- Production DB sync BLOCKED by credentials.
+
+Those counts and classifications are historical. Current main is `ee853666`, and later source/PR work has changed onboarding, booking security, manifests, CI, design, HR, CRM and other areas. Do not reuse the August classifications as current status.
+
+### 16.2 Direct product and readiness contradictions
+
+| Existing source | Statement | Conflicting newer evidence / decision needed |
+|---|---|---|
+| `docs/ROADMAP.md` | Built-in accounting is "Not Planning"; finance is described largely as Naira invoices/payments | The capability consolidation plan treats finance/accounting, ledger integrity, reconciliation and multi-currency as core capability families; reconcile whether Avenize owns accounting or integrates externally |
+| `docs/ROADMAP.md` | Native desktop app is "Not Planning"; PWA covers desktop | Open Rust/GPUI desktop and shared-core work exists (#722, #715, #860, #727); decide whether these are experiments, future direction or work to retire |
+| `docs/ROADMAP.md` | Mobile app ETA 2025; push notifications and other integrations have 2024 ETAs | The roadmap is dated in the past and new PWA/mobile distribution work exists (#941); replace stale dates with current decisions and status |
+| `docs/ROADMAP.md` | AI Copilot and receipt OCR are "Coming Soon" with 2024 ETAs | The August subsystem inventory already labels Business Brain and receipt OCR code-side complete/deploy-gated; verify current journeys and remove obsolete status |
+| `docs/architecture/SUBSYSTEM_INVENTORY.md` | Onboarding and RLS/permissions marked COMPLETE | Current PRs #909/#922/#936/#939 continue changing signup, invitations, membership activation and authorization; status needs fresh journey proof |
+| `docs/architecture/SUBSYSTEM_INVENTORY.md` | Design system COMPLETE (burning down) | Multiple later redesign/token branches and current UX concerns remain; inspect the actual current app and certify the canonical design system |
+| `docs/architecture/AVENIZE_MASTER_PRODUCT_ARCHITECTURE.md` | Public surfaces limited to marketing, signup, booking, quote and signing | The B2B business showcase/discovery architecture is now a distinct planned public surface; its privacy/publication and moderation model must be added to the canonical architecture before implementation |
+
+### 16.3 Existing gap ledger is valuable but not complete
+
+`docs/IN_APP_CAPABILITY_GAP_LEDGER.md` explicitly says it is an initial source-evidence ledger, not production certification. It contains 16 capability findings:
+- 9 rows marked closed/fixed/tested (including one confirmed source defect fixed);
+- 3 rows where a foundation exists but the user journey remains unverified;
+- 1 cross-department handoff risk where the product journey is not proven;
+- 2 rows blocked/not verified here (financial reconciliation and production release truth);
+- 1 additional residual data-model concern recorded outside the primary findings table.
+
+It also records 20 RLS-enabled deny-all tables at its inspected baseline, including 14 with no frontend or Edge Function references at that time. That is an owner decision/data-model review, not permission to open those tables. Re-run the analysis against current main and live schema before carrying this finding forward.
+
+### 16.4 Existing coverage and consolidation plans should be reused
+
+- `docs/ALL_USER_TOOL_COVERAGE.md` already has a role matrix for owner/executive, admin, manager/lead, employee, specialist and external/client users. It correctly warns that source presence does not prove the journey.
+- `docs/REPO_CAPABILITY_CONSOLIDATION_PLAN.md` already maps 20 capability families and sets the rule: business capability + complete lifecycle, reuse canonical tables and avoid duplicate systems.
+- `docs/IN_APP_CAPABILITY_GAP_LEDGER.md` supplies an evidence-based status vocabulary.
+- The Product Constitution supplies the governing principles: truth before action, one source of truth, composition over creation, RLS/authorization boundaries and journey-level completion.
+
+**Architecture decision:** do not create another standalone feature map or product constitution. Reconcile these existing assets into one versioned Master Product and Technical Architecture, one requirements register, and one evidence-backed capability status register. Preserve the original source documents and record supersession links.
+
+### 16.5 Missing proof areas to carry into the next architecture audit
+
+The existing documents do not yet provide one reconciled, current, evidence-backed view of:
+- industry/sub-industry taxonomy and specialist workflow coverage;
+- complete business lifecycle scenarios, including failure, retry, reversal and recovery paths;
+- offline-first behaviour and per-domain synchronization/conflict contracts;
+- cross-module event ownership, idempotency and data lineage;
+- tenant/workspace/branch/multi-business/partner access matrix;
+- public/private business-profile publication, moderation and takedown lifecycle;
+- B2B discovery, sponsored placement, promotion measurement and marketplace transaction boundaries;
+- regional tax, accounting, privacy, data-residency and regulatory extension points;
+- AI/agent evaluation, permission enforcement, provenance, human approval and rollback;
+- support, disputes, moderation, SLAs and partner operational ownership.
+
+These are **coverage gaps in the consolidated specification**, not proof that no code or partial document exists. Each must be searched and reconciled before being marked missing or sent to implementation.
