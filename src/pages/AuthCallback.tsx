@@ -153,13 +153,18 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
+    const inviteToken = readPendingInviteToken(searchParams.get('token'))
+
+    if (membership === 'anonymous' && !activeSession) {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
       return
     }
 
-    if (membership === 'error') {
+    // An authenticated invitation can still be accepted when the general
+    // membership lookup is temporarily unavailable: accept_invite performs
+    // its own auth.uid() and invited-email checks on the server.
+    if (membership === 'error' && !(activeSession && inviteToken)) {
       setError('We could not load your account. Check your connection and try again.')
       return
     }
@@ -176,7 +181,6 @@ export default function AuthCallback() {
     // the authenticated session whose email must match the invitation.
     // Prefer the callback URL for cross-device email confirmation; fall back
     // to the same-browser handoff stored by Join.tsx.
-    const inviteToken = readPendingInviteToken(searchParams.get('token'))
     if (inviteToken && activeSession) {
       setMessage('Joining your invited workspace…')
       const metadata = activeSession.user.user_metadata || {}
