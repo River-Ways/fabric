@@ -328,3 +328,15 @@ Only 16 of the 289 open PRs are not marked draft. This includes #870 and #936, b
 - Audit report commit: `f69a2f32f74b017bde08ac56748baf58e664f3f6`.
 - Draft review PR: [#950 — Avenize project baseline and workstream reconciliation](https://github.com/River-Ways/fabric/pull/950).
 - PR #950 is documentation-only and remains unmerged. Its checks were queued/in progress at the time of this audit snapshot; no green result is claimed.
+
+
+### PR #950 check status update
+
+The audit report's draft PR is [#950](https://github.com/River-Ways/fabric/pull/950). Its latest head after the dependency-map update is `8cdf412b5bbd39121d2e8f2a1c8954ff63abd30f`. The observed workflow runs were still associated with the earlier head `f69a2f32f74b017bde08ac56748baf58e664f3f6`; therefore the updated report commit has no verified green CI result.
+
+On that earlier head, the following checks failed:
+- **Brand Constitution** — gate failure; root cause not fully isolated in this audit.
+- **Operationalization** — generated 11-file working-tree drift (same class of issue observed on #948).
+- **Dependency Review** — configuration rejected the `deny-licenses` value `GPL-2.0;GPL-3.0` as invalid input.
+- **Launch Security** — static 20-point audit returned a blocked verdict and warnings; not a GO.
+Other observed checks included successes and still-running jobs. Do not treat this draft audit PR as certified or merge-ready. These failures are evidence about repository-wide gates/configuration, not evidence that the documentation itself changes application behaviour.
