@@ -10,7 +10,7 @@ const fixture = () => {
   roots.push(root)
   const files: Record<string, string> = {
     'paperclip/README.md': 'https://github.com/River-Ways/fabric',
-    'paperclip/COMPANY.md': 'Avenize',
+    'paperclip/COMPANY.md': 'name: Avenize',
     'paperclip/FACTORY_OPERATING_CONTRACT.md': [
       'GitHub Issues', 'GitHub Pull Requests', 'Do not introduce another task queue',
       'existing Avenize agent-company roles', 'Do not create parallel or duplicate agent roles',
