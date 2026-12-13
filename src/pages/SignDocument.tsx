@@ -12,7 +12,6 @@ interface SignerInfo {
   status: string
   viewed_at: string | null
   signed_at: string | null
-  signature_image_url: string | null
 }
 
 interface RequestInfo {
@@ -27,10 +26,10 @@ interface RequestInfo {
   created_at: string
 }
 
+// The signer-progress projection intentionally omits other signers' email addresses.
 interface AllSigner {
   id: string
   name: string
-  email: string
   order_index: number
   status: string
   signed_at: string | null
@@ -171,25 +170,44 @@ export default function SignDocument() {
   // ----- Upload -----
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    if (!file || !signer) return
+    if (!file) return
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 1024 * 1024) {
+      setError('Choose a PNG, JPEG or WebP signature image smaller than 1 MB.')
+      e.target.value = ''
+      return
+    }
+
     setSubmitting(true)
+    setError(null)
     try {
-      const ext = file.name.split('.').pop()
-      const path = `signatures/${signer.id}-${Date.now()}.${ext}`
-      const { error: upErr } = await supabase.storage.from('signatures').upload(path, file, {
-        cacheControl: '3600',
-        upsert: true,
-      })
-      if (upErr) throw upErr
-      const { data: urlData } = supabase.storage.from('signatures').getPublicUrl(path)
-      setUploadedUrl(urlData.publicUrl)
+      // The signatures bucket is private and external signers have no account.
+      // Normalize the chosen image to a bounded PNG data URL; the token-gated
+      // RPC validates its PNG header and size before persisting it.
+      const bitmap = await createImageBitmap(file)
+      const scale = Math.min(600 / bitmap.width, 240 / bitmap.height, 1)
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+      const context = canvas.getContext('2d')
+      if (!context) throw new Error('Could not process the signature image.')
+      context.fillStyle = '#FFFFFF'
+      context.fillRect(0, 0, canvas.width, canvas.height)
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+      bitmap.close()
+
+      const dataUrl = canvas.toDataURL('image/png')
+      if (dataUrl.length > 131072) throw new Error('The signature image is too detailed. Choose a smaller image.')
+      setUploadedUrl(dataUrl)
     } catch (err) {
-      console.error('Upload failed:', err)
-      setError('Could not upload the signature image.')
+      console.error('Signature image processing failed:', err)
+      setError(err instanceof Error ? err.message : 'Could not process the signature image.')
     } finally {
       setSubmitting(false)
+      e.target.value = ''
     }
   }
+
+  // ----- Submit -----
 
   // ----- Submit -----
   const getSignatureUrl = async (): Promise<string | null> => {
@@ -246,13 +264,9 @@ export default function SignDocument() {
     setSubmitting(true)
     setError(null)
     try {
-      const storedUrl = sigUrl.startsWith('data:')
-        ? await uploadDataUrl(sigUrl)
-        : sigUrl
-
       const { data, error: rpcErr } = await supabase.rpc('record_signature', {
         p_token: token,
-        p_signature_image_url: storedUrl,
+        p_signature_image_url: sigUrl,
         p_user_agent: navigator.userAgent,
       })
       if (rpcErr) throw rpcErr
@@ -472,7 +486,7 @@ export default function SignDocument() {
                         <span className="text-sm text-[#5F6368]">
                           {uploadedUrl ? 'Signature uploaded ✓' : 'Click to upload an image of your signature'}
                         </span>
-                        <input type="file" accept="image/*" onChange={handleUpload} className="hidden" />
+                        <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleUpload} className="hidden" />
                       </label>
                     </div>
                   )}
