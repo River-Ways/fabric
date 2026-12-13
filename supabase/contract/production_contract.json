@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 645,
+    "functions": 647,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -213,7 +213,7 @@
       "defined_in": "043_signatures_appointments_schema.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -7373,7 +7373,7 @@
       "defined_in": "20260914171401_security_harden_invite_token_entrypoints_v1.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "signatures": [
         "p_token text",
         "invite_id text"
@@ -7533,6 +7533,28 @@
       "frontend_referenced": true,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_availability",
+      "defined_in": "20261211000000_public_booking_availability_rpc.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text, p_day_start timestamptz, p_day_end timestamptz, p_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_invite_preview",
+      "defined_in": "20261213000000_public_invite_preview_rpc.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_token text"
       ]
     },
     {
@@ -12475,6 +12497,12 @@
     "get_pricing_tiers": [
       ""
     ],
+    "get_public_booking_availability": [
+      "p_business_slug text, p_day_start timestamptz, p_day_end timestamptz, p_staff_id uuid"
+    ],
+    "get_public_invite_preview": [
+      "p_token text"
+    ],
     "get_public_profile": [
       "p_business_id uuid"
     ],
@@ -13625,7 +13653,6 @@
       "announcements",
       "anomaly_events",
       "api_keys",
-      "appointments",
       "approval_actions",
       "approval_decisions",
       "approval_requests",
@@ -13979,7 +14006,6 @@
       "get_current_staff",
       "get_events_in_range",
       "get_exchange_rate",
-      "get_invite_info",
       "get_meeting_intelligence",
       "get_meeting_reports",
       "get_monitoring_summary",
@@ -13989,6 +14015,8 @@
       "get_organization_consolidation_scope",
       "get_organization_operating_structure",
       "get_pricing_tiers",
+      "get_public_booking_availability",
+      "get_public_invite_preview",
       "get_quote_by_token",
       "get_signature_request_by_token",
       "get_staff_roles",
