@@ -23,26 +23,14 @@ type PreSignupContext = {
 }
 
 function readPendingInviteToken(urlToken: string | null): string | null {
-  const fromUrl = urlToken?.trim()
-  if (fromUrl && fromUrl.length >= 32) return fromUrl
-
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem('avenize_pending_invite')
-    if (!raw) return null
-    const pending = JSON.parse(raw) as { token?: unknown }
-    return typeof pending.token === 'string' && pending.token.trim().length >= 32
-      ? pending.token.trim()
-      : null
-  } catch {
-    return null
-  }
+  const token = urlToken?.trim()
+  return token && token.length >= 32 ? token : null
 }
 
 function readPreSignupContext(): PreSignupContext | null {
   if (typeof window === 'undefined') return null
   try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
+    const raw = window.sessionStorage.getItem('avenize_pre_signup')
     if (!raw) return null
     const parsed = JSON.parse(raw) as PreSignupContext
     return parsed && typeof parsed === 'object' ? parsed : null
@@ -64,7 +52,7 @@ async function hydratePreSignupContext(): Promise<void> {
     },
   })
 
-  // Keep the local copy until onboarding completes. That gives Onboarding a
+  // Keep the tab-scoped copy until onboarding completes. That gives Onboarding a
   // reliable fallback when AuthContext has not yet observed the updated user
   // metadata returned by updateUser().
   if (error) console.warn('Could not persist pre-signup context for OAuth user:', error)
@@ -194,11 +182,6 @@ export default function AuthCallback() {
         return
       }
 
-      try {
-        window.localStorage.removeItem('avenize_pending_invite')
-      } catch {
-        // The database acceptance is authoritative; stale local storage is harmless.
-      }
       await refreshStaff()
       navigate('/app', { replace: true })
       return
