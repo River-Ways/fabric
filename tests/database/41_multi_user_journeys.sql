@@ -350,6 +350,12 @@ BEGIN
   IF NOT has_function_privilege('authenticated', 'public.enqueue_welcome_email()', 'EXECUTE') THEN
     RAISE EXCEPTION 'TEST FAIL: authenticated members cannot request their own welcome email';
   END IF;
+  IF has_table_privilege('anon', 'public.welcome_email_dispatches', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.welcome_email_dispatches', 'SELECT')
+     OR has_table_privilege('anon', 'public.welcome_email_dispatches', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.welcome_email_dispatches', 'INSERT') THEN
+    RAISE EXCEPTION 'TEST FAIL: welcome email idempotency ledger is directly accessible';
+  END IF;
 
   PERFORM set_config('request.jwt.claims', '', false);
   v_result := public.enqueue_welcome_email();
