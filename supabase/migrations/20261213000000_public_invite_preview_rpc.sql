@@ -4,12 +4,12 @@
 -- allowing anonymous invitation acceptance.
 CREATE OR REPLACE FUNCTION public.get_public_invite_preview(p_token text)
 RETURNS TABLE (
-  p_business_name text,
-  p_role text,
-  p_email text,
-  p_invited_by_name text,
-  p_valid boolean,
-  p_expires_at timestamptz
+  business_name text,
+  role text,
+  email text,
+  invited_by_name text,
+  valid boolean,
+  expires_at timestamptz
 )
 LANGUAGE sql
 STABLE
