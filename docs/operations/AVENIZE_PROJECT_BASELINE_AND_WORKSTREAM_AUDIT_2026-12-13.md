@@ -653,3 +653,69 @@ The audit PR #950 is documentation-only (two files: this report and the CSV inve
 The 1,138 warning report includes React effect dependency/state-update patterns, unused imports, render-time component creation and similar source-quality findings across pages such as Reports, Leads, CommentsAndTimeline, People, Appraisals, Operations and BusinessInfrastructure. The report records the aggregate; it does not claim every warning is a security defect.
 
 **Decision:** PR #950 remains draft and unmerged. Its failed checks are not to be bypassed to merge an audit document. Resolve the underlying repository gate/configuration issues in the planned CI/release workstream, then rerun checks against the final exact head.
+
+
+## 20. Stage 1 identity and onboarding source audit
+
+This pass inspected `Signup.tsx`, `AuthCallback.tsx`, `Onboarding.tsx`, `Join.tsx`, `AuthContext.tsx`, `BusinessContext.tsx` and `OnboardingGate.tsx` on main.
+
+### 20.1 Owner self-signup has two different journeys
+
+- Email/password signup calls `createBusinessAndOwner()` from `Signup.tsx` when a session is available. After email confirmation, `AuthCallback.tsx` also calls `createBusinessAndOwner()` when `user_metadata.business_name` exists. Both paths route a successful owner directly to `/app`.
+- Google/GitHub OAuth callback instead hydrates pre-signup context and routes the new user to `/onboarding`.
+- The six-step `Onboarding.tsx` wizard collects business name, staff name, brand colour, industry and selected workspace tools, and persists workspace tool selection after business creation.
+
+**Finding:** password/email and OAuth signup do not follow the same onboarding sequence. The email/password path can bypass the six-step wizard and its tool selection/personalisation. This is a journey-parity gap and a risk to the intended module-stack selection requirement. Decide the canonical owner journey and make all signup methods converge on it without creating the business twice.
+
+### 20.2 Email-confirmed invite acceptance has a confirmed missing handoff
+
+The current `Join.tsx` behaviour is:
+- Load invitation details through `get_invite_info`.
+- If signup immediately returns a session, call `accept_invite(p_token, p_staff_name)`, refresh membership and navigate to `/app`.
+- If email confirmation is required, store the invite token, business name and role under `avenize_pending_invite` in localStorage, then show the confirmation-success screen. The confirmation redirect includes `?token=<inviteId>`.
+
+The inspected `AuthCallback.tsx`:
+- does not read the `token` query parameter;
+- does not read `avenize_pending_invite`;
+- does not call `accept_invite`;
+- routes based on current membership and owner signup metadata, and otherwise sends the user to `/onboarding`.
+
+A repository search found `avenize_pending_invite` only in `Join.tsx`; no consumer exists in the current main source.
+
+**P0 confirmed defect:** when invite signup requires email confirmation, the invite token is stored and returned to the callback but no current source path consumes it to accept the invitation. The user may be routed into new-owner onboarding rather than joining the inviter's workspace. This can block invited users and can encourage unintended duplicate business creation.
+
+**Required acceptance tests:**
+- invited email confirmation accepts the original invitation and lands in the existing workspace;
+- invite token is matched to the authenticated email and intended business;
+- expired, revoked, used, malformed and replayed tokens fail safely;
+- wrong-email sign-in cannot accept another person's invite;
+- existing member, deactivated member and already-accepted invite are handled idempotently;
+- assigned role, member kind and workspace permissions are preserved;
+- no new business is created by the invitee flow.
+
+### 20.3 Invited-user onboarding is too shallow for the stated product requirement
+
+The immediate-session invite path displays business name, role and inviter, accepts the invite and routes directly to `/app`. It does not currently show a role/responsibility-specific onboarding sequence in the inspected Join flow.
+
+**Coverage gap:** invited-user onboarding should explain the user's workspace, role, responsibilities, available modules, first assigned actions, communication norms and permission boundaries. This should be tailored to the invited role and remain distinct from owner business-creation onboarding.
+
+### 20.4 Positive identity architecture already present
+
+The source has several sound foundations that must be preserved:
+- `AuthContext` has an explicit membership state machine (`loading`, `anonymous`, `onboarding_required`, `member`, `deactivated`, `error`).
+- A staff lookup error is not treated as a new user; it becomes an explicit error state.
+- `OnboardingGate` performs an additional server-side `resolve_current_user_context()` check before rendering the business-creation wizard, helping prevent returning members from being re-onboarded.
+- Business creation is routed through the canonical `createBusinessAndOwner()` helper and a SECURITY DEFINER RPC rather than direct client inserts.
+- `BusinessContext` supports multi-business/subsidiary access using `get_current_accessible_businesses()`; local selection only changes the UI context and does not grant server authorization.
+
+### 20.5 Identity resolver and role contracts require a single traceable specification
+
+The source currently calls:
+- `get_current_membership()` from `AuthContext`;
+- `resolve_current_user_context()` from `OnboardingGate` and onboarding preflight;
+- `get_current_accessible_businesses()` from `BusinessContext`;
+- `get_invite_info()` and `accept_invite()` from `Join`.
+
+These can be separate functions, but they must agree on one membership state contract and fail-closed semantics. The role model also distinguishes `UserRole` values (owner/admin/manager/team_lead/staff) from `MemberKind` values (staff/consultant/vendor/expert/partner). The architecture must specify how member kind, business role, active role/persona, entitlements and module permissions compose without conflating them.
+
+**Stage 1 priority:** fix and test the invite-confirmation handoff and converge owner signup methods onto one canonical onboarding journey before Customer One certification.
