@@ -26,10 +26,10 @@ interface RequestInfo {
   created_at: string
 }
 
+// The signer-progress projection intentionally omits other signers' email addresses.
 interface AllSigner {
   id: string
   name: string
-  email: string
   order_index: number
   status: string
   signed_at: string | null
