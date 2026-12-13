@@ -289,8 +289,8 @@ BEGIN
   END IF;
   IF EXISTS (
     SELECT 1
-    FROM jsonb_array_elements(v_payload -> 'all_signers') AS signer
-    WHERE signer ? 'email' OR signer ? 'signature_image_url'
+    FROM jsonb_array_elements(v_payload -> 'all_signers') AS signer(value)
+    WHERE value ? 'email' OR value ? 'signature_image_url'
   ) THEN
     RAISE EXCEPTION 'TEST FAIL: one signer token exposed another signers email or signature location';
   END IF;
