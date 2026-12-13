@@ -31,13 +31,13 @@ export function evaluateFactoryContract(root = process.cwd()) {
   }
 
   const readme = read('paperclip/README.md') || ''
-  const company = read('paperclip/COMPANY.md') || ''
   const contract = read('paperclip/FACTORY_OPERATING_CONTRACT.md') || ''
   const harness = read('.agents/AGENT_ENGINEERING_HARNESS.md') || ''
   const operatingSystem = read('docs/operations/AI_DEV_OPERATING_SYSTEM.md') || ''
   const sarah = read('docs/SARAH_FABLE_ORCHESTRATION_CONSTITUTION.md') || ''
   const registry = read('src/lib/avenizeCapabilityRegistry.ts') || ''
 
+  check('company:identity', /name: Avenize/.test(read('paperclip/COMPANY.md') || ''), 'Paperclip company manifest identifies Avenize')
   check(
     'repository:canonical',
     readme.includes('https://github.com/River-Ways/fabric') &&
