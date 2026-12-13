@@ -28,6 +28,10 @@ jobs:
         env:
           HARNESS_EVIDENCE_FILE: .artifacts/agent-harness-evidence.json
         run: node scripts/agent-harness-gate.mjs
+      - name: Validate software factory operating contract
+        env:
+          FACTORY_EVIDENCE_FILE: .artifacts/software-factory-evidence.json
+        run: npm run avenize:factory:check
       - name: Upload harness evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a5
