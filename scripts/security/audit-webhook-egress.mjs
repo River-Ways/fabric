@@ -24,7 +24,7 @@ if (!/check_edge_rate_limit/.test(dispatch) || !/WEBHOOK_REQUESTS_PER_MINUTE\s*=
 
 if (failures.length) {
   console.error('SECURITY: webhook egress audit failed:')
-  failures.forEach((failure) => console.error(\`- \${failure}\`))
+  failures.forEach((failure) => console.error('- ' + failure))
   process.exit(1)
 }
 
