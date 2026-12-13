@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 export function evaluateFactoryContract(root = process.cwd()) {
   const checks = []
@@ -78,7 +79,7 @@ export function evaluateFactoryContract(root = process.cwd()) {
   check(
     'orchestration:bounded',
     /No unbounded agent loops/.test(sarah) &&
-      /failed node must stop dependent nodes/.test(sarah),
+      /A failed node must stop dependent nodes/.test(sarah),
     'agent plans are finite and dependent work stops on failed prerequisites',
   )
   check(
@@ -118,4 +119,4 @@ function main() {
 }
 
 const invokedPath = process.argv[1] ? resolve(process.argv[1]) : ''
-if (invokedPath && invokedPath === resolve(new URL(import.meta.url).pathname)) main()
+if (invokedPath && invokedPath === resolve(fileURLToPath(import.meta.url))) main()
