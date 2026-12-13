@@ -364,7 +364,7 @@ BEGIN
   END IF;
 
   UPDATE auth.users
-  SET email_confirmed_at = now(),
+  SET email_confirmed_at = NULL,
       raw_user_meta_data = jsonb_build_object('full_name', '<img> Journey Owner')
   WHERE id = 'b0000000-0000-4000-8000-000000000003';
   UPDATE public.businesses
@@ -372,6 +372,15 @@ BEGIN
   WHERE id = 'b0000000-0000-4000-8000-000000000002';
 
   PERFORM tests.set_claims('b0000000-0000-4000-8000-000000000003');
+  v_result := public.enqueue_welcome_email();
+  IF v_result ->> 'error' <> 'email_not_confirmed' THEN
+    RAISE EXCEPTION 'TEST FAIL: unconfirmed account was allowed to queue welcome email: %', v_result;
+  END IF;
+
+  UPDATE auth.users
+  SET email_confirmed_at = now()
+  WHERE id = 'b0000000-0000-4000-8000-000000000003';
+
   v_result := public.enqueue_welcome_email();
   IF v_result ->> 'status' <> 'queued' THEN
     RAISE EXCEPTION 'TEST FAIL: verified member welcome email was not queued: %', v_result;
