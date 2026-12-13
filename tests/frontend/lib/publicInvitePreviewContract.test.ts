@@ -1,0 +1,19 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+describe('public invitation preview boundary', () => {
+  it('uses the dedicated token-scoped preview RPC before account creation', () => {
+    const join = readFileSync('src/pages/Join.tsx', 'utf8')
+    expect(join).toContain("supabase.rpc('get_public_invite_preview', { p_token: inviteId })")
+    expect(join).not.toContain("supabase.rpc('get_invite_info'")
+  })
+
+  it('keeps anonymous preview separate from authenticated acceptance', () => {
+    const migration = readFileSync('supabase/migrations/20261213000000_public_invite_preview_rpc.sql', 'utf8')
+    expect(migration).toMatch(/length\(btrim\(p_token\)\) = 64/)
+    expect(migration).toMatch(/i\.used = false/)
+    expect(migration).toMatch(/i\.expires_at > now\(\)/)
+    expect(migration).toMatch(/GRANT EXECUTE ON FUNCTION public\.get_public_invite_preview\(text\) TO anon, authenticated/)
+    expect(migration).not.toContain('p_business_id')
+  })
+})
