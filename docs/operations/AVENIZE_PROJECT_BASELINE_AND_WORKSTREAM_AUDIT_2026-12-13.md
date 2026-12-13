@@ -279,3 +279,52 @@ The first four criteria are complete. The remaining criteria are intentionally n
 7. Only then resume the consolidated coding programme.
 
 **Release rule:** development commits and test builds may happen throughout implementation. Production deployment remains deferred until the approved coding scope is complete, the consolidated candidate is fully tested and independently certified, and the owner explicitly approves the one planned production deployment.
+
+
+## 13. Expanded PR age and dependency map
+
+A second pass grouped every non-main-base PR by its base branch and calculated the age distribution from the PR's `updated_at` value.
+
+### PR age distribution
+
+| Last updated before audit | Count |
+|---|---:|
+| Within 7 days | 35 |
+| 7–30 days | 137 |
+| 31–60 days | 119 |
+| 61–90 days | 0 |
+| More than 90 days | 0 |
+| **Total** | **289** |
+
+The 119 PRs described as stale in this report are specifically those not updated for more than 30 days. They are not necessarily abandoned; they require an owner and an explicit disposition.
+
+### Largest non-main dependency groups
+
+| Base branch | Dependent open PRs | Notes |
+|---|---:|---|
+| `reconcile/pre-ads-final-certification` | 16 | Largest historical chain; includes #610, whose own title records a rehearsed NO-GO candidate |
+| `feat/human-business-wrapped-story-20261206` | 5 | Wrapped, CRM relationship, attendance and performance follow-ons |
+| `fix/brand-closeout-mainline-20261203` | 5 | Customer One follow-on fixes |
+| `chore/behaviour-preserving-simplification` | 4 | UX, migration and typography changes |
+| `redesign/workspace-experience-increment-3` | 3 | Design and release-certificate work |
+| `redesign/lean-closeout` | 3 | Experience, responsive shell and security work |
+| `work/rust-gpui-workspace-surfaces-clean-base-20261115` | 2 | Desktop/mobile shared-core work |
+| `feat/avenize-x-performance-baseline-20261126` | 2 | Redirect/performance follow-ons |
+| `fix/issue-614-convergence-provenance` | 2 | Convergence evidence follow-ons |
+| `release/ads-gate-integrated-candidate-20261117` | 2 | Ads Gate product integration chain |
+| `engineering/build-your-own-x-lab-20261109` | 2 | Engineering research documents |
+
+The remaining non-main PRs each depend on their own intermediate branch, including the Playbooks/HR chain, Public Booking RPC, Human Business Layer foundation, support command centre, agent workforce, security redaction, marketplace/catalog authorization and multiple older release/design branches.
+
+**Key control:** 74 PRs target non-main branches across 41 distinct parent refs. A PR's base branch is part of its delivery contract. Do not retarget all of them to `main` automatically; that can discard required parent changes or produce a misleading diff. Each chain needs a parent/child map and a deliberate integration sequence.
+
+### Ready-for-review PRs
+
+Only 16 of the 289 open PRs are not marked draft. This includes #870 and #936, but also older dependency and release items. Ready status is a GitHub workflow state, not a certification result. Each still requires current diff, test, security and dependency review.
+
+## 14. Audit document delivery record
+
+- Audit report branch: `docs/project-baseline-audit-20261213`.
+- Audit report commit: `f69a2f32f74b017bde08ac56748baf58e664f3f6`.
+- Draft review PR: [#950 — Avenize project baseline and workstream reconciliation](https://github.com/River-Ways/fabric/pull/950).
+- PR #950 is documentation-only and remains unmerged. Its checks were queued/in progress at the time of this audit snapshot; no green result is claimed.
