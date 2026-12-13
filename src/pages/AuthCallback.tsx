@@ -169,7 +169,7 @@ export default function AuthCallback() {
     const pendingInviteToken = pendingRedirect?.match(/^\/join\/([0-9a-f]{64})$/)?.[1] ?? null
 
     // Accept a confirmed invitation only after session exchange and MFA.
-    // The URL token or short-lived tab redirect is never persisted in localStorage.
+    // Keep the invitation flow behind the same authenticated MFA boundary.
     const inviteToken = inviteTokenRef.current || pendingInviteToken
     if (inviteToken) {
       if (!activeSession) {
