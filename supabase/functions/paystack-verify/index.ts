@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
+import { buildVerifiedPaystackSettlementArgs } from '../_shared/paystackSettlement.ts'
 
 const ALLOWED_ORIGINS = new Set([
   'https://avenize.com',
@@ -8,39 +9,25 @@ const ALLOWED_ORIGINS = new Set([
   'https://avenize.riverwayse.com',
   'https://www.avenize.riverwayse.com',
 ])
-
 const getCorsHeaders = (origin: string | null) => ({
   'Access-Control-Allow-Origin':
     origin && ALLOWED_ORIGINS.has(origin) ? origin : 'https://app.avenize.com',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   Vary: 'Origin',
+  'Cache-Control': 'no-store',
 })
-
 const json = (body: unknown, status = 200, origin: string | null = null) =>
   new Response(JSON.stringify(body), {
     status,
     headers: { ...getCorsHeaders(origin), 'Content-Type': 'application/json' },
   })
 
-async function fetchWithTimeout(
-  input: RequestInfo | URL,
-  init: RequestInit = {},
-  timeoutMs = 10000,
-): Promise<Response> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
-  try {
-    return await fetch(input, { ...init, signal: controller.signal })
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
 Deno.serve(async (req) => {
   const origin = req.headers.get('Origin')
-  const corsHeaders = getCorsHeaders(origin)
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders })
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: getCorsHeaders(origin) })
+  }
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405, origin)
 
   const url = Deno.env.get('SUPABASE_URL')
@@ -49,270 +36,117 @@ Deno.serve(async (req) => {
   if (!url || !serviceKey || !secret) {
     return json({ error: 'Payment verification unavailable' }, 503, origin)
   }
-
   const admin = createClient(url, serviceKey)
-
   const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
-  const {
-    data: { user },
-    error: authError,
-  } = await admin.auth.getUser(token)
+  const { data: { user }, error: authError } = await admin.auth.getUser(token)
   if (authError || !user) return json({ error: 'Unauthorized' }, 401, origin)
 
   const parsedBody = await parseStrictJsonObject(req)
   if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status, origin)
-  const body = parsedBody.value
-  if (rejectUnknownFields(body, ['reference']).length) return json({ error: 'Unknown request fields' }, 400, origin)
-  if (typeof body.reference !== 'string' || !body.reference.trim() || body.reference.length > 200) {
+  const requestBody = parsedBody.value
+  if (rejectUnknownFields(requestBody, ['reference']).length) {
+    return json({ error: 'Unknown request fields' }, 400, origin)
+  }
+  if (typeof requestBody.reference !== 'string' || !requestBody.reference.trim() ||
+      requestBody.reference.length > 200) {
     return json({ error: 'reference is required' }, 400, origin)
   }
-  const reference = body.reference.trim()
-
-  const { data: ledgerRows, error: ledgerError } = await admin
-    .from('payment_transactions')
+  const reference = requestBody.reference.trim()
+  const { data: ledger, error: ledgerError } = await admin.from('payment_transactions')
     .select('id,business_id,status,kind,plan_code,billing_cycle,amount_cents,currency,paid_at,metadata')
-    .eq('provider', 'paystack')
-    .eq('provider_reference', reference)
-    .limit(1)
-  if (ledgerError) return json({ error: 'Could not read payment ledger' }, 500, origin)
-
-  const ledger = ledgerRows?.[0]
+    .eq('provider', 'paystack').eq('provider_reference', reference).maybeSingle()
+  if (ledgerError) return json({ error: 'Could not read payment ledger' }, 503, origin)
   if (!ledger) return json({ error: 'Unknown reference' }, 404, origin)
 
-  const { data: membership } = await admin
-    .from('staff')
-    .select('id')
-    .eq('user_id', user.id)
-    .eq('business_id', ledger.business_id)
-    .eq('active', true)
-    .limit(1)
+  const { data: membership, error: membershipError } = await admin.from('staff')
+    .select('id').eq('user_id', user.id).eq('business_id', ledger.business_id)
+    .eq('active', true).eq('is_active', true).limit(1)
+  if (membershipError) return json({ error: 'Membership verification unavailable' }, 503, origin)
   if (!membership?.length) return json({ error: 'Not authorized' }, 403, origin)
 
-  let verifyRes: Response
+  let verificationResponse: Response
   try {
-    verifyRes = await fetchWithTimeout(
-      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
-      { headers: { Authorization: `Bearer ${secret}` } },
+    verificationResponse = await fetch(
+      'https://api.paystack.co/transaction/verify/' + encodeURIComponent(reference),
+      { headers: { Authorization: 'Bearer ' + secret }, signal: AbortSignal.timeout(10000) },
     )
   } catch {
-    return json({ error: 'Paystack verification timed out' }, 504, origin)
+    return json({ error: 'Paystack verification unavailable' }, 503, origin)
   }
-
-  const verifyBody = await verifyRes.json().catch(() => null)
-  if (!verifyRes.ok || !verifyBody?.status) {
-    return json({ error: 'Paystack verification failed' }, 502, origin)
+  if (!verificationResponse.ok) {
+    return json({ error: 'Paystack verification unavailable' }, 503, origin)
   }
-
-  const p = verifyBody.data || {}
-  const providerStatus = String(p.status || '')
-  const amount = Number(p.amount || 0)
-  const requestedAmount = Number(p.requested_amount || 0)
-  const fees = Number(p.fees || 0)
-  const currency = String(p.currency || '')
-
-  // Avenize's ledger amount is the amount owed to Avenize (plan + tax).
-  // Paystack may add its transaction fee to the customer's checkout total
-  // when "Pass fees to customers" is enabled. In that case data.amount is
-  // the gross customer charge while data.requested_amount remains Avenize's
-  // requested amount. Validate the requested amount, currency, and fee
-  // relationship instead of rejecting a legitimate customer-paid fee.
-  if (
-    requestedAmount !== Number(ledger.amount_cents) ||
-    amount < requestedAmount ||
-    currency !== String(ledger.currency)
-  ) {
-    return json({ error: 'Payment amount or currency mismatch', reference }, 409, origin)
+  const body = await verificationResponse.json().catch(() => null)
+  if (!body || body.status !== true || !body.data) {
+    return json({ error: 'Invalid Paystack verification response' }, 503, origin)
   }
+  const providerData = body.data as Record<string, unknown>
+  if (providerData.reference !== reference) {
+    return json({ error: 'Paystack verification reference mismatch' }, 409, origin)
+  }
+  const providerStatus = String(providerData.status || '')
 
   if (providerStatus === 'success') {
-    const paidAt = String(p.paid_at || new Date().toISOString())
-    const metadata = {
-      ...((ledger.metadata || {}) as Record<string, unknown>),
-      paystack_status: 'success',
-      paystack_channel: p.channel ?? null,
-      gateway_response: p.gateway_response ?? null,
-      fees: p.fees ?? null,
-      verification_source: 'browser_return',
+    let args
+    try {
+      args = buildVerifiedPaystackSettlementArgs(reference, providerData, 'browser_return')
+    } catch {
+      return json({ error: 'Provider verification reference, currency or amount is invalid' }, 409, origin)
     }
-
-    // Atomic claim: exactly one caller may move a ledger row to `success`. A
-    // webhook and this browser return can race, and without the claim both would
-    // settle, double-counting subscription payments and invoice amounts.
-    const settlement = {
-      status: 'success',
-      verified_at: new Date().toISOString(),
-      paid_at: paidAt,
-      metadata,
-      updated_at: new Date().toISOString(),
+    const { data: settlement, error: settlementError } = await admin.rpc(
+      'settle_verified_paystack_payment', args,
+    )
+    if (settlementError || !['settled', 'already_settled'].includes(String(settlement?.status))) {
+      return json({ error: 'Payment settlement needs reconciliation; retry verification' }, 503, origin)
     }
-
-    const pendingClaim = await admin
-      .from('payment_transactions')
-      .update(settlement)
-      .eq('id', ledger.id)
-      .eq('status', 'pending')
-      .select('id')
-
-    let claimed = Boolean(pendingClaim.data?.length)
-
-    if (!claimed && ledger.status === 'processing') {
-      const processingClaim = await admin
-        .from('payment_transactions')
-        .update(settlement)
-        .eq('id', ledger.id)
-        .eq('status', 'processing')
-        .select('id')
-      claimed = Boolean(processingClaim.data?.length)
-    }
-
-    if (claimed) {
-      if (ledger.kind === 'subscription' || ledger.kind === 'subscription_checkout') {
-        const planName = String(
-          (ledger.metadata as Record<string, unknown> | null)?.plan_name ||
-            ledger.plan_code ||
-            'Subscription',
-        )
-        const days = ledger.billing_cycle === 'yearly' ? 365 : 30
-        const next = new Date(Date.now() + days * 86400000).toISOString()
-        const baseAmountCents = Number(
-          (ledger.metadata as Record<string, unknown> | null)?.base_amount_cents ||
-            ledger.amount_cents,
-        )
-
-        const { data: subscription, error: subError } = await admin
-          .from('business_subscriptions')
-          .upsert(
-            {
-              business_id: ledger.business_id,
-              provider: 'paystack',
-              plan_code: ledger.plan_code,
-              plan_name: planName,
-              status: 'active',
-              billing_cycle: ledger.billing_cycle,
-              amount_cents: baseAmountCents,
-              currency: ledger.currency,
-              next_billing_date: next,
-              trial_ends_at: null,
-              cancelled_at: null,
-              last_payment_reference: reference,
-            },
-            { onConflict: 'business_id' },
-          )
-          .select()
-          .single()
-        if (subError) return json({ error: 'Could not activate subscription' }, 500, origin)
-
-        const { data: existingPayment } = await admin
-          .from('subscription_payments')
-          .select('id')
-          .eq('provider_payment_id', reference)
-          .maybeSingle()
-        if (!existingPayment) {
-          const { error } = await admin.from('subscription_payments').insert({
-            business_id: ledger.business_id,
-            subscription_id: subscription.id,
-            provider: 'paystack',
-            provider_payment_id: reference,
-            amount_cents: ledger.amount_cents,
-            currency: ledger.currency,
-            status: 'successful',
-            description: `${planName} plan (${ledger.billing_cycle})`,
-            paid_at: paidAt,
-          })
-          if (error && error.code !== '23505') {
-            return json({ error: 'Could not record subscription payment' }, 500, origin)
-          }
-        }
-      } else {
-        const invoiceId = String(
-          (ledger.metadata as Record<string, unknown> | null)?.invoice_id || '',
-        )
-        if (invoiceId) {
-          const { data: invoice } = await admin
-            .from('invoices')
-            .select('id,total,amount_paid')
-            .eq('id', invoiceId)
-            .eq('business_id', ledger.business_id)
-            .maybeSingle()
-          if (invoice) {
-            const paid = Number(invoice.amount_paid || 0) + Number(ledger.amount_cents) / 100
-            const balance = Math.max(0, Number(invoice.total) - paid)
-            const { error } = await admin
-              .from('invoices')
-              .update({
-                amount_paid: paid,
-                balance,
-                status: balance <= 0.01 ? 'paid' : 'partially_paid',
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', invoiceId)
-              .eq('business_id', ledger.business_id)
-            if (error) return json({ error: 'Could not update invoice' }, 500, origin)
-          }
-        }
-
-        const { data: existingAccounting } = await admin
-          .from('payments')
-          .select('id')
-          .eq('business_id', ledger.business_id)
-          .eq('reference', reference)
-          .maybeSingle()
-        if (!existingAccounting) {
-          const { error } = await admin.from('payments').insert({
-            business_id: ledger.business_id,
-            date: paidAt.slice(0, 10),
-            amount: Number(ledger.amount_cents) / 100,
-            type: 'receive',
-            method: 'paystack',
-            description: 'Paystack customer payment',
-            reference,
-            status: 'completed',
-            allocation_status: 'allocated',
-            invoice_id: invoiceId || null,
-            provider: 'paystack',
-            currency: ledger.currency,
-            provider_reference: reference,
-            payment_type: 'invoice',
-            payment_method: 'paystack',
-            idempotency_key: `paystack:${reference}`,
-          })
-          if (error && error.code !== '23505') {
-            return json({ error: 'Could not record accounting payment' }, 500, origin)
-          }
-        }
-      }
-    }
-  } else if (['failed', 'abandoned', 'reversed'].includes(providerStatus)) {
-    await admin
-      .from('payment_transactions')
-      .update({
-        status: 'failed',
-        metadata: {
-          ...((ledger.metadata || {}) as Record<string, unknown>),
-          paystack_status: providerStatus,
-          gateway_response: p.gateway_response ?? null,
-          paystack_channel: p.channel ?? null,
-          fees: p.fees ?? null,
-        },
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', ledger.id)
-      .neq('status', 'success')
-  }
-
-  return json(
-    {
+    return json({
       reference,
-      status: providerStatus === 'success' ? 'success' : providerStatus || ledger.status,
+      status: 'success',
       providerStatus,
+    providerMode: secret.startsWith('sk_live_') ? 'live' : 'test',
+      settlementStatus: settlement.status,
       kind: ledger.kind,
       planCode: ledger.plan_code,
       billingCycle: ledger.billing_cycle,
       amountCents: ledger.amount_cents,
       currency: ledger.currency,
-      paidAt: providerStatus === 'success' ? p.paid_at : ledger.paid_at,
-    },
-    200,
-    origin,
-  )
+      paidAt: providerData.paid_at ?? ledger.paid_at,
+    }, 200, origin)
+  }
+
+  if (['failed', 'abandoned', 'reversed', 'cancelled'].includes(providerStatus)) {
+    if (ledger.status === 'success') {
+      return json({ error: 'Payment provider status conflicts with settled ledger' }, 409, origin)
+    }
+    const { data: failureRows, error: failureError } = await admin.from('payment_transactions').update({
+      status: 'failed',
+      metadata: {
+        ...(ledger.metadata || {}),
+        paystack_status: providerStatus,
+        gateway_response: providerData.gateway_response ?? null,
+        paystack_channel: providerData.channel ?? null,
+        fees: providerData.fees ?? null,
+      },
+      updated_at: new Date().toISOString(),
+    }).eq('id', ledger.id).in('status', ['pending', 'processing']).select('id')
+    if (failureError) {
+      return json({ error: 'Could not persist payment failure' }, 503, origin)
+    }
+    if (!failureRows?.length && ledger.status !== 'failed') {
+      return json({ error: 'Payment state changed during verification; retry' }, 409, origin)
+    }
+  }
+
+  return json({
+    reference,
+    status: providerStatus || ledger.status,
+    providerStatus,
+    providerMode: secret.startsWith('sk_live_') ? 'live' : 'test',
+    kind: ledger.kind,
+    planCode: ledger.plan_code,
+    billingCycle: ledger.billing_cycle,
+    amountCents: ledger.amount_cents,
+    currency: ledger.currency,
+    paidAt: ledger.paid_at,
+  }, 200, origin)
 })

@@ -53,6 +53,18 @@ describe('session lifecycle — sign out vs sign out all devices', () => {
   it('exposes signOutAllDevices on the auth context contract', () => {
     expect(authContext).toMatch(/signOutAllDevices:\s*\(\)\s*=>\s*Promise<boolean>/)
   })
+
+  it('clears both pending recovery records on sign-out', () => {
+    // The defect this guards: avenize_pending_verification and
+    // avenize_pending_invite are scoped to the account that created them. Without
+    // clearing them here, a half-finished signup or invite from the previous
+    // account survives on the browser and resurfaces for whoever signs in next.
+    // Both belong in the shared teardown, so neither path can miss one.
+    const teardown = authContext.match(/const clearLocalSession[\s\S]*?\n  \}, \[\]\)/)
+    expect(teardown, 'clearLocalSession not found').not.toBeNull()
+    expect(teardown![0]).toMatch(/clearPendingVerification\(\)/)
+    expect(teardown![0]).toMatch(/clearPendingInvite\(\)/)
+  })
 })
 
 describe('security settings — sign out all devices control is live', () => {

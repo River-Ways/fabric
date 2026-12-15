@@ -229,11 +229,7 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const { error } = await supabase.from('announcements').insert({
-      ...form,
-      business_id: businessId,
-      created_by: staffId,
-    })
+    const { error } = await supabase.from('announcements').insert({ ...form })
     if (error) { showToast('Could not publish the announcement. Please try again.', 'error'); return }
     showToast('Announcement published!', 'success')
     setShowForm(false)
@@ -1059,10 +1055,7 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const { error } = await supabase.from('departments').insert({
-      ...form,
-      business_id: businessId,
-    })
+    const { error } = await supabase.from('departments').insert({ ...form })
     if (error) { showToast('Could not create the department.', 'error'); return }
     showToast('Department added!', 'success')
     setShowForm(false)

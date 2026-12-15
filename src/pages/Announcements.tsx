@@ -150,17 +150,20 @@ export default function AnnouncementsPage() {
   }
 
   async function handleMarkViewed(announcementId: string) {
-    try {
-      // View counting is server-side: the RPC records the view and is the only
-      // writer of view_count, so the counter cannot be inflated by a client.
-      const { error } = await supabase.rpc('record_announcement_view', {
-        p_announcement_id: announcementId,
-      })
-      if (error) throw error
-      loadData()
-    } catch (e) {
-      console.error('Failed to mark viewed:', e)
-      alert('That could not be marked as read — please try again.')
+    // Marking an announcement as read is telemetry, not a user-facing action.
+    // In production `record_announcement_view` is absent (PGRST202), so the old
+    // `throw` + `alert` made simply READING an announcement raise an error the
+    // user could do nothing about — and the unread ring stayed, so every later
+    // click repeated it. Treat it as best-effort: update the local view state so
+    // the ring clears, and never interrupt the user for a failed view counter.
+    setUserAnnouncements(prev => prev.map(a =>
+      a.id === announcementId ? { ...a, is_viewed: true } : a,
+    ))
+    const { error } = await supabase.rpc('record_announcement_view', {
+      p_announcement_id: announcementId,
+    })
+    if (error) {
+      console.warn('[announcements] view could not be recorded (migration may not be applied):', error)
     }
   }
 

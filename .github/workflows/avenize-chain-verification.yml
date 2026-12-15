@@ -131,6 +131,23 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -c "SELECT 1 FROM pg_trigger WHERE tgname = 'trg_payment_checkout_rate_limit';"
+      # Whole-chain EXECUTE end state. 998_create_all_missing_tables.sql sorts
+      # last lexically and blanket-GRANTs EXECUTE to authenticated, silently
+      # reversing earlier deliberate REVOKEs - including both payment settlement
+      # RPCs. Per-migration assertions cannot see it; a full replay can.
+      - name: Privileged function exposure closure
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_privileged_function_exposure_closure.sql
+
+      # The verified-payment journey end to end: settlement writes the ledger,
+      # the sync trigger activates the entitlement, and a replayed provider
+      # callback does not double-record. Three separate missing-column defects
+      # each broke one stage, so this asserts the seams, not the pieces.
+      - name: Verified payment reaches entitlement
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_verified_payment_entitlement_journey.sql
       - name: Notification email canonical route
         env:
           PGPASSWORD: postgres

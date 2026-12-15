@@ -4,8 +4,9 @@
 // can optionally link to a governed KPI (086) so actuals flow from real data.
 // Users can always answer "how was this calculated?" (§24).
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { formatCurrency, formatCompactCurrency, formatNumber } from '../lib/format'
@@ -64,7 +65,10 @@ function fmt(n: number, unit: string) {
 
 export default function OKRPage() {
   const { staff } = useAuth()
-  const bid = staff?.business_id
+  const { activeBusinessId } = useBusiness()
+  const bid = activeBusinessId ?? staff?.business_id ?? null
+  const activeBusinessRef = useRef(bid)
+  activeBusinessRef.current = bid
   const { showToast } = useToast()
   const [objectives, setObjectives] = useState<Objective[]>([])
   const [loading, setLoading] = useState(true)
@@ -75,50 +79,72 @@ export default function OKRPage() {
   const [availableMetrics, setAvailableMetrics] = useState<string[]>([])
 
   const load = useCallback(async () => {
-    if (!bid) return
+    const businessId = bid
+    if (!businessId) {
+      setObjectives([]); setStaffList([]); setAvailableMetrics([]); setLoading(false)
+      return
+    }
     setLoading(true)
+    setObjectives([]); setStaffList([]); setAvailableMetrics([])
     try {
-      const [{ data: objs }, { data: krs }, { data: staffData }, { data: metrics }] = await Promise.all([
-        supabase.from('strategic_objectives').select('*').eq('business_id', bid).order('created_at', { ascending: false }),
-        supabase.from('key_results').select('*').eq('business_id', bid).order('created_at'),
-        supabase.from('staff').select('id, full_name').eq('business_id', bid).limit(200),
-        supabase.from('kpi_metrics').select('metric_key').eq('business_id', bid).not('metric_key', 'is', null),
+      const [objResult, krResult, staffResult, metricResult] = await Promise.all([
+        supabase.from('strategic_objectives').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+        supabase.from('key_results').select('*').eq('business_id', businessId).order('created_at'),
+        supabase.from('staff').select('id, full_name').eq('business_id', businessId).limit(200),
+        supabase.from('kpi_metrics').select('metric_key').eq('business_id', businessId).not('metric_key', 'is', null),
       ])
-      const krByObj = (krs || []).reduce<Record<string, KeyResult[]>>((acc, kr) => {
+      if (activeBusinessRef.current !== businessId) return
+      const failure = objResult.error || krResult.error || staffResult.error || metricResult.error
+      if (failure) {
+        console.error('OKR load failed:', failure)
+        showToast('Could not load objectives for this workspace.', 'error')
+        setObjectives([]); setStaffList([]); setAvailableMetrics([])
+        return
+      }
+      const krByObj = (krResult.data || []).reduce<Record<string, KeyResult[]>>((acc, kr) => {
         (acc[kr.objective_id] ||= []).push(kr as KeyResult)
         return acc
       }, {})
-      const staffMap = new Map((staffData || []).map(s => [s.id, s.full_name]))
-      // Fetch per-objective progress via RPC (best-effort).
-      const enriched = await Promise.all((objs || []).map(async (o: any) => {
-        const { data: prog } = await supabase.rpc('objective_progress', { p_objective_id: o.id })
+      const staffMap = new Map((staffResult.data || []).map(member => [member.id, member.full_name]))
+      const enriched = await Promise.all((objResult.data || []).map(async (objective: any) => {
+        const { data: progress, error } = await supabase.rpc('objective_progress', { p_objective_id: objective.id })
+        if (error) console.error('Objective progress unavailable:', error)
         return {
-          ...o,
-          key_results: krByObj[o.id] || [],
-          owner_name: o.owner_id ? staffMap.get(o.owner_id) : undefined,
-          _progress: prog,
+          ...objective,
+          key_results: krByObj[objective.id] || [],
+          owner_name: objective.owner_id ? staffMap.get(objective.owner_id) : undefined,
+          _progress: error ? null : progress,
         } as Objective
       }))
+      if (activeBusinessRef.current !== businessId) return
       setObjectives(enriched)
-      setStaffList(staffData || [])
-      setAvailableMetrics([...new Set((metrics || []).map((m: any) => m.metric_key))].sort())
-    } catch (e) {
-      console.error('OKR load failed:', e)
+      setStaffList(staffResult.data || [])
+      setAvailableMetrics([...new Set((metricResult.data || []).map((metric: any) => metric.metric_key))].sort())
+    } catch (error) {
+      if (activeBusinessRef.current === businessId) {
+        console.error('OKR load failed:', error)
+        showToast('Could not load objectives for this workspace.', 'error')
+        setObjectives([]); setStaffList([]); setAvailableMetrics([])
+      }
     } finally {
-      setLoading(false)
+      if (activeBusinessRef.current === businessId) setLoading(false)
     }
-  }, [bid])
+  }, [bid, showToast])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { void load() }, [load])
 
   const toggle = (id: string) =>
     setExpanded(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
   const updateKr = async (id: string, patch: Partial<KeyResult>) => {
-    const { error } = await supabase.from('key_results').update(patch).eq('id', id)
+    const businessId = bid
+    const belongsToWorkspace = objectives.some(objective => objective.key_results.some(result => result.id === id))
+    if (!businessId || !belongsToWorkspace || activeBusinessRef.current !== businessId) return
+    const { error } = await supabase.from('key_results').update(patch).eq('id', id).eq('business_id', businessId)
+    if (activeBusinessRef.current !== businessId) return
     if (error) { showToast('Failed to update key result', 'error'); return }
     showToast('Key result updated')
-    load()
+    void load()
   }
 
   return (
@@ -155,24 +181,27 @@ export default function OKRPage() {
               onAddKr={() => setShowKrModal(obj.id)}
               onUpdateKr={updateKr}
               onDeleteObj={async () => {
+                const businessId = bid
+                if (!businessId || activeBusinessRef.current !== businessId || !objectives.some(item => item.id === obj.id)) return
                 if (!confirm('Delete this objective and its key results?')) return
-                const { error } = await supabase.from('strategic_objectives').delete().eq('id', obj.id)
+                const { error } = await supabase.from('strategic_objectives').delete().eq('id', obj.id).eq('business_id', businessId)
+                if (activeBusinessRef.current !== businessId) return
                 if (error) { showToast('Failed to delete', 'error'); return }
-                showToast('Objective deleted'); load()
+                showToast('Objective deleted'); void load()
               }}
             />
           ))}
         </div>
       )}
 
-      {showObjModal && (
-        <ObjectiveModal businessId={bid!} staffList={staffList}
+      {showObjModal && bid && (
+        <ObjectiveModal key={bid} businessId={bid} staffList={staffList}
           onClose={() => setShowObjModal(false)}
           onSaved={() => { setShowObjModal(false); load() }}
         />
       )}
-      {showKrModal && (
-        <KeyResultModal businessId={bid!} objectiveId={showKrModal} availableMetrics={availableMetrics}
+      {showKrModal && bid && objectives.some(objective => objective.id === showKrModal) && (
+        <KeyResultModal key={`${bid}:${showKrModal}`} businessId={bid} objectiveId={showKrModal} availableMetrics={availableMetrics}
           onClose={() => setShowKrModal(null)}
           onSaved={() => { setShowKrModal(null); load() }}
         />
@@ -306,6 +335,7 @@ function ObjectiveModal({ businessId, staffList, onClose, onSaved }: {
 
   const save = async () => {
     if (!title.trim()) { showToast('Title is required', 'error'); return }
+    if (ownerId && !staffList.some(member => member.id === ownerId)) { showToast('Choose an owner from this business workspace.', 'error'); return }
     setSaving(true)
     const { error } = await supabase.from('strategic_objectives').insert({
       business_id: businessId,
@@ -364,16 +394,20 @@ function KeyResultModal({ businessId, objectiveId, availableMetrics, onClose, on
   const [saving, setSaving] = useState(false)
 
   const save = async () => {
-    if (!title.trim() || !target) { showToast('Title and target are required', 'error'); return }
+    const startValue = Number(start)
+    const targetValue = Number(target)
+    if (!title.trim() || !target.trim()) { showToast('Title and target are required', 'error'); return }
+    if (!Number.isFinite(startValue) || !Number.isFinite(targetValue)) { showToast('Start and target must be valid numbers.', 'error'); return }
+    if (!availableMetrics.includes(metricKey) && metricKey) { showToast('Choose a metric available in this business workspace.', 'error'); return }
     setSaving(true)
     const { error } = await supabase.from('key_results').insert({
       business_id: businessId,
       objective_id: objectiveId,
       title: title.trim(),
       unit,
-      start_value: parseFloat(start) || 0,
-      target_value: parseFloat(target) || 0,
-      current_value: parseFloat(start) || 0,
+      start_value: startValue,
+      target_value: targetValue,
+      current_value: startValue,
       metric_key: metricKey || null,
       status: 'not_started',
     })

@@ -50,6 +50,13 @@ export default function Profile() {
   const [emergencyContact, setEmergencyContact] = useState('')
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [profileLoading, setProfileLoading] = useState(false)
+  // Whether the HR-only fields (date of birth, emergency contact) were actually
+  // read. They are not in the readable staff row; they come from a self-scoped
+  // RPC. If that read fails the form must NOT submit them — the state is empty
+  // and writing it back would overwrite stored values with NULL. Tracking the
+  // load state is what makes "save" safe when the RPC is unavailable.
+  const [hrLoaded, setHrLoaded] = useState(false)
+  const [hrLoadFailed, setHrLoadFailed] = useState(false)
 
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -83,11 +90,20 @@ export default function Profile() {
   useEffect(() => {
     if (!staff?.id) return
     let active = true
-    void supabase.rpc('staff_hr_sensitive', { p_staff_id: staff.id }).then(({ data }) => {
+    setHrLoaded(false)
+    setHrLoadFailed(false)
+    void supabase.rpc('staff_hr_sensitive', { p_staff_id: staff.id }).then(({ data, error }) => {
       if (!active) return
+      if (error) {
+        // Leave the fields empty but mark the read as failed so save() omits
+        // them instead of writing NULL over stored values.
+        setHrLoadFailed(true)
+        return
+      }
       const row = Array.isArray(data) ? data[0] : data
       setDateOfBirth(row?.date_of_birth || '')
       setEmergencyContact(row?.emergency_contact || '')
+      setHrLoaded(true)
     })
     return () => { active = false }
   }, [staff?.id])
@@ -156,18 +172,26 @@ export default function Profile() {
     setError('')
     setMessage('')
 
-    const { error: updateError } = await supabase.from('staff').update({
+    const update: Record<string, unknown> = {
       full_name: fullName,
       phone,
       job_title: jobTitle || null,
       department: department || null,
-      date_of_birth: dateOfBirth || null,
       pronouns: pronouns || null,
       bio: bio || null,
       hobbies: hobbies || null,
       location: location || null,
-      emergency_contact: emergencyContact || null,
-    }).eq('id', staff.id)
+    }
+    // Only submit the HR-only fields when they were actually read. Submitting an
+    // unread field would overwrite a stored value with NULL (the form state is
+    // empty precisely because the read failed). The user is told, rather than
+    // silently losing their stored data.
+    if (hrLoaded) {
+      update.date_of_birth = dateOfBirth || null
+      update.emergency_contact = emergencyContact || null
+    }
+
+    const { error: updateError } = await supabase.from('staff').update(update).eq('id', staff.id)
 
     if (updateError) setError(updateError.message)
     else {
@@ -296,14 +320,20 @@ export default function Profile() {
             <label className="block"><span className="block text-sm font-medium mb-1.5">Job title</span><input value={jobTitle} onChange={event => setJobTitle(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. Sales Manager" /></label>
             <label className="block"><span className="block text-sm font-medium mb-1.5">Department</span><input value={department} onChange={event => setDepartment(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. Sales, Operations, Finance" /></label>
             <label className="block"><span className="block text-sm font-medium mb-1.5">Location</span><input value={location} onChange={event => setLocation(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. Lagos, Nigeria" /></label>
-            <label className="block"><span className="block text-sm font-medium mb-1.5">Date of birth</span><input type="date" value={dateOfBirth} onChange={event => setDateOfBirth(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><span className="block text-xs text-black/40 mt-1">Used for Company Wall birthdays when enabled.</span></label>
+            <label className="block"><span className="block text-sm font-medium mb-1.5">Date of birth</span><input type="date" value={dateOfBirth} disabled={hrLoadFailed} onChange={event => setDateOfBirth(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm disabled:bg-black/[0.03]" /><span className="block text-xs text-black/40 mt-1">Used for Company Wall birthdays when enabled.</span></label>
             <label className="block"><span className="block text-sm font-medium mb-1.5">Pronouns</span><input value={pronouns} onChange={event => setPronouns(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. she/her" /></label>
           </div>
           <label className="block"><span className="block text-sm font-medium mb-1.5">About you</span><textarea value={bio} onChange={event => setBio(event.target.value)} rows={4} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm resize-none" placeholder="A short introduction." /></label>
           <div className="grid sm:grid-cols-2 gap-5">
             <label className="block"><span className="block text-sm font-medium mb-1.5">Hobbies & interests</span><input value={hobbies} onChange={event => setHobbies(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /></label>
-            <label className="block"><span className="block text-sm font-medium mb-1.5">Emergency contact</span><input value={emergencyContact} onChange={event => setEmergencyContact(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><span className="block text-xs text-black/40 mt-1">Visible to authorized HR/admin users.</span></label>
+            <label className="block"><span className="block text-sm font-medium mb-1.5">Emergency contact</span><input value={emergencyContact} disabled={hrLoadFailed} onChange={event => setEmergencyContact(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm disabled:bg-black/[0.03]" /><span className="block text-xs text-black/40 mt-1">Visible to authorized HR/admin users.</span></label>
           </div>
+          {hrLoadFailed && (
+            <p className="text-xs rounded-lg bg-[var(--av-warning-soft,rgba(251,188,5,0.12))] px-3 py-2 text-black/70">
+              Your date of birth and emergency contact could not be loaded, so they are not editable
+              right now and will not be changed when you save. Everything else saves normally.
+            </p>
+          )}
           <button disabled={profileLoading} className="w-full rounded-lg bg-[var(--av-primary)] text-white py-3 text-sm font-medium disabled:opacity-50">{profileLoading ? 'Saving…' : 'Save changes'}</button>
         </form>
       </>}

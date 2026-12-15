@@ -3,9 +3,10 @@
 // Identification, Job-to-be-Done, Five Need Types, Persona Journey Map,
 // Adaptive Experience, Discovery Loop, Conflict Detection, Success Metrics.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import {
   UserCircle, Loader2, Target, Compass, Repeat, BookOpen
@@ -22,6 +23,8 @@ const TABS: { key: Tab; label: string; icon: any }[] = [
 
 export default function PersonaHub() {
   const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
+  const bid = activeBusinessId ?? staff?.business_id ?? null
   const dbState = useDbState()
   const [tab, setTab] = useState<Tab>('profiles')
   return (
@@ -45,10 +48,10 @@ export default function PersonaHub() {
         ))}
       </div>
 
-      {tab === 'profiles' && <ProfilesTab bid={staff?.business_id} />}
-      {tab === 'needs' && <NeedsTab bid={staff?.business_id} />}
-      {tab === 'journeys' && <JourneysTab bid={staff?.business_id} />}
-      {tab === 'discovery' && <DiscoveryTab bid={staff?.business_id} />}
+      {tab === 'profiles' && <ProfilesTab bid={bid ?? undefined} />}
+      {tab === 'needs' && <NeedsTab bid={bid ?? undefined} />}
+      {tab === 'journeys' && <JourneysTab bid={bid ?? undefined} />}
+      {tab === 'discovery' && <DiscoveryTab bid={bid ?? undefined} />}
     </div>
   )
 }
@@ -57,42 +60,73 @@ function ProfilesTab({ bid }: { bid?: string }) {
   const [profiles, setProfiles] = useState<any[]>([])
   const [staffList, setStaffList] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const requestId = useRef(0)
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
   const [editing, setEditing] = useState<any | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
 
   async function load() {
-    if (!bid) return
-    const [p, s] = await Promise.all([
-      supabase.from('persona_profiles').select('*,staff:staff_id(name,email)').eq('business_id', bid),
-      supabase.from('staff').select('id,name,email,role').eq('business_id', bid),
-    ])
-    setProfiles(p.data || []); setStaffList(s.data || []); setLoading(false)
+    const request = ++requestId.current
+    const businessId = bid ?? null
+    if (!businessId) {
+      setProfiles([]); setStaffList([])
+      setLoadError('Choose a business workspace to view persona profiles.')
+      setLoading(false)
+      return
+    }
+    setLoading(true); setLoadError(null)
+    try {
+      const [p, s] = await Promise.all([
+        supabase.from('persona_profiles').select('*,staff:staff_id(name,email)').eq('business_id', businessId),
+        supabase.from('staff').select('id,name,email,role').eq('business_id', businessId),
+      ])
+      if (p.error) throw p.error
+      if (s.error) throw s.error
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      setProfiles(p.data || []); setStaffList(s.data || [])
+    } catch (error) {
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      console.error('Failed to load persona profiles:', error)
+      setProfiles([]); setStaffList([])
+      setLoadError('Persona profiles could not be loaded. Please try again.')
+    } finally {
+      if (request === requestId.current && activeBusinessRef.current === businessId) setLoading(false)
+    }
   }
-  useEffect(() => { load() }, [bid])
+  useEffect(() => {
+    void load()
+    return () => { requestId.current += 1 }
+  }, [bid])
 
   async function createFor(staffId: string) {
-    if (!bid) return
+    const businessId = bid
+    if (!businessId || activeBusinessRef.current !== businessId) return
     // Supabase returns { error } rather than throwing, so an unchecked write
     // closed the panel and reloaded as though the profile had been created.
-    const { error } = await supabase.from('persona_profiles').insert({ business_id: bid, staff_id: staffId, role: 'staff' })
+    const { error } = await supabase.from('persona_profiles').insert({ business_id: businessId, staff_id: staffId, role: 'staff' })
+    if (activeBusinessRef.current !== businessId) return
     if (error) {
       console.error('Failed to create persona profile:', error)
       setSaveError('The persona profile could not be created. Nothing was saved — please try again.')
       return
     }
     setSaveError(null)
-    load()
+    void load()
   }
   async function save() {
-    if (!editing) return
-    const { error } = await supabase.from('persona_profiles').update({
+    if (!editing || !bid) return
+    const businessId = bid
+    const { data: savedProfile, error } = await supabase.from('persona_profiles').update({
       persona_type: editing.persona_type, objectives: editing.objectives,
       kpis: editing.kpis, responsibilities: editing.responsibilities,
       capability_level: editing.capability_level,
-    }).eq('id', editing.id)
-    if (error) {
+    }).eq('id', editing.id).eq('business_id', businessId).select('id').maybeSingle()
+    if (activeBusinessRef.current !== businessId) return
+    if (error || !savedProfile) {
       console.error('Failed to save persona profile:', error)
-      setSaveError('Your changes were not saved. The editor stays open so nothing is lost — please try again.')
+      setSaveError('Your changes were not saved. Check your access and try again. The editor stays open so nothing is lost.')
       return
     }
     setSaveError(null)
@@ -100,6 +134,7 @@ function ProfilesTab({ bid }: { bid?: string }) {
   }
 
   if (loading) return <Loading />
+  if (loadError) return <LoadFailure message={loadError} onRetry={() => void load()} />
   const withProfile = new Set(profiles.map(p => p.staff_id))
   const unprofiled = staffList.filter(s => !withProfile.has(s.id))
 
@@ -165,16 +200,28 @@ function ProfilesTab({ bid }: { bid?: string }) {
 function NeedsTab({ bid }: { bid?: string }) {
   const [signals, setSignals] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  useEffect(() => {
-    if (!bid) return
-    let active = true
-    ;(async () => {
-      const { data } = await supabase.from('persona_need_signals').select('*,staff:staff_id(name)').eq('business_id', bid).order('created_at', { ascending: false }).limit(30)
-      if (active) { setSignals(data || []); setLoading(false) }
-    })()
-    return () => { active = false }
-  }, [bid])
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const requestId = useRef(0)
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
+  async function load() {
+    const request = ++requestId.current
+    const businessId = bid ?? null
+    if (!businessId) { setSignals([]); setLoadError('Choose a business workspace to view need signals.'); setLoading(false); return }
+    setLoading(true); setLoadError(null)
+    try {
+      const { data, error } = await supabase.from('persona_need_signals').select('*,staff:staff_id(name)').eq('business_id', businessId).order('created_at', { ascending: false }).limit(30)
+      if (error) throw error
+      if (request === requestId.current && activeBusinessRef.current === businessId) setSignals(data || [])
+    } catch (error) {
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      console.error('Failed to load persona need signals:', error)
+      setSignals([]); setLoadError('Need signals could not be loaded. Please try again.')
+    } finally { if (request === requestId.current && activeBusinessRef.current === businessId) setLoading(false) }
+  }
+  useEffect(() => { void load(); return () => { requestId.current += 1 } }, [bid])
   if (loading) return <Loading />
+  if (loadError) return <LoadFailure message={loadError} onRetry={() => void load()} />
   return (
     <div className="space-y-3">
       <div className="rounded-xl bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)]">
@@ -200,16 +247,28 @@ function NeedsTab({ bid }: { bid?: string }) {
 function JourneysTab({ bid }: { bid?: string }) {
   const [journeys, setJourneys] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  useEffect(() => {
-    if (!bid) return
-    let active = true
-    ;(async () => {
-      const { data } = await supabase.from('persona_journeys').select('*').eq('business_id', bid).order('updated_at', { ascending: false })
-      if (active) { setJourneys(data || []); setLoading(false) }
-    })()
-    return () => { active = false }
-  }, [bid])
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const requestId = useRef(0)
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
+  async function load() {
+    const request = ++requestId.current
+    const businessId = bid ?? null
+    if (!businessId) { setJourneys([]); setLoadError('Choose a business workspace to view journey maps.'); setLoading(false); return }
+    setLoading(true); setLoadError(null)
+    try {
+      const { data, error } = await supabase.from('persona_journeys').select('*').eq('business_id', businessId).order('updated_at', { ascending: false })
+      if (error) throw error
+      if (request === requestId.current && activeBusinessRef.current === businessId) setJourneys(data || [])
+    } catch (error) {
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      console.error('Failed to load persona journeys:', error)
+      setJourneys([]); setLoadError('Journey maps could not be loaded. Please try again.')
+    } finally { if (request === requestId.current && activeBusinessRef.current === businessId) setLoading(false) }
+  }
+  useEffect(() => { void load(); return () => { requestId.current += 1 } }, [bid])
   if (loading) return <Loading />
+  if (loadError) return <LoadFailure message={loadError} onRetry={() => void load()} />
   return (
     <div className="space-y-3">
       <div className="rounded-xl bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)]">
@@ -236,16 +295,28 @@ function JourneysTab({ bid }: { bid?: string }) {
 function DiscoveryTab({ bid }: { bid?: string }) {
   const [iterations, setIterations] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  useEffect(() => {
-    if (!bid) return
-    let active = true
-    ;(async () => {
-      const { data } = await supabase.from('persona_discovery_iterations').select('*,staff:staff_id(name)').eq('business_id', bid).order('created_at', { ascending: false })
-      if (active) { setIterations(data || []); setLoading(false) }
-    })()
-    return () => { active = false }
-  }, [bid])
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const requestId = useRef(0)
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
+  async function load() {
+    const request = ++requestId.current
+    const businessId = bid ?? null
+    if (!businessId) { setIterations([]); setLoadError('Choose a business workspace to view discovery iterations.'); setLoading(false); return }
+    setLoading(true); setLoadError(null)
+    try {
+      const { data, error } = await supabase.from('persona_discovery_iterations').select('*,staff:staff_id(name)').eq('business_id', businessId).order('created_at', { ascending: false })
+      if (error) throw error
+      if (request === requestId.current && activeBusinessRef.current === businessId) setIterations(data || [])
+    } catch (error) {
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      console.error('Failed to load persona discovery iterations:', error)
+      setIterations([]); setLoadError('Discovery iterations could not be loaded. Please try again.')
+    } finally { if (request === requestId.current && activeBusinessRef.current === businessId) setLoading(false) }
+  }
+  useEffect(() => { void load(); return () => { requestId.current += 1 } }, [bid])
   if (loading) return <Loading />
+  if (loadError) return <LoadFailure message={loadError} onRetry={() => void load()} />
   return (
     <div className="space-y-3">
       <div className="rounded-xl bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)] flex items-start gap-2">
@@ -265,6 +336,7 @@ function DiscoveryTab({ bid }: { bid?: string }) {
   )
 }
 
+function LoadFailure({ message, onRetry }: { message: string; onRetry: () => void }) { return <div role="alert" className="rounded-xl border border-[var(--av-danger)]/30 bg-white p-6 text-center"><p className="text-sm text-[var(--av-danger)] mb-3">{message}</p><button onClick={onRetry} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm font-medium">Try again</button></div> }
 function Loading() { return <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div> }
 function Empty({ text }: { text: string }) { return <div className="rounded-xl bg-white p-6 text-center text-sm text-[var(--av-text-tertiary)] shadow-[var(--av-elevation-1)]">{text}</div> }
 function Field({ label, value }: { label: string; value: string }) {

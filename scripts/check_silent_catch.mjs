@@ -72,6 +72,12 @@ const EXCEPTIONS = {
   // default representation on a browser that refuses storage.
   'src/components/RepresentationEngine.tsx:savePref':
     'a display preference for one browser; the default representation is used instead',
+  // Counting a view is telemetry, and the user's actual action — reading the
+  // announcement — succeeded. An error message would tell them a read failed
+  // when it did not. The read state advances locally so the unread ring clears
+  // regardless of the counter. Locked by announcementViewTelemetry.test.ts.
+  'src/pages/Announcements.tsx:handleMarkViewed':
+    'view counting is telemetry; the read itself succeeded and an error would misreport it',
 }
 
 const MESSAGE_CALLS = [

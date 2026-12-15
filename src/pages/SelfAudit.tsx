@@ -5,10 +5,11 @@
 // assigned an owner + due date, which becomes a tracked remediation task.
 
 import { formatDateTime } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import { useToast } from '../components/Toast'
 import { ClaimTag } from '../components/Evidence'
@@ -31,14 +32,17 @@ type Finding = {
 
 export default function SelfAudit() {
   const { staff } = useAuth()
-  const bid = staff?.business_id
+  const { activeBusinessId } = useBusiness()
+  const bid = activeBusinessId ?? staff?.business_id ?? null
+  const activeBusinessRef = useRef(bid)
+  activeBusinessRef.current = bid
   const dbState = useDbState()
   const { showToast } = useToast()
   const [findings, setFindings] = useState<Finding[]>([])
   const [loading, setLoading] = useState(false)
   const [lastRun, setLastRun] = useState<string | null>(null)
 
-  useEffect(() => { if (bid) runAudit() }, [bid])
+  useEffect(() => { void runAudit() }, [bid])
 
   // Run the audit. The server-side RPC (run_system_health_audit) populates the
   // self_audit_findings table, but it may be absent on a deployment whose
@@ -49,12 +53,14 @@ export default function SelfAudit() {
   // computing findings directly from core tables the app already uses. Each
   // query is isolated so a missing table only drops that category.
   async function runAudit() {
-    if (!bid) return
+    const businessId = bid
+    if (!businessId) { setFindings([]); setLoading(false); setLastRun(null); return }
     setLoading(true)
+    setFindings([])
     setLastRun(new Date().toISOString())
 
     // (a) Best-effort: populate the audit-findings table server-side.
-    const { error: rpcError } = await supabase.rpc('run_system_health_audit', { p_business_id: bid })
+    const { error: rpcError } = await supabase.rpc('run_system_health_audit', { p_business_id: businessId })
     const rpcMissing = !!rpcError && /could not find the function|PGRST202/i.test(rpcError.message)
 
     // (b) Read persisted findings (the RPC returns only a count).
@@ -63,7 +69,7 @@ export default function SelfAudit() {
       const { data: rows, error: selError } = await supabase
         .from('self_audit_findings')
         .select('category, severity, title, detail, owner_id, due_date, status, entity_type, entity_id')
-        .eq('business_id', bid)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
         .limit(200)
       if (!selError && Array.isArray(rows)) items = rows as Finding[]
@@ -72,9 +78,10 @@ export default function SelfAudit() {
     // (c) If the RPC isn't deployed (or no persisted findings), compute
     // findings directly from core tables so the page is never dead.
     if (rpcMissing || items.length === 0) {
-      items = await clientSideAudit(bid)
+      items = await clientSideAudit(businessId)
     }
 
+    if (activeBusinessRef.current !== businessId) return
     setLoading(false)
     if (rpcError && !rpcMissing) { showToast('Audit failed: ' + rpcError.message, 'error'); return }
     setFindings(items)
@@ -115,13 +122,16 @@ export default function SelfAudit() {
   }
 
   async function routeToOwner(idx: number) {
+    const businessId = bid
     const f = findings[idx]
+    if (!businessId || !f || activeBusinessRef.current !== businessId) return
     // Create a remediation ticket in the existing tickets table (if present)
     const { error } = await supabase.from('tickets').insert({
-      business_id: bid, subject: `[Self-audit] ${f.title}`, description: f.detail || f.category,
+      business_id: businessId, subject: `[Self-audit] ${f.title}`, description: f.detail || f.category,
       priority: f.severity === 'critical' || f.severity === 'high' ? 'high' : 'normal',
       status: 'open', category: 'system', created_by: staff?.id,
     })
+    if (activeBusinessRef.current !== businessId) return
     if (error) {
       // Fallback: just mark the finding as routed locally
       setFindings(prev => prev.map((x, i) => i === idx ? { ...x, status: 'routed' } : x))

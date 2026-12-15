@@ -14,6 +14,8 @@ import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { clearPendingVerification } from '../lib/signupVerificationRecovery'
+import { clearPendingInvite, readPendingInvite } from '../lib/pendingInvite'
 
 type PreSignupContext = {
   industry?: string | null
@@ -130,6 +132,10 @@ export default function AuthCallback() {
     const type = searchParams.get('type')
     const hadCode = !!searchParams.get('code') || !!exchangedSession
 
+    // A real session from the emailed link is the only thing that proves the
+    // address was confirmed, so this is where the recovery record retires.
+    if (activeSession) clearPendingVerification()
+
     if (type === 'recovery') {
       if (activeSession) navigate('/update-password', { replace: true })
       else setError('This password reset link has expired or was already used. Please request a new one.')
@@ -161,6 +167,37 @@ export default function AuthCallback() {
     const onboardingDestination = pendingRedirect
       ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
       : '/onboarding'
+
+    // A teammate who signed up from /join/:token gets no session until they open
+    // the confirmation email, so Join parked the invite. Finish accepting it here,
+    // now that the address is proven. accept_invite() independently re-checks the
+    // JWT and that the confirmed email matches the invited one, so this record is
+    // never an authority of its own — a foreign or stale token is refused server
+    // side. Runs only for a signed-in user who is not yet a member.
+    if (activeSession && membership === 'onboarding_required') {
+      const pendingInvite = readPendingInvite()
+      if (pendingInvite) {
+        const { error: acceptError } = await supabase.rpc('accept_invite', {
+          p_token: pendingInvite.token,
+          p_staff_name: null,
+        })
+        const detail = acceptError ? String(acceptError.message || '') : ''
+        // A spent invite ("already a member", "already accepted") means an earlier
+        // attempt or the no-confirmation path already succeeded. Retrying can never
+        // help, so retire the record and route into the app instead of erroring.
+        if (!acceptError || /already a member|already accepted|invalid or expired/i.test(detail)) {
+          clearPendingInvite()
+          await refreshStaff()
+          navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
+          return
+        }
+        setError(
+          detail ||
+            'Your email was confirmed, but we could not finish joining the workspace. Please ask for a new invitation.',
+        )
+        return
+      }
+    }
 
     if (membership === 'member' || membership === 'deactivated') {
       if (exchangedSession) {

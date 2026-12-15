@@ -1,5 +1,31 @@
 {
   "ordered_sources": [
+    "005_chat.sql",
+    "015_api_webhooks.sql",
+    "016_customer_portal.sql",
+    "017_requisitions_approvals.sql",
+    "018_time_tracking.sql",
+    "020_events.sql",
+    "023_company_home_blocks.sql",
+    "029_beta_testing_infrastructure.sql",
+    "032_fix_plan_pricing.sql",
+    "037_analytics_events_system.sql",
+    "038_critical_infrastructure.sql",
+    "039_operations_backbone.sql",
+    "046_missing_table_backfill.sql",
+    "050_public_signing_flow.sql",
+    "055_timesheets_approval_cycle.sql",
+    "058_business_event_bus.sql",
+    "063_intelligence_domains.sql",
+    "065_ai_roles_automation_convenience_veneer_continuity.sql",
+    "068_self_audit_reconciliation_incidents_flags.sql",
+    "071_capture_propagation_and_missing_rpc.sql",
+    "077_atomic_xp_award.sql",
+    "080_fix_cross_tenant_rls_subquery.sql",
+    "082_schema_drift_repair.sql",
+    "088_recommendation_outcome_loop.sql",
+    "094_okr_engine.sql",
+    "1001_documents_storage_bucket.sql",
     "20260101000002_auth_functions.sql",
     "20260101000005_two_flag_module_gate.sql",
     "20260101000010_owner_intelligence.sql",
@@ -40,43 +66,21 @@
     "20260822135000_brand_assets_bucket.sql",
     "20260824150000_attribution_revenue.sql",
     "20260824160000_payment_investigation.sql",
-    "20260824171000_unified_business_search.sql",
     "20260824170000_cost_governor.sql",
+    "20260824171000_unified_business_search.sql",
     "20260824200000_meeting_lifecycle_compliance.sql",
     "20260825160000_governance_engine.sql",
     "20260825201000_step_up_human_decisions.sql",
-    "038_critical_infrastructure.sql",
-    "039_operations_backbone.sql",
-    "zzzaaa_demand_capture.sql",
-    "058_business_event_bus.sql",
+    "20261020120000_platform_ops_dashboard_rpc_access.sql",
     "998_create_all_missing_tables.sql",
-    "032_fix_plan_pricing.sql",
-    "023_company_home_blocks.sql",
-    "037_analytics_events_system.sql",
-    "080_fix_cross_tenant_rls_subquery.sql",
-    "088_recommendation_outcome_loop.sql",
-    "018_time_tracking.sql",
-    "068_self_audit_reconciliation_incidents_flags.sql",
-    "065_ai_roles_automation_convenience_veneer_continuity.sql",
-    "017_requisitions_approvals.sql",
-    "077_atomic_xp_award.sql",
     "zz_live_console_drift_reconciliation.sql",
-    "zz_rpc_tenant_guards_closure.sql",
     "zz_rpc_role_authorization_closure.sql",
+    "zz_rpc_tenant_guards_closure.sql",
     "zzz_auth_protocol_repair.sql",
-    "055_timesheets_approval_cycle.sql",
-    "050_public_signing_flow.sql",
-    "015_api_webhooks.sql",
-    "016_customer_portal.sql",
-    "071_capture_propagation_and_missing_rpc.sql",
-    "005_chat.sql",
-    "063_intelligence_domains.sql",
-    "094_okr_engine.sql",
-    "020_events.sql",
-    "029_beta_testing_infrastructure.sql",
-    "046_missing_table_backfill.sql",
-    "1001_documents_storage_bucket.sql",
-    "082_schema_drift_repair.sql"
+    "zzzaaa_demand_capture.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_investigation_admin_rpc_access.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_platform_activity_emitter_hardening.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql"
   ],
   "missing_by_source": {
     "20260101000002_auth_functions.sql": [
@@ -447,6 +451,18 @@
     ],
     "082_schema_drift_repair.sql": [
       "signatures"
+    ],
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql": [
+      "sanitize_security_audit_metadata",
+      "log_security_event"
+    ],
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_platform_activity_emitter_hardening.sql": [
+      "sanitize_platform_payload",
+      "emit_platform_activity",
+      "riverways_assign_account_type"
+    ],
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_investigation_admin_rpc_access.sql": [
+      "riverways_payment_investigation"
     ]
   }
 }

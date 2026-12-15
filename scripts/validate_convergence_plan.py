@@ -57,6 +57,48 @@ APPROVED = Path(os.environ.get("APPROVED_FILE", str(ROOT / "supabase" / "contrac
 
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+\.sql$")
 
+# Forward repair migrations that close a privilege-escalation, entitlement or
+# audit-integrity defect. The plan generator builds `reviewed_apply_set` purely
+# from production drift reports, so it cannot see a repair that fixes code the
+# drift never mentions — it will happily return a set that is internally
+# consistent, hash-verified, and missing the security work. A plan that omits
+# any of these must not be treated as an approved apply set.
+SECURITY_REPAIR_MIGRATIONS = (
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql",
+    # Cross-tenant read/write leak on the public booking surface: 043 shipped
+    # `services_business_select USING (... OR is_active = TRUE)` and
+    # `appointments_public_select_by_ref USING (booking_reference IS NOT NULL)`,
+    # predicates that hold for EVERY role. Measured on a fresh replay: anon reads
+    # 2 services and 2 appointments across 2 tenants, other customers' notes
+    # included. Drift reports cannot see it (the tables exist and are healthy),
+    # so like the four above it must be unioned in explicitly.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+    # Account-deletion scheduler auth repair + its RPC closure. Same class:
+    # a privilege repair the drift probe cannot observe.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql",
+    "20261022090000_account_deletion_scheduler_auth_repair.sql",
+    # Bootstrap + lockdown for `security_audit_log`, which production does not
+    # have even though `log_security_event` (and `record_auth_failure`) exist and
+    # write to it. Confirmed by direct read-only inspection and an independent
+    # REST probe: GET /rest/v1/security_audit_log -> 404 while GET /rest/v1/staff
+    # -> 401. The table has three creators in the chain and none is in this set,
+    # so without this file the set cannot create it.
+    #
+    # Load-bearing, not cosmetic: `zzzc_my_security_events.sql` (also in this
+    # set) declares a SQL-language function reading the table, and Postgres
+    # validates a SQL body at CREATE time. Measured on postgres:17 with the
+    # production shape: without this file that migration aborts with
+    # `relation "public.security_audit_log" does not exist`; with it the whole
+    # set applies 30/30. The table and its REVOKE ship together because a
+    # freshly created table is otherwise reachable by any authenticated user via
+    # migration 998's blanket grant, and this table holds pre-auth failed-login
+    # addresses.
+    "zzzb_security_audit_log_bootstrap.sql",
+)
+
 
 def _rel(path: Path) -> str:
     try:
@@ -207,6 +249,16 @@ def main() -> int:
             if got != want:
                 raise Fail(8, f"sha256 mismatch for {m}: approved {want[:12]}… got {got[:12]}… "
                               "— the file changed after review")
+
+        missing_repairs = [m for m in SECURITY_REPAIR_MIGRATIONS if m not in set_]
+        if missing_repairs:
+            raise Fail(
+                11,
+                "reviewed set omits security-critical repair migration(s): "
+                f"{missing_repairs}. The plan is stale — it was generated before "
+                "those repairs existed. Regenerate it against an approved source "
+                "state, re-review, and re-approve before applying.",
+            )
 
         if not args.quiet:
             for m in set_:

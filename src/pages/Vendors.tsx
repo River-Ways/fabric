@@ -1,12 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Plus, Search, Edit, Trash2, Mail, Phone, MapPin, Building2, CreditCard } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
 
 interface Vendor {
   id: string
+  business_id: string
   name: string
   email: string | null
   phone: string | null
@@ -17,8 +19,14 @@ interface Vendor {
 
 export default function Vendors() {
   const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
+  const bid = activeBusinessId ?? staff?.business_id ?? null
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const requestId = useRef(0)
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
   const [searchQuery, setSearchQuery] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Vendor | null>(null)
@@ -32,18 +40,39 @@ export default function Vendors() {
     is_active: true,
   })
 
-  useEffect(() => { fetchVendors() }, [staff])
+  useEffect(() => {
+    void fetchVendors()
+    return () => { requestId.current += 1 }
+  }, [bid])
 
   async function fetchVendors() {
-    if (!staff?.business_id) return
-    const { data, error } = await supabase
-      .from('vendors')
-      .select('*')
-      .eq('business_id', staff.business_id)
-      .order('name')
-    if (error) { console.error('Error loading vendors:', error); setVendors([]) }
-    else setVendors(data || [])
-    setLoading(false)
+    const request = ++requestId.current
+    const businessId = bid ?? null
+    if (!businessId) {
+      setVendors([])
+      setLoadError('Choose a business workspace to view vendors.')
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setLoadError(null)
+    try {
+      const { data, error } = await supabase
+        .from('vendors')
+        .select('*')
+        .eq('business_id', businessId)
+        .order('name')
+      if (error) throw error
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      setVendors(data || [])
+    } catch (error) {
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      console.error('Error loading vendors:', error)
+      setVendors([])
+      setLoadError('Vendors could not be loaded. Please try again.')
+    } finally {
+      if (request === requestId.current && activeBusinessRef.current === businessId) setLoading(false)
+    }
   }
 
   function openCreate() {
@@ -67,9 +96,10 @@ export default function Vendors() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    const businessId = bid
+    if (!businessId) return
     const payload = {
-      business_id: staff.business_id,
+      business_id: businessId,
       name: form.name,
       email: form.email || null,
       phone: form.phone || null,
@@ -79,14 +109,16 @@ export default function Vendors() {
     }
     try {
       if (editing) {
-        const { error } = await supabase.from('vendors').update(payload).eq('id', editing.id)
+        const { data: updated, error } = await supabase.from('vendors').update(payload).eq('id', editing.id).eq('business_id', businessId).select('id').maybeSingle()
         if (error) throw error
+        if (!updated) { alert('This vendor could not be updated. Check your access and try again.'); return }
       } else {
         const { error } = await supabase.from('vendors').insert(payload)
         if (error) throw error
       }
+      if (activeBusinessRef.current !== businessId) return
       setShowModal(false)
-      fetchVendors()
+      void fetchVendors()
     } catch (error) {
       console.error('Error saving vendor:', error)
       alert('Could not save the vendor. Please try again.')
@@ -95,9 +127,11 @@ export default function Vendors() {
 
   async function remove(v: Vendor) {
     if (!confirm(`Remove ${v.name}? Existing POs keep their vendor link.`)) return
-    const { error } = await supabase.from('vendors').delete().eq('id', v.id)
-    if (error) { alert('Could not remove the vendor — they may be referenced by purchase orders.'); return }
-    fetchVendors()
+    const businessId = bid
+    if (!businessId || v.business_id !== businessId) { alert('This vendor is no longer in the active business.'); return }
+    const { data: deleted, error } = await supabase.from('vendors').delete().eq('id', v.id).eq('business_id', businessId).select('id').maybeSingle()
+    if (error || !deleted) { alert('Could not remove the vendor — check access and whether purchase orders reference it.'); return }
+    if (activeBusinessRef.current === businessId) void fetchVendors()
   }
 
   const filtered = vendors.filter(v =>
@@ -129,7 +163,12 @@ export default function Vendors() {
         </button>
       </div>
 
-      {vendors.length === 0 ? (
+      {loadError ? (
+        <div role="alert" className="rounded-xl border border-[var(--av-danger)]/30 bg-white p-6 text-center">
+          <p className="text-sm text-[var(--av-danger)] mb-3">{loadError}</p>
+          <button onClick={() => void fetchVendors()} className="rounded-lg border border-black/10 px-4 py-2 text-sm font-medium">Try again</button>
+        </div>
+      ) : vendors.length === 0 ? (
         <EmptyState
           icon={Building2}
           title="No vendors yet"

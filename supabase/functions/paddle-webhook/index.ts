@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { buildPaddleSettlementArgs } from '../_shared/paddleSettlement.ts'
 
 const cors = {
   'Content-Type': 'application/json',
@@ -51,220 +52,144 @@ const PLAN_NAMES: Record<string, string> = {
   scale: 'Scale',
 }
 
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
 
   const secret = Deno.env.get('PADDLE_WEBHOOK_SECRET')
-  if (!secret) return json({ error: 'Not configured' }, 503)
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (!secret || !supabaseUrl || !serviceKey) return json({ error: 'Webhook unavailable' }, 503)
+  const paddleMode = String(Deno.env.get('PADDLE_ENVIRONMENT') || 'sandbox').toLowerCase()
+  const appUrl = (Deno.env.get('APP_URL') || 'https://app.avenize.com').replace(/\/$/, '')
+  if (appUrl === 'https://app.avenize.com' && paddleMode !== 'production') {
+    return json({ error: 'Live USD settlement is not configured' }, 503)
+  }
 
+  if (Number(req.headers.get('content-length') || 0) > 262144) return json({ error: 'Payload too large' }, 413)
   const raw = await req.text()
+  if (new TextEncoder().encode(raw).length > 262144) return json({ error: 'Payload too large' }, 413)
   if (!(await signatureOk(raw, req.headers.get('Paddle-Signature'), secret))) {
     return json({ error: 'Invalid signature' }, 401)
   }
-
-  let event: any
-  try { event = JSON.parse(raw) } catch { return json({ error: 'Invalid JSON' }, 400) }
-
-  const eventId = String(event?.event_id || event?.notification_id || '')
-  const eventType = String(event?.event_type || '')
-  if (!eventId || !eventType) return json({ error: 'Missing event identity' }, 400)
-
-  const data = event?.data ?? {}
-  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-
-  const { data: existingEvent, error: existingEventError } = await admin
-    .from('payment_webhook_events')
-    .select('processing_result, processed_at')
-    .eq('provider', 'paddle')
-    .eq('event_id', eventId)
-    .maybeSingle()
-  if (existingEventError) return json({ error: existingEventError.message }, 500)
-  if (existingEvent?.processing_result === 'processed') return json({ status: 'duplicate' })
-
-  if (!existingEvent) {
-    const { error: ins } = await admin.from('payment_webhook_events').insert({
-      provider: 'paddle',
-      event_id: eventId,
-      event_type: eventType,
-      payload: event,
-    })
-    if (ins?.code !== '23505' && ins) return json({ error: ins.message }, 500)
+  let event: Record<string, any>
+  try {
+    event = JSON.parse(raw)
+    if (!event || typeof event !== 'object' || Array.isArray(event)) throw new Error('Invalid object')
+  } catch {
+    return json({ error: 'Invalid JSON' }, 400)
+  }
+  const eventType = String(event.event_type ?? '')
+  const eventId = String(event.event_id ?? event.notification_id ?? '')
+  if (!eventId || eventId.length > 200 || !eventType) return json({ error: 'Missing event identity' }, 400)
+  if (!['transaction.completed', 'subscription.updated', 'subscription.canceled', 'subscription.activated'].includes(eventType)) {
+    return json({ status: 'ignored' })
   }
 
-  const finish = async (result: string, error?: string) => {
-    await admin.from('payment_webhook_events')
-      .update({ processed_at: new Date().toISOString(), processing_result: result, error: error ?? null })
+  const admin = createClient(supabaseUrl, serviceKey)
+  const { error: creationError } = await admin.from('payment_webhook_events').insert({
+    provider: 'paddle', event_id: eventId, event_type: eventType, payload: event,
+  })
+  if (creationError && creationError.code !== '23505') {
+    return json({ error: 'Could not persist webhook event' }, 503)
+  }
+  if (creationError?.code === '23505') {
+    const { data: prior, error: priorError } = await admin.from('payment_webhook_events')
+      .select('processed_at,processing_result').eq('provider', 'paddle')
+      .eq('event_id', eventId).maybeSingle()
+    if (priorError) return json({ error: 'Webhook state unavailable' }, 503)
+    if (prior?.processed_at && prior.processing_result === 'processed') return json({ status: 'duplicate' })
+  }
+  const finish = async (result: 'processed' | 'ignored' | 'failed', error: string | null = null) => {
+    const { error: persistError } = await admin.from('payment_webhook_events')
+      .update({ processed_at: new Date().toISOString(), processing_result: result, error })
       .eq('provider', 'paddle').eq('event_id', eventId)
+    if (persistError) throw new Error('Could not persist Paddle webhook outcome')
   }
 
+  const data = event.data && typeof event.data === 'object' ? event.data : {}
   if (eventType === 'transaction.completed') {
-    const transactionId = String(data.id || '')
-    const custom = data.custom_data || {}
-    const businessId = String(custom.business_id || '')
-    const planCode = String(custom.plan_code || '')
-    const billingCycle = data.items?.[0]?.price?.billing_cycle?.interval === 'year' ? 'yearly' : 'monthly'
-    const expectedPrice = String(custom.paddle_price_id || data.items?.[0]?.price?.id || '')
-    const currency = String(data.currency_code || data.details?.totals?.currency_code || '')
-    const amountCents = Number(data.details?.totals?.total || 0)
-    if (!transactionId || !businessId || !VALID_PLANS.includes(planCode) || currency !== 'USD' || amountCents <= 0) {
-      await finish('failed', 'invalid transaction payload')
-      return json({ error: 'Invalid transaction payload' }, 400)
+    const transactionId = String(data.id ?? '')
+    if (!transactionId || transactionId.length > 200 || data.status !== 'completed') {
+      await finish('failed', 'Transaction was not provider-completed')
+      return json({ error: 'Paddle completion evidence invalid' }, 409)
     }
-
-    const { data: ledger } = await admin.from('payment_transactions').select('*')
-      .eq('provider', 'paddle').eq('provider_reference', transactionId).maybeSingle()
+    const { data: ledger, error: ledgerError } = await admin.from('payment_transactions')
+      .select('id,business_id,status,kind,plan_code,billing_cycle,currency,metadata')
+      .eq('provider','paddle').eq('provider_reference',transactionId).maybeSingle()
+    if (ledgerError) {
+      await finish('failed', 'Ledger lookup unavailable')
+      return json({ error: 'Ledger lookup unavailable' }, 503)
+    }
     if (!ledger) {
-      await finish('ignored', 'unknown transaction')
+      await finish('ignored', 'Unknown Paddle reference; manual investigation required')
       return json({ status: 'ignored' })
     }
-
-    const linePriceId = String(data.items?.[0]?.price?.id || data.details?.line_items?.[0]?.price_id || '')
-    if (expectedPrice && linePriceId && expectedPrice !== linePriceId) {
-      await finish('failed', 'price mismatch')
-      return json({ error: 'Price mismatch' }, 409)
+    const args = buildPaddleSettlementArgs(
+      data as Record<string, unknown>,
+      ledger as Record<string, unknown>,
+      transactionId,
+      event.occurred_at,
+    )
+    if (!args) {
+      await finish('failed', 'Signed Paddle completion does not match checkout ledger and price')
+      return json({ error: 'Paddle transaction requires reconciliation' }, 409)
     }
-
-    if (ledger.status === 'success') {
-      await finish('processed')
-      return json({ status: 'already settled' })
+    const { data: result, error: settlementError } = await admin.rpc(
+      'settle_verified_paddle_subscription', args,
+    )
+    if (settlementError || !['settled', 'already_settled'].includes(String(result?.status))) {
+      await finish('failed', 'Atomic Paddle settlement unavailable or rejected')
+      return json({ error: 'Paddle settlement incomplete; retry or reconcile' }, 503)
     }
-
-    const paidAt = event.occurred_at || new Date().toISOString()
-    const subscriptionId = data.subscription_id || null
-    const nextBilling = data.billing_period?.ends_at || null
-
-    const { error: settle } = await admin.from('payment_transactions').update({
-      status: 'success',
-      amount_cents: amountCents,
-      currency: 'USD',
-      verified_at: new Date().toISOString(),
-      paid_at: paidAt,
-      metadata: { ...(ledger.metadata ?? {}), paddle_transaction_id: transactionId, paddle_subscription_id: subscriptionId, paddle_customer_id: data.customer_id || null },
-    }).eq('id', ledger.id)
-    if (settle) {
-      await finish('failed', settle.message)
-      return json({ status: 'failed' }, 500)
-    }
-
-    const planName = PLAN_NAMES[planCode] || planCode
-    const next = nextBilling ? new Date(nextBilling) : (() => {
-      const d = new Date(paidAt)
-      billingCycle === 'yearly' ? d.setFullYear(d.getFullYear() + 1) : d.setMonth(d.getMonth() + 1)
-      return d
-    })()
-
-    const { data: sub, error: subError } = await admin.from('business_subscriptions').upsert({
-      business_id: businessId,
-      provider: 'paddle',
-      provider_customer_code: data.customer_id || null,
-      plan_code: planCode,
-      plan_name: planName,
-      status: 'active',
-      billing_cycle: billingCycle,
-      amount_cents: amountCents,
-      currency: 'USD',
-      start_date: paidAt,
-      next_billing_date: next.toISOString(),
-      cancel_at_period_end: false,
-      cancelled_at: null,
-      last_payment_reference: transactionId,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'business_id' }).select('id').single()
-    if (subError) {
-      await finish('failed', subError.message)
-      return json({ status: 'failed' }, 500)
-    }
-
-    const { data: existingPayment } = await admin.from('subscription_payments')
-      .select('id').eq('provider_payment_id', transactionId).maybeSingle()
-    if (!existingPayment) {
-      const { error: paymentError } = await admin.from('subscription_payments').insert({
-        business_id: businessId,
-        subscription_id: sub.id,
-        provider: 'paddle',
-        provider_payment_id: transactionId,
-        amount_cents: amountCents,
-        currency: 'USD',
-        status: 'successful',
-        description: `${planName} plan (${billingCycle})`,
-        paid_at: paidAt,
-      })
-      if (paymentError && paymentError.code !== '23505') {
-        await finish('failed', paymentError.message)
-        return json({ status: 'failed' }, 500)
-      }
-    }
-
-    const { data: accounting } = await admin.from('payments').select('id')
-      .eq('business_id', businessId).eq('reference', transactionId).maybeSingle()
-    if (!accounting) {
-      const { error: accountingError } = await admin.from('payments').insert({
-        business_id: businessId,
-        date: paidAt.slice(0, 10),
-        amount: amountCents / 100,
-        type: 'receive',
-        method: 'paddle',
-        description: 'Paddle subscription payment',
-        reference: transactionId,
-        status: 'completed',
-        allocation_status: 'unallocated',
-        provider: 'paddle',
-        currency: 'USD',
-        provider_reference: transactionId,
-        payment_type: 'subscription_checkout',
-        payment_method: 'paddle',
-        idempotency_key: `paddle:${transactionId}`,
-      })
-      if (accountingError && accountingError.code !== '23505') {
-        await finish('failed', accountingError.message)
-        return json({ status: 'failed' }, 500)
-      }
-    }
-
     await finish('processed')
-    return json({ status: 'processed' })
+    return json({ status: result.status })
   }
 
-  if (eventType === 'subscription.updated' || eventType === 'subscription.canceled' || eventType === 'subscription.activated') {
-    const subscriptionId = String(data.id || '')
-    const custom = data.custom_data || {}
-    const businessId = String(custom.business_id || '')
-    if (!subscriptionId || !businessId) {
-      await finish('ignored', 'missing subscription mapping')
-      return json({ status: 'ignored' })
-    }
-
-    const status = data.status === 'canceled' ? 'cancelled' : data.status === 'active' ? 'active' : 'past_due'
-    const items = data.items || []
-    const price = items[0]?.price
-    const interval = price?.billing_cycle?.interval === 'year' ? 'yearly' : 'monthly'
-    const planCode = String(custom.plan_code || '')
-    if (!VALID_PLANS.includes(planCode)) {
-      await finish('ignored', 'unknown plan')
-      return json({ status: 'ignored' })
-    }
-
-    const { error } = await admin.from('business_subscriptions').update({
-      provider: 'paddle',
-      provider_customer_code: data.customer_id || null,
-      plan_code: planCode,
-      plan_name: PLAN_NAMES[planCode] || planCode,
-      status,
-      billing_cycle: interval,
-      next_billing_date: data.next_billed_at || null,
-      cancel_at_period_end: Boolean(data.scheduled_change?.action === 'cancel'),
-      cancelled_at: status === 'cancelled' ? (data.canceled_at || new Date().toISOString()) : null,
-      updated_at: new Date().toISOString(),
-    }).eq('business_id', businessId).eq('provider', 'paddle')
-    if (error) {
-      await finish('failed', error.message)
-      return json({ status: 'failed' }, 500)
-    }
+  // Lifecycle events MUST target an already-bound Paddle subscription.
+  // Signed custom_data alone cannot transfer ownership or change a plan.
+  const subId = String(data.id ?? '')
+  const customBusiness = String(data.custom_data?.business_id ?? '')
+  if (!subId || !customBusiness || subId.length > 200) {
+    await finish('ignored', 'Unmapped Paddle subscription lifecycle event')
+    return json({ status: 'ignored' })
   }
-
+  const validStatus = ['active', 'canceled', 'past_due', 'paused']
+  if (!validStatus.includes(String(data.status || ''))) {
+    await finish('ignored', 'Unsupported Paddle subscription lifecycle status')
+    return json({ status: 'ignored' })
+  }
+  const status = data.status === 'canceled' ? 'cancelled' : String(data.status)
+  const occurredAt = typeof event.occurred_at === 'string' &&
+    Number.isFinite(Date.parse(event.occurred_at)) ? event.occurred_at : null
+  if (!occurredAt) {
+    await finish('failed', 'Signed lifecycle event has no valid occurrence timestamp')
+    return json({ error: 'Paddle event timestamp invalid' }, 400)
+  }
+  const nextBilling = typeof data.next_billed_at === 'string' &&
+    Number.isFinite(Date.parse(data.next_billed_at)) ? data.next_billed_at : null
+  const cancelledAt = typeof data.canceled_at === 'string' &&
+    Number.isFinite(Date.parse(data.canceled_at)) ? data.canceled_at : null
+  const { data: applied, error: updateError } = await admin.rpc(
+    'apply_verified_paddle_lifecycle', {
+      p_business_id: customBusiness,
+      p_subscription_id: subId,
+      p_status: status,
+      p_cancel_at_period_end: data.scheduled_change?.action === 'cancel',
+      p_cancelled_at: cancelledAt,
+      p_next_billing_at: nextBilling,
+      p_occurred_at: occurredAt,
+    },
+  )
+  if (updateError || !['updated','ignored'].includes(String(applied?.status))) {
+    await finish('failed', 'Serialized lifecycle update unavailable')
+    return json({ error: 'Paddle lifecycle temporarily unavailable' }, 503)
+  }
+  if (applied.status === 'ignored') {
+    await finish('ignored', 'Unmapped or older provider subscription event')
+    return json({ status: 'ignored' })
+  }
   await finish('processed')
   return json({ status: 'processed' })
 })
-
-const VALID_PLANS = ['starter', 'team', 'business', 'pro', 'scale']

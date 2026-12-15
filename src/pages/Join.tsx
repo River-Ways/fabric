@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { rememberPendingInvite } from '../lib/pendingInvite'
 
 type InviteInfo = {
   business_id: string
@@ -91,12 +92,13 @@ export default function Join() {
     }
 
     if (!authData.session) {
-      // Email confirmation required - store invite token
-      localStorage.setItem('avenize_pending_invite', JSON.stringify({
+      // Email confirmation required. Park the invite so AuthCallback can finish
+      // accepting it once the address is actually confirmed.
+      rememberPendingInvite({
         token: inviteId,
         businessName: info.business_name,
         role: info.role,
-      }))
+      })
       setStep('success')
       setSubmitting(false)
       return
