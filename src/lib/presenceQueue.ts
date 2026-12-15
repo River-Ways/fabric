@@ -22,8 +22,12 @@ function preserveUnreadableQueue(raw: string) {
   const existing = localStorage.getItem(RECOVERY_KEY)
   const recovery = existing ? JSON.parse(existing) : []
   if (!Array.isArray(recovery)) throw new Error('Presence queue recovery data is invalid; original queue was left untouched.')
-  recovery.push({ capturedAt: new Date().toISOString(), raw })
-  localStorage.setItem(RECOVERY_KEY, JSON.stringify(recovery))
+  if (!recovery.some((entry: unknown) => !!entry && typeof entry === 'object' && (entry as { raw?: unknown }).raw === raw)) {
+    recovery.push({ capturedAt: new Date().toISOString(), raw })
+    localStorage.setItem(RECOVERY_KEY, JSON.stringify(recovery))
+  }
+  // Remove the active copy only after its recovery copy is durable.
+  localStorage.removeItem(KEY)
 }
 
 function readQueue(): PresenceAction[] {
