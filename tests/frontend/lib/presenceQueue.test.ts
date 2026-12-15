@@ -27,11 +27,11 @@ describe('account-scoped offline presence queue', () => {
 
   it('keeps offline actions isolated between signed-in accounts', async () => {
     const queue = await import('../../../src/lib/presenceQueue')
-    queue.enqueuePresenceAction('user-a', { kind: 'clock_in', payload: { p_client_event_id: 'event-a' } })
-    queue.enqueuePresenceAction('user-b', { kind: 'clock_out', payload: { p_client_event_id: 'event-b' } })
+    queue.enqueuePresenceAction('user-a', { kind: 'clock_in', payload: { p_client_event_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' } })
+    queue.enqueuePresenceAction('user-b', { kind: 'clock_out', payload: { p_client_event_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' } })
     expect(queue.getPresenceQueue('user-a').map(item => item.id)).toHaveLength(1)
-    expect(queue.getPresenceQueue('user-a')[0].payload.p_client_event_id).toBe('event-a')
-    expect(queue.getPresenceQueue('user-b')[0].payload.p_client_event_id).toBe('event-b')
+    expect(queue.getPresenceQueue('user-a')[0].payload.p_client_event_id).toBe('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
+    expect(queue.getPresenceQueue('user-b')[0].payload.p_client_event_id).toBe('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
     queue.removePresenceAction('user-a', queue.getPresenceQueue('user-a')[0].id)
     expect(queue.getPresenceQueue('user-a')).toHaveLength(0)
     expect(queue.getPresenceQueue('user-b')).toHaveLength(1)
@@ -47,19 +47,20 @@ describe('account-scoped offline presence queue', () => {
   it('surfaces storage failures instead of claiming an action was queued', async () => {
     mockStorage.setItem.mockImplementation(() => { throw new Error('QuotaExceededError') })
     const queue = await import('../../../src/lib/presenceQueue')
-    expect(() => queue.enqueuePresenceAction('user-a', { kind: 'clock_in', payload: { p_client_event_id: 'no-storage' } })).toThrow('OFFLINE_QUEUE_UNAVAILABLE')
+    expect(() => queue.enqueuePresenceAction('user-a', { kind: 'clock_in', payload: { p_client_event_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' } })).toThrow('OFFLINE_QUEUE_UNAVAILABLE')
   })
 
   it('filters malformed or unsupported persisted actions before they can be replayed', async () => {
     const key = 'avenize:presence-queue:v2:user-a'
     mockStorage.setItem(key, JSON.stringify([
-      { id: 'valid', kind: 'clock_in', createdAt: '2026-12-11T08:00:00.000Z', payload: { p_client_event_id: 'valid' } },
+      { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', kind: 'clock_in', createdAt: '2026-12-11T08:00:00.000Z', payload: { p_client_event_id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' } },
       { id: 'unknown-kind', kind: 'delete_account', createdAt: '2026-12-11T08:00:00.000Z', payload: {} },
       { id: 'array-payload', kind: 'clock_out', createdAt: '2026-12-11T08:00:00.000Z', payload: [] },
       { id: 'bad-date', kind: 'start_visit', createdAt: 'not-a-date', payload: {} },
       { id: 'missing-id', kind: 'complete_visit', createdAt: '2026-12-11T08:00:00.000Z', payload: {} },
+      { id: 'bad-event-id', kind: 'clock_in', createdAt: '2026-12-11T08:00:00.000Z', payload: { p_client_event_id: 'not-a-uuid' } },
     ]))
     const queue = await import('../../../src/lib/presenceQueue')
-    expect(queue.getPresenceQueue('user-a').map(item => item.id)).toEqual(['valid'])
+    expect(queue.getPresenceQueue('user-a').map(item => item.id)).toEqual(['dddddddd-dddd-4ddd-8ddd-dddddddddddd'])
   })
 })
