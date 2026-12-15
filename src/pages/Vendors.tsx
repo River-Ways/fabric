@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Plus, Search, Edit, Trash2, Mail, Phone, MapPin, Building2, CreditCard } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
@@ -17,6 +18,8 @@ interface Vendor {
 
 export default function Vendors() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -32,14 +35,16 @@ export default function Vendors() {
     is_active: true,
   })
 
-  useEffect(() => { fetchVendors() }, [staff])
+  useEffect(() => { setVendors([]); void fetchVendors() }, [businessId])
 
   async function fetchVendors() {
-    if (!staff?.business_id) return
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) { setVendors([]); setLoading(false); return }
+    setLoading(true)
     const { data, error } = await supabase
       .from('vendors')
       .select('*')
-      .eq('business_id', staff.business_id)
+      .eq('business_id', requestedBusinessId)
       .order('name')
     if (error) { console.error('Error loading vendors:', error); setVendors([]) }
     else setVendors(data || [])
@@ -67,9 +72,9 @@ export default function Vendors() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId) return
     const payload = {
-      business_id: staff.business_id,
+      business_id: businessId,
       name: form.name,
       email: form.email || null,
       phone: form.phone || null,
@@ -79,7 +84,7 @@ export default function Vendors() {
     }
     try {
       if (editing) {
-        const { error } = await supabase.from('vendors').update(payload).eq('id', editing.id)
+        const { error } = await supabase.from('vendors').update(payload).eq('id', editing.id).eq('business_id', businessId)
         if (error) throw error
       } else {
         const { error } = await supabase.from('vendors').insert(payload)

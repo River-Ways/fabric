@@ -8,14 +8,14 @@ import { formatNumber, formatDate } from '../lib/format'
 // aggregate-only board report. Management actions are owner/admin (UX gate);
 // RLS + membership-guarded RPCs are the real boundary.
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Landmark, Users, Plus, X, Vote, FileText, AlertTriangle,
   GitBranch, ChevronRight, ChevronDown, Mail, Phone, Calendar,
   Briefcase, Shield, TrendingUp, RefreshCw, Pencil, Printer,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff, useBusiness } from '../lib/BusinessContext'
 import { useToast } from './Toast'
 import EmptyState from './EmptyState'
 import {
@@ -132,10 +132,13 @@ function printBoardPack(report: BoardReport): void {
 }
 
 export default function GovernanceSection() {
-  const { staff } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
+  const { accessibleBusinesses } = useBusiness()
   const { showToast } = useToast()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
-  const businessId = staff?.business_id
+  const accessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? activeStaff?.role
+  const isAdmin = ['owner', 'admin', 'group_owner', 'group_admin'].includes(accessRole || '')
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
 
   const [overview, setOverview] = useState<GovernanceOverview | null>(null)
   const [loading, setLoading] = useState(true)
@@ -157,9 +160,11 @@ export default function GovernanceSection() {
   const [analysisLoading, setAnalysisLoading] = useState(false)
 
   const load = useCallback(async () => {
-    if (!businessId) return
-    setLoading(true)
+    const generation = ++loadGenerationRef.current
+    if (!businessId) { setOverview(null); setLoading(false); return }
+    setOverview(null); setLoading(true)
     const data = await fetchGovernanceOverview(businessId)
+    if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
     setOverview(data && data.authorized ? data : null)
     setLoading(false)
   }, [businessId])
@@ -376,7 +381,7 @@ export default function GovernanceSection() {
       {resolutionModal && (
         <ResolutionModal
           businessId={businessId!}
-          staffId={staff?.id ?? null}
+          staffId={activeStaff?.id ?? null}
           onClose={() => setResolutionModal(false)}
           onSaved={load}
         />

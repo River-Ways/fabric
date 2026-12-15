@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { Mail, Plus, Send, Users, MousePointer, Eye, TrendingUp, X, Trash2, Play } from 'lucide-react'
 
@@ -17,32 +18,39 @@ const STATUS_CONFIG = {
 }
 
 export default function Campaigns() {
-  const { staff } = useAuth(); const { showToast } = useToast(); const businessId = staff?.business_id
-  const [campaigns, setCampaigns] = useState<Campaign[]>([]); const [contacts, setContacts] = useState<Contact[]>([]); const [loading, setLoading] = useState(true); const [activeTab, setActiveTab] = useState<'campaigns'|'contacts'|'templates'>('campaigns'); const [showBuilder, setShowBuilder] = useState(false)
+  const { staff } = useAuth(); const { showToast } = useToast(); const businessId = useActiveBusinessId(staff)
+  const loadGenerationRef = useRef(0);
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId;
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]); const [contacts, setContacts] = useState<Contact[]>([]); const [activeStaffId, setActiveStaffId] = useState<string | null>(null); const [loading, setLoading] = useState(true); const [activeTab, setActiveTab] = useState<'campaigns'|'contacts'|'templates'>('campaigns'); const [showBuilder, setShowBuilder] = useState(false)
   const [name, setName] = useState(''); const [subject, setSubject] = useState(''); const [preheader, setPreheader] = useState(''); const [content, setContent] = useState(''); const [selectedContacts, setSelectedContacts] = useState<string[]>([])
 
   const load = async () => {
-    if (!businessId) { setCampaigns([]); setContacts([]); setLoading(false); return }
+    const generation = ++loadGenerationRef.current
+    const requestedBusinessId = businessId
+    if (!businessId || !staff?.user_id) { setCampaigns([]); setContacts([]); setActiveStaffId(null); setLoading(false); return }
     setLoading(true)
-    const [{ data: campaignsData }, { data: contactsData }] = await Promise.all([
+    const [{ data: campaignsData }, { data: contactsData }, { data: activeStaff }] = await Promise.all([
       supabase.from('email_campaigns').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
       supabase.from('email_contacts').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+      supabase.from('staff').select('id').eq('user_id', staff.user_id).eq('business_id', businessId).eq('active', true).eq('is_active', true).maybeSingle(),
     ])
-    setCampaigns((campaignsData || []) as Campaign[]); setContacts((contactsData || []) as Contact[]); setLoading(false)
+    if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
+    setCampaigns((campaignsData || []) as Campaign[]); setContacts((contactsData || []) as Contact[]); setActiveStaffId(activeStaff?.id ?? null); setLoading(false)
   }
-  useEffect(() => { void load() }, [businessId])
+  useEffect(() => { void load() }, [businessId, staff?.user_id])
 
   const createCampaign = async () => {
-    if (!businessId) return showToast('Your business membership is not ready yet', 'error')
+    if (!businessId || !activeStaffId) return showToast('Select a business with an active staff membership first', 'error')
     if (!name.trim() || !subject.trim()) return showToast('Enter campaign name and subject', 'error')
-    const { error } = await supabase.from('email_campaigns').insert({ name, subject, preheader, content_html: content || '<p>Hello,</p><p>Your message here.</p>', content_text: content || 'Hello,\n\nYour message here.', contact_count: contacts.filter(c => c.status === 'active').length, business_id: businessId, created_by: staff?.id })
+    const { error } = await supabase.from('email_campaigns').insert({ name, subject, preheader, content_html: content || '<p>Hello,</p><p>Your message here.</p>', content_text: content || 'Hello,\n\nYour message here.', contact_count: contacts.filter(c => c.status === 'active').length, business_id: businessId, created_by: activeStaffId })
     if (error) return showToast('Failed to create campaign', 'error')
     showToast('Campaign created!', 'success'); resetBuilder(); void load()
   }
 
   const sendCampaign = async (campaignId: string) => {
+    if (!businessId || !activeStaffId) return showToast('Select a business with an active staff membership first', 'error')
     showToast('Sending campaign...', 'info')
-    const { data, error } = await supabase.functions.invoke('campaign-send', { body: { campaignId } })
+    const { data, error } = await supabase.functions.invoke('campaign-send', { body: { campaignId, business_id: businessId } })
     if (error || data?.error) return showToast(data?.error || error?.message || 'Failed to send campaign', 'error')
     showToast(`Campaign sent to ${data.sent || 0} recipient${data.sent === 1 ? '' : 's'}`, 'success'); await load()
   }

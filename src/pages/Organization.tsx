@@ -1,5 +1,5 @@
 import { AvenizeState } from '../components/AvenizeState'
-import { useState, useEffect, useId } from 'react'
+import { useState, useEffect, useId, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   Building2, Users, Plus, Edit2, Trash2, ChevronRight,
@@ -7,6 +7,7 @@ import {
   Crown, Landmark, Globe2, ShieldCheck
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId, useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
@@ -38,11 +39,21 @@ interface Team {
 
 export default function OrganizationPage() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const { accessibleBusinesses } = useBusiness()
+  const accessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? staff?.role
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
   const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const rawTab = searchParams.get('tab')
-  const tab = rawTab === 'governance' || rawTab === 'global' || rawTab === 'privacy' ? rawTab : 'structure'
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const activeBusiness = accessibleBusinesses.find((business) => business.business_id === businessId)
+  const isGroupScopeActive = activeBusiness?.access_reason === 'organization_scope'
+    && ['group_owner', 'group_admin'].includes(activeBusiness.access_role)
+  const tab = rawTab === 'governance' || rawTab === 'global' || rawTab === 'privacy'
+    ? rawTab
+    : isGroupScopeActive ? 'global' : 'structure'
+  const isAdmin = ['owner','admin','group_owner','group_admin'].includes(accessRole || '')
   const [departments, setDepartments] = useState<Department[]>([])
   const [teams, setTeams] = useState<Team[]>([])
   const [loading, setLoading] = useState(true)
@@ -50,12 +61,11 @@ export default function OrganizationPage() {
   const [showModal, setShowModal] = useState<'dept' | 'team' | null>(null)
   const [editingItem, setEditingItem] = useState<any>(null)
 
-  useEffect(() => {
-    loadData()
-  }, [staff?.business_id])
+  useEffect(() => { setDepartments([]); setTeams([]); void loadData() }, [businessId])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    if (!businessId) { setDepartments([]); setTeams([]); setLoading(false); return }
     setLoading(true)
 
     try {
@@ -63,7 +73,7 @@ export default function OrganizationPage() {
       const { data: depts } = await supabase
         .from('departments')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
         .order('name')
 
@@ -71,7 +81,7 @@ export default function OrganizationPage() {
       const { data: tm } = await supabase
         .from('teams')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
         .order('name')
 
@@ -79,6 +89,7 @@ export default function OrganizationPage() {
       const { data: assignments } = await supabase
         .from('staff_assignments')
         .select('*, staff:staff(id, full_name, email, avatar_url)')
+        .eq('business_id', businessId)
         .eq('is_active', true)
 
       // Group staff by department and team
@@ -103,12 +114,13 @@ export default function OrganizationPage() {
         teams: tm?.filter(t => t.department_id === d.id) || []
       })) || []
 
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
       setDepartments(deptsWithStaff)
       setTeams(tm || [])
     } catch (e) {
-      console.error('Failed to load org data:', e)
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) console.error('Failed to load org data:', e)
     } finally {
-      setLoading(false)
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) setLoading(false)
     }
   }
 
@@ -123,16 +135,16 @@ export default function OrganizationPage() {
   }
 
   async function handleSaveDept(data: Partial<Department>) {
-    if (!staff?.business_id) return
+    if (!businessId || !isAdmin) return
 
     try {
       if (editingItem) {
-        const { error } = await supabase.from('departments').update(data).eq('id', editingItem.id)
+        const { error } = await supabase.from('departments').update(data).eq('id', editingItem.id).eq('business_id', businessId)
         if (error) throw error
       } else {
         const { error } = await supabase.from('departments').insert({
           ...data,
-          business_id: staff.business_id
+          business_id: businessId
         })
         if (error) throw error
       }
@@ -145,7 +157,7 @@ export default function OrganizationPage() {
   }
 
   async function handleSaveTeam(data: Partial<Team>) {
-    if (!staff?.business_id) return
+    if (!businessId || !isAdmin) return
 
     try {
       if (editingItem) {
@@ -154,7 +166,7 @@ export default function OrganizationPage() {
       } else {
         const { error } = await supabase.from('teams').insert({
           ...data,
-          business_id: staff.business_id
+          business_id: businessId
         })
         if (error) throw error
       }
@@ -167,11 +179,13 @@ export default function OrganizationPage() {
   }
 
   async function handleDelete(type: 'dept' | 'team', id: string) {
+    if (!businessId || !isAdmin) return
+    if (type === 'dept' ? !departments.some(d => d.id === id) : !teams.some(t => t.id === id)) return
     if (!confirm(`Delete this ${type}? Staff will be unassigned.`)) return
 
     try {
       const table = type === 'dept' ? 'departments' : 'teams'
-      const { error } = await supabase.from(table).update({ is_active: false }).eq('id', id)
+      const { error } = await supabase.from(table).update({ is_active: false }).eq('id', id).eq('business_id', businessId)
       if (error) throw error
       loadData()
     } catch (e) {

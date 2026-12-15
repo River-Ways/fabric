@@ -79,11 +79,16 @@ describe('edge function runtime contract', () => {
     // … and be checked against the caller's own memberships.
     expect(src).toMatch(/memberBusinessIds\.includes\(businessId\)/)
     expect(src).toContain('not_a_member_of_business')
+    expect(src).toContain('business_selection_required')
+    expect(src).toMatch(/row\.active !== false && row\.is_active !== false/)
+    expect(src).not.toMatch(/memberBusinessIds\[0\]\s*\?\?\s*staff\.business_id/)
   })
 
   it('the export client names the business it is exporting', () => {
     const src = read('src/pages/DataExport.tsx')
-    expect(src).toMatch(/businessId:\s*staff\.business_id/)
+    expect(src).toContain('const businessId = activeBusinessId')
+    expect(src).toMatch(/businessId:\s*businessId/)
+    expect(src).toMatch(/getUserExports\(businessId, 50\)/)
   })
 })
 

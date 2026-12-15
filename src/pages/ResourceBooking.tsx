@@ -1,10 +1,10 @@
 import { formatDate, formatTime } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Calendar, Users, RefreshCw,
   ChevronLeft, ChevronRight, Monitor, Car, Building
 } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 
 interface Resource {
@@ -40,7 +40,9 @@ const typeIcons: Record<string, any> = {
 }
 
 export default function ResourceBookingPage() {
-  const { staff } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
   
   const [resources, setResources] = useState<Resource[]>([])
   const [bookings, setBookings] = useState<Booking[]>([])
@@ -50,46 +52,42 @@ export default function ResourceBookingPage() {
   const [filterType, setFilterType] = useState<string>('all')
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id])
+    setResources([]); setBookings([])
+    void loadData()
+  }, [businessId, activeStaff?.id, selectedDate])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) { setResources([]); setBookings([]); setLoading(false); return }
     setLoading(true)
-
     try {
-      const { data: res } = await supabase
-        .from('resources')
-        .select('*')
-        .eq('business_id', staff.business_id)
-        .eq('is_active', true)
+      const { data: resourcesData, error: resourcesError } = await supabase
+        .from('resources').select('*').eq('business_id', requestedBusinessId).eq('is_active', true)
+      if (resourcesError) throw resourcesError
 
-      // Get bookings for selected date range
-      const startOfDay = new Date(selectedDate)
-      startOfDay.setHours(0, 0, 0, 0)
-      const endOfDay = new Date(selectedDate)
-      endOfDay.setHours(23, 59, 59, 999)
-
-      const { data: bks } = await supabase
+      const startOfDay = new Date(selectedDate); startOfDay.setHours(0, 0, 0, 0)
+      const endOfDay = new Date(selectedDate); endOfDay.setHours(23, 59, 59, 999)
+      const { data: bookingsData, error: bookingsError } = await supabase
         .from('resource_bookings')
-        .select('*, resource:resources(*), booked_by:staff(full_name, email)')
-        .eq('resource.business_id', staff.business_id)
+        .select('*, resource:resources!inner(*), booked_by:staff(full_name, email)')
+        .eq('resource.business_id', requestedBusinessId)
         .eq('status', 'confirmed')
         .gte('start_time', startOfDay.toISOString())
         .lte('end_time', endOfDay.toISOString())
-
-      setResources(res || [])
-      setBookings(bks || [])
-    } catch (e) {
-      console.error('Failed to load data:', e)
+      if (bookingsError) throw bookingsError
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
+      setResources(resourcesData || [])
+      setBookings(bookingsData || [])
+    } catch (error) {
+      if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) {
+        console.error('Failed to load resource bookings:', error)
+        setResources([]); setBookings([])
+      }
     } finally {
-      setLoading(false)
+      if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) setLoading(false)
     }
   }
-
-  useEffect(() => {
-    loadData()
-  }, [selectedDate])
 
   const filteredResources = resources.filter(r => {
     const matchesType = filterType === 'all' || r.type === filterType
@@ -106,7 +104,7 @@ export default function ResourceBookingPage() {
   const resourceTypes = [...new Set(resources.map(r => r.type))]
 
   async function handleBook(resourceId: string, hour: number) {
-    if (!staff?.id) return
+    if (!businessId || !activeStaff?.id || !resources.some(resource => resource.id === resourceId)) return
 
     const startTime = new Date(selectedDate)
     startTime.setHours(hour, 0, 0, 0)
@@ -116,7 +114,7 @@ export default function ResourceBookingPage() {
     {
       const { error } = await supabase.from('resource_bookings').insert({
         resource_id: resourceId,
-        booked_by: staff.id,
+        booked_by: activeStaff.id,
         start_time: startTime.toISOString(),
         end_time: endTime.toISOString(),
         status: 'confirmed',
@@ -132,9 +130,11 @@ export default function ResourceBookingPage() {
   }
 
   async function handleCancelBooking(bookingId: string) {
+    const booking = bookings.find(item => item.id === bookingId)
+    if (!businessId || !activeStaff?.id || !booking || booking.booked_by?.id !== activeStaff.id || !resources.some(resource => resource.id === booking.resource_id)) return
     if (!confirm('Cancel this booking?')) return
 
-    const { error } = await supabase.from('resource_bookings').update({ status: 'cancelled' }).eq('id', bookingId)
+    const { error } = await supabase.from('resource_bookings').update({ status: 'cancelled' }).eq('id', bookingId).eq('resource_id', booking.resource_id).eq('booked_by', activeStaff.id)
     if (error) {
       console.error('Failed to cancel:', error)
       alert('That booking could not be cancelled — please try again.')
@@ -319,12 +319,12 @@ export default function ResourceBookingPage() {
                           {booking ? (
                             <div 
                               className={`p-2 rounded-lg text-center ${
-                                booking.booked_by?.id === staff?.id 
+                                booking.booked_by?.id === activeStaff?.id 
                                   ? 'bg-cyan-100 text-cyan-700' 
                                   : 'bg-white text-black'
                               }`}
                             >
-                              {booking.booked_by?.id === staff?.id ? (
+                              {booking.booked_by?.id === activeStaff?.id ? (
                                 <button
                                   onClick={() => handleCancelBooking(booking.id)}
                                   className="text-xs hover:underline"
@@ -361,11 +361,11 @@ export default function ResourceBookingPage() {
       {/* My Bookings */}
       <div className="mt-6 bg-white rounded-2xl border border-black/[0.06] p-4">
         <h3 className="font-semibold mb-4">My Bookings Today</h3>
-        {bookings.filter(b => b.booked_by?.id === staff?.id).length === 0 ? (
+        {bookings.filter(b => b.booked_by?.id === activeStaff?.id).length === 0 ? (
           <p className="text-sm text-black">No bookings for today</p>
         ) : (
           <div className="space-y-2">
-            {bookings.filter(b => b.booked_by?.id === staff?.id).map(booking => (
+            {bookings.filter(b => b.booked_by?.id === activeStaff?.id).map(booking => (
               <div key={booking.id} className="flex items-center justify-between p-3 bg-cyan-50 rounded-lg">
                 <div>
                   <div className="font-medium">{booking.resource?.name}</div>

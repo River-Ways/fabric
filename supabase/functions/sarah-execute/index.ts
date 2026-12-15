@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { resolveActiveStaffMembership } from '../_shared/active-business.ts'
 import { getCorsHeaders } from '../_shared/security.ts'
 import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
 import { executeSarahNode, type SarahExecutionAction } from '../_shared/sarah-execution.ts'
@@ -30,21 +31,15 @@ Deno.serve(async req => {
     const { data: u } = await db.auth.getUser()
     if (!u?.user) return reply({ error: 'Unauthorized' }, 401, cors)
 
-    const { data: staff } = await db
-      .from('staff')
-      .select('id,business_id')
-      .eq('user_id', u.user.id)
-      .eq('is_active', true)
-      .limit(1)
-      .maybeSingle()
-
-    if (!staff?.business_id) return reply({ error: 'No active business membership.' }, 403, cors)
-
     const b = await req.json().catch(() => null)
     const question = String(b?.question || '').trim()
     const nodeId = String(b?.node_id || '').trim()
     const runId = b?.run_id ? String(b.run_id) : undefined
     const action = b?.action as SarahExecutionAction | undefined
+    const resolution = await resolveActiveStaffMembership(db, u.user.id, b?.business_id)
+    if (!resolution.membership) return reply({ error: resolution.error }, resolution.status, cors)
+    const staff = resolution.membership
+    if (!staff.id) return reply({ error: 'Sarah action execution requires a direct active staff membership in the selected business.' }, 403, cors)
 
     if (!question || !nodeId || !action) return reply({ error: 'question, node_id and action are required.' }, 400, cors)
     if (question.length > 2000) return reply({ error: 'Question too long.' }, 400, cors)

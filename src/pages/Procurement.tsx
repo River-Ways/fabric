@@ -7,7 +7,7 @@ import { formatDate, formatNumber, formatCurrency } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import { useToast } from '../components/Toast'
 import {
@@ -18,8 +18,8 @@ import {
 type Stage = 'requests' | 'rfqs'
 
 export default function Procurement() {
-  const { staff } = useAuth()
-  const bid = staff?.business_id
+  const { businessId, staffId: activeStaffId } = useExperienceContext()
+  const bid = businessId
   const dbState = useDbState()
   const { showToast } = useToast()
   const [stage, setStage] = useState<Stage>('requests')
@@ -93,7 +93,7 @@ export default function Procurement() {
       ) : stage === 'requests' ? (
         <RequestList items={requests} onCompare={(id: string) => { setCompareFor(id); setStage('rfqs') }} onSendRfq={() => setStage('rfqs')} showToast={showToast} />
       ) : (
-        <RfqList rfqs={rfqs} vendors={vendors} compareFor={compareFor} onAction={loadAll} onClearFilter={() => setCompareFor(null)} showToast={showToast} bid={bid} staffId={staff?.id} />
+        <RfqList rfqs={rfqs} vendors={vendors} compareFor={compareFor} onAction={loadAll} onClearFilter={() => setCompareFor(null)} showToast={showToast} bid={bid} staffId={activeStaffId} />
       )}
 
       {showReq && <NewRequestModal onClose={() => setShowReq(false)} onSaved={() => { setShowReq(false); loadAll() }} bid={bid} staffId={staff?.id} showToast={showToast} />}

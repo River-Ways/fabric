@@ -1,11 +1,11 @@
 import { formatDate as formatDateLocale } from '../lib/format'
 import { formatCurrency as formatCurrencyLocale } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { 
   FileText, Plus, Search, DollarSign,
   AlertCircle, CheckCircle, Clock
 } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
@@ -77,7 +77,9 @@ const PAYMENT_STATUS_COLORS: Record<string, string> = {
 
 export default function LeaseManagement() {
   
-  const { staff } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
   const [leases, setLeases] = useState<Lease[]>([])
   const [payments, setPayments] = useState<Record<string, RentPayment[]>>({})
   const [loading, setLoading] = useState(true)
@@ -99,12 +101,13 @@ export default function LeaseManagement() {
     renewal_option: false,
   })
 
-  useEffect(() => {
-    fetchLeases()
-  }, [staff])
+  useEffect(() => { setLeases([]); setPayments({}); void fetchLeases() }, [businessId])
 
   const fetchLeases = async () => {
-    if (!staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) { setLeases([]); setPayments({}); setLoading(false); return }
+    setLoading(true)
     
     try {
       const { data: leasesData, error: leasesError } = await supabase
@@ -114,17 +117,18 @@ export default function LeaseManagement() {
           property:properties(title, address, city),
           tenant:clients(name, email, phone)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', requestedBusinessId)
         .order('created_at', { ascending: false })
 
       if (leasesError) throw leasesError
 
       // Fetch rent payments for each lease
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
       const leaseIds = (leasesData || []).map(l => l.id)
-      const { data: paymentsData } = await supabase
+      const { data: paymentsData } = leaseIds.length ? await supabase
         .from('rent_payments')
         .select('*')
-        .in('lease_id', leaseIds)
+        .in('lease_id', leaseIds) : { data: [] }
 
       const paymentsByLease: Record<string, RentPayment[]> = {}
       ;(paymentsData || []).forEach(payment => {
@@ -134,27 +138,28 @@ export default function LeaseManagement() {
         paymentsByLease[payment.lease_id].push(payment)
       })
 
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
       setLeases(leasesData || [])
       setPayments(paymentsByLease)
     } catch (error) {
-      console.error('Error fetching leases:', error)
+      if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) console.error('Error fetching leases:', error)
     } finally {
-      setLoading(false)
+      if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) setLoading(false)
     }
   }
 
   const handleCreateLease = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaff?.id) return
 
     try {
       const { error } = await supabase
         .from('lease_agreements')
         .insert([{
           ...leaseForm,
-          business_id: staff.business_id,
+          business_id: businessId,
           status: 'draft',
-          landlord_id: staff.id,
+          landlord_id: activeStaff.id,
         }])
 
       if (error) throw error
@@ -169,6 +174,7 @@ export default function LeaseManagement() {
   }
 
   const handleMarkPaid = async (payment: RentPayment) => {
+    if (!businessId || !leases.some(lease => lease.id === payment.lease_id)) return
     try {
       const { error } = await supabase
         .from('rent_payments')
@@ -177,6 +183,7 @@ export default function LeaseManagement() {
           paid_date: new Date().toISOString().split('T')[0],
         })
         .eq('id', payment.id)
+        .eq('lease_id', payment.lease_id)
 
       if (error) throw error
       fetchLeases()

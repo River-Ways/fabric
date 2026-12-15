@@ -1,16 +1,16 @@
 import { describe, it, expect } from 'vitest'
 
-// Unified Business Search (Master Directive §27; docs/domains/SEARCH.md).
-// Locks the contract that the business_search RPC + CommandPalette rely on:
-// (1) the explicit tenant-table allowlist (walled content excluded),
-// (2) the exact > prefix > substring ranking with recency tiebreaker,
-// (3) per-type caps so one noisy type can't flood results,
-// (4) the membership gate + empty-query no-op + injection-safe escaping.
+// Unified Business Search (docs/domains/SEARCH.md).
+// The current RPC implementation supports four entity types. Additional
+// domains remain a tracked expansion, not an assumed capability.
+// Locks the contract that business_search + CommandPalette rely on:
+// (1) the implemented tenant-table allowlist (walled content excluded),
+// (2) exact > prefix > substring ranking with recency tiebreaker,
+// (3) per-type caps so one noisy type cannot flood results,
+// (4) server-validated explicit business selection, short-query no-op,
+//     and injection-safe escaping.
 
-const ALLOWLIST = [
-  'staff', 'contact', 'lead', 'meeting', 'objective',
-  'quote', 'order', 'task', 'activity',
-]
+const ALLOWLIST = ['staff', 'contact', 'lead', 'task']
 // Payroll / finance / board-walled content must NEVER be searchable here.
 const FORBIDDEN = [
   'payroll_records', 'salary_history', 'payment_transactions',
@@ -19,9 +19,9 @@ const FORBIDDEN = [
 
 describe('Unified Search — tenant allowlist contract', () => {
   it('searches only the explicit tenant-entity allowlist', () => {
-    expect(ALLOWLIST).toHaveLength(9)
+    expect(ALLOWLIST).toEqual(['staff', 'contact', 'lead', 'task'])
     expect(ALLOWLIST).toContain('lead')
-    expect(ALLOWLIST).toContain('order')
+    expect(ALLOWLIST).toContain('task')
   })
   it('never includes payroll/finance/walled content', () => {
     FORBIDDEN.forEach((f) => expect(ALLOWLIST).not.toContain(f))
@@ -69,10 +69,21 @@ describe('Unified Search — per-type cap + guards', () => {
     expect(escape('50%_off')).toBe('50\\%\\_off')
     expect(escape('acme')).toBe('acme')
   })
-  it('membership gate fails closed (no staff row -> authorized:false)', () => {
-    const gate = (businessId: string | null) =>
-      businessId === null ? { authorized: false, total: 0 } : { authorized: true }
-    expect(gate(null).authorized).toBe(false)
-    expect(gate('some-uuid').authorized).toBe(true)
+  it('requires an explicit selection for multi-business users', () => {
+    const resolve = (requested: string | null, accessible: string[]) => {
+      if (requested) return accessible.includes(requested) ? requested : null
+      return accessible.length === 1 ? accessible[0] : null
+    }
+    expect(resolve(null, ['business-a', 'business-b'])).toBeNull()
+    expect(resolve('business-b', ['business-a', 'business-b'])).toBe('business-b')
+  })
+  it('rejects inaccessible businesses and permits unique single-business fallback', () => {
+    const resolve = (requested: string | null, accessible: string[]) => {
+      if (requested) return accessible.includes(requested) ? requested : null
+      return accessible.length === 1 ? accessible[0] : null
+    }
+    expect(resolve('business-c', ['business-a', 'business-b'])).toBeNull()
+    expect(resolve(null, ['business-a'])).toBe('business-a')
+    expect(resolve(null, [])).toBeNull()
   })
 })

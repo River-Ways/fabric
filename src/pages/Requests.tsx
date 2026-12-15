@@ -1,8 +1,8 @@
 // Requests — the demand inbox. Every customer request across all leads.
 
 import { formatCurrency, formatDate, formatNumber } from '../lib/format'
-import { useEffect, useState } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useEffect, useRef, useState } from 'react'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { fetchRequests, transitionDemand, REQUEST_TYPES, REQUEST_STATUS, type LeadRequest } from '../lib/demand'
 import EmptyState from '../components/EmptyState'
@@ -13,17 +13,44 @@ import { AvenizeIcon } from '../components/ui/avenize-icon'
 const FILTERS = ['all', 'new', 'reviewing', 'qualified', 'quoted', 'accepted', 'fulfilled', 'rejected', 'abandoned'] as const
 
 export default function Requests() {
-  const { staff } = useAuth()
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const businessId = activeBusinessId
   const { showToast } = useToast()
   const [requests, setRequests] = useState<LeadRequest[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<string>('all')
+  const requestId = useRef(0)
+
+  const refresh = async (targetBusinessId: string) => {
+    const request = ++requestId.current
+    setLoading(true)
+    const rows = await fetchRequests(targetBusinessId)
+    if (request !== requestId.current) return
+    setRequests(rows)
+    setLoading(false)
+  }
 
   useEffect(() => {
-    if (!staff?.business_id) return
+    const request = ++requestId.current
+    if (businessLoading) {
+      setLoading(true)
+      return
+    }
+    if (!businessId) {
+      setRequests([])
+      setLoading(false)
+      return
+    }
+    setRequests([])
     setLoading(true)
-    fetchRequests(staff.business_id).then((r) => { setRequests(r); setLoading(false) })
-  }, [staff?.business_id])
+    void fetchRequests(businessId).then((rows) => {
+      if (request !== requestId.current) return
+      setRequests(rows)
+      setLoading(false)
+    })
+    return () => { requestId.current++ }
+  }, [businessId, businessLoading])
+
 
   const shown = filter === 'all' ? requests : requests.filter((r) => r.status === filter)
   const openCount = requests.filter((r) => !['fulfilled', 'rejected', 'abandoned'].includes(r.status)).length
@@ -100,7 +127,7 @@ export default function Requests() {
                           onClick={async () => {
                             const ok = await transitionDemand('request', r.id, s)
                             showToast(ok ? `Moved to ${s}` : 'Transition failed', ok ? 'success' : 'error')
-                            if (ok && staff?.business_id) fetchRequests(staff.business_id).then(setRequests)
+                            if (ok && businessId) void refresh(businessId)
                           }}
                           className="rounded-md bg-[var(--av-surface-2)] px-2 py-1 text-[11px] font-medium text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-3)]"
                         >

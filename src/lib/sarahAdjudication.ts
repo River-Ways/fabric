@@ -10,10 +10,10 @@ export type SarahAdjudicationResult = {
   specialist?: string
 }
 
-export async function adjudicateSarahQuestion(question:string):Promise<SarahAdjudicationResult>{
+export async function adjudicateSarahQuestion(question:string,businessId:string):Promise<SarahAdjudicationResult>{
   const q=question.trim()
   if(!q) throw new Error('Question is required.')
-  const {data,error}=await supabase.functions.invoke('sarah-adjudicate',{body:{question:q}})
+  const {data,error}=await supabase.functions.invoke('sarah-adjudicate',{body:{question:q,business_id:businessId}})
   if(error) throw error
   if(data?.error) throw new Error(data.error)
   return {...data.adjudication,specialist:data.specialist}

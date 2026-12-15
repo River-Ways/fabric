@@ -2,8 +2,8 @@ import { formatDate as formatDateLocale } from '../lib/format'
 // API Keys Management Page
 // Create and manage API keys for developer integrations
 
-import { useState, useEffect } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useState, useEffect, useRef } from 'react'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
@@ -48,8 +48,9 @@ const SCOPE_OPTIONS = [
 ]
 
 export default function APIKeysPage() {
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, role: businessRole, loading: experienceLoading } = useExperienceContext()
   const { showToast } = useToast()
+  const requestId = useRef(0)
 
   const [apiKeys, setApiKeys] = useState<APIKey[]>([])
   const [loading, setLoading] = useState(true)
@@ -57,7 +58,7 @@ export default function APIKeysPage() {
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({})
   const [newlyCreatedKey, setNewlyCreatedKey] = useState<string | null>(null)
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'settings', 'manage') : false
+  const canManage = businessRole ? hasPermission(businessRole, 'settings', 'manage') : false
 
   // Form state
   const [formData, setFormData] = useState({
@@ -70,29 +71,42 @@ export default function APIKeysPage() {
   })
 
   useEffect(() => {
-    if (staff?.business_id) {
-      fetchAPIKeys()
+    requestId.current++
+    setApiKeys([])
+    setShowKeys({})
+    setNewlyCreatedKey(null)
+    setShowModal(false)
+    if (experienceLoading) {
+      setLoading(true)
+      return () => { requestId.current++ }
     }
-  }, [staff?.business_id])
+    if (!businessId) {
+      setLoading(false)
+      return () => { requestId.current++ }
+    }
+    void fetchAPIKeys()
+    return () => { requestId.current++ }
+  }, [businessId, experienceLoading])
 
   async function fetchAPIKeys() {
-    if (!staff?.business_id) return
-
+    if (!businessId) return
+    const request = requestId.current
     try {
       setLoading(true)
       const { data, error } = await supabase
         .from('api_keys')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
-      setApiKeys(data || [])
+      if (request === requestId.current) setApiKeys(data || [])
     } catch (error) {
+      if (request !== requestId.current) return
       console.error('Error fetching API keys:', error)
       showToast('Failed to load API keys', 'error')
     } finally {
-      setLoading(false)
+      if (request === requestId.current) setLoading(false)
     }
   }
 
@@ -146,7 +160,7 @@ export default function APIKeysPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId) return
 
     try {
       const rawKey = generateAPIKey()
@@ -160,8 +174,8 @@ export default function APIKeysPage() {
       const { error } = await supabase
         .from('api_keys')
         .insert({
-          business_id: staff.business_id,
-          staff_id: staff.id,
+          business_id: businessId,
+          staff_id: activeStaffId,
           name: formData.name,
           description: formData.description || null,
           key_hash: keyHash,
@@ -185,13 +199,14 @@ export default function APIKeysPage() {
   }
 
   async function deleteAPIKey(id: string) {
+    if (!businessId) return
     if (!confirm('Are you sure you want to delete this API key? This action cannot be undone.')) return
 
     try {
       const { error } = await supabase
         .from('api_keys')
         .delete()
-        .eq('id', id)
+        .eq('id', id).eq('business_id', businessId)
 
       if (error) throw error
       showToast('API key deleted', 'success')
@@ -203,11 +218,12 @@ export default function APIKeysPage() {
   }
 
   async function toggleAPIKey(apiKey: APIKey) {
+    if (!businessId) return
     try {
       const { error } = await supabase
         .from('api_keys')
         .update({ is_active: !apiKey.is_active })
-        .eq('id', apiKey.id)
+        .eq('id', apiKey.id).eq('business_id', businessId)
 
       if (error) throw error
       showToast(apiKey.is_active ? 'API key disabled' : 'API key enabled', 'success')

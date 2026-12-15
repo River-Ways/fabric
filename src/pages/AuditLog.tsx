@@ -1,11 +1,12 @@
 import { formatDateTime, formatNumber } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Shield, Clock, User, FileText, Plus, Edit2, Trash2,
   Download, ChevronDown, ChevronUp, Search, RefreshCw,
   Activity, ArrowRight
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId, useBusiness } from '../lib/BusinessContext'
 import { type AuditLog } from '../lib/auditLogger'
 import { supabase } from '../lib/supabase'
 
@@ -86,11 +87,17 @@ function VisualDiff({ oldValues, newValues, changedFields }: {
 
 function useIsAdmin() {
   const { staff } = useAuth()
-  return staff?.role === 'owner' || staff?.role === 'admin'
+  const businessId = useActiveBusinessId(staff)
+  const { accessibleBusinesses } = useBusiness()
+  const role = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? staff?.role
+  return ['owner', 'admin', 'group_owner', 'group_admin'].includes(role || '')
 }
 
 export default function AuditLogPage() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
   const isAdmin = useIsAdmin()
   const [logs, setLogs] = useState<AuditLog[]>([])
   const [loading, setLoading] = useState(true)
@@ -105,18 +112,20 @@ export default function AuditLogPage() {
   const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
-    loadLogs()
-  }, [staff?.business_id, filter])
+    setLogs([])
+    void loadLogs()
+  }, [businessId, filter])
 
   async function loadLogs() {
-    if (!staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    if (!businessId) { setLogs([]); setLoading(false); return }
     setLoading(true)
 
     try {
       let query = supabase
         .from('audit_logs')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
         .limit(100)
 
@@ -137,6 +146,7 @@ export default function AuditLogPage() {
       }
 
       const { data } = await query
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
       setLogs(data || [])
     } catch (e) {
       console.error('Failed to load audit logs:', e)

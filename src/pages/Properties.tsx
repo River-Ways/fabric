@@ -2,8 +2,9 @@ import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 // Properties Page
 // Real estate property listings and management
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId, useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
@@ -61,6 +62,12 @@ const LISTING_TYPES = [
 
 export default function PropertiesPage() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const { accessibleBusinesses } = useBusiness()
+  const accessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? staff?.role
+  const permissionRole = accessRole === 'group_owner' ? 'owner' : accessRole === 'group_admin' ? 'admin' : accessRole
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
   const { showToast } = useToast()
 
   const [properties, setProperties] = useState<Property[]>([])
@@ -74,32 +81,30 @@ export default function PropertiesPage() {
   const [editingProperty, setEditingProperty] = useState<Property | null>(null)
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null)
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'projects', 'manage') : false
+  const canManage = !!businessId && hasPermission(permissionRole || 'staff', 'projects', 'manage')
 
-  useEffect(() => {
-    if (staff?.business_id) {
-      fetchProperties()
-    }
-  }, [staff?.business_id])
+  useEffect(() => { setProperties([]); setEditingProperty(null); setSelectedProperty(null); setShowModal(false); void fetchProperties() }, [businessId])
 
   async function fetchProperties() {
-    if (!staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) { setProperties([]); setLoading(false); return }
 
     try {
       setLoading(true)
       const { data, error } = await supabase
         .from('properties')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', requestedBusinessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
       setProperties(data || [])
     } catch (error) {
-      console.error('Error fetching properties:', error)
-      showToast('Failed to load properties', 'error')
+      if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) { console.error('Error fetching properties:', error); showToast('Failed to load properties', 'error') }
     } finally {
-      setLoading(false)
+      if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) setLoading(false)
     }
   }
 
@@ -210,11 +215,11 @@ export default function PropertiesPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId || !canManage || (editingProperty && !properties.some(p => p.id === editingProperty.id))) return
 
     try {
       const propertyData = {
-        business_id: staff.business_id,
+        business_id: businessId,
         title: formData.title,
         description: formData.description || null,
         property_type: formData.property_type,
@@ -237,7 +242,7 @@ export default function PropertiesPage() {
         const { error } = await supabase
           .from('properties')
           .update(propertyData)
-          .eq('id', editingProperty.id)
+          .eq('id', editingProperty.id).eq('business_id', businessId)
 
         if (error) throw error
         showToast('Property updated', 'success')
@@ -259,6 +264,7 @@ export default function PropertiesPage() {
   }
 
   async function deleteProperty(id: string) {
+    if (!businessId || !canManage || !properties.some(p => p.id === id)) return
     if (!confirm('Are you sure you want to delete this property?')) return
 
     try {
@@ -266,6 +272,7 @@ export default function PropertiesPage() {
         .from('properties')
         .delete()
         .eq('id', id)
+        .eq('business_id', businessId)
 
       if (error) throw error
       showToast('Property deleted', 'success')

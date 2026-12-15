@@ -60,7 +60,11 @@ BEGIN
   VALUES ('e7000000-0000-7000-8000-000000000012',
           'e7000000-0000-7000-8000-000000000009',
           'e7000000-0000-7000-8000-000000000011',
-          EXTRACT(YEAR FROM current_date)::integer, 20, 0, 2)
+          EXTRACT(YEAR FROM current_date)::integer, 20, 0, 2),
+         ('e7000000-0000-7000-8000-000000000015',
+          'e7000000-0000-7000-8000-000000000009',
+          'e7000000-0000-7000-8000-000000000011',
+          EXTRACT(YEAR FROM current_date)::integer + 1, 20, 3, 4)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.leave_requests (
@@ -110,8 +114,11 @@ BEGIN
 
   IF position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_leave)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_leave)) = 0
+     OR position('V_REQUEST.STATUS IS DISTINCT FROM ''PENDING''' IN upper(v_leave)) = 0
      OR position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_expense)) = 0
-     OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0 THEN
+     OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0
+     OR position('V_CLAIM.STATUS IS DISTINCT FROM ''PENDING''' IN upper(v_expense)) = 0
+     OR position('YEAR = EXTRACT(YEAR FROM V_REQUEST.START_DATE)::INTEGER' IN upper(v_leave)) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: approval actor resolution is not target-business scoped';
   END IF;
 END
@@ -127,6 +134,8 @@ DECLARE
   v_expense_approver uuid;
   v_used_days numeric;
   v_pending_days numeric;
+  v_next_year_used_days numeric;
+  v_next_year_pending_days numeric;
 BEGIN
   PERFORM set_config(
     'request.jwt.claims',
@@ -148,12 +157,33 @@ BEGIN
   FROM public.leave_balances
   WHERE id = 'e7000000-0000-7000-8000-000000000012';
 
+  SELECT used_days, pending_days INTO v_next_year_used_days, v_next_year_pending_days
+  FROM public.leave_balances
+  WHERE id = 'e7000000-0000-7000-8000-000000000015';
+
   IF v_leave_status IS DISTINCT FROM 'approved'
      OR v_leave_approver IS DISTINCT FROM 'e7000000-0000-7000-8000-000000000008'
      OR v_used_days IS DISTINCT FROM 2
-     OR v_pending_days IS DISTINCT FROM 0 THEN
+     OR v_pending_days IS DISTINCT FROM 0
+     OR v_next_year_used_days IS DISTINCT FROM 3
+     OR v_next_year_pending_days IS DISTINCT FROM 4 THEN
     RAISE EXCEPTION 'TEST FAIL: target-business leave approval or balance update did not persist';
   END IF;
+
+  -- Negative state-transition control: an approved leave request cannot
+  -- be approved twice or increment the balance a second time.
+  BEGIN
+    PERFORM public.approve_leave_request(
+      'e7000000-0000-7000-8000-000000000013',
+      'e7000000-0000-7000-8000-000000000008',
+      'duplicate approval attempt'
+    );
+    RAISE EXCEPTION 'TEST FAIL: already-approved leave request was approved again'
+      USING ERRCODE='P0001';
+  EXCEPTION
+    WHEN SQLSTATE '23514' THEN
+      RAISE NOTICE 'PASS: non-pending leave approval is rejected';
+  END;
 
   PERFORM public.approve_expense_claim(
     'e7000000-0000-7000-8000-000000000014',
@@ -169,6 +199,21 @@ BEGIN
      OR v_expense_approver IS DISTINCT FROM 'e7000000-0000-7000-8000-000000000008' THEN
     RAISE EXCEPTION 'TEST FAIL: target-business expense approval did not persist';
   END IF;
+
+  -- Negative state-transition control: an approved claim cannot be approved
+  -- again, even by a currently authorized manager.
+  BEGIN
+    PERFORM public.approve_expense_claim(
+      'e7000000-0000-7000-8000-000000000014',
+      'e7000000-0000-7000-8000-000000000008',
+      'duplicate approval attempt'
+    );
+    RAISE EXCEPTION 'TEST FAIL: already-approved expense claim was approved again'
+      USING ERRCODE='P0001';
+  EXCEPTION
+    WHEN SQLSTATE '23514' THEN
+      RAISE NOTICE 'PASS: non-pending expense claim approval is rejected';
+  END;
 END
 $positive$;
 

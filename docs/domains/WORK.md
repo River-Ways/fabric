@@ -49,7 +49,10 @@ never verified-by-default.
 backoff 30s/2m/8m, max 3, revive RPC); offline presence queue replays.
 
 **Security:** geofence verification is server-side; presence writes carry
-verification_status — never trusted from the client.
+verification_status — never trusted from the client. Attendance mutations resolve
+the caller's active staff row by explicit `p_business_id`; omitted business scope
+is accepted only for a single active membership, and stale-session cleanup is
+restricted to that same staff/business pair.
 
 **Accessibility:** kanban/list keyboard operable; modals labeled.
 

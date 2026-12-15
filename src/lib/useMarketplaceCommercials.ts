@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { useActiveBusinessId, useBusiness } from './BusinessContext'
 
 export type CommercialProductCode =
   | 'marketplace_access'
@@ -21,12 +22,17 @@ export interface CommercialPrice {
 
 export function useMarketplaceCommercials() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const { loading: businessLoading } = useBusiness()
   const [prices, setPrices] = useState<CommercialPrice[]>([])
   const [hasAccess, setHasAccess] = useState(false)
   const [loading, setLoading] = useState(true)
+  const refreshGenerationRef = useRef(0)
 
   const refresh = useCallback(async () => {
-    if (!staff?.business_id) {
+    const generation = ++refreshGenerationRef.current
+    if (businessLoading) { setLoading(true); setPrices([]); setHasAccess(false); return }
+    if (!businessId) {
       setPrices([])
       setHasAccess(false)
       setLoading(false)
@@ -34,6 +40,8 @@ export function useMarketplaceCommercials() {
     }
 
     setLoading(true)
+    setPrices([])
+    setHasAccess(false)
     try {
       const [priceResult, accessResult] = await Promise.all([
         supabase
@@ -43,22 +51,24 @@ export function useMarketplaceCommercials() {
           .eq('currency', 'USD')
           .eq('is_sellable', true),
         supabase.rpc('can_access_marketplace', {
-          p_business_id: staff.business_id,
+          p_business_id: businessId,
           p_product_code: 'marketplace_access',
         }),
       ])
 
+      if (generation !== refreshGenerationRef.current) return
       if (priceResult.error) throw priceResult.error
       setPrices((priceResult.data || []) as CommercialPrice[])
       setHasAccess(accessResult.data === true)
     } catch (error) {
+      if (generation !== refreshGenerationRef.current) return
       console.warn('Marketplace commercial state unavailable:', error)
       setPrices([])
       setHasAccess(false)
     } finally {
-      setLoading(false)
+      if (generation === refreshGenerationRef.current) setLoading(false)
     }
-  }, [staff?.business_id])
+  }, [businessId, businessLoading])
 
   useEffect(() => {
     void refresh()

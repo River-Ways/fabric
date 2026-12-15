@@ -3,20 +3,25 @@
 **Purpose:** unified search that respects tenant isolation, permissions, relevance,
 recency, and ranking.
 
-**Current state (verified):** PARTIAL — three working search surfaces exist:
-transcript full-text search (GIN-indexed transcript_segments, search_transcripts
-RPC, membership-guarded); Riverways global_search (platform-admin, searches
-users/orgs/RPCs/incidents/events); command palette (Cmd/Ctrl+K — `mod` modifier,
-client-side navigation search). Knowledge search covers title + body.
+**Current state (verified from the implementation branch):** PARTIAL — the unified
+`business_search` RPC now searches staff, contacts, leads and tasks within the
+server-validated selected business. The Command Palette and Ask Avenize both pass
+that business explicitly. Transcript full-text search remains separately
+membership-guarded; Riverways `global_search` remains platform-admin scoped;
+knowledge search covers title + body.
 
-**Gap (honest):** no single tenant-scoped business search RPC that searches across
-people/leads/contacts/meetings/objectives/quotes/orders/activities in one query.
+**Remaining gap:** meetings, objectives, quotes, orders and business-event activity
+are not yet included in the unified RPC. Per-entity permission filtering also
+needs expansion before those types are added.
 
-**Specification for the unified layer (when scheduled):**
+**Implemented tenant boundary:**
 
-- ONE RPC: `business_search(p_query, p_types[], p_limit)` — membership-guarded,
-  SECURITY DEFINER, searches an explicit allowlist of tenant tables scoped by the
-  caller's business (never cross-tenant), each with a per-type permission check.
+- ONE RPC: `business_search(p_query, p_types[], p_limit, p_business_id)` —
+  SECURITY DEFINER, scoped to the server-validated selected business (never
+  cross-tenant). The selected ID must appear in
+  `get_current_accessible_businesses()`; omitted IDs are accepted only when
+  the caller has exactly one accessible business. Multi-business callers cannot
+  fall back to an arbitrary first staff row.
 - Entities in scope: staff (people), contacts, leads, meetings, strategic_objectives,
   quotes, sales_orders, tasks, business_events (activities).
 - Ranking: exact-match boost > prefix > substring; recency tiebreaker; per-type

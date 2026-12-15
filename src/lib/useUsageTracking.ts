@@ -11,7 +11,7 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { supabase } from './supabase'
-import { useAuth } from './AuthContext'
+import { useActiveStaff } from './BusinessContext'
 import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from './schemaAvailability'
 import { trackWorkspaceActivated, trackRetainedUsage } from './ga4'
 
@@ -107,11 +107,11 @@ export function logUsageEvent(params: {
 }
 
 export function useUsageTracking() {
-  const { staff } = useAuth()
+  const { activeStaff, businessId, loading: activeStaffLoading } = useActiveStaff()
   const location = useLocation()
 
   useEffect(() => {
-    if (!staff?.business_id) return
+    if (!businessId || activeStaffLoading || !activeStaff?.id) return
     // Match the longest prefix that maps to a module (e.g. /app/crm/123 → crm)
     const path = location.pathname
     const match = Object.keys(ROUTE_MODULE)
@@ -120,18 +120,18 @@ export function useUsageTracking() {
     const moduleKey = match ? ROUTE_MODULE[match] : null
     if (!moduleKey) return
 
-    if (!activationTracked.has(staff.business_id)) {
-      activationTracked.add(staff.business_id)
+    if (!activationTracked.has(businessId)) {
+      activationTracked.add(businessId)
       trackWorkspaceActivated(moduleKey)
       if (!readActivationDay()) writeActivationDay(new Date().toISOString())
-    } else if (!retainedTracked.has(staff.business_id)) {
+    } else if (!retainedTracked.has(businessId)) {
       // A later visit on a different day than activation is the retention
       // signal. Fire once per business per page session, never on the
       // activation visit itself.
       const activationDay = readActivationDay()
       const dayIndex = activationDay ? dayIndexBetween(activationDay, new Date().toISOString()) : null
       if (dayIndex != null && dayIndex >= 1) {
-        retainedTracked.add(staff.business_id)
+        retainedTracked.add(businessId)
         trackRetainedUsage({ module: moduleKey, dayIndex })
       }
     }
@@ -141,8 +141,8 @@ export function useUsageTracking() {
 
     // Fire-and-forget; never await, never throw on failure.
     supabase.from('usage_events').insert({
-      business_id: staff.business_id,
-      staff_id: staff.id,
+      business_id: businessId,
+      staff_id: activeStaff?.id ?? null,
       module_key: moduleKey,
       route: path,
       action: 'view',
@@ -150,5 +150,5 @@ export function useUsageTracking() {
     }).then((res: any) => {
       if (res?.error && isPermanentSchemaError(res.error)) markSchemaUnavailable(Table)
     }, () => { /* swallow — telemetry must never break UX */ })
-  }, [staff?.business_id, staff?.id, location.pathname])
+  }, [businessId, activeStaff?.id, activeStaffLoading, location.pathname])
 }

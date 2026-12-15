@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { resolveActiveStaffMembership } from '../_shared/active-business.ts'
 import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
 import { runSarahSpecialist } from '../_shared/sarah-specialist-runtime.ts'
 import type { SarahSpecialist } from '../_shared/sarah-specialists.ts'
@@ -17,12 +18,13 @@ Deno.serve(async req=>{
   const client=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${jwt}`}}})
   try{
     const {data:u}=await client.auth.getUser(); if(!u?.user) return reply({error:'Unauthorized'},401)
-    const {data:staff}=await client.from('staff').select('business_id').eq('user_id',u.user.id).eq('is_active',true).limit(1).maybeSingle()
-    if(!staff?.business_id) return reply({error:'No active business membership.'},403)
     const body=await req.json().catch(()=>null)
     const question=String(body?.question||'').trim()
     if(!question) return reply({error:'Question is required.'},400)
     if(question.length>2000) return reply({error:'Question too long.'},400)
+    const resolution=await resolveActiveStaffMembership(client,u.user.id,body?.business_id)
+    if(!resolution.membership) return reply({error:resolution.error},resolution.status)
+    const staff=resolution.membership
 
     const plan=createSarahPlan({businessId:staff.business_id,userId:u.user.id,question,permissions:[],hasLiveData:true,dataSignals:['authenticated business membership']})
     const specialist=plan.specialist

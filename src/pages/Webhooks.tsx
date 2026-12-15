@@ -2,8 +2,8 @@
 // Configure and manage outbound webhooks for integrations
 
 import { formatDate, formatDateTime } from '../lib/format'
-import { useState, useEffect, useMemo } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
@@ -70,8 +70,9 @@ const AVAILABLE_EVENTS = [
 const EVENT_CATEGORIES = ['Finance', 'CRM', 'HR', 'Tasks']
 
 export default function WebhooksPage() {
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, role: businessRole, loading: experienceLoading } = useExperienceContext()
   const { showToast } = useToast()
+  const requestId = useRef(0)
 
   const [webhooks, setWebhooks] = useState<WebhookEndpoint[]>([])
   const [deliveries, setDeliveries] = useState<WebhookDelivery[]>([])
@@ -83,7 +84,7 @@ export default function WebhooksPage() {
   const [expandedWebhook, setExpandedWebhook] = useState<string | null>(null)
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({})
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'settings', 'manage') : false
+  const canManage = businessRole ? hasPermission(businessRole, 'settings', 'manage') : false
 
   // Form state
   const [formData, setFormData] = useState({
@@ -97,47 +98,61 @@ export default function WebhooksPage() {
   })
 
   useEffect(() => {
-    if (staff?.business_id) {
-      fetchWebhooks()
-      fetchDeliveries()
+    requestId.current++
+    setWebhooks([])
+    setDeliveries([])
+    setEditingWebhook(null)
+    setShowModal(false)
+    if (experienceLoading) {
+      setLoading(true)
+      return () => { requestId.current++ }
     }
-  }, [staff?.business_id])
+    if (!businessId) {
+      setLoading(false)
+      return () => { requestId.current++ }
+    }
+    void fetchWebhooks()
+    void fetchDeliveries()
+    return () => { requestId.current++ }
+  }, [businessId, experienceLoading])
 
   async function fetchWebhooks() {
-    if (!staff?.business_id) return
-
+    if (!businessId) return
+    const request = requestId.current
     try {
       setLoading(true)
       const { data, error } = await supabase
         .from('webhooks')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
-      setWebhooks(data || [])
+      if (request === requestId.current) setWebhooks(data || [])
     } catch (error) {
+      if (request !== requestId.current) return
       console.error('Error fetching webhooks:', error)
       showToast('Failed to load webhooks', 'error')
     } finally {
-      setLoading(false)
+      if (request === requestId.current) setLoading(false)
     }
   }
 
   async function fetchDeliveries() {
-    if (!staff?.business_id) return
+    if (!businessId) return
+    const request = requestId.current
 
     try {
       // Get deliveries for this business's webhooks
       const { data, error } = await supabase
         .from('webhook_logs')
         .select('*, webhooks!inner(business_id)')
-        .eq('webhooks.business_id', staff.business_id)
+        .eq('webhooks.business_id', businessId)
         .order('created_at', { ascending: false })
         .limit(100)
 
       if (error) throw error
-      setDeliveries(data || [])
+      if (request === requestId.current) setDeliveries(data || [])
     } catch (error) {
       console.error('Error fetching deliveries:', error)
     }
@@ -193,7 +208,7 @@ export default function WebhooksPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId) return
 
     try {
       const webhookData = {
@@ -211,7 +226,7 @@ export default function WebhooksPage() {
         const { error } = await supabase
           .from('webhooks')
           .update(webhookData)
-          .eq('id', editingWebhook.id)
+          .eq('id', editingWebhook.id).eq('business_id', businessId)
 
         if (error) throw error
         showToast('Webhook updated', 'success')
@@ -220,8 +235,8 @@ export default function WebhooksPage() {
           .from('webhooks')
           .insert({
             ...webhookData,
-            business_id: staff.business_id,
-            staff_id: staff.id,
+            business_id: businessId,
+            staff_id: activeStaffId,
           })
 
         if (error) throw error
@@ -237,13 +252,14 @@ export default function WebhooksPage() {
   }
 
   async function deleteWebhook(id: string) {
+    if (!businessId) return
     if (!confirm('Are you sure you want to delete this webhook?')) return
 
     try {
       const { error } = await supabase
         .from('webhooks')
         .delete()
-        .eq('id', id)
+        .eq('id', id).eq('business_id', businessId)
 
       if (error) throw error
       showToast('Webhook deleted', 'success')
@@ -255,12 +271,13 @@ export default function WebhooksPage() {
   }
 
   async function toggleWebhook(webhook: WebhookEndpoint) {
+    if (!businessId) return
     try {
       const newStatus = webhook.is_active ? false : true
       const { error } = await supabase
         .from('webhooks')
         .update({ is_active: newStatus })
-        .eq('id', webhook.id)
+        .eq('id', webhook.id).eq('business_id', businessId)
 
       if (error) throw error
       showToast(newStatus ? 'Webhook enabled' : 'Webhook disabled', 'success')

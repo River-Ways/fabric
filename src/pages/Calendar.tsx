@@ -1,7 +1,7 @@
 import { formatTime, formatDate } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import {
@@ -39,7 +39,8 @@ const EVENT_COLORS = {
 }
 
 export default function Calendar() {
-  const { staff } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
   const { showToast } = useToast()
   const [events, setEvents] = useState<Event[]>([])
   const [,setStaffMembers] = useState<StaffMember[]>([])
@@ -61,10 +62,11 @@ export default function Calendar() {
   const [,setAttendees] = useState<string[]>([])
 
   const loadEvents = async () => {
-    setLoading(true)
+    const requestedBusinessId = businessId
+    setEvents([]); setStaffMembers([]); setLoading(true)
 
     // Load events for the current month via RPC, falling back to empty state.
-    if (!staff?.business_id) {
+    if (!requestedBusinessId) {
       setEvents([])
       setStaffMembers([])
       setLoading(false)
@@ -76,13 +78,14 @@ export default function Calendar() {
       const endOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0, 23, 59, 59)
 
       const { data } = await supabase.rpc('get_events_in_range', {
-        p_business_id: staff.business_id,
+        p_business_id: requestedBusinessId,
         p_start_date: startOfMonth.toISOString(),
         p_end_date: endOfMonth.toISOString(),
       })
 
-      const { data: staffData } = await supabase.from('staff').select('id, full_name, name')
+      const { data: staffData } = await supabase.from('staff').select('id, full_name, name').eq('business_id', requestedBusinessId).eq('active', true).eq('is_active', true)
 
+      if (businessIdRef.current !== requestedBusinessId) return
       if (data && Array.isArray(data) && data.length > 0) {
         setEvents(data as Event[])
       }
@@ -90,15 +93,12 @@ export default function Calendar() {
         setStaffMembers(staffData as StaffMember[])
       }
     } catch {
-      setEvents([])
-      setStaffMembers([])
+      if (businessIdRef.current === requestedBusinessId) { setEvents([]); setStaffMembers([]) }
     }
-    setLoading(false)
+    if (businessIdRef.current === requestedBusinessId) setLoading(false)
   }
 
-  useEffect(() => {
-    loadEvents()
-  }, [currentDate])
+  useEffect(() => { void loadEvents() }, [currentDate, businessId])
 
   const getDaysInMonth = (date: Date) => {
     const year = date.getFullYear()
@@ -169,6 +169,7 @@ export default function Calendar() {
   }
 
   const saveEvent = async () => {
+    if (!businessId || !activeStaff?.id) return
     if (!eventTitle.trim()) {
       showToast('Enter event title', 'error')
       return
@@ -195,7 +196,7 @@ export default function Calendar() {
           all_day: allDay,
           location,
         })
-        .eq('id', editingEvent.id)
+        .eq('id', editingEvent.id).eq('business_id', businessId)
 
       if (error) {
         showToast('Failed to update event', 'error')
@@ -207,7 +208,7 @@ export default function Calendar() {
     } else {
       // Create
       const { error } = await supabase.from('events').insert({
-        business_id: staff?.business_id,
+        business_id: businessId,
         title: eventTitle,
         description: eventDescription,
         event_type: eventType,
@@ -215,7 +216,7 @@ export default function Calendar() {
         end_time: endDateTime,
         all_day: allDay,
         location,
-        organizer_id: staff?.id,
+        organizer_id: activeStaff.id,
       })
 
       if (error) {
@@ -229,10 +230,10 @@ export default function Calendar() {
   }
 
   const deleteEvent = async () => {
-    if (!editingEvent) return
+    if (!businessId || !editingEvent) return
     if (!confirm('Delete this event?')) return
 
-    const { error } = await supabase.from('events').delete().eq('id', editingEvent.id)
+    const { error } = await supabase.from('events').delete().eq('id', editingEvent.id).eq('business_id', businessId)
     if (error) { showToast('Could not delete the event. Please try again.', 'error'); return }
     showToast('Event deleted', 'info')
     setShowEventModal(false)

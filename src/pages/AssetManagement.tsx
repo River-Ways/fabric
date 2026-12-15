@@ -1,9 +1,10 @@
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Package, Plus, Wrench, MapPin, User, RefreshCw, Search, ChevronDown, CheckCircle, Clock, X
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId, useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { Avatar } from '../components/ImageComponents'
@@ -37,7 +38,12 @@ interface Asset {
 
 export default function AssetManagementPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const businessId = useActiveBusinessId(staff)
+  const { accessibleBusinesses } = useBusiness()
+  const accessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? staff?.role
+  const isAdmin = ['owner', 'admin', 'group_owner', 'group_admin'].includes(accessRole || '')
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
   const [assets, setAssets] = useState<Asset[]>([])
   const [categories, setCategories] = useState<AssetCategory[]>([])
   const [loading, setLoading] = useState(true)
@@ -47,24 +53,26 @@ export default function AssetManagementPage() {
   const [filterCategory, setFilterCategory] = useState<string>('all')
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id])
+    setAssets([]); setCategories([])
+    void loadData()
+  }, [businessId])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    if (!businessId) { setAssets([]); setCategories([]); setLoading(false); return }
     setLoading(true)
 
     try {
       const { data: cats } = await supabase
         .from('asset_categories')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
 
       const { data: asts } = await supabase
         .from('assets')
         .select('*, category:asset_categories(*), assigned_to:staff(full_name, email, avatar_url)')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('name')
 
       const assetsWithCats: Asset[] = (asts || []).map(a => ({
@@ -72,12 +80,13 @@ export default function AssetManagementPage() {
         category: cats?.find(c => c.id === a.category_id) || a.category,
       }))
 
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
       setAssets(assetsWithCats)
       setCategories(cats || [])
     } catch (e) {
-      console.error('Failed to load assets:', e)
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) console.error('Failed to load assets:', e)
     } finally {
-      setLoading(false)
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) setLoading(false)
     }
   }
 
@@ -343,6 +352,7 @@ function AssetModal({
   onSuccess: () => void
 }) {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
   const [form, setForm] = useState({
     name: '',
     category_id: categories[0]?.id || '',
@@ -358,13 +368,13 @@ function AssetModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     setSubmitting(true)
     try {
       const { error } = await supabase.from('assets').insert({
         ...form,
-        business_id: staff.business_id,
+        business_id: businessId,
         purchase_cost: form.purchase_cost ? parseFloat(form.purchase_cost) : null,
         current_value: form.purchase_cost ? parseFloat(form.purchase_cost) : null,
       })

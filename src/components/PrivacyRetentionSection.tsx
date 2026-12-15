@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { formatDateTime } from '../lib/format'
 import { ShieldCheck, Scale, PlayCircle, Plus, CheckCircle2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId, useBusiness } from '../lib/BusinessContext'
 import { useToast } from './Toast'
 
 type Policy = {
@@ -40,6 +40,12 @@ type Run = {
 
 export default function PrivacyRetentionSection() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const { accessibleBusinesses } = useBusiness()
+  const accessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? staff?.role
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
+  const loadedBusinessIdRef = useRef<string | null>(null)
   const { showToast } = useToast()
   const [organizationId, setOrganizationId] = useState<string | null>(null)
   const [policy, setPolicy] = useState<Policy | null>(null)
@@ -61,18 +67,21 @@ export default function PrivacyRetentionSection() {
     reason: '',
   })
 
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const isAdmin = ['owner', 'admin', 'group_owner', 'group_admin'].includes(accessRole || '')
 
   async function load() {
-    if (!staff?.business_id || !isAdmin) return
-    setLoading(true)
+    const generation = ++loadGenerationRef.current
+    if (!businessId || !isAdmin) { setOrganizationId(null); setPolicy(null); setHolds([]); setRuns([]); setLoading(false); return }
+    loadedBusinessIdRef.current = businessId
+    setOrganizationId(null); setPolicy(null); setHolds([]); setRuns([]); setLoading(true)
     try {
       const { data: business, error: businessError } = await supabase
         .from('businesses')
         .select('organization_id')
-        .eq('id', staff.business_id)
+        .eq('id', businessId)
         .maybeSingle()
       if (businessError) throw businessError
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
       const orgId = business?.organization_id ?? null
       setOrganizationId(orgId)
       if (!orgId) {
@@ -88,6 +97,7 @@ export default function PrivacyRetentionSection() {
       if (pError) throw pError
       if (hError) throw hError
       if (rError) throw rError
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
       setPolicy(p)
       if (p) setForm({
         retention_days: String(p.retention_days),
@@ -99,16 +109,16 @@ export default function PrivacyRetentionSection() {
       setHolds(h ?? [])
       setRuns(r ?? [])
     } catch (e) {
-      showToast('Could not load privacy controls: ' + (e instanceof Error ? e.message : String(e)), 'error')
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) showToast('Could not load privacy controls: ' + (e instanceof Error ? e.message : String(e)), 'error')
     } finally {
-      setLoading(false)
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) setLoading(false)
     }
   }
 
-  useEffect(() => { void load() }, [staff?.business_id, isAdmin])
+  useEffect(() => { void load() }, [businessId, isAdmin])
 
   async function savePolicy() {
-    if (!organizationId) return
+    if (!organizationId || !businessId || loadedBusinessIdRef.current !== businessId || !isAdmin) return
     const retentionDays = Number(form.retention_days)
     const graceDays = Number(form.deletion_grace_days)
     const exportDays = Number(form.export_window_days)

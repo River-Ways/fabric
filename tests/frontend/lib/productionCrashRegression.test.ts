@@ -34,6 +34,45 @@ describe('production crash and tenant-switch regressions', () => {
     expect(src).toMatch(/Choose a business workspace to view analytics/)
   })
 
+  it('workspace tool curation is isolated by user and selected business', () => {
+    const selection = read('src/lib/useWorkspaceSelection.ts')
+    expect(selection).toMatch(/STORAGE_KEY = \(userId: string, businessId: string\)/)
+    expect(selection).toMatch(/\.eq\('user_id', userId\)[\s\S]{0,100}\.eq\('business_id', businessId\)/)
+    expect(selection).toMatch(/onConflict: 'user_id,business_id'/)
+    expect(selection).toMatch(/hasDirectStaffIdentityForBusiness\(activeStaff, businessId\)/)
+    expect(selection).toMatch(/businessId === legacyHomeBusinessId/)
+    expect(selection).not.toMatch(/business_id:\s*staff\??\.business_id/)
+
+    const onboarding = read('src/pages/Onboarding.tsx')
+    expect(onboarding).toMatch(/business_id: businessId,[\s\S]{0,120}onConflict: 'user_id,business_id'/)
+
+    const migration = read('supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_workspace_selection_per_business.sql')
+    expect(migration).toMatch(/UNIQUE \(user_id, business_id\)/)
+    expect(migration).toMatch(/COALESCE\(s\.active, true\)/)
+    expect(migration).toMatch(/COALESCE\(s\.is_active, true\)/)
+  })
+
+  it('workspace-derived plan, flag, branding and marketplace state waits for business verification', () => {
+    const businessContext = read('src/lib/BusinessContext.tsx')
+    expect(businessContext).toMatch(/return ctx \? ctx\.activeBusinessId : staff\?\.business_id/)
+    expect(businessContext).toMatch(/visibleActiveBusinessId = contextReady \? activeBusinessId : null/)
+    expect(businessContext).toMatch(/auditLogger\.setBusinessContext\(visibleActiveBusinessId, userId\)/)
+
+    for (const path of [
+      'src/lib/useEntitlement.ts',
+      'src/lib/useFeatureFlag.ts',
+      'src/lib/useMarketplaceCommercials.ts',
+      'src/lib/BrandingContext.tsx',
+    ]) {
+      const source = read(path)
+      expect(source).toContain('businessLoading')
+      expect(source).toContain('useBusiness()')
+    }
+
+    const usage = read('src/lib/useUsageTracking.ts')
+    expect(usage).toMatch(/!activeStaff\?\.id/)
+  })
+
   it('analytics queries stay tenant-scoped and use the live event schema', () => {
     const src = read('src/lib/eventTracker.ts')
     expect(src).toMatch(/from\('analytics_events'\)[\s\S]{0,300}\.eq\('business_id', businessId\)/)

@@ -20,6 +20,7 @@ import { useBranding } from '../lib/BrandingContext'
 import { useAccessibleModules, type ModuleKey } from '../lib/useModuleAccess'
 import { deriveFunction, type BusinessFunction } from '../lib/functionHome'
 import { useExperienceContext } from '../lib/useExperienceContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useWorkspaceSelection } from '../lib/useWorkspaceSelection'
 import { useUsageTracking } from '../lib/useUsageTracking'
 import { useBusinessPulse } from '../lib/useBusinessPulse'
@@ -35,6 +36,7 @@ const TOOL_KEY_MAP: Record<string, string> = {
   '/app/capture': 'dashboard',
   '/app/chat': 'chat',
   '/app/tasks': 'tasks',
+  '/app/handoffs': 'tasks',
   '/app/calendar': 'calendar',
   '/app/time': 'time-tracking',
   '/app/crm': 'crm',
@@ -74,7 +76,7 @@ const ROUTE_MODULE: Record<string, ModuleKey> = {
   '/app/inventory': 'inventory', '/app/logistics': 'inventory', '/app/equipment': 'inventory',
   '/app/lab': 'inventory', '/app/maintenance': 'inventory', '/app/infrastructure': 'inventory',
   '/app/migration': 'inventory', '/app/knowledge': 'knowledge', '/app/documents': 'knowledge',
-  '/app/approvals': 'approvals', '/app/tasks': 'tasks', '/app/tickets': 'tasks', '/app/reports': 'reports',
+  '/app/approvals': 'approvals', '/app/tasks': 'tasks', '/app/handoffs': 'tasks', '/app/tickets': 'tasks', '/app/reports': 'reports',
   '/app/automations': 'automations', '/app/calendar': 'calendar', '/app/api': 'api',
   '/app/settings/api-keys': 'api', '/app/sso': 'sso', '/app/security': 'security',
 }
@@ -112,7 +114,7 @@ const NAV_GROUPS: NavGroup[] = [
     { to: '/app/attendance', label: 'Attendance', icon: Clock, toolKey: 'people' }, { to: '/app/organogram', label: 'Org Chart', icon: Network, toolKey: 'merit' },
   ] },
   { id: 'operations', label: 'Operations', icon: FolderKanban, defaultOpen: false, items: [
-    { to: '/app/tasks', label: 'Tasks', icon: CheckSquare, toolKey: 'tasks' }, { to: '/app/calendar', label: 'Calendar', icon: CalendarIcon, toolKey: 'calendar' },
+    { to: '/app/tasks', label: 'Tasks', icon: CheckSquare, toolKey: 'tasks' }, { to: '/app/handoffs', label: 'Handoffs', icon: ArrowLeftRight, toolKey: 'tasks' }, { to: '/app/calendar', label: 'Calendar', icon: CalendarIcon, toolKey: 'calendar' },
     { to: '/app/time', label: 'Time Tracking', icon: Clock, toolKey: 'time-tracking' }, { to: '/app/approvals', label: 'Approvals', icon: ShieldCheck, toolKey: 'approvals' },
     { to: '/app/knowledge', label: 'Docs', icon: Book, toolKey: 'knowledge' }, { to: '/app/memory', label: 'Org Memory', icon: BookOpen, toolKey: 'knowledge' },
     { to: '/app/tickets', label: 'Support', icon: LifeBuoy, toolKey: 'tickets' }, { to: '/app/projects', label: 'Projects', icon: FolderKanban, toolKey: 'projects' },
@@ -166,6 +168,10 @@ export default function Shell() {
   }
   const { branding } = useBranding()
   const { isPrivileged, isToolAuthorized, isToolActive, activeTools } = useExperienceContext()
+  const { accessibleBusinesses } = useBusiness()
+  const hasOrganizationScopeAccess = accessibleBusinesses.some((business) =>
+    business.access_reason === 'organization_scope' && ['group_owner', 'group_admin'].includes(business.access_role),
+  )
   const { modules: accessibleModules, loading: modulesLoading } = useAccessibleModules()
   const { loading: roleSelLoading } = useWorkspaceSelection()
   useUsageTracking()
@@ -209,6 +215,7 @@ export default function Shell() {
   }, [businessFunction])
 
   const itemVisible = (item: NavItem) => {
+    if (item.to === '/app/organization' && hasOrganizationScopeAccess) return true
     if (item.ownerOnly && !(staff?.role === 'owner' || staff?.role === 'admin')) return false
     if (roleSelLoading || modulesLoading) return true
     if (!item.toolKey || item.toolKey === 'settings' || item.toolKey === 'dashboard') return true

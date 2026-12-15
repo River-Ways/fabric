@@ -6,7 +6,7 @@
 import { formatDateTime } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import { useToast } from '../components/Toast'
 import {
@@ -26,7 +26,7 @@ const TABS: { key: Tab; label: string; icon: any }[] = [
 ]
 
 export default function ControlAuditHub() {
-  const { staff } = useAuth()
+  const { businessId } = useExperienceContext()
   const dbState = useDbState()
   const [tab, setTab] = useState<Tab>('audit')
   return (
@@ -50,12 +50,12 @@ export default function ControlAuditHub() {
         ))}
       </div>
 
-      {tab === 'audit' && <AuditTab bid={staff?.business_id} />}
-      {tab === 'reconciliation' && <ReconTab bid={staff?.business_id} />}
-      {tab === 'incidents' && <IncidentsTab bid={staff?.business_id} />}
-      {tab === 'anomalies' && <AnomaliesTab bid={staff?.business_id} />}
-      {tab === 'flags' && <FlagsTab bid={staff?.business_id} />}
-      {tab === 'drift' && <DriftTab bid={staff?.business_id} />}
+      {tab === 'audit' && <AuditTab bid={businessId} />}
+      {tab === 'reconciliation' && <ReconTab bid={businessId} />}
+      {tab === 'incidents' && <IncidentsTab bid={businessId} />}
+      {tab === 'anomalies' && <AnomaliesTab bid={businessId} />}
+      {tab === 'flags' && <FlagsTab bid={businessId} />}
+      {tab === 'drift' && <DriftTab bid={businessId} />}
     </div>
   )
 }

@@ -19,9 +19,10 @@ import {
 interface ActionItem { id: string; title: string; to: string; tone: 'red' | 'amber' | 'blue'; detail?: string }
 
 export default function BusinessHomeExperience() {
-  const { session, staff, membership } = useAuth()
+  const { session, membership } = useAuth()
   const ctx = useExperienceContext()
-  const bid = staff?.business_id ?? null
+  const staff = ctx.staff
+  const bid = ctx.businessId
   const [brain, setBrain] = useState<BusinessBrain | null>(null)
   const [health, setHealth] = useState<BusinessHealth | null>(null)
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
@@ -35,7 +36,8 @@ export default function BusinessHomeExperience() {
   useEffect(() => {
     // Membership resolution is authoritative. Do not start tenant-scoped
     // queries while auth is still hydrating or before staff membership exists.
-    if (membership !== 'member' || !session?.user?.id || !bid) {
+    if (ctx.loading) return
+    if (membership !== 'member' || !session?.user?.id || !bid || !staff?.id) {
       setBrain(null)
       setHealth(null)
       setRecommendations([])
@@ -74,7 +76,14 @@ export default function BusinessHomeExperience() {
     }
     void load()
     return () => { active = false }
-  }, [bid, membership, session?.user?.id])
+  }, [bid, membership, session?.user?.id, staff?.id, ctx.loading])
+
+  if (ctx.loading) {
+    return <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">Loading selected business…</div>
+  }
+  if (!staff?.id) {
+    return <div className="mx-auto max-w-2xl p-8 text-sm text-muted-foreground">This operational workspace requires a direct staff membership. Use Organization to view subsidiary structure and oversight.</div>
+  }
 
   return (
     <main aria-label={`${functionLabel(fn)} home`} className="av-business-home" data-avenize-home="true" style={{ background: 'var(--av-home-bg)', minHeight: '100%' }}>

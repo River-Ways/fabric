@@ -53,6 +53,7 @@ const More = lazy(() => import('./pages/More'))
 const Social = lazy(() => import('./pages/Social'))
 const Approvals = lazy(() => import('./pages/Approvals'))
 const Tasks = lazy(() => import('./pages/Tasks'))
+const Handoffs = lazy(() => import('./pages/Handoffs'))
 const Merit = lazy(() => import('./pages/Merit'))
 const CashFlow = lazy(() => import('./pages/CashFlow'))
 const Chat = lazy(() => import('./pages/Chat'))
@@ -354,8 +355,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 // but keep the boundary itself outside the business page's render tree.
 function RouteErrorBoundary({ children }: { children: React.ReactNode }) {
   const { activeBusinessId } = useBusiness()
-  const { staff } = useAuth()
-  const businessId = activeBusinessId ?? staff?.business_id ?? undefined
+  const businessId = activeBusinessId ?? undefined
   return <ErrorBoundary key={businessId ?? 'no-business'} businessId={businessId}>{children}</ErrorBoundary>
 }
 
@@ -383,7 +383,7 @@ function AppRoutes() {
     'inventory', 'reports', 'settings', 'more', 'social', 'approvals', 'tasks',
     'merit', 'cashflow', 'chat', 'knowledge', 'automations', 'tickets',
     'campaigns', 'accounting', 'branding', 'security', 'sso', 'api', 'portal',
-    'calendar', 'requisitions', 'time', 'events', 'monitoring', 'organogram',
+    'calendar', 'requisitions', 'time', 'events', 'monitoring', 'organogram', 'handoffs',
     'meetings'
   ]
 
@@ -565,6 +565,7 @@ function AppRoutes() {
         <Route path="social" element={mg('crm', <Social />)} />
         <Route path="approvals" element={mg('approvals', <Approvals />)} />
         <Route path="tasks" element={mg('tasks', <Tasks />)} />
+        <Route path="handoffs" element={mg('tasks', <Handoffs />)} />
         <Route path="merit" element={mg('hr', <Merit />)} />
         <Route path="cashflow" element={mg('finance', <CashFlow />)} />
         <Route path="chat" element={mg('chat', <Chat />)} />

@@ -1,7 +1,7 @@
 import { formatDate as formatDateLocale, formatCurrency as formatCurrencyLocale } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import EmptyState from '../components/EmptyState'
 import { 
@@ -12,7 +12,9 @@ import type { ApprovalRequest } from '../lib/approvalWorkflow'
 import { APPROVAL_TYPE_LABELS } from '../lib/approvalWorkflow'
 
 export default function Approvals() {
-  const { staff } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
+  const loadGenerationRef = useRef(0)
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
   const { showToast } = useToast()
   const [pending, setPending] = useState<ApprovalRequest[]>([])
   const [history, setHistory] = useState<ApprovalRequest[]>([])
@@ -23,13 +25,11 @@ export default function Approvals() {
   const [filterStatus] = useState<'pending' | 'all'>('pending')
   const [filterType, setFilterType] = useState<string>('all')
 
-  useEffect(() => {
-    loadApprovals()
-  }, [staff?.business_id, staff?.role])
+  useEffect(() => { setPending([]); setHistory([]); void loadApprovals() }, [businessId, activeStaff?.id])
 
   const loadApprovals = async () => {
-    if (!staff?.business_id || !staff?.role) return
-    
+    const generation = ++loadGenerationRef.current
+    if (!businessId) { setPending([]); setHistory([]); setLoading(false); return }
     setLoading(true)
     
     try {
@@ -37,7 +37,7 @@ export default function Approvals() {
       const { data: pendingData } = await supabase
         .from('approval_requests')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('status', 'pending')
         .order('created_at', { ascending: true })
       
@@ -45,125 +45,77 @@ export default function Approvals() {
       const { data: historyData } = await supabase
         .from('approval_requests')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .in('status', ['approved', 'rejected'])
         .order('updated_at', { ascending: false })
         .limit(20)
 
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
       setPending(pendingData || [])
       setHistory(historyData || [])
     } catch (error) {
-      console.error('Failed to load approvals:', error)
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) console.error('Failed to load approvals:', error)
     }
-    
-    setLoading(false)
+    if (generation === loadGenerationRef.current && businessIdRef.current === businessId) setLoading(false)
   }
 
   const handleApprove = async (request: ApprovalRequest) => {
+    if (!businessId || request.business_id !== businessId) return
     setProcessing(true)
     try {
-      // §15/§22 Enforcement gate — pre-check before mutating.
-      // The DB trigger (approvals_enforce_gate) is the backstop; this
-      // pre-check gives the user a readable reason instead of a 500.
-      const { data: verdict, error: enforceError } = await supabase.rpc(
-        'enforce_approval',
-        {
-          p_business_id: request.business_id,
-          p_approver_id: staff?.id,
-          p_entity_type: request.entity_type || request.type,
-          p_entity_id: request.entity_id,
-          p_amount: request.amount ?? null,
-          p_blocking: false,
-        }
-      )
-      if (enforceError) throw enforceError
-      if (verdict && !verdict.allowed) {
-        const reasons = (verdict.blocked_reasons || []).join('; ')
-        showToast(`Approval blocked: ${reasons}`, 'error')
-        setProcessing(false)
-        return
-      }
-
-      // Record the decision BEFORE the status update so the DB enforcement
-      // trigger (enforce_approval_on_status_change) can read approver_id
-      // from approval_actions. The pre-check above already validated; the
-      // trigger is the backstop.
-      const { error: actionError } = await supabase.from('approval_actions').insert({
-        approval_id: request.id,
-        step: request.current_level,
-        approver_id: staff?.id,
-        action: 'approve',
-        comment: actionComment,
-      })
-      if (actionError) throw actionError
-
-      const { error } = await supabase
-        .from('approval_requests')
-        .update({
-          status: request.current_level >= 2 ? 'approved' : 'pending',
-          current_level: request.current_level + 1
-        })
-        .eq('id', request.id)
-
-      if (error) throw error
-
-      // Start/advance the action protocol run for this approval (§12).
-      await supabase.rpc('start_approval_protocol', {
-        p_business_id: request.business_id,
+      // The database derives the actor from auth.uid(), resolves the target
+      // business, records the action, enforces authority/SoD and advances the
+      // approval in one transaction. No client-supplied approver ID is trusted.
+      const { error } = await supabase.rpc('process_approval_decision', {
         p_approval_id: request.id,
-        p_initiator_id: staff?.id,
-      }).then(({ error }) => { if (error) console.warn('[protocol]', error.message) })
-
+        p_action: 'approve',
+        p_comment: actionComment,
+      })
+      if (error) throw error
       await loadApprovals()
       setSelectedRequest(null)
       setActionComment('')
     } catch (error) {
       console.error('Failed to approve:', error)
       const msg = error instanceof Error ? error.message : String(error)
-      if (msg.includes('Approval blocked')) {
-        showToast(msg, 'error')
-      } else {
-        showToast('Failed to approve. Please try again.', 'error')
-      }
+      showToast(
+        msg.includes('Not authorized') || msg.includes('Approval blocked')
+          ? msg
+          : 'Failed to approve. Please try again.',
+        'error',
+      )
+    } finally {
+      setProcessing(false)
     }
-    setProcessing(false)
   }
 
   const handleReject = async (request: ApprovalRequest) => {
+    if (!businessId || request.business_id !== businessId) return
     if (!confirm('Are you sure you want to reject this request?')) return
-    
+
     setProcessing(true)
     try {
-      const { error } = await supabase
-        .from('approval_requests')
-        .update({ status: 'rejected' })
-        .eq('id', request.id)
-
-      if (error) throw error
-      
-      // Audit trail: if the status update succeeded but this insert fails,
-      // the rejection is recorded without an audit row -- surface it so the
-      // control-plane gap is visible rather than silently swallowed.
-      const { error: auditError } = await supabase.from('approval_actions').insert({
-        approval_id: request.id,
-        step: request.current_level,
-        approver_id: staff?.id,
-        action: 'reject',
-        comment: actionComment,
+      const { error } = await supabase.rpc('process_approval_decision', {
+        p_approval_id: request.id,
+        p_action: 'reject',
+        p_comment: actionComment,
       })
-      if (auditError) {
-        console.error('approval_actions audit insert failed:', auditError)
-        showToast('Request rejected, but the audit trail could not be saved. Please contact an admin.', 'error')
-      }
-
+      if (error) throw error
       await loadApprovals()
       setSelectedRequest(null)
       setActionComment('')
     } catch (error) {
       console.error('Failed to reject:', error)
-      showToast('Failed to reject. Please try again.', 'error')
+      const msg = error instanceof Error ? error.message : String(error)
+      showToast(
+        msg.includes('Not authorized') || msg.includes('Approval blocked')
+          ? msg
+          : 'Failed to reject. Please try again.',
+        'error',
+      )
+    } finally {
+      setProcessing(false)
     }
-    setProcessing(false)
   }
 
   const getTypeIcon = (type: string) => {

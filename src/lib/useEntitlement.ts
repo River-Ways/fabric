@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { useActiveBusinessId, useBusiness } from './BusinessContext'
 import { trackEntitlementGranted } from './ga4'
 
 export const FEATURES = {
@@ -154,19 +155,25 @@ function emitEntitlementGranted(plan: PlanKey): void {
 
 export function useEntitlement(feature: FeatureKey) {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const { loading: businessLoading } = useBusiness()
   const [entitlement, setEntitlement] = useState<BusinessEntitlement | null>(null)
   const [teamCount, setTeamCount] = useState(0)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!staff?.business_id) { setLoading(false); return }
+    if (businessLoading) { setEntitlement(null); setTeamCount(0); setLoading(true); return }
+    if (!businessId) { setEntitlement(null); setTeamCount(0); setLoading(false); return }
     let cancelled = false
+    setEntitlement(null); setTeamCount(0); setLoading(true)
     const load = async () => {
       try {
         const { data } = await supabase.from('business_entitlements').select('*')
-          .eq('business_id', staff.business_id).maybeSingle()
-        const { count } = await supabase.from('staff').select('*', { count: 'exact', head: true })
-          .eq('business_id', staff.business_id)
+          .eq('business_id', businessId).maybeSingle()
+        const { count } = await supabase.from('staff').select('id', { count: 'exact', head: true })
+          .eq('business_id', businessId)
+          .not('active', 'is', false)
+          .not('is_active', 'is', false)
         if (!cancelled) {
           const next = (data as BusinessEntitlement | null)
           if (next) emitEntitlementGranted(normalizePlan(next.plan))
@@ -174,6 +181,7 @@ export function useEntitlement(feature: FeatureKey) {
           setTeamCount(count || 0)
         }
       } catch (err) {
+        if (!cancelled) { setEntitlement(null); setTeamCount(0) }
         console.warn('Entitlements not available:', (err as any)?.message)
       } finally {
         if (!cancelled) setLoading(false)
@@ -181,7 +189,7 @@ export function useEntitlement(feature: FeatureKey) {
     }
     void load()
     return () => { cancelled = true }
-  }, [staff?.business_id])
+  }, [businessId, businessLoading])
 
   const plan = normalizePlan(entitlement?.plan)
   const features = effectiveFeatures(entitlement)
@@ -198,39 +206,59 @@ export function useEntitlement(feature: FeatureKey) {
   }
 }
 
-export function useTeamLimit() {
+export function useTeamLimit(businessIdOverride?: string | null) {
   const { staff } = useAuth()
+  const activeBusinessId = useActiveBusinessId(staff)
+  const { loading: businessLoading } = useBusiness()
+  const businessId = businessIdOverride !== undefined ? businessIdOverride : activeBusinessId
   const [currentCount, setCurrentCount] = useState(0)
   const [limit, setLimit] = useState(3)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    if (!staff?.business_id) { setLoading(false); return }
+    let cancelled = false
+    setCurrentCount(0)
+    setLimit(3)
+    setLoading(true)
+    if (businessLoading) return () => { cancelled = true }
+    setLoading(Boolean(businessId))
+    if (!businessId) return () => { cancelled = true }
+
     Promise.all([
       supabase.from('business_entitlements').select('team_limit')
-        .eq('business_id', staff.business_id).maybeSingle(),
-      supabase.from('staff').select('*', { count: 'exact', head: true })
-        .eq('business_id', staff.business_id),
+        .eq('business_id', businessId).maybeSingle(),
+      supabase.from('staff').select('id', { count: 'exact', head: true })
+        .eq('business_id', businessId)
+        .not('active', 'is', false)
+        .not('is_active', 'is', false),
     ]).then(([ent, members]) => {
+      if (cancelled) return
       if (ent.data?.team_limit) setLimit(ent.data.team_limit)
       setCurrentCount(members.count || 0)
       setLoading(false)
-    }).catch(() => setLoading(false))
-  }, [staff?.business_id])
+    }).catch(() => {
+      if (!cancelled) setLoading(false)
+    })
+    return () => { cancelled = true }
+  }, [businessId, businessLoading])
 
   return { canAddMember: currentCount < limit, currentCount, limit, loading }
 }
 
 export function useEntitlements() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const { loading: businessLoading } = useBusiness()
   const [entitlement, setEntitlement] = useState<BusinessEntitlement | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!staff?.business_id) { setLoading(false); return }
+    if (businessLoading) { setEntitlement(null); setLoading(true); return }
+    if (!businessId) { setEntitlement(null); setLoading(false); return }
     let cancelled = false
+    setEntitlement(null); setLoading(true)
     supabase.from('business_entitlements').select('*')
-      .eq('business_id', staff.business_id).maybeSingle()
+      .eq('business_id', businessId).maybeSingle()
       .then(({ data, error }) => {
         if (!cancelled) {
           if (error) console.warn('Entitlements not available:', error.message)
@@ -239,7 +267,7 @@ export function useEntitlements() {
         }
       })
     return () => { cancelled = true }
-  }, [staff?.business_id])
+  }, [businessId, businessLoading])
 
   const plan = normalizePlan(entitlement?.plan)
   const features = effectiveFeatures(entitlement)

@@ -1,7 +1,7 @@
 import { formatCurrency, formatDate } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Plus, Search, Edit, Trash2, Package, Truck, FileText, CheckCircle2, X, ChevronDown, ChevronRight } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
@@ -19,6 +19,7 @@ interface POLine {
 }
 interface PurchaseOrder {
   id: string
+  business_id: string
   po_number: string
   vendor_id: string
   vendor_name?: string
@@ -67,10 +68,13 @@ export default function PurchaseOrders() {
     lines: [{ product_id: '', description: '', quantity: '1', unit_price: '0' }] as POLine[],
   })
 
-  useEffect(() => { fetchAll() }, [staff])
+  useEffect(() => { setOrders([]); setVendors([]); setProducts([]); void fetchAll() }, [businessId])
 
   async function fetchAll() {
-    if (!staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) { setOrders([]); setVendors([]); setProducts([]); setLoading(false); return }
+    setLoading(true)
     const [poRes, venRes, prodRes] = await Promise.all([
       supabase
         .from('purchase_orders')
@@ -79,11 +83,12 @@ export default function PurchaseOrders() {
           vendor:vendors!vendor_id (name, payment_terms),
           items:purchase_order_items (id, product_id, description, quantity, unit_price, received_quantity)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', requestedBusinessId)
         .order('created_at', { ascending: false }),
-      supabase.from('vendors').select('id, name, payment_terms').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
-      supabase.from('products').select('id, name, sku, cost').eq('business_id', staff.business_id).order('name'),
+      supabase.from('vendors').select('id, name, payment_terms').eq('business_id', requestedBusinessId).eq('is_active', true).order('name'),
+      supabase.from('products').select('id, name, sku, cost').eq('business_id', requestedBusinessId).order('name'),
     ])
+    if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
     if (poRes.error) console.error('Error loading POs:', poRes.error)
     setOrders((poRes.data || []).map((po: any) => ({
       id: po.id,
@@ -162,7 +167,7 @@ export default function PurchaseOrders() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !form.vendor_id) return
+    if (!businessId || !activeStaff?.id || !form.vendor_id) return
     const validLines = form.lines.filter(l => l.description && Number(l.quantity) > 0)
     if (validLines.length === 0) { alert('Add at least one line item.'); return }
 
@@ -173,7 +178,7 @@ export default function PurchaseOrders() {
         const { error: poErr } = await supabase
           .from('purchase_orders')
           .update({ vendor_id: form.vendor_id, expected_date: form.expected_date || null, notes: form.notes || null })
-          .eq('id', editing.id)
+          .eq('id', editing.id).eq('business_id', businessId)
         if (poErr) throw poErr
         if (editing.lines) {
           const { error: delErr } = await supabase.from('purchase_order_items').delete().eq('po_id', editing.id)
@@ -195,11 +200,11 @@ export default function PurchaseOrders() {
         const { data: po, error: poErr } = await supabase
           .from('purchase_orders')
           .insert({
-            business_id: staff.business_id,
+            business_id: businessId,
             vendor_id: form.vendor_id,
             expected_date: form.expected_date || null,
             notes: form.notes || null,
-            created_by: staff.id,
+            created_by: activeStaff.id,
             status: 'draft',
           })
           .select('id')
@@ -225,7 +230,8 @@ export default function PurchaseOrders() {
   }
 
   async function advanceStatus(po: PurchaseOrder, newStatus: string) {
-    const { error } = await supabase.from('purchase_orders').update({ status: newStatus }).eq('id', po.id)
+    if (!businessId || po.business_id !== businessId || !orders.some(o => o.id === po.id)) return
+    const { error } = await supabase.from('purchase_orders').update({ status: newStatus }).eq('id', po.id).eq('business_id', businessId)
     if (error) { alert('Could not update status.'); return }
     fetchAll()
   }
@@ -247,16 +253,16 @@ export default function PurchaseOrders() {
   // status, and increments products.stock automatically.
   async function handleReceiveSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !receivingPO) return
+    if (!businessId || !activeStaff?.id || !receivingPO || receivingPO.business_id !== businessId) return
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
     if (lines.length === 0) { alert('Enter a received quantity for at least one line.'); return }
     try {
       const { data: gr, error: grErr } = await supabase
         .from('goods_receipts')
         .insert({
-          business_id: staff.business_id,
+          business_id: businessId,
           po_id: receivingPO.id,
-          received_by: staff.id,
+          received_by: activeStaff.id,
           status: 'completed',
         })
         .select('id')
@@ -275,9 +281,10 @@ export default function PurchaseOrders() {
   }
 
   async function remove(po: PurchaseOrder) {
+    if (!businessId || po.business_id !== businessId || !orders.some(o => o.id === po.id)) return
     if (po.status !== 'draft') { alert('Only draft POs can be deleted.'); return }
     if (!confirm(`Delete PO ${po.po_number}?`)) return
-    const { error } = await supabase.from('purchase_orders').delete().eq('id', po.id)
+    const { error } = await supabase.from('purchase_orders').delete().eq('id', po.id).eq('business_id', businessId)
     if (error) { alert('Could not delete the PO.'); return }
     fetchAll()
   }

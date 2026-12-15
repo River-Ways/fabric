@@ -1,10 +1,10 @@
 import { formatDate as formatDateLocale } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { 
   Wrench, Plus, Search, AlertTriangle, Clock, 
   CheckCircle, User, Building2, Calendar
 } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
@@ -69,7 +69,9 @@ const STATUS_COLORS: Record<string, string> = {
 }
 
 export default function MaintenanceRequests() {
-  const { staff } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
   const [requests, setRequests] = useState<MaintenanceRequest[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -86,12 +88,13 @@ export default function MaintenanceRequests() {
     assigned_to: '',
   })
 
-  useEffect(() => {
-    fetchRequests()
-  }, [staff])
+  useEffect(() => { setRequests([]); void fetchRequests() }, [businessId])
 
   const fetchRequests = async () => {
-    if (!staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) { setRequests([]); setLoading(false); return }
+    setLoading(true)
     
     try {
       const { data, error } = await supabase
@@ -102,29 +105,30 @@ export default function MaintenanceRequests() {
           reporter:clients(name),
           assignee:staff(name)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', requestedBusinessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
       setRequests(data || [])
     } catch (error) {
-      console.error('Error fetching requests:', error)
+      if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) console.error('Error fetching requests:', error)
     } finally {
-      setLoading(false)
+      if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) setLoading(false)
     }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaff?.id) return
 
     try {
       const { error } = await supabase
         .from('maintenance_requests')
         .insert([{
           ...formData,
-          business_id: staff.business_id,
-          reported_by: staff.id,
+          business_id: businessId,
+          reported_by: activeStaff.id,
           status: 'reported',
         }])
 
@@ -140,6 +144,7 @@ export default function MaintenanceRequests() {
   }
 
   const updateStatus = async (id: string, status: MaintenanceRequest['status']) => {
+    if (!businessId || !requests.some(request => request.id === id)) return
     try {
       const updates: Partial<MaintenanceRequest> = { status }
       if (status === 'completed') {
@@ -150,6 +155,7 @@ export default function MaintenanceRequests() {
         .from('maintenance_requests')
         .update(updates)
         .eq('id', id)
+        .eq('business_id', businessId)
 
       if (error) throw error
       fetchRequests()

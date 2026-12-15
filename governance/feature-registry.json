@@ -40,10 +40,10 @@
       "domain": "search",
       "route": "command-palette",
       "backend": "business_search",
-      "database": ["nine-type allowlist — tenant-scoped"],
-      "permissions": "membership-guarded SECURITY DEFINER",
-      "status": "verified-once-live-db-applied",
-      "tests": ["unifiedSearch.test.ts 9 contract tests", "cross-tenant smoke"],
+      "database": ["four-type allowlist — selected business validated by get_current_accessible_businesses"],
+      "permissions": "SECURITY DEFINER; authenticated-only; explicit p_business_id must be accessible",
+      "status": "implemented-pending-db-replay",
+      "tests": ["unifiedSearch.test.ts", "selected-business isolation", "multi-business requires explicit id", "inaccessible business denied", "single-business fallback"],
       "health": "blocked-by-unapplied-migrations"
     },
     {

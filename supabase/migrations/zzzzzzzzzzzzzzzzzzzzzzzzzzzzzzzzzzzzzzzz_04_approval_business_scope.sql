@@ -77,8 +77,8 @@ BEGIN
     AND COALESCE(lr.business_id, v_target_business_id) = v_target_business_id
   FOR UPDATE;
 
-  IF v_request.id IS NULL OR v_request.status <> 'pending' THEN
-    RAISE EXCEPTION 'Leave request is not pending';
+  IF v_request.id IS NULL OR v_request.status IS DISTINCT FROM 'pending' THEN
+    RAISE EXCEPTION 'Leave request is not pending' USING ERRCODE='23514';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.staff s
@@ -102,7 +102,8 @@ BEGIN
       pending_days = greatest(pending_days - v_request.total_days, 0),
       updated_at = now()
   WHERE staff_id = v_request.staff_id
-    AND leave_type_id = v_request.leave_type_id;
+    AND leave_type_id = v_request.leave_type_id
+    AND year = EXTRACT(YEAR FROM v_request.start_date)::integer;
 
   RETURN (SELECT lr FROM public.leave_requests lr WHERE lr.id = p_request_id);
 END;
@@ -175,12 +176,17 @@ BEGIN
     AND COALESCE(ec.business_id, v_target_business_id) = v_target_business_id
   FOR UPDATE;
 
-  IF v_claim.id IS NULL
-     OR NOT EXISTS (
-       SELECT 1 FROM public.staff s
-       WHERE s.id = v_claim.staff_id
-         AND s.business_id = v_target_business_id
-     ) THEN
+  IF v_claim.id IS NULL THEN
+    RAISE EXCEPTION 'Expense claim is not available.' USING ERRCODE='P0002';
+  END IF;
+  IF v_claim.status IS DISTINCT FROM 'pending' THEN
+    RAISE EXCEPTION 'Expense claim is not pending.' USING ERRCODE='23514';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.id = v_claim.staff_id
+      AND s.business_id = v_target_business_id
+  ) THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
   END IF;
 

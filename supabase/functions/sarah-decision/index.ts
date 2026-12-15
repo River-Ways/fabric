@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { resolveActiveStaffMembership } from '../_shared/active-business.ts'
 import { evaluateNativeDecision } from './native.ts'
 
 const ALLOWED_ORIGINS = new Set(['https://avenize.com','https://www.avenize.com','https://app.avenize.com'])
@@ -36,19 +37,12 @@ Deno.serve(async req => {
     const user = userData?.user
     if (!user) return reply({ error: 'Unauthorized' }, 401, cors)
 
-    const { data: staff } = await client
-      .from('staff')
-      .select('id,business_id')
-      .eq('user_id', user.id)
-      .eq('is_active', true)
-      .limit(1)
-      .maybeSingle()
-
-    if (!staff?.business_id) return reply({ error: 'No active business membership.' }, 403, cors)
-
     const body = await req.json().catch(() => null)
     const question = String(body?.question || '').trim()
     if (!question || question.length > 2000) return reply({ error: 'A question between 1 and 2000 characters is required.' }, 400, cors)
+    const resolution = await resolveActiveStaffMembership(client, user.id, body?.business_id)
+    if (!resolution.membership) return reply({ error: resolution.error }, resolution.status, cors)
+    const staff = resolution.membership
 
     const requestKind = String(body?.request_kind || 'general')
     const deterministicRisk = String(body?.deterministic_risk || 'low')

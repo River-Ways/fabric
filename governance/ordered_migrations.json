@@ -76,7 +76,15 @@
     "029_beta_testing_infrastructure.sql",
     "046_missing_table_backfill.sql",
     "1001_documents_storage_bucket.sql",
-    "082_schema_drift_repair.sql"
+    "082_schema_drift_repair.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_06_field_visit_explicit_business_scope.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_07_timesheet_and_approval_trigger_scope.sql",
+    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_channel_member_insert_tenant_guard.sql",
+    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_chat_selected_business_rpc_contract.sql",
+    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_live_chat_selected_business_guard.sql",
+    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_chat_message_task_conversion.sql",
+    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_chat_message_realtime.sql",
+    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_handoff_participant_tenant_guard.sql"
   ],
   "missing_by_source": {
     "20260101000002_auth_functions.sql": [
@@ -447,6 +455,13 @@
     ],
     "082_schema_drift_repair.sql": [
       "signatures"
+    ],
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_06_field_visit_explicit_business_scope.sql": [
+      "create_field_visit"
+    ],
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_07_timesheet_and_approval_trigger_scope.sql": [
+      "decide_timesheet",
+      "enforce_approval_on_status_change"
     ]
   }
 }
