@@ -158,10 +158,25 @@ async function syncOfflineActions() {
   const actions = await getPendingActions(db)
   for (const action of actions) {
     try {
-      await fetch(action.url, { method: action.method, headers: action.headers, body: action.body })
+      const response = await fetch(action.url, {
+        method: action.method,
+        headers: action.headers,
+        body: action.body,
+      })
+
+      // A resolved fetch only means that an HTTP response arrived. It does
+      // not mean the server accepted the operation. Keep the action durable
+      // unless the server explicitly confirms success.
+      if (!response.ok) {
+        throw new Error(`Offline action was not accepted (HTTP ${response.status})`)
+      }
+
       await removeAction(db, action.id)
     } catch (error) {
-      console.error('Failed to sync action:', error)
+      // Reject the Background Sync event so the browser can retry later.
+      // Never discard an action after a network failure or non-2xx response.
+      console.error('Failed to sync action; retaining it for retry:', error)
+      throw error
     }
   }
 }
