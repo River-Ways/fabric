@@ -17,6 +17,7 @@ describe('presenceQueue', () => {
     const recovery = JSON.parse(localStorage.getItem(RECOVERY_KEY) || '[]')
     expect(recovery).toHaveLength(1)
     expect(recovery[0].raw).toBe(original)
+    expect(localStorage.getItem(QUEUE_KEY)).toBeNull()
   })
 
   it('preserves structurally invalid queue data instead of treating it as empty', () => {
