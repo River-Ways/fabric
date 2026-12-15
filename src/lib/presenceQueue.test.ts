@@ -31,9 +31,10 @@ describe('presenceQueue', () => {
   it('does not overwrite unreadable queue data when recovery storage fails', () => {
     const original = '{not valid json'
     localStorage.setItem(QUEUE_KEY, original)
+    const originalSetItem = Storage.prototype.setItem
     const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (key, value) {
       if (key === RECOVERY_KEY) throw new DOMException('Storage full', 'QuotaExceededError')
-      return Storage.prototype.setItem.call(this, key, value)
+      return originalSetItem.call(this, key, value)
     })
 
     expect(() => getPresenceQueue()).toThrow('Storage full')
