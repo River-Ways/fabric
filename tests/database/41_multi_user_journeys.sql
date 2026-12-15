@@ -66,6 +66,44 @@ BEGIN
 END
 $fixture$;
 
+-- ---------- GROUP 0: a bearer token can preview, but never accept, anonymously ----------
+DO $g0$
+DECLARE
+  v_business uuid;
+  v_name text;
+  v_role text;
+  v_email text;
+  v_valid boolean;
+  v_rows integer;
+BEGIN
+  IF NOT has_function_privilege('anon', 'public.get_invite_info(text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: anon cannot execute the token-gated invitation preview';
+  END IF;
+  IF has_function_privilege('anon', 'public.accept_invite(text,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: anon can execute invitation acceptance';
+  END IF;
+
+  SELECT p_business_id, p_business_name, p_role, p_email, p_valid
+    INTO v_business, v_name, v_role, v_email, v_valid
+  FROM public.get_invite_info('jtok_' || repeat('z', 40));
+
+  IF v_business <> 'b0000000-0000-4000-8000-000000000002'
+     OR v_name <> 'JourneyBiz'
+     OR v_role <> 'team_lead'
+     OR lower(v_email) <> 'journey.invitee@probe.test'
+     OR v_valid IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: valid invite preview returned unexpected data';
+  END IF;
+
+  SELECT count(*) INTO v_rows
+  FROM public.get_invite_info('not-a-valid-invitation-token');
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: a short/invalid token returned % preview row(s)', v_rows;
+  END IF;
+  RAISE NOTICE 'ok: anonymous preview is token-gated and acceptance remains authenticated-only';
+END
+$g0$;
+
 -- ---------- GROUP 1: an invited employee joins as their own member ----------
 DO $g1$
 DECLARE v_biz uuid; v_staff uuid; v_role text; v_cnt int; v_own int;
@@ -206,5 +244,175 @@ BEGIN
   RAISE NOTICE 'ok: offboarding is tenant-local';
 END
 $g5$;
+
+-- ---------- GROUP 6: a signer token reveals only the holder's email ----------
+DO $g6$
+DECLARE
+  v_payload jsonb;
+  v_submit jsonb;
+  v_status text;
+BEGIN
+  INSERT INTO public.signature_requests (
+    id, business_id, created_by, title, document_name, document_url, status
+  ) VALUES (
+    'b0000000-0000-4000-8000-000000000030',
+    'b0000000-0000-4000-8000-000000000002',
+    'b0000000-0000-4000-8000-000000000010',
+    'Journey Signature Privacy',
+    'journey-privacy.pdf',
+    'https://documents.example.test/journey-privacy.pdf',
+    'pending'
+  ) ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.signature_signers (
+    id, request_id, business_id, name, email, order_index, status, signing_token
+  ) VALUES
+    ('b0000000-0000-4000-8000-000000000031',
+     'b0000000-0000-4000-8000-000000000030',
+     'b0000000-0000-4000-8000-000000000002',
+     'Journey Signer One', 'signer.one@probe.test', 1, 'pending',
+     'sig-' || repeat('a', 40)),
+    ('b0000000-0000-4000-8000-000000000032',
+     'b0000000-0000-4000-8000-000000000030',
+     'b0000000-0000-4000-8000-000000000002',
+     'Journey Signer Two', 'signer.two@probe.test', 2, 'pending',
+     'sig-' || repeat('b', 40))
+  ON CONFLICT (id) DO NOTHING;
+
+  v_payload := public.get_signature_request_by_token('sig-' || repeat('a', 40));
+
+  IF v_payload #>> '{signer,email}' <> 'signer.one@probe.test' THEN
+    RAISE EXCEPTION 'TEST FAIL: token holder cannot see their own signer email';
+  END IF;
+  IF v_payload #> '{signer,signature_image_url}' IS NOT NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: signer token response exposes a stored signature image location';
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(v_payload -> 'all_signers') AS signer(value)
+    WHERE value ? 'email' OR value ? 'signature_image_url'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: one signer token exposed another signers email or signature location';
+  END IF;
+  IF jsonb_array_length(v_payload -> 'all_signers') <> 2 THEN
+    RAISE EXCEPTION 'TEST FAIL: signer progress projection did not preserve both signers';
+  END IF;
+  RAISE NOTICE 'ok: signing token reveals own identity and minimal signer progress only';
+
+  IF NOT has_function_privilege('anon', 'public.record_signature(text,text,inet,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: anonymous external signer cannot submit a token-authorized signature';
+  END IF;
+
+  v_submit := public.record_signature(
+    'sig-' || repeat('b', 40),
+    'https://attacker.example/forged-signature.png',
+    NULL,
+    'journey privacy test'
+  );
+  IF v_submit ->> 'error' <> 'invalid_signature' THEN
+    RAISE EXCEPTION 'TEST FAIL: external URL was accepted as a signature image';
+  END IF;
+
+  SELECT status INTO v_status
+  FROM public.signature_signers
+  WHERE id = 'b0000000-0000-4000-8000-000000000032';
+  IF v_status <> 'pending' THEN
+    RAISE EXCEPTION 'TEST FAIL: rejected external signature changed signer state';
+  END IF;
+
+  v_submit := public.record_signature(
+    'sig-' || repeat('b', 40),
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j8ZkAAAAASUVORK5CYII=',
+    NULL,
+    'journey privacy test'
+  );
+  IF v_submit ->> 'ok' <> 'true' THEN
+    RAISE EXCEPTION 'TEST FAIL: valid bounded PNG signature was rejected: %', v_submit;
+  END IF;
+  RAISE NOTICE 'ok: anonymous signing accepts a bounded PNG and rejects arbitrary remote URLs';
+END
+$g6$;
+
+-- ---------- GROUP 7: welcome email is self-addressed, confirmed and idempotent ----------
+DO $g7$
+DECLARE
+  v_result jsonb;
+  v_again jsonb;
+  v_event_id uuid;
+  v_recipient text;
+  v_first_name_html text;
+  v_business_name_html text;
+  v_count integer;
+BEGIN
+  IF has_function_privilege('anon', 'public.enqueue_welcome_email()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: anonymous callers can enqueue welcome emails';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.enqueue_welcome_email()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated members cannot request their own welcome email';
+  END IF;
+  IF has_table_privilege('anon', 'public.welcome_email_dispatches', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.welcome_email_dispatches', 'SELECT')
+     OR has_table_privilege('anon', 'public.welcome_email_dispatches', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.welcome_email_dispatches', 'INSERT') THEN
+    RAISE EXCEPTION 'TEST FAIL: welcome email idempotency ledger is directly accessible';
+  END IF;
+
+  PERFORM set_config('request.jwt.claims', '', false);
+  v_result := public.enqueue_welcome_email();
+  IF v_result ->> 'error' <> 'not_authenticated' THEN
+    RAISE EXCEPTION 'TEST FAIL: unauthenticated caller queued a welcome email: %', v_result;
+  END IF;
+
+  UPDATE auth.users
+  SET email_confirmed_at = NULL,
+      raw_user_meta_data = jsonb_build_object('full_name', '<img> Journey Owner')
+  WHERE id = 'b0000000-0000-4000-8000-000000000003';
+  UPDATE public.businesses
+  SET name = '<script>alert(1)</script> JourneyBiz'
+  WHERE id = 'b0000000-0000-4000-8000-000000000002';
+
+  PERFORM tests.set_claims('b0000000-0000-4000-8000-000000000003');
+  v_result := public.enqueue_welcome_email();
+  IF v_result ->> 'error' <> 'email_not_confirmed' THEN
+    RAISE EXCEPTION 'TEST FAIL: unconfirmed account was allowed to queue welcome email: %', v_result;
+  END IF;
+
+  UPDATE auth.users
+  SET email_confirmed_at = now()
+  WHERE id = 'b0000000-0000-4000-8000-000000000003';
+
+  v_result := public.enqueue_welcome_email();
+  IF v_result ->> 'status' <> 'queued' THEN
+    RAISE EXCEPTION 'TEST FAIL: verified member welcome email was not queued: %', v_result;
+  END IF;
+
+  v_event_id := (v_result ->> 'email_event_id')::uuid;
+  SELECT recipient, payload ->> 'firstNameHtml', payload ->> 'businessNameHtml'
+    INTO v_recipient, v_first_name_html, v_business_name_html
+  FROM public.email_events
+  WHERE id = v_event_id AND template = 'welcome';
+
+  IF lower(v_recipient) <> 'journey.owner@probe.test' THEN
+    RAISE EXCEPTION 'TEST FAIL: welcome email recipient was not derived from the authenticated account';
+  END IF;
+  IF v_first_name_html NOT LIKE '&lt;img&gt;%' OR v_business_name_html NOT LIKE '&lt;script&gt;%' THEN
+    RAISE EXCEPTION 'TEST FAIL: user-controlled welcome content was not HTML escaped';
+  END IF;
+
+  v_again := public.enqueue_welcome_email();
+  IF v_again ->> 'status' <> 'already_queued' OR (v_again ->> 'email_event_id')::uuid <> v_event_id THEN
+    RAISE EXCEPTION 'TEST FAIL: welcome email enqueue was not idempotent: %', v_again;
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.email_events
+  WHERE recipient = 'journey.owner@probe.test' AND template = 'welcome';
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: expected exactly one welcome email event, found %', v_count;
+  END IF;
+
+  RAISE NOTICE 'ok: welcome mail is authenticated, verified, self-addressed, escaped and idempotent';
+END
+$g7$;
 
 ROLLBACK;

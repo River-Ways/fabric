@@ -140,7 +140,7 @@ BEGIN
       AND p.prosrc NOT ILIKE '%assert_business_access%'
       AND p.prosrc NOT ILIKE '%is_business_member%'
       AND p.prosrc NOT ILIKE '%auth.uid()%'
-      AND p.proname NOT IN ('get_public_profile', 'get_invite_info')
+      AND p.proname NOT IN ('get_public_profile', 'get_invite_info', 'link_entities')
       AND p.prolang = (SELECT oid FROM pg_language WHERE lanname = 'plpgsql')
   LOOP
     SELECT pg_get_functiondef(r.oid) INTO d;
@@ -209,6 +209,28 @@ BEGIN
   -- A. The guard exists and resolves.
   IF to_regprocedure('public.assert_business_access(uuid)') IS NULL THEN
     RAISE EXCEPTION 'tenant rpc closure failed: assert_business_access(uuid) is missing';
+  END IF;
+
+  -- A2. link_entities has a deliberate two-class authorization guard:
+  -- internal no-JWT event-bus callers may write; browser callers must be
+  -- members. Do not inject assert_business_access() into it: that helper
+  -- rejects the internal caller class and breaks CRM/Finance event fan-out.
+  IF to_regprocedure('public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)') IS NOT NULL THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_proc p
+      WHERE p.oid = to_regprocedure('public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)')
+        AND p.prosrc ILIKE '%v_has_claims%'
+        AND p.prosrc ILIKE '%get_current_staff%'
+        AND p.prosrc NOT ILIKE '%assert_business_access%'
+    ) THEN
+      RAISE EXCEPTION
+        'tenant rpc closure failed: link_entities lost its internal/browser two-class membership guard';
+    END IF;
+    IF NOT has_function_privilege('authenticated', 'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)', 'EXECUTE') THEN
+      RAISE EXCEPTION
+        'tenant rpc closure failed: link_entities execute grants do not preserve authenticated-only access';
+    END IF;
   END IF;
 
   -- B. Nothing SECURITY DEFINER and authenticated-callable still accepts

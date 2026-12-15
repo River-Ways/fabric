@@ -22,10 +22,15 @@ type PreSignupContext = {
   capturedAt?: string | null
 }
 
+function readPendingInviteToken(urlToken: string | null): string | null {
+  const token = urlToken?.trim()
+  return token && token.length >= 32 ? token : null
+}
+
 function readPreSignupContext(): PreSignupContext | null {
   if (typeof window === 'undefined') return null
   try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
+    const raw = window.sessionStorage.getItem('avenize_pre_signup')
     if (!raw) return null
     const parsed = JSON.parse(raw) as PreSignupContext
     return parsed && typeof parsed === 'object' ? parsed : null
@@ -47,7 +52,7 @@ async function hydratePreSignupContext(): Promise<void> {
     },
   })
 
-  // Keep the local copy until onboarding completes. That gives Onboarding a
+  // Keep the tab-scoped copy until onboarding completes. That gives Onboarding a
   // reliable fallback when AuthContext has not yet observed the updated user
   // metadata returned by updateUser().
   if (error) console.warn('Could not persist pre-signup context for OAuth user:', error)
@@ -136,13 +141,18 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
+    const inviteToken = readPendingInviteToken(searchParams.get('token'))
+
+    if (membership === 'anonymous' && !activeSession) {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
       return
     }
 
-    if (membership === 'error') {
+    // An authenticated invitation can still be accepted when the general
+    // membership lookup is temporarily unavailable: accept_invite performs
+    // its own auth.uid() and invited-email checks on the server.
+    if (membership === 'error' && !(activeSession && inviteToken)) {
       setError('We could not load your account. Check your connection and try again.')
       return
     }
@@ -153,6 +163,27 @@ export default function AuthCallback() {
         navigate('/login?mfa=1', { replace: true })
         return
       }
+    }
+
+    // An invitation is a one-time capability, but accepting it still requires
+    // the authenticated session whose email must match the invitation.
+    // The confirmation URL also supports invitees who open their email on another device.
+    if (inviteToken && activeSession) {
+      setMessage('Joining your invited workspace…')
+      const metadata = activeSession.user.user_metadata || {}
+      const staffName = typeof metadata.full_name === 'string' ? metadata.full_name : null
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName,
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'We could not complete your invitation. Please retry or ask the workspace owner for a new invitation.')
+        return
+      }
+
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
