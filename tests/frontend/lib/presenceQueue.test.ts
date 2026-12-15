@@ -12,11 +12,13 @@ const storage = () => {
 
 describe('account-scoped offline presence queue', () => {
   const originalStorage = globalThis.localStorage
-  const mockStorage = storage()
+  let mockStorage: ReturnType<typeof storage>
 
   beforeEach(() => {
+    // A fresh mock per test prevents a failure-mode implementation (for example,
+    // QuotaExceededError) from leaking into the next test's persisted fixtures.
+    mockStorage = storage()
     Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: mockStorage })
-    mockStorage.clear()
     vi.resetModules()
   })
   afterEach(() => {
