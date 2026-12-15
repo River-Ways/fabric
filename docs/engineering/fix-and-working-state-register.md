@@ -1,10 +1,10 @@
 # Fix and Working-State Register
 
-Last reviewed: 2026-12-11 07:59 WAT
+Last reviewed: 2026-12-15 11:10 WAT
 Repository: `River-Ways/fabric`
 Tracking PR: #939 — https://github.com/River-Ways/fabric/pull/939
 Branch: `fix/ci-release-gates-20261209`
-Reviewed head: `bf1102dcb3f0cd6ef7d624a113e70af2df8307c3`
+Reviewed source/evidence baseline: `04c00f674ddb81432d29ec79a4a6c8cdd7c187ad` (a register-only update follows; re-run required on the resulting PR head)
 PR state: open, draft, unmerged. No production deployment or production write is authorized by this register.
 
 ## Status definitions
@@ -114,3 +114,56 @@ For every subsequent quick-win fix, append or update:
 - Remaining caveat / blocker
 
 Only move an item to **VERIFIED WORKING** when the evidence identifies the exact reviewed SHA and the scope actually tested.
+
+
+## 7. Verification update — 2026-12-15
+
+**Evidence baseline SHA:** `04c00f674ddb81432d29ec79a4a6c8cdd7c187ad` on this branch. The documentation update itself creates a newer head; do not claim the newer head certified until its checks complete.
+
+### 7.1 Verified on the evidence baseline
+
+| Area | Exact evidence | Result / boundary |
+|---|---|---|
+| Unit suite | Operationalization run 49525216091, job 152474975621 | **163 test files passed; 1,468 tests passed.** Includes the offline presence queue regression. |
+| Database migration replay | CI run 49525215902, job 152474940683 | **Migrations Apply Clean — success.** Fresh replay only; not a production migration. |
+| Edge Functions | CI run 49525215902, job 152474941169 | **Type check — success.** |
+| UX gate | CI run 49525215902, job 152474941232 | **Success.** |
+| Browser E2E | CI run 49525215902, job 152476827639 | **Playwright E2E — success.** |
+| Launch performance | Run 49525215677, job 152474890682 | **Success.** The preview server now starts using the Vite preview command. |
+| 20-point launch security | Run 49525215856, job 152474892250 | **Success.** Static audit only; does not prove live production configuration. |
+| ASAL-5 static gate | Run 49525215835, job 152474893116 | **Success.** Secret scan inspected 612 files; static ASAL-5 contract suite passed. |
+| Semgrep | Run 49525215951, job 152474891970 | **412 rules / 1,553 files / 0 findings.** |
+| Gitleaks | Security run 49525215838, job 152474897425 | 50 findings; **50 exact-fingerprint allowlisted**, 0 unreviewed, 0 report errors. |
+| TruffleHog | Security run 49525215838, job 152474897797 | 17 unverified findings; **0 verified, 17 exact-fingerprint allowlisted, 0 unreviewed**. The sanitized report identifies test fixtures and placeholder documentation examples, not production credentials. |
+| MobSF | Security run 49525215838, job 152474897063 | **Scan gate success.** Seven client-side role/entitlement warnings remain; keep server-side authorization and negative-RPC tests in the security register. |
+| CodeQL | Security run 49525215838, job 152474897453 | **Success.** |
+| OpenSSF Scorecard | Security run 49525215838, job 152474897641 | **Success.** |
+| Dependency Review and npm high/critical audit | Security run 49525215838, jobs 152474898112 and 152474897390 | **Both success.** |
+| Cloudflare PR preview | Run 49525215988, job 152474903632 | **BLOCKED / failed preflight:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are absent. No placeholder values were inserted. |
+
+### 7.2 Fixes made and verified
+
+| ID | Root cause | Change | Evidence |
+|---|---|---|---|
+| F-015 | Offline queue accepted persisted attendance/field-visit actions without a valid UUID idempotency key. | `presenceQueue.ts` now rejects malformed or missing `payload.p_client_event_id` values before replay; tests cover missing and malformed IDs. | Unit suite passed 1,468/1,468 on evidence baseline SHA. |
+| F-016 | A failing localStorage mock implementation leaked between presence-queue tests and caused a false QuotaExceededError in later fixtures. | Create a fresh storage mock for each test. | Unit suite passed 1,468/1,468 on evidence baseline SHA. |
+| F-017 | Android manifest scanner treated the app as vulnerable to task hijacking and backup exposure. | PR #939 sets explicit target SDK/task-affinity controls and disables backup; the MobSF blocking manifest findings are gone. | MobSF scan gate passed; seven client-side authorization warnings remain. |
+| F-018 | Security scans had no evidence-safe process for classifying known synthetic findings. | Exact-fingerprint allowlists and sanitized reports now distinguish reviewed test/documentation fixtures from unreviewed findings. | Gitleaks 50/50 and TruffleHog 17/17 exact-allowlisted; zero unreviewed findings on this branch. |
+
+### 7.3 Remaining blockers — do not mark the product ready
+
+1. **Preview configuration:** Cloudflare PR preview cannot build a connected app until the approved Supabase project URL and publishable/anon key are configured in the protected build environment. Never substitute a fake project URL or key.
+2. **Production observation:** a separate probe on PR #951 was blocked by Cloudflare Managed Challenge (HTTP 403). This is not evidence that headers are missing, and it is not a pass. An authorized verification path is still required.
+3. **Native build:** native signed artifacts and real-device acceptance remain separate from the web Customer One path; no signing credentials or store release are certified here.
+4. **Ads Gate:** PR #951's readiness artifact reports **NO-GO: SOURCE GATE FAILURE** (11 pass, 1 fail, 3 blocked, 5 notes). The fail is free self-hosted certification workflow wiring; blocked items are live Cloudflare HTTP verification, a real production payment/revenue-attribution lifecycle, and successful GitHub Actions execution. Native store readiness is explicitly deferred from the web paid-acquisition gate.
+5. **Client-side authorization warnings:** MobSF still identifies seven UI-side role/entitlement branches. Verify corresponding RLS/RPC authorization and negative tests; UI checks alone are not authorization.
+6. **Production payment, email delivery and customer data:** no real payment settlement/attribution, mailbox delivery/bounce/retry, or live Customer One data journey is certified by these checks.
+
+### 7.4 PR consolidation order
+
+- **PR #939** is the current security/CI foundation candidate. On the evidence baseline above, migrations, unit tests, E2E, UX, performance, static launch security, Semgrep, Gitleaks, TruffleHog, MobSF, CodeQL and dependency checks passed. Its Cloudflare preview remains blocked by missing approved Supabase build configuration.
+- **PR #951** is a separate P0 invitation/signing/booking hardening candidate (27 files). It overlaps PR #939 in 13 files and has 14 unique files. Its current checks still show 77 Semgrep findings, blocking MobSF manifest findings, raw Gitleaks/TruffleHog failures, and the preview-script mismatch because it does not yet contain PR #939's fixes. Preserve its unique signup, signing, email-dispatch and database hardening work; rebase/reconcile it after the foundation branch is integrated.
+- **PR #944** overlaps PR #939 in 39 files and PR #951 in 12 files. It contains 15 files unique to those two candidates, including useful login redirect/passkey/tool-access work. It also duplicates the public-booking availability migration in PR #943 and carries a later `link_entities` closure. Keep one canonical migration/function definition; do not merge the overlapping candidates independently.
+- PR #951 now contains a targeted exclusion/verification fix for the final tenant-RPC migration so the internal `link_entities` event-bus caller is not overwritten by the generic browser membership guard. Verify this on a fresh database replay after consolidation.
+
+**No PR was merged. No production deployment, route change, secret write, live migration, payment action or customer-data write was performed.**
