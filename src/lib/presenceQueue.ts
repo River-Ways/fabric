@@ -10,6 +10,8 @@ const PRESENCE_ACTION_KINDS = new Set<PresenceAction['kind']>([
   'complete_visit',
 ])
 
+const CLIENT_EVENT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 function queueKey(userId: string) {
   if (!userId) throw new Error('A signed-in user is required to access the offline action queue.')
   return KEY_PREFIX + encodeURIComponent(userId)
@@ -22,6 +24,10 @@ function isPresenceAction(value: unknown): value is PresenceAction {
   if (typeof action.kind !== 'string' || !PRESENCE_ACTION_KINDS.has(action.kind as PresenceAction['kind'])) return false
   if (typeof action.createdAt !== 'string' || !Number.isFinite(Date.parse(action.createdAt))) return false
   if (!action.payload || typeof action.payload !== 'object' || Array.isArray(action.payload)) return false
+  const clientEventId = (action.payload as Record<string, unknown>).p_client_event_id
+  // The server RPCs accept UUID idempotency keys. Reject malformed persisted
+  // entries before replay so an offline action cannot become a permanent retry.
+  if (typeof clientEventId !== 'string' || !CLIENT_EVENT_ID_RE.test(clientEventId)) return false
   return true
 }
 
