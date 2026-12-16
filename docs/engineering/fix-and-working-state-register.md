@@ -167,3 +167,23 @@ Only move an item to **VERIFIED WORKING** when the evidence identifies the exact
 - PR #951 now contains a targeted exclusion/verification fix for the final tenant-RPC migration so the internal `link_entities` event-bus caller is not overwritten by the generic browser membership guard. Verify this on a fresh database replay after consolidation.
 
 **No PR was merged. No production deployment, route change, secret write, live migration, payment action or customer-data write was performed.**
+
+
+## 8. Latest PR #939 revalidation — 2026-12-16
+
+**Current PR head:** `efe80ed5a3aa9286563ba4a6c032a2667c429099`
+
+GitHub check-run snapshot for this exact head: **23 success, 3 failure, 1 neutral, 3 skipped**. No checks were still running at the time of inspection.
+
+| Failed check | Evidence | Classification | Required next action |
+|---|---|---|---|
+| Cloudflare Workers Builds: `fabric` | Cloudflare check run links to build `90784c79-5fa5-4ff4-94bf-c423cb5eaa95` for Worker `fabric`. The GitHub check does not expose the build log in its annotation payload. | **Unresolved infrastructure/build failure**; do not infer the cause from the label alone. | Inspect the linked Cloudflare build log and correlate its source commit before changing the Worker build configuration. No retry or deployment was initiated. |
+| Android native build | Run `49526606205`, job `152479682486`. Gradle/native build reached the artifact verification stage; verifier failed because `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` were empty, and the artifact would contain the placeholder project fallback. | **Configuration blocker / fail-closed safeguard**, not a Gradle compile failure. | Supply the approved project URL and publishable/anon key through the protected CI environment; never use placeholder values. |
+| iOS native build | Run `49526606205`, job `152479682042`. Xcode/native build reached artifact verification; verifier failed for the same two missing build-time variables and placeholder fallback. | **Configuration blocker / fail-closed safeguard**, not an Xcode compile failure. | Same protected CI configuration dependency. Native builds remain uncertified until rerun. |
+| Cloudflare PR preview | Run `49526606081`, job `152479673103`. Deploy preflight reports both variables absent. | **Configuration blocker / fail-closed safeguard**. | Configure the approved values in the preview build environment, then rerun. |
+
+The accessible-button-name message seen in the UX job log is emitted by the deliberate negative-control test; it is expected test output, not a separate failed check. The UX test job itself passed.
+
+**Current conclusion:** the PR #939 source and test suite are materially healthier than earlier snapshots, but the PR is not certified. The latest failures are one unresolved Cloudflare Worker build and three build-environment configuration failures. The source SHA evidence in section 7 remains the basis for the 1,468-test and security results; the current PR head must be rerun after any code/configuration changes.
+
+**No CI secrets were read or changed, no production Worker build was retried, and no native or web artifact was released.**
