@@ -82,7 +82,7 @@ Avenize is never robotic, noisy, manipulative, aggressive, needlessly corporate,
 
 ## 6. Human-over-AI principle
 
-Advanced intelligence may power the experience, but AI is not the brand identity. Do not make AI terminology, robots, glowing effects, purple gradients or synthetic imagery the defining visual language.
+Advanced intelligence may power the experience, but AI is not the brand identity. Do not make AI terminology, robots, synthetic imagery or generic science-fiction effects the defining visual language. No colour family is automatically approved or prohibited; every palette must qualify through the evidence-led identity process.
 
 The experience should communicate human understanding, useful intelligence and clear action. AI suggestions must be distinguishable from verified information and completed actions.
 
