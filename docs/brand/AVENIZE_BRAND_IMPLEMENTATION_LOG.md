@@ -61,3 +61,22 @@ Begin implementation of the evidence-led Avenize brand system while keeping all 
 **FIX → VERIFY → INDEPENDENTLY VALIDATE → CERTIFY → CLOSE**
 
 The work remains open until automated checks pass, rendered evidence is captured and the final identity has been explicitly approved.
+
+
+## Repository asset inventory — first pass
+
+The following working-branch files were fetched and inspected. This is a source-level inventory, not rendered browser verification.
+
+| Asset | Finding | Decision |
+|---|---|---|
+| `public/logo.svg` | Three layered planes using legacy navy and blue/cyan gradient | Preserve; not assumed to be the selected Option D reference |
+| `public/brand/avenize-mark.svg` | Same three-plane SVG content as `public/logo.svg` | Preserve pending canonical asset consolidation |
+| `public/brand/avenize-mark-mono.svg` | Monochrome version of the same three-plane geometry | Preserve pending logo decision |
+| `public/favicon.svg` | Three-plane geometry with a white rounded-square background and legacy colours | Preserve pending logo decision |
+| `src/components/AvenizeMark.tsx` | React implementation of the three interlocking planes; comment describes connected business structure | Legacy working mark; do not silently relabel it as Option D |
+| `src/styles/avenize-brand-final.css` | Runtime currently uses Hanken Grotesk Variable, neutral/black surfaces and existing semantic tokens | No palette or font replacement made |
+| `src/styles/avenize.css` | Canonical global stylesheet imports the runtime brand layer | Keep production-facing stylesheet unchanged until palette and visual regression checks pass |
+
+**Important reference gap:** The original Option D concept image is not present among the inspected repository assets. The current three-plane mark cannot be assumed to be Option D. Its geometry must not be changed or claimed as the approved logo until the user-provided Option D reference can be inspected.
+
+**Implementation safeguard:** The selected aubergine/violet/coral/amber/ivory/ink palette and Manrope + IBM Plex Mono type direction have been recorded in the visual identity standard, but have not been inserted into the imported runtime stylesheet. This avoids changing the live application appearance before contrast certification, rendered review and explicit release approval.
