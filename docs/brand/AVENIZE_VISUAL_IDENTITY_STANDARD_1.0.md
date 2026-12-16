@@ -1,5 +1,5 @@
 # Avenize Visual Identity Standard 1.0
-**Status:** Proposed working standard — not final asset approval  
+**Status:** Approved creative direction; production artwork and technical certification pending  
 **Parent authority:** Avenize Brand Standard 1.0  
 **Repository:** River-Ways/fabric  
 **Branch:** brand/pre-market-evolution-2
@@ -21,10 +21,34 @@ The visual identity must express Avenize as **The Home of Human Progress**: a pl
 
 ## 3. Colour system
 
-### 3.1 Strategic position
-The Avenize master colour identity is **open for research and selection**. No existing or previously suggested colour family is presumed to be the answer. In particular, existing navy/blue/cyan/gold values and previously discussed electric-lime/deep-ink directions are not approved palette recommendations. They are historical working values or discarded exploratory prompts until independently evaluated.
+### 3.1 Selected creative direction
+The selected colour character is **intelligent, expressive and warm**. It should support the D-led identity foundation, introduce C's imaginative energy, and deliver B's human warmth and belonging. The direction moves away from the inherited navy/blue/cyan identity.
 
-The palette must be selected to express the Avenize Brand Standard 1.0: human progress, possibility, creativity, simplicity, innovation, numerical intelligence, belonging and trust. It must be distinctive in its competitive context, emotionally compelling without relying on simplistic colour stereotypes, globally usable, and functional across the product.
+The current working palette values are:
+
+| Role | Name | Value | Intended use |
+|---|---|---|---|
+| Primary | Intelligent Aubergine | `#342B40` | Core brand anchor and selected high-emphasis surfaces |
+| Secondary | Creative Violet | `#685A91` | Innovation, expressive emphasis and selected brand surfaces |
+| Accent | Human Coral | `#D87866` | Human warmth and carefully controlled highlights |
+| Accent | Possibility Amber | `#D8A96A` | Optimism, achievement and selected highlights |
+| Light neutral | Warm Ivory | `#F3EDE5` | Welcoming light surfaces |
+| Dark neutral | Grounded Ink | `#211C25` | Text, contrast and dark-theme grounding |
+
+These values are the selected working palette for design exploration and controlled non-production implementation. They are **not yet certified for every foreground/background pairing, data visualisation, dark theme, colour-vision condition or accessibility requirement**. Coral and amber must not be assumed suitable for small text on light surfaces. Semantic status colours remain distinct and must not be replaced by brand accents.
+
+The colour system is not a rigid instruction to apply every colour equally. Aubergine establishes the foundation; violet adds creative distinction; coral and amber provide measured expression; ivory and ink maintain warmth and legibility.
+
+### 3.2 Validation method
+Before final asset certification:
+- Calculate and record contrast for every approved text, icon, control, focus and surface pairing.
+- Test light, dark and system themes, including disabled, hover, focus, selected and error states.
+- Test charts, tables, status indicators and colour-vision deficiency simulations.
+- Compare the palette against competitor/category conventions and representative users in relevant markets.
+- Test in actual Avenize contexts: wordmark, icon, website, onboarding, dashboards, charts, documents, advertising and dark/light themes.
+- Record evidence, trade-offs, risks and reasons for any changes.
+
+The palette must express human progress, possibility, creativity, simplicity, innovation, numerical intelligence, belonging and trust. It must be distinctive, globally usable and functional across the product.
 
 ### 3.2 Research method
 Evaluate multiple genuinely distinct colour territories rather than generating minor variations of one familiar technology palette. For each territory:
@@ -61,7 +85,12 @@ The selected system must define and tokenise:
 Produce a research record, competitive comparison, participant feedback, light/dark palette specimens, contrast matrix, colour-vision deficiency simulations, data-visualisation tests, responsive screenshots and a token migration impact report. Exact colour values are approved only after these checks and explicit leadership approval.
 ## 4. Logo and identity mark
 
-### 4.1 Required logo family
+### 4.1 Selected creative direction
+**Option D — The Intelligent Advantage — is the selected logo foundation.** Its original silhouette, geometry and recognisable overall shape must be preserved as the starting point. Option C contributes controlled originality and expressive refinement; Option B is the intended emotional outcome: human warmth, belonging and approachability. This is a refinement brief, not permission to replace the mark with a new doorway, generic monogram, arrow, sparkle or unrelated abstract symbol.
+
+The exact Option D reference artwork is not currently available in the working repository context. Therefore, no one may claim to have reproduced or refined its exact geometry until the original reference is supplied and inspected. Preserve current assets in the meantime.
+
+### 4.2 Required logo family
 The approved logo family must include:
 - Primary symbol.
 - Wordmark.
@@ -71,19 +100,24 @@ The approved logo family must include:
 - Favicon, app icon, avatar and social profile variants.
 - Clear-space, minimum-size and background-use specifications.
 
-### 4.2 Design criteria
+### 4.3 Design criteria
 The symbol should communicate the Avenize territory: human possibility, ideas becoming action, connected progress and forward movement. It must be distinctive, memorable, scalable, reproducible and legible without relying on colour. It should not depend on a generic growth arrow, generic AI sparkle, generic briefcase or an overly literal dashboard motif.
 
 The wordmark must be readable, distinctive and balanced with the symbol. The mark must work in one colour, at small sizes, on light and dark backgrounds, and in monochrome print.
 
-### 4.3 Evaluation and approval
+### 4.4 Evaluation and approval
 Audit the existing canonical mark and every live variant before proposing replacement. Score candidates for distinctiveness, memorability, relevance, simplicity, scalability, accessibility, reproduction, cultural neutrality and similarity/conflict risk. Test at favicon size, mobile app icon size, navigation size, social avatar size, print and large-format use.
 
 No candidate is final until explicitly approved. Do not silently replace canonical assets or marketing logos while the review is underway.
 
 ## 5. Typography and numerical expression
-- Establish one governed type family system with clear roles for display, headings, body, interface, labels, long-form reading and data.
-- Audit Hanken Grotesk Variable as the current working baseline; retain it provisionally until glyph coverage, legibility, weights, performance and multilingual tests are complete.
+
+### 5.1 Selected working type system
+- **Primary typeface: Manrope Variable** for brand communication, headings, body text, navigation and product interface.
+- **Numerical/technical companion: IBM Plex Mono** for selected data displays, technical identifiers and specialist information. It should not be used indiscriminately for ordinary body copy.
+- The Avenize wordmark must be custom-refined; simply setting the name in Manrope is not the final logo.
+- This is the selected working type direction for controlled exploration and non-production implementation. Verify font licensing, distribution terms, glyph coverage, language support, variable-font behaviour, rendering, performance and legibility before final certification.
+- Audit Hanken Grotesk Variable as an existing legacy working asset and plan a controlled migration only after compatibility and visual regression checks.
 - Resolve inconsistent font stacks between the app, static marketing shell, documents and email.
 - Define a robust fallback stack and language-specific fallbacks.
 - Numbers are a core part of Avenize's visual identity. Specify tabular numeral use, decimal and thousands separators, currency, percentages, dates, units, negative values, compact notation and alignment.
@@ -149,8 +183,12 @@ The master Avenize identity remains recognisable when a workspace uses its own l
 **Gate E — Implementation:** consolidate tokens and assets in a controlled branch; avoid unrelated product changes.  
 **Gate F — Verification:** FIX → VERIFY → INDEPENDENTLY VALIDATE → CERTIFY → CLOSE. Check rendered routes and touchpoints, not only builds or source files.
 
-## 15. Current working assets — not final approvals
-The existing geometric mark and its SVG/React variants, navy/blue/cyan and neutral/gold values, configurable workspace branding, and Hanken Grotesk are audit inputs and working assets. Their existence does not mean they have passed this standard. Preserve them until the inventory, comparison and approval gates are complete.
+## 15. Current working assets and decision status
+- **Logo:** Option D is the selected design foundation. Exact geometry is not reproducible until the original Option D reference is available. Existing geometric mark and SVG/React variants remain preserved; they are not automatically the selected Option D mark.
+- **Colour:** the six working values in Section 3 are selected for controlled exploration; contrast and full-system certification remain open.
+- **Typography:** Manrope Variable and IBM Plex Mono are the selected working type direction; licence, glyph, language and rendering checks remain open.
+- **Messaging:** “The Home of Human Progress” is the brand territory; “Make More Possible” is the selected master brand line, subject to final legal and market review.
+- Workspace branding remains configurable and tenant-scoped. No live customer or workspace branding behaviour is changed by this document.
 
 ## 16. Scope and safeguards
 This standard authorises documentation, inventory, design exploration and controlled non-production implementation in the approved working branch. It does not authorise merging, production deployment, domain or production configuration changes, replacement of live brand assets, customer-facing announcements or paid brand campaigns. Those require their own approval.
