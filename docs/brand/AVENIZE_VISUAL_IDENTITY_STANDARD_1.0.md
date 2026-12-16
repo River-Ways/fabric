@@ -21,8 +21,24 @@ The visual identity must express Avenize as **The Home of Human Progress**: a pl
 
 ## 3. Colour system
 
-### 3.1 Required colour roles
-The final palette must define, document and tokenise:
+### 3.1 Strategic position
+The Avenize master colour identity is **open for research and selection**. No existing or previously suggested colour family is presumed to be the answer. In particular, existing navy/blue/cyan/gold values and previously discussed electric-lime/deep-ink directions are not approved palette recommendations. They are historical working values or discarded exploratory prompts until independently evaluated.
+
+The palette must be selected to express the Avenize Brand Standard 1.0: human progress, possibility, creativity, simplicity, innovation, numerical intelligence, belonging and trust. It must be distinctive in its competitive context, emotionally compelling without relying on simplistic colour stereotypes, globally usable, and functional across the product.
+
+### 3.2 Research method
+Evaluate multiple genuinely distinct colour territories rather than generating minor variations of one familiar technology palette. For each territory:
+- State the intended emotional and strategic meaning.
+- Explain how its hue, saturation, brightness and combinations support that meaning.
+- Review relevant colour-emotion research and its limitations.
+- Examine cultural preferences and interpretations across relevant markets; do not assume associations are universal.
+- Compare against competitors and category conventions to assess distinctiveness.
+- Test with people representing different markets, roles, industries and levels of digital confidence.
+- Test in actual Avenize contexts: wordmark, icon, website, onboarding, dashboards, charts, documents, advertising and dark/light themes.
+- Record evidence, trade-offs, risks and reasons for selection or rejection.
+
+### 3.3 Required colour roles
+The selected system must define and tokenise:
 - Master brand primary and secondary colours.
 - Brand accent/highlight colours and their permitted use.
 - Neutral scale for backgrounds, surfaces, borders, text and overlays.
@@ -31,11 +47,8 @@ The final palette must define, document and tokenise:
 - Light, dark and system theme mappings.
 - Interaction states: default, hover, focus, pressed, selected, disabled and loading.
 
-### 3.2 Direction for exploration
-The strategic direction to explore is a confident deep neutral foundation, a distinctive energetic accent, a restrained intelligence-oriented secondary hue, and warm human neutrals. Electric lime, deep ink, clear blue and warm off-white are candidate directions only. They are not approved hex values, token assignments or permission to overwrite current product tokens.
-
-### 3.3 Colour rules
-- Keep the master palette small and memorable; do not add colours without a defined role.
+### 3.4 Colour rules
+- Keep the master palette memorable and disciplined; every colour must have a clear role.
 - Use accents to direct attention and express moments of progress, not to decorate every surface.
 - Keep semantic colours semantically stable. Brand colours must not be repurposed in ways that confuse success, warning or error.
 - Never rely on colour alone to communicate status, chart series, validation or selection.
@@ -44,9 +57,8 @@ The strategic direction to explore is a confident deep neutral foundation, a dis
 - Marketing, product, email and document colours must derive from shared tokens or documented exports, not independent ad hoc palettes.
 - Do not use gradients, glow or glass effects as substitutes for hierarchy or readability.
 
-### 3.4 Required evidence before palette approval
-Produce light/dark palette specimens, contrast matrix, colour-blindness simulations, data-viz tests, responsive screenshots and a token migration impact report. Approve exact colour values only after these checks.
-
+### 3.5 Required evidence before palette approval
+Produce a research record, competitive comparison, participant feedback, light/dark palette specimens, contrast matrix, colour-vision deficiency simulations, data-visualisation tests, responsive screenshots and a token migration impact report. Exact colour values are approved only after these checks and explicit leadership approval.
 ## 4. Logo and identity mark
 
 ### 4.1 Required logo family
