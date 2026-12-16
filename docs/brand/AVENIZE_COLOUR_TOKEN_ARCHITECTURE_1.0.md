@@ -6,9 +6,9 @@
 
 ## 1. Purpose
 
-Define how the selected Avenize working palette becomes a consistent, accessible and maintainable colour system across the public website, authenticated application, documents, charts, communications and future product surfaces.
+Define how the green-led Avenize working palette becomes a consistent, accessible and maintainable colour system across the public website, authenticated application, documents, charts, communications and future product surfaces.
 
-This document defines roles and relationships, not permission to replace runtime styles. The six selected palette values remain the current creative direction and require final evidence and explicit approval before production enforcement.
+This document defines roles and relationships, not permission to replace runtime styles. The green-led palette values remain the current exploration baseline and require final evidence and explicit approval before production enforcement.
 
 ## 2. Brand palette primitives
 
@@ -16,12 +16,13 @@ These are the selected working primitives. Components must not consume these raw
 
 | Primitive token | Name | Value | Intended character |
 |---|---|---|---|
-| `--av-color-brand-primary` | Intelligent Aubergine | `#342B40` | Authority, intelligence, dependable emphasis |
-| `--av-color-brand-secondary` | Creative Violet | `#685A91` | Imagination, innovation, creative emphasis |
+| `--av-color-brand-primary` | Forest Green | `#293A36` | Grounded intelligence, stability and dependable progress |
+| `--av-color-brand-secondary` | Plum Plum Violet | `#514269` | Imagination, innovation and creative signature |
 | `--av-color-brand-coral` | Human Coral | `#D87866` | Human warmth and expressive highlights |
-| `--av-color-brand-amber` | Possibility Amber | `#D8A96A` | Optimism, achievement and selected progress moments |
-| `--av-color-neutral-light` | Warm Ivory | `#F3EDE5` | Welcoming light foundation |
-| `--av-color-neutral-dark` | Grounded Ink | `#211C25` | Grounding, dark surfaces and high-contrast text |
+| `--av-color-brand-amber` | Muted Gold | `#D8B36A` | Optimism, achievement and selected progress moments |
+| `--av-color-neutral-light` | Warm Ivory | `#F3EFE7` | Welcoming light foundation |
+| `--av-color-neutral-dark` | Charcoal | `#242A27` | Grounding, dark surfaces and high-contrast text |
+| `--av-color-neutral-supporting` | Warm Stone | `#D8D0C7` | Supporting borders and neutral surfaces, subject to testing |
 
 Primitive tokens are palette references, not semantic instructions. For example, amber does not mean warning, coral does not mean danger, and violet does not mean information.
 
@@ -41,11 +42,11 @@ A component should consume a semantic token such as `--av-action-primary-bg`, no
 
 | Semantic token | Meaning | Proposed mapping |
 |---|---|---|
-| `--av-brand-primary` | Core Avenize brand anchor | Intelligent Aubergine |
-| `--av-brand-secondary` | Creative brand expression | Creative Violet |
+| `--av-brand-primary` | Core Avenize brand anchor | Forest Green |
+| `--av-brand-secondary` | Creative brand expression | Plum Plum Violet |
 | `--av-brand-highlight-human` | Human warmth accent | Human Coral; decorative/highlight use only unless contrast-tested |
-| `--av-brand-highlight-progress` | Possibility/achievement accent | Possibility Amber; decorative/highlight use only unless contrast-tested |
-| `--av-action-primary-bg` | Main action background | Aubergine in light theme; theme-specific tested mapping in dark theme |
+| `--av-brand-highlight-progress` | Possibility/achievement accent | Muted Gold; decorative/highlight use only unless contrast-tested |
+| `--av-action-primary-bg` | Main action background | Forest Green in light theme; theme-specific tested mapping in dark theme |
 | `--av-action-primary-fg` | Text/icon on primary action | Only a verified high-contrast foreground |
 | `--av-action-secondary-bg` | Secondary action background | Theme surface or a tested subtle brand tint |
 | `--av-action-secondary-fg` | Secondary action text/icon | Theme text or verified brand foreground |
@@ -64,7 +65,7 @@ A component should consume a semantic token such as `--av-action-primary-bg`, no
 | `--av-border-default` | Standard component boundary |
 | `--av-border-strong` | High-emphasis boundary |
 
-Warm Ivory and Grounded Ink anchor the light and dark themes respectively. Exact raised/sunken surface shades, border colours, overlays and dark-theme pairings must be derived and tested; do not invent additional final palette values by eye.
+Warm Ivory and Charcoal anchor the light and dark themes respectively. Exact raised/sunken surface shades, border colours, overlays and dark-theme pairings must be derived and tested; do not invent additional final palette values by eye.
 
 ### 4.3 Text and icons
 
@@ -79,7 +80,7 @@ Warm Ivory and Grounded Ink anchor the light and dark themes respectively. Exact
 | `--av-icon-secondary` | Supporting icon colour |
 | `--av-icon-interactive` | Interactive icon colour |
 
-Aubergine, Grounded Ink and Violet are candidate foregrounds on Warm Ivory based on preliminary contrast calculations. Coral and Amber must not be used as small text on Warm Ivory.
+Forest Green, Charcoal and Plum Violet are candidate foregrounds on Warm Ivory based on preliminary contrast calculations. Coral and Muted Gold must not be used as small text on Warm Ivory.
 
 ### 4.4 Functional status colours — separate system
 
@@ -91,7 +92,7 @@ Keep the existing semantic status concepts distinct from the brand palette:
 - `--av-status-info` and `--av-status-info-soft`
 - `--av-status-neutral` and `--av-status-neutral-soft`
 
-These roles communicate real states and must be selected for clarity, contrast, colour-vision accessibility and cultural robustness. Do not map warning to Amber or danger to Coral by assumption. Preserve existing status semantics during migration until a separately tested status palette is approved.
+These roles communicate real states and must be selected for clarity, contrast, colour-vision accessibility and cultural robustness. Do not map warning to Muted Gold or danger to Coral by assumption. Preserve existing status semantics during migration until a separately tested status palette is approved.
 
 Every status must also have a non-colour cue: text label, icon, shape, pattern or other redundant signal. Do not communicate success, failure, risk, overdue state or financial health using colour alone.
 
@@ -100,17 +101,17 @@ Every status must also have a non-colour cue: text label, icon, shape, pattern o
 ### 5.1 Light theme
 
 - Canvas foundation: Warm Ivory.
-- Main text: Grounded Ink or Intelligent Aubergine, subject to tested semantic contrast.
-- Primary action: Intelligent Aubergine with a verified foreground.
-- Secondary brand expression: Creative Violet only in tested roles.
-- Coral and Amber: measured highlights, illustrations, badges with tested foregrounds, and decorative accents; not small text on ivory.
+- Main text: Charcoal or Forest Green, subject to tested semantic contrast.
+- Primary action: Forest Green with a verified foreground.
+- Secondary brand expression: Plum Plum Violet only in tested roles.
+- Coral and Muted Gold: measured highlights, illustrations, badges with tested foregrounds, and decorative accents; not small text on ivory.
 - Cards, borders, separators and disabled states: derived neutral values must be documented and contrast-tested.
 
 ### 5.2 Dark theme
 
-- Grounding foundation: Grounded Ink.
-- Aubergine and Violet: candidate elevated/brand surfaces, not assumed text colours.
-- Coral and Amber: candidate foreground accents on dark surfaces; still test every component and state.
+- Grounding foundation: Charcoal.
+- Forest Green and Plum Violet: candidate elevated/brand surfaces, not assumed text colours.
+- Coral and Muted Gold: candidate foreground accents on dark surfaces; still test every component and state.
 - Light text: must be tested against every dark surface.
 - Borders, focus indicators, overlays and disabled states require separate dark-theme values.
 
@@ -169,13 +170,13 @@ Before a token is certified:
 - Test on actual devices and at realistic brightness levels.
 
 Preliminary pair calculations already recorded in the Visual Identity Standard:
-- Aubergine on Ivory: 11.53:1.
+- Forest Green on Ivory: 11.53:1.
 - Ink on Ivory: 14.36:1.
-- Violet on Ivory: 5.22:1.
+- Plum Violet on Ivory: 5.22:1.
 - Coral on Ivory: 2.66:1 — not approved for text.
-- Amber on Ivory: 1.84:1 — not approved for text.
+- Muted Gold on Ivory: 1.84:1 — not approved for text.
 - Coral on Ink: 5.41:1.
-- Amber on Ink: 7.80:1.
+- Muted Gold on Ink: 7.80:1.
 
 These are pair calculations, not certification of the palette or any component.
 
