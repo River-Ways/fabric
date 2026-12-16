@@ -142,3 +142,19 @@ The marketing metadata and browser theme colour are also legacy identity touchpo
 7. Run build, type checks, tests, contrast scans and rendered browser checks before any release approval.
 
 **Changes made by this audit:** Documentation only. No dependency, font file, CSS, HTML metadata, logo, favicon, runtime token or production asset was modified. Source inspection is not a substitute for running the build or rendered QA.
+
+
+## Colour token architecture — 2026-12-16
+
+Created `docs/brand/AVENIZE_COLOUR_TOKEN_ARCHITECTURE_1.0.md` as a non-production semantic token specification.
+
+The architecture separates:
+- Brand palette primitives from semantic and component tokens.
+- Brand accents from functional success/warning/danger/information states.
+- Light and dark theme mappings.
+- Interaction-state tokens from static colour choices.
+- Categorical/sequential/diverging data visualisation from status colours.
+
+It records contrast gates, chart and numerical integrity rules, tenant/workspace theming constraints, migration principles and certification deliverables. It explicitly prohibits global hex replacement and premature runtime overrides.
+
+**Current status:** Architecture documented. No runtime CSS, HTML, dependencies, logo or production asset changed. Full token-consumer inventory, exact light/dark values, chart palette validation, accessibility evidence and independent certification remain outstanding.
