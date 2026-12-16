@@ -22,7 +22,7 @@ Begin implementation of the evidence-led Avenize brand system while keeping all 
 ## Decisions now established
 
 - Selected creative hierarchy: D (The Intelligent Advantage) is the foundation; C (The Future of Possibility) supplies controlled creative influence; B (The Human Connection) is the intended emotional outcome.
-- Selected working colour direction and values: Intelligent Aubergine `#342B40`, Creative Violet `#685A91`, Human Coral `#D87866`, Possibility Amber `#D8A96A`, Warm Ivory `#F3EDE5`, Grounded Ink `#211C25`. Contrast and full-system certification remain pending.
+- Current leading working colour direction: Forest Green `#293A36` primary; Plum Violet `#514269` signature secondary; Human Coral `#D87866` and Muted Gold `#D8B36A` restrained accents; Warm Ivory `#F3EFE7`, Charcoal `#242A27` and Warm Stone `#D8D0C7` neutrals. Values remain a controlled-exploration baseline pending contrast, market, theme and explicit final approval.
 - **Typeface decision closed:** Manrope Variable is the primary Avenize typeface; IBM Plex Mono is the restricted numerical/technical companion. Both are published under SIL Open Font License 1.1; licence notices must accompany bundled files. Manrope's documented coverage includes Latin/Latin Extended, Cyrillic/Cyrillic Extended, Greek and Vietnamese, not every world script. Script-specific fallbacks, currency/glyph checks (including ₦), exact asset pinning, rendering and performance remain implementation acceptance checks. Typeface choice is not to be reopened absent material evidence of failure.
 - Option D is the selected logo foundation. Its exact silhouette must be preserved; the original reference artwork is still needed before exact geometry can be refined.
 - “The Home of Human Progress” remains the brand territory and “Make More Possible” is the selected master brand line.
@@ -79,7 +79,7 @@ The following working-branch files were fetched and inspected. This is a source-
 
 **Important reference gap:** The original Option D concept image is not present among the inspected repository assets. The current three-plane mark cannot be assumed to be Option D. Its geometry must not be changed or claimed as the approved logo until the user-provided Option D reference can be inspected.
 
-**Implementation safeguard:** The selected aubergine/violet/coral/amber/ivory/ink palette and Manrope + IBM Plex Mono type direction have been recorded in the visual identity standard, but have not been inserted into the imported runtime stylesheet. This avoids changing the live application appearance before contrast certification, rendered review and explicit release approval.
+**Implementation safeguard:** The green-led working palette and Manrope + IBM Plex Mono type direction have been recorded in the visual identity standard, but have not been inserted into the imported runtime stylesheet. This avoids changing the live application appearance before contrast certification, rendered review and explicit release approval.
 
 
 ## Typeface decision closure — 2026-12-16
@@ -158,3 +158,26 @@ The architecture separates:
 It records contrast gates, chart and numerical integrity rules, tenant/workspace theming constraints, migration principles and certification deliverables. It explicitly prohibits global hex replacement and premature runtime overrides.
 
 **Current status:** Architecture documented. No runtime CSS, HTML, dependencies, logo or production asset changed. Full token-consumer inventory, exact light/dark values, chart palette validation, accessibility evidence and independent certification remain outstanding.
+
+
+## Palette direction correction — 2026-12-16
+
+**Correction:** The earlier aubergine-led palette entry was inconsistent with the green-led colour direction explored in the brand discussions. It has been superseded in the Visual Identity Standard and Colour Token Architecture.
+
+**Current leading direction for controlled exploration:**
+- Forest Green `#293A36` — primary foundation.
+- Plum Violet `#514269` — signature secondary, expressing imagination and innovation.
+- Human Coral `#D87866` — restrained human warmth/action accent.
+- Muted Gold `#D8B36A` — restrained optimism/achievement accent.
+- Warm Ivory `#F3EFE7` — light neutral.
+- Charcoal `#242A27` — dark neutral and text foundation.
+- Warm Stone `#D8D0C7` — supporting neutral.
+
+This restores the green-led visual territory: grounded intelligence and progress, with plum/violet creative expression and human warmth. It retains the agreed hierarchy of D as foundation, C as creative influence and B as emotional outcome. Option E remains exploratory.
+
+**Important qualification:** These hex values are carried forward as working exploration values, not represented as final production-certified colours. Contrast pairs have been recalculated as preliminary screening; complete theme, component, chart, colour-vision and cultural validation plus explicit final palette approval remain outstanding. Forest Green is the leading primary; plum is not the primary.
+
+**Repository correction:** Updated `AVENIZE_VISUAL_IDENTITY_STANDARD_1.0.md` and `AVENIZE_COLOUR_TOKEN_ARCHITECTURE_1.0.md` to replace the aubergine-led palette with the green-led working direction. Runtime CSS, public styles, logos, favicons, metadata and production assets remain unchanged.
+
+**Contrast screening for the working values:** Forest Green on Warm Ivory 10.45:1; Plum Violet on Warm Ivory 7.85:1; Charcoal on Warm Ivory 12.76:1; Coral on Warm Ivory 2.69:1 (not suitable for text); Muted Gold on Warm Ivory 1.73:1 (not suitable for text); Coral on Charcoal 4.74:1; Muted Gold on Charcoal 7.37:1. These are pair calculations, not certification.
+
