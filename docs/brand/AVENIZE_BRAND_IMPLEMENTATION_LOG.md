@@ -96,3 +96,15 @@ The following working-branch files were fetched and inspected. This is a source-
 **What remains before implementation certification:** retain OFL notices, pin exact versions, verify actual bundled glyphs and currency symbols, create script-specific fallback and RTL rules, test shaping and layout in supported languages, measure font loading/performance, and complete rendered accessibility/visual QA. These are implementation checks, not open typeface-selection questions.
 
 **Scope safeguard:** No runtime font files, CSS stacks, website styles or production interfaces were changed by this decision record.
+
+
+## Brand signature and Option E evaluation — 2026-12-16
+
+**Typeface:** Selection is closed: Manrope Variable is primary; IBM Plex Mono is the selective numerical/technical companion. Remaining work is implementation certification only.
+
+**Signature system documented:** Option D geometry remains the core mark and must be preserved against the original reference. The wordmark is a custom asset, not simply the product name set in Manrope. The identity is to be recognised through the coordinated mark, wordmark, graphic behaviour, colour behaviour, composition and purposeful motion.
+
+**Option E — The Bold Original:** Recorded as an exploratory influence only, not an approved identity or replacement for D. E may be evaluated for distinctive expressive treatment, graphic language and composition. It must not alter D's underlying silhouette or compromise clarity, trust, accessibility or usability. Side-by-side specimens and explicit rejection criteria are required before any approval.
+
+**Current status:** The identity signature is specified at the system level; original Option D artwork is still required for geometry-level refinement. No final artwork, runtime assets, production CSS or live interface has been changed.
+
