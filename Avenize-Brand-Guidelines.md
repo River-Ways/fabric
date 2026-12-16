@@ -3,18 +3,19 @@
 
 **Status:** Active strategic guidelines; visual identity lock pending audit and validation  
 **Governing identity:** `AVENIZE-BRAND-CONSTITUTION.md`  
-**Strategic authority:** `docs/brand/AVENIZE_BRAND_STRATEGY_EVOLUTION_2.0.md`
+**Strategic authority:** `docs/brand/AVENIZE_BRAND_STANDARD_1.0.md`  
+**Supporting strategy:** `docs/brand/AVENIZE_BRAND_STRATEGY_EVOLUTION_2.0.md`
 
 > **Make More Possible.**  
 > The proposed master brand line; validate before public launch.
 
 ## 01. Brand foundation
 
-Avenize exists to make it easier for people and organisations to turn ideas, effort and information into meaningful progress.
+Avenize is **The Home of Human Progress**. It exists to help people turn their intentions, ideas and efforts into meaningful, measurable progress.
 
 We believe people should have the clarity, capabilities and freedom to do meaningful work and achieve more without unnecessary complexity.
 
-**Brand promise:** Avenize helps people and organisations make more possible by making work, business and progress easier to understand and act on.
+**Brand promise:** Make meaningful progress easier to create, understand, measure and improve.
 
 **Brand essence:** Clarity in motion. Retained as the current experience principle, pending validation.
 
