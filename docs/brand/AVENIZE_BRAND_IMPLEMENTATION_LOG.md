@@ -23,7 +23,7 @@ Begin implementation of the evidence-led Avenize brand system while keeping all 
 
 - Selected creative hierarchy: D (The Intelligent Advantage) is the foundation; C (The Future of Possibility) supplies controlled creative influence; B (The Human Connection) is the intended emotional outcome.
 - Selected working colour direction and values: Intelligent Aubergine `#342B40`, Creative Violet `#685A91`, Human Coral `#D87866`, Possibility Amber `#D8A96A`, Warm Ivory `#F3EDE5`, Grounded Ink `#211C25`. Contrast and full-system certification remain pending.
-- Selected working typography: Manrope Variable as primary and IBM Plex Mono as numerical/technical companion. Licence, glyph, language and rendering verification remain pending.
+- **Typeface decision closed:** Manrope Variable is the primary Avenize typeface; IBM Plex Mono is the restricted numerical/technical companion. Both are published under SIL Open Font License 1.1; licence notices must accompany bundled files. Manrope's documented coverage includes Latin/Latin Extended, Cyrillic/Cyrillic Extended, Greek and Vietnamese, not every world script. Script-specific fallbacks, currency/glyph checks (including ₦), exact asset pinning, rendering and performance remain implementation acceptance checks. Typeface choice is not to be reopened absent material evidence of failure.
 - Option D is the selected logo foundation. Its exact silhouette must be preserved; the original reference artwork is still needed before exact geometry can be refined.
 - “The Home of Human Progress” remains the brand territory and “Make More Possible” is the selected master brand line.
 
@@ -80,3 +80,19 @@ The following working-branch files were fetched and inspected. This is a source-
 **Important reference gap:** The original Option D concept image is not present among the inspected repository assets. The current three-plane mark cannot be assumed to be Option D. Its geometry must not be changed or claimed as the approved logo until the user-provided Option D reference can be inspected.
 
 **Implementation safeguard:** The selected aubergine/violet/coral/amber/ivory/ink palette and Manrope + IBM Plex Mono type direction have been recorded in the visual identity standard, but have not been inserted into the imported runtime stylesheet. This avoids changing the live application appearance before contrast certification, rendered review and explicit release approval.
+
+
+## Typeface decision closure — 2026-12-16
+
+**Decision:** Manrope Variable is the primary Avenize typeface. IBM Plex Mono is the numerical/technical companion, used selectively rather than as a general UI font.
+
+**Research evidence:**
+- Google Fonts records Manrope as SIL Open Font License 1.1 and lists Latin, Latin Extended, Cyrillic, Cyrillic Extended, Greek and Vietnamese subsets, with a variable weight axis of 200–800. Source: https://github.com/google/fonts/blob/main/ofl/manrope/METADATA.pb and https://github.com/google/fonts/blob/main/ofl/manrope/OFL.txt
+- IBM states that IBM Plex is available under the SIL Open Font License 1.1 and documents the family, language variants and web font packages. Sources: https://github.com/IBM/plex and https://www.ibm.com/design/language/typography/typeface/
+- IBM's published Plex materials identify IBM Plex Mono as the monospaced family; the actual production font file still needs glyph-level validation, including the naira sign (₦).
+
+**What this closes:** The brand typeface selection. Manrope + IBM Plex Mono are now the governing direction; Hanken Grotesk is legacy and is not the selected future primary face.
+
+**What remains before implementation certification:** retain OFL notices, pin exact versions, verify actual bundled glyphs and currency symbols, create script-specific fallback and RTL rules, test shaping and layout in supported languages, measure font loading/performance, and complete rendered accessibility/visual QA. These are implementation checks, not open typeface-selection questions.
+
+**Scope safeguard:** No runtime font files, CSS stacks, website styles or production interfaces were changed by this decision record.
