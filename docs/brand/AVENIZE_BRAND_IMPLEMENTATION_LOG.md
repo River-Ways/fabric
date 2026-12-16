@@ -108,3 +108,37 @@ The following working-branch files were fetched and inspected. This is a source-
 
 **Current status:** The identity signature is specified at the system level; original Option D artwork is still required for geometry-level refinement. No final artwork, runtime assets, production CSS or live interface has been changed.
 
+
+
+## Cross-surface typography and identity audit — 2026-12-16
+
+**Scope:** Read-only source inspection of `package.json`, `src/main.tsx`, `src/index.css`, `src/styles/avenize-brand.css`, `src/styles/avenize-brand-final.css`, `src/styles/avenize-visual-system.css`, `public/discovery.css`, `src/styles/avenize-runtime-bridge.css` and `index.html` on `brand/pre-market-evolution-2`.
+
+### Confirmed findings
+
+| Surface | Source evidence | Finding |
+|---|---|---|
+| App font loading | `src/main.tsx` imports `@fontsource-variable/hanken-grotesk/wght.css`; `package.json` pins `@fontsource-variable/hanken-grotesk` 5.3.0 | Hanken is the bundled runtime font today; Manrope and IBM Plex Mono are not yet installed or loaded in the inspected package manifest |
+| App typography tokens | `src/styles/avenize-brand.css`, `src/styles/avenize-brand-final.css`, `src/styles/avenize-visual-system.css` | Multiple layers define font stacks; product and numeric tokens still point to Hanken or generic system monospace |
+| App stylesheet | `src/index.css` | Body uses semantic font tokens, but its fallback literal still names Hanken; a comment says Geist is canonical although main.tsx actually imports Hanken |
+| Public discovery styles | `public/discovery.css` | Multiple public/marketing sections use Inter/Hanken/system stacks and include separate colour treatments |
+| HTML metadata | `index.html` | Browser theme colour remains legacy navy `#0B1F44`; title, description, keywords and structured-data slogans remain business-only/legacy positioning |
+| Runtime palette | `src/styles/avenize-brand.css` and `src/styles/avenize-brand-final.css` | Runtime token values do not yet implement the selected aubergine/violet/coral/amber/ivory/ink palette |
+
+### Interpretation
+
+The selected typeface is **not implemented yet**. This is expected because the selection was closed as a brand decision, while controlled migration was deliberately deferred. The repository currently contains contradictory font comments, dependencies, token definitions and public-surface font stacks. The migration must reconcile these at their source rather than append another override.
+
+The marketing metadata and browser theme colour are also legacy identity touchpoints. They should be reviewed against the approved positioning and final visual system, but were not changed during this audit.
+
+### Required corrective sequence
+
+1. Inventory all runtime font imports, font dependencies, CSS font-family declarations, public static styles, document/export fonts and email fonts.
+2. Add pinned Manrope Variable and IBM Plex Mono assets only after checking exact package versions, licence notices and required glyph coverage; keep fallback families explicit.
+3. Consolidate semantic typography tokens and remove contradictory comments only when the actual import and all consumers are verified.
+4. Build isolated app and public-site specimens before changing shared runtime CSS.
+5. Define a token migration map from current runtime values to the selected palette; preserve semantic status and module-specific data colours.
+6. Review title, description, structured data, theme-color, favicon and social metadata as a coordinated brand-content migration.
+7. Run build, type checks, tests, contrast scans and rendered browser checks before any release approval.
+
+**Changes made by this audit:** Documentation only. No dependency, font file, CSS, HTML metadata, logo, favicon, runtime token or production asset was modified. Source inspection is not a substitute for running the build or rendered QA.
