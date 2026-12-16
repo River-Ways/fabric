@@ -128,6 +128,34 @@ Audit the existing canonical mark and every live variant before proposing replac
 
 No candidate is final until explicitly approved. Do not silently replace canonical assets or marketing logos while the review is underway.
 
+### 4.5 Option E — The Bold Original (exploratory influence, not an approved identity)
+
+Option E is being evaluated as a possible source of distinctive expression. Its proposed territory is confident originality: a recognisable visual signature that feels unmistakably Avenize rather than resembling a generic productivity or enterprise-software brand.
+
+E is **not** a replacement for the selected Option D foundation and is not yet approved as a co-equal identity direction. Its potential contribution is limited to expressive treatment, graphic language, composition and selected brand moments. It must not compromise simplicity, trust, accessibility, information hierarchy or product usability.
+
+Evaluate E against these criteria:
+- Does it make Avenize more distinctive and memorable without relying on its name or colour?
+- Can its expression coexist with the structure and intelligence of D?
+- Does it complement C's creativity and deliver B's human warmth?
+- Does it work in restrained product interfaces as well as expressive marketing?
+- Does it remain legible, scalable, reproducible and culturally adaptable?
+- Does it create a coherent system rather than a collection of unrelated visual effects?
+
+The evaluation must include side-by-side specimens and explicit rejection criteria. Do not change the Option D symbol geometry to manufacture an E treatment. Any E influence must be reversible and documented until approved.
+
+### 4.6 Avenize signature system
+
+The identity should be recognisable through a coordinated system, not through colour alone:
+1. **Core mark:** the original Option D silhouette, preserved and refined only against its supplied reference.
+2. **Wordmark:** custom Avenize lettering optically balanced with the mark; Manrope is a typographic foundation, not the finished logo.
+3. **Graphic behaviour:** a disciplined D-led structure, C-led creative expression and carefully tested E-inspired originality.
+4. **Colour behaviour:** aubergine-led, with violet, coral and amber used according to tested semantic and accessibility roles.
+5. **Composition:** confident hierarchy, clear spacing, intentional grids and recognisable layouts.
+6. **Motion:** purposeful transitions that communicate action, feedback and progress, with reduced-motion alternatives.
+
+The symbol and wordmark must remain identifiable in monochrome, at small sizes and without decorative effects. If recognition depends on gradients, glow, animation or a large presentation, the signature is not yet sufficiently robust.
+
 ## 5. Typography and numerical expression
 
 ### 5.1 Selected type system
