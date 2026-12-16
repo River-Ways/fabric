@@ -39,6 +39,24 @@ These values are the selected working palette for design exploration and control
 
 The colour system is not a rigid instruction to apply every colour equally. Aubergine establishes the foundation; violet adds creative distinction; coral and amber provide measured expression; ivory and ink maintain warmth and legibility.
 
+### 3.2 Preliminary contrast calculation
+
+Initial WCAG relative-luminance calculations for the selected working values produced the following ratios. These are mathematical pair checks, not a complete accessibility certification or a substitute for testing actual component states.
+
+| Foreground | Background | Contrast ratio | Preliminary use |
+|---|---|---:|---|
+| Aubergine `#342B40` | Ivory `#F3EDE5` | 11.53:1 | Passes AA and AAA for normal text |
+| Ink `#211C25` | Ivory `#F3EDE5` | 14.36:1 | Passes AA and AAA for normal text |
+| Violet `#685A91` | Ivory `#F3EDE5` | 5.22:1 | Passes AA for normal text |
+| Coral `#D87866` | Ivory `#F3EDE5` | 2.66:1 | Fails normal and large-text contrast |
+| Amber `#D8A96A` | Ivory `#F3EDE5` | 1.84:1 | Fails normal and large-text contrast |
+| Coral `#D87866` | Ink `#211C25` | 5.41:1 | Passes AA for normal text |
+| Amber `#D8A96A` | Ink `#211C25` | 7.80:1 | Passes AA and AAA for normal text |
+| Aubergine `#342B40` | Coral `#D87866` | 4.34:1 | Fails AA for normal text; passes large-text threshold |
+| Amber `#D8A96A` | Aubergine `#342B40` | 6.26:1 | Passes AA for normal text |
+
+**Immediate usage constraints:** Use aubergine, ink or violet for text on ivory. Do not use coral or amber as small text on ivory. Coral and amber are currently best treated as accents, decorative surfaces with a separately tested foreground, or foregrounds on dark surfaces. Do not infer that every colour pair not listed is safe.
+
 ### 3.2 Validation method
 Before final asset certification:
 - Calculate and record contrast for every approved text, icon, control, focus and surface pairing.
