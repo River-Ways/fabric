@@ -10,6 +10,9 @@ This constitution governs the Avenize public website, product application, onboa
 
 ## 1. Brand definition
 
+### Strategic brand territory
+**The Home of Human Progress.**
+
 ### Brand name
 **Avenize**
 
@@ -17,7 +20,7 @@ This constitution governs the Avenize public website, product application, onboa
 **Make More Possible.** — proposed pre-market master line; public lock requires audience validation.
 
 ### Brand purpose
-Make it easier for people and organisations to turn ideas, effort and information into meaningful progress.
+Help people turn their intentions, ideas and efforts into meaningful, measurable progress.
 
 ### Brand belief
 People should have the clarity, capabilities and freedom to do meaningful work and achieve more without unnecessary complexity.
