@@ -25,7 +25,7 @@
  * original subsidiary) — no breakage. The home + CRM adopt it first (the
  * user's explicit per-subsidiary examples).
  */
-import { createContext, useContext, useEffect, useState, useMemo, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, useMemo, useRef, type ReactNode } from 'react'
 import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
 import { clearExperienceContextCache } from './useExperienceContext'
@@ -66,6 +66,10 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const [accessible, setAccessible] = useState<AccessibleBusiness[]>([])
   const [activeBusinessId, setActiveBusinessId] = useState<string | null>(defaultBid)
   const [loading, setLoading] = useState(true)
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null)
+  const requestRef = useRef(0)
+  const currentUserIdRef = useRef(userId)
+  currentUserIdRef.current = userId
 
   const loadAccessible = async (_uid: string): Promise<AccessibleBusiness[]> => {
     const { data, error } = await supabase.rpc('get_current_accessible_businesses')
@@ -89,37 +93,49 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
 
   const refresh = async () => {
     if (!userId) return
-    const list = await loadAccessible(userId)
+    const requestId = ++requestRef.current
+    const requestedUserId = userId
+    const list = await loadAccessible(requestedUserId)
+    if (requestId !== requestRef.current || currentUserIdRef.current !== requestedUserId) return
     setAccessible(list)
-    // If the active id is no longer accessible (e.g. removed), reset to default.
-    if (activeBusinessId && !list.some(b => b.business_id === activeBusinessId)) {
-      setActiveBusinessId(defaultBid)
-    }
+    setActiveBusinessId(current => current && list.some(b => b.business_id === current) ? current : defaultBid)
+    setLoadedUserId(requestedUserId)
   }
 
   useEffect(() => {
-    if (!userId || !defaultBid) { setLoading(false); return }
-    let active = true
-    setLoading(true);
-    (async () => {
-      const list = await loadAccessible(userId)
-      if (!active) return
-      setAccessible(list)
-      // Restore a previously-chosen subsidiary if still accessible.
-      const saved = localStorage.getItem(STORAGE_KEY(userId))
-      if (saved && list.some(b => b.business_id === saved)) {
-        setActiveBusinessId(saved)
-      } else {
-        setActiveBusinessId(defaultBid)
-      }
+    const requestId = ++requestRef.current
+    setLoadedUserId(null)
+    setAccessible([])
+    setActiveBusinessId(defaultBid)
+    if (!userId || !defaultBid) {
       setLoading(false)
+      return
+    }
+    setLoading(true)
+    let active = true
+    ;(async () => {
+      try {
+        const list = await loadAccessible(userId)
+        if (!active || requestId !== requestRef.current || currentUserIdRef.current !== userId) return
+        setAccessible(list)
+        const saved = localStorage.getItem(STORAGE_KEY(userId))
+        setActiveBusinessId(saved && list.some(b => b.business_id === saved) ? saved : defaultBid)
+        setLoadedUserId(userId)
+      } catch {
+        if (!active || requestId !== requestRef.current || currentUserIdRef.current !== userId) return
+        setAccessible([])
+        setActiveBusinessId(defaultBid)
+        setLoadedUserId(userId)
+      } finally {
+        if (active && requestId === requestRef.current && currentUserIdRef.current === userId) setLoading(false)
+      }
     })()
     return () => { active = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, defaultBid])
 
   const setActiveBusiness = (businessId: string) => {
-    if (!accessible.some(b => b.business_id === businessId)) return
+    if (!userId || loadedUserId !== userId || !accessible.some(b => b.business_id === businessId)) return
     setActiveBusinessId(businessId)
     if (userId) localStorage.setItem(STORAGE_KEY(userId), businessId)
     // The experience context caches by business_id; switching subsidiaries
@@ -127,14 +143,17 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     clearExperienceContextCache()
   }
 
+  const identityResolved = !!userId && loadedUserId === userId
+  const visibleBusinesses = identityResolved ? accessible : []
+  const visibleActiveBusinessId = identityResolved ? activeBusinessId : defaultBid
   const value = useMemo<BusinessContextValue>(() => ({
-    activeBusinessId,
-    accessibleBusinesses: accessible,
-    canSwitch: accessible.length > 1,
+    activeBusinessId: visibleActiveBusinessId,
+    accessibleBusinesses: visibleBusinesses,
+    canSwitch: visibleBusinesses.length > 1,
     setActiveBusiness,
     refresh,
-    loading,
-  }), [activeBusinessId, accessible, loading])
+    loading: loading || !identityResolved,
+  }), [visibleActiveBusinessId, visibleBusinesses, loading, identityResolved, setActiveBusiness, refresh])
 
   return <BusinessContext.Provider value={value}>{children}</BusinessContext.Provider>
 }

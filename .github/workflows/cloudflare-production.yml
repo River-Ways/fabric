@@ -44,9 +44,11 @@ jobs:
     steps:
       - name: Verify operator confirmation
         shell: pwsh
+        env:
+          PROMOTE_CONFIRM: ${{ inputs.confirm }}
         run: |
-          if ("${{ inputs.confirm }}" -ne "PROMOTE") {
-            Write-Error "Confirmation input must be exactly PROMOTE. Received: '${{ inputs.confirm }}'"
+          if ($env:PROMOTE_CONFIRM -ne "PROMOTE") {
+            Write-Error "Confirmation input must be exactly PROMOTE."
             exit 1
           }
           Write-Host "Production promotion confirmed."
@@ -68,10 +70,12 @@ jobs:
 
       - name: Enforce main-only production promotion
         shell: pwsh
+        env:
+          PROMOTE_REF: ${{ inputs.ref }}
         run: |
           $branch = git rev-parse --abbrev-ref HEAD
-          if ("${{ inputs.ref }}" -ne "main") {
-            Write-Error "Production may only be promoted from 'main'. Received ref: '${{ inputs.ref }}'."
+          if ($env:PROMOTE_REF -ne "main") {
+            Write-Error "Production may only be promoted from 'main'."
             exit 1
           }
           if ($branch -ne "main") {
@@ -106,6 +110,11 @@ jobs:
           REQUIRE_DEPLOY_ENV: '1'
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      - name: Verify Cloudflare production routing target
+        run: npm run verify:cloudflare-target
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       # deploy:cloudflare runs the production build and the Cloudflare build
       # integrity check before it publishes, so no separate build step here.
@@ -144,12 +153,15 @@ jobs:
       - name: Deployment summary
         if: always()
         shell: bash
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          PROMOTE_REF: ${{ inputs.ref }}
         run: |
           {
             echo "## Cloudflare Production Promotion"
             echo ""
-            echo "- Source SHA: \`${{ steps.source.outputs.sha }}\`"
-            echo "- Ref: \`${{ inputs.ref }}\`"
+            echo "- Source SHA: \`$SOURCE_SHA\`"
+            echo "- Ref: \`$PROMOTE_REF\`"
             echo "- Worker: \`avenize\` (\`wrangler.jsonc\`)"
             echo "- Hosts: avenize.com, app.avenize.com"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -253,7 +253,7 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
 [data-avenize-perspective] .shadow-xl { box-shadow: var(--av-shadow-md) !important; }
 [data-avenize-perspective] .shadow-lg { box-shadow: var(--av-shadow-sm) !important; }
 [data-avenize-perspective] .rounded-3xl,
-[data-avenize-perspective] .rounded-[2rem] { border-radius: var(--av-radius-xl) !important; }
+[data-avenize-perspective] [class~="rounded-[2rem]"] { border-radius: var(--av-radius-xl) !important; }
 
 @media (max-width: 767px) {
   [data-avenize-perspective] { padding-inline: 0; }
@@ -2445,7 +2445,7 @@ button, a, input, select, textarea {
 
 @media (max-width: 767px) {
   [data-avenize-surface="app"] .av-shell-sidebar { width: auto; }
-  [data-avenize-surface="app"] .av-shell-header.md\\:hidden {
+  [data-avenize-surface="app"] .av-shell-header.md\:hidden {
     background: var(--av-design-surface) !important;
     border-color: var(--av-design-line) !important;
   }
@@ -3192,7 +3192,7 @@ button, a, input, select, textarea {
 #root .rounded-3xl {
   border-radius: var(--av-radius-xl, 20px) !important;
 }
-#root .rounded-[2rem] {
+#root [class~="rounded-[2rem]"] {
   border-radius: var(--av-radius-xl, 20px) !important;
 }
 @media (prefers-reduced-motion: reduce) {

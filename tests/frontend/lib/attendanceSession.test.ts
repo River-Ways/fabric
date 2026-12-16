@@ -279,6 +279,14 @@ describe('attendance dashboard quick action query contract', () => {
     expect(quickAction).toContain('Enable browser timer reminders')
   })
 
+  it('keeps timer preferences separate between signed-in accounts on a shared device', () => {
+    expect(quickAction).toContain('const { staff, session } = useAuth()')
+    expect(quickAction).toContain('`${TIMER_SETTINGS_KEY}.${session.user.id}`')
+    expect(quickAction).toContain('window.localStorage.getItem(key)')
+    expect(quickAction).toContain('window.localStorage.setItem(timerSettingsKey, JSON.stringify(next))')
+    expect(quickAction).toContain('useEffect(() => { setTimerSettings(readTimerSettings(timerSettingsKey)) }, [timerSettingsKey])')
+  })
+
   it('automatically invokes the bounded stale-session recovery once per session', () => {
     expect(quickAction).toContain('recoveredSessionRef.current === active.id')
     expect(quickAction).toContain('void recoverStale()')
@@ -308,4 +316,36 @@ describe('attendance page fail-closed loading behavior', () => {
     expect(attendancePage).toContain('setLoading(true); setLoadError(false); setToday(null); setRecords([])')
     expect(attendancePage).toContain('Checking current session…')
   })
+
+  it('ignores stale attendance responses after the signed-in identity changes', () => {
+    expect(attendancePage).toContain('const loadRequestRef=useRef(0)')
+    expect(attendancePage).toContain('const requestId=++loadRequestRef.current')
+    expect(attendancePage).toContain('if(requestId!==loadRequestRef.current)return')
+    expect(attendancePage).toContain('if(!session||!staffId||!businessId)')
+    expect(attendancePage).toContain('if(requestId===loadRequestRef.current)setLoading(false)')
+  })
+
+  it('stops attendance queue replay if the signed-in account changes mid-sync', () => {
+    expect(attendancePage).toContain('const activeUserIdRef=useRef(userId)')
+    expect(attendancePage).toContain('if(activeUserIdRef.current!==userId)return')
+  })
+
+  it('scopes offline queue replay and pending counts to the current account', () => {
+    expect(attendancePage).toContain('const loadRequestRef=useRef(0); const userId=session?.user?.id || \'\'')
+    expect(attendancePage).toContain('if(!navigator.onLine||!userId)return')
+    expect(attendancePage).toContain('[load,showToast,userId]')
+    expect(attendancePage).toContain('setQueued(getPresenceQueue(userId).length)')
+  })
+  
+  it('does not claim offline success if local queue storage fails', () => {
+    expect(attendancePage).toContain('Offline storage is unavailable. This attendance event was not saved')
+    expect(attendancePage).toContain('Network interrupted and offline storage is unavailable')
+  })
+
+  it('binds clock actions to the identity and workspace that initiated them', () => {
+    expect(attendancePage).toContain('const activeScopeRef=useRef({userId,staffId:staff?.id,businessId})')
+    expect(attendancePage).toContain('if(!session||!userId||!staff?.id||!businessId)return')
+    expect(attendancePage).toContain('activeScopeRef.current.businessId!==actionScope.businessId')
+  })
+
 })

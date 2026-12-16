@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-09",
+  "policy": "Exact fingerprint + file + detector matches only. Verified findings and all new/unmatched findings fail.",
+  "entries": [
+    {
+      "fingerprint": "679f6b3735244124cc4835af607a9ad02f6bce7b553b3fa7ec488856c3bcd6c3",
+      "file": "tests/security/test_safe_https.py",
+      "detector": "Postgres",
+      "reason": "Historical unit-test-only synthetic credential-like fixture; no real database URL or credential."
+    },
+    {
+      "fingerprint": "433ac833054301104cdac2501140aa0c00be23a8c1de4d6f644456f31f785467",
+      "file": "scripts/test_safe_http.py",
+      "detector": "URI",
+      "reason": "Test fixture targets api.example.test and uses placeholder credentials."
+    },
+    {
+      "fingerprint": "b42c6919add6f9a604305d00cecfca09ca5e4ba024bb40210ea587d367a789ae",
+      "file": "tests/test_preflight_support_live.py",
+      "detector": "Postgres",
+      "reason": "Test-only connection string targets db.example.test; not a routable project endpoint."
+    },
+    {
+      "fingerprint": "9d9606e0905f42df8cd373f6cdc53b51294d4a5c3e355c135de5ebf6b95f40db",
+      "file": "tests/test_preflight_support_live.py",
+      "detector": "Postgres",
+      "reason": "Test-only connection string targets db.example.test; not a routable project endpoint."
+    },
+    {
+      "fingerprint": "3377fb4362e94535b68f34703e1817342e67001d3ae54714d3bf0a934753b966",
+      "file": "scripts/test_verify_staging_migration_history.py",
+      "detector": "Postgres",
+      "reason": "Fail-closed test fixture uses the literal placeholder password 'secret'; it is not a production credential."
+    },
+    {
+      "fingerprint": "73e5738877626216793565e4d51d648015ef025a3deebea9ab556c132571028d",
+      "file": "scripts/test_verify_staging_migration_history.py",
+      "detector": "Postgres",
+      "reason": "Fail-closed test fixture uses the literal placeholder password 'secret'; it is not a staging credential."
+    },
+    {
+      "fingerprint": "6ba3a81b3f6fc8a7855b54d251a372732e55c3a0b53082312a2eb9584760dcb1",
+      "file": "scripts/test_convergence_guards.sh",
+      "detector": "Postgres",
+      "reason": "Negative guard tests use the two-character dummy password 'pw' to verify production-target rejection."
+    },
+    {
+      "fingerprint": "403b9b4276845851880851728ecd4f2a6afa081f9dd127584069e8b8c0c95c3f",
+      "file": "scripts/test_fail_closed_verification.py",
+      "detector": "Postgres",
+      "reason": "Negative host-validation test uses a one-character dummy password; it is not a database credential."
+    },
+    {
+      "fingerprint": "e08dce6c897334363e3abefb857041d16841fcc76c4a788740ef08767d777e54",
+      "file": "scripts/test_fail_closed_verification.py",
+      "detector": "Postgres",
+      "reason": "Negative host-validation test uses a one-character dummy password; it is not a database credential."
+    },
+    {
+      "fingerprint": "dbf52c58a9134a29323d8e8c2d1ffbd85739669cd512b027b79f35162d09fe6d",
+      "file": "tests/security/outbound-webhook-url.test.ts",
+      "detector": "URI",
+      "reason": "Historical synthetic webhook URL used by SSRF unit tests; current fixture constructs the scheme at runtime."
+    },
+    {
+      "fingerprint": "4ae5ac29a51d141b06946a6b25fdff999de5568c2e2e6903eb5507bfadf1574a",
+      "file": "docs/operations/CLIENT_PAYMENT_GATE.md",
+      "detector": "Postgres",
+      "reason": "Documentation example uses a placeholder project ref and placeholder password."
+    },
+    {
+      "fingerprint": "f391fbca3be3f75c710db4fde40f6a55819b85b2f42a8ae1af22cfa8d0b5ff4a",
+      "file": "docs/operations/CLIENT_PAYMENT_GATE.md",
+      "detector": "Postgres",
+      "reason": "Documentation example uses a placeholder project ref and placeholder password."
+    }
+  ]
+}

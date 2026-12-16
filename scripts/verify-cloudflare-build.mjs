@@ -35,6 +35,22 @@ async function requireFile(artifact) {
 
 // --- 1. The entry document ------------------------------------------------
 await requireFile('dist/index.html')
+await requireFile('dist/release.json')
+
+try {
+  const release = JSON.parse(await readFile('dist/release.json', 'utf8'))
+  if (release.application !== 'avenize' || typeof release.commit !== 'string') {
+    fail('dist/release.json does not contain a valid Avenize release identity')
+  } else if (process.env.VITE_GIT_SHA && release.commit !== process.env.VITE_GIT_SHA.trim()) {
+    fail('dist/release.json commit does not match VITE_GIT_SHA')
+  } else if (process.env.REQUIRE_DEPLOY_ENV === '1' && !/^[0-9a-f]{7,64}$/i.test(release.commit)) {
+    fail('Production release manifest is missing a valid Git commit SHA')
+  } else {
+    passes.push(`dist/release.json identifies commit ${release.commit}`)
+  }
+} catch (error) {
+  fail(`dist/release.json is invalid (${error instanceof Error ? error.message : 'unknown error'})`)
+}
 
 // --- 2. The Worker's marketing routes -------------------------------------
 // cloudflare/worker.ts serves these from env.ASSETS by rewriting the path to

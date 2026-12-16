@@ -19,7 +19,7 @@
  * optimistic cache so toggles feel instant and survive a DB hiccup.
  */
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
 import { logUsageEvent } from './useUsageTracking'
@@ -74,9 +74,15 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
   const [selectedTools, setSelectedToolsState] = useState<string[]>([])
   const [selectionCompleted, setSelectionCompleted] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null)
+  const requestRef = useRef(0)
+  const currentUserIdRef = useRef(userId)
+  currentUserIdRef.current = userId
 
   // Load from DB (authoritative), seeded by localStorage cache for instant paint.
   useEffect(() => {
+    const requestId = ++requestRef.current
+    setLoadedUserId(null)
     if (!userId) {
       setSelectedToolsState([])
       setSelectionCompleted(false)
@@ -86,17 +92,19 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
     let cancelled = false
     ;(async () => {
       const cached = readCache(userId)
-      if (cached && !cancelled) {
+      if (cached && !cancelled && requestId === requestRef.current && currentUserIdRef.current === userId) {
         setSelectedToolsState(cached.selectedTools)
         setSelectionCompleted(cached.selectionCompleted)
       }
       if (!isSchemaAvailable(TABLE)) {
-        // Table known missing this session (drift) — no round trip, no curation.
         if (!cached) {
           setSelectedToolsState([])
           setSelectionCompleted(false)
         }
-        setLoading(false)
+        if (!cancelled && requestId === requestRef.current && currentUserIdRef.current === userId) {
+          setLoadedUserId(userId)
+          setLoading(false)
+        }
         return
       }
       try {
@@ -105,15 +113,14 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
           .select('selected_tools, selection_completed')
           .eq('user_id', userId)
           .maybeSingle()
-        if (cancelled) return
+        if (cancelled || requestId !== requestRef.current || currentUserIdRef.current !== userId) return
         if (error && isPermanentSchemaError(error)) markSchemaUnavailable(TABLE)
         if (error) {
-          // Table missing / drift: treat as "no curation" — keep cache (if any)
-          // but never block. If no cache, show-all default applies.
           if (!cached) {
             setSelectedToolsState([])
             setSelectionCompleted(false)
           }
+          setLoadedUserId(userId)
           setLoading(false)
           return
         }
@@ -124,18 +131,21 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
           setSelectionCompleted(done)
           writeCache(userId, tools, done)
         } else {
-          // No row yet — no curation made (show all authorized).
           setSelectedToolsState([])
           setSelectionCompleted(false)
           writeCache(userId, [], false)
         }
+        setLoadedUserId(userId)
       } catch {
-        if (!cancelled && !cached) {
-          setSelectedToolsState([])
-          setSelectionCompleted(false)
+        if (!cancelled && requestId === requestRef.current && currentUserIdRef.current === userId) {
+          if (!cached) {
+            setSelectedToolsState([])
+            setSelectionCompleted(false)
+          }
+          setLoadedUserId(userId)
         }
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled && requestId === requestRef.current && currentUserIdRef.current === userId) setLoading(false)
       }
     })()
     return () => { cancelled = true }
@@ -143,7 +153,7 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
 
   const persist = useCallback(
     async (tools: string[], completed: boolean) => {
-      if (!userId) return
+      if (!userId || loadedUserId !== userId || currentUserIdRef.current !== userId) return
       writeCache(userId, tools, completed)
       if (!isSchemaAvailable(TABLE)) return
       try {
@@ -158,11 +168,12 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
         /* DB may be unavailable (drift) — cache already updated, non-blocking */
       }
     },
-    [userId, staff?.business_id],
+    [loadedUserId, userId, staff?.business_id],
   )
 
   const toggleTool = useCallback(
     async (tool: string) => {
+      if (!userId || loadedUserId !== userId) return
       setSelectedToolsState((prev) => {
         const wasSelected = prev.includes(tool)
         const next = wasSelected ? prev.filter((t) => t !== tool) : [...prev, tool]
@@ -182,26 +193,29 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
         return next
       })
     },
-    [persist, staff?.business_id, staff?.id],
+    [loadedUserId, persist, staff?.business_id, staff?.id, userId],
   )
 
   const setSelectedTools = useCallback(
     async (tools: string[], completed = true) => {
+      if (!userId || loadedUserId !== userId) return
       setSelectedToolsState(tools)
       setSelectionCompleted(completed)
       await persist(tools, completed)
     },
-    [persist],
+    [loadedUserId, persist, userId],
   )
 
   const isToolSelected = useCallback(
     (tool: string) => {
       // No curation yet → show all (selection is a removal filter only).
+      if (!userId || loadedUserId !== userId) return true
       if (!selectionCompleted || selectedTools.length === 0) return true
       return selectedTools.includes(tool)
     },
-    [selectedTools, selectionCompleted],
+    [loadedUserId, selectedTools, selectionCompleted, userId],
   )
 
-  return { selectedTools, selectionCompleted, loading, toggleTool, setSelectedTools, isToolSelected }
+  const identityResolved = !!userId && loadedUserId === userId
+  return { selectedTools: identityResolved ? selectedTools : [], selectionCompleted: identityResolved && selectionCompleted, loading: !!userId && (loading || !identityResolved), toggleTool, setSelectedTools, isToolSelected }
 }

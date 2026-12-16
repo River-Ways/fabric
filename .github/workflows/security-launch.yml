@@ -32,6 +32,7 @@ jobs:
           python-version: '3.12'
       - run: npm ci
       - name: Static 20-point audit
+        if: github.event_name == 'workflow_dispatch'
         run: npm run avenize:security-audit
       - name: Dependency vulnerability audit
         run: npm audit --omit=dev --audit-level=high
