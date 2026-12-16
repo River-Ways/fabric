@@ -89,7 +89,7 @@ def main():
         if base is None:
             failures.append(
                 f"NEW VIOLATIONS in {rel}: hex={counts['hex']} slop={counts['slop']} "
-                "(use --av-* tokens / constitution A1-A2)"
+                "(use --av-* semantic tokens / current design constitution)"
             )
             continue
         if counts["hex"] > base["hex"] or counts["slop"] > base["slop"]:
@@ -116,7 +116,7 @@ def main():
         for f in failures:
             print(f"  ✗ {f}")
         print("\nFix by routing colors through --av-* tokens (avenize-brand.css)")
-        print("and removing anti-slop classes (constitution A2).")
+        print("and removing distracting bounce animation classes.")
         return 1
 
     print("PASS: no design drift growth. Baseline only burns down.")
