@@ -3,9 +3,10 @@
 **Status:** Governing brand law — pre-market evolution 2.0  
 **Version:** 4.0  
 **Effective:** 2026-12-16  
-**Strategic authority:** `docs/brand/AVENIZE_BRAND_STRATEGY_EVOLUTION_2.0.md`
+**Strategic authority:** `docs/brand/AVENIZE_BRAND_STANDARD_1.0.md`  
+**Supporting strategy and validation detail:** `docs/brand/AVENIZE_BRAND_STRATEGY_EVOLUTION_2.0.md`
 
-This constitution governs the Avenize public website, product application, onboarding, Sarah, native surfaces, documents, campaigns, social creative and brand assets. It supersedes conflicting strategic positioning statements in earlier brand documents. The strategic authority defines the complete rationale and validation requirements.
+This constitution governs the Avenize public website, product application, onboarding, Sarah, native surfaces, documents, campaigns, social creative and brand assets. The Avenize Brand Standard 1.0 is the strategic source of truth. This constitution translates that standard into brand rules; Strategy Evolution 2.0 supplies supporting rationale and validation detail. If wording differs, the Brand Standard governs.
 
 ## 1. Brand definition
 
@@ -22,7 +23,7 @@ Make it easier for people and organisations to turn ideas, effort and informatio
 People should have the clarity, capabilities and freedom to do meaningful work and achieve more without unnecessary complexity.
 
 ### Brand promise
-Avenize helps people and organisations make more possible by making work, business and progress easier to understand and act on.
+Make meaningful progress easier to create, understand, measure and improve.
 
 ### Brand essence
 **Clarity in motion.** Retained as the current experience principle, subject to validation against the evolved positioning.
@@ -175,4 +176,4 @@ Accuracy, reliability, privacy, security, transparency and recovery are part of 
 
 ## 17. Enforcement
 
-The strategy and identity evolution document is the source for the full positioning and validation contract. Repository gates and visual QA must be updated only after the identity decisions are final. Any deliberate exception must be documented and reviewed.
+The Avenize Brand Standard 1.0 is the strategic source of truth. Strategy Evolution 2.0 provides supporting rationale and validation detail. Repository gates must enforce approved strategy and technical safeguards without prematurely freezing unapproved logo, colour or typeface choices. Any deliberate exception must be documented and reviewed.
