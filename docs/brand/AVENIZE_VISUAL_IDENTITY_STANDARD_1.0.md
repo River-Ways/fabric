@@ -21,45 +21,44 @@ The visual identity must express Avenize as **The Home of Human Progress**: a pl
 
 ## 3. Colour system
 
-### 3.1 Selected creative direction
-The selected colour character is **intelligent, expressive and warm**. It should support the D-led identity foundation, introduce C's imaginative energy, and deliver B's human warmth and belonging. The direction moves away from the inherited navy/blue/cyan identity.
+### 3.1 Leading green-led creative direction
 
-The current working palette values are:
+**Correction to the earlier aubergine entry:** the leading Avenize colour direction is green-led, not aubergine-led. The intended character is grounded intelligence and dependable progress, enriched by imaginative plum/violet, human coral and restrained achievement gold. This better preserves the green style explored in the brand discussions.
+
+The following values are carried forward as the **working green-led palette for controlled exploration**. They are not yet certified final production values; contrast, cultural response, competitor distinctiveness, full theme behaviour and explicit final palette approval remain required.
 
 | Role | Name | Value | Intended use |
 |---|---|---|---|
-| Primary | Intelligent Aubergine | `#342B40` | Core brand anchor and selected high-emphasis surfaces |
-| Secondary | Creative Violet | `#685A91` | Innovation, expressive emphasis and selected brand surfaces |
-| Accent | Human Coral | `#D87866` | Human warmth and carefully controlled highlights |
-| Accent | Possibility Amber | `#D8A96A` | Optimism, achievement and selected highlights |
-| Light neutral | Warm Ivory | `#F3EDE5` | Welcoming light surfaces |
-| Dark neutral | Grounded Ink | `#211C25` | Text, contrast and dark-theme grounding |
+| Primary | Forest Green | `#293A36` | Core foundation: intelligence, stability and grounded progress |
+| Signature secondary | Plum Violet | `#514269` | Imagination, innovation and possibility |
+| Human accent | Human Coral | `#D87866` | Human energy, warmth and action; controlled accent |
+| Achievement accent | Muted Gold | `#D8B36A` | Optimism, achievement and selected highlights; sparing use |
+| Light neutral | Warm Ivory | `#F3EFE7` | Welcoming light foundation |
+| Dark neutral | Charcoal | `#242A27` | Grounded dark foundation and readable text |
+| Supporting neutral | Warm Stone | `#D8D0C7` | Borders and secondary neutral surfaces, subject to contrast tests |
 
-These values are the selected working palette for design exploration and controlled non-production implementation. They are **not yet certified for every foreground/background pairing, data visualisation, dark theme, colour-vision condition or accessibility requirement**. Coral and amber must not be assumed suitable for small text on light surfaces. Semantic status colours remain distinct and must not be replaced by brand accents.
+The palette is not a rigid instruction to use every colour equally. Forest green leads; plum supplies a distinctive creative signature; coral and gold add measured human and achievement expression; ivory, charcoal and stone provide a calm, legible foundation. The visual hierarchy remains D as the foundation, C as the creative influence and B as the human emotional outcome. Option E remains exploratory.
 
-The colour system is not a rigid instruction to apply every colour equally. Aubergine establishes the foundation; violet adds creative distinction; coral and amber provide measured expression; ivory and ink maintain warmth and legibility.
+### 3.2 Preliminary contrast calculations
 
-### 3.2 Preliminary contrast calculation
-
-Initial WCAG relative-luminance calculations for the selected working values produced the following ratios. These are mathematical pair checks, not a complete accessibility certification or a substitute for testing actual component states.
+Initial WCAG relative-luminance calculations for selected working pairs are shown below. These calculations are a screening aid only, not full accessibility certification or approval of component states.
 
 | Foreground | Background | Contrast ratio | Preliminary use |
 |---|---|---:|---|
-| Aubergine `#342B40` | Ivory `#F3EDE5` | 11.53:1 | Passes AA and AAA for normal text |
-| Ink `#211C25` | Ivory `#F3EDE5` | 14.36:1 | Passes AA and AAA for normal text |
-| Violet `#685A91` | Ivory `#F3EDE5` | 5.22:1 | Passes AA for normal text |
-| Coral `#D87866` | Ivory `#F3EDE5` | 2.66:1 | Fails normal and large-text contrast |
-| Amber `#D8A96A` | Ivory `#F3EDE5` | 1.84:1 | Fails normal and large-text contrast |
-| Coral `#D87866` | Ink `#211C25` | 5.41:1 | Passes AA for normal text |
-| Amber `#D8A96A` | Ink `#211C25` | 7.80:1 | Passes AA and AAA for normal text |
-| Aubergine `#342B40` | Coral `#D87866` | 4.34:1 | Fails AA for normal text; passes large-text threshold |
-| Amber `#D8A96A` | Aubergine `#342B40` | 6.26:1 | Passes AA for normal text |
+| Forest Green `#293A36` | Warm Ivory `#F3EFE7` | 10.45:1 | Passes AA and AAA for normal text |
+| Plum Violet `#514269` | Warm Ivory `#F3EFE7` | 7.85:1 | Passes AA and AAA for normal text |
+| Charcoal `#242A27` | Warm Ivory `#F3EFE7` | 12.76:1 | Passes AA and AAA for normal text |
+| Human Coral `#D87866` | Warm Ivory `#F3EFE7` | 2.69:1 | Fails normal and large-text contrast |
+| Muted Gold `#D8B36A` | Warm Ivory `#F3EFE7` | 1.73:1 | Fails normal and large-text contrast |
+| Human Coral `#D87866` | Charcoal `#242A27` | 4.74:1 | Passes AA for normal text |
+| Muted Gold `#D8B36A` | Charcoal `#242A27` | 7.37:1 | Passes AA and AAA for normal text |
 
-**Immediate usage constraints:** Use aubergine, ink or violet for text on ivory. Do not use coral or amber as small text on ivory. Coral and amber are currently best treated as accents, decorative surfaces with a separately tested foreground, or foregrounds on dark surfaces. Do not infer that every colour pair not listed is safe.
+**Immediate usage constraints:** Forest Green, Plum Violet and Charcoal are candidate text colours on Warm Ivory. Do not use Coral or Muted Gold as small text on Warm Ivory. Coral and gold are currently best treated as accents, decorative surfaces with a separately tested foreground, or foregrounds on dark surfaces. Do not infer that unlisted pairs are safe.
 
-### 3.2 Validation method
+### 3.3 Validation method
+
 Before final asset certification:
-- Calculate and record contrast for every approved text, icon, control, focus and surface pairing.
+- Calculate and record contrast for every approved foreground/background pairing, including text, icons, controls, focus indicators and surfaces.
 - Test light, dark and system themes, including disabled, hover, focus, selected and error states.
 - Test charts, tables, status indicators and colour-vision deficiency simulations.
 - Compare the palette against competitor/category conventions and representative users in relevant markets.
@@ -68,18 +67,19 @@ Before final asset certification:
 
 The palette must express human progress, possibility, creativity, simplicity, innovation, numerical intelligence, belonging and trust. It must be distinctive, globally usable and functional across the product.
 
-### 3.2 Research method
-Evaluate multiple genuinely distinct colour territories rather than generating minor variations of one familiar technology palette. For each territory:
+### 3.4 Research method
+
+Evaluate genuinely distinct colour territories rather than generating minor variations of one familiar technology palette. For each territory:
 - State the intended emotional and strategic meaning.
-- Explain how its hue, saturation, brightness and combinations support that meaning.
+- Explain how hue, saturation, brightness and combinations support that meaning.
 - Review relevant colour-emotion research and its limitations.
 - Examine cultural preferences and interpretations across relevant markets; do not assume associations are universal.
 - Compare against competitors and category conventions to assess distinctiveness.
 - Test with people representing different markets, roles, industries and levels of digital confidence.
-- Test in actual Avenize contexts: wordmark, icon, website, onboarding, dashboards, charts, documents, advertising and dark/light themes.
 - Record evidence, trade-offs, risks and reasons for selection or rejection.
 
-### 3.3 Required colour roles
+### 3.5 Required colour roles
+
 The selected system must define and tokenise:
 - Master brand primary and secondary colours.
 - Brand accent/highlight colours and their permitted use.
@@ -89,9 +89,10 @@ The selected system must define and tokenise:
 - Light, dark and system theme mappings.
 - Interaction states: default, hover, focus, pressed, selected, disabled and loading.
 
-### 3.4 Colour rules
+### 3.6 Colour rules
+
 - Keep the master palette memorable and disciplined; every colour must have a clear role.
-- Use accents to direct attention and express moments of progress, not to decorate every surface.
+- Forest Green is the leading brand colour; Plum Violet is the creative signature. Coral and gold are supporting accents, not equal primary colours.
 - Keep semantic colours semantically stable. Brand colours must not be repurposed in ways that confuse success, warning or error.
 - Never rely on colour alone to communicate status, chart series, validation or selection.
 - Define tested foreground/background pairs and contrast results for text, icons, controls, focus indicators and data graphics.
@@ -99,8 +100,10 @@ The selected system must define and tokenise:
 - Marketing, product, email and document colours must derive from shared tokens or documented exports, not independent ad hoc palettes.
 - Do not use gradients, glow or glass effects as substitutes for hierarchy or readability.
 
-### 3.5 Required evidence before palette approval
-Produce a research record, competitive comparison, participant feedback, light/dark palette specimens, contrast matrix, colour-vision deficiency simulations, data-visualisation tests, responsive screenshots and a token migration impact report. Exact colour values are approved only after these checks and explicit leadership approval.
+### 3.7 Required evidence before palette approval
+
+Produce a research record, competitive comparison, participant feedback, light/dark palette specimens, contrast matrix, colour-vision deficiency simulations, data-visualisation tests, responsive screenshots and a token migration impact report. Exact colour values are approved for enforcement only after these checks and explicit leadership approval.
+
 ## 4. Logo and identity mark
 
 ### 4.1 Selected creative direction
@@ -150,7 +153,7 @@ The identity should be recognisable through a coordinated system, not through co
 1. **Core mark:** the original Option D silhouette, preserved and refined only against its supplied reference.
 2. **Wordmark:** custom Avenize lettering optically balanced with the mark; Manrope is a typographic foundation, not the finished logo.
 3. **Graphic behaviour:** a disciplined D-led structure, C-led creative expression and carefully tested E-inspired originality.
-4. **Colour behaviour:** aubergine-led, with violet, coral and amber used according to tested semantic and accessibility roles.
+4. **Colour behaviour:** forest-green-led, with plum violet as the creative signature and coral/gold as restrained accents, all governed by tested semantic and accessibility roles.
 5. **Composition:** confident hierarchy, clear spacing, intentional grids and recognisable layouts.
 6. **Motion:** purposeful transitions that communicate action, feedback and progress, with reduced-motion alternatives.
 
@@ -255,7 +258,7 @@ The master Avenize identity remains recognisable when a workspace uses its own l
 
 ## 15. Current working assets and decision status
 - **Logo:** Option D is the selected design foundation. Exact geometry is not reproducible until the original Option D reference is available. Existing geometric mark and SVG/React variants remain preserved; they are not automatically the selected Option D mark.
-- **Colour:** the six working values in Section 3 are selected for controlled exploration; contrast and full-system certification remain open.
+- **Colour:** the green-led working direction in Section 3 is the current lead; Forest Green is primary and Plum Violet is the signature secondary. Values remain subject to validation and explicit final approval.
 - **Typography:** Manrope Variable and IBM Plex Mono are the selected working type direction; licence, glyph, language and rendering checks remain open.
 - **Messaging:** “The Home of Human Progress” is the brand territory; “Make More Possible” is the selected master brand line, subject to final legal and market review.
 - Workspace branding remains configurable and tenant-scoped. No live customer or workspace branding behaviour is changed by this document.
