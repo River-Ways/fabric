@@ -19,12 +19,19 @@ Begin implementation of the evidence-led Avenize brand system while keeping all 
 | Brand CI gate | Removed hard-coded legacy tagline, category, exact palette and exact typeface approval assumptions; now checks semantic token roles, governing standard, stylesheet entrypoint and Cloudflare/Vercel release safeguards | `scripts/check_brand_constitution.py` |
 | Design drift gate | Removed purple-family prohibition so no colour family is excluded before research; retained hard-coded colour drift detection and distracting bounce-animation detection | `scripts/check_design_constitution.py` |
 
+## Decisions now established
+
+- Selected creative hierarchy: D (The Intelligent Advantage) is the foundation; C (The Future of Possibility) supplies controlled creative influence; B (The Human Connection) is the intended emotional outcome.
+- Selected working colour direction and values: Intelligent Aubergine `#342B40`, Creative Violet `#685A91`, Human Coral `#D87866`, Possibility Amber `#D8A96A`, Warm Ivory `#F3EDE5`, Grounded Ink `#211C25`. Contrast and full-system certification remain pending.
+- Selected working typography: Manrope Variable as primary and IBM Plex Mono as numerical/technical companion. Licence, glyph, language and rendering verification remain pending.
+- Option D is the selected logo foundation. Its exact silhouette must be preserved; the original reference artwork is still needed before exact geometry can be refined.
+- “The Home of Human Progress” remains the brand territory and “Make More Possible” is the selected master brand line.
+
 ## Decisions intentionally not made
 
-- No master colour palette selected.
-- No final logo, symbol or wordmark selected.
-- No final typeface selected.
-- No permanent public tagline approved; “Make More Possible” remains provisional.
+- No final logo artwork, custom wordmark or app icon has been created or approved.
+- No claim of palette accessibility certification has been made.
+- No font licence/glyph audit has been certified.
 - No live website metadata or marketing copy changed.
 - No production CSS palette, logo, favicon or app icon replaced.
 - No workspace/customer branding behaviour changed.
@@ -42,11 +49,11 @@ Begin implementation of the evidence-led Avenize brand system while keeping all 
 1. Run the Python syntax check and both brand/design constitution gates in the repository environment.
 2. Run relevant unit tests, type checks and production build.
 3. Inspect CI results and fix any compatibility issues.
-4. Complete full asset, font, colour-token and route inventory.
-5. Capture rendered baseline screenshots across marketing, onboarding and app roles.
-6. Research and compare genuinely distinct identity territories.
-7. Prototype logo, palette and typography candidates using matched specimens.
-8. Validate with representative users and accessibility/cultural review.
+4. Complete the asset, font, colour-token and route inventory.
+5. Obtain and inspect the original Option D logo reference; refine that silhouette rather than inventing a replacement.
+6. Build controlled, non-production specimens using the selected palette and type direction.
+7. Calculate contrast and validate light/dark themes, charts, responsive layouts and multilingual typography.
+8. Capture rendered evidence across marketing, onboarding and app roles.
 9. Obtain explicit approval before replacing production identity assets.
 
 ## Quality control
