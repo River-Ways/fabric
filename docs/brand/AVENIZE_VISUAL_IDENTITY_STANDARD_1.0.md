@@ -130,17 +130,41 @@ No candidate is final until explicitly approved. Do not silently replace canonic
 
 ## 5. Typography and numerical expression
 
-### 5.1 Selected working type system
-- **Primary typeface: Manrope Variable** for brand communication, headings, body text, navigation and product interface.
-- **Numerical/technical companion: IBM Plex Mono** for selected data displays, technical identifiers and specialist information. It should not be used indiscriminately for ordinary body copy.
-- The Avenize wordmark must be custom-refined; simply setting the name in Manrope is not the final logo.
-- This is the selected working type direction for controlled exploration and non-production implementation. Verify font licensing, distribution terms, glyph coverage, language support, variable-font behaviour, rendering, performance and legibility before final certification.
-- Audit Hanken Grotesk Variable as an existing legacy working asset and plan a controlled migration only after compatibility and visual regression checks.
-- Resolve inconsistent font stacks between the app, static marketing shell, documents and email.
-- Define a robust fallback stack and language-specific fallbacks.
-- Numbers are a core part of Avenize's visual identity. Specify tabular numeral use, decimal and thousands separators, currency, percentages, dates, units, negative values, compact notation and alignment.
-- Use hierarchy to distinguish headline metrics, supporting values, labels, comparisons and explanatory context.
+### 5.1 Selected type system
+
+**Primary family — Manrope Variable**
+- Adopt Manrope Variable as Avenize's primary typeface for the Latin-script brand and product experience: wordmark exploration, headings, body copy, navigation, forms, controls and marketing communication.
+- Use its variable weight axis deliberately; do not create arbitrary faux weights or overly tight tracking.
+- Recommended working hierarchy: 400 for body, 500 for supporting emphasis and controls, 600 for section headings, and 700–800 for high-emphasis display headings. Validate exact sizes, line heights and weights in real interface specimens.
+- Manrope is distributed under the SIL Open Font License 1.1, which permits embedding and bundling with software subject to its notice and licence conditions. Retain the licence and copyright notice with distributed font assets.
+- The Google Fonts metadata lists Latin, Latin Extended, Cyrillic, Cyrillic Extended, Greek and Vietnamese subsets, with a variable weight axis from 200 to 800. This is broad coverage, but it is not a universal global-script font.
+
+**Numerical companion — IBM Plex Mono**
+- Adopt IBM Plex Mono for selected numerical displays, compact data labels, technical identifiers, code-like values and specialist information where fixed-width alignment improves scanning.
+- Do not use it for ordinary paragraphs, general navigation or every number in the interface. Use tabular figures in the primary face where alignment—not a monospaced visual character—is the only requirement.
+- IBM publishes the Plex family under the SIL Open Font License 1.1. Preserve the licence and copyright notices with bundled assets.
+- IBM Plex Mono has web-ready WOFF/WOFF2 distribution. Verify the exact chosen release and glyph subset in the application build before bundling.
+- Confirm the naira sign (₦), other required currency symbols, mathematical signs, punctuation, decimal/grouping marks and negative-number forms in the actual font files and rendered browser output.
+
+**Global language and fallback policy**
+- Do not claim Manrope or IBM Plex Mono covers every language. Use tested, script-appropriate fallback families for scripts not covered by the selected files, including Arabic and other non-Latin writing systems as the product localises.
+- Fallbacks must preserve legibility, appropriate shaping, line-height, directionality and mixed-script layout. Right-to-left support requires layout and bidirectional testing, not just a font declaration.
+- Maintain a documented script-coverage matrix for every supported product language. A missing glyph must never silently render as an empty box or misleading substitute.
+
+**Wordmark**
+- The Avenize wordmark is a custom identity asset and must be optically refined alongside the selected Option D symbol. Setting “Avenize” in Manrope alone does not constitute the final logo.
+
+**Implementation and quality rules**
+- Treat Manrope Variable + IBM Plex Mono as the selected brand type system, replacing Hanken Grotesk Variable as the intended primary direction after controlled migration and visual regression testing.
+- Resolve inconsistent font stacks across the app, static marketing shell, documents and email.
+- Define a robust system fallback stack and language-specific fallbacks.
+- Specify tabular numeral use, decimal and thousands separators, currency, percentages, dates, units, negative values, compact notation and alignment.
+- Distinguish headline metrics, supporting values, labels, comparisons and explanatory context.
 - Typography must remain readable at mobile sizes, zoomed layouts and accessible text settings.
+- Test real content: long names, dense tables, large and small numbers, currencies, dates, multilingual text, forms, charts, headings and body paragraphs.
+- Pin the selected font files/versions, retain licence notices, subset only after glyph coverage is verified, and measure loading/performance impact.
+
+**Decision:** The typeface direction is selected and closed as a brand-choice decision: Manrope Variable is primary; IBM Plex Mono is the numerical/technical companion. Technical implementation, language-specific fallbacks and rendered QA remain implementation checks, not reasons to reopen the typeface choice without evidence of a material failure.
 
 ## 6. Graphic language
 Define a consistent system for geometry, grids, spacing, borders, corner radii, surfaces, shadows, illustration, diagrams, patterns and decorative motifs. Graphic elements should support the progress story and content hierarchy. Avoid arbitrary ornament, excessive card nesting, inconsistent radii and decorative effects that make interfaces harder to scan.
