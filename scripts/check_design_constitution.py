@@ -6,8 +6,7 @@ system; no one-off styling. Two measurable rules:
 
   R1  Hardcoded hex colors (#abc / #a1b2c3 / #a1b2c3d4) in app UI files.
       Colors must resolve through the --av-* tokens (avenize-brand.css).
-  R2  Anti-slop utility classes: purple gradient washes + bounce animation
-      (constitution A2 #3, #6).
+  R2  Motion safeguard: distracting bounce animation classes.
 
 Historical drift is recorded in design_constitution_baseline.json. The gate
 FAILS when:
@@ -32,8 +31,6 @@ FILE_RE = re.compile(r"\.(tsx|jsx)$")
 
 HEX_RE = re.compile(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\b|#[0-9a-fA-F]{3}\b")
 SLOP_RES = [
-    re.compile(r"\b(?:from|via|to)-purple-\d{3}\b"),
-    re.compile(r"\b(?:bg|text|border|ring)-purple-[0-9]{3}\b"),
     re.compile(r"\banimate-bounce\b"),
 ]
 # String literals that are legitimately hex-keyed lookup maps are still drift;
@@ -89,7 +86,7 @@ def main():
         if base is None:
             failures.append(
                 f"NEW VIOLATIONS in {rel}: hex={counts['hex']} slop={counts['slop']} "
-                "(use --av-* tokens / constitution A1-A2)"
+                "(use --av-* semantic tokens / current design constitution)"
             )
             continue
         if counts["hex"] > base["hex"] or counts["slop"] > base["slop"]:
@@ -116,7 +113,7 @@ def main():
         for f in failures:
             print(f"  ✗ {f}")
         print("\nFix by routing colors through --av-* tokens (avenize-brand.css)")
-        print("and removing anti-slop classes (constitution A2).")
+        print("and removing distracting bounce animation classes.")
         return 1
 
     print("PASS: no design drift growth. Baseline only burns down.")

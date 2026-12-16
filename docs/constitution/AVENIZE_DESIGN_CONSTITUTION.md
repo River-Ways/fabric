@@ -1,151 +1,185 @@
 # AVENIZE DESIGN CONSTITUTION
 
-**Status:** Governing design law. **Version:** 3.0 (2026-09-17)
+**Status:** Governing product-design implementation rules  
+**Version:** 4.0  
+**Effective:** 2026-12-16  
+**Strategic authority:** `docs/brand/AVENIZE_BRAND_STANDARD_1.0.md`  
+**Visual identity authority:** `docs/brand/AVENIZE_VISUAL_IDENTITY_STANDARD_1.0.md`
 
-The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document governs its product implementation. If an implementation conflicts with the brand constitution, the brand constitution wins.
+This constitution governs how the Avenize brand is expressed in the product. The Brand Standard defines what Avenize means. The Visual Identity Standard governs how visual candidates are researched, tested and approved. This document governs implementation quality and must not prematurely freeze an unapproved visual identity.
+
+If this document conflicts with the Brand Standard, the Brand Standard takes precedence. If implementation conventions conflict with an explicitly approved visual identity decision, update this constitution and its automated checks through reviewed change control.
 
 ---
 
-## D1 — Human-first brand expression
+## D1 — Human progress, expressed through useful experiences
 
-1. Avenize is **The Avenue for Business**.
-2. The product should feel human, clear, calm, capable, thoughtful, confident, warm and precise.
-3. AI is capability, not visual identity. Avoid AI-themed visual language, terminology and effects.
-4. The desired user feeling is: **I understand my business.**
+Avenize is **The Home of Human Progress**.
 
-## D2 — Neutral-first visual system (HARD RULE)
+Product design must help people turn intentions, ideas and efforts into meaningful progress. It should help users understand their context, what matters, what they can do and what changed.
 
-1. Core identity uses Avenize Black `#111111`, White `#FFFFFF`, Mist `#F5F5F5`, Stone `#E7E7E7`, and Slate `#71717A` through `--av-*` tokens.
-2. Semantic colours are reserved for meaningful state: success, attention, error and information.
-3. Purple/violet is not the Avenize brand identity or AI treatment.
-4. Cards use subtle elevation; borders are reserved for controls, tables and dividers.
-5. Radius uses the 8 / 12 / 16 / 24px scale.
-6. Spacing uses the 4px grid.
+The experience should feel human, clear, capable, creative, inclusive, trustworthy and precise. It must not be exclusively business-owner-centric or force every user into one generic dashboard.
 
-## D3 — Typography (HARD RULE)
+## D2 — No unearned visual identity decisions
 
-1. **Hanken Grotesk Variable is the single Avenize typeface.**
-2. System fallbacks are permitted for resilience.
-3. A second display family is not part of the Avenize identity.
-4. Google Sans is not an Avenize runtime font.
-5. Weight guidance: 400 body, 500 controls/emphasis, 600 headings, 700 only for rare high-priority display metrics.
+1. No colour, logo, symbol, typeface, graphic motif, illustration style, animation or sound is automatically canonical because it exists in the repository or appeared in an earlier design.
+2. The current runtime identity remains a protected implementation baseline while the new identity is researched and approved.
+3. Do not introduce a new production palette, logo or typeface by assumption.
+4. Non-production prototypes must be clearly labelled and isolated from canonical production assets.
+5. A final visual identity decision requires documented evidence and explicit approval.
+6. Customer/workspace branding is a separate tenant-scoped layer and must not overwrite or impersonate the Avenize master brand.
 
-## D4 — Object-first design
+## D3 — Semantic tokens and design-system integrity
 
-1. The primary visual unit is the business object, not a generic dashboard widget.
-2. Important objects make identity, status, relationship, context and next action understandable.
-3. Business relationships should be visible through natural sequencing and continuity.
-4. Example: **Lead → Request → Quote → Accepted → Order → Revenue**.
+1. Runtime styling must use the canonical `--av-*` semantic token system or documented component tokens.
+2. Do not create competing token systems or scatter arbitrary colour literals through product components.
+3. Brand colour values must map to semantic roles; components should consume roles rather than hard-coded brand hues.
+4. Semantic status colours must represent meaning consistently and must not be used as decoration alone.
+5. Token names must describe purpose, not merely a particular hex value or current palette.
+6. Keep master-brand identity, product semantic colours, chart palettes and tenant customisation distinct but coordinated.
+7. Any approved token migration must preserve backward compatibility or include a verified migration plan.
 
-## D5 — Human language
+## D4 — Typography and numerical clarity
 
-Use plain language before technical language.
+1. Existing Hanken Grotesk Variable usage is a current implementation baseline, not an irrevocable final brand decision.
+2. Do not introduce another production type system until a comparative typography study and approval are complete.
+3. Test any candidate for legibility, numeral clarity, currency and unit display, multilingual glyph coverage, performance, fallbacks and licensing.
+4. Use tabular numerals where aligned comparison benefits comprehension.
+5. Preserve locale-aware number, date, currency and unit formatting.
+6. Distinguish actuals, targets, estimates, forecasts and scenarios. Missing data is not zero.
+7. Important metrics must expose appropriate source, formula, unit, period, update and uncertainty context.
 
-Prefer:
+## D5 — Object-first, context-aware design
 
-- Know what changed.
-- See what's happening.
-- What needs your attention?
-- Let work move forward.
-- Ask Avenize.
+1. The primary visual unit is the meaningful work object, not a generic dashboard widget.
+2. Important objects make identity, status, relationship, context, ownership and next action understandable.
+3. Show relationships and continuity where they help people understand work.
+4. Example: Lead → Request → Quote → Accepted → Order → Revenue.
+5. Do not force every user or workflow into the same object hierarchy or screen structure.
 
-Avoid generic AI-SaaS phrases and technology-forward copy when an outcome can be stated plainly.
+## D6 — Human language and clear action
 
-## D6 — Four-state experience contract
+Use plain language before technical language. Prefer specific explanations and useful next actions.
+
+A user should be able to understand:
+- What is happening?
+- Why does it matter?
+- What can I do next?
+- What will happen if I do it?
+- Did it work?
+
+Avoid jargon, unsupported claims, manipulative urgency and generic AI-SaaS phrases. Distinguish suggestions from completed actions and verified information from generated interpretation.
+
+## D7 — Four-state experience contract
 
 Every asynchronous journey distinguishes:
 
 **Loading → Success → Error → Empty**
 
-- Loading uses skeletons for content, small spinners only for immediate actions, progress bars for measurable multi-step work, and progressive construction for complex views.
+- Loading uses skeletons for content, small spinners for immediate actions, progress indicators for measurable multi-step work and progressive construction for complex views.
 - Success confirms the completed action and exposes the resulting object or next step.
 - Error explains the problem and gives a recovery action.
 - Empty explains the state and provides a useful first action.
 
-These states must not collapse into a single generic “loading” or “no data” treatment.
+These states must not collapse into a generic spinner or an unexplained “no data” message.
 
-## D7 — Motion
+## D8 — Motion and sensory accessibility
 
-Motion communicates direction, continuity, state, progress or completion.
+Motion communicates direction, continuity, state, progress or completion. It must be purposeful, performant, responsive and respectful of reduced-motion preferences.
 
-- 100ms immediate feedback
-- 200ms normal interaction
-- 280ms structural transition
-- 360ms emphasis
-- Default easing: `cubic-bezier(0.2, 0, 0, 1)`
+No flashing, disorienting movement or ornamental effects that obstruct comprehension. Motion timing and easing are implementation values subject to usability testing, not brand identity decisions in themselves.
 
-No bounce, flashing, ornamental particle systems or decorative motion.
+Provide non-motion equivalents wherever motion conveys information. Respect `prefers-reduced-motion`.
 
-`prefers-reduced-motion` is mandatory.
+## D9 — One coherent experience across surfaces
 
-## D8 — One visual language across surfaces
+Marketing, signup, onboarding, app, assistant, mobile web, documents, communications and campaigns share one strategic foundation.
 
-Marketing, pre-signup onboarding, app, Sarah, mobile and documents share the same brand foundation.
+The marketing website may be more expressive than product UI, but it must accurately represent the product and must not promise capabilities or outcomes that the shipped product cannot reliably deliver.
 
-The marketing website may be more expressive, but it must still look like the product it introduces.
+Role, responsibility, permissions, workspace, enabled modules, accessibility needs and user choices should inform the experience without hiding authorised capabilities or weakening discoverability.
 
-## D9 — Photography and generated assets
+## D10 — Canonical components and asset ownership
 
-Prefer real people, real businesses and natural working environments.
-
-Generated imagery may support production but must not make the finished product feel synthetic or AI-themed.
-
-## D10 — Canonical component law
-
-Reuse the canonical Avenize components before creating new visual primitives.
-
-Existing canonical systems include Shell, Modal/Dialog, EmptyState, Skeleton, ErrorBoundary/Toast, RepresentationEngine, BusinessHomeCards, Evidence/ClaimTag, ApprovalRouter/Reversal, MeetingComponents/VideoRoom, CommandPalette, AskAvenize and AICapture.
-
-New canonical components require a documented reason and an inventory update.
+1. Reuse canonical Avenize components before creating new visual primitives.
+2. Maintain a searchable inventory of canonical components and brand assets.
+3. First-party surfaces must consume canonical, versioned Avenize assets.
+4. Customer logos and workspace branding must remain separate from Avenize master assets.
+5. Do not duplicate, redraw or modify canonical marks ad hoc.
+6. New canonical components require a documented reason, accessibility behaviour, ownership and inventory update.
 
 ## D11 — Accessibility release gate
 
-WCAG 2.2 AA minimum:
+WCAG 2.2 AA is the minimum target for applicable product surfaces.
 
-- 4.5:1 small-text contrast against the actual rendered background;
-- visible focus states;
-- accessible icon-only controls;
-- associated form labels;
-- keyboard navigation;
-- one main landmark per page;
-- reduced-motion support.
+- Normal text contrast: at least 4.5:1.
+- Large text contrast: at least 3:1.
+- Non-text UI components and meaningful graphical objects: meet applicable 3:1 contrast requirements.
+- Colour is never the only means of conveying information.
+- Visible focus states and keyboard operation.
+- Accessible names and labels for controls.
+- Correct semantic structure and landmarks.
+- Reduced-motion support.
+- Responsive text, zoom and reflow.
+- Test actual foreground/background combinations, including hover, focus, disabled and error states.
 
-Critical accessibility defects in auth, onboarding, checkout, meetings or core business workflows block release.
+Critical accessibility defects in authentication, onboarding, checkout, meetings or core workflows block release.
 
-## D12 — Responsive design
+## D12 — Responsive and adaptive design
 
-Every surface is designed mobile-first and remains usable on mobile, tablet and desktop. Desktop complexity must not simply be squeezed into a smaller viewport.
+Every surface must work across mobile, tablet and desktop. Desktop complexity must not simply be squeezed into a smaller viewport. Support zoom, text scaling, touch targets, keyboard navigation and appropriate density.
 
-## D13 — Token-only styling (HARD RULE, CI-ENFORCED)
+## D13 — Evidence-based visual validation
 
-Every runtime colour must resolve through `--av-*` tokens. Hardcoded colours in product UI are design drift.
+Before an identity or substantial visual-system change is released:
+1. Test real specimens across representative routes and user roles.
+2. Test light and dark themes where supported.
+3. Test dashboards, dense tables, charts, documents, forms and non-dashboard workflows.
+4. Test actual contrast pairs and colour-vision differentiation.
+5. Test small-size assets and responsive breakpoints.
+6. Record screenshots or equivalent rendered evidence.
+7. Record reviewer, date, findings, defects and approval.
+8. Confirm the implementation matches the approved source assets and tokens.
 
-The existing drift gate remains active, but enforcement now also verifies the brand typeface and core brand identity.
+A successful build or source-code inspection is not proof of rendered visual correctness.
 
-## D14 — Brand constitution enforcement
+## D14 — Brand constitution and automated enforcement
 
-`scripts/check_brand_constitution.py` is a mandatory CI gate alongside `scripts/check_design_constitution.py`.
+Automated checks must enforce the currently approved standards, not freeze unapproved or retired visual preferences.
 
-The gate verifies:
+The release gates should verify:
+- one authoritative brand and design-standard hierarchy;
+- canonical asset references and no unapproved replacement;
+- semantic token usage and no uncontrolled competing token system;
+- accessibility and reduced-motion safeguards;
+- numerical integrity and locale-aware presentation where testable;
+- customer/tenant branding isolation;
+- truthful metadata and public claims;
+- Cloudflare production serving safeguards and Vercel Git deployments disabled.
 
-- the canonical font is Hanken Grotesk Variable;
-- Google Sans is not used in runtime brand styles;
-- the canonical line **The Avenue for Business** is present in public metadata;
-- core identity styles remain neutral-first;
-- prohibited purple/violet AI treatments are not reintroduced into the core brand layer;
-- the Cloudflare-controlled release path keeps Vercel Git deployments disabled.
+Do not hard-code a proposed slogan, a specific palette, a particular typeface or an exploratory logo into CI as a permanent rule before its explicit approval. During transition, protect the current production assets while allowing isolated, non-production research.
 
 ## D15 — Final acceptance test
 
-A new screen must answer yes to all of the following:
+A new or materially changed screen must answer yes to all applicable questions:
 
-1. Does it feel like **The Avenue for Business**?
-2. Does it feel human rather than AI-styled?
-3. Is its purpose immediately clear?
-4. Are business objects and relationships understandable?
-5. Is the next action obvious?
-6. Are all four journey states handled?
-7. Is motion purposeful?
-8. Does it use canonical components and tokens?
-9. Does it work across breakpoints?
-10. Is it accessible?
+1. Does it support the Avenize promise of meaningful human progress?
+2. Is its purpose immediately understandable?
+3. Does it serve the intended user's role and context?
+4. Are important objects, relationships and status understandable?
+5. Is the next action clear and safe?
+6. Are loading, success, error and empty states handled?
+7. Are numbers accurate, contextual and appropriately traceable?
+8. Does it use semantic tokens and canonical components?
+9. Does it preserve the approved identity without inventing new visual rules?
+10. Does it work across supported breakpoints and themes?
+11. Is it accessible, including keyboard, zoom and reduced motion?
+12. Is there rendered evidence for the result?
+
+---
+
+## Implementation quality loop
+
+**FIX → VERIFY → INDEPENDENTLY VALIDATE → CERTIFY → CLOSE**
+
+No production identity replacement, merge or deployment is authorised by this constitution alone. Follow the relevant release and approval process.
