@@ -1,8 +1,8 @@
 # Avenize Brand Strategy & Identity Evolution 2.0
 
-**Status:** Pre-market strategic direction — active working authority  
+**Status:** Supporting strategy and validation detail — subordinate to Avenize Brand Standard 1.0  
 **Date:** 2026-12-16  
-**Scope:** Master brand, audience, positioning, promise, personality, numerical identity, messaging, experience and proof  
+**Scope:** Supporting rationale, audience research, positioning applications, messaging hypotheses, numerical identity, experience and validation methods  
 **Implementation rule:** No production visual or application changes are authorised by this strategy document alone. Visual assets and runtime implementation must be audited, specified and verified before release.
 
 ## 1. Executive decision
@@ -12,7 +12,7 @@ Avenize is evolving before its first market launch. This is the correct point to
 Avenize must not be positioned merely as business-management software. Its ambition is to be a connected environment in which people and organisations can create, coordinate, understand, measure and accomplish meaningful work.
 
 **Proposed master brand line:** Make More Possible.  
-**Brand promise:** Avenize helps people and organisations make more possible by making work, business and progress easier to understand and act on.  
+**Brand promise:** Make meaningful progress easier to create, understand, measure and improve.  
 **Brand essence:** Clarity in motion. (Retained as an experience principle; validate whether it remains the best essence after audience research.)  
 **Product descriptor:** A connected, intelligent and adaptable platform for work and business.  
 **Legacy brand idea:** “The Avenue for Business” remains useful as the origin/story of the name, but is no longer the proposed master positioning line.
