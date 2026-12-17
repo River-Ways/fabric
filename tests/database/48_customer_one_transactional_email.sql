@@ -29,6 +29,7 @@ DECLARE
   v_second_usr uuid := gen_random_uuid();
   v_third      uuid := gen_random_uuid();
   v_third_usr  uuid := gen_random_uuid();
+  v_outsider   uuid := gen_random_uuid();
   v_count      int;
   v_id         uuid;
   v_payload    jsonb;
@@ -240,6 +241,28 @@ BEGIN
     RAISE EXCEPTION 'FAIL: a later owner received a second welcome email';
   END IF;
   RAISE NOTICE 'PASS: welcome is once per business, not once per owner';
+
+  -- ---------- 15. tenant isolation on the queue itself ----------
+  -- queue_email is SECURITY DEFINER. Internal callers (triggers, cron, service
+  -- role) carry no JWT and are authorised by design; a browser session must
+  -- prove membership. Assert both halves.
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub', v_outsider::text, 'role', 'authenticated')::text, true);
+  BEGIN
+    PERFORM public.queue_email(v_biz, 'welcome', 'outsider@example.com');
+    RAISE EXCEPTION 'FAIL: an outsider queued an email into another business';
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      RAISE NOTICE 'PASS: an outsider cannot queue an email into another business';
+  END;
+
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub', v_owner_user::text, 'role', 'authenticated')::text, true);
+  IF public.queue_email(v_biz, 'welcome', 'member-ok@example.com') IS NULL THEN
+    RAISE EXCEPTION 'FAIL: a member could not queue an email for their own business';
+  END IF;
+  RAISE NOTICE 'PASS: a member can queue an email for their own business';
+  PERFORM set_config('request.jwt.claims', '', true);
 
   -- ---------- teardown ----------
   DELETE FROM public.email_events WHERE business_id = v_biz;
