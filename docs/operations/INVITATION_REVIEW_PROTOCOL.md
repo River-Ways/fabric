@@ -400,6 +400,15 @@ PostgreSQL 15, not assumed):
 The third row is the property that matters: an ID-only fingerprint would have
 reported `5` rows unchanged and shown nothing.
 
+**Scope of the hash.** `md5` is used here as a *practical change-detection
+fingerprint*, not as a cryptographic integrity guarantee. Its job is to catch
+unexpected mutation — a row rewritten, an invitation consumed twice, a
+notification re-pointed at another recipient — not to resist someone deliberately
+constructing a collision. If this fingerprint is ever relied on against an
+adversary with write access, replace it with SHA-256 and treat the database as
+untrusted; at that point the question is no longer "did something change" but
+"who changed it and were they authorised", which this query cannot answer.
+
 Record, per table: before count, before content fingerprint, after count, after
 content fingerprint, and **which before-rows are still present**. Then check the
 specific fields that define correctness:
