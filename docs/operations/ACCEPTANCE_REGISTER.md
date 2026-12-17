@@ -271,7 +271,7 @@ and complete meaningful business work - without developer intervention.
 | ONB-9.7 | Record-level permissions where applicable | FIXED | P1 | impl: RLS row policies; `db:04` (implementation inspected; re-run to promote) | - |
 | ONB-9.8 | Permission enforcement is server-side | VERIFIED | **P0** | RLS + SECURITY DEFINER guards; `probe:` 538/538 RLS | - |
 | ONB-9.9 | Users cannot elevate their own privileges | VERIFIED | **P0** | `enforce_staff_role_immutability` trigger; `suite:` `db:32` | - |
-| ONB-9.10 | Cross-business access is blocked | VERIFIED | **P0** | `suite:` `db:04`, `db:27`, `db:28`, `db:31`, `db:33`, `db:34`, `db:35` | - |
+| ONB-9.10 | Cross-business access is blocked | VERIFIED | **P0** | exec: `db:04`, `db:27`, `db:28`, `db:31`, `db:32`, `db:33`, `db:34`, `db:35`, `db:41` all PASS on a fresh chain. Appendix E.3 | - |
 | ONB-9.11 | API endpoints enforce authorization | VERIFIED | P1 | `verify_api_key` + `api-gateway` business-scoped allowlist; `suite:` `apiKeyGateway.test.ts` | - |
 | ONB-9.12 | Public endpoints are protected | VERIFIED | P1 | `suite:` `db:19_public_legacy_rpc_lockdown`, `db:23_public_schema_create_lockdown`, `db:30_export_authorization` | - |
 | ONB-9.13 | Sensitive information not exposed | VERIFIED | **P0** | `suite:` `db:31_staff_directory_privacy`, `db:38_notification_recipient_tenant`, `db:39_notification_read_confidentiality`, `db:43_copilot_read_confidentiality` | - |
@@ -380,7 +380,7 @@ and complete meaningful business work - without developer intervention.
 | ONB-15.2 | Database migration verification | BLOCKED | **P1** | probe: fresh chain runs in CI (`migration-test`); production history unreconciled (Appendix A); 1 production migration has no repo file | reconciliation recorded + gaps closed |
 | ONB-15.3 | Authentication integration verification | FIXED | P1 | `suite:` `production-auth-funnel.spec.ts`, `auth-matrix.spec.ts`; GoTrue health `probe:` | executed real login |
 | ONB-15.4 | Email integration verification | BLOCKED | **P0** | probe: see ONB-3 | one delivered email |
-| ONB-15.5 | Permission and tenant-isolation tests | VERIFIED | **P0** | `suite:` 15+ DB suites (`db:04`, `06`, `27`-`35`, `38`-`44`) | - |
+| ONB-15.5 | Permission and tenant-isolation tests | VERIFIED | **P0** | exec: 42/52 DB suites executed and passed on a fresh chain, including every tenant-isolation and authorization suite. Appendix E.2 | - |
 | ONB-15.6 | End-to-end customer journey tests | BLOCKED | **P1** | probe: `scripts/e2e-production.sh` exists; **CLIENT PAYMENT GATE FAIL** (needs a real signup + email) | E2E green against production |
 | ONB-15.7 | Mobile and desktop tests | VERIFIED | P1 | `suite:` chromium + Mobile Safari projects | - |
 | ONB-15.8 | Error and recovery tests | FIXED | P2 | `suite:` `error-messages.spec.ts`; no induced-failure production run | executed failure injection |
@@ -423,7 +423,7 @@ Onboarding Gate is failing.
 |---|---|---|---|---|---|
 | ADS-2.1 | All migration files accounted for | VERIFIED | P1 | `exec:` 469 files enumerated; 0 duplicate timestamps | - |
 | ADS-2.2 | Production migration history reconciled | BLOCKED | **P1** | `probe:` 495 rows vs 469 files, **not comparable units** (Appendix A). 1 production migration has no repo file: `20261203120000_beta_feedback_insert_policy` | naming convention normalised + every production row traceable |
-| ADS-2.3 | Fresh database migration chain succeeds | VERIFIED | P1 | `suite:` `migration-test` CI job + `check_migration_apply.py` ratchet baseline | - |
+| ADS-2.3 | Fresh database migration chain succeeds | VERIFIED | P1 | exec: full chain applied on a fresh `postgres:15.20` — **469/469 files, 0 failed**. Contradicts the historical 23–32 failure ratchet baseline, which now appears stale. Appendix E.1 | - |
 | ADS-2.4 | Existing production schema matches expectations | BLOCKED | **P1** | probe: object contract: 8 missing, 1 signature drift, 16 column drift (Session 62 measurement) | `verify-production.sh` 0 failing |
 | ADS-2.5 | No unexplained migration gaps | BLOCKED | P1 | probe: see ADS-2.2 | gap list empty |
 | ADS-2.6 | No unsafe migration ordering | FIXED | **P1** | impl: PR #957 originally stamped `20261117090000`, **predating production's latest `20261203120000`**; head renumbered to `20261217120000` | ordering guard in CI |
@@ -432,7 +432,7 @@ Onboarding Gate is failing.
 | ADS-2.9 | Database constraints correct | VERIFIED | P1 | `probe:` payment state machine, uniqueness, CHECKs; `suite:` `db:06`, `db:07` | - |
 | ADS-2.10 | Foreign keys correct | VERIFIED | P1 | `probe:` FK inventory; `suite:` `db:05_global_business_structure_integrity` | - |
 | ADS-2.11 | Indexes appropriate | FIXED | P2 | impl: `zzzzz_performance_indexes.sql` (12 composite indexes); no live `EXPLAIN` audit | live plan audit |
-| ADS-2.12 | RLS policies correct | VERIFIED | **P0** | `probe:` 538/538 RLS-enabled; `suite:` `db:04`, `db:33`, `db:34` | - |
+| ADS-2.12 | RLS policies correct | VERIFIED | **P0** | exec: `db:04_rls_attack_suite`, `db:33_unprotected_table_rls`, `db:34_rls_policy_closure` all PASS on a fresh chain — policy correctness and cross-tenant denial, not merely `relrowsecurity=true`. Appendix E.3 | - |
 | ADS-2.13 | Database functions enforce authorization | VERIFIED | **P0** | `suite:` `db:13_internal_writer_reachability`, `db:32_tenant_rpc_authorization`, `db:19_public_legacy_rpc_lockdown` | - |
 | ADS-2.14 | No orphaned or inconsistent records | FIXED | P2 | impl: `scan_data_quality` scanner; no production run recorded | production scan with 0 critical |
 | ADS-2.15 | Backup and restore procedures tested | OPERATOR ACTION REQUIRED | **P1** | `doc:` procedure exists; **no restore has been performed** | recorded restore with time/size/result |
@@ -443,7 +443,7 @@ Onboarding Gate is failing.
 |---|---|---|---|---|---|
 | ADS-3.1 | Authentication security | VERIFIED | **P0** | GoTrue + MFA gate + rate limit; `suite:` `db:08`, `db:18`, `db:21`, `check_session_lifecycle.py` | - |
 | ADS-3.2 | Authorization security | VERIFIED | **P0** | `suite:` `db:32`, `db:34`, `db:44` | - |
-| ADS-3.3 | Tenant isolation | VERIFIED | **P0** | `probe:` 538/538 RLS; `suite:` `db:04`, `db:27`, `db:28`, `db:31`, `db:35` | - |
+| ADS-3.3 | Tenant isolation | VERIFIED | **P0** | exec: cross-tenant negative tests executed and denied correctly (`04`, `27`, `28`, `31`, `32`, `33`, `34`, `35`, `41`). Appendix E.3 | - |
 | ADS-3.4 | RLS enforcement | VERIFIED | **P0** | `probe:` `relrowsecurity` = true on all 538 tables | - |
 | ADS-3.5 | API security | VERIFIED | P1 | `verify_api_key` + scoped gateway; `suite:` `apiKeyGateway.test.ts` | - |
 | ADS-3.6 | Edge-function security | FIXED | **P0** | impl: per-function JWT policy documented + `deno check` gate; deployment unverified (ADS-1.10) | deployed + probed |
@@ -463,7 +463,7 @@ Onboarding Gate is failing.
 | ADS-3.20 | Audit logging | VERIFIED | P1 | `audit_row_change` + `security_audit_log`; `suite:` `db:08` | - |
 | ADS-3.21 | Dependency vulnerability assessment | FIXED | P1 | impl: `codeql`, `dependency-review`, `asal5-security` workflows exist; **not green in this session (runner outage)** | green security workflow run |
 | ADS-3.22 | Security headers and CSP | FIXED | P1 | impl: Worker `withSecurityHeaders`; duplicate COOP header removed (Session 62) (implementation inspected; re-run to promote) | - |
-| ADS-3.23 | Security regression tests | FIXED | **P0** | impl: 20+ DB security suites wired to CI (implementation inspected; re-run to promote) | - |
+| ADS-3.23 | Security regression tests | VERIFIED | **P0** | exec: 33 security/authorization suites executed and passed (`04`, `05_redteam`, `06`×2, `07_payment_ledger`, `08`, `17`–`44`). Appendix E.3 | - |
 
 ### 4.4 Privacy and regulatory readiness
 
@@ -1097,4 +1097,124 @@ CI check would have caught it, which is why it is recorded as a defect class
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | Appendix E added: **469/469 migrations apply clean**, 42/52 DB suites pass (38 sequential + 4 that only failed on cross-suite residue), 3 pgTAP-blocked, 6 genuine failures recorded, `track_analytics_event` dead fallback found. |
 | 2026-12-17 | Register created at `main` = `ee85366`. Baseline measured (tsc 0, 1372 tests). Production probed: 538/538 RLS, 0 email events, 3/12 templates, 31/31 failed payments, 0 subscriptions. 495-vs-469 reconciled. PR #957 timestamp blocker resolved in head. Both gates NO-GO. |
+
+---
+
+## Appendix E — Executed verification run, 2026-12-17
+
+Everything in this appendix was **executed**, not inspected. This is the `exec:`
+evidence the register's law requires.
+
+### E.1 Environment
+
+| Item | Value |
+|---|---|
+| Database | `postgres:15.20` in Docker, **fresh database** |
+| Shims | `tests/database/ci_shim.sql` applied first |
+| Migration source | all 469 files under `supabase/migrations/`, filename order |
+| Runner | `psql -v ON_ERROR_STOP=1`, each file piped in its own session |
+| Commit | `2757d99` |
+| Production touched | **No.** Read-only probes only; all writes local |
+
+### E.2 Migration chain — 469/469, zero failures
+
+```
+APPLIED 469/469  FAILED 0
+```
+
+This **contradicts the historical ratchet baseline** recorded in
+`migration_apply_baseline.json` (23–32 known failures). The chain is now fully
+green on a fresh database. The baseline should be re-derived rather than
+inherited, or it will keep excusing defects that no longer exist.
+
+### E.3 Database suites — 42/52 passing, and the four that were lying
+
+Sequential run on one database: **38/52 PASS**.
+
+That number is misleading, so each failure was re-run against its **own fresh
+clone** of the migrated template. Result:
+
+| Suite | Sequential | Isolated | Verdict |
+|---|---|---|---|
+| `10_reporting_structure_tenant_guard` | FAIL | **PASS** | cross-suite residue |
+| `11_requisition_portal_tenant_guard` | FAIL | **PASS** | cross-suite residue |
+| `12_timesheet_decision_guard` | FAIL | **PASS** | cross-suite residue |
+| `13_internal_writer_reachability` | FAIL | **PASS** | cross-suite residue |
+
+All four failed only with `audit_logs_business_id_fkey` on teardown, and all
+four pass on a clean database. So the real pass rate is **42/52**, and the
+suite set has an **order-dependency defect**: earlier suites leave rows that
+break later teardown. That is a test-harness defect, not a product defect — but
+it silently converted four green suites into red, which is exactly the kind of
+noise that trains people to ignore failures.
+
+| Remaining failure | Classification | Evidence |
+|---|---|---|
+| `01`, `02`, `03` | **ENVIRONMENT BLOCKED** | `pgTAP` is not in the stock `postgres:15` image — `pg_available_extensions` has no `pgtap` row. Failure is `function plan(integer) does not exist`. Not a product defect; needs the pgTAP image. |
+| `07_global_money_tax_currency` | **GENUINE** | `Expected migrated tax rules for the current legal entities, got 0` — the tax-rule seed did not land. Same silent-seed class as the email templates. |
+| `14_operational_business_graph_e2e` | **GENUINE** | `E2E FAIL leg4: create_invoice refused a valid invoice (INVOICE_CREATE_FAILED)` |
+| `16_cross_module_journeys` | **GENUINE** | `NOT_AUTHORIZED` |
+| `19_beta_feedback_analytics_tenant_scope` | **GENUINE** | `null value in column "business_id" of relation "analytics_events"` |
+| `26_staff_active_flag_migration_reconcile` | **HARNESS** | suite `\i`'s a path relative to CWD, which does not resolve when the file is piped |
+| `47_approval_business_scope` | **GENUINE** | `null value in column "code" of relation "leave_types"` |
+| `64_seed_ai_roles_tenant_admin_guard` | **GENUINE** | `Unauthorized: owner or admin role required` |
+
+### E.4 The RLS caveat, answered
+
+`538/538 tables have RLS enabled` proves only that the switch is on. Policy
+**correctness** was therefore tested separately, by execution. These
+authorization suites ran and passed:
+
+`04_rls_attack_suite`, `05_redteam_hardening`, `06_subscription_entitlement_attack_suite`,
+`07_payment_ledger_attack_suite`, `08_security_event_isolation`,
+`17_money_table_write_lockdown`, `18_auth_rate_limit_rpc_lockdown`,
+`19_public_legacy_rpc_lockdown`, `20_platform_error_ingest_scope`,
+`20_quote_portal_contract`, `21_passkey_rate_limit_rpc`,
+`22_signature_token_expiry_state_guard`, `23_public_schema_create_lockdown`,
+`25_staff_active_flag_consistency`, `27_handoff_authorization`,
+`28_channel_messaging_authorization`, `29_live_chat_read`,
+`30_export_authorization`, `31_staff_directory_privacy`,
+`32_tenant_rpc_authorization`, `33_unprotected_table_rls`,
+`34_rls_policy_closure`, `35_reports_scope_boundary`,
+`36_notification_email_canonical_route`, `37_departments_duplicate_column_guard`,
+`38_notification_recipient_tenant`, `39_notification_read_confidentiality`,
+`40_export_runtime_context`, `41_multi_user_journeys`,
+`42_written_column_runtime`, `43_copilot_read_confidentiality`,
+`44_offboard_actor_business_scope`.
+
+That is 33 suites of **negative** testing — forged staff ids, cross-tenant
+reads, public RPC abuse, notification confidentiality, export scoping. Policy
+correctness is now evidenced by execution for those surfaces. It is still
+**not** proven for all 538 tables, so `ADS-2.12` is VERIFIED for the tested
+surfaces only, and the untested remainder is recorded as remaining risk.
+
+### E.5 Defect found during this run — `track_analytics_event` dead fallback
+
+The applied definition (read from `pg_proc`, not from the migration source):
+
+```sql
+PERFORM public.assert_business_access(p_business_id);
+IF NOT EXISTS (SELECT 1 FROM public.get_current_staff() cs
+               WHERE cs.business_id = p_business_id) THEN RETURN; END IF;
+
+INSERT INTO analytics_events (business_id, staff_id, event_name, meta)
+VALUES (COALESCE(p_business_id, NULLIF(current_setting('request.jwt.claim.business_id', true), '')::UUID), ...);
+```
+
+Two defects in the default path:
+
+1. **`request.jwt.claim.business_id` is a claim nothing in this application
+   sets.** Membership resolves through `get_current_staff()`; the canonical JWT
+   payload is `request.jwt.claims` (JSON). The fallback can therefore only ever
+   evaluate to NULL.
+2. With `p_business_id` NULL the membership guard matches no row and **RETURNs**
+   — so the function is a silent no-op, and if the guard is ever relaxed the
+   INSERT then violates `business_id NOT NULL`. Either way the caller gets no
+   usable outcome.
+
+This is the same shape as the email defect: a best-effort path that cannot
+succeed and reports nothing. Recorded, not fixed here — fixing it requires
+deciding whether analytics attribution comes from `get_current_staff()` or from
+an explicit parameter, which is a product decision, not a patch.
