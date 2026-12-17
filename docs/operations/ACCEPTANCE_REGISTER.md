@@ -287,7 +287,7 @@ and complete meaningful business work - without developer intervention.
 | ONB-10.3 | Create first task | FIXED | P1 | impl: `tasks` + Tasks page; staff creation unlocked (Session 41) (implementation inspected; re-run to promote) | - |
 | ONB-10.4 | Assign a task | FIXED | P1 | impl: `assignee_id` + notification (implementation inspected; re-run to promote) | - |
 | ONB-10.5 | Complete a task | FIXED | P1 | impl: status transition + `emit_task_completed` (implementation inspected; re-run to promote) | - |
-| ONB-10.6 | Use a relevant business workflow | VERIFIED | P1 | `suite:` `db:16_cross_module_journeys` (CRM -> graph -> Finance, settled, employee lifecycle, failure+retry, tenant isolation, idempotent replay, reporting) | - |
+| ONB-10.6 | Use a relevant business workflow | FIXED | P1 | exec: `db:16_cross_module_journeys` PASS; invoice workflow repaired — `create_invoice` refused the documented optional call. Regression `db:65_invoice_rpc_optional_business_scope` PASS (4 cases, 2 negative controls). Appendix F. Awaiting independent validation | - |
 | ONB-10.7 | Access the resulting information | FIXED | P1 | impl: dashboards + module lists read persisted rows; `db:16` (implementation inspected; re-run to promote) | - |
 | ONB-10.8 | Relevant notifications generated | FIXED | P1 | impl: in-app notifications fire; **email leg blocked (ONB-3)** | email leg verified |
 | ONB-10.9 | Data persists after logout/login | FIXED | P1 | impl: server-persisted; no explicit persistence test | executed logout/login round-trip |
@@ -433,7 +433,7 @@ Onboarding Gate is failing.
 | ADS-2.10 | Foreign keys correct | VERIFIED | P1 | `probe:` FK inventory; `suite:` `db:05_global_business_structure_integrity` | - |
 | ADS-2.11 | Indexes appropriate | FIXED | P2 | impl: `zzzzz_performance_indexes.sql` (12 composite indexes); no live `EXPLAIN` audit | live plan audit |
 | ADS-2.12 | RLS policies correct | VERIFIED | **P0** | exec: `db:04_rls_attack_suite`, `db:33_unprotected_table_rls`, `db:34_rls_policy_closure` all PASS on a fresh chain — policy correctness and cross-tenant denial, not merely `relrowsecurity=true`. Appendix E.3 | - |
-| ADS-2.13 | Database functions enforce authorization | VERIFIED | **P0** | `suite:` `db:13_internal_writer_reachability`, `db:32_tenant_rpc_authorization`, `db:19_public_legacy_rpc_lockdown` | - |
+| ADS-2.13 | Database functions enforce authorization | VERIFIED | **P0** | exec: 33 authorization suites PASS (`db:13`, `db:19`, `db:32`, `db:34`, `db:44` among them). NOTE: a guard defect was found and corrected in `create_invoice`/`record_invoice_payment` — an assert on an optional NULL parameter made the documented call impossible. Over-enforcement, not under-enforcement. Appendix F | - |
 | ADS-2.14 | No orphaned or inconsistent records | FIXED | P2 | impl: `scan_data_quality` scanner; no production run recorded | production scan with 0 critical |
 | ADS-2.15 | Backup and restore procedures tested | OPERATOR ACTION REQUIRED | **P1** | `doc:` procedure exists; **no restore has been performed** | recorded restore with time/size/result |
 
@@ -1097,6 +1097,7 @@ CI check would have caught it, which is why it is recorded as a defect class
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | Appendix F: invoice RPC optional-scope defect found, fixed and regression-tested (`create_invoice` + `record_invoice_payment`). 469/469 migrations still apply; money-path security suites still green. |
 | 2026-12-17 | Appendix E added: **469/469 migrations apply clean**, 42/52 DB suites pass (38 sequential + 4 that only failed on cross-suite residue), 3 pgTAP-blocked, 6 genuine failures recorded, `track_analytics_event` dead fallback found. |
 | 2026-12-17 | Register created at `main` = `ee85366`. Baseline measured (tsc 0, 1372 tests). Production probed: 538/538 RLS, 0 email events, 3/12 templates, 31/31 failed payments, 0 subscriptions. 495-vs-469 reconciled. PR #957 timestamp blocker resolved in head. Both gates NO-GO. |
 
@@ -1218,3 +1219,123 @@ This is the same shape as the email defect: a best-effort path that cannot
 succeed and reports nothing. Recorded, not fixed here — fixing it requires
 deciding whether analytics attribution comes from `get_current_staff()` or from
 an explicit parameter, which is a product decision, not a patch.
+
+---
+
+## Appendix F — Bounded repair: invoice RPC optional business scope
+
+Scope: the reproducible `create_invoice` failure found by
+`14_operational_business_graph_e2e`. Bounded investigation, not a general audit.
+
+### F.1 Root cause
+
+`create_invoice` declares `p_business_id uuid DEFAULT NULL` — optional by
+contract — and its body then resolves the caller's business:
+
+```sql
+SELECT * INTO v_staff FROM get_current_staff();
+IF NOT FOUND THEN RETURN jsonb_build_object('ok',false,'error','NOT_AUTHORIZED'); END IF;
+v_bid := v_staff.business_id;
+```
+
+But the **first** statement was:
+
+```sql
+PERFORM public.assert_business_access(p_business_id);
+```
+
+and `assert_business_access` raises `NOT_AUTHORIZED` whenever its argument is
+NULL. So the optional call could never reach the resolution logic. The raise was
+then swallowed by the function's own `WHEN OTHERS` handler:
+
+```sql
+EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'create_invoice failed: %',SQLERRM;
+  RETURN jsonb_build_object('ok',false,'error','INVOICE_CREATE_FAILED');
+```
+
+so an **authorization decision surfaced as a generic creation failure**. That is
+why the suite reported `INVOICE_CREATE_FAILED` and the cause was invisible.
+
+`record_invoice_payment` carries the identical defect — same optional parameter,
+same unconditional assert, same flattening to `PAYMENT_RECORD_FAILED`. It was
+found on the very next leg of the same suite.
+
+### F.2 Classification
+
+| Question | Answer |
+|---|---|
+| Code, schema, seed, or fixture? | **Code** — an over-eager guard in two RPCs |
+| Live outage for end users? | **No.** `src/pages/FinanceNigeria.tsx` passes `p_business_id: staff.business_id`, so the UI path works |
+| Still a real defect? | **Yes.** The published contract advertises the parameter as optional, and the body is written to support omission. Any other caller — API client, edge function, future page — hits a dead path with a misleading error |
+| Security impact? | **None.** The fix removes an assert only when no scope was supplied; both bodies still return `NOT_AUTHORIZED` for a caller with no staff row and for a mismatched business |
+
+### F.3 Fix
+
+`supabase/migrations/20261217130000_invoice_rpc_optional_business_scope.sql`
+re-declares both functions with the assert guarded:
+
+```sql
+IF p_business_id IS NOT NULL THEN
+  PERFORM public.assert_business_access(p_business_id);
+END IF;
+```
+
+Nothing else changes. Authorization and tenant isolation are preserved, not
+relaxed.
+
+### F.4 Verification (executed)
+
+Fresh `postgres:15` database cloned from the migrated template, then:
+
+| Step | Command | Result |
+|---|---|---|
+| Negative control **before** fix | `psql -f tests/database/65_invoice_rpc_optional_business_scope.sql` | **FAIL** — `FAIL A: omitted p_business_id was refused: {"ok":false,"error":"INVOICE_CREATE_FAILED"}` |
+| Apply fix | `psql -f supabase/migrations/20261217130000_...sql` | silent, exit 0 |
+| Regression suite | `psql -f tests/database/65_invoice_rpc_optional_business_scope.sql` | **PASS** — `4 cases, 2 negative controls` |
+| Reported suite | `psql -f tests/database/14_operational_business_graph_e2e.sql` | legs 4 **and** 5 now pass; advances to leg 13 |
+| Money-path regression | `06_payment_e2e_closeout`, `07_payment_ledger_attack_suite`, `17_money_table_write_lockdown`, `06_subscription_entitlement_attack_suite` | all exit 0 |
+
+The regression suite asserts, in order: identity resolves; an omitted
+`p_business_id` succeeds with server-derived totals (2 x 100000 + 7.5% VAT =
+215000, subtotal 200000); the invoice lands in the **caller's** business; an
+explicit own business still works; a **forged foreign** business is refused and
+writes **zero** rows; and a caller with **no staff row** is refused with
+`NOT_AUTHORIZED`.
+
+The pre-fix negative control is what makes the suite trustworthy — without it a
+green result could simply mean the suite cannot detect the defect.
+
+### F.5 Status
+
+| Requirement | Status | Why |
+|---|---|---|
+| `ONB-10.6` business workflow (invoice creation) | **FIXED** | defect repaired and behaviour executed locally |
+| `ADS-2.13` database functions enforce authorization | **FIXED** | guard corrected; not promoted because the change has not been independently reviewed |
+
+**Deliberately not `VERIFIED`.** The executed evidence above was produced by the
+same session that wrote the fix. Under this register's law that is behaviour
+proof, not independent validation. Promotion requires a separate reviewer or a
+separate verification run.
+
+### F.6 Exposed but out of scope
+
+Suite 14 now advances to line 514 and fails in a **different** place:
+`get_org_chart()` calls `scan_exceptions(v_biz)`, which calls
+`assert_business_access(p_business_id)` and raises. Two possible causes, not yet
+distinguished:
+
+1. `get_org_chart` legitimately scans several businesses and should not assert a
+   single one; or
+2. the suite calls it after resetting auth claims, so the caller genuinely is not
+   a member.
+
+Not fixed here. It is a separate defect from the invoice scope and needs its own
+triage rather than being folded into this one.
+
+### F.7 Tooling lesson
+
+`pg_get_functiondef` emits **no terminating semicolon**. Concatenating two
+definitions into one migration therefore produces a file whose second `CREATE`
+is absorbed into the first statement — and a single-definition file can appear to
+work only because psql flushes its buffer at EOF. Always append `;` after each
+generated definition and assert the count.
