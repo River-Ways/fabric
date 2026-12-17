@@ -114,3 +114,31 @@ The defect is invisible to every gate the repository runs:
 
 Only driving the real write (insert an owner staff row, insert an invite) against
 the real schema shows it. That is why the guard is a behavioural suite.
+
+## CI attribution (PR #957)
+
+Green on this branch: Type Check, Unit Tests, Fresh database migration chain,
+contract-manifest, governance, Design Constitution, Edge Functions, UI Contract,
+Session Lifecycle.
+
+Red, and red on a clean `origin/main` worktree (`ee85366`) as well — so not
+caused by this change:
+
+| Check | Root cause on main |
+| --- | --- |
+| `dead-ui` | `src/components/AttendanceQuickAction.tsx:72 saveTimerSettings` has no failure message |
+| `Brand Constitution` | `index.html` does not expose the canonical brand line |
+| `migration-test` | `16_cross_module_journeys.sql` journey 8 raises `NOT_AUTHORIZED` from `link_entities` → `assert_business_access` |
+| 20-point launch security gate, `asal5-security`, Semgrep, TruffleHog, Gitleaks, MobSFscan, npm audit, `dependency-review`, Security invariants, Dependency hygiene, Workers Builds, android, ios, preview | identical failure set on `#936`, which shares none of this branch's commits |
+
+`contract-manifest` and `governance` were also red on main and are now green
+here: the committed constitution manifests were stale against HEAD (issue #864)
+and the generator is deterministic.
+
+### Concrete recommendation for the backlog
+
+`migration-test` cannot go green on main without the `link_entities` closure,
+and that closure already exists inside PR `#939`
+(`zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_internal_caller_final_closure.sql`).
+Extract that single migration and land it on its own; the other ~119 files in
+#939 are a separate concern and should not be a prerequisite for a green chain.
