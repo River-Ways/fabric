@@ -112,15 +112,37 @@ as $$
 declare
   v_id uuid;
   v_subject text;
+  v_claims jsonb;
+  v_role text;
 begin
   if p_recipient is null or position('@' in p_recipient) = 0 then
     return null;
   end if;
 
-  if auth.uid() is not null and p_business_id is not null and not exists (
-    select 1 from public.get_current_staff() cs where cs.business_id = p_business_id
-  ) then
-    raise exception 'Not authorized' using errcode = '42501';
+  -- Who is calling? Absence of a JWT subject is NOT proof of internal identity:
+  -- an anon PostgREST request also has no auth.uid(). Inside a SECURITY DEFINER
+  -- body current_user is always the owner, so the only reliable discriminator
+  -- is the request role carried in the verified JWT claims.
+  --
+  --   no request context (trigger, cron, direct connection) -> internal, allow
+  --   role = 'service_role'                                 -> privileged, allow
+  --   role = 'anon'                                         -> deny
+  --   role = 'authenticated' (or anything else)             -> membership required
+  v_claims := nullif(current_setting('request.jwt.claims', true), '')::jsonb;
+  if v_claims is not null and v_claims <> '{}'::jsonb then
+    v_role := v_claims ->> 'role';
+    if v_role = 'anon' then
+      raise exception 'Not authorized' using errcode = '42501';
+    elsif v_role is distinct from 'service_role' then
+      if auth.uid() is null
+         or p_business_id is null
+         or not exists (
+              select 1 from public.get_current_staff() cs
+               where cs.business_id = p_business_id
+            ) then
+        raise exception 'Not authorized' using errcode = '42501';
+      end if;
+    end if;
   end if;
 
   select subject into v_subject

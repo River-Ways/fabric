@@ -242,10 +242,21 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS: welcome is once per business, not once per owner';
 
-  -- ---------- 15. tenant isolation on the queue itself ----------
-  -- queue_email is SECURITY DEFINER. Internal callers (triggers, cron, service
-  -- role) carry no JWT and are authorised by design; a browser session must
-  -- prove membership. Assert both halves.
+  -- ---------- 15. caller identity on the queue itself ----------
+  -- queue_email is SECURITY DEFINER, so current_user is always the owner and
+  -- auth.uid() is NULL for BOTH an internal caller and an anon PostgREST
+  -- request. The discriminator must be the request role in the JWT claims.
+  -- All five caller classes are asserted.
+
+  -- 15a. authenticated member, own tenant -> allowed
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub', v_owner_user::text, 'role', 'authenticated')::text, true);
+  IF public.queue_email(v_biz, 'welcome', 'member-ok@example.com') IS NULL THEN
+    RAISE EXCEPTION 'FAIL: a member could not queue an email for their own business';
+  END IF;
+  RAISE NOTICE 'PASS: an authenticated member queues for their own business';
+
+  -- 15b. authenticated user from another tenant -> denied
   PERFORM set_config('request.jwt.claims',
     json_build_object('sub', v_outsider::text, 'role', 'authenticated')::text, true);
   BEGIN
@@ -253,16 +264,35 @@ BEGIN
     RAISE EXCEPTION 'FAIL: an outsider queued an email into another business';
   EXCEPTION
     WHEN insufficient_privilege THEN
-      RAISE NOTICE 'PASS: an outsider cannot queue an email into another business';
+      RAISE NOTICE 'PASS: an authenticated outsider is denied';
   END;
 
+  -- 15c. anonymous caller (role=anon, no subject) -> denied
+  --      This is the case a JWT-presence check would have let through.
   PERFORM set_config('request.jwt.claims',
-    json_build_object('sub', v_owner_user::text, 'role', 'authenticated')::text, true);
-  IF public.queue_email(v_biz, 'welcome', 'member-ok@example.com') IS NULL THEN
-    RAISE EXCEPTION 'FAIL: a member could not queue an email for their own business';
+    json_build_object('role', 'anon')::text, true);
+  BEGIN
+    PERFORM public.queue_email(v_biz, 'welcome', 'anon@example.com');
+    RAISE EXCEPTION 'FAIL: an anon caller queued an email (guard keyed on JWT presence)';
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      RAISE NOTICE 'PASS: an anonymous caller is denied';
+  END;
+
+  -- 15d. service_role -> allowed through the privileged route
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('role', 'service_role')::text, true);
+  IF public.queue_email(v_biz, 'welcome', 'service@example.com') IS NULL THEN
+    RAISE EXCEPTION 'FAIL: service_role could not queue an email';
   END IF;
-  RAISE NOTICE 'PASS: a member can queue an email for their own business';
+  RAISE NOTICE 'PASS: service_role can queue an email';
+
+  -- 15e. no request context at all (trigger / cron / direct connection) -> allowed
   PERFORM set_config('request.jwt.claims', '', true);
+  IF public.queue_email(v_biz, 'welcome', 'internal@example.com') IS NULL THEN
+    RAISE EXCEPTION 'FAIL: an internal caller with no request context was blocked';
+  END IF;
+  RAISE NOTICE 'PASS: an internal caller with no request context can queue an email';
 
   -- ---------- teardown ----------
   DELETE FROM public.email_events WHERE business_id = v_biz;
