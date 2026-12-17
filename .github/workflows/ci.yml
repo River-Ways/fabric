@@ -49,6 +49,8 @@ jobs:
       # required status check permanently "Expected" and block every PR.
       - name: Scheduled CI burn budget
         run: node scripts/check-ci-burn-budget.mjs
+      - name: Toolchain pins are exact
+        run: node scripts/check-toolchain-pins.mjs
       - name: Upload harness evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a5
