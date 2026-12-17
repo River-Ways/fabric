@@ -44,6 +44,43 @@ git diff --stat 0e747f6..HEAD -- supabase/migrations/20261217130000* \
   supabase/migrations/20261217140000* tests/database/6[5-9]* tests/database/70*
 ```
 
+### 0.1 Artifact inventory (for reviewer item 1)
+
+Base `ee85366` → frozen `0e747f6`. Read the diffs, not just the summary:
+
+```bash
+git diff ee85366..0e747f6 -- supabase/migrations/20261217130000_invoice_rpc_optional_business_scope.sql
+git diff ee85366..0e747f6 -- supabase/migrations/20261217140000_task_contact_link_and_notifications.sql
+git diff ee85366..0e747f6 -- tests/database/
+```
+
+| File | Lines | What it is |
+|---|---|---|
+| `20261217130000_invoice_rpc_optional_business_scope.sql` | +76 | Re-declares `create_invoice` and `record_invoice_payment` so an optional `p_business_id` resolves before `assert_business_access` |
+| `20261217140000_task_contact_link_and_notifications.sql` | +224 | `tasks.contact_id` + same-business trigger; `notify_task_activity` trigger; `contact_activity` RPC; `notifications.dedupe_key` |
+| `tests/database/65_…` | +131 | Invoice RPC regression, 4 cases, 2 negative controls |
+| `tests/database/66_…` | +61 | Journey step 4: business + owner membership |
+| `tests/database/67_…` | +145 | Journey step 10: first activity + tenant negatives |
+| `tests/database/68_…` | +132 | Journey step 5: session boundary, 7 cases |
+| `tests/database/69_…` | +201 | Follow-up workflow: 9 steps + 6 negative controls |
+| `tests/database/70_…` | +305 | Invitation acceptance, 13 cases |
+| `src/lib/businessOS.ts` | +21 | `fetchContactActivity` wrapper |
+| `src/pages/Tasks.tsx` | +41 | Customer selector + customer on the task row |
+
+Not part of this review, listed only so the diff is not misread:
+`docs/operations/ACCEPTANCE_REGISTER.md` (the register), `scripts/check_acceptance_register.py`
+(its validator), `scripts/verify-local-ci.sh` (+1 line wiring the validator),
+`.github/workflows/ci.yml` (job), `AGENTS.md` (session log).
+
+Two things a source reviewer should scrutinise:
+
+1. `20261217130000` is a re-declaration generated from the live function
+   definition. Diff it against the prior definition and confirm **only** the
+   business-resolution ordering changed — nothing about authorization.
+2. `notify_task_activity` swallows every exception and returns `NEW`, so a
+   notification failure cannot block a task write. Confirm that this cannot mask
+   an authorization failure, and that it cannot loop.
+
 ---
 
 ## 1. Environment
@@ -194,12 +231,30 @@ SELECT count(*) FROM public.accept_invite('<token>');
 
 Record both outcomes, then verify:
 
+The loser's transaction must leave **no residue anywhere**, not just no extra
+membership. Capture row counts for the invitee's business immediately before the
+race and again after, and confirm the delta is exactly the winner's contribution:
+
+```sql
+select 'staff' t, count(*) from public.staff where business_id = :biz
+union all select 'invites',      count(*) from public.invites where business_id = :biz
+union all select 'channel_members', count(*) from public.channel_members cm
+           join public.staff s on s.id = cm.staff_id where s.business_id = :biz
+union all select 'notifications', count(*) from public.notifications where business_id = :biz
+union all select 'business_events', count(*) from public.business_events where business_id = :biz
+union all select 'audit_logs',   count(*) from public.audit_logs where business_id = :biz;
+```
+
 | Check | Expected |
 |---|---|
 | `staff` rows for the invitee | exactly **1** |
 | `invites` rows with `used = true` | exactly **1** |
-| `channel_members` rows created by the loser | **0** |
+| `channel_members` rows | only the winner's |
+| `notifications`, `business_events`, `audit_logs` | no row attributable to the losing transaction |
 | Loser's error | unique violation on `staff_business_id_user_id` |
+
+If any table shows a row that cannot be attributed to the winner, that is a
+**partial commit** and a serious finding — report it, do not clean it up.
 
 The author's finding: the one-membership guarantee comes from the
 `staff(business_id, user_id)` **unique constraint**, not from the function's
