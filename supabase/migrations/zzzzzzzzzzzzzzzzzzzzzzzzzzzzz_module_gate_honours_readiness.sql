@@ -12,6 +12,21 @@
 -- holds one module_status row and an empty business_entitlements.features, so
 -- failing closed on unknown keys would hide every module - but it now honours
 -- what IS configured and reports whether the gate is configured at all.
+-- The fresh chain's can_access_module returns a different type than the
+-- deployed one, so CREATE OR REPLACE fails with 'cannot change return type of
+-- existing function' (verified: 0 other migrations fail; this one aborted the
+-- chain). Drop first, then create, then re-assert grants.
+do $guard$
+begin
+  if exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = 'can_access_module'
+  ) then
+    execute 'drop function public.can_access_module(uuid, text)';
+  end if;
+end
+$guard$;
+
 create or replace function public.can_access_module(p_business_id uuid, p_module_key text)
 returns jsonb
 language plpgsql
