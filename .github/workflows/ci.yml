@@ -29,6 +29,15 @@ env:
   SUPABASE_TEST_KEY: ${{ secrets.SUPABASE_TEST_KEY }}
 
 jobs:
+  acceptance-register:
+    name: Acceptance Register
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Validate the Onboarding / Ads Gate register
+        run: python3 scripts/check_acceptance_register.py
+
   agent-harness:
     name: Agent Harness
     runs-on: ubuntu-22.04
@@ -385,7 +394,7 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-22.04
-    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests]
+    needs: [acceptance-register, agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020

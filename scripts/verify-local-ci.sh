@@ -123,6 +123,7 @@ run_gate "infrastructure security" "infrastructure-security" node scripts/securi
 run_gate "discovery contract" "discovery-contract" python3 scripts/verify_discovery_contract.py
 run_gate "schema drift"         "schema-drift"         python3 scripts/check_schema_drift.py
 run_gate "session lifecycle"    "session-lifecycle"    python3 scripts/check_session_lifecycle.py
+run_gate "acceptance register"  "acceptance-register"  python3 scripts/check_acceptance_register.py
 run_gate "design constitution"  "design-constitution"  python3 scripts/check_design_constitution.py
 run_gate "ui constitution"      "ui-constitution"      python3 scripts/check_ui_constitution.py
 run_gate "anti-slop"            "anti-slop"            npm run avenize:anti-slop
