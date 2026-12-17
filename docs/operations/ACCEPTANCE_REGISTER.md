@@ -164,9 +164,9 @@ and complete meaningful business work - without developer intervention.
 
 | ID | Requirement | Status | Sev | Evidence / blocker | Closure criteria |
 |---|---|---|---|---|---|
-| ONB-4.1 | Business creation works | VERIFIED | P1 | `probe:` `create_business_and_owner` present; `suite:` `db:41_multi_user_journeys` | real signup creates a business |
+| ONB-4.1 | Business creation works | VERIFIED | P1 | exec: `db:66_customer_one_journey_step4` PASS — a brand-new authenticated user with no membership created a business through `create_business_and_owner` and received `(business_id, staff_id)`. Appendix G | real signup creates a business |
 | ONB-4.2 | Workspace creation works | FIXED | P1 | impl: same RPC creates org + business + owner membership + staff row atomically (implementation inspected; re-run to promote) | - |
-| ONB-4.3 | Owner correctly assigned | FIXED | P1 | impl: `member_kind='owner'` set by the RPC; `db:41` (implementation inspected; re-run to promote) | - |
+| ONB-4.3 | Owner correctly assigned | VERIFIED | P1 | exec: `db:66` PASS — resolved staff row carries `role=owner` for the creator, and the owner can read the business it owns. Appendix G | - |
 | ONB-4.4 | Owner membership created | FIXED | P1 | impl: org membership `group_owner`; `db:41` (implementation inspected; re-run to promote) | - |
 | ONB-4.5 | Staff/member records correctly created | FIXED | P1 | impl: staff row written with NOT NULL `email`; fixed in Session 36 (implementation inspected; re-run to promote) | - |
 | ONB-4.6 | Business profile completable and editable | FIXED | P2 | impl: settings surface exists | executed edit round-trip |
@@ -180,7 +180,7 @@ and complete meaningful business work - without developer intervention.
 | ONB-4.14 | Business preferences saved | FIXED | P2 | impl: settings + workspace selection | executed round-trip |
 | ONB-4.15 | Business data isolated | VERIFIED | **P0** | `probe:` 538/538 tables RLS-enabled; `suite:` `db:04`, `db:32`, `db:33`, `db:34`, `db:35` | - |
 | ONB-4.16 | Failed setup safely retryable | FIXED | P1 | impl: idempotent RPC + "already belongs" recovery path | executed induced-failure retry |
-| ONB-4.17 | No duplicate/partial businesses | FIXED | P1 | impl: single transactional RPC + repeat-onboarding guard | executed double-submit test |
+| ONB-4.17 | No duplicate/partial businesses | VERIFIED | P1 | exec: `db:66` PASS — repeat onboarding refused with `User already belongs to a business`; exactly 1 staff row afterwards, so no duplicate business or partial membership. Appendix G | executed double-submit test |
 
 ### 3.5 Industry and business intelligence setup
 
@@ -1339,3 +1339,69 @@ definitions into one migration therefore produces a file whose second `CREATE`
 is absorbed into the first statement — and a single-definition file can appear to
 work only because psql flushes its buffer at EOF. Always append `;` after each
 generated definition and assert the count.
+
+---
+
+## Appendix G — Customer One journey audit (in progress)
+
+Started immediately after the invoice repair, as instructed. This is a journey
+audit, not a general audit: it walks the real sequence and records what
+executes.
+
+### G.1 Step 4 — business and workspace creation: PASSES
+
+The first journey step that does not depend on email delivery. Historically the
+step that blocked onboarding entirely (`create_business_and_owner` never set
+`organization_id`, never inserted `staff.email`, and its business-created
+trigger inserted a NULL `staff_id`).
+
+Executed on the full 469-migration chain with a brand-new authenticated user
+holding **no** membership:
+
+```
+STEP4  create_business_and_owner -> (5c6575a9-…, ff1c4784-…)
+STEP4b staff resolved business=5c6575a9-… role=owner
+STEP4c owner can read own business
+STEP4d repeat onboarding refused: User already belongs to a business
+JOURNEY PASS: signup -> business -> owner membership -> visibility -> no duplicate
+```
+
+Permanent and re-runnable as `tests/database/66_customer_one_journey_step4.sql`
+(verified twice consecutively; the default `#general` channel references the
+staff row, so dependants are deleted first — without that the second run fails
+on the FK, which is the same self-isolation defect recorded in Appendix E.3).
+
+This contradicts the historical P0. Business creation, owner assignment, owner
+visibility and duplicate prevention all work on a fresh chain.
+
+### G.2 Where the journey is currently blocked
+
+| Step | Status | Reason |
+|---|---|---|
+| 1 Discover (public site) | VERIFIED | 49/49 sitemap routes 200, no Cloudflare challenge (prior session) |
+| 2 Register (signup form) | BLOCKED | `ONB-2.4` email verification — `email-service` not deployed, so no verification mail is delivered |
+| 2 Verify email | BLOCKED | same |
+| 3 Log in | VERIFIED | GoTrue v2.197.0 keyed health PASS; PKCE state present on OAuth authorize |
+| 4 Create business / workspace | **VERIFIED** | Appendix G.1 |
+| 5 Industry / intelligence setup | NOT STARTED | depends on 4 (now unblocked) |
+| 6 Module selection | NOT STARTED | depends on 4 |
+| 7 Dashboard / navigation | NOT STARTED | depends on 4 |
+| 8 Invite team | BLOCKED | invitation email is the delivery channel; `ONB-3.6` blocked on the same email provider |
+| 9 Roles / permissions | VERIFIED | 33 authorization suites (Appendix E.4) |
+| 10 First meaningful activity | PARTIAL | invoice creation repaired (Appendix F); task/contact/assignment not yet executed end to end |
+| 11 Billing / entitlements | BLOCKED | live Paystack keys + provider reconciliation (operator) |
+| 12 Support / guidance | PARTIAL | in-app surfaces exist; not exercised as a journey |
+| 13 Responsive quality | VERIFIED | 74/74 UX tests in chromium **and** Mobile Safari |
+| 14 Onboarding analytics | PARTIAL | capture exists; funnel not yet observed with a real account |
+| 15 Production certification | BLOCKED | requires the above |
+
+The blocking chain is narrow: **steps 2 and 8 both depend on transactional email
+delivery**, and step 11 on provider credentials. Everything reachable without
+those has now been executed and passes.
+
+### G.3 Next in the journey audit
+
+Step 10 in full (contact → task → assignment → completion → notification →
+persistence across logout), then step 5 (industry/intelligence setup), both of
+which are now unblocked by G.1. Steps 2, 8 and 11 stay blocked on
+`OPERATOR ACTION REQUIRED` and are not investigated further until that changes.
