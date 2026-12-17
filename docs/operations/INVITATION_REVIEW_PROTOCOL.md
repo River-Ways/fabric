@@ -35,14 +35,35 @@ src/pages/Tasks.tsx
 scripts/verify-local-ci.sh
 ```
 
-**The implementation and the test suites are frozen.** Any commit that changes
-them invalidates this review and must restart it. Documentation commits after the
-frozen commit are permitted, and this command must stay empty:
+**The implementation and the test suites are frozen.** Any change to them
+invalidates this review and must restart it. Documentation commits after the
+frozen commit are permitted.
+
+Run the guard — it **exits non-zero** on any change and covers every frozen path,
+including the application source and the CI script:
 
 ```bash
-git diff --stat 0e747f6..HEAD -- supabase/migrations/20261217130000* \
-  supabase/migrations/20261217140000* tests/database/6[5-9]* tests/database/70*
+scripts/check_invitation_freeze.sh          # exit 0 = intact, 1 = moved, 2 = cannot tell
 ```
+
+Equivalent explicit form, if you prefer not to trust a script:
+
+```bash
+git diff --exit-code 0e747f6 -- \
+  'supabase/migrations/20261217130000*' 'supabase/migrations/20261217140000*' \
+  'tests/database/65*' 'tests/database/66*' 'tests/database/67*' \
+  'tests/database/68*' 'tests/database/69*' 'tests/database/70*' \
+  'src/lib/businessOS.ts' 'src/pages/Tasks.tsx' 'scripts/verify-local-ci.sh'
+```
+
+Note the deliberate choices: `--exit-code` (not `--stat`, which succeeds whether
+or not anything changed), **no `..HEAD`** (so uncommitted and staged edits are
+caught too — a commit-to-commit diff silently reports "intact" while the files on
+disk differ), and the full path list from §0.
+
+The guard was negative-tested: appending a line to `src/pages/Tasks.tsx`,
+`tests/database/70_…`, and `20261217140000_…` each produced exit 1; a clean tree
+produces exit 0.
 
 ### 0.1 Artifact inventory (for reviewer item 1)
 
@@ -253,8 +274,40 @@ union all select 'audit_logs',   count(*) from public.audit_logs where business_
 | `notifications`, `business_events`, `audit_logs` | no row attributable to the losing transaction |
 | Loser's error | unique violation on `staff_business_id_user_id` |
 
-If any table shows a row that cannot be attributed to the winner, that is a
-**partial commit** and a serious finding — report it, do not clean it up.
+Counts alone are not sufficient: **equal counts can conceal a delete replaced by
+an insert.** Capture a row-identity fingerprint per table before and after, not
+just a count:
+
+```sql
+-- run BEFORE the race and again AFTER; the after-state must be the before-state
+-- plus the winner's rows, with no existing row removed or replaced
+select 'staff' t, count(*), md5(string_agg(id::text, ',' order by id)) fp
+  from public.staff where business_id = :biz
+union all
+select 'invites', count(*), md5(string_agg(id::text, ',' order by id))
+  from public.invites where business_id = :biz
+union all
+select 'channel_members', count(*), md5(string_agg(cm.id::text, ',' order by cm.id))
+  from public.channel_members cm join public.staff s on s.id = cm.staff_id
+ where s.business_id = :biz
+union all
+select 'notifications', count(*), md5(string_agg(id::text, ',' order by id))
+  from public.notifications where business_id = :biz
+union all
+select 'business_events', count(*), md5(string_agg(id::text, ',' order by id))
+  from public.business_events where business_id = :biz
+union all
+select 'audit_logs', count(*), md5(string_agg(id::text, ',' order by id))
+  from public.audit_logs where business_id = :biz;
+```
+
+For each table, record: before count, before fingerprint, after count, after
+fingerprint, and whether the before-rows are all still present (a fingerprint
+change with an unchanged count means a substitution).
+
+If any table shows a row that cannot be attributed to the winner, or a before-row
+that is gone, that is a **partial commit** and a serious finding — report it, do
+not clean it up.
 
 The author's finding: the one-membership guarantee comes from the
 `staff(business_id, user_id)` **unique constraint**, not from the function's
@@ -327,7 +380,12 @@ The report must contain, in this order:
 10. **Discrepancies**, each with: what was expected, what happened, the command,
     and the raw output. **Do not modify the implementation or the tests to make a
     discrepancy disappear** — report it and reopen the requirement.
-11. **Verdict**: for each of `db:65`–`db:70`, one of
+11. **Exception-handler finding.** State explicitly whether
+    `notify_task_activity`'s broad `EXCEPTION WHEN OTHERS` handler can mask a
+    genuine failure, and whether a swallowed notification error is distinguishable
+    from a successful send. Do not treat "notifications are non-blocking" as
+    automatically safe — that is the claim under review, not the justification.
+12. **Verdict**: for each of `db:65`–`db:70`, one of
     `REPRODUCED` / `NOT REPRODUCED` / `PARTIALLY REPRODUCED`.
 
 A verdict of `REPRODUCED` on all six is what moves them from AUTHOR VERIFIED to
