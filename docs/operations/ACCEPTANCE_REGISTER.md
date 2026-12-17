@@ -1822,3 +1822,30 @@ executed**, so `ONB-8.6` stays unverified.
 `ONB-8.4` (revocation) moved to VERIFIED on newly executed evidence, and `8.5`
 was re-recorded with the mutation-tested justification. Passing **79 → 80**.
 Blocked unchanged at 29. **No requirement is INDEPENDENTLY VALIDATED.**
+
+### K.7 Freeze and handover
+
+**The invitation implementation and `db:65`–`db:70` are frozen** at commit
+`0e747f6`. Editing either during review would move the target being validated and
+invalidate the review.
+
+- Review protocol: `docs/operations/INVITATION_REVIEW_PROTOCOL.md` — environment,
+  the four mutations with exact replacement strings, the concurrency race, the
+  revocation checks, the `ONB-8.6` procedure, and the required report format.
+- The reviewer must not be the implementation author. A read-only source review is
+  useful but is **not** independent validation and must be reported separately.
+- `ONB-8.6` is deliberately **not** executed by the author: doing so would change
+  the frozen suite. It is assigned to the reviewer.
+
+Deferred until the review completes:
+
+| Item | Reason |
+|---|---|
+| `ONB-8.6` pending duplicate invite | Requires adding a case to a frozen suite |
+| Invite token hashing | Changes an RPC contract; needs a coordinated deploy |
+| Seat-limit error message | Changes an RPC contract the frontend consumes |
+| `revoke_invite` audit trail | Needs a revocation record, not a DELETE |
+| Contact-detail history panel | Separate workstream; must not disturb this review |
+
+Register status is unchanged by this appendix: passing **80**, blocked **29**,
+**zero** independently validated.

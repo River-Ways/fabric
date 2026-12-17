@@ -1,0 +1,279 @@
+# Invitation Review Protocol
+
+**Reviewer must not be the implementation author.**
+
+Status of the work under review: **AUTHOR VERIFIED**. It is not
+`INDEPENDENTLY VALIDATED` and must not be recorded as such until this protocol
+has been executed by someone other than the author.
+
+Reading the tests and agreeing with their assertions does **not** satisfy this
+protocol. The mutations and the concurrency race must be reproduced.
+
+---
+
+## 0. Frozen artifact set
+
+| Item | Value |
+|---|---|
+| Branch | `docs/acceptance-register` (PR #959) |
+| Frozen at commit | `0e747f650d481fe860a4a9af28d5bf676a07181c` |
+| Base | `ee853666ec98fde08273db0f83dad35f6829b227` (merge-base with `main`) |
+
+Files under review:
+
+```
+supabase/migrations/20261217130000_invoice_rpc_optional_business_scope.sql
+supabase/migrations/20261217140000_task_contact_link_and_notifications.sql
+tests/database/65_invoice_rpc_optional_business_scope.sql
+tests/database/66_customer_one_journey_step4.sql
+tests/database/67_customer_one_step10_first_activity.sql
+tests/database/68_customer_one_step5_auth_session.sql
+tests/database/69_customer_one_followup_workflow.sql
+tests/database/70_customer_one_invitation_acceptance.sql
+src/lib/businessOS.ts
+src/pages/Tasks.tsx
+scripts/verify-local-ci.sh
+```
+
+**The implementation and the test suites are frozen.** Any commit that changes
+them invalidates this review and must restart it. Documentation commits after the
+frozen commit are permitted, and this command must stay empty:
+
+```bash
+git diff --stat 0e747f6..HEAD -- supabase/migrations/20261217130000* \
+  supabase/migrations/20261217140000* tests/database/6[5-9]* tests/database/70*
+```
+
+---
+
+## 1. Environment
+
+- PostgreSQL **15** (the author used `postgres:15.20` in Docker).
+- Run every suite as a **non-superuser** `authenticated` role. The suites do this
+  internally, but a reviewer who "simplifies" by running as `postgres` will get
+  false passes, because **the superuser bypasses RLS**.
+- `tests/database/ci_shim.sql` provides `auth.uid()`, `auth.users`, and the
+  `anon` / `authenticated` / `service_role` roles.
+
+### 1.1 Build the database from the chain — do not trust a template
+
+**Limitation of the author's evidence, stated plainly:** the author cloned a
+database that had been built once from the migration chain. Cloning a template is
+not the same as applying the chain from scratch. The reviewer must build at least
+one database from scratch:
+
+```bash
+docker run --rm -d --name rev-pg -e POSTGRES_PASSWORD=test -e POSTGRES_DB=review postgres:15
+# wait for readiness, then:
+for f in tests/database/ci_shim.sql $(ls supabase/migrations/*.sql | sort); do
+  psql -h localhost -U postgres -d review -v ON_ERROR_STOP=1 -q -f "$f" || echo "FAILED: $f"
+done
+```
+
+Record the exact count of migrations applied and any failures. Pre-existing
+failures unrelated to these two files are expected on a bare `postgres:15`; the
+two files under review must apply **cleanly at their real sort position**.
+
+---
+
+## 2. Execute the suites
+
+Run in order, each with `-v ON_ERROR_STOP=1`. Every suite must exit 0 and print
+its PASS notice.
+
+```bash
+for f in 65 66 67 68 69 70; do
+  psql ... -f tests/database/${f}_*.sql
+done
+```
+
+Then run `70` a **second time** (it must be re-runnable) and repeat the whole set
+on a second fresh database.
+
+Record: exit code, PASS line, and any NOTICE lines.
+
+---
+
+## 3. Mutations — the core of this review
+
+For each mutation: copy the database, replace the guard in `accept_invite`, run
+`db:70`, and record **which case fails**.
+
+`accept_invite` has two overloads; you want the one whose arguments contain
+`p_staff_name`:
+
+```sql
+select pg_get_functiondef(p.oid) from pg_proc p
+where p.proname='accept_invite'
+  and pg_get_function_arguments(p.oid) like '%p_staff_name%';
+```
+
+### M1 — email binding (must be DETECTED)
+
+Replace exactly:
+
+```sql
+IF lower(btrim(v_invite.email)) IS DISTINCT FROM lower(btrim(v_user_email)) THEN RAISE EXCEPTION 'Email mismatch - use the invited email address'; END IF;
+```
+
+with:
+
+```sql
+IF false THEN NULL; END IF;
+```
+
+Expected: **case 8 fails** with
+`STEP8 FAIL: wrong refusal - expected email mismatch`.
+
+### M2 — expiry filter (must be DETECTED)
+
+Remove this fragment from the invite lookup:
+
+```sql
+AND (i.expires_at IS NULL OR i.expires_at>now())
+```
+
+Expected: **case 7 fails** with `STEP7 FAIL: an expired invite was accepted`.
+
+### M3 — both reuse guards (must be DETECTED)
+
+Remove **both**, in this order:
+
+1. Delete `AND i.used=false` from the invite lookup.
+2. Change `WHERE id=v_invite.id AND used=false` to `WHERE id=v_invite.id`.
+
+Expected: **case 5 fails** with
+`STEP5 FAIL: an accepted invite was reusable`.
+
+> If you remove only the first and the suite still passes, that is **correct** —
+> reuse has two independent layers. It is not a discrepancy.
+
+### M4 — single reuse guard only (must be NOT DETECTED)
+
+Remove only `AND i.used=false` and leave the conditional `UPDATE` intact.
+
+Expected: suite **still passes**. This confirms defence in depth and confirms that
+M3, not M4, is the meaningful mutation.
+
+### Mutation record
+
+| Mutation | Expected | Observed | Case that failed |
+|---|---|---|---|
+| M1 email | DETECTED | | |
+| M2 expiry | DETECTED | | |
+| M3 both reuse guards | DETECTED | | |
+| M4 single reuse guard | NOT detected | | |
+
+---
+
+## 4. Concurrency race
+
+The race window is too small to hit reliably, so widen it deterministically with a
+temporary `BEFORE INSERT` trigger. This is a test harness, not a product change —
+do it on a scratch database.
+
+```sql
+CREATE OR REPLACE FUNCTION public.test_slow_staff_insert() RETURNS trigger
+LANGUAGE plpgsql AS $f$ BEGIN PERFORM pg_sleep(1.5); RETURN NEW; END $f$;
+
+CREATE TRIGGER trg_test_slow BEFORE INSERT ON public.staff
+  FOR EACH ROW WHEN (NEW.email = 'conc-invitee@example.test')
+  EXECUTE FUNCTION public.test_slow_staff_insert();
+```
+
+Fixture: one business, one owner staff row, one invitee `auth.users` row, and one
+unused invite for `conc-invitee@example.test` with a known 64-character token.
+
+Launch two sessions **concurrently**, each doing:
+
+```sql
+SET request.jwt.claims='{"sub":"<invitee-uuid>"}';
+SET ROLE authenticated;
+SELECT count(*) FROM public.accept_invite('<token>');
+```
+
+Record both outcomes, then verify:
+
+| Check | Expected |
+|---|---|
+| `staff` rows for the invitee | exactly **1** |
+| `invites` rows with `used = true` | exactly **1** |
+| `channel_members` rows created by the loser | **0** |
+| Loser's error | unique violation on `staff_business_id_user_id` |
+
+The author's finding: the one-membership guarantee comes from the
+`staff(business_id, user_id)` **unique constraint**, not from the function's
+`Already a member` pre-check, which is not concurrency-safe on its own. Confirm or
+refute that by inspecting which error the loser received.
+
+---
+
+## 5. Revocation and expired/revoked/reused behaviour
+
+Covered by `db:70` case 13, but verify independently:
+
+- a plain `staff` member calling `revoke_invite` → refused `42501`
+- an owner calling it → returns true
+- the revoked token → refused at acceptance
+- an **already-used** invite → `revoke_invite` returns false (cannot revoke)
+- an expired invite → refused, and no staff row is created
+- a used invite → refused (case 5, now isolated by removing the membership first)
+
+Note for the record: `revoke_invite` **DELETEs** the row. Revocation therefore
+leaves no audit trail. Confirm this and record it as a follow-up defect.
+
+---
+
+## 6. ONB-8.6 — pending duplicate invite (NOT YET EXECUTED)
+
+The author did not execute this and does **not** claim it. The guard exists in
+`create_invite`. Execute it:
+
+1. As owner, `create_invite(p_email => 'dup@example.test')` → succeeds.
+2. As owner, call it again for the same email → expect
+   `A pending invite already exists for this email` (`23505`).
+3. Confirm exactly **one** unused invite row exists for that email.
+4. Consume the first invite, then call `create_invite` again for the same email.
+   Record whether a new invite is allowed once the first is used (this defines
+   whether re-invitation after a consumed invite works).
+
+Record the outcome against `ONB-8.6`.
+
+---
+
+## 7. Known results — not discrepancies
+
+State these in your report so they are not mistaken for new findings:
+
+| Observation | Status |
+|---|---|
+| Seat limit returns a NULL token from `create_invite` | Known; caller must check `p_seat_available` |
+| `invites.token` stored in clear, `token_hash` unused | Known; repair proposal recorded, not applied |
+| Losing concurrent request gets a raw unique violation | Known; fail-closed, poor UX |
+| `revoke_invite` deletes, leaving no audit trail | Known; follow-up defect |
+| Case 5 previously passed for the wrong reason | Corrected before the freeze; M3 proves it |
+
+---
+
+## 8. Required report format
+
+The report must contain, in this order:
+
+1. **Reviewer identity** and confirmation that you are not the author.
+2. **Environment**: PostgreSQL version, container image, OS.
+3. **Commit SHA** reviewed, and the output of the §0 freeze check.
+4. **Migration build**: count applied, failures, and confirmation that the two
+   files under review applied cleanly at their sort position.
+5. **Suite results**: per-suite exit code and PASS line, both runs, both databases.
+6. **Mutation table** from §3, with the exact command used for each.
+7. **Concurrency table** from §4, with both session outputs.
+8. **Revocation results** from §5.
+9. **ONB-8.6 outcome** from §6.
+10. **Discrepancies**, each with: what was expected, what happened, the command,
+    and the raw output. **Do not modify the implementation or the tests to make a
+    discrepancy disappear** — report it and reopen the requirement.
+11. **Verdict**: for each of `db:65`–`db:70`, one of
+    `REPRODUCED` / `NOT REPRODUCED` / `PARTIALLY REPRODUCED`.
+
+A verdict of `REPRODUCED` on all six is what moves them from AUTHOR VERIFIED to
+INDEPENDENTLY VALIDATED. Nothing else does.
