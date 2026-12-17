@@ -6455,3 +6455,126 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+---
+
+## Session 65 (2026-12-17): Acceptance register — the two gates, measured
+
+User directive: convert the full Onboarding/Ads checklist into ONE traceable
+acceptance register, map existing issues/PRs/tests to it, identify duplicates
+and gaps, and do not create duplicate work to populate it.
+
+**`SUPABASE_DB_URL` was available this session.** That ended the standing
+"blocked on live DB" condition for READ-ONLY probing. Everything below was
+observed directly, not inferred from prior notes.
+
+### What shipped (commit `a9271d8`, local, NOT pushed)
+- `docs/operations/ACCEPTANCE_REGISTER.md` — 452 requirement rows (217
+  Onboarding, 235 Ads), 15/15 sections per gate, each row with status,
+  severity, evidence code and closure criteria.
+- `scripts/check_acceptance_register.py` — validates the register's own
+  evidence law. Wired into `ci.yml` (job `acceptance-register`, added to
+  `build.needs`) and `scripts/verify-local-ci.sh`.
+
+### The register's law, and why it matters
+Six statuses; five evidence codes (`exec:`, `suite:`, `probe:`, `impl:`,
+`doc:`); a row may **never** be `VERIFIED` on `impl:`/`doc:` alone. Building it
+that way demoted **70 rows** I had first written as VERIFIED on implementation
+inspection. Result: 111 passing, 75 blocked, 22 operator, 23 not-started,
+**221 FIXED-but-unverified**. That last number is the honest backlog of proof —
+do not read it as pessimism, read it as work remaining.
+
+### P0 #1 — transactional email has NEVER worked (three independent breaks)
+1. `public.email_events` has **no `user_id` column**.
+2. `public.queue_email()` inserts `user_id` → every call raises
+   `column "user_id" does not exist`.
+3. Consequence measured: `email_events` = **0 rows**. No transactional email
+   has ever been queued.
+Plus: `transactional_email_templates` holds **3** keys (`notification`,
+`campaign_delivery`, `portal_invitation`); all **12 canonical** keys are absent
+(`welcome`, `invite`, `payment_receipt`, `payment_failed`,
+`subscription_activated`, `subscription_cancelled`, `quote_sent`, `invoice_sent`,
+`meeting_reminder`, `lead_notification`, `task_assignment`, `security_alert`).
+`queue_email()` returns NULL for an unknown key → **silent** drop: no error, no
+row, no log.
+
+Root cause class: `create table if not exists` in
+`20260822170000_resend_email_subsystem.sql` was a no-op against an earlier
+differently-shaped table, and its seed never landed. Same class as the
+`998_create_all_missing_tables.sql` shadowed-table defect.
+
+Repair exists: **PR #957** (`fix/customer-one-transactional-email`, draft) adds
+the column, seeds the templates, and adds `email_pipeline_health()` so the
+remaining credential gap is reported honestly. Highest-value open PR.
+
+LESSON: `queue_email` returning NULL for an unknown template is the reason this
+was invisible for months. A best-effort no-op with no row and no log cannot be
+diagnosed from the product side.
+
+### P0 #2 — no successful payment has EVER been recorded
+`payment_transactions` = 31 rows, **all `failed`** (29 flagged
+`metadata.test=true`), total attempted 1,602,625 kobo.
+`business_subscriptions` = **0**. `business_entitlements` granted by payment =
+**0**. Sample: starter/monthly 1,612,500 kobo (= N15,000 + 7.5% VAT 112,500),
+`verified_at` NULL, `paid_at` NULL.
+
+The pricing arithmetic and the state machine are correct. What has never
+happened is a completed checkout. So "successful payment updates the
+subscription" is **unproven**, not broken-and-fixed. Ads Gate §5 cannot pass on
+assertion.
+
+### P1 — the 495-vs-470 reconciliation (the reported blocker)
+**They are different units and can never be made equal.**
+- 495 = rows in `supabase_migrations.schema_migrations` — written by the
+  bootstrap (`fabric_*`, `m001_*`), direct `psql` hotfixes, and the CLI.
+- 469 = `.sql` files in `supabase/migrations/` today.
+
+309 production rows have no repo file by slug. Production names are
+inconsistent (raw timestamp as version + slug as name, vs `<ts>_<slug>`), so a
+name-based diff produces false "missing" in both directions. **The object
+contract is authoritative, not the count or the names.**
+
+Real gap found: production has `20261203120000_beta_feedback_insert_policy`
+with **no repo file** — a change that is not reproducible from the repository.
+Repo max numeric file is `20261119220000`, i.e. production is ahead.
+
+**PR #957's timestamp blocker is RESOLVED in its head.** The first commit added
+`20261117090000_...` — earlier than production's latest `20261203120000`, which
+would break ordering. The fourth commit ("reorder the repair migration")
+renumbered it to `20261217120000`, which is later. Nothing in CI would have
+caught the original, so it is recorded as a defect class (ADS-2.6).
+
+### What is genuinely strong (do not re-audit)
+- **RLS: 538/538 production tables have RLS enabled.** Verified by
+  `pg_class.relrowsecurity`, not by reading migrations.
+- All 8 onboarding RPCs present (`create_business_and_owner`, `accept_invite`,
+  `create_invite`, `resolve_current_user_context`,
+  `ensure_business_organization`, `get_current_staff`, `can_access_module`,
+  `get_pricing_tiers`).
+- Payment ledger tables all present; HMAC/idempotency/state machine correct.
+- tsc clean; **1372/1372 unit tests across 147 files**.
+
+### Open-PR overlap (so work is not rebuilt)
+#957 (email) is the keystone — it unblocks #936 (verified membership), #922
+(onboarding journeys) and #939 (invitation confirmation), which all touch the
+same surface. Land #957 first, then reconcile those three into one PR.
+#943 (booking RPC scope) is narrower than #951 (identity/booking/signing P0s);
+land #943 first and rebase #951. #950 (baseline reconciliation) is superseded by
+this register for status.
+
+### Verdicts
+**Onboarding Gate: NO-GO. Ads Gate: NO-GO.** Advertising is blocked because the
+Onboarding Gate is failing — a customer cannot verify an address, recover a
+password, or be told they were invited.
+
+### Environment notes
+- `psql` was absent and `apt` could not find `postgresql-client`. Used
+  `pip install psycopg2-binary` and drove probes from Python with
+  `conn.set_session(readonly=True)`. That is the working pattern in this
+  container.
+- `node_modules` was absent; `npm ci` then `npx tsc -b --noEmit` and
+  `npx vitest run`.
+- Heredocs above roughly 8 KB silently failed to write. Write docs in ~5 KB
+  chunks with `cat >>`. The terminal's echo garbles blank lines and inserts
+  stray characters — **the file is fine; verify with `sed`/`grep`, never trust
+  the echo.**
