@@ -31,6 +31,8 @@ DECLARE
   v_txt    TEXT;
   v_ok     BOOLEAN;
   v_token  TEXT;
+  v_inv_id UUID;
+  v_rev    UUID := '0e700000-0000-4000-8000-0000000000d1';
 BEGIN
   -- ---------------- self-isolating teardown ----------------
   DELETE FROM public.invites WHERE business_id IN (v_biz, v_biz2);
@@ -39,7 +41,7 @@ BEGIN
   DELETE FROM public.staff WHERE business_id IN (v_biz, v_biz2);
   DELETE FROM public.businesses WHERE id IN (v_biz, v_biz2);
   DELETE FROM public.organizations WHERE id = v_org;
-  DELETE FROM auth.users WHERE id IN (v_owner, v_staff, v_out, v_inv, v_inv2);
+  DELETE FROM auth.users WHERE id IN (v_owner, v_staff, v_out, v_inv, v_inv2, v_rev);
 
   INSERT INTO public.organizations (id, name) VALUES (v_org, 'Invite Org');
   INSERT INTO auth.users (id, email) VALUES
@@ -111,6 +113,23 @@ BEGIN
   END IF;
 
   -- ============ 5. reuse is prevented ======================================
+  -- The invitee is already a member at this point, so attempting to re-accept
+  -- would be refused by the DUPLICATE-MEMBERSHIP guard, not the reuse guard --
+  -- a test that passes without testing reuse. To isolate reuse, the membership
+  -- is removed first, simulating a departed member whose old link is retried.
+  EXECUTE 'RESET ROLE';
+  DELETE FROM public.channel_members WHERE staff_id IN
+    (SELECT id FROM public.staff WHERE user_id = v_inv AND business_id = v_biz);
+  DELETE FROM public.staff WHERE user_id = v_inv AND business_id = v_biz;
+
+  -- assert the invite really is consumed, while still privileged: RLS hides
+  -- `invites` from a plain member, so this check cannot run as `authenticated`
+  SELECT count(*) INTO v_n FROM public.invites WHERE token = v_token AND used = true;
+  IF v_n <> 1 THEN RAISE EXCEPTION 'STEP5 SETUP FAIL: invite not marked used'; END IF;
+
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_inv::text)::text, false);
+
   v_ok := false;
   BEGIN
     SELECT * INTO v_acc FROM public.accept_invite(v_token);
@@ -119,6 +138,15 @@ BEGIN
     RAISE NOTICE 'STEP5 reuse refused: %', SQLERRM;
   END;
   IF NOT v_ok THEN RAISE EXCEPTION 'STEP5 FAIL: an accepted invite was reusable'; END IF;
+  SELECT count(*) INTO v_n FROM public.staff WHERE user_id = v_inv AND business_id = v_biz;
+  IF v_n <> 0 THEN RAISE EXCEPTION 'STEP5 FAIL: reuse created % staff row(s)', v_n; END IF;
+
+  -- restore the membership so case 6 can test duplicate membership
+  EXECUTE 'RESET ROLE';
+  INSERT INTO public.staff (id, business_id, user_id, name, email, role, member_kind)
+  VALUES ('0e700000-0000-4000-8000-0000000000c1', v_biz, v_inv, 'Invitee Restored',
+          'invitee@example.test', 'manager', 'consultant');
+  EXECUTE 'SET LOCAL ROLE authenticated';
 
   -- ============ 6. duplicate membership is prevented =======================
   -- create_invite is seat-gated: once the team is full it returns a NULL token
@@ -241,7 +269,37 @@ BEGIN
   END;
   IF NOT v_ok THEN RAISE EXCEPTION 'STEP12 FAIL: an unauthenticated caller reached accept_invite'; END IF;
 
+  -- ============ 13. revocation ==============================================
   EXECUTE 'RESET ROLE';
-  RAISE NOTICE 'PASS: invitation acceptance (12 cases incl. expiry, reuse, email binding, authorization)';
+  INSERT INTO public.invites (business_id, email, role, member_kind, token, created_by, expires_at)
+  VALUES (v_biz, 'revoked@example.test', 'staff', 'staff', repeat('f', 64), v_os, now() + interval '1 day');
+  SELECT id INTO v_inv_id FROM public.invites WHERE token = repeat('f', 64);
+  INSERT INTO auth.users (id, email) VALUES (v_rev, 'revoked@example.test');
+  EXECUTE 'SET LOCAL ROLE authenticated';
+
+  -- a plain staff member may not revoke
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_staff::text)::text, false);
+  v_ok := false;
+  BEGIN
+    PERFORM public.revoke_invite(v_inv_id);
+  EXCEPTION WHEN OTHERS THEN v_ok := true; END;
+  IF NOT v_ok THEN RAISE EXCEPTION 'STEP13 FAIL: a staff member revoked an invite'; END IF;
+
+  -- the owner may
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner::text)::text, false);
+  IF public.revoke_invite(v_inv_id) IS NOT TRUE THEN
+    RAISE EXCEPTION 'STEP13 FAIL: the owner could not revoke the invite';
+  END IF;
+
+  -- the revoked token can no longer be accepted
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_rev::text)::text, false);
+  v_ok := false;
+  BEGIN
+    SELECT * INTO v_acc FROM public.accept_invite(repeat('f', 64));
+  EXCEPTION WHEN OTHERS THEN v_ok := true; END;
+  IF NOT v_ok THEN RAISE EXCEPTION 'STEP13 FAIL: a revoked invite was accepted'; END IF;
+
+  EXECUTE 'RESET ROLE';
+  RAISE NOTICE 'PASS: invitation acceptance (13 cases incl. expiry, reuse, revocation, email binding, authorization)';
 END
 $suite$;

@@ -245,8 +245,8 @@ and complete meaningful business work - without developer intervention.
 | ONB-8.1 | Owner can invite staff | VERIFIED | P1 | exec: `db:70_customer_one_invitation_acceptance` PASS ×2 on a pristine chain — owner invoked the TABLE-returning `create_invite` and received a token that is asserted to be persisted. A staff member and a foreign owner are both refused. Appendix J.1 | executed invite in production |
 | ONB-8.2 | Invitation links are secure | VERIFIED | P1 | token-based; `suite:` `db:22_signature_token_expiry_state_guard`, `db:27_handoff_authorization` | - |
 | ONB-8.3 | Invitation tokens expire | VERIFIED | P1 | exec: `db:70` — an expired invite is refused and creates no staff row; the token is asserted to exist first, and a positive control with a valid token succeeds for the same user in the same run, so the refusal is attributable to expiry. Appendix J.1 | - |
-| ONB-8.4 | Invitations can be revoked | FIXED | P2 | impl: revoke path exists; no dedicated suite | executed revoke test |
-| ONB-8.5 | Expired invitations cannot be reused | VERIFIED | P1 | exec: `db:70` — an already-used invite cannot be accepted a second time. Appendix J.1 | - |
+| ONB-8.4 | Invitations can be revoked | VERIFIED | P2 | exec: `db:70` case 13 — a plain staff member cannot revoke (`42501`); the owner can; the revoked token is then refused at acceptance. Note: `revoke_invite` DELETEs the row, so revocation leaves no audit trail. Appendix K.4 | executed revoke test |
+| ONB-8.5 | Expired invitations cannot be reused | VERIFIED | P1 | exec: `db:70` case 5, now isolated — the membership is removed first so reuse cannot be satisfied by the duplicate-membership guard; mutation-tested (both reuse guards removed → case 5 FAILS). Appendix K.2 | - |
 | ONB-8.6 | Duplicate invitations handled | FIXED | P2 | impl: unique constraint + upsert semantics | executed duplicate test |
 | ONB-8.7 | Invited users can accept | VERIFIED | **P1** | exec: `db:70` — `accept_invite` creates exactly one staff row for the invited user; duplicate membership is refused with `Already a member of this business`. Appendix J.1 | real accept in production |
 | ONB-8.8 | Invited users enter the correct workspace | VERIFIED | P1 | exec: `db:70` — the accepted user resolves to the invited business via `get_current_staff()` and can read that business row. Appendix J.1 | - |
@@ -1714,3 +1714,111 @@ and not the NULL-token path.
 - Pending-duplicate-invite refusal (`ONB-8.6`) — the guard exists in
   `create_invite` but was not exercised.
 - Actual email delivery of the invitation — blocked on `email-service`.
+
+---
+
+## Appendix K — Adversarial re-validation and invitation lifecycle assessment
+
+**This is NOT independent validation.** The same session that wrote `db:65`–`db:70`
+and the two migrations re-ran them. Nothing in this appendix may be recorded as
+`INDEPENDENTLY VALIDATED`; that status requires a different reviewer.
+
+What this appendix *is*: an attempt to falsify my own results, on a fresh
+database, with mutation testing and a concurrency race.
+
+### K.1 Re-execution on a pristine chain
+
+Fresh database, both migrations applied from scratch, then `db:65`–`db:70` in
+order: **all six exit 0**. `db:70` was then run a second time: PASS. A later full
+regression on a second fresh database: all six exit 0 again.
+
+### K.2 Mutation testing — does a green test mean what its name says?
+
+Each guard in `accept_invite` was removed on a scratch database and `db:70`
+re-run. A test that still passes after its guard is deleted does not test that
+guard.
+
+| Guard removed | Result |
+|---|---|
+| Email binding | **DETECTED** — case 8 failed |
+| Expiry filter | **DETECTED** — case 7 failed |
+| `used` filter in the lookup | **NOT detected** — behaviour preserved by a second guard |
+| `used` filter **and** the conditional `UPDATE ... AND used=false` | initially **NOT detected** → see K.3 |
+
+The third row is correct behaviour: reuse has two independent layers, so removing
+one changes nothing observable. That is defence in depth, not a weak test.
+
+### K.3 A real weakness in my own test — found by mutation, not by reading
+
+Removing **both** reuse layers still left case 5 green. The reason: by that point
+the invitee is already a member, so the *duplicate-membership* guard refuses the
+second acceptance. Case 5, named "reuse is prevented", was silently re-testing
+case 6's subject and never exercised the reuse guard at all.
+
+Fixed by removing the membership first (simulating a departed member retrying an
+old link), asserting the invite is genuinely `used = true`, and asserting no
+staff row is created. Re-ran the double mutation: **now DETECTED** —
+`STEP5 FAIL: an accepted invite was reusable`.
+
+This is the third false-green caught in this session (superuser RLS, NULL-token
+path, and now this). All three were caught by attempting to break the test rather
+than by reading it. Mutation testing should be the default for any assertion that
+claims a refusal.
+
+### K.4 Concurrency — can one invitation be won twice?
+
+Two concurrent sessions accepting the same token, with the race window widened
+deterministically by a temporary `BEFORE INSERT` sleep trigger on `staff`:
+
+| Session | Outcome |
+|---|---|
+| 1 | accepted |
+| 2 | refused — `duplicate key value violates unique constraint "staff_business_id_user_id"` |
+
+Staff rows created: **1**. Used invites: **1**.
+
+**Verdict: safe — exactly one winner.** The guarantee comes from the
+`staff(business_id, user_id)` unique constraint, not from the function's own
+logic, which is worth knowing: the function's `Already a member` check is not
+concurrency-safe on its own.
+
+Minor signal defect: the losing concurrent request receives a raw unique-constraint
+violation rather than the friendly message. Fail-closed, but poor UX. Recorded,
+not changed.
+
+### K.5 Invitation lifecycle assessment
+
+| Stage | State |
+|---|---|
+| Issue | Works; **seat limit returns a NULL token** (Appendix J.2) |
+| Deliver | **Blocked** — `email-service` undeployed |
+| Accept | Verified, including concurrency |
+| Expire | Verified |
+| Revoke | Verified (`revoke_invite`) — but it **DELETEs**, leaving no audit trail, and it cannot revoke an already-used invite (returns false) |
+| Reuse capacity | Not supported — a revoked invite cannot be re-issued by reactivating the row; a new invite must be created |
+
+**Token storage (security review, proposal only — not applied):**
+`invites.token` holds the raw 64-hex token; `invites.token_hash` exists and is
+unused. Proposed repair, in order:
+
+1. Inspect `token_hash` for an existing convention before writing one; if none,
+   define it as `encode(digest(token,'sha256'),'hex')`.
+2. Write only the hash in `create_invite`; return the raw token once, to the caller.
+3. Match on hash in `accept_invite` (`token_hash = encode(digest(btrim(p_token),'sha256'),'hex')`).
+4. Backfill existing rows, then drop the plaintext column — **requires a
+   coordinated deploy of both RPCs**, since a half-applied change breaks every
+   outstanding invitation.
+5. Keep expiry/consumption/revocation unchanged, and never expose `token_hash`
+   in client-facing selects.
+
+Not applied: it changes an RPC contract with live invitations outstanding.
+
+**Pending-duplicate guard:** `create_invite` raises `A pending invite already
+exists for this email` (`23505`). The guard is present in the code; it was **not
+executed**, so `ONB-8.6` stays unverified.
+
+### K.6 Register impact
+
+`ONB-8.4` (revocation) moved to VERIFIED on newly executed evidence, and `8.5`
+was re-recorded with the mutation-tested justification. Passing **79 → 80**.
+Blocked unchanged at 29. **No requirement is INDEPENDENTLY VALIDATED.**
