@@ -1849,3 +1849,26 @@ Deferred until the review completes:
 
 Register status is unchanged by this appendix: passing **80**, blocked **29**,
 **zero** independently validated.
+
+### K.8 Separate blocker — #961 fresh-chain migration failure
+
+**Not resolved by, and not related to, the invitation review.** Recorded here so
+the two cannot be conflated when the invitation work closes.
+
+The repository's full migration chain does not apply cleanly from scratch on a
+bare `postgres:15`; a set of migrations fail for pre-existing reasons (missing
+`cron.job`, `vault.decrypted_secrets`, `staff.is_active` vs `active`, forward
+references). Tracked as **#961**.
+
+Consequences that must stay visible:
+
+- The reviewer's from-scratch build (protocol §1.1) **will** report those
+  failures. They are not evidence against the two migrations under review, and
+  they are not evidence for them either — the reviewer must confirm the two files
+  apply at their real sort position and state the baseline separately.
+- A green invitation review says nothing about whether a fresh production
+  database can be built from the chain.
+- `ONB-15` (onboarding production certification: "database migration
+  verification") cannot be satisfied while #961 is open.
+
+Status: **OPEN, separate, blocking for onboarding certification only.**

@@ -61,9 +61,33 @@ or not anything changed), **no `..HEAD`** (so uncommitted and staged edits are
 caught too — a commit-to-commit diff silently reports "intact" while the files on
 disk differ), and the full path list from §0.
 
-The guard was negative-tested: appending a line to `src/pages/Tasks.tsx`,
-`tests/database/70_…`, and `20261217140000_…` each produced exit 1; a clean tree
-produces exit 0.
+**Exit codes**
+
+| Code | Meaning |
+|---|---|
+| 0 | intact — frozen paths match the pinned commit, working tree clean for them |
+| 1 | a frozen artifact changed (staged or unstaged) |
+| 2 | the frozen commit is not present — a shallow clone cannot verify a freeze |
+| 3 | the reference is not the pinned commit (wrong SHA, or the pinned tree does not match) |
+
+**Why there are two pins.** A single commit constant compared against itself
+proves nothing: edit the constant and both sides move together, so the check still
+agrees. The guard therefore also pins the commit's **tree hash**, which is
+content-addressed over every file in it. Pointing the constant at a different
+commit — including a later commit that modified a frozen file — changes the tree
+and fails with exit 3.
+
+**Negative-tested matrix** (all reproduced by the author):
+
+| Case | Exit |
+|---|---|
+| clean tree | 0 |
+| unstaged edit to `src/pages/Tasks.tsx` | 1 |
+| **staged** edit to the same file | 1 |
+| constant repointed at a real later commit | **3** (tree mismatch) |
+| non-existent SHA | 2 |
+| target ref that does not contain the frozen commit | 3 |
+| restored | 0 |
 
 ### 0.1 Artifact inventory (for reviewer item 1)
 
@@ -278,32 +302,51 @@ Counts alone are not sufficient: **equal counts can conceal a delete replaced by
 an insert.** Capture a row-identity fingerprint per table before and after, not
 just a count:
 
+An ID-only fingerprint detects rows appearing or disappearing but **not** a
+change to a column while the ID stays the same — and the columns that matter most
+here are exactly the ones that change without the ID changing: an invitation
+becoming consumed, a membership's role being rewritten, a notification being
+re-pointed at a different recipient.
+
+So fingerprint the **whole row**, and record the fields that carry the meaning:
+
 ```sql
--- run BEFORE the race and again AFTER; the after-state must be the before-state
--- plus the winner's rows, with no existing row removed or replaced
-select 'staff' t, count(*), md5(string_agg(id::text, ',' order by id)) fp
-  from public.staff where business_id = :biz
+-- run BEFORE the race and again AFTER. Do not clean up residue between snapshots.
+select 'staff' t, count(*), md5(string_agg(s::text, '|' order by s.id)) content_fp
+  from public.staff s where s.business_id = :biz
 union all
-select 'invites', count(*), md5(string_agg(id::text, ',' order by id))
-  from public.invites where business_id = :biz
+select 'invites', count(*), md5(string_agg(i::text, '|' order by i.id))
+  from public.invites i where i.business_id = :biz
 union all
-select 'channel_members', count(*), md5(string_agg(cm.id::text, ',' order by cm.id))
+select 'channel_members', count(*), md5(string_agg(cm::text, '|' order by cm.id))
   from public.channel_members cm join public.staff s on s.id = cm.staff_id
  where s.business_id = :biz
 union all
-select 'notifications', count(*), md5(string_agg(id::text, ',' order by id))
-  from public.notifications where business_id = :biz
+select 'notifications', count(*), md5(string_agg(n::text, '|' order by n.id))
+  from public.notifications n where business_id = :biz
 union all
-select 'business_events', count(*), md5(string_agg(id::text, ',' order by id))
-  from public.business_events where business_id = :biz
+select 'business_events', count(*), md5(string_agg(e::text, '|' order by e.id))
+  from public.business_events e where e.business_id = :biz
 union all
-select 'audit_logs', count(*), md5(string_agg(id::text, ',' order by id))
-  from public.audit_logs where business_id = :biz;
+select 'audit_logs', count(*), md5(string_agg(a::text, '|' order by a.id))
+  from public.audit_logs a where a.business_id = :biz;
 ```
 
-For each table, record: before count, before fingerprint, after count, after
-fingerprint, and whether the before-rows are all still present (a fingerprint
-change with an unchanged count means a substitution).
+`row::text` covers every column, so no field is silently excluded.
+
+Record, per table: before count, before content fingerprint, after count, after
+content fingerprint, and **which before-rows are still present**. Then check the
+specific fields that define correctness:
+
+| Domain | Fields that must be exactly as expected |
+|---|---|
+| Invitation consumption | `invites.used`, `invites.used_at` — set once, by the winner only |
+| Membership identity | `staff.user_id`, `role`, `member_kind`, `email` — one row, matching the invite |
+| Notification delivery | `notifications.user_id`, `type`, `entity_id` — recipient and type unchanged for pre-existing rows |
+
+An unchanged count with a changed content fingerprint means a row was rewritten.
+A before-row that is gone means a lost write. Either is a **partial commit** —
+report it, do not clean it up.
 
 If any table shows a row that cannot be attributed to the winner, or a before-row
 that is gone, that is a **partial commit** and a serious finding — report it, do
