@@ -77,3 +77,52 @@ python3 scripts/verify_production_columns.py    # needs SUPABASE_URL + SUPABASE_
 ```
 The direct-database variant used here is in this document's Method section; it
 requires only `SUPABASE_DB_URL` and performs no writes.
+
+---
+
+## Runtime verification of rows 3 and 4 (2026-12-17)
+
+Executed against production in a single transaction, rolled back; `notifications`
+residue re-read as 0 afterwards. Fixtures: one real staff identity, claims set to
+that identity, arguments generated from each function's actual signature.
+
+### Row 3 — notification creation: **CONFIRMED RUNTIME FAILURE**
+
+| Call | Result |
+| --- | --- |
+| `send_notification(p_user_id, p_type, p_title, p_body, p_data, p_priority)` | **SQLSTATE 42703: column "body" of relation "notifications" does not exist** |
+| `create_notification` (12-arg) | P0001 `recipient must belong to current business` — an authorization guard firing before the insert, so the column defect was not reached by this call |
+| `create_notification` (5-arg) | P0001 `cannot create notification for another user` — same guard, probe artifact |
+
+**Reachability: not established.** No `src/` file calls either RPC. Inserts to
+`notifications` are expected to come from database triggers. Whether those
+triggers reach the same missing columns, and whether the bell's `SELECT` fails on
+the absent `data` / `action_url`, is **unverified**.
+
+### Row 4 — attendance: **SPLIT. The live path works; the legacy path is broken.**
+
+| Call | Result |
+| --- | --- |
+| `check_in(p_latitude, p_longitude, p_location_name)` | **42703: column "check_in_date" does not exist** |
+| `check_out(...)` | **42703: same** |
+| `clock_in_staff(p_lat, p_lng, p_accuracy_meters, p_device, p_network_state, p_client_event_id)` | **OK** |
+| `clock_out_staff(...)` | **OK** |
+
+The frontend calls `clock_in_staff` / `clock_out_staff`
+(`AttendanceQuickAction.tsx:212`, `Attendance.tsx:23,26`). **Attendance is not
+broken for customers.** `check_in` / `check_out` are a legacy pair that no
+client calls.
+
+**Severity corrected: P0 → retire.** Repairing them would add columns to satisfy
+dead code. They should be dropped, or left untouched and recorded as unreachable.
+This is precisely the distinction that prevents a repair programme from
+"fixing" code that no user can reach.
+
+### What this changes
+
+| Row | Previous | Revised |
+| --- | --- | --- |
+| 3 notifications | P0 candidate | **P0 confirmed at RPC level; reachability open** |
+| 4 attendance | P0 candidate | **not a customer failure — legacy dead code, retire** |
+
+Rows 5–14 remain confirmed schema mismatches with reachability unproven.
