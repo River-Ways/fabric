@@ -3374,3 +3374,24 @@ export async function clearMetricTarget(
     return false
   }
 }
+
+/**
+ * Customer activity history: the contact plus every task associated with it.
+ * Returns null when the RPC is unavailable or the caller is not a member, so
+ * the UI degrades to "no activity" rather than inventing one.
+ */
+export async function fetchContactActivity(contactId: string): Promise<{
+  contact: Record<string, unknown>
+  tasks: Array<Record<string, unknown>>
+  taskCount: number
+} | null> {
+  try {
+    const { data, error } = await supabase.rpc('contact_activity', { p_contact_id: contactId })
+    if (error) return null
+    const r = data as { ok?: boolean; contact?: Record<string, unknown>; tasks?: Array<Record<string, unknown>>; task_count?: number } | null
+    if (!r?.ok) return null
+    return { contact: r.contact ?? {}, tasks: r.tasks ?? [], taskCount: r.task_count ?? 0 }
+  } catch {
+    return null
+  }
+}

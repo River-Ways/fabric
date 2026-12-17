@@ -80,6 +80,8 @@ export default function Tasks() {
   const [newTitle, setNewTitle] = useState('')
   const [newDesc, setNewDesc] = useState('')
   const [newAssignee, setNewAssignee] = useState('')
+  const [newContact, setNewContact] = useState('')
+  const [contacts, setContacts] = useState<{ id: string; name: string }[]>([])
   const [newDue, setNewDue] = useState('')
   const [newPriority, setNewPriority] = useState<Priority>('medium')
   const [newEstimate, setNewEstimate] = useState('')
@@ -144,10 +146,28 @@ export default function Tasks() {
     loadData()
   }, [loadData])
 
+  useEffect(() => {
+    if (!staff?.business_id) return
+    let cancelled = false
+    supabase
+      .from('contacts')
+      .select('id, name, full_name')
+      .eq('business_id', staff.business_id)
+      .order('created_at', { ascending: false })
+      .limit(200)
+      .then(({ data }) => {
+        if (!cancelled) {
+          setContacts((data ?? []).map((c) => ({ id: c.id, name: c.full_name || c.name || 'Unnamed' })))
+        }
+      })
+    return () => { cancelled = true }
+  }, [staff?.business_id])
+
   const resetForm = () => {
     setNewTitle('')
     setNewDesc('')
     setNewAssignee('')
+    setNewContact('')
     setNewDue('')
     setNewPriority('medium')
     setNewEstimate('')
@@ -165,6 +185,7 @@ export default function Tasks() {
       status: 'todo' as TaskStatus,
       priority: newPriority,
       assignee_id: newAssignee || null,
+      contact_id: newContact || null,
       due_date: newDue || null,
       estimated_hours: est && !isNaN(est) ? est : null,
     }
@@ -332,6 +353,19 @@ export default function Tasks() {
               </select>
             </div>
             <div>
+              <label className="block text-xs text-black/60 mb-1">Customer (optional)</label>
+              <select
+                value={newContact}
+                onChange={(e) => setNewContact(e.target.value)}
+                className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm bg-white"
+              >
+                <option value="">No customer</option>
+                {contacts.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
               <label className="block text-xs text-black/60 mb-1">Due date</label>
               <input
                 type="date"
@@ -453,6 +487,13 @@ export default function Tasks() {
                             · <User size={10} /> {assignee}
                           </span>
                         )}
+                        {(() => {
+                          const cid = (task as { contact_id?: string | null }).contact_id
+                          const cname = cid ? contacts.find((c) => c.id === cid)?.name : null
+                          return cname ? (
+                            <span className="text-xs text-black/50">· {cname}</span>
+                          ) : null
+                        })()}
                         {task.due_date && (
                           <span className={`text-xs ${isOverdue ? 'text-[var(--av-danger)] font-medium' : 'text-black/50'}`}>
                             · {isOverdue ? 'Overdue ' : 'Due '}

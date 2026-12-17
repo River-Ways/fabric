@@ -284,12 +284,12 @@ and complete meaningful business work - without developer intervention.
 |---|---|---|---|---|---|
 | ONB-10.1 | Create first business record | VERIFIED | P1 | exec: `db:67_customer_one_step10_first_activity` PASS (as role `authenticated`, twice on a fresh DB). Contact created through the real RLS path. Appendix H.1 | executed in production |
 | ONB-10.2 | Create first contact | VERIFIED | P1 | exec: `db:67` PASS — contact's `business_id` verified to equal the creator's business. Appendix H.1 | executed in production |
-| ONB-10.3 | Create first task | VERIFIED | P1 | exec: `db:67` PASS — task created with assignee, priority, due date. **Model gap:** `tasks` has no `contact_id`, so a task cannot be linked to the contact created in step 2. Appendix H.2 | - |
+| ONB-10.3 | Create first task | VERIFIED | P1 | exec: `db:69_customer_one_followup_workflow` PASS ×2 on a fresh DB — `tasks.contact_id` added; same-business association enforced by `enforce_task_contact_business`; a foreign contact and a forged contact id are both rejected. Appendix I.4 | - |
 | ONB-10.4 | Assign a task | VERIFIED | P1 | exec: `db:67` PASS — assigned to a second staff member of the same business; the assignee (a different session) sees the task. Appendix H.1 | - |
 | ONB-10.5 | Complete a task | VERIFIED | P1 | exec: `db:67` PASS — assignee set status=done, completed=true, completed_by; change persisted and re-read. Appendix H.1 | - |
 | ONB-10.6 | Use a relevant business workflow | FIXED | P1 | exec: `db:16_cross_module_journeys` PASS; invoice workflow repaired — `create_invoice` refused the documented optional call. Regression `db:65_invoice_rpc_optional_business_scope` PASS (4 cases, 2 negative controls). Appendix F. Awaiting independent validation | - |
 | ONB-10.7 | Access the resulting information | VERIFIED | P1 | exec: `db:67` PASS — the assignee reads the completed task back. Appendix H.1 | - |
-| ONB-10.8 | Relevant notifications generated | BLOCKED | P1 | exec: `db:67` measured **0 notifications** for the assignee after assignment and completion. A `task_assigned` template exists (036) and the bell maps its icon/colour/priority, but no trigger, no function and no frontend code ever creates one — only the automation engine could, and it needs pg_net. Appendix H.3 | email leg verified |
+| ONB-10.8 | Relevant notifications generated | VERIFIED | P1 | exec: `db:69` PASS ×2 — assignment notifies the assignee, completion notifies the creator, reopening notifies the assignee, reassignment notifies the new assignee, self-notification suppressed. `db:67` independently re-measured 1 notification where it previously measured 0. Appendix I.2 | email leg verified |
 | ONB-10.9 | Data persists after logout/login | VERIFIED | P1 | exec: `db:67` PASS — claims cleared then re-established; completed task still present with status=done. Appendix H.1 | executed logout/login round-trip |
 | ONB-10.10 | Reflected in dashboards/modules | FIXED | P1 | impl: `business_brain` reads persisted state (implementation inspected; re-run to promote) | - |
 | ONB-10.11 | No fake records needed | VERIFIED | P1 | exec: `db:67` PASS — every record created by the real journey; no demo or fabricated rows. Appendix H.1 | - |
@@ -1514,3 +1514,122 @@ Everything in H.1 and H.4 was executed by this session. The invoice repair in
 Appendix F and these journey results are therefore **VERIFIED by execution, but
 not INDEPENDENTLY VALIDATED**. Promotion to `INDEPENDENTLY VALIDATED` requires a
 separate reviewer to re-run `db:65`–`db:68` and confirm the same results.
+
+---
+
+## Appendix I — Customer follow-up workflow: task↔contact and task notifications
+
+Supersedes the two gaps recorded in Appendix H.2 and H.3. Both are now closed.
+
+### I.1 What shipped
+
+`supabase/migrations/20261217140000_task_contact_link_and_notifications.sql`
+
+- `tasks.contact_id` — nullable FK to `contacts(id)` with **`ON DELETE SET NULL`**, so archiving or deleting a contact clears the association without destroying the historical task.
+- `enforce_task_contact_business()` — `BEFORE INSERT OR UPDATE` trigger. Rejects a contact from another business (`42501`) and a non-existent contact (`23503`). **The database enforces same-business association; the client is not trusted.**
+- `notify_task_activity()` — `AFTER INSERT OR UPDATE` trigger on `tasks`.
+- `notifications.dedupe_key` + partial unique index `uq_notifications_dedupe`.
+- `contact_activity(p_contact_id)` — membership-guarded JSONB RPC returning the contact and its associated tasks.
+- Frontend: customer selector in the task form, customer shown on the task row, `fetchContactActivity` wrapper.
+
+### I.2 Notification policy, as implemented
+
+| Transition | Recipient | Type |
+|---|---|---|
+| Assignment / reassignment | current assignee | `task_assigned` |
+| Completion | task creator (skipped if they are the actor) | `task_completed` |
+| Reopening | current assignee | `task_reopened` |
+
+Channel is in-app (`notification_channel = 'in_app'`). Email is deliberately left to the existing email subsystem — no second pipeline.
+
+### I.3 Reliability requirements, and how each is met
+
+| Requirement | Mechanism |
+|---|---|
+| No notification for a failed task write | `AFTER` trigger — it cannot run if the write rolls back (asserted by N5) |
+| No duplicate for repeated processing | gated on a **real transition** (`IS DISTINCT FROM`), plus `dedupe_key` with a partial unique index and `ON CONFLICT DO NOTHING` |
+| No cross-business notification | recipient resolved by joining `staff` on `NEW.business_id`; a staff row from another business cannot match |
+| No redundant self-notification | recipient compared to `auth.uid()` and skipped |
+| Respects preferences | `notification_preferences.task_assigned` / `.task_completed`, defaulting to true |
+| Failure observable | `EXCEPTION` raises `WARNING` with the task id and `SQLERRM`; the business write still succeeds |
+| No undocumented background mechanism | plain `AFTER` trigger — no `pg_net`, no automation, no cron |
+
+### I.4 Verification (executed)
+
+Fresh database cloned from the migrated template:
+
+| Step | Result |
+|---|---|
+| `db:69` **before** the migration | **FAIL** — `column "contact_id" of relation "tasks" does not exist` |
+| apply migration | exit 0, zero errors |
+| re-apply (idempotency) | exit 0, zero errors |
+| `db:69` run 1 | **PASS** — 9 steps + 6 negative controls |
+| `db:69` run 2 | **PASS** |
+| `db:66`, `db:67`, `db:68` | **PASS** — no regression |
+| existing tasks | remain valid; `contact_id` NULL is accepted |
+
+The nine steps: contact → associated task → assignment → assignee notified →
+assignee completes → creator notified → duplicate completion emits nothing →
+reopen notifies assignee → reassignment notifies the new assignee → no
+self-notification → association survives a fresh session → `contact_activity`
+returns the task.
+
+The six negative controls: foreign contact association rejected; forged contact
+id rejected; foreign tenant cannot read the activity history; foreign tenant
+cannot read the task; a failed task update emits no notification; deleting the
+contact preserves the task and clears only the association.
+
+**Independent confirmation:** `db:67` previously measured 0 notifications for the
+assignee. After this change it measures **1** — the same suite, unmodified,
+confirms the gap closed.
+
+### I.5 Status
+
+| Requirement | Status |
+|---|---|
+| `ONB-10.3` task↔contact association | **VERIFIED by execution** |
+| `ONB-10.8` relevant notifications generated | **VERIFIED by execution** |
+
+Both are **NOT INDEPENDENTLY VALIDATED**. A second reviewer must re-run
+`db:69`, confirm recipient/transition correctness, idempotency, business
+consistency, and the authorization negatives under role `authenticated`.
+
+### I.6 Defect register entry — background execution has no trusted identity
+
+**ID:** `DEF-BACKGROUND-IDENTITY` · **Severity:** High · **Status:** OPEN ·
+**Not fixed here, deliberately.**
+
+`emit_business_event` (and `create_notification`, and `link_entities` before it)
+require a caller session: they resolve membership through `get_current_staff()`,
+which reads `auth.uid()`. A trigger, cron job, edge function or webhook carries
+no JWT, so:
+
+- `emit_business_event` **raises** `Unauthorized: not a member of this business`.
+- `create_notification` **returns NULL** and the notification silently disappears.
+
+Observed twice in this session: deactivating a staff member fails when the actor
+is the victim, because the employee-exited event fires `AFTER` the row is
+deactivated and re-checks membership.
+
+This is the same class as the `link_entities` defect documented in earlier
+sessions, which was fixed for that one function by authorising a session-less
+server caller. That fix was **not** generalised.
+
+The correct fix needs an explicit trusted execution identity — a distinct
+principal for background work that carries a business scope without impersonating
+a user and without bypassing tenant authorization. **Do not solve this by
+allowing any caller with no JWT**: `anon` holds EXECUTE on these functions, and
+inside a `SECURITY DEFINER` body `current_user` is always the owner, so no
+owner-based test can distinguish `anon` from a cron job. That exact shape was
+shown to open a cross-tenant hole in the `link_entities` investigation.
+
+Left open because it is an event-architecture decision, not a notification bug,
+and bundling it into this change would have hidden it.
+
+### I.7 Still outstanding
+
+- UI: the `contact_activity` RPC and its wrapper exist and are tested, but
+  `CRM.tsx` has **no contact-detail panel**, so the activity history is not yet
+  rendered anywhere. The association is visible on the task row and selectable
+  in the task form; the customer-side history view is not built.
+- Independent validation of Appendices F, H and I.
