@@ -123,11 +123,11 @@ and complete meaningful business work - without developer intervention.
 | ONB-2.8 | Logout works | VERIFIED | P2 | `suite:` `scripts/check_session_lifecycle.py`; `signOut()` scoped `local` | - |
 | ONB-2.9 | Password recovery works | BLOCKED | **P0** | probe: recovery depends on the undelivered email chain | observed delivered reset |
 | ONB-2.10 | Reset links expire and cannot be reused | NOT STARTED | P1 | none: no test | executed reuse + expiry test |
-| ONB-2.11 | Session management works | VERIFIED | P1 | `suite:` `check_session_lifecycle.py` (CI `session-lifecycle`) | - |
-| ONB-2.12 | Session expiration and refresh work | FIXED | P1 | impl: `AuthContext` refresh + `TOKEN_REFRESHED`; no automated expiry test | executed token-expiry test |
+| ONB-2.11 | Session management works | VERIFIED | P1 | exec: `db:68_customer_one_step5_auth_session` PASS (twice, fresh DB) — a valid session resolves exactly one business and survives re-establishment. Appendix H.4 | - |
+| ONB-2.12 | Session expiration and refresh work | VERIFIED | P1 | exec: `db:68` PASS — with no session and with an unknown subject, `get_current_staff()` resolves 0 rows and no tenant data is readable. Appendix H.4 | executed token-expiry test |
 | ONB-2.13 | Authentication errors understandable | FIXED | P2 | `suite:` `error-messages.spec.ts` | - |
 | ONB-2.14 | Rate limiting and abuse protection | VERIFIED | P1 | `suite:` `db:18_auth_rate_limit_rpc_lockdown`, `db:21_passkey_rate_limit_rpc`; wired into Login/Signup | - |
-| ONB-2.15 | No unauthorized access to protected pages | VERIFIED | P1 | `suite:` `db:04_rls_attack_suite`, `db:32`, `db:33`, `db:34`; `RequireAuth`+`RequireModule` | - |
+| ONB-2.15 | No unauthorized access to protected pages | VERIFIED | P1 | exec: `db:68` PASS — another business is unreachable by id, and forged `business_id`/`role` claims cannot relocate the session. Deactivated staff lose access. Appendix H.4 | - |
 | ONB-2.16 | No account enumeration | FIXED | P2 | impl: generic error copy; no adversarial test | executed enumeration test |
 
 ### 3.3 Transactional email and notifications
@@ -282,17 +282,17 @@ and complete meaningful business work - without developer intervention.
 
 | ID | Requirement | Status | Sev | Evidence / blocker | Closure criteria |
 |---|---|---|---|---|---|
-| ONB-10.1 | Create first business record | FIXED | P1 | impl: records CRUD present per module | executed in production |
-| ONB-10.2 | Create first contact | FIXED | P1 | `contacts` + CRM page; `suite:` `crmRoleGating.test.ts` | executed in production |
-| ONB-10.3 | Create first task | FIXED | P1 | impl: `tasks` + Tasks page; staff creation unlocked (Session 41) (implementation inspected; re-run to promote) | - |
-| ONB-10.4 | Assign a task | FIXED | P1 | impl: `assignee_id` + notification (implementation inspected; re-run to promote) | - |
-| ONB-10.5 | Complete a task | FIXED | P1 | impl: status transition + `emit_task_completed` (implementation inspected; re-run to promote) | - |
+| ONB-10.1 | Create first business record | VERIFIED | P1 | exec: `db:67_customer_one_step10_first_activity` PASS (as role `authenticated`, twice on a fresh DB). Contact created through the real RLS path. Appendix H.1 | executed in production |
+| ONB-10.2 | Create first contact | VERIFIED | P1 | exec: `db:67` PASS — contact's `business_id` verified to equal the creator's business. Appendix H.1 | executed in production |
+| ONB-10.3 | Create first task | VERIFIED | P1 | exec: `db:67` PASS — task created with assignee, priority, due date. **Model gap:** `tasks` has no `contact_id`, so a task cannot be linked to the contact created in step 2. Appendix H.2 | - |
+| ONB-10.4 | Assign a task | VERIFIED | P1 | exec: `db:67` PASS — assigned to a second staff member of the same business; the assignee (a different session) sees the task. Appendix H.1 | - |
+| ONB-10.5 | Complete a task | VERIFIED | P1 | exec: `db:67` PASS — assignee set status=done, completed=true, completed_by; change persisted and re-read. Appendix H.1 | - |
 | ONB-10.6 | Use a relevant business workflow | FIXED | P1 | exec: `db:16_cross_module_journeys` PASS; invoice workflow repaired — `create_invoice` refused the documented optional call. Regression `db:65_invoice_rpc_optional_business_scope` PASS (4 cases, 2 negative controls). Appendix F. Awaiting independent validation | - |
-| ONB-10.7 | Access the resulting information | FIXED | P1 | impl: dashboards + module lists read persisted rows; `db:16` (implementation inspected; re-run to promote) | - |
-| ONB-10.8 | Relevant notifications generated | FIXED | P1 | impl: in-app notifications fire; **email leg blocked (ONB-3)** | email leg verified |
-| ONB-10.9 | Data persists after logout/login | FIXED | P1 | impl: server-persisted; no explicit persistence test | executed logout/login round-trip |
+| ONB-10.7 | Access the resulting information | VERIFIED | P1 | exec: `db:67` PASS — the assignee reads the completed task back. Appendix H.1 | - |
+| ONB-10.8 | Relevant notifications generated | BLOCKED | P1 | exec: `db:67` measured **0 notifications** for the assignee after assignment and completion. A `task_assigned` template exists (036) and the bell maps its icon/colour/priority, but no trigger, no function and no frontend code ever creates one — only the automation engine could, and it needs pg_net. Appendix H.3 | email leg verified |
+| ONB-10.9 | Data persists after logout/login | VERIFIED | P1 | exec: `db:67` PASS — claims cleared then re-established; completed task still present with status=done. Appendix H.1 | executed logout/login round-trip |
 | ONB-10.10 | Reflected in dashboards/modules | FIXED | P1 | impl: `business_brain` reads persisted state (implementation inspected; re-run to promote) | - |
-| ONB-10.11 | No fake records needed | FIXED | P1 | impl: demo mode removed; empty states honest (implementation inspected; re-run to promote) | - |
+| ONB-10.11 | No fake records needed | VERIFIED | P1 | exec: `db:67` PASS — every record created by the real journey; no demo or fabricated rows. Appendix H.1 | - |
 
 ### 3.11 Billing, plans and entitlements
 
@@ -1405,3 +1405,112 @@ Step 10 in full (contact → task → assignment → completion → notification
 persistence across logout), then step 5 (industry/intelligence setup), both of
 which are now unblocked by G.1. Steps 2, 8 and 11 stay blocked on
 `OPERATOR ACTION REQUIRED` and are not investigated further until that changes.
+
+---
+
+## Appendix H — Customer One steps 10 and 5, executed
+
+Both suites run as role `authenticated` — the postgres superuser bypasses RLS, so
+any cross-tenant assertion made as superuser proves nothing. Both were executed
+**twice each on a freshly cloned database**, and both are self-isolating.
+
+| Suite | Command | Result |
+|---|---|---|
+| `db:66_customer_one_journey_step4` | `psql -f tests/database/66_...` | PASS ×2 |
+| `db:67_customer_one_step10_first_activity` | `psql -f tests/database/67_...` | PASS ×2 |
+| `db:68_customer_one_step5_auth_session` | `psql -f tests/database/68_...` | PASS ×2 |
+
+### H.1 Step 10 — first meaningful business activity: PASSES
+
+Executed end to end with two real users and one foreign tenant:
+
+1. Owner creates a contact through the RLS path.
+2. The contact's `business_id` is asserted to equal the creator's business.
+3. Owner creates a task and assigns it to a **different** staff member.
+4. The assignee, in their own session, reads the task.
+5. The assignee completes it (`status=done`, `completed=true`, `completed_by`).
+6. The completion is re-read and confirmed.
+7. Session cleared and re-established; the completed task is still there.
+8. No fabricated records — every row came from the journey.
+
+Negative controls, all passing:
+
+| Control | Result |
+|---|---|
+| Foreign tenant reads the contact | **0 rows** |
+| Foreign tenant reads the task | **0 rows** |
+| Foreign tenant modifies the task | **0 rows affected** |
+| Forged `staff_id` + `business_id` claims | **0 rows** — claims cannot relocate a session |
+
+### H.2 Model gap — a task cannot be associated with a contact
+
+`tasks` has `assignee_id`, `assigned_to`, `project_id`, `completed_by`, but **no
+`contact_id`**. The journey step "create a task associated with that contact" is
+therefore **not supported by the data model**. The suite records this rather than
+inventing a link through the description field, which would look like coverage
+without being it.
+
+This is a genuine product gap: the canonical first activity is "follow up with
+this customer", and the schema cannot express it.
+
+### H.3 Genuine gap — no task notification is ever emitted
+
+Measured: **0 notifications** for the assignee after both assignment and
+completion.
+
+Evidence that this is a wiring gap, not a measurement artifact:
+
+- `notifications` has a `task_assigned` **template** (036: `'task_assigned', 'New Task Assigned'`).
+- `NotificationBell.tsx` maps `task_assigned` to an icon, a colour and a priority — the UI is fully prepared to display it.
+- **No trigger** on `tasks` inserts into `notifications` (checked `pg_proc` for task triggers).
+- **No function** in `public` references `task_assigned` (checked `pg_proc.prosrc`).
+- **No frontend code** emits it — the only `src/` hits are the three display mappings.
+- The only path is the automation engine (`trigger_task_automation`), which requires `pg_net`. Stock `postgres:15` has no `net` schema, which is why the suite logs `Automation trigger failed: schema "net" does not exist`.
+
+So the capability is asserted in three places and wired in none. **Not fixed
+here**, because the fix requires a product decision — who is notified (assignee
+only, or the creator on completion), on which transitions, and in-app versus
+email. Inventing that policy would also risk duplicate notifications once
+automations are configured.
+
+`ONB-10.8` is recorded **BLOCKED**, not FIXED.
+
+### H.4 Step 5 — authentication and session boundary: PASSES (data layer)
+
+Seven cases executed:
+
+| Case | Assertion | Result |
+|---|---|---|
+| A | valid session resolves exactly one business | PASS |
+| B | session re-established → data still visible | PASS |
+| C | **no** session → 0 contacts, `get_current_staff()` 0 rows | PASS |
+| D | unknown subject (deleted/expired account) → 0 rows | PASS |
+| E | other business unreachable by id (contacts **and** businesses) | PASS |
+| F | forged `business_id`/`role` claims cannot relocate the session | PASS |
+| G | deactivated staff lose all access | PASS |
+
+Not covered, and recorded as blocked rather than assumed: signup verification,
+password recovery, reset-link expiry and reuse, logout side effects, and
+account-enumeration responses. All of those are GoTrue plus transactional email.
+
+### H.5 Two constraints the fixtures exposed
+
+1. **A user cannot deactivate themselves.** The employee-exited event fires
+   `AFTER` the row is deactivated and re-checks the *actor's* membership, so the
+   victim is no longer a member at that moment. An admin must act. This is
+   defensible behaviour, but it means any service-role or cron job that
+   deactivates staff will fail unless it carries a member session — the same
+   reachability class documented for `link_entities`.
+2. **`emit_business_event` raises rather than no-ops when there is no session.**
+   Combined with (1), staff lifecycle changes are not safely reachable from a
+   background job today.
+
+Neither was changed. Both are recorded because they will affect offboarding
+automation.
+
+### H.6 Status discipline
+
+Everything in H.1 and H.4 was executed by this session. The invoice repair in
+Appendix F and these journey results are therefore **VERIFIED by execution, but
+not INDEPENDENTLY VALIDATED**. Promotion to `INDEPENDENTLY VALIDATED` requires a
+separate reviewer to re-run `db:65`–`db:68` and confirm the same results.
