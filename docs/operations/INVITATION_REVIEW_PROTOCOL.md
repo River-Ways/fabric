@@ -11,6 +11,27 @@ protocol. The mutations and the concurrency race must be reproduced.
 
 ---
 
+## Reviewer checklist
+
+Work in this order. **Step 0 is a gate**: if it does not exit 0, stop and
+re-establish the frozen target before reading anything else.
+
+| # | Step | Section |
+|---|---|---|
+| 0 | `scripts/check_invitation_freeze.sh` must exit **0** | §0 |
+| 1 | Verify the exact frozen SHA **and** tree hash | §0 |
+| 2 | Inventory every change against the frozen baseline | §0.1 |
+| 3 | Review each migration and source change | §0.1 |
+| 4 | Build the database from scratch; report baseline failures separately, including #961 | §1.1 |
+| 5 | Execute invitation suites 65–70 | §2 |
+| 6 | Repeat the mutations | §3 |
+| 7 | Reproduce concurrency with two independent sessions | §4 |
+| 8 | Compare full-row fingerprints and residue | §4 |
+| 9 | Review revocation and duplicate-invitation behaviour | §5, §6 |
+| 10 | Return a per-test verdict, evidence and discrepancies | §8 |
+
+---
+
 ## 0. Frozen artifact set
 
 | Item | Value |
@@ -155,6 +176,16 @@ done
 Record the exact count of migrations applied and any failures. Pre-existing
 failures unrelated to these two files are expected on a bare `postgres:15`; the
 two files under review must apply **cleanly at their real sort position**.
+
+Two opposite errors to avoid, and both must be stated in the report:
+
+- **Do not** attribute a pre-existing chain failure to the invitation work. It is
+  not evidence against these files.
+- **Do not** conclude the migration chain is healthy. It is not. The fresh-chain
+  failure is tracked separately as **#961** and remains an open blocker; `ONB-15`
+  ("database migration verification") stays unsatisfied until it is closed. A
+  green invitation review is silent on whether a production database can be built
+  from the chain.
 
 ---
 
@@ -312,27 +343,62 @@ So fingerprint the **whole row**, and record the fields that carry the meaning:
 
 ```sql
 -- run BEFORE the race and again AFTER. Do not clean up residue between snapshots.
-select 'staff' t, count(*), md5(string_agg(s::text, '|' order by s.id)) content_fp
+select 'staff' t, count(*),
+       coalesce(md5(array_agg(s::text order by s.id)::text), 'EMPTY') content_fp
   from public.staff s where s.business_id = :biz
 union all
-select 'invites', count(*), md5(string_agg(i::text, '|' order by i.id))
+select 'invites', count(*),
+       coalesce(md5(array_agg(i::text order by i.id)::text), 'EMPTY')
   from public.invites i where i.business_id = :biz
 union all
-select 'channel_members', count(*), md5(string_agg(cm::text, '|' order by cm.id))
+select 'channel_members', count(*),
+       coalesce(md5(array_agg(cm::text order by cm.id)::text), 'EMPTY')
   from public.channel_members cm join public.staff s on s.id = cm.staff_id
  where s.business_id = :biz
 union all
-select 'notifications', count(*), md5(string_agg(n::text, '|' order by n.id))
+select 'notifications', count(*),
+       coalesce(md5(array_agg(n::text order by n.id)::text), 'EMPTY')
   from public.notifications n where business_id = :biz
 union all
-select 'business_events', count(*), md5(string_agg(e::text, '|' order by e.id))
+select 'business_events', count(*),
+       coalesce(md5(array_agg(e::text order by e.id)::text), 'EMPTY')
   from public.business_events e where e.business_id = :biz
 union all
-select 'audit_logs', count(*), md5(string_agg(a::text, '|' order by a.id))
+select 'audit_logs', count(*),
+       coalesce(md5(array_agg(a::text order by a.id)::text), 'EMPTY')
   from public.audit_logs a where a.business_id = :biz;
 ```
 
-`row::text` covers every column, so no field is silently excluded.
+`row::text` covers every column, so no field is silently excluded — including
+`NULL` columns, which are represented rather than dropped.
+
+**Three details that make the comparison sound** (each verified against
+PostgreSQL 15, not assumed):
+
+1. **Deterministic order.** Every aggregate is ordered by a unique key (`id`).
+   Without it, `array_agg` returns rows in arbitrary order and two identical
+   datasets can hash differently.
+2. **Empty tables need a sentinel.** Both `string_agg` and `array_agg` return
+   `NULL` over zero rows, so `md5(...)` is `NULL`. In SQL, `NULL = NULL` is
+   `NULL` — not true — so an empty-vs-empty comparison evaluates as neither equal
+   nor different. `coalesce(..., 'EMPTY')` makes emptiness a stable value.
+   **Never compare fingerprints with a bare `=` or `<>` unless the sentinel is
+   present.**
+3. **Array, not string, aggregation.** `string_agg(row::text, '|')` is ambiguous
+   if a column can contain `|`; `array_agg(...)::text` quotes each element, so
+   different row sets cannot concatenate to the same string.
+
+**Demonstrated, not asserted** (PostgreSQL 15.20, author's environment):
+
+| Check | Result |
+|---|---|
+| Two consecutive snapshots of the same data | identical fingerprints |
+| A business with zero notifications | `0 \| EMPTY` — sentinel present, not `NULL` |
+| One column changed on one row, row count unchanged | `5 \| 7a69d040…` → `5 \| 78189bdb…` — **detected** |
+| Same transaction rolled back | back to `7a69d040…` |
+
+The third row is the property that matters: an ID-only fingerprint would have
+reported `5` rows unchanged and shown nothing.
 
 Record, per table: before count, before content fingerprint, after count, after
 content fingerprint, and **which before-rows are still present**. Then check the
