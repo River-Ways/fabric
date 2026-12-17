@@ -242,15 +242,15 @@ and complete meaningful business work - without developer intervention.
 
 | ID | Requirement | Status | Sev | Evidence / blocker | Closure criteria |
 |---|---|---|---|---|---|
-| ONB-8.1 | Owner can invite staff | FIXED | P1 | `create_invite` RPC + People page; `probe:` RPC present | executed invite in production |
+| ONB-8.1 | Owner can invite staff | VERIFIED | P1 | exec: `db:70_customer_one_invitation_acceptance` PASS ×2 on a pristine chain — owner invoked the TABLE-returning `create_invite` and received a token that is asserted to be persisted. A staff member and a foreign owner are both refused. Appendix J.1 | executed invite in production |
 | ONB-8.2 | Invitation links are secure | VERIFIED | P1 | token-based; `suite:` `db:22_signature_token_expiry_state_guard`, `db:27_handoff_authorization` | - |
-| ONB-8.3 | Invitation tokens expire | FIXED | P1 | impl: expiry column + `db:22` expiry/state guard (implementation inspected; re-run to promote) | - |
+| ONB-8.3 | Invitation tokens expire | VERIFIED | P1 | exec: `db:70` — an expired invite is refused and creates no staff row; the token is asserted to exist first, and a positive control with a valid token succeeds for the same user in the same run, so the refusal is attributable to expiry. Appendix J.1 | - |
 | ONB-8.4 | Invitations can be revoked | FIXED | P2 | impl: revoke path exists; no dedicated suite | executed revoke test |
-| ONB-8.5 | Expired invitations cannot be reused | VERIFIED | P1 | `suite:` `db:22` | - |
+| ONB-8.5 | Expired invitations cannot be reused | VERIFIED | P1 | exec: `db:70` — an already-used invite cannot be accepted a second time. Appendix J.1 | - |
 | ONB-8.6 | Duplicate invitations handled | FIXED | P2 | impl: unique constraint + upsert semantics | executed duplicate test |
-| ONB-8.7 | Invited users can accept | FIXED | **P1** | impl: `accept_invite` present; **PR #939 (draft) reports invitation-confirmation defects** | real accept in production |
-| ONB-8.8 | Invited users enter the correct workspace | VERIFIED | P1 | `accept_invite` writes the invite's business; `suite:` `db:41` | - |
-| ONB-8.9 | Invited users receive the correct role | FIXED | P1 | impl: role + `member_kind` carried from invite; `db:41` (implementation inspected; re-run to promote) | - |
+| ONB-8.7 | Invited users can accept | VERIFIED | **P1** | exec: `db:70` — `accept_invite` creates exactly one staff row for the invited user; duplicate membership is refused with `Already a member of this business`. Appendix J.1 | real accept in production |
+| ONB-8.8 | Invited users enter the correct workspace | VERIFIED | P1 | exec: `db:70` — the accepted user resolves to the invited business via `get_current_staff()` and can read that business row. Appendix J.1 | - |
+| ONB-8.9 | Invited users receive the correct role | VERIFIED | P1 | exec: `db:70` — the invited role (`manager`, and `team_lead` in the positive control) and `member_kind` (`consultant`, `partner`) are carried onto the staff row. Appendix J.1 | - |
 | ONB-8.10 | Role-specific onboarding works | FIXED | P2 | impl: invitees inherit business entitlements; no role-specific wizard | role-specific flow |
 | ONB-8.11 | Staff responsibilities configurable | FIXED | P2 | impl: `job_title`, `department_id`, `functional_roles` | executed round-trip |
 | ONB-8.12 | Access can be changed by admins | VERIFIED | P1 | `set_member_kind` + role immutability trigger; `suite:` `db:44_offboard_actor_business_scope` | - |
@@ -1633,3 +1633,84 @@ and bundling it into this change would have hidden it.
   rendered anywhere. The association is visible on the task row and selectable
   in the task form; the customer-side history view is not built.
 - Independent validation of Appendices F, H and I.
+
+---
+
+## Appendix J — Invitation acceptance, executed
+
+`tests/database/70_customer_one_invitation_acceptance.sql`. Email delivery is
+out of scope by instruction. Run under role `authenticated`, twice, on a pristine
+migrated chain (no new migration needed — these RPCs already existed).
+
+### J.1 Results
+
+| Case | Assertion | Result |
+|---|---|---|
+| 1 | owner invokes the **table-returning** `create_invite` | PASS — token persisted, asserted by query, `p_seat_available = true` |
+| 2 | invited user accepts | PASS — returns the invited business and `manager` |
+| 3 | invited identity correct | PASS — `user_id`, `email`, `role`, `member_kind` all match |
+| 4 | accepted user reaches the workspace | PASS — `get_current_staff()` resolves it; the business row is readable |
+| 5 | reuse prevented | PASS — second accept refused |
+| 6 | duplicate membership prevented | PASS — `Already a member of this business`, still exactly 1 staff row |
+| 7 | expired invite refused | PASS — refused, no staff row created |
+| 7b | **positive control** | PASS — a valid token for the same user is accepted, role and member_kind carried |
+| 8 | invite bound to the invited email | PASS — `Email mismatch` for the wrong user |
+| 9 | plain staff cannot invite | PASS — `Unauthorized: owner, admin or manager role required` |
+| 10 | foreign owner cannot invite into this business | PASS — refused |
+| 11 | garbage token refused | PASS |
+| 12 | unauthenticated caller refused | PASS — `Authentication required` |
+
+The positive control (7b) is what makes case 7 meaningful: without it, "expired
+invite refused" could not be distinguished from "this token never worked".
+
+### J.2 Finding — `create_invite` signals "no seat" with a NULL token
+
+`can_add_team_member()` returning false makes `create_invite` emit
+`(NULL, NULL, NULL, FALSE)` and return — no exception. A caller that ignores
+`p_seat_available` then passes `NULL` to `accept_invite`, which reports
+**`Invalid or expired invite`**. The real cause is "your plan has no free seat",
+which is both wrong and unactionable for the customer.
+
+Observed at **three staff members** on the default plan, so a new business can hit
+this while inviting its second colleague.
+
+Not a security defect — a signal-quality defect. Recommendation: raise a distinct
+`SEAT_LIMIT_REACHED` error (or have the UI branch on `p_seat_available` before
+offering the invite). Recorded, not changed: it alters an RPC contract that the
+frontend already consumes.
+
+### J.3 Test-integrity note — the first version of this suite passed for the wrong reason
+
+Steps 6, 7 and 8 initially all reported "Invalid or expired invite". They passed,
+but they were all exercising the **NULL-token path** from J.2, not expiry, reuse or
+email binding. Nothing was actually being tested three times over.
+
+Fixed by seeding the invite row directly once the seat gate is reached, asserting
+the token **exists** before accepting, and asserting the **specific** refusal
+message. This is the same class of error as the earlier superuser-RLS mistake: a
+green result that does not mean what it appears to mean.
+
+### J.4 Observation — the invite token is stored in clear
+
+`invites` has both `token` and `token_hash`, but `create_invite` writes the raw
+token and `accept_invite` looks it up by `token = btrim(p_token)`. `token_hash` is
+unused. The token is 32 random bytes (64 hex), so guessing is infeasible, but
+anyone who can read the `invites` table holds a usable invitation. Recorded as a
+residual risk, not fixed: it needs a coordinated change to both RPCs.
+
+### J.5 Status
+
+Six requirements moved to **VERIFIED by execution** (`ONB-8.1`, `8.3`, `8.5`,
+`8.7`, `8.8`, `8.9`). The register count changed only because these tests were
+executed, not because code was written.
+
+**Not independently validated.** A second reviewer must re-run `db:70` and
+confirm the twelve cases, particularly that cases 6–8 fail for the stated reason
+and not the NULL-token path.
+
+### J.6 Still open in step 8
+
+- Invitation **revocation** (`ONB-8.4`) — no revoke RPC was found to test.
+- Pending-duplicate-invite refusal (`ONB-8.6`) — the guard exists in
+  `create_invite` but was not exercised.
+- Actual email delivery of the invitation — blocked on `email-service`.
