@@ -1144,7 +1144,7 @@
       "table": "email_events"
     },
     {
-      "defined_in": "20261117090000_customer_one_transactional_email_repair.sql",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "index": "email_events_queued_status_idx",
       "table": "email_events"
     },

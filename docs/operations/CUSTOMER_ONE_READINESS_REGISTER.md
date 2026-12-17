@@ -46,7 +46,7 @@ that were rolled back, and residue was asserted to be zero.
 | A4 | Nothing queued a welcome or invitation email | An invited employee could only join if the owner copied the link by hand |
 | A5 | `notification` template absent from the committed chain | A fresh chain queued notification emails that could not be rendered |
 
-Fixed by `20261117090000_customer_one_transactional_email_repair.sql`
+Fixed by `20261217120000_customer_one_transactional_email_repair.sql`
 (additive column, idempotent template seed, observable template-miss, welcome and
 invitation triggers, vault-aware fan-out) and guarded by
 `tests/database/48_customer_one_transactional_email.sql` (8 behavioural
@@ -142,3 +142,136 @@ and that closure already exists inside PR `#939`
 (`zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_internal_caller_final_closure.sql`).
 Extract that single migration and land it on its own; the other ~119 files in
 #939 are a separate concern and should not be a prerequisite for a green chain.
+
+---
+
+## Addendum 2026-12-17 (post-review): migration history, ordering decision, delivery facts
+
+### 1. The "495 applied" figure does not mean what it looks like
+
+Direct comparison of `supabase_migrations.schema_migrations` against the
+repository:
+
+| Measure | Value |
+| --- | --- |
+| Repo migration files | 470 |
+| Production `schema_migrations` rows | 495 |
+| Repo files recorded in production **by name** | **29** |
+| Repo files **not** recorded in production | **441** |
+| Production rows with **no repo file** | **432** (a legacy lineage: `fabric_*`, `m001_*`, `p0_*`, `zzzc_my_security_events`) |
+
+Production was built from a different, largely untracked lineage. The repo's
+numbered chain has never been the record of what production contains.
+
+**This is the systemic cause of the email defect**, and probably of others: a
+migration containing `CREATE TABLE IF NOT EXISTS public.email_events (...)` is a
+silent no-op against a table that already exists with a different shape, so the
+`user_id` column the writer needs never landed — while every gate reported the
+table as healthy because the table does exist.
+
+It also means **`scripts/apply_migrations_live.sh` must not be run against
+production as-is**: it would replay 441 migrations that production has already
+absorbed in substance, on a schema that differs from a fresh chain.
+
+### 2. Ordering decision
+
+The migration was renamed
+`20261117090000_…` → **`20261217120000_customer_one_transactional_email_repair.sql`**.
+
+Rationale:
+
+- It now sorts **after every repo migration** (highest repo version was
+  `20261119220000`) and **after the highest version production has recorded**
+  (`20261203110734`), so no ordering inversion remains for any runner.
+- It still sorts **before the `zzz*` closure files**, which must keep the last
+  word on grants and security.
+- Checked: no `zzz*` closure re-declares `queue_email`; the only closure that
+  touches these tables (`…_money_table_write_lockdown_closure.sql`) revokes
+  client `INSERT/UPDATE/DELETE`, which a `SECURITY DEFINER` writer bypasses by
+  design. The repair is not reverted by anything that runs after it.
+
+**Safe production sequence (recommended):** apply this **single** file, not the
+chain. It is additive and idempotent (verified on the live shape and on a fresh
+chain), so it cannot depend on position. Adopting a tracked baseline for
+production is a separate, larger decision recorded as an open item.
+
+### 3. Delivery pipeline — verified facts, not assumptions
+
+| Link | Verified state |
+| --- | --- |
+| pg_cron drain | Job **21**, `*/5 * * * *`, **active**; calls `email-service` with `action=process, limit=25` and header `x-cron-secret` |
+| Vault | **No `email_service_cron_secret`** (no email/resend secret of any name). The job's `CASE` therefore evaluates to `NULL` and **never calls the function** — the drain is inert |
+| Edge function env | `email-service` requires `RESEND_API_KEY`, `EMAIL_FROM`; compares `x-cron-secret` to `EMAIL_SERVICE_CRON_SECRET` |
+| Missing provider key | Recorded, not silent: the function sets `status='failed', error='RESEND_API_KEY not configured'` |
+| `email_pipeline_health()` | Not yet in production (added by this migration) — it reports exactly the Vault and cron gaps above |
+
+**Email delivery is NOT proven.** No real email has been sent or received. A
+queued row proves the write path; it does not prove delivery.
+
+### 4. Test inventory (14 assertions, all behavioural)
+
+1 `user_id` exists · 2 templates seeded · 3 founding-owner welcome with canonical
+link · 4 welcome is once-per-business · 5 invitation queues an absolute join URL ·
+6 missing template is a visible failure · 7 known template queues a drainable row ·
+8 health fails closed for non-operators · 9 already-expired invitation sends
+nothing · 10 duplicate live invitation sends once and keeps both rows ·
+11 re-invite after use sends again · 12 malformed recipient writes no row ·
+13 provider failure is recorded and can be requeued · 14 a later owner gets no
+second welcome.
+
+Passing on the live schema (transactional, rolled back, residue zero) and on a
+fresh `postgres:15` chain (470/470 migrations). Negative control fails at
+assertion 1 when the migration is absent.
+
+### 5. CI attribution at the exact base SHA (`ee85366`)
+
+Check runs recorded on the base commit itself — not an assumption from matching
+names:
+
+| Check | On `ee85366` (base) | On this PR | Attribution |
+| --- | --- | --- | --- |
+| Gitleaks secret scan | failure | failure | pre-existing |
+| MobSFscan source security | failure | failure | pre-existing |
+| TruffleHog secret scan | failure | failure | pre-existing |
+| Workers Builds: fabric | failure | failure | pre-existing |
+| npm high/critical dependency audit | failure | failure | pre-existing |
+| Unified contract and engineering gate | failure | — | pre-existing |
+| health-check / sentinel | failure | — | pre-existing |
+
+Checks that do not run on `main` at all (so the base SHA cannot attribute them)
+were reproduced locally on a clean `ee85366` worktree:
+
+| Check | Local result on clean main |
+| --- | --- |
+| `dead-ui` | FAIL — `AttendanceQuickAction.tsx:72 saveTimerSettings` |
+| `Brand Constitution` | FAIL — `index.html` missing the canonical brand line |
+| `migration-test` | FAIL — `16_cross_module_journeys.sql` journey 8, `NOT_AUTHORIZED` from `link_entities` |
+| `governance` registries step | FAIL — stale manifests; **fixed here** |
+
+**Two flaky/infra failures identified with their real cause:**
+
+- `Edge Functions Type Check` — `deno.lock` integrity mismatch for
+  `https://esm.sh/tslib@2.8.1/denonext/tslib.mjs` (expected `c38da5dd…`,
+  actual `ebce3cd5…`). This is upstream esm.sh content drift, not this branch:
+  the *same* check passed on commit `fddd95f` and failed on `82a479e`, which
+  changed only a Markdown file. `governance` fails on the same check via
+  `edge.functions`. Fix is a deliberate `deno.lock` regeneration, proposed as its
+  own change rather than folded into this one.
+- `governance` otherwise passes: `Verify governance registries are committed`
+  went green after the manifest refresh in this PR.
+
+### 6. Register update
+
+| ID | Status | Note |
+| --- | --- | --- |
+| A1–A5 | **FIXED + VERIFIED** | 14/14 behavioural assertions, both environments, negative-controlled |
+| A6 apply | **OPERATOR ACTION REQUIRED** | apply the single file, not the chain (see §2) |
+| A7 vault | **OPERATOR ACTION REQUIRED** | create Vault secret named exactly `email_service_cron_secret`, value = edge function `EMAIL_SERVICE_CRON_SECRET` |
+| A8 resend | **OPERATOR ACTION REQUIRED** | confirm `RESEND_API_KEY` + `EMAIL_FROM` in edge secrets, and a verified sending domain |
+| A9 real email | **BLOCKED** | needs A6–A8, then one real welcome and one real invitation received |
+| A10 orphans | OPEN | 3 accounts from August |
+| Deno lock | **FIXED? no — IDENTIFIED** | separate PR: regenerate `deno.lock` |
+| `link_entities` | **BLOCKED on #939** | extract that one closure migration |
+| Independent review | **NOT OBTAINED** | this PR is ready for it; no second reviewer agent was available |
+
+Delivery remains **NOT CERTIFIED**. Ads Gate remains **NO-GO**.

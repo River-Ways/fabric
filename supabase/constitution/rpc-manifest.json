@@ -1327,7 +1327,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261117090000_customer_one_transactional_email_repair.sql",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "frontend_referenced": false,
       "name": "email_pipeline_health",
       "security_sensitive": true,
@@ -1607,7 +1607,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261117090000_customer_one_transactional_email_repair.sql",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "frontend_referenced": false,
       "name": "fanout_email_event",
       "security_sensitive": true,
@@ -2937,14 +2937,14 @@
       "signature": ""
     },
     {
-      "defined_in": "20261117090000_customer_one_transactional_email_repair.sql",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "frontend_referenced": false,
       "name": "queue_email",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "20261117090000_customer_one_transactional_email_repair.sql",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "frontend_referenced": false,
       "name": "queue_invitation_email",
       "security_sensitive": true,
@@ -2965,7 +2965,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261117090000_customer_one_transactional_email_repair.sql",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "frontend_referenced": false,
       "name": "queue_welcome_email",
       "security_sensitive": true,

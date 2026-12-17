@@ -222,6 +222,26 @@ begin
     return new;
   end if;
 
+  -- Never send a link that is already dead when it is created.
+  if new.expires_at is not null and new.expires_at <= now() then
+    return new;
+  end if;
+
+  -- Two live invitations for the same address in one business is a
+  -- double-click, not an intent. The row is still created (the link works);
+  -- only the duplicate send is suppressed. A deliberate re-invite after the
+  -- first is used or expired does send, because this guard no longer matches.
+  if exists (
+    select 1 from public.invites i
+     where i.business_id = new.business_id
+       and i.email = new.email
+       and i.id <> new.id
+       and coalesce(i.used, false) = false
+       and (i.expires_at is null or i.expires_at > now())
+  ) then
+    return new;
+  end if;
+
   select name into v_business_name from public.businesses where id = new.business_id;
 
   select coalesce(nullif(btrim(coalesce(s.full_name, '')), ''), nullif(btrim(coalesce(s.name, '')), ''), 'A teammate')

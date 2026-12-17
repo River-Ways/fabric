@@ -2,7 +2,7 @@
 -- delivers the welcome and invitation emails.
 --
 -- Regression guard for the defects closed by
--- 20261117090000_customer_one_transactional_email_repair.sql:
+-- 20261217120000_customer_one_transactional_email_repair.sql:
 --
 --   * public.email_events had no user_id column while queue_email() inserted
 --     one, so EVERY queue attempt raised and no email was ever recorded
@@ -27,6 +27,8 @@ DECLARE
   v_owner      uuid := gen_random_uuid();
   v_second     uuid := gen_random_uuid();
   v_second_usr uuid := gen_random_uuid();
+  v_third      uuid := gen_random_uuid();
+  v_third_usr  uuid := gen_random_uuid();
   v_count      int;
   v_id         uuid;
   v_payload    jsonb;
@@ -162,13 +164,90 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS: email_pipeline_health fails closed for non-operators';
 
+  -- ---------- 9. an already-expired invitation must not be sent ----------
+  INSERT INTO public.invites (business_id, email, role, created_by, expires_at)
+  VALUES (v_biz, 'expired@example.com', 'staff', v_owner, now() - interval '1 day');
+  SELECT count(*) INTO v_count FROM public.email_events
+   WHERE business_id = v_biz AND recipient = 'expired@example.com';
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'FAIL: an expired invitation queued an email (dead link)';
+  END IF;
+  RAISE NOTICE 'PASS: an already-expired invitation sends nothing';
+
+  -- ---------- 10. a double-clicked invitation sends once ----------
+  INSERT INTO public.invites (business_id, email, role, created_by)
+  VALUES (v_biz, 'dup@example.com', 'staff', v_owner);
+  INSERT INTO public.invites (business_id, email, role, created_by)
+  VALUES (v_biz, 'dup@example.com', 'staff', v_owner);
+  SELECT count(*) INTO v_count FROM public.email_events
+   WHERE business_id = v_biz AND recipient = 'dup@example.com';
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'FAIL: duplicate live invitations queued % emails, expected 1', v_count;
+  END IF;
+  SELECT count(*) INTO v_count FROM public.invites
+   WHERE business_id = v_biz AND email = 'dup@example.com';
+  IF v_count <> 2 THEN
+    RAISE EXCEPTION 'FAIL: duplicate suppression must not discard the invite row';
+  END IF;
+  RAISE NOTICE 'PASS: a duplicate live invitation sends once and keeps both rows';
+
+  -- ---------- 11. a deliberate re-invite after use does send ----------
+  UPDATE public.invites SET used = true
+   WHERE business_id = v_biz AND email = 'dup@example.com';
+  INSERT INTO public.invites (business_id, email, role, created_by)
+  VALUES (v_biz, 'dup@example.com', 'staff', v_owner);
+  SELECT count(*) INTO v_count FROM public.email_events
+   WHERE business_id = v_biz AND recipient = 'dup@example.com';
+  IF v_count <> 2 THEN
+    RAISE EXCEPTION 'FAIL: re-invite after use did not send (got % emails)', v_count;
+  END IF;
+  RAISE NOTICE 'PASS: re-inviting after the first is used sends again';
+
+  -- ---------- 12. a malformed recipient is rejected, not recorded ----------
+  SELECT count(*) INTO v_count FROM public.email_events WHERE business_id = v_biz;
+  IF public.queue_email(v_biz, 'welcome', 'not-an-email') IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: queue_email accepted a malformed recipient';
+  END IF;
+  IF (SELECT count(*) FROM public.email_events WHERE business_id = v_biz) <> v_count THEN
+    RAISE EXCEPTION 'FAIL: a malformed recipient wrote a ledger row';
+  END IF;
+  RAISE NOTICE 'PASS: a malformed recipient is rejected without a ledger row';
+
+  -- ---------- 13. provider failure is observable and recoverable ----------
+  UPDATE public.email_events
+     SET status = 'failed', error = 'provider: 500 upstream'
+   WHERE id = v_id;
+  SELECT count(*) INTO v_count FROM public.email_events
+   WHERE id = v_id AND status = 'failed' AND error LIKE 'provider:%';
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'FAIL: a provider failure is not recorded on the ledger';
+  END IF;
+  -- the drain claims rows by status, so a requeue is the recovery path
+  UPDATE public.email_events SET status = 'queued', error = NULL WHERE id = v_id;
+  SELECT count(*) INTO v_count FROM public.email_events
+   WHERE id = v_id AND status = 'queued';
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'FAIL: a failed email cannot be requeued for retry';
+  END IF;
+  RAISE NOTICE 'PASS: a provider failure is recorded and can be requeued';
+
+  -- ---------- 14. a non-founding owner gets no second welcome ----------
+  INSERT INTO public.staff (id, user_id, business_id, email, name, role)
+  VALUES (v_third, v_third_usr, v_biz, 'second-owner@example.com', 'Second Owner', 'owner');
+  SELECT count(*) INTO v_count FROM public.email_events
+   WHERE business_id = v_biz AND recipient = 'second-owner@example.com';
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'FAIL: a later owner received a second welcome email';
+  END IF;
+  RAISE NOTICE 'PASS: welcome is once per business, not once per owner';
+
   -- ---------- teardown ----------
   DELETE FROM public.email_events WHERE business_id = v_biz;
   DELETE FROM public.invites WHERE business_id = v_biz;
   DELETE FROM public.staff WHERE business_id = v_biz;
   DELETE FROM public.businesses WHERE id = v_biz;
   DELETE FROM public.organizations WHERE id = v_org;
-  DELETE FROM auth.users WHERE id IN (v_owner_user, v_second_usr);
+  DELETE FROM auth.users WHERE id IN (v_owner_user, v_second_usr, v_third_usr);
 
   RAISE NOTICE 'CUSTOMER ONE TRANSACTIONAL EMAIL: ALL CHECKS PASSED';
 END

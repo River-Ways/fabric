@@ -6498,7 +6498,7 @@
     {
       "kind": "function",
       "name": "email_pipeline_health",
-      "defined_in": "20261117090000_customer_one_transactional_email_repair.sql",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6939,7 +6939,7 @@
     {
       "kind": "function",
       "name": "fanout_email_event",
-      "defined_in": "20261117090000_customer_one_transactional_email_repair.sql",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9038,7 +9038,7 @@
     {
       "kind": "function",
       "name": "queue_email",
-      "defined_in": "20261117090000_customer_one_transactional_email_repair.sql",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9049,7 +9049,7 @@
     {
       "kind": "function",
       "name": "queue_invitation_email",
-      "defined_in": "20261117090000_customer_one_transactional_email_repair.sql",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9082,7 +9082,7 @@
     {
       "kind": "function",
       "name": "queue_welcome_email",
-      "defined_in": "20261117090000_customer_one_transactional_email_repair.sql",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,

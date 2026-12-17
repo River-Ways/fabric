@@ -499,7 +499,7 @@
       "trigger": "integrations_updated_at"
     },
     {
-      "defined_in": "20261117090000_customer_one_transactional_email_repair.sql",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "table": "invites",
       "trigger": "invites_queue_email"
     },
@@ -1089,7 +1089,7 @@
       "trigger": "on_staff_created_automation"
     },
     {
-      "defined_in": "20261117090000_customer_one_transactional_email_repair.sql",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "table": "staff",
       "trigger": "staff_queue_welcome_email"
     },
