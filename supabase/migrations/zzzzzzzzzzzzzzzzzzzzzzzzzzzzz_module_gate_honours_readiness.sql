@@ -1,21 +1,29 @@
--- The module gate reported ready=true unconditionally.
+-- Module gate: honour readiness, honour entitlement, and evaluate the REQUESTED business.
 --
---   v_entitled := COALESCE((v_features->>p_module_key)::boolean, true);
---   RETURN jsonb_build_object('can_access', v_entitled, 'entitled', v_entitled, 'ready', true);
+-- Three defects, all found by executing rather than reading:
 --
--- 'ready' was a literal, so module_status was never consulted and the two-flag
--- gate (entitled AND ready) could not deny anything: a module deliberately
--- marked ready=false was still reported accessible. That is the flag whose whole
--- purpose is to keep unshipped modules away from customers.
+-- 1. 'ready' was a literal true, so module_status was never consulted and the
+--    two-flag gate (entitled AND ready) could not deny anything.
+-- 2. Membership was resolved with `select business_id ... limit 1`, so a user
+--    who belongs to more than one business (subsidiaries) was authorised against
+--    whichever row came back first, not the business being asked about.
+-- 3. A missing business_entitlements row meant v_features = NULL and
+--    coalesce(NULL, true) = entitled: absence of data was read as permission.
 --
--- This keeps today's permissive defaults for UNCONFIGURED modules - production
--- holds one module_status row and an empty business_entitlements.features, so
--- failing closed on unknown keys would hide every module - but it now honours
--- what IS configured and reports whether the gate is configured at all.
--- The fresh chain's can_access_module returns a different type than the
--- deployed one, so CREATE OR REPLACE fails with 'cannot change return type of
--- existing function' (verified: 0 other migrations fail; this one aborted the
--- chain). Drop first, then create, then re-assert grants.
+-- Approved policy, with the measured production state behind it:
+--   entitlements row missing            -> deny  (0 of 39 businesses lack a row)
+--   module key present and false        -> deny  (explicit exclusion)
+--   module key absent (e.g. {})         -> allow, reported entitlement_configured=false
+--                                          (all 39 rows are {}, so treating an absent
+--                                           key as exclusion would deny everything)
+--   malformed features (not an object)  -> deny
+--   module configured and not ready     -> deny
+--   module not configured               -> allow, reported configured=false
+--
+-- The fresh chain defined this function as TABLE(...) while production defines
+-- jsonb, so a guarded DROP is required before CREATE (return type cannot change
+-- in place). No other object depends on the old signature (verified: the drop
+-- succeeds), and grants are re-asserted below.
 do $guard$
 begin
   if exists (
@@ -32,30 +40,53 @@ returns jsonb
 language plpgsql
 stable
 security definer
-set search_path to 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+set search_path = 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 as $function$
 declare
-  v_business_id uuid;
-  v_features    jsonb;
-  v_entitled    boolean;
-  v_ready       boolean;
-  v_has_status  boolean := false;
-  v_has_tier    boolean := false;
+  v_features   jsonb;
+  v_has_row    boolean := false;
+  v_entitled   boolean := false;
+  v_ent_cfg    boolean := false;
+  v_ready      boolean := true;
+  v_has_status boolean := false;
+  v_has_tier   boolean := false;
 begin
-  perform public.assert_business_access(p_business_id);
-  select business_id into v_business_id from public.get_current_staff() limit 1;
-  if v_business_id is null or v_business_id is distinct from p_business_id then
-    raise exception 'Not authorized';
+  -- membership of the business actually being asked about
+  if not exists (
+    select 1 from public.get_current_staff() cs where cs.business_id = p_business_id
+  ) then
+    raise exception 'Not authorized' using errcode = '42501';
   end if;
 
-  select features into v_features
-    from public.business_entitlements where business_id = v_business_id;
+  select e.features into v_features
+    from public.business_entitlements e where e.business_id = p_business_id;
+  v_has_row := found;
 
-  -- entitlement: an explicit feature flag wins; absent keys stay permissive
-  -- while the plan configuration is empty.
-  v_entitled := coalesce((v_features ->> p_module_key)::boolean, true);
+  if not v_has_row then
+    return jsonb_build_object(
+      'can_access', false, 'entitled', false, 'ready', false,
+      'configured', false, 'entitlement_configured', false,
+      'reason', 'no_entitlement_record');
+  end if;
 
-  -- readiness: honour module_status when the module is configured.
+  if v_features is not null and jsonb_typeof(v_features) <> 'object' then
+    return jsonb_build_object(
+      'can_access', false, 'entitled', false, 'ready', false,
+      'configured', false, 'entitlement_configured', false,
+      'reason', 'entitlement_malformed');
+  end if;
+
+  if v_features ? p_module_key then
+    v_ent_cfg := true;
+    begin
+      v_entitled := (v_features ->> p_module_key)::boolean;
+    exception when others then
+      v_entitled := false;   -- unparseable value fails closed
+    end;
+  else
+    v_entitled := true;      -- not configured at module granularity
+  end if;
+
   select ms.ready into v_ready from public.module_status ms where ms.module_key = p_module_key;
   v_has_status := v_ready is not null;
   v_ready := coalesce(v_ready, true);
@@ -66,7 +97,13 @@ begin
     'can_access', v_entitled and v_ready,
     'entitled',   v_entitled,
     'ready',      v_ready,
-    'configured', coalesce(v_has_status,false) or coalesce(v_has_tier,false)
+    'configured', coalesce(v_has_status,false) or coalesce(v_has_tier,false),
+    'entitlement_configured', v_ent_cfg,
+    'reason', case
+                when not v_entitled then 'not_entitled'
+                when not v_ready    then 'not_ready'
+                else 'allowed'
+              end
   );
 end;
 $function$;
