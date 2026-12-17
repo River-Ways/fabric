@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 544,
     "views": 6,
-    "functions": 644,
+    "functions": 648,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -3481,6 +3481,14 @@
     },
     {
       "kind": "table",
+      "name": "sarah_daily_usage",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "sarah_specialist_runs",
       "defined_in": "20260914145841_sarah_specialist_runs_audit.sql",
       "repairable": true,
@@ -5636,6 +5644,17 @@
     },
     {
       "kind": "function",
+      "name": "consume_sarah_daily_quota",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "continuity_status",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -6478,6 +6497,17 @@
     },
     {
       "kind": "function",
+      "name": "email_pipeline_health",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "emit_business_event",
       "defined_in": "zz_rpc_role_authorization_closure.sql",
       "repairable": false,
@@ -6909,7 +6939,7 @@
     {
       "kind": "function",
       "name": "fanout_email_event",
-      "defined_in": "20261008201000_notification_fanout_type_repair.sql",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9008,12 +9038,23 @@
     {
       "kind": "function",
       "name": "queue_email",
-      "defined_in": "20260822170000_resend_email_subsystem.sql",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid, p_template text, p_recipient text, p_data jsonb, p_user_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "queue_invitation_email",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -9031,6 +9072,17 @@
       "kind": "function",
       "name": "queue_subscription_lifecycle_email",
       "defined_in": "20261005080000_canonical_email_app_host.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "queue_welcome_email",
+      "defined_in": "20261217120000_customer_one_transactional_email_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10355,7 +10407,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11931,6 +11983,9 @@
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
     ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
+    ],
     "continuity_status": [
       "p_business_id uuid"
     ],
@@ -12164,6 +12219,9 @@
     ],
     "early_warnings": [
       "p_business_id uuid"
+    ],
+    "email_pipeline_health": [
+      ""
     ],
     "emit_business_event": [
       "p_business_id uuid, p_event_type text, p_entity_type text, p_entity_id uuid, p_payload jsonb, p_related_entities jsonb, p_source text, p_actor_id uuid, p_capture_mode text, p_confidence numeric"
@@ -12865,10 +12923,16 @@
     "queue_email": [
       "p_business_id uuid, p_template text, p_recipient text, p_data jsonb, p_user_id uuid"
     ],
+    "queue_invitation_email": [
+      ""
+    ],
     "queue_payment_lifecycle_email": [
       ""
     ],
     "queue_subscription_lifecycle_email": [
+      ""
+    ],
+    "queue_welcome_email": [
       ""
     ],
     "quick_turnoff": [
