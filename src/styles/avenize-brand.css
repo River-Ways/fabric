@@ -108,3 +108,7 @@
     opacity: 0.48;
   }
 }
+
+
+/* Use only on dark media surfaces; product identity remains monochrome. */
+.av-wordmark-on-dark { --av-wordmark-color: #FFFFFF; }
