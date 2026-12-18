@@ -6,6 +6,24 @@ Upstream: https://github.com/obra/superpowers
 Upstream license: MIT (see upstream LICENSE)
 Repository: River-Ways/fabric
 
+## Authority and precedence
+
+Where instructions conflict, the higher entry wins. This order is binding.
+
+1. **User instructions and explicit approvals.**
+2. **Existing Avenize security, architecture, release and production governance** — `AGENTS.md`, `CLAUDE.md`, the contract registry, domain constitutions, security rules and release gates.
+3. **The Avenize closeout sequence:** FIX → VERIFY → INDEPENDENT VALIDATE → CERTIFY → CLOSE.
+4. **Relevant Superpowers methods and skills.**
+5. **Existing specialist-role and agent-handoff guidance.**
+
+Rules that follow from this order:
+
+- Superpowers must not reopen decisions that are already approved.
+- Brainstorming must not block or interrupt an explicitly authorised bounded fix.
+- Specialist assignment must not create duplicate or conflicting workstreams.
+- Existing Avenize acceptance criteria and evidence requirements remain authoritative.
+- No skill may authorise a push, merge, production deployment, migration, secret change or payment action. Those require explicit approval.
+
 ## Purpose
 
 Use Superpowers as the coding agent's development methodology, not as an Avenize runtime dependency. It must improve the reliability of code changes without adding application bundle weight, production services, secrets, or a second engineering governance system.
