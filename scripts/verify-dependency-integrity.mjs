@@ -53,7 +53,7 @@ for (const name of Object.keys(declared)) {
 // 2. bare imports must be declared
 const SKIP_DIRS = new Set([
   'node_modules', 'dist', 'dist-ssr', '.git', 'coverage',
-  'playwright-report', 'test-results', '.vite', 'android', 'ios',
+  'playwright-report', 'test-results', '.vite', 'android', 'ios', '.agents',
 ])
 // Bare specifiers that are never npm packages.
 const NOT_A_PACKAGE = new Set(['fs', 'path', 'crypto', 'https:', 'http:', 'url', 'os', 'util', 'events', 'stream', 'child_process', 'zlib', 'assert', 'buffer', 'npm:@simplewebauthn'])
