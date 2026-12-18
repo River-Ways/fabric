@@ -10,7 +10,7 @@ export interface AvenizeMarkProps extends HTMLAttributes<HTMLSpanElement> {
 /**
  * Compatibility name retained while existing surfaces migrate.
  * Avenize's approved identity is a lowercase wordmark only — never a separate
- * product symbol. Colour is inherited from the surrounding semantic text token.
+ * product symbol. Its monochrome colour is controlled by --av-wordmark-color.
  */
 export function AvenizeMark({
   size = 24,
