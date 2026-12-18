@@ -90,3 +90,40 @@
 [data-avenize-surface="app"] .border-primary,
 [data-avenize-surface="app"] .border-brand,
 [data-avenize-surface="app"] .border-avenize-primary { border-color: var(--av-primary) !important; }
+
+
+/* Legacy utility normalization keeps authenticated screens theme-aware. */
+[data-avenize-surface="app"] .bg-white,
+[data-avenize-surface="app"] [class~="bg-white"] {
+  background-color: var(--av-surface-elevated) !important;
+}
+[data-avenize-surface="app"] .bg-gray-50,
+[data-avenize-surface="app"] .bg-slate-50,
+[data-avenize-surface="app"] .bg-zinc-50,
+[data-avenize-surface="app"] .bg-gray-100,
+[data-avenize-surface="app"] .bg-slate-100,
+[data-avenize-surface="app"] .bg-zinc-100 {
+  background-color: var(--av-surface-2) !important;
+}
+[data-avenize-surface="app"] .text-black,
+[data-avenize-surface="app"] .text-gray-900,
+[data-avenize-surface="app"] .text-slate-900,
+[data-avenize-surface="app"] .text-zinc-900 {
+  color: var(--av-text) !important;
+}
+[data-avenize-surface="app"] [class~="border-black/5"],
+[data-avenize-surface="app"] [class~="border-black/10"],
+[data-avenize-surface="app"] [class~="border-black/[0.06]"],
+[data-avenize-surface="app"] [class~="border-gray-100"],
+[data-avenize-surface="app"] [class~="border-gray-200"] {
+  border-color: var(--av-border) !important;
+}
+[data-avenize-surface="app"] input,
+[data-avenize-surface="app"] textarea,
+[data-avenize-surface="app"] select {
+  background-color: var(--av-surface-elevated);
+  color: var(--av-text);
+  border-color: var(--av-border);
+}
+[data-avenize-surface="app"][data-theme="dark"] { color-scheme: dark; }
+[data-avenize-surface="app"][data-theme="light"] { color-scheme: light; }
