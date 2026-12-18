@@ -9,11 +9,15 @@
 **The Home of Human Progress.**
 
 **Brand essence:** Clarity in motion.  
-**Primary expression:** Make More Possible.  
-**Experience narrative:** See more. Understand more. Achieve more.  
+**Public line:** Run it all. One place.  
+**Supporting promise:** Set up in minutes. Easy to understand.  
+**Ease promise:** Self-explanatory setup and use, with no consultant, setup agent, setup fee or implementation fee.  
+**Internal experience narrative:** See more. Understand more. Achieve more.  
 **Product category:** Business Operating System.
 
-Avenize helps people and organizations see what is happening, understand what matters, make better decisions and move meaningful work forward.
+Avenize brings the work of a business together so people can see what is happening, understand what matters and move forward.
+
+The product must be self-service: standard setup and use must not require a consultant or paid implementation. Optional paid add-ons must be transparent and cannot be prerequisites for understanding or operating standard features. The five-minute first-use target remains unverified until independently tested with first-time users.
 
 ## Identity
 
