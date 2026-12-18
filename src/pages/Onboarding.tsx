@@ -631,7 +631,17 @@ export default function Onboarding() {
                 {INDUSTRIES.map((ind) => (
                   <button
                     key={ind.id}
-                    onClick={() => setIndustry(ind.id)}
+                    onClick={() => {
+                      if (industry !== ind.id) {
+                        const previousDefaults = INDUSTRY_DEFAULT_TOOLS[industry] || []
+                        const nextDefaults = INDUSTRY_DEFAULT_TOOLS[ind.id] || INDUSTRY_DEFAULT_TOOLS.other
+                        setSelectedToolsState((previous) => [
+                          ...new Set([...nextDefaults, ...previous.filter((tool) => !previousDefaults.includes(tool))]),
+                        ])
+                        setShowAllTools(false)
+                      }
+                      setIndustry(ind.id)
+                    }}
                     className={`p-4 rounded-xl border-2 text-left transition-all ${
                       industry === ind.id
                         ? 'border-[var(--av-primary, var(--av-primary))] bg-[var(--av-primary, var(--av-primary))]/5'
