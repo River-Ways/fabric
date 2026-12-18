@@ -81,7 +81,7 @@ function setThemeVariables(branding: Branding) {
     '--av-glass-bg': theme.surface,
     '--av-glass-bg-strong': theme.surface,
     '--av-glass-border': theme.border,
-    '--av-wordmark-color': theme.text,
+    '--av-wordmark-color': theme.dark ? '#FFFFFF' : '#111111',
     '--avenize-primary': theme.primary,
     '--avenize-accent': theme.accent,
     '--avenize-bg': theme.background,
