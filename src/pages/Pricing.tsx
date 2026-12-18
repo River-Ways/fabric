@@ -48,7 +48,6 @@ function PricingNavbar() {
         <div className="av-marketing-nav__inner flex items-center justify-between gap-4">
           <Link to={session ? "/app" : "/"} className="flex items-center gap-2.5 min-h-11 font-semibold text-lg" style={{ color: 'var(--av-text)' }} onClick={close}>
             <AvenizeMark size={36} aria-label="Avenize" className="text-[var(--av-text)]" />
-            Avenize
           </Link>
           <div className="hidden md:flex items-center gap-1">
             {session && <Link to="/app" className="av-marketing-nav__link">Business</Link>}
