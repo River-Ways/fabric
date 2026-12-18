@@ -281,7 +281,11 @@ export default function LeadCapture({ source: sourceProp, businessId, onSuccess 
               </label>
             </div>
 
-            {error && <div role="alert" className="rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-4 py-3 text-sm text-[var(--av-danger)]">{error}</div>}
+            {error && (
+              <div role="alert" className="rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-4 py-3 text-sm text-[var(--av-danger)]">
+                {error}
+              </div>
+            )}
 
             <button type="submit" disabled={loading || !form.full_name.trim() || !form.email.trim()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 py-3.5 font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
               {loading ? 'Sending your details…' : 'Send my enquiry'} {!loading && <ArrowRight size={17} aria-hidden="true" />}
