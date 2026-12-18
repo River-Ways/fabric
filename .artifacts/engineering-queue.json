@@ -251,7 +251,7 @@
         "commands": [
           "bash scripts/test_convergence_guards.sh -> exit 0, 0.82s, 21/21",
           "bash scripts/test_verifier_negatives.sh -> exit 0, 1.00s, 8/8",
-          "env SUPABASE_URL=https://fakeproject.supabase.co SUPABASE_SERVICE_ROLE_KEY=fake-not-a-key SUPABASE_DB_URL=postgresql://postgres:fakepass@fakedb.example.com:5432/postgres REQUIRE_LIVE=1 bash scripts/test_convergence_guards.sh -> exit 0, 3.55s, 21/21",
+          "env SUPABASE_URL=https://fakeproject.supabase.co SUPABASE_SERVICE_ROLE_KEY=fake-not-a-key SUPABASE_DB_URL=postgresql://postgres:<fake>@fakedb.example.com:5432/postgres REQUIRE_LIVE=1 bash scripts/test_convergence_guards.sh -> exit 0, 3.55s, 21/21",
           "same env, bash scripts/test_verifier_negatives.sh -> exit 0, 0.93s, 8/8"
         ],
         "note": "No production credential used; every value is a literal fake. Side effect observed: running the harness dirties the tracked file supabase/contract/column_drift_report.json, so a repair run must discard it before committing."
