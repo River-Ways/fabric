@@ -133,3 +133,30 @@ A role-aware welcome sentence may help explain the invited member's likely work 
 9. Expired, revoked, wrong-email and already-used invitations do not expose organization details or create membership.
 10. No bearer invitation token or temporary onboarding state is written to persistent browser storage.
 11. A changed first priority or industry updates recommended tools; manually selected tools remain visible; **Explore all tools** exposes the complete catalogue.
+
+## Ease promise and first-use acceptance (2026-12-18)
+
+Avenize setup and everyday use must be self-explanatory. A customer must not need
+a consultant, implementation agent or paid setup service to configure and use
+the standard product. There are no setup or implementation fees. Optional
+paid add-ons, if offered, must be clearly priced and must not be required to
+understand or operate standard features.
+
+### Five-minute first-use target
+
+A first-time user with no prior Avenize experience must be able to:
+
+1. Enter a usable workspace through the standard owner onboarding path.
+2. Add a customer using the simplest supported customer-creation flow.
+3. Create and assign a task to themselves or an eligible team member.
+
+The customer-add and task-assignment portion must complete in under five minutes
+without assistance. Record the starting state, completion time, errors, abandoned
+steps and whether any help was needed. Do not count developer familiarity,
+pre-seeded customer/task data, or staff intervention as successful completion.
+
+This is a product acceptance target, not a marketing claim until independently
+tested with first-time users. Test owner and invited-member journeys separately;
+the invited-member journey must respect the invitation's server-authoritative
+role and permissions. AI assistance may clarify or summarize, but the core
+journey must remain understandable and completable without AI.
