@@ -109,9 +109,6 @@ export default function AuthCallback() {
         const cleanUrl = `${window.location.origin}${window.location.pathname}`
         window.history.replaceState({}, document.title, cleanUrl)
       } else {
-        if (inviteTokenRef.current) {
-          window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
-        }
         const { data, error: sessionError } = await supabase.auth.getSession()
         if (sessionError) {
           setError(sessionError.message || 'We could not restore your sign-in session.')
