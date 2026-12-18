@@ -1,0 +1,45 @@
+# Launch Blocker Register — 18 December 2026
+
+Living register. Update daily; never infer status from an old report.
+Statuses: `PLANNED` · `IMPLEMENTED` · `TESTED` · `INDEPENDENTLY_VERIFIED` · `CERTIFIED` · `RELEASED` · `CLOSED` · `BLOCKED_EXTERNAL` · `VERIFIED_DEFECT`
+
+## A. Track A — launch blockers
+
+| ID | Item | Status | Evidence | Owner | Next action |
+|---|---|---|---|---|---|
+| A-01 | Public marketing lead capture is non-functional in production | IMPLEMENTED · TESTED | Live: `anon` had no INSERT on `public.leads`, live policy required a non-null `business_id`, `LeadCapture.tsx` submitted `null`, `leads` count = 0. Fix: `20261218120000_public_lead_intake.sql` + the form now calls `submit_public_lead`. 29 assertions pass on a full-chain postgres:15 replay; chain 471/471 clean. **Not yet live** — needs the production apply. | Engineering | Owner approval to apply the migration |
+| A-02 | Marketing enquiries have no destination or owner | IMPLEMENTED · TESTED | Destination resolved server-side from `platform_lead_routing` (caller-supplied `business_id` proven ignored); unrouted enquiries readable only by `is_platform_admin()` via `platform_marketing_leads`, surfaced in the ops console as **Marketing Leads**. Verified: destination member sees the lead, other tenant sees 0, non-admin inbox 0. | Engineering | Owner sets the destination business (or leaves it unrouted) |
+| A-03 | Public intake has no abuse control | IMPLEMENTED · TESTED | Purpose-specific limiter (`consume_public_form_rate_limit`): 3 per address per hour, 10 per IP per hour (IP from request headers, md5-hashed), honeypot accepted silently and stored nowhere, closed intake fails closed with `LEAD_INTAKE_CLOSED`. Verified: 3 stored, 4th returns `LEAD_RATE_LIMITED`. Limiter revoked from clients by a `zz…` closure that survives the 998 blanket grant. | Engineering | — |
+| A-04 | Marketing consent is not auditable | IMPLEMENTED · TESTED | `marketing_consent_events` records email, business, lead, purpose, status, consent-text version, source and timestamp. Opt-in is optional and separate from the enquiry; no event is written when it is not given. Verified both paths. | Engineering | Consent copy review before the first campaign send |
+| A-05 | PR #973 writes columns that do not exist live | IMPLEMENTED | The intake migration adds `utm_source/medium/campaign/term/content`, `landing_path` and `marketing_opt_in` additively (`ADD COLUMN IF NOT EXISTS`), so #973 can rebase onto the RPC without a column failure. | Engineering | Rebase #973 on the RPC |
+| A-06 | Live schema is ahead of the repository | PARTIAL | Canonicalised in the repo: `leads_public_submit_scoped`, `leads_platform_admin_select`, `platform_marketing_leads`. Still live-only and unreferenced: table `company_leads` (0 rows, no repo definition, no code reference) and `platform_admin_lead_source_breakdown(int)`. | Engineering | Decide: adopt or retire the two orphans |
+| A-07 | PR #968 — owner-insights route guard | PLANNED | Draft PR, 1 file, `mergeable_state=blocked` | Engineering | Review and land with the guard test |
+| A-08 | PR #967 — Superpowers runtime activation | PLANNED | Draft PR, 88 files; activation unproven at runtime | Engineering | Prove fresh-session activation, then land |
+| A-09 | PR #969 — brand and adaptive onboarding | PLANNED | Draft PR, 68 files, `mergeable_state=blocked` | Engineering | Review scope against Track A/B |
+| A-10 | CI runner allocation | CLOSED | Runners allocating again: `runner='GitHub Actions 1000055022'`, 5 steps, 2026-12-18T23:11Z | — | Keep the zero-cost local route as backstop |
+| A-11 | Customer One end-to-end journey (signup → verify → onboarding → first value) | PLANNED | No dated end-to-end evidence for the current head | Engineering | Scripted journey against a safe environment |
+| A-12 | Transactional email delivery evidence | PLANNED | No current bounce/delivery evidence for the launch path | Engineering | Delivery + retry evidence on the real domain |
+| A-13 | Billing and entitlement integrity | PLANNED | Ledger/entitlement path exists; no current certification run for the launch path | Engineering | Read-only certification; no payment-mode change |
+
+## B. Track B — marketing recovery
+
+| ID | Item | Status | Evidence | Owner | Next action |
+|---|---|---|---|---|---|
+| B-01 | Public marketing surface reachable | VERIFIED | `avenize.com/` 200, `avenize.com/leads` 200, `app.avenize.com/` 200, sitemap 50 URLs, no Cloudflare challenge | — | Maintain |
+| B-02 | Lead capture works end to end | BLOCKED_EXTERNAL | Code + tests complete. Production still runs the old direct insert, so the form keeps failing until the migration is applied. | Owner | Approve the production apply |
+| B-03 | Campaign schedule restored | PLANNED | Owner action | Marketing | Publish the campaign calendar |
+| B-04 | Customer conversations resumed | PLANNED | Owner action | Marketing | Weekly conversation target |
+| B-05 | Launch content and demo material | PLANNED | Owner action | Marketing | Content calendar to 14 Jan |
+| B-06 | Early-access pipeline | PLANNED | Depends on B-02 | Marketing | Target list + weekly review |
+
+## C. Track C — deferred (never blocking)
+
+Standards adoption beyond the 3–4 day cap, extended observability, broader accessibility, advanced
+compliance, additional automation, mobile store work.
+
+## How to use this register
+
+1. Every row has exactly one owner.
+2. A row moves to `CLOSED` only with evidence that a reader can re-run.
+3. A row that cannot be closed by 31 December becomes `BLOCKED_EXTERNAL` with the dependency named.
+4. Rows are never deleted; superseded rows are marked with the replacement ID.

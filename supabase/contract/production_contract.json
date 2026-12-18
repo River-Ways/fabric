@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 546,
     "views": 6,
-    "functions": 644,
+    "functions": 648,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -2377,6 +2377,14 @@
     },
     {
       "kind": "table",
+      "name": "marketing_consent_events",
+      "defined_in": "20261218120000_public_lead_intake.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "marketplace_fee_schedules",
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
       "repairable": true,
@@ -2907,6 +2915,14 @@
       "kind": "table",
       "name": "platform_integration_status",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "platform_lead_routing",
+      "defined_in": "20261218120000_public_lead_intake.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -3478,6 +3494,14 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "sarah_daily_usage",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -5632,6 +5656,28 @@
       "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_public_form_rate_limit",
+      "defined_in": "20261218120000_public_lead_intake.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_sarah_daily_quota",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
       ]
     },
     {
@@ -8875,6 +8921,17 @@
     },
     {
       "kind": "function",
+      "name": "platform_marketing_leads",
+      "defined_in": "20261218120000_public_lead_intake.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_days int4, p_limit int4"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "platform_ops",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "repairable": false,
@@ -10355,7 +10412,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10735,6 +10792,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "submit_public_lead",
+      "defined_in": "20261218120000_public_lead_intake.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_payload jsonb"
       ]
     },
     {
@@ -11931,6 +11999,12 @@
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
     ],
+    "consume_public_form_rate_limit": [
+      "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+    ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
+    ],
     "continuity_status": [
       "p_business_id uuid"
     ],
@@ -12826,6 +12900,9 @@
     "plan_price_usd_cents": [
       "p_plan_code text, p_billing_cycle text"
     ],
+    "platform_marketing_leads": [
+      "p_days int4, p_limit int4"
+    ],
     "platform_ops": [
       ""
     ],
@@ -13337,6 +13414,9 @@
     ],
     "strategic_alignment": [
       "p_business_id uuid"
+    ],
+    "submit_public_lead": [
+      "p_payload jsonb"
     ],
     "submit_requisition": [
       "p_requisition_id uuid"
@@ -14012,6 +14092,7 @@
       "offboard_staff",
       "open_recommendations",
       "owner_intelligence",
+      "platform_marketing_leads",
       "platform_ops",
       "pricing_opportunities",
       "process_bottleneck_intelligence",
@@ -14104,6 +14185,7 @@
       "start_privacy_processing_run",
       "start_time_tracking",
       "stop_time_tracking",
+      "submit_public_lead",
       "submit_requisition",
       "submit_timesheet",
       "transition_demand",
