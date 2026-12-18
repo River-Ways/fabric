@@ -12,7 +12,6 @@ import Shell from './components/Shell'
 import { RouteMeta } from './components/RouteMeta'
 import BetaFeedbackButton from './components/BetaFeedbackButton'
 import QCDashboard from './components/QCDashboard'
-import PersonalizationHub from './components/PersonalizationHub'
 import { setupGlobalErrorHandlers } from './lib/quality-control'
 import { useGlobalCommands, useCommandPalette } from './components/CommandPalette'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
@@ -22,6 +21,8 @@ import type { ModuleKey } from './lib/useModuleAccess'
 import { getUserMfa, mfaRequired, isMfaVerified } from './lib/mfa'
 import { KeyboardShortcutsModal } from './components/KeyboardShortcuts'
 import OnboardingGate from './components/OnboardingGate'
+
+const PersonalizationHub = lazy(() => import('./components/PersonalizationHub'))
 
 // Initialize QC system on app load
 setupGlobalErrorHandlers()
@@ -627,10 +628,12 @@ function AppRoutes() {
 
 // Wrapper component that uses hooks requiring provider context
 function AppShell() {
+  const location = useLocation()
   const globalCommands = useGlobalCommands()
   const { CommandPaletteComponent } = useCommandPalette(globalCommands)
   const { isOffline } = useOnlineStatus()
   const [showShortcuts, setShowShortcuts] = useState(false)
+  const [showPersonalization, setShowPersonalization] = useState(false)
 
   // Global keyboard shortcut to show shortcuts modal
   useEffect(() => {
@@ -644,6 +647,36 @@ function AppShell() {
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [])
+
+  // Personalization is non-critical and waits until the authenticated workspace
+  // has rendered and the browser is idle before loading its analytics/hooks.
+  useEffect(() => {
+    if (!location.pathname.startsWith('/app')) {
+      setShowPersonalization(false)
+      return
+    }
+
+    let cancelled = false
+    let timeoutId: number | undefined
+    let idleId: number | undefined
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number
+      cancelIdleCallback?: (handle: number) => void
+    }
+    const reveal = () => { if (!cancelled) setShowPersonalization(true) }
+
+    if (idleWindow.requestIdleCallback) {
+      idleId = idleWindow.requestIdleCallback(reveal, { timeout: 3000 })
+    } else {
+      timeoutId = window.setTimeout(reveal, 1200)
+    }
+
+    return () => {
+      cancelled = true
+      if (idleId !== undefined) idleWindow.cancelIdleCallback?.(idleId)
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId)
+    }
+  }, [location.pathname])
 
   return (
     <ToastProvider>
@@ -675,7 +708,7 @@ function AppShell() {
             {/* Quality Control Dashboard - visible in dev mode */}
             {import.meta.env.DEV && <QCDashboard />}
             {/* Personalization Hub - suggestions based on user behavior */}
-            <PersonalizationHub />
+            <Suspense fallback={null}>{showPersonalization && <PersonalizationHub />}</Suspense>
             </AvenizeDialogProvider>
           </LocaleProvider>
         </BrandingProvider>
