@@ -20,8 +20,6 @@
 .av-home-excellence .av-home-nav{position:absolute;inset:0 0 auto;z-index:50;padding:18px 22px 0;background:transparent;color:var(--av-home-ink)}
 .av-home-nav__inner{max-width:1400px;margin:0 auto;min-height:72px;display:grid;grid-template-columns:minmax(245px,1fr) auto minmax(300px,1fr);align-items:stretch;border:1px solid rgba(16,17,20,.10);background:rgba(255,255,255,.58);color:var(--av-home-ink);box-shadow:0 14px 45px rgba(16,17,20,.08);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%)}
 .av-home-nav__brand{display:flex;align-items:center;gap:11px;padding:0 22px;border-right:1px solid rgba(16,17,20,.08);text-decoration:none;color:var(--av-home-ink)}
-.av-home-nav__brand-mark{display:grid;place-items:center;width:40px;height:40px;background:rgba(255,255,255,.82);border:1px solid rgba(16,17,20,.08);color:var(--av-home-ink);box-shadow:0 6px 18px rgba(16,17,20,.06)}
-.av-home-nav__brand-name{font-size:15px;font-weight:800;letter-spacing:.16em}
 .av-home-nav__brand-type{padding-left:11px;border-left:1px solid rgba(16,17,20,.12);font-size:9px;letter-spacing:.16em;color:#70757d}
 .av-home-nav__primary{display:flex;align-items:stretch}
 .av-home-nav__primary a{display:flex;align-items:center;gap:9px;padding:0 17px;border-right:1px solid rgba(16,17,20,.07);color:#4d525a;font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap;transition:background .2s ease,color .2s ease}
@@ -59,7 +57,6 @@
 .av-business-stage__ring:before{left:14%;top:20%}.av-business-stage__ring:after{right:10%;bottom:18%;background:var(--av-home-gold)}
 .av-business-core{--av-wordmark-color:#fff;position:relative;z-index:2;width:min(280px,56vw);aspect-ratio:1;border-radius:30px;background:#111214;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:25px;box-shadow:0 35px 80px rgba(16,17,20,.22);animation:av-core-float 6s ease-in-out infinite}
 .av-business-core__top{display:flex;justify-content:space-between;align-items:center;color:#bfc2c8;font-size:11px;letter-spacing:.12em;}
-.av-business-core__mark{width:42px;height:42px;border-radius:13px;background:#fff;display:grid;place-items:center;color:#fff}
 .av-business-core__title{font-size:clamp(1.8rem,3vw,2.6rem);font-weight:680;letter-spacing:-.045em;line-height:.98}
 .av-business-core__state{display:flex;align-items:center;gap:8px;color:#dfe2e7;font-size:12px}
 .av-business-core__state i{width:7px;height:7px;border-radius:50%;background:#54c98b;box-shadow:0 0 0 5px rgba(84,201,139,.12)}
