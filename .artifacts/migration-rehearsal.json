@@ -218,6 +218,16 @@
       "evidence_class": "SOURCE-CONFIRMED"
     },
     {
+      "id": "verifier_negatives",
+      "step": 7,
+      "description": "production verifiers must fail closed (unreachable host, lying 404 body, missing key)",
+      "command": "bash scripts/test_verifier_negatives.sh",
+      "exit_code": 0,
+      "result": "PASS",
+      "output_summary": "negative checks passed: 8 | failed: 0; elapsed 1s; runs against a throwaway local HTTP server, no production contact",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
       "id": "workflow_yaml_validation",
       "step": 7,
       "description": "edited workflow must still parse and keep every pre-existing job",
