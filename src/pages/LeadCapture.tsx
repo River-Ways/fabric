@@ -51,7 +51,10 @@ const ALLOWED_SOURCES = new Set(['website', 'referral', 'social', 'ad', 'email',
 
 function getAttribution(sourceProp?: string) {
   const params = new URLSearchParams(window.location.search)
-  const requestedSource = (sourceProp || params.get('source') || 'website').toLowerCase()
+  const pathSource = window.location.pathname.startsWith('/lead/')
+    ? window.location.pathname.split('/')[2]
+    : null
+  const requestedSource = (sourceProp || params.get('source') || pathSource || 'website').toLowerCase()
   const source = ALLOWED_SOURCES.has(requestedSource) ? requestedSource : 'website'
   return {
     source,
