@@ -13,6 +13,7 @@ import { recordDiscoveryReferral } from '../lib/businessOS'
 import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from '../lib/schemaAvailability'
 import { getStoredAttribution, clearStoredAttribution } from '../lib/attribution'
 import { TOOLS, type ToolKey } from '../lib/useToolAccess'
+import { getRecommendedToolKeys, getVisibleOnboardingTools } from '../lib/onboardingRecommendations'
 import {
   Building2, Users, Wrench, TrendingUp, ArrowRight, Check, Loader2, Palette
 } from 'lucide-react'
@@ -103,6 +104,22 @@ const INDUSTRIES = [
   { id: 'other', name: 'Other', emoji: '📋' },
 ]
 
+const FIRST_WIN_OPTIONS = [
+  { id: 'visibility', title: 'Understand the business', description: 'See what is happening and what needs attention.' },
+  { id: 'sales', title: 'Win more customers', description: 'Keep leads, conversations and sales moving.' },
+  { id: 'operations', title: 'Keep work on track', description: 'Coordinate projects, tasks and daily operations.' },
+  { id: 'finance', title: 'Get clearer on money', description: 'Understand income, spending and financial health.' },
+  { id: 'people', title: 'Bring the team together', description: 'Organize people, responsibilities and collaboration.' },
+]
+
+const TEAM_SIZE_OPTIONS = [
+  { id: '1-5', label: '1–5 people' },
+  { id: '6-15', label: '6–15 people' },
+  { id: '16-30', label: '16–30 people' },
+  { id: '31-75', label: '31–75 people' },
+  { id: '76+', label: '76+ people' },
+]
+
 type PreSignupContext = {
   industry?: string | null
   teamSize?: string | null
@@ -182,13 +199,16 @@ export default function Onboarding() {
   })
   const [jobTitle, setJobTitle] = useState('')
   const [industry, setIndustry] = useState(initialIndustry)
-  const [teamSize] = useState(initialTeamSize)
-  const [firstWin] = useState(initialFirstWin)
+  const [teamSize, setTeamSize] = useState<string | null>(initialTeamSize)
+  const [firstWin, setFirstWin] = useState<string | null>(initialFirstWin)
+  const [showAllTools, setShowAllTools] = useState(false)
   const [selectedColor, setSelectedColor] = useState<typeof BRAND_COLORS[0] | null>(null)
   // Tools the user chose to surface in their workspace. Seeded with sensible
   // industry defaults once they pick an industry (step 4); the user can toggle
   // on the tools step (step 3). Persisted after business creation succeeds.
   const [selectedTools, setSelectedToolsState] = useState<ToolKey[]>(() => INDUSTRY_DEFAULT_TOOLS[initialIndustry] || [])
+  const recommendedToolKeys = getRecommendedToolKeys(industry, firstWin, INDUSTRY_DEFAULT_TOOLS, selectedTools)
+  const visibleTools = getVisibleOnboardingTools(SELECTABLE_TOOLS, recommendedToolKeys, showAllTools)
 
   const handleNext = async () => {
     if (step === 0 && !businessName.trim()) {
@@ -468,6 +488,53 @@ export default function Onboarding() {
                 className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder:text-[var(--av-text-muted)] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-[var(--av-surface-elevated)]"
                 autoFocus
               />
+
+              <section className="space-y-3" aria-labelledby="first-win-question">
+                <div>
+                  <h3 id="first-win-question" className="text-sm font-semibold text-[var(--av-text)]">What would you like to make easier first?</h3>
+                  <p className="mt-1 text-xs text-[var(--av-text-muted)]">Choose what matters most right now. You can change it later.</p>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {FIRST_WIN_OPTIONS.map((option) => {
+                    const selected = firstWin === option.id
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => { setFirstWin(option.id); setShowAllTools(false) }}
+                        className={`rounded-xl border p-3 text-left transition ${selected ? 'border-[var(--av-primary)] bg-[var(--av-primary-soft)]' : 'border-[var(--av-border)] hover:border-[var(--av-primary)]/40'}`}
+                      >
+                        <span className="block text-sm font-semibold text-[var(--av-text)]">{option.title}</span>
+                        <span className="mt-1 block text-xs leading-5 text-[var(--av-text-secondary)]">{option.description}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </section>
+
+              <section className="space-y-3" aria-labelledby="team-size-question">
+                <div>
+                  <h3 id="team-size-question" className="text-sm font-semibold text-[var(--av-text)]">How many people will use Avenize at first?</h3>
+                  <p className="mt-1 text-xs text-[var(--av-text-muted)]">This helps us set up the right starting experience.</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {TEAM_SIZE_OPTIONS.map((option) => {
+                    const selected = teamSize === option.id
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setTeamSize(option.id)}
+                        className={`rounded-full border px-3 py-2 text-xs font-medium transition ${selected ? 'border-[var(--av-primary)] bg-[var(--av-primary)] text-[var(--av-on-primary)]' : 'border-[var(--av-border)] text-[var(--av-text-secondary)] hover:border-[var(--av-primary)]/40'}`}
+                      >
+                        {option.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </section>
             </div>
           )}
 
@@ -581,13 +648,17 @@ export default function Onboarding() {
           {step === 4 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[var(--av-text)]">What will you use most?</h2>
+                <h2 className="text-2xl font-bold text-[var(--av-text)]">A workspace that starts with what matters.</h2>
                 <p className="text-[var(--av-text-secondary)] mt-2">
-                  Pick the tools you want front and center. You can change these anytime in Settings.
+                  We’ve brought forward tools that fit your industry and first priority. Choose what you want close at hand.
                 </p>
+                {firstWin && <p className="mt-2 text-xs font-medium text-[var(--av-primary)]">Starting with: {firstWinLabel(firstWin)}</p>}
+                <button type="button" onClick={() => setShowAllTools((value) => !value)} className="mt-3 text-sm font-semibold text-[var(--av-primary)] underline underline-offset-4">
+                  {showAllTools ? 'Show recommended tools' : 'Explore all tools'}
+                </button>
               </div>
               <div className="grid grid-cols-2 gap-3 max-h-[320px] overflow-y-auto pr-1">
-                {SELECTABLE_TOOLS.map((tool) => {
+                {visibleTools.map((tool) => {
                   const on = selectedTools.includes(tool.key)
                   return (
                     <button
