@@ -29,6 +29,7 @@ export function AvenizeMark({
         fontSize: `${Math.max(12, size * 0.64)}px`,
         lineHeight: 0.92,
         ...style,
+        color: 'var(--av-wordmark-color, var(--av-text))',
       }}
     >
       avenize
