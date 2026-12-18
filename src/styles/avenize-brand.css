@@ -80,7 +80,7 @@
   width: 100%;
   height: auto;
   overflow: visible;
-  color: var(--av-primary);
+  color: var(--av-motif-color, var(--av-wordmark-color, var(--av-text)));
   opacity: 0.78;
 }
 .av-motif__tracks path {
