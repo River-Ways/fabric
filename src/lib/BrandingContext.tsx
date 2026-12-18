@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { resolveBrandThemeTokens } from './brandTheme'
 
 export type Branding = {
   brand_name: string | null
@@ -45,71 +46,6 @@ const DEFAULT_BRANDING: Branding = {
 type BrandingContextType = { branding: Branding; loading: boolean; saving: boolean; error: string | null; updateBranding: (updates: Partial<Branding>) => Promise<void>; uploadLogo: (file: File, type: 'logo' | 'logo_dark' | 'favicon') => Promise<string | null>; resetBranding: () => Promise<void>; saveBranding: () => Promise<void> }
 type Timeout = ReturnType<typeof setTimeout>
 const BrandingContext = createContext<BrandingContextType | undefined>(undefined)
-
-type BrandThemeInput = Pick<
-  Branding,
-  | 'theme_mode'
-  | 'primary_color'
-  | 'accent_color'
-  | 'background_color'
-  | 'surface_color'
-  | 'text_color'
-  | 'dark_primary_color'
-  | 'dark_accent_color'
-  | 'dark_background_color'
-  | 'dark_surface_color'
-  | 'dark_text_color'
->
-
-export function resolveBrandThemeTokens(branding: BrandThemeInput, systemPrefersDark: boolean) {
-  const dark = branding.theme_mode === 'dark' || (branding.theme_mode === 'system' && systemPrefersDark)
-  const primary = dark ? branding.dark_primary_color : branding.primary_color
-  const accent = dark ? branding.dark_accent_color : branding.accent_color
-  const background = dark ? branding.dark_background_color : branding.background_color
-  const surface = dark ? branding.dark_surface_color : branding.surface_color
-  const text = dark ? branding.dark_text_color : branding.text_color
-
-  return {
-    dark,
-    primary,
-    accent,
-    background,
-    surface,
-    text,
-    onPrimary: getReadableForeground(primary, dark),
-    primarySoft: `color-mix(in srgb, ${primary} 10%, transparent)`,
-    primarySubtle: `color-mix(in srgb, ${primary} 5%, transparent)`,
-    accentSoft: `color-mix(in srgb, ${accent} 10%, transparent)`,
-    border: `color-mix(in srgb, ${text} 20%, transparent)`,
-    borderStrong: `color-mix(in srgb, ${text} 32%, transparent)`,
-    textSecondary: `color-mix(in srgb, ${text} 72%, transparent)`,
-    textMuted: `color-mix(in srgb, ${text} 52%, transparent)`,
-  }
-}
-
-function getReadableForeground(color: string, dark: boolean): string {
-  const rgb = parseColor(color)
-  if (!rgb) return dark ? '#FFFFFF' : '#111111'
-  const [r, g, b] = rgb.map((channel) => {
-    const value = channel / 255
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
-  })
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  return luminance > 0.179 ? '#111111' : '#FFFFFF'
-}
-
-function parseColor(color: string): [number, number, number] | null {
-  const hex = color.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
-  if (hex) {
-    const value = hex[1].length === 3
-      ? hex[1].split('').map((part) => part + part).join('')
-      : hex[1]
-    return [0, 2, 4].map((index) => Number.parseInt(value.slice(index, index + 2), 16)) as [number, number, number]
-  }
-  const rgb = color.match(/^rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/i)
-  if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])]
-  return null
-}
 
 function setThemeVariables(branding: Branding) {
   const root = document.documentElement
