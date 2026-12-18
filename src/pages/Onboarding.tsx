@@ -206,7 +206,7 @@ export default function Onboarding() {
   // Tools the user chose to surface in their workspace. Seeded with sensible
   // industry defaults once they pick an industry (step 4); the user can toggle
   // on the tools step (step 3). Persisted after business creation succeeds.
-  const [selectedTools, setSelectedToolsState] = useState<ToolKey[]>(() => INDUSTRY_DEFAULT_TOOLS[initialIndustry] || [])
+  const [selectedTools, setSelectedToolsState] = useState<ToolKey[]>([])
   const recommendedToolKeys = getRecommendedToolKeys(industry, firstWin, INDUSTRY_DEFAULT_TOOLS, selectedTools)
   const visibleTools = getVisibleOnboardingTools(SELECTABLE_TOOLS, recommendedToolKeys, showAllTools)
 
