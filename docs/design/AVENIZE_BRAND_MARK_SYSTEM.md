@@ -1,47 +1,33 @@
-# Avenize Brand Mark System
+# Avenize Wordmark and Motif System
 
-## Temporary canonical mark — October 2026
+**Status:** Direction C approved; custom vector artwork and palette review in progress.
 
-The approved temporary Avenize mark is the **layered structural stack** selected from the October 2026 logo exploration.
+## Wordmark
 
-It uses three geometric planes:
+The approved direction is **Fully Connected (Progressive Motion)**.
 
-1. **Navy upper plane** — business foundation and structure.
-2. **Blue/cyan middle plane** — movement, value flow and energy.
-3. **Navy lower plane** — connected operating structure.
+- Lowercase `avenize` only.
+- No standalone A-symbol, stacked geometric mark, badge or separate product icon.
+- Original connected letterforms with one continuous visual rhythm and subtle upward-forward momentum.
+- Single-colour versions: dark on light, white on dark, and approved monochrome applications.
+- Keep proportions, spacing and stroke weight consistent. Never recreate the logo with an icon-library symbol.
 
-The stacked planes are deliberately simple so the symbol remains recognizable without the wordmark at favicon and app-icon scale. This is a temporary production mark, not a declaration that the final long-term Avenize identity has been approved.
+The current `AvenizeMark` export is retained as a compatibility API for existing product surfaces, but it now renders the lowercase wordmark. Its typographic rendering is transitional; it is not the final custom connected vector artwork. The final vector must be reviewed at navigation, auth, mobile, favicon/app metadata and document sizes before it is called complete.
 
-## Canonical mark colors
+## Motif language
 
-- Avenize Mark Navy: `#0B1F44`
-- Avenize Mark Blue: `#086CFF`
-- Avenize Mark Cyan: `#0ED7FF`
+`AvenizeMotif` provides supporting pathways:
+- `owner`: one person's starting point unfolding into a workspace;
+- `invite`: separate paths converging into a team;
+- `return`: a familiar continuous path;
+- `progress`: a pathway moving through meaningful stages.
 
-Use the CSS tokens `--av-mark-navy`, `--av-mark-blue` and `--av-mark-cyan` in product UI. Do not use the temporary mark's accent colors as a replacement for the broader module color taxonomy.
+Motifs are atmospheric storytelling, not controls or logos. They inherit semantic colour, remain low contrast enough not to compete with content, and stop animating under reduced-motion preferences.
 
-## Variants
+## Colour and typography
 
-- **Brand:** navy + blue/cyan accent; preferred for marketing, navigation and brand surfaces.
-- **Mono:** currentColor; preferred when the surrounding interface controls color or when a single-color mark is required.
-- **Favicon/app icon:** white field with the structural symbol for small-size legibility.
+The prior palette remains under evaluation. Components consume semantic `--av-*` tokens; no screen may hardcode Avenize identity colours. Hanken Grotesk Variable remains the current runtime font token, pending final typography approval.
 
-## Lockups
+## Customer branding
 
-The symbol can appear:
-
-- by itself as the product/app icon;
-- beside the Avenize wordmark in navigation and marketing;
-- above the wordmark in centered/stacked compositions.
-
-The symbol is the primary recognition device. The wordmark is not required for recognition at app-icon or favicon scale.
-
-## Implementation rule
-
-All first-party Avenize product surfaces must consume `AvenizeMark` or the canonical SVG assets. Do not recreate the mark with ad-hoc CSS, text, icon-library geometry or old logo paths.
-
-Custom business logos stored in `branding.logo_url` are customer branding and must never be replaced by the Avenize mark.
-
-## Temporary-status rule
-
-This mark is the current production-safe placeholder while the final Avenize identity is being developed and approved. It may be replaced later through the same canonical primitive without changing business logic or product surfaces.
+Customer logos and workspace colours remain tenant-owned. They must never be replaced with or allowed to recolour the Avenize product wordmark.
