@@ -5,6 +5,7 @@
 :root {
   --av-on-primary: #FFFFFF;
   --av-wordmark-color: var(--av-text, #111111);
+  --av-motif-color: var(--av-wordmark-color);
   --av-font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --av-font-numeric: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
 
