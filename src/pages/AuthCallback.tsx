@@ -105,6 +105,9 @@ export default function AuthCallback() {
         const cleanUrl = `${window.location.origin}${window.location.pathname}`
         window.history.replaceState({}, document.title, cleanUrl)
       } else {
+        if (inviteTokenRef.current) {
+          window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
+        }
         const { data, error: sessionError } = await supabase.auth.getSession()
         if (sessionError) {
           setError(sessionError.message || 'We could not restore your sign-in session.')
@@ -137,9 +140,14 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
-      if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
-      else navigate('/login', { replace: true })
+    if (membership === 'anonymous' && !activeSession) {
+      if (inviteTokenRef.current) {
+        setError('Sign in to the invited email address to accept this invitation.')
+      } else if (hadCode) {
+        setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
+      } else {
+        navigate('/login', { replace: true })
+      }
       return
     }
 
@@ -151,7 +159,11 @@ export default function AuthCallback() {
     if (activeSession) {
       const mfa = await getUserMfa(activeSession)
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
+        const inviteToken = inviteTokenRef.current
+        const loginPath = inviteToken
+          ? `/login?mfa=1&invite=${encodeURIComponent(inviteToken)}`
+          : '/login?mfa=1'
+        navigate(loginPath, { replace: true })
         return
       }
     }
