@@ -84,13 +84,20 @@
   opacity: 0.78;
 }
 .av-motif__tracks path {
+  fill: none;
   stroke: currentColor;
-  stroke-width: 1.35;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.av-motif__line {
+  stroke-width: 1.35;
+  opacity: 0.38;
+}
+.av-motif__trace {
+  stroke-width: 2;
   stroke-dasharray: 0.018 0.982;
   animation: av-motif-travel 8s linear infinite;
-  opacity: 0.62;
+  opacity: 0.72;
 }
 .av-motif__nodes circle {
   fill: var(--av-surface);
@@ -102,11 +109,12 @@
   to { stroke-dashoffset: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .av-motif__tracks path {
+  .av-motif__trace {
     animation: none;
     stroke-dasharray: none;
-    opacity: 0.48;
+    opacity: 0;
   }
+  .av-motif__line { opacity: 0.48; }
 }
 
 
