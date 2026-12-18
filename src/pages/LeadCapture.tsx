@@ -1,5 +1,6 @@
 import { AvenizeMark } from '../components/AvenizeMark'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import { captureAttribution, getStoredAttribution } from '../lib/attribution'
 import { CheckCircle2, Building2, UserRound, Mail, Phone, MessageSquare, ArrowRight, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -50,27 +51,34 @@ const TEAM_SIZES = [
 const ALLOWED_SOURCES = new Set(['website', 'referral', 'social', 'ad', 'email', 'phone', 'event', 'other'])
 
 function getAttribution(sourceProp?: string) {
+  // Reuse Avenize's canonical first-touch / last-touch attribution store so
+  // marketing forms, signup and revenue attribution share one data contract.
+  captureAttribution()
+  const stored = getStoredAttribution()
+  const latest = stored?.lastTouch
   const params = new URLSearchParams(window.location.search)
   const pathSource = window.location.pathname.startsWith('/lead/')
     ? window.location.pathname.split('/')[2]
     : null
-  const requestedSource = (sourceProp || params.get('source') || pathSource || 'website').toLowerCase()
+  const requestedSource = (sourceProp || params.get('source') || pathSource || latest?.source || 'website').toLowerCase()
   const source = ALLOWED_SOURCES.has(requestedSource) ? requestedSource : 'website'
   return {
     source,
-    utm_source: params.get('utm_source')?.slice(0, 200) || null,
-    utm_medium: params.get('utm_medium')?.slice(0, 200) || null,
-    utm_campaign: params.get('utm_campaign')?.slice(0, 200) || null,
-    referrer: document.referrer?.slice(0, 1000) || null,
-    landing_path: window.location.pathname.slice(0, 500),
-    utm_term: params.get('utm_term')?.slice(0, 200) || null,
-    utm_content: params.get('utm_content')?.slice(0, 200) || null,
-    click_ids: Object.fromEntries(
-      ['gclid', 'fbclid', 'ttclid', 'msclkid'].flatMap((key) => {
-        const value = params.get(key)
-        return value ? [[key, value.slice(0, 500)]] : []
-      }),
-    ),
+    utm_source: latest?.source ?? params.get('utm_source')?.slice(0, 200) ?? null,
+    utm_medium: latest?.medium ?? params.get('utm_medium')?.slice(0, 200) ?? null,
+    utm_campaign: latest?.campaign ?? params.get('utm_campaign')?.slice(0, 200) ?? null,
+    referrer: latest?.referrer ?? document.referrer?.slice(0, 1000) ?? null,
+    landing_path: latest?.landingPath ?? window.location.pathname.slice(0, 500),
+    utm_term: latest?.term ?? params.get('utm_term')?.slice(0, 200) ?? null,
+    utm_content: latest?.content ?? params.get('utm_content')?.slice(0, 200) ?? null,
+    click_ids: {
+      gclid: latest?.gclid ?? params.get('gclid')?.slice(0, 500) ?? null,
+      fbclid: latest?.fbclid ?? params.get('fbclid')?.slice(0, 500) ?? null,
+      ttclid: latest?.ttclid ?? params.get('ttclid')?.slice(0, 500) ?? null,
+      msclkid: latest?.msclkid ?? params.get('msclkid')?.slice(0, 500) ?? null,
+    },
+    first_touch: stored?.firstTouch ?? null,
+    last_touch: latest ?? null,
   }
 }
 
@@ -91,7 +99,6 @@ export default function LeadCapture({ source: sourceProp, businessId, onSuccess 
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const attribution = useMemo(() => getAttribution(sourceProp), [sourceProp])
 
   function update<K extends keyof LeadForm>(key: K, value: LeadForm[K]) {
     setForm((previous) => ({ ...previous, [key]: value }))
@@ -104,6 +111,7 @@ export default function LeadCapture({ source: sourceProp, businessId, onSuccess 
     setError(null)
 
     const submittedAt = new Date().toISOString()
+    const attribution = getAttribution(sourceProp)
     const payload = {
       business_id: businessId || null,
       full_name: form.full_name.trim(),
@@ -125,6 +133,8 @@ export default function LeadCapture({ source: sourceProp, businessId, onSuccess 
         utm_term: attribution.utm_term,
         utm_content: attribution.utm_content,
         click_ids: attribution.click_ids,
+        first_touch: attribution.first_touch,
+        last_touch: attribution.last_touch,
         marketing_opt_in: form.marketing_opt_in,
         marketing_opt_in_at: form.marketing_opt_in ? submittedAt : null,
         marketing_consent_text_version: '2026-12-18',
