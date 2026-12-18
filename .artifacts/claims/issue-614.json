@@ -1,13 +1,21 @@
 {
   "issue": 614,
-  "status": "in_progress",
+  "status": "completed",
   "run_id": "automation-b-20261218T0631Z",
   "claimed_at": "2026-12-18T06:33:00Z",
+  "completed_at": "2026-12-18T06:40:00Z",
   "mode": "DEDUP_VERIFY_PR617_NO_COMPETING_FIX",
   "branch": "fix/issue-614-convergence-provenance",
   "base": "release/pre-ads-combined",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
   "pr_under_verification": 617,
-  "prior_claim": {"run_id": "automation-b-20261202T0631Z", "status": "completed", "pr617_head": "d7b9c3feaafc28222b2a3958d4a1c54e8e5ec8cd"},
-  "note": "Open PR #617 already implements issue 614 (head d7b9c3fe, unchanged since the 2026-12-02 verification). Charter dedup rule 3: verify that PR at its current head, do not write a competing fix. No new branch, no new PR."
+  "pr617_head": "d7b9c3feaafc28222b2a3958d4a1c54e8e5ec8cd",
+  "head_unchanged_since_prior_verification": true,
+  "new_pr_created": false,
+  "pushed_code": false,
+  "verdict": "PR_617_COMPLETE_AND_VERIFIED_AT_HEAD_d7b9c3fe__CRITERIA_1_6_TEST_CONFIRMED__CRITERION_7_HUMAN_BLOCKED__NO_COMPETING_FIX__NO_MERGE",
+  "evidence_path": ".artifacts/repair-runs/automation-b-20261218T0631Z-issue-614-verify-617.json",
+  "summary": "Re-verified PR #617 from scratch at its current head d7b9c3fe (unchanged since 2026-12-02). guards 52/0 exit 0; provenance controls 8/8 exit 0; validator exit 0; reconstruct retired exit 20; reproducibility exit 0 byte-identical both in the working checkout and in an independent full-history clone (3636 commits); 62 CI unit tests OK. CI at this head: convergence-plan-guards SUCCESS (runner-executed), migration-test SUCCESS, schema-drift SUCCESS; the 3 red checks (Workers Builds, dead-ui, Brand Constitution) are outside #614, with dead-ui and Brand Constitution addressed by stacked PR #854. Shallow checkout still exits 13 (issue #689, stacked PR #850). No competing fix written.",
+  "open_follow_ups": [635, 689, 850, 854],
+  "unverified": "Criterion 7 human post-integration review/rehearsal BLOCKED (no production authorization). No live probe re-run. No merge."
 }

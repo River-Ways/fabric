@@ -1,0 +1,73 @@
+{
+  "schema": "avenize.repair-run.v1",
+  "run_id": "automation-b-20261218T0631Z",
+  "automation": "B - autonomous repair loop",
+  "timestamp_utc": "2026-12-18T06:31:03Z",
+  "mode": "DEDUP_VERIFY_EXISTING_PR_NO_COMPETING_FIX",
+  "issue": 614,
+  "pr_under_verification": 617,
+  "pr_head_sha": "d7b9c3feaafc28222b2a3958d4a1c54e8e5ec8cd",
+  "pr_head_subject": "chore(governance): refresh generated schema registries",
+  "pr_head_unchanged_since_prior_run": true,
+  "pr_base": "release/pre-ads-combined",
+  "pr_draft": true,
+  "candidate_sha_main_at_clone": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "repository_note": "akinsify00511-cpu/fabric returns 301 -> River-Ways/fabric; clone and API both redirect. Repo is public.",
+  "token_note": "The charter's ${github_token} is unset in this sandbox; the working variable is $GITHUB_TOKEN. Token used for transport/API only; no Supabase or service-role credential was read or used.",
+  "tool_versions": {"node": "v24.22.3", "python3": "3.13.15", "git": "2.47.3"},
+  "input_hashes_sha256": {
+    "supabase/contract/probe_artifact.json": "85190be179319305026ff816cc5c13fcf2233eb52f7afadb73fd69a22a3a6dc9",
+    "supabase/contract/convergence_plan.approved.json": "3e8d47e91f417f5a667b689121955502de1c4b5bcff8fbb7d7f2e703e5be9d97",
+    "supabase/contract/convergence_plan.json": "5ae4f8630a49bfad317f2f9556239d581e712bd29a368da81c3cc65856e7908d",
+    "probe_artifact_declared_self_hash": "917c104b738791844b511798b5058ae03205ffee916fcd308c7efb61fd36f75d",
+    "probe_artifact_bound_candidate_sha": "085570a8d912e8736571eb35b0db75b8cf51d274",
+    "probe_artifact_bound_tree_sha": "922a9ce454fe0a3fd0100b25a9f2ade0be675a7f"
+  },
+  "commands": [
+    {"cmd": "bash scripts/test_convergence_guards.sh", "cwd": "PR617 head d7b9c3fe", "exit": 0, "result": "guards passed: 52 | failed: 0"},
+    {"cmd": "python3 scripts/test_convergence_provenance_controls.py", "cwd": "PR617 head", "exit": 0, "result": "PASS=8 FAIL=0 (controls 0-7)"},
+    {"cmd": "python3 scripts/validate_convergence_plan.py", "cwd": "PR617 head", "exit": 0, "result": "committed plan validates (32 migrations)"},
+    {"cmd": "python3 scripts/reconstruct_convergence_reports.py", "cwd": "PR617 head", "exit": 20, "result": "retired by design; refuses plan->report->plan reconstruction"},
+    {"cmd": "python3 scripts/verify_convergence_reproducible.py", "cwd": "PR617 head (working checkout)", "exit": 0, "result": "REPRODUCIBLE, plan byte-identical, approval bound to artifact + tree"},
+    {"cmd": "git clone --branch fix/issue-614-convergence-provenance (full history) && python3 scripts/verify_convergence_reproducible.py", "cwd": "/tmp/full617 (independent clean clone, 3636 commits)", "exit": 0, "result": "REPRODUCIBLE - independent second checkout re-derives the plan byte-identically with no database and no Supabase credential"},
+    {"cmd": "git clone --depth 1 --branch fix/issue-614-convergence-provenance && python3 scripts/verify_convergence_reproducible.py", "cwd": "/tmp/shallow617 (shallow clone, 1 commit)", "exit": 13, "result": "GAP-D reproduced: exit 13 with a message that blames history rather than the shallow checkout; tracked by issue #689 / stacked PR #850"},
+    {"cmd": "python3 -m unittest tests.test_cl12_plan_summary_invariant tests.test_auth_audit_convergence_guard tests.test_column_drift_report_guard tests.test_contract_verdict_fail_closed tests.test_convergence_set_table_self_sufficiency tests.test_coverage_check_reads_approved tests.test_convergence_provenance_ci_history tests.test_ci_trigger_coverage", "cwd": "PR617 head", "exit": 0, "result": "Ran 62 tests, OK"}
+  ],
+  "ci_at_pr_head": {
+    "source": "GET /repos/River-Ways/fabric/commits/d7b9c3fe.../check-runs",
+    "total": 12,
+    "success": 8,
+    "failure": 3,
+    "skipped": 1,
+    "convergence-plan-guards": "success (CI-executed at 2026-12-01T12:43:19Z, not a local claim)",
+    "migration-test": "success",
+    "schema-drift": "success",
+    "failing_checks": ["Workers Builds: fabric", "dead-ui", "Brand Constitution"],
+    "failing_checks_relevance": "None is a provenance/convergence check. dead-ui and Brand Constitution are addressed by stacked PR #854 (open, base fix/issue-614-convergence-provenance); Workers Builds is a Cloudflare build. All three are outside issue #614."
+  },
+  "criteria": {
+    "1_immutable_probe_artifact": {"status": "TEST-CONFIRMED", "note": "supabase/contract/probe_artifact.json is tracked (git ls-files), not gitignored, carries artifact_sha256 over its canonical payload, binds project_ref kgsgqvatyleetyquffya + candidate_sha 085570a8 + candidate_tree_sha 922a9ce4 + probe_version 1 + captured_at 2026-10-24T15:32:14Z + typed results (missing 18, unknown 10, column_drift_tables 16, signature_drift 1, edge_functions). No JWT/service-role/password-shaped strings found."},
+    "2_no_circular_fallback": {"status": "TEST-CONFIRMED", "note": "reconstruct_convergence_reports.py exits 20 (retired); planner exits 11 when the artifact is removed (control 2)."},
+    "3_approval_bound_to_inputs": {"status": "TEST-CONFIRMED", "note": "assert_approval_current compares candidate_sha, candidate_tree_sha, probe_artifact_sha256, contract_manifest_sha256, reviewed_apply_set, migration_sha256; controls 3-7 each fail closed."},
+    "4_fail_closed_on_absent_provenance": {"status": "TEST-CONFIRMED", "note": "control 2 (absent artifact) and control 4 (candidate not in history) both refuse with distinct nonzero exits."},
+    "5_adversarial_controls": {"status": "TEST-CONFIRMED", "note": "PASS=8 FAIL=0 covering tampered finding, absent artifact, swapped/placeholder project, unknown candidate, dropped security repair, changed migration hash, changed contract manifest."},
+    "6_independent_reproducibility": {"status": "TEST-CONFIRMED", "note": "Independent full-history clone reproduced the plan byte-identically, exit 0, no database, no Supabase credential. Shallow checkout fails closed with exit 13 (#689, separate)."},
+    "7_review_and_rehearsal_after_integration": {"status": "UNRESOLVED", "note": "Human post-integration review and isolated rehearsal are outside automation authority. No production probe re-run. Not a code gap."}
+  },
+  "avenize_rule_ci_wiring_review": {
+    "plan_validator": {"status": "SOURCE-CONFIRMED + TEST-CONFIRMED", "note": "scripts/test_convergence_provenance_controls.py:101 invokes validate_convergence_plan.py --quiet on the committed plan and asserts rc==0; that step runs in the convergence-plan-guards job (.github/workflows/schema-drift.yml:328), which triggers on pull_request into main, release/pre-ads-combined and reconcile/pre-ads-final-certification (lines 32-40) and passed at this head. The validator is therefore wired into blocking CI, indirectly but genuinely."},
+    "dependency_checker": {"status": "SOURCE-CONFIRMED (indirect)", "note": "check_convergence_order_dependencies.py has no standalone CI run step (only path filters at schema-drift.yml:78/123). It is exercised inside scripts/test_convergence_guards.sh against fixtures and against the real approved set and full chain ('approved apply set has no unsafe ordering', 'full migration chain has no unsafe ordering'), and that suite is a CI step."},
+    "recommendation": "If a direct step is wanted, add `python3 scripts/validate_convergence_plan.py --quiet` next to the reproducibility step. Not done here: no failing behaviour was observed, and adding it would be an unrequested change on a PR I did not author."
+  },
+  "verdict": "PR_617_COMPLETE_AND_VERIFIED_AT_HEAD_d7b9c3fe_FOR_ALL_AUTHORABLE_614_CRITERIA__NO_COMPETING_FIX__NO_NEW_CODE_NEEDED",
+  "new_pr_created": false,
+  "pushed_code": false,
+  "open_follow_ups": [635, 689, 850, 854],
+  "not_verified": [
+    "criterion 7 human review / post-integration rehearsal - no authorization",
+    "any live Supabase probe - read-only but requires production authorization; not run",
+    "Workers Builds, dead-ui and Brand Constitution check failures - outside issue #614",
+    "the 20-vs-18 missing-object discrepancy - requires a fresh candidate-bound probe"
+  ],
+  "safety": "No production writes, no migration application, no deployment, no payment, no merge, no production secret read, no secrets written to artifacts. Only GITHUB_TOKEN was used, for clone/API transport."
+}
