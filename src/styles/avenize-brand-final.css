@@ -1,6 +1,5 @@
-/* Avenize Brand v3 — The Avenue for Business
- * Final runtime layer. Imported after legacy compatibility CSS so the
- * constitutional identity wins without a risky broad component rewrite.
+/* Avenize Brand runtime tokens — neutral fallback while palette review remains open.
+ * Workspace theme variables are applied at runtime by BrandingContext.
  */
 
 :root {
