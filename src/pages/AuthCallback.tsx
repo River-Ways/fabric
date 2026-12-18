@@ -75,6 +75,10 @@ export default function AuthCallback() {
       const code = searchParams.get('code')
       const flowId = searchParams.get('sb_flow_id')
 
+      if (inviteTokenRef.current) {
+        window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
+      }
+
       if (errorParam) {
         setError(errorDescription || errorParam)
         return
