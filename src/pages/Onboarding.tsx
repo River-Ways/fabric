@@ -406,7 +406,7 @@ export default function Onboarding() {
                   background: done ? BRAND.success : active ? BRAND.primary : 'transparent',
                   border: !done && !active ? `1.5px solid ${BRAND.border}` : 'none',
                 }}>
-                {done ? <Check size={16} className="text-[var(--av-on-primary)]" /> : <s.icon size={16} style={{ color: active ? 'var(--av-on-primary)' : BRAND.textMuted }} />}
+                {done ? <Check size={16} className="text-white" /> : <s.icon size={16} style={{ color: active ? 'var(--av-on-primary)' : BRAND.textMuted }} />}
               </div>
               <div>
                 <p className="font-medium text-sm" style={{ color: active ? BRAND.text : BRAND.textSecondary }}>
