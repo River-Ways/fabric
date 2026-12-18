@@ -236,6 +236,10 @@ describe('an action handler does not fail silently', () => {
     expect(src).toMatch(/marketing_opt_in:\s*form\.marketing_opt_in/)
     expect(src).toMatch(/marketing_opt_in_at:\s*form\.marketing_opt_in\s*\?\s*submittedAt\s*:\s*null/)
     expect(src).toMatch(/click_ids:/)
+    expect(src).toMatch(/import \{ captureAttribution, getStoredAttribution \} from '\.\.\/lib\/attribution'/)
+    expect(src).toMatch(/captureAttribution\(\)/)
+    expect(src).toMatch(/first_touch: attribution\.first_touch/)
+    expect(src).toMatch(/last_touch: attribution\.last_touch/)
   })
 
   it('LeadCapture: never promises a callback for a lead it did not record', () => {
