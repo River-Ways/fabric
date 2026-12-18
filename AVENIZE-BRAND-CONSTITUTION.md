@@ -11,12 +11,16 @@ This constitution governs Avenize across the public website, product, onboarding
 **Brand:** Avenize  
 **North star:** **The Home of Human Progress.**  
 **Brand essence:** **Clarity in motion.**  
-**Primary expression:** **Make More Possible.**  
+**Public line:** **Run it all. One place.**  
+**Supporting promise:** **Set up in minutes. Easy to understand.**  
+**Ease promise:** Setup and everyday use are self-explanatory. No consultant, no setup agent, and no setup or implementation fees.  
 **Experience narrative:** **See more. Understand more. Achieve more.**
 
 The Business Operating System is the product category, not the brand idea.
 
-Avenize helps people and organizations see what is happening, understand what matters, make better decisions and move meaningful work forward. Progress is human, shared and measurable—not a decorative promise or a technology spectacle.
+Avenize brings the work of a business together so people can see what is happening, understand what matters and move forward. Progress is human, shared and measurable—not a decorative promise or a technology spectacle.
+
+The ease promise is a product requirement: a first-time user should be able to get started and complete essential work without a consultant, paid setup service or technical knowledge. Optional paid add-ons must be transparent and must not be required to understand or operate standard features. The five-minute first-use target is not an advertising claim until tested with independent first-time users.
 
 ## 2. Approved identity direction
 
@@ -77,6 +81,7 @@ Motion represents arrival, connection, direction, progress, continuity and compl
 Release checks must verify:
 - wordmark-only product identity; no separate Avenize symbol in canonical lockups;
 - lowercase spelling and approved brand language;
+- public line "Run it all. One place." and the self-explanatory ease promise;
 - no retired mark artwork in first-party runtime surfaces;
 - semantic tokens for product surfaces and controls;
 - workspace branding remains separate from product identity;
