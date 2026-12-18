@@ -11,7 +11,7 @@ export default function MarketingFooter() {
             <AvenizeMark size={30} aria-label="Avenize" />
           </Link>
           <p className="mt-3 max-w-xs text-sm leading-6 text-[var(--av-text-muted)]">The Home of Human Progress. Make More Possible. See more, understand more and achieve more.</p>
-          <p className="mt-4 text-xs text-[var(--av-text-muted)]">Built for doers who want better results.</p>
+          <p className="mt-4 text-xs text-[var(--av-text-muted)]">Clarity in motion.</p>
         </div>
         <div>
           <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--av-text-muted)]">Explore</h2>
