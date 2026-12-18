@@ -174,6 +174,7 @@ export default function AuthCallback() {
     // memory from the callback URL only; never persist it in browser storage.
     const inviteToken = inviteTokenRef.current
     if (inviteToken && activeSession) {
+      consumePendingPostLoginDestination()
       const staffName = String(
         activeSession.user.user_metadata?.full_name ||
         activeSession.user.user_metadata?.name ||
