@@ -50,6 +50,20 @@ cannot stand in for `ci.yml`.
 Environment: node v24.22.3, npm 12.2.2, python 3.13.15. No database in the
 sandbox, so no DB-dependent suite was run.
 
+## Spot-checks of LAUNCH_GATE claims (recomputed, not copied)
+
+Rather than repeating the document's own status column, three P0 Money claims were
+re-verified against the code at the candidate SHA:
+
+| LAUNCH_GATE claim | Re-checked evidence | Result |
+| --- | --- | --- |
+| #2 `subscription-checkout` retired as HTTP 410 | `supabase/functions/subscription-checkout/index.ts:30` returns `{ status: 410 }` | SOURCE-CONFIRMED |
+| #10 webhook signature verification (HMAC SHA-512, timing-safe) | `supabase/functions/paystack-webhook/index.ts:5-14` — `crypto.subtle` HMAC/SHA-512, length pre-check, XOR-accumulated mismatch loop | SOURCE-CONFIRMED |
+| #5 failed payment → no entitlement; #8 idempotent webhook | same file — `charge.failed` only marks the ledger row `failed` (`neq('status','success')`), success path requires Paystack verify + amount/currency match and an atomic `eq('status','pending')` claim; dedupe on `payment_webhook_events.event_id` | SOURCE-CONFIRMED |
+
+These confirm the code shape only. They do not substitute for the live payment
+lifecycle proof that LAUNCH_GATE item #11 still requires.
+
 ## Unresolved blockers
 
 | # | Class | Blocker | Evidence |
