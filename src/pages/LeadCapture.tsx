@@ -147,7 +147,7 @@ export default function LeadCapture({ source: sourceProp, businessId, onSuccess 
 
   if (submitted) {
     return (
-      <main className="min-h-screen bg-[var(--av-page)] px-4 py-10 flex items-center justify-center">
+      <main className="min-h-screen bg-[var(--av-surface)] px-4 py-10 flex items-center justify-center">
         <section className="w-full max-w-lg rounded-3xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-8 text-center shadow-xl">
           <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--av-success-soft)] text-[var(--av-success)]">
             <CheckCircle2 size={34} aria-hidden="true" />
@@ -167,7 +167,7 @@ export default function LeadCapture({ source: sourceProp, businessId, onSuccess 
   }
 
   return (
-    <main className="min-h-screen bg-[var(--av-page)] px-4 py-8 sm:py-12" data-avenize-surface="marketing-lead-capture">
+    <main className="min-h-screen bg-[var(--av-surface)] px-4 py-8 sm:py-12" data-avenize-surface="marketing-lead-capture">
       <div className="mx-auto grid w-full max-w-6xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
         <section className="pt-2 lg:sticky lg:top-10 lg:pt-8">
           <AvenizeMark size={48} aria-label="Avenize" className="mb-8 text-[var(--av-primary)]" />
@@ -208,40 +208,40 @@ export default function LeadCapture({ source: sourceProp, businessId, onSuccess 
                 <label htmlFor="lead-full-name" className="mb-1.5 block text-sm font-medium text-[var(--av-text)]">Your name *</label>
                 <div className="relative">
                   <UserRound size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-muted)]" aria-hidden="true" />
-                  <input id="lead-full-name" name="name" autoComplete="name" required maxLength={160} value={form.full_name} onChange={(e) => update('full_name', e.target.value)} placeholder="Your full name" className="av-input w-full pl-10" />
+                  <input id="lead-full-name" name="name" autoComplete="name" required maxLength={160} value={form.full_name} onChange={(e) => update('full_name', e.target.value)} placeholder="Your full name" className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] py-3 pl-10 pr-4 text-[var(--av-text)] outline-none transition focus:border-[var(--av-primary)] focus:ring-2 focus:ring-[var(--av-primary-soft)]" />
                 </div>
               </div>
               <div>
                 <label htmlFor="lead-company" className="mb-1.5 block text-sm font-medium text-[var(--av-text)]">Business or company</label>
                 <div className="relative">
                   <Building2 size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-muted)]" aria-hidden="true" />
-                  <input id="lead-company" name="organization" autoComplete="organization" maxLength={180} value={form.company_name} onChange={(e) => update('company_name', e.target.value)} placeholder="Your business name" className="av-input w-full pl-10" />
+                  <input id="lead-company" name="organization" autoComplete="organization" maxLength={180} value={form.company_name} onChange={(e) => update('company_name', e.target.value)} placeholder="Your business name" className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] py-3 pl-10 pr-4 text-[var(--av-text)] outline-none transition focus:border-[var(--av-primary)] focus:ring-2 focus:ring-[var(--av-primary-soft)]" />
                 </div>
               </div>
               <div>
                 <label htmlFor="lead-email" className="mb-1.5 block text-sm font-medium text-[var(--av-text)]">Email address *</label>
                 <div className="relative">
                   <Mail size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-muted)]" aria-hidden="true" />
-                  <input id="lead-email" name="email" type="email" autoComplete="email" required maxLength={254} value={form.email} onChange={(e) => update('email', e.target.value)} placeholder="you@yourbusiness.com" className="av-input w-full pl-10" />
+                  <input id="lead-email" name="email" type="email" autoComplete="email" required maxLength={254} value={form.email} onChange={(e) => update('email', e.target.value)} placeholder="you@yourbusiness.com" className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] py-3 pl-10 pr-4 text-[var(--av-text)] outline-none transition focus:border-[var(--av-primary)] focus:ring-2 focus:ring-[var(--av-primary-soft)]" />
                 </div>
               </div>
               <div>
                 <label htmlFor="lead-phone" className="mb-1.5 block text-sm font-medium text-[var(--av-text)]">Phone or WhatsApp</label>
                 <div className="relative">
                   <Phone size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-muted)]" aria-hidden="true" />
-                  <input id="lead-phone" name="tel" type="tel" autoComplete="tel" maxLength={40} value={form.phone} onChange={(e) => update('phone', e.target.value)} placeholder="+234 ..." className="av-input w-full pl-10" />
+                  <input id="lead-phone" name="tel" type="tel" autoComplete="tel" maxLength={40} value={form.phone} onChange={(e) => update('phone', e.target.value)} placeholder="+234 ..." className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] py-3 pl-10 pr-4 text-[var(--av-text)] outline-none transition focus:border-[var(--av-primary)] focus:ring-2 focus:ring-[var(--av-primary-soft)]" />
                 </div>
               </div>
               <div>
                 <label htmlFor="lead-industry" className="mb-1.5 block text-sm font-medium text-[var(--av-text)]">What kind of business do you run?</label>
-                <select id="lead-industry" value={form.industry} onChange={(e) => update('industry', e.target.value)} className="av-input w-full">
+                <select id="lead-industry" value={form.industry} onChange={(e) => update('industry', e.target.value)} className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-4 py-3 text-[var(--av-text)] outline-none transition focus:border-[var(--av-primary)] focus:ring-2 focus:ring-[var(--av-primary-soft)]">
                   <option value="">Choose an industry</option>
                   {INDUSTRIES.map((industry) => <option key={industry} value={industry}>{industry}</option>)}
                 </select>
               </div>
               <div>
                 <label htmlFor="lead-team-size" className="mb-1.5 block text-sm font-medium text-[var(--av-text)]">How many people are in your team?</label>
-                <select id="lead-team-size" value={form.team_size} onChange={(e) => update('team_size', e.target.value)} className="av-input w-full">
+                <select id="lead-team-size" value={form.team_size} onChange={(e) => update('team_size', e.target.value)} className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-4 py-3 text-[var(--av-text)] outline-none transition focus:border-[var(--av-primary)] focus:ring-2 focus:ring-[var(--av-primary-soft)]">
                   <option value="">Choose team size</option>
                   {TEAM_SIZES.map((size) => <option key={size.value} value={size.value}>{size.label}</option>)}
                 </select>
@@ -250,7 +250,7 @@ export default function LeadCapture({ source: sourceProp, businessId, onSuccess 
 
             <div>
               <label htmlFor="lead-interest" className="mb-1.5 block text-sm font-medium text-[var(--av-text)]">What would you like help with?</label>
-              <select id="lead-interest" value={form.interested_in} onChange={(e) => update('interested_in', e.target.value)} className="av-input w-full">
+              <select id="lead-interest" value={form.interested_in} onChange={(e) => update('interested_in', e.target.value)} className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-4 py-3 text-[var(--av-text)] outline-none transition focus:border-[var(--av-primary)] focus:ring-2 focus:ring-[var(--av-primary-soft)]">
                 {INTERESTS.map((interest) => <option key={interest.value} value={interest.value}>{interest.label}</option>)}
               </select>
             </div>
@@ -259,7 +259,7 @@ export default function LeadCapture({ source: sourceProp, businessId, onSuccess 
               <label htmlFor="lead-message" className="mb-1.5 block text-sm font-medium text-[var(--av-text)]">What would you like to improve?</label>
               <div className="relative">
                 <MessageSquare size={17} className="pointer-events-none absolute left-3 top-3 text-[var(--av-text-muted)]" aria-hidden="true" />
-                <textarea id="lead-message" rows={4} maxLength={3000} value={form.message} onChange={(e) => update('message', e.target.value)} placeholder="For example, keeping track of customers, following up on work, managing your team or understanding your finances..." className="av-input w-full resize-y pl-10" />
+                <textarea id="lead-message" rows={4} maxLength={3000} value={form.message} onChange={(e) => update('message', e.target.value)} placeholder="For example, keeping track of customers, following up on work, managing your team or understanding your finances..." className="w-full resize-y rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] py-3 pl-10 pr-4 text-[var(--av-text)] outline-none transition focus:border-[var(--av-primary)] focus:ring-2 focus:ring-[var(--av-primary-soft)]" />
               </div>
             </div>
 
