@@ -55,3 +55,56 @@
 .av-glass-card{background:var(--av-glass-bg);backdrop-filter:blur(var(--av-glass-blur));-webkit-backdrop-filter:blur(var(--av-glass-blur));border:1px solid var(--av-glass-border);border-radius:var(--av-radius-xl);box-shadow:var(--av-shadow-float)}
 .av-backdrop{background-color:var(--av-home-bg);background-image:var(--av-atmosphere);background-attachment:fixed}.av-text{color:var(--av-text)}.av-text-secondary{color:var(--av-text-secondary)}.av-text-muted{color:var(--av-text-muted)}.av-border{border-color:var(--av-border)}.av-primary{color:var(--av-primary)}.av-primary-bg{background-color:var(--av-primary)}.av-success{color:var(--av-success)}.av-warning{color:var(--av-warning)}.av-danger{color:var(--av-danger)}
 .text-blue-500,.text-blue-600,.text-indigo-500,.text-violet-500{color:var(--av-text)!important}.bg-blue-50,.bg-indigo-50,.bg-violet-50{background-color:var(--av-surface-2)!important}
+
+/* Avenize connected wordmark — single-colour, lowercase, wordmark-only. */
+.avenize-wordmark {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  color: inherit;
+  font-family: var(--av-font-sans);
+  font-size: inherit;
+  font-weight: 680;
+  letter-spacing: -0.085em;
+  white-space: nowrap;
+  font-kerning: normal;
+  font-feature-settings: "kern" 1, "liga" 1;
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Connected pathways are supporting brand motifs, never a replacement logo. */
+.av-motif {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  color: var(--av-primary);
+  opacity: 0.78;
+}
+.av-motif__tracks path {
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 0.018 0.982;
+  animation: av-motif-travel 8s linear infinite;
+  opacity: 0.62;
+}
+.av-motif__nodes circle {
+  fill: var(--av-surface);
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+@keyframes av-motif-travel {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-motif__tracks path {
+    animation: none;
+    stroke-dasharray: none;
+    opacity: 0.48;
+  }
+}
