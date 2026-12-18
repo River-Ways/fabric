@@ -598,7 +598,7 @@ export default function Onboarding() {
                         borderColor: color.id === 'cloud' ? '#cbd5e1' : '#1e293b'
                       }}
                     >
-                      A
+                      Aa
                     </div>
                     <span className="block text-sm font-semibold text-center text-[var(--av-text)]">
                       {color.name}
