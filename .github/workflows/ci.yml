@@ -24,10 +24,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
-  SUPABASE_TEST_KEY: ${{ secrets.SUPABASE_TEST_KEY }}
-
 jobs:
   agent-harness:
     name: Agent Harness
@@ -51,7 +47,7 @@ jobs:
         run: node scripts/check-ci-burn-budget.mjs
       - name: Upload harness evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: avenize-agent-harness-evidence-${{ github.run_id }}
           path: .artifacts/agent-harness-evidence.json
@@ -112,6 +108,8 @@ jobs:
       # is not a gate.
       - run: python3 scripts/check_session_lifecycle.py
         name: Enforce Avenize session-lifecycle contract
+      - run: python3 -m unittest discover -s tests/python -v
+        name: Enforce outbound URL guard contract (scripts/lib/safe_url.py)
 
   design-constitution:
     name: Design Constitution

@@ -13,6 +13,18 @@ import re
 import sys
 import urllib.error
 import urllib.request
+
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[0] / "lib"))
+from safe_url import require_http_url
+
+
+def _safe_urlopen(target, *args, **kwargs):
+    """urlopen that refuses non-HTTP(S) targets (see scripts/lib/safe_url.py)."""
+    require_http_url(getattr(target, "full_url", target))
+    return urllib.request.urlopen(target, *args, **kwargs)  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected (guarded above by require_http_url)
+
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,7 +38,7 @@ def request(url, key, method="GET", body=None, timeout=20):
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
+        with _safe_urlopen(req, timeout=timeout) as res:
             return res.status, res.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", errors="replace")
@@ -159,7 +171,7 @@ def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
         "Access-Control-Request-Headers": "authorization,content-type,apikey,x-client-info",
     })
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
+        with _safe_urlopen(req, timeout=20) as res:
             code, acao = res.status, res.headers.get("Access-Control-Allow-Origin")
     except urllib.error.HTTPError as e:
         code, acao = e.code, e.headers.get("Access-Control-Allow-Origin")

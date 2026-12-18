@@ -12,6 +12,18 @@ operator allowlist for the governance probe, then removed before exit.
 from __future__ import annotations
 import json, os, subprocess, time
 from pathlib import Path
+
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from safe_url import require_http_url
+
+
+def _safe_urlopen(target, *args, **kwargs):
+    """urlopen that refuses non-HTTP(S) targets (see scripts/lib/safe_url.py)."""
+    import urllib.request as _urllib_request
+
+    require_http_url(getattr(target, "full_url", target))
+    return _urllib_request.urlopen(target, *args, **kwargs)  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected (guarded above)
 ROOT = Path(__file__).resolve().parent.parent.parent
 ENV_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 ENV_KEY = os.environ.get("SUPABASE_KEY", "") or os.environ.get("SUPABASE_ANON_KEY", "")
@@ -31,7 +43,7 @@ def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: by
     if body is not None: headers["Content-Type"] = "application/json"
     req = urllib.request.Request(base + endpoint, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp: return resp.status, resp.read().decode("utf-8", errors="replace")
+        with _safe_urlopen(req, timeout=20) as resp: return resp.status, resp.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e: return e.code, e.read().decode("utf-8", errors="replace")
     except Exception as e: return None, str(e)
 

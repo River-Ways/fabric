@@ -5,6 +5,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    # Delay pickup of freshly published versions (supply-chain protection).
+    # Security updates are exempt from cooldown and still arrive immediately.
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
     groups:
       production-dependencies:
         dependency-type: production
@@ -15,3 +22,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    # Delay pickup of freshly published versions (supply-chain protection).
+    # Security updates are exempt from cooldown and still arrive immediately.
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3

@@ -122,12 +122,14 @@ def _live_converged() -> tuple[bool, str]:
         **{k: v for k, v in __import__("os").environ.items()},
     }
     try:
+        # argv is constant (interpreter + repo path), shell=False: env taint cannot
+        # become command injection here.
         proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
+            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args (constant argv, shell=False)
             capture_output=True,
             text=True,
             timeout=300,
-            env=env,
+            env=env,  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
         )
     except Exception as e:  # noqa: BLE001
         return False, f"live probe could not run: {e}"
