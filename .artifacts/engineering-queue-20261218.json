@@ -1,0 +1,335 @@
+{
+  "stage": "A-daily-engineering-queue",
+  "generated_at": "2026-12-18T06:09:31Z",
+  "repository": {
+    "requested": "akinsify00511-cpu/fabric",
+    "canonical": "River-Ways/fabric",
+    "note": "GET /repos/akinsify00511-cpu/fabric returns 301 Moved Permanently -> River-Ways/fabric. The clone URL redirects too. Visibility: public, default branch main."
+  },
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "candidate_subject": "revert: remove unintended staging helper from main",
+  "tool_versions": {
+    "node": "v24.22.3",
+    "npm": "12.2.2",
+    "python3": "3.12",
+    "git": "2.56.1"
+  },
+  "environment": {
+    "database": "none (not probed for use; no psql/pg_isready dependency in any check run here)",
+    "network": "GitHub API reachable; npm registry reachable",
+    "secrets_used": "GITHUB_TOKEN only. SUPABASE_DB_URL and service-role keys were not read or used.",
+    "token_note": "The setup snippet's ${github_token} expands to empty; the working variable is $GITHUB_TOKEN. The clone succeeded anonymously because the repository is public, not because the token was used."
+  },
+  "infrastructure_truth": {
+    "verdict": "runners are being allocated; no infrastructure-blocked run found",
+    "infrastructure_blocked_runs": 0,
+    "runs_inspected": [
+      {
+        "run_id": 50233943099,
+        "workflow": "Contract Sentinel",
+        "runner_ids": [
+          1000053207,
+          1000053208
+        ],
+        "steps": [
+          8,
+          3
+        ],
+        "result": "code/live-verification failure"
+      },
+      {
+        "run_id": 50037150100,
+        "workflow": "Platform Ops Cron",
+        "runner_ids": [
+          1000051882
+        ],
+        "steps": [
+          5
+        ],
+        "result": "missing Actions secrets"
+      },
+      {
+        "run_id": 50026093902,
+        "workflow": "Avenize Control Plane",
+        "runner_ids": [
+          1000051881
+        ],
+        "steps": [
+          15
+        ],
+        "result": "3 failed checks, 2 blocked checks"
+      },
+      {
+        "run_id": 49369298337,
+        "workflow": "Avenize Free Security Certification",
+        "runner_ids": [
+          1000050631,
+          1000050632,
+          1000050633,
+          1000050634,
+          1000050635,
+          1000050636
+        ],
+        "steps": [
+          5,
+          7,
+          8,
+          8,
+          5,
+          9
+        ],
+        "result": "scanner findings + npm audit"
+      },
+      {
+        "run_id": 50073611420,
+        "workflow": "CI (PR #959)",
+        "runner_ids": "1000053184-1000053204 (15 allocated)",
+        "steps": "5-24",
+        "result": "1 code failure (deno check), 2 dependency-skipped jobs"
+      },
+      {
+        "run_id": 50073611499,
+        "workflow": "Avenize Launch Security",
+        "runner_ids": [
+          1000053161
+        ],
+        "steps": [
+          12
+        ],
+        "result": "20-point audit exit 2 by design"
+      }
+    ],
+    "skipped_jobs_not_passes": [
+      {
+        "run_id": 49369298337,
+        "job": "Dependency Review",
+        "runner_id": 0,
+        "steps": 0,
+        "cause": "trigger did not apply"
+      },
+      {
+        "run_id": 50073611420,
+        "job": "Build",
+        "runner_id": 0,
+        "steps": 0,
+        "cause": "needs: failed upstream"
+      },
+      {
+        "run_id": 50073611420,
+        "job": "E2E Tests (Playwright)",
+        "runner_id": 0,
+        "steps": 0,
+        "cause": "needs: failed upstream"
+      }
+    ]
+  },
+  "main_branch_run_census": {
+    "sampled_runs": 100,
+    "distinct_head_shas": {
+      "ee853666": 100
+    },
+    "failures_by_workflow": {
+      "Contract Sentinel": {
+        "fail": 20,
+        "success": 0
+      },
+      "Platform Ops Cron": {
+        "fail": 20,
+        "success": 0
+      },
+      "Avenize Control Plane": {
+        "fail": 20,
+        "success": 0
+      },
+      "Avenize Free Security Certification": {
+        "fail": 3,
+        "success": 0
+      },
+      "Standalone Feature Completeness Gate": {
+        "fail": 4,
+        "success": 16
+      },
+      "CI": {
+        "fail": 1,
+        "success": 0
+      }
+    },
+    "window": "2026-12-06 .. 2026-12-18 (all scheduled runs)"
+  },
+  "pull_request_census": {
+    "open": 300,
+    "drafts": 283,
+    "not_updated_in_7_days": 275,
+    "targeting_main": 226,
+    "oldest_update_age_days": 62,
+    "all_sampled_mergeable_states": "blocked or unstable; none clean"
+  },
+  "local_checks_executed": [
+    {
+      "check": "npm audit --omit=dev --audit-level=high",
+      "exit_code": 1,
+      "result": "3 high vulnerabilities: dompurify <=3.4.18 (5 advisories), react-router 7.0.0-7.18.4 (2 advisories), react-router-dom",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
+      "check": "bash scripts/test_convergence_guards.sh",
+      "exit_code": 0,
+      "result": "guards passed: 21 | failed: 0 (0.82s)",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
+      "check": "bash scripts/test_verifier_negatives.sh",
+      "exit_code": 0,
+      "result": "negative checks passed: 8 | failed: 0 (1.00s)",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
+      "check": "convergence guards with SUPABASE_URL + REQUIRE_LIVE=1",
+      "exit_code": 0,
+      "result": "still passes in <1s; CI ETIMEDOUT is not env-var driven",
+      "evidence_class": "TEST-CONFIRMED"
+    }
+  ],
+  "unresolved": [
+    "Root cause of the CI-only spawnSync ETIMEDOUT for the convergence guard harness.",
+    "Which single check is the required-status gate blocking merges: GET /branches/main/protection returns 403 'Resource not accessible by integration' with this token.",
+    "Whether any of the 4 dompurify PRs actually makes npm audit exit 0: none was checked out in this read-only run.",
+    "Whether the 50 Gitleaks hits and 17 TruffleHog hits are real secrets: not triaged in this run."
+  ],
+  "recommended_handoff": {
+    "task": "Verify and consolidate the existing dompurify + react-router fix rather than writing a new one",
+    "issue": 626,
+    "branch_to_use": "PR #902 head fix/deps... (mergeable=true) - or #759/#627 if #902 fails its own acceptance test",
+    "acceptance": [
+      "npm audit --omit=dev --audit-level=high exits 0",
+      "npm run typecheck, lint and unit tests still pass",
+      "issue #626 acceptance criteria satisfied"
+    ],
+    "why_this_one": "It is the only P0 in the queue with a fully local, reproducible acceptance test and no production credential, and it is already 4x duplicated, so a verification run is worth more than a fifth implementation."
+  },
+  "queue": [
+    {
+      "rank": 1,
+      "id": "626",
+      "related": [
+        902,
+        759,
+        627,
+        954,
+        856
+      ],
+      "title": "Dependency advisories: dompurify (5 advisories) + react-router/react-router-dom (2) are high severity; `npm audit --omit=dev --audit-level=high` fails at the candidate SHA",
+      "severity": "P0",
+      "class": "security",
+      "evidence_class": "TEST-CONFIRMED",
+      "why_it_matters": "The Avenize Control Plane `dependency-audit` check fails on main with exit 1 (3 high vulnerabilities). Dependency Review also fails on every PR. dompurify is on a live production path (jspdf via src/lib/PDFGenerator.ts) so the advisory is reachable, and the gate cannot go green until it is fixed. Fix needs no production credentials.",
+      "next_permitted_action": "DEDUPE FIRST. Issue #626 is already covered by FOUR open attempts: PR #902 (fix/deps, mergeable=true, 2 commits), PR #759, PR #627 and dependabot PR #954. Do not open a fifth. Verify the best of those branches against issue #626's own acceptance test (`npm audit --omit=dev` exit 0 plus typecheck/lint/unit tests), then either push a minimal commit to that same branch or report it complete.",
+      "duplicate_risk": "high - 4 open PRs plus 1 issue for one advisory"
+    },
+    {
+      "rank": 2,
+      "id": "NEW-ISSUE-REQUIRED:secret-scan-triage",
+      "related": [],
+      "title": "Secret-scanning gates (Gitleaks, TruffleHog) fail on every run and block all 300 open PRs",
+      "severity": "P0",
+      "class": "security",
+      "evidence_class": "SOURCE-CONFIRMED",
+      "why_it_matters": "Avenize Free Security Certification run 49369298337 (main, runner_id 1000050631/1000050635 allocated, real steps) fails with `leaks found: 50` (Gitleaks, 18194 commits) and 17 unverified / 0 verified TruffleHog secrets (exit 183), including a hit in docs/operations/CLIENT_PAYMENT_GATE.md. The same two checks are among the 20 failing checks on PR #902's head 1215057d, so no PR can merge while they are red. Triage is local; remediation may need human authority.",
+      "next_permitted_action": "Open one issue that lists every Gitleaks and TruffleHog hit with file, commit and rule id, classified real vs false-positive. Do not weaken, disable or threshold the scanners, and do not add an allowlist baseline without owner review. Rotation, history rewrite and any allowlist are owner decisions.",
+      "dedup": "0 open issues and 0 open PRs matched `gitleaks` or `ETIMEDOUT` in search; the two scanner PRs that touch it are #830 (evidence redaction) and #903 (workflow hardening), neither of which triages the 50 hits. A new issue is warranted; do not open a PR that changes the scanners. Prior step-level triage exists at .artifacts/repair-runs/automation-b-20261103T063145Z-rank3-security-cert-triage.json but its cause column reads UNRESOLVED because GET /actions/jobs/{id}/logs returned 403 to that run's token. This run could read the logs (repository is now public), so the finding detail is new evidence, not a repeat: `leaks found: 50` over 18194 commits, and TruffleHog 17 unverified / 0 verified with a concrete hit at docs/operations/CLIENT_PAYMENT_GATE.md line 35 (commit dated 2026-08-28)."
+    },
+    {
+      "rank": 3,
+      "id": "648",
+      "title": "Convergence guard harness times out in CI (spawnSync ETIMEDOUT, 120s); the hermetic fix already exists as open draft PR #648 and was verified complete on 2026-11-03",
+      "severity": "P1",
+      "class": "code-defect",
+      "evidence_class": "TEST-CONFIRMED",
+      "why_it_matters": "Avenize Control Plane `unit-tests` fails with spawnSync ETIMEDOUT at tests/frontend/lib/convergenceGuards.test.ts:19 and :134. This run re-ran the harness at candidate ee853666 and it PASSED in 3.55s (21/21 guards) even with fake live-looking credentials (SUPABASE_URL=https://fakeproject.supabase.co, SUPABASE_SERVICE_ROLE_KEY=fake-not-a-key, SUPABASE_DB_URL=postgresql://...@fakedb.example.com, REQUIRE_LIVE=1), so the timeout depends on the CI runner's network behaviour, not on the guard logic. State on automation/state (.artifacts/claims/ci-convergence-guard-network-hang.json, run automation-b-20261103T063145Z) already root-caused this and verified PR #648 head 2c037852 as hermetic (convergence 21/0, verifier negatives 8/0, exit 0, sabotage control load-bearing, no assertion weakened). PR #648 is still open and still a draft 45 days later.",
+      "next_permitted_action": "DEDUP_VERIFY, do not implement a second hermetic fix. Re-verify PR #648 head 2c037852 against the current candidate, post the verification on PR #648, and escalate to the human merge authority - the remaining blocker is a merge decision, not code. Do not open another branch for this defect.",
+      "local_reproduction": {
+        "commands": [
+          "bash scripts/test_convergence_guards.sh -> exit 0, 0.82s, 21/21",
+          "bash scripts/test_verifier_negatives.sh -> exit 0, 1.00s, 8/8",
+          "env SUPABASE_URL=https://fakeproject.supabase.co SUPABASE_SERVICE_ROLE_KEY=fake-not-a-key SUPABASE_DB_URL=postgresql://postgres:fakepass@fakedb.example.com:5432/postgres REQUIRE_LIVE=1 bash scripts/test_convergence_guards.sh -> exit 0, 3.55s, 21/21",
+          "same env, bash scripts/test_verifier_negatives.sh -> exit 0, 0.93s, 8/8"
+        ],
+        "note": "No production credential used; every value is a literal fake. Side effect observed: running the harness dirties the tracked file supabase/contract/column_drift_report.json, so a repair run must discard it before committing."
+      },
+      "related": [
+        645,
+        635,
+        626,
+        640,
+        636,
+        614,
+        618
+      ],
+      "dedup": "PR #648 (open, draft, head 2c037852) is the existing fix; prior verification .artifacts/repair-runs/automation-b-20261103T063145Z-rank1-verify-648.json"
+    },
+    {
+      "rank": 4,
+      "id": "run:50037150100",
+      "title": "Platform Ops Cron fails 20/20 on missing GitHub Actions secrets (SUPABASE_URL, PLATFORM_HEALTH_CRON_SECRET, PAYSTACK_RECONCILE_CRON_SECRET)",
+      "severity": "P1",
+      "class": "external-evidence-required",
+      "evidence_class": "SOURCE-CONFIRMED",
+      "why_it_matters": "The job fails at step 2 'Validate production health-check configuration' with 'Required GitHub Actions secret SUPABASE_URL is missing'. A runner WAS allocated (runner_id 1000051882, 5 steps), so this is not an infrastructure non-execution and not a code defect: production health evidence cannot be produced until an owner adds the secrets. Until then the production health signal is simply absent and must not be reported as passing.",
+      "next_permitted_action": "Record the missing-secret list as the blocker and hand it to the owner-decision path. Do not invent health evidence, do not substitute a local check, and do not read any production credential from this sandbox."
+    },
+    {
+      "rank": 5,
+      "id": "run:50233943099",
+      "title": "Contract Sentinel fails 20/20: production contract verification and critical-journey E2E cannot execute without live production access",
+      "severity": "P1",
+      "class": "external-evidence-required",
+      "evidence_class": "SOURCE-CONFIRMED",
+      "why_it_matters": "Steps 4 (verify-production.sh) and 6 (e2e-production.sh) fail on every scheduled run against the frozen candidate. These are live-verification steps; the control plane records the same class of check as BLOCKED with live_verification=NOT_CONFIGURED. They will stay red until live production verification is authorized and executed, and 20/20 identical failures means the loop must not keep retrying them.",
+      "next_permitted_action": "Keep the check wired and red. Document exactly which live evidence is missing and which authorized operator action produces it. Work the next independent blocker instead."
+    },
+    {
+      "rank": 6,
+      "id": "check:security-launch-audit",
+      "title": "20-point launch security gate exits 2 by design: control 2 is BLOCKED and 4 controls are WARN",
+      "severity": "P1",
+      "class": "external-evidence-required",
+      "evidence_class": "SOURCE-CONFIRMED",
+      "why_it_matters": "scripts/security_launch_audit.py was deliberately changed to exit non-zero while any control is BLOCKED or WARN. Control 2 'Purge Git secrets' is BLOCKED (current-tree hits in public/tesseract/*.wasm.js; history purge needs repository-history authority) and controls 4, 6, 7, 8, 11, 12, 14 are WARN, each requiring live-schema or per-route evidence. This is a fail-closed gate doing its job, not a code bug, and it is one of the 20 failing checks on every PR.",
+      "next_permitted_action": "Do not lower the gate. Produce the evidence each WARN control asks for where it is locally producible (per-route authorization matrix, negative tests) and route the rest (history purge, CAPTCHA/Turnstile, native Supabase Auth throttles) to the owner-decision issue."
+    },
+    {
+      "rank": 7,
+      "id": "main@ee853666",
+      "title": "main has not moved in 12+ days: 100/100 sampled main runs, from 2026-12-06 to 2026-12-18, are on the same SHA",
+      "severity": "P1",
+      "class": "scope-change",
+      "evidence_class": "SOURCE-CONFIRMED",
+      "why_it_matters": "Every scheduled workflow on main is re-running the same candidate, so all 20x Contract Sentinel, 20x Platform Ops Cron, 20x Avenize Control Plane failures are one candidate's failures repeated, not new regressions. 300 PRs are open (283 drafts, 275 with no update in >7 days, 226 targeting main), so no fix can land and the queue keeps regenerating. Merge authority is human, so the queue must surface the pile-up rather than add to it.",
+      "next_permitted_action": "Report the pile-up with counts and a superseded-branch triage list. Do not merge, do not force-push, do not create competing branches. The repair loop should only add commits to existing PR branches until a human merges."
+    },
+    {
+      "rank": 8,
+      "id": "docs:CI_RUNNER_OUTAGE",
+      "title": "The charter's standing assumption 'GitHub Actions cannot allocate runners (runner_id=0, zero steps)' is no longer true and is now misleading the queue",
+      "severity": "P2",
+      "class": "infrastructure-blocked",
+      "evidence_class": "SOURCE-CONFIRMED",
+      "why_it_matters": "Every failed run inspected allocated a real hosted runner and executed real steps: 50233943099 (runner_id 1000053207/1000053208), 50037150100 (1000051882), 50026093902 (1000051881), 49369298337 (1000050631-1000050636), 50073611420 (17 jobs, runner_id 1000053184-1000053204), 50073611499 (1000053161). Infrastructure-blocked count in this sample: 0. Jobs with runner_id=0/0 steps were 'Dependency Review' and 'Build'/'E2E Tests', all skipped because a dependency job failed or the trigger did not apply - dependency-skipped, never PASS and never infrastructure-blocked. Leaving the stale claim in place risks a future run classifying real failures as infrastructure noise.",
+      "next_permitted_action": "Correct the stale statement in docs/operations/CI_RUNNER_OUTAGE.md and in the automation prompts so runs classify per-run from /actions/runs/{id}/jobs, which is what this run did."
+    }
+  ],
+  "deltas_since_previous_queue": {
+    "previous_queue": ".artifacts/engineering-queue-20261203.json",
+    "resolved_or_changed": [
+      "Previous rank 1 'no GitHub Actions runner is allocated (quota exhausted)' is no longer true: all 6 failed runs inspected now carry non-zero runner_id and execute real steps.",
+      "Previous rank 2 (supabase.contract.deterministic fails on main, issue #863) is green now: control plane contract-manifest check PASS, exit 0.",
+      "Previous rank 3 (#816 CI only runs on PRs into main) unchanged in effect: main is frozen at ee853666, so no PR gate result can reach main."
+    ],
+    "new_this_run": [
+      "300 open PRs (283 drafts, 275 stale >7d) - the pile-up is now the dominant structural blocker.",
+      "Gitleaks/TruffleHog failure detail extracted from logs for the first time (50 leaks / 17 unverified).",
+      "Repository moved: akinsify00511-cpu/fabric now 301-redirects to River-Ways/fabric."
+    ]
+  },
+  "schema": 1
+}
