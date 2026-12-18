@@ -224,6 +224,20 @@ describe('an action handler does not fail silently', () => {
     expect(src.indexOf('searchError ?')).toBeLessThan(src.indexOf('results.length > 0 ? ('))
   })
 
+  it('LeadCapture: captures business context and campaign attribution using the existing leads contract', () => {
+    const src = read('src/pages/LeadCapture.tsx')
+    expect(src).toMatch(/utm_source:\s*attribution\.utm_source/)
+    expect(src).toMatch(/utm_medium:\s*attribution\.utm_medium/)
+    expect(src).toMatch(/utm_campaign:\s*attribution\.utm_campaign/)
+    expect(src).toMatch(/referrer:\s*attribution\.referrer/)
+    expect(src).toMatch(/business_id:\s*businessId\s*\|\|\s*null/)
+    expect(src).toMatch(/industry:\s*form\.industry/)
+    expect(src).toMatch(/team_size:\s*form\.team_size/)
+    expect(src).toMatch(/marketing_opt_in:\s*form\.marketing_opt_in/)
+    expect(src).toMatch(/marketing_opt_in_at:\s*form\.marketing_opt_in\s*\?\s*submittedAt\s*:\s*null/)
+    expect(src).toMatch(/click_ids:/)
+  })
+
   it('LeadCapture: never promises a callback for a lead it did not record', () => {
     const src = read('src/pages/LeadCapture.tsx')
     // The old code set submitted=true on BOTH the error branch and the catch,
