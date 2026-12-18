@@ -43,7 +43,12 @@ export function AvenizeMotif({
       data-avenize-motif={variant}
     >
       <g className="av-motif__tracks">
-        {paths[variant].map((path, index) => <path key={index} d={path} pathLength="1" />)}
+        {paths[variant].map((path, index) => (
+          <g key={index}>
+            <path className="av-motif__line" d={path} />
+            <path className="av-motif__trace" d={path} pathLength="1" />
+          </g>
+        ))}
       </g>
       <g className="av-motif__nodes">
         {variant === 'invite' ? (
