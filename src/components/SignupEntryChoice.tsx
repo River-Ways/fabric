@@ -74,7 +74,8 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
         <button type="button" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">
           <ArrowLeft size={16} /> Back to choices
         </button>
-        <div className="mb-5"><AvenizeMark size={42} aria-label="Avenize" className="text-[var(--av-primary)]" /></div>
+        <div className="mb-4"><AvenizeMark size={42} aria-label="Avenize" className="text-[var(--av-primary)]" /></div>
+        <AvenizeMotif variant={path === "join" ? "invite" : path === "return" ? "return" : "progress"} className="mb-5 max-h-20 max-w-[220px] opacity-70" />
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Join your team</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--av-text)]">Your organization sets your access.</h1>
         <p className="mt-3 text-sm leading-6 text-[var(--av-text-secondary)]">Open the invitation link sent by your organization. It connects you to the right workspace and the role your administrator assigned—whether you work in finance, HR, sales, projects, operations or another team.</p>
@@ -96,7 +97,8 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
         <button type="button" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">
           <ArrowLeft size={16} /> Back to choices
         </button>
-        <div className="mb-5"><AvenizeMark size={42} aria-label="Avenize" className="text-[var(--av-primary)]" /></div>
+        <div className="mb-4"><AvenizeMark size={42} aria-label="Avenize" className="text-[var(--av-primary)]" /></div>
+        <AvenizeMotif variant={path === "join" ? "invite" : path === "return" ? "return" : "progress"} className="mb-5 max-h-20 max-w-[220px] opacity-70" />
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Find your starting point</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--av-text)]">Start with the work you need to do.</h1>
         <p className="mt-3 text-sm leading-6 text-[var(--av-text-secondary)]">Avenize brings people, customers, projects and money into one connected workspace. If your organization already uses Avenize, join through its invitation. If you’re setting up a new workspace, we’ll guide you through a few short questions.</p>
