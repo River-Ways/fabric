@@ -16,6 +16,27 @@ type InviteInfo = {
   expires_at?: string
 }
 
+function inviteRoleWelcome(role: string): string {
+  const normalized = role.toLowerCase()
+  if (/(finance|account|bookkeep|payroll|billing)/.test(normalized)) {
+    return 'Your focus is keeping money, records and financial work clear.'
+  }
+  if (/(sales|business development|growth|marketing)/.test(normalized)) {
+    return 'Your focus is building customer relationships and moving opportunities forward.'
+  }
+  if (/(project|operation|delivery|production)/.test(normalized)) {
+    return 'Your focus is coordinating work and keeping delivery on track.'
+  }
+  if (/(people|human resource|\bhr\b|recruit)/.test(normalized)) {
+    return 'Your focus is supporting the people who make the work happen.'
+  }
+  if (/(support|service|customer success)/.test(normalized)) {
+    return 'Your focus is helping customers get the support they need.'
+  }
+  return 'Your organization has set your role and access. Avenize will bring the work you are allowed to use into view.'
+}
+
+
 export default function Join() {
   const { inviteId } = useParams()
   const navigate = useNavigate()
@@ -223,6 +244,7 @@ export default function Join() {
             <p className="mt-2 text-sm text-[var(--av-text-secondary)]">
               You’re joining <span className="font-semibold text-[var(--av-text)]">{info.business_name}</span> as <span className="font-semibold capitalize text-[var(--av-text)]">{info.role}</span>.
             </p>
+            <p className="mt-2 text-xs leading-5 text-[var(--av-text-muted)]">{inviteRoleWelcome(info.role)}</p>
           </div>
 
           {error && (
