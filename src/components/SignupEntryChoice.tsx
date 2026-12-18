@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AvenizeMark } from './AvenizeMark'
+import { AvenizeMotif } from './AvenizeMotif'
 import { ArrowLeft, ArrowRight, Building2, Compass, KeyRound, UsersRound, type LucideIcon } from 'lucide-react'
 
 type EntryPath = 'create' | 'join' | 'return' | 'explore'
@@ -51,11 +52,12 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
 
   if (path === 'return') {
     return <div className="min-h-screen bg-[var(--av-home-bg)] px-5 py-12 flex items-center justify-center">
-      <section className="w-full max-w-lg rounded-3xl border border-[var(--av-border)] bg-white p-7 sm:p-9 shadow-sm">
+      <section className="w-full max-w-lg rounded-3xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-7 sm:p-9 shadow-sm">
         <button type="button" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">
           <ArrowLeft size={16} /> Back to choices
         </button>
-        <div className="mb-5"><AvenizeMark size={42} aria-label="Avenize" className="text-[var(--av-primary)]" /></div>
+        <div className="mb-4"><AvenizeMark size={42} aria-label="Avenize" className="text-[var(--av-primary)]" /></div>
+        <AvenizeMotif variant={path === "join" ? "invite" : path === "return" ? "return" : "progress"} className="mb-5 max-h-20 max-w-[220px] opacity-70" />
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Welcome back</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--av-text)]">Your work is waiting.</h1>
         <p className="mt-3 text-sm leading-6 text-[var(--av-text-secondary)]">Sign in and Avenize will open the workspace and tools your existing membership allows you to use.</p>
@@ -68,7 +70,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
 
   if (path === 'join') {
     return <div className="min-h-screen bg-[var(--av-home-bg)] px-5 py-12 flex items-center justify-center">
-      <section className="w-full max-w-lg rounded-3xl border border-[var(--av-border)] bg-white p-7 sm:p-9 shadow-sm">
+      <section className="w-full max-w-lg rounded-3xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-7 sm:p-9 shadow-sm">
         <button type="button" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">
           <ArrowLeft size={16} /> Back to choices
         </button>
@@ -90,7 +92,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
 
   if (path === 'explore') {
     return <div className="min-h-screen bg-[var(--av-home-bg)] px-5 py-12 flex items-center justify-center">
-      <section className="w-full max-w-lg rounded-3xl border border-[var(--av-border)] bg-white p-7 sm:p-9 shadow-sm">
+      <section className="w-full max-w-lg rounded-3xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-7 sm:p-9 shadow-sm">
         <button type="button" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">
           <ArrowLeft size={16} /> Back to choices
         </button>
@@ -113,7 +115,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
           <AvenizeMark size={40} className="text-[var(--av-primary)]" />
           <span className="text-xl font-semibold tracking-tight">Avenize</span>
         </Link>
-        <Link to="/login" className="rounded-lg px-3 py-2 text-sm font-medium text-[var(--av-text-secondary)] hover:bg-white">Already have an account? <span className="text-[var(--av-primary)]">Sign in</span></Link>
+        <Link to="/login" className="rounded-lg px-3 py-2 text-sm font-medium text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)]">Already have an account? <span className="text-[var(--av-primary)]">Sign in</span></Link>
       </header>
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--av-primary)]">A better starting point</p>
