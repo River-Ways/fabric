@@ -1,16 +1,62 @@
-import '@fontsource-variable/hanken-grotesk/wght.css'
-import { StrictMode } from 'react'
+import { StrictMode, useEffect, useState, type ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
-import { App } from '@capacitor/app'
+import { BrowserRouter, useLocation } from 'react-router-dom'
+import { App as CapacitorApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import './styles/avenize.css'
 import AppRoot from './App.tsx'
 import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
-import PremiumMotion from './components/PremiumMotion'
 import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
+
+// Defer the optional animation engine until the authenticated workspace has
+// rendered and the browser has spare time. Public pages and reduced-motion
+// users never download GSAP, ScrollTrigger, or Lenis.
+function DeferredPremiumMotion() {
+  const location = useLocation()
+  const [Motion, setMotion] = useState<ComponentType | null>(null)
+
+  useEffect(() => {
+    if (
+      Motion ||
+      !location.pathname.startsWith('/app') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) return
+
+    let cancelled = false
+    let timeoutId: number | undefined
+    let idleId: number | undefined
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number
+      cancelIdleCallback?: (handle: number) => void
+    }
+
+    const loadMotion = () => {
+      void import('./components/PremiumMotion')
+        .then(({ default: component }) => {
+          if (!cancelled) setMotion(() => component)
+        })
+        .catch(() => {
+          // Motion is an enhancement; its failure must never affect app access.
+        })
+    }
+
+    if (idleWindow.requestIdleCallback) {
+      idleId = idleWindow.requestIdleCallback(loadMotion, { timeout: 3000 })
+    } else {
+      timeoutId = window.setTimeout(loadMotion, 1200)
+    }
+
+    return () => {
+      cancelled = true
+      if (idleId !== undefined) idleWindow.cancelIdleCallback?.(idleId)
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId)
+    }
+  }, [location.pathname, Motion])
+
+  return Motion ? <Motion /> : null
+}
 
 // Mark the authenticated browser surface so the app-only visual system never
 // changes the public Avenize marketing site.
@@ -44,7 +90,7 @@ window.addEventListener('error', (event) => { if (recoverableRuntimeError(event.
 window.addEventListener('unhandledrejection', (event) => { if (recoverableRuntimeError(event.reason)) { event.preventDefault(); void recoverRuntimeState() } })
 
 if (Capacitor.isNativePlatform()) {
-  void App.addListener('appUrlOpen', ({ url }: { url: string }) => {
+  void CapacitorApp.addListener('appUrlOpen', ({ url }: { url: string }) => {
     try {
       const parsed = new URL(url)
       if (parsed.protocol !== 'com.avenize.app:' || parsed.host !== 'auth' || parsed.pathname !== '/callback') return
@@ -61,7 +107,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <GlobalOrganismRuntime />
-      <PremiumMotion />
+      <DeferredPremiumMotion />
       <AppRoot />
     </BrowserRouter>
   </StrictMode>,
