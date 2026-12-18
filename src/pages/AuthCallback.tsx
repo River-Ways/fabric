@@ -25,7 +25,7 @@ type PreSignupContext = {
 function readPreSignupContext(): PreSignupContext | null {
   if (typeof window === 'undefined') return null
   try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
+    const raw = window.sessionStorage.getItem('avenize_pre_signup')
     if (!raw) return null
     const parsed = JSON.parse(raw) as PreSignupContext
     return parsed && typeof parsed === 'object' ? parsed : null
@@ -61,6 +61,7 @@ export default function AuthCallback() {
   const [message, setMessage] = useState<string>('')
   const [callbackReady, setCallbackReady] = useState(false)
   const [exchangedSession, setExchangedSession] = useState<typeof session>(null)
+  const inviteTokenRef = useRef(searchParams.get('token'))
   const exchangeStartedRef = useRef(false)
   const routeStartedRef = useRef(false)
 
@@ -153,6 +154,29 @@ export default function AuthCallback() {
         navigate('/login?mfa=1', { replace: true })
         return
       }
+    }
+
+
+    // Invitation acceptance is server-authoritative. Keep the bearer token in
+    // memory from the callback URL only; never persist it in browser storage.
+    const inviteToken = inviteTokenRef.current
+    if (inviteToken && activeSession) {
+      const staffName = String(
+        activeSession.user.user_metadata?.full_name ||
+        activeSession.user.user_metadata?.name ||
+        '',
+      )
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName,
+      })
+      if (inviteError) {
+        setError('We could not accept this invitation. It may have expired or already been used. Ask your team to send a new invitation.')
+        return
+      }
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
