@@ -423,7 +423,7 @@ function AppRoutes() {
         <Route path="/pricing" element={guarded(<Pricing />)} />
         <Route path="/auth/callback" element={guarded(<AuthCallback />)} />
         <Route path="/upgrade" element={guarded(<Premium />)} />
-        <Route path="/owner-insights" element={guarded(<OwnerInsights />)} />
+        <Route path="/owner-insights" element={guarded(<RequireAuth><OwnerInsights /></RequireAuth>)} />
         <Route path="/field-location" element={guarded(<FieldLocation />)} />
         <Route path="/lead/:source?" element={guarded(<LeadCapture />)} />
         <Route path="/leads" element={guarded(<LeadCapture />)} />
