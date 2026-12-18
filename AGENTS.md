@@ -1,3 +1,9 @@
+## Mandatory Superpowers workflow
+
+For non-trivial engineering work, follow the Avenize Superpowers adoption contract in `docs/engineering/SUPERPOWERS_ADOPTION.md`. Check the upstream Superpowers skills before acting when the active coding-agent harness has them installed. The required closeout sequence is FIX → VERIFY → INDEPENDENT VALIDATE → CERTIFY → CLOSE. Preserve all existing Avenize governance and approval gates. Superpowers is a development workflow, not an application dependency. Do not claim plugin activation unless verified in a fresh session.
+
+---
+
 ## Session (2026-10-09): Cross-module journey matrix finds the graph was silently empty
 
 The remaining §15 gap was not "more tests" — it was that no test asserted a
