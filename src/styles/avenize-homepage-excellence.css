@@ -3,14 +3,14 @@
    responsive composition, accessibility, and reduced-motion parity.
 */
 :root{
-  --av-home-ink:#101114;
-  --av-home-muted:#5d626b;
-  --av-home-line:rgba(16,17,20,.12);
-  --av-home-soft:#f4f4f1;
-  --av-home-paper:#fbfbf8;
-  --av-home-dark:#111214;
-  --av-home-gold:#d4af37;
-  --av-home-blue:#0b1f44;
+  --av-home-ink:var(--av-text);
+  --av-home-muted:var(--av-text-secondary);
+  --av-home-line:var(--av-border);
+  --av-home-soft:var(--av-surface-2);
+  --av-home-paper:var(--av-home-bg);
+  --av-home-dark:var(--av-text);
+  --av-home-gold:var(--av-accent);
+  --av-home-blue:var(--av-primary);
   --av-home-crm:#3659e8;
   --av-home-finance:#16834f;
   --av-home-people:#b56b00;
@@ -57,8 +57,8 @@
 .av-business-stage__ring{position:absolute;width:min(470px,78vw);aspect-ratio:1;border:1px solid rgba(16,17,20,.10);border-radius:50%;animation:av-ring-turn 24s linear infinite}
 .av-business-stage__ring:before,.av-business-stage__ring:after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#101114;box-shadow:0 0 0 5px rgba(16,17,20,.06)}
 .av-business-stage__ring:before{left:14%;top:20%}.av-business-stage__ring:after{right:10%;bottom:18%;background:var(--av-home-gold)}
-.av-business-core{position:relative;z-index:2;width:min(280px,56vw);aspect-ratio:1;border-radius:30px;background:#111214;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:25px;box-shadow:0 35px 80px rgba(16,17,20,.22);animation:av-core-float 6s ease-in-out infinite}
-.av-business-core__top{display:flex;justify-content:space-between;align-items:center;color:#bfc2c8;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.av-business-core{--av-wordmark-color:#fff;position:relative;z-index:2;width:min(280px,56vw);aspect-ratio:1;border-radius:30px;background:#111214;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:25px;box-shadow:0 35px 80px rgba(16,17,20,.22);animation:av-core-float 6s ease-in-out infinite}
+.av-business-core__top{display:flex;justify-content:space-between;align-items:center;color:#bfc2c8;font-size:11px;letter-spacing:.12em;}
 .av-business-core__mark{width:42px;height:42px;border-radius:13px;background:#fff;display:grid;place-items:center;color:#fff}
 .av-business-core__title{font-size:clamp(1.8rem,3vw,2.6rem);font-weight:680;letter-spacing:-.045em;line-height:.98}
 .av-business-core__state{display:flex;align-items:center;gap:8px;color:#dfe2e7;font-size:12px}
@@ -660,10 +660,10 @@
 .av-home-actions { margin-top: 26px; }
 .av-home-primary {
   border-radius: 10px;
-  background: #26372b;
+  background: var(--av-primary);
   box-shadow: 0 5px 14px rgba(38, 55, 43, .12);
 }
-.av-home-primary:hover { background: #344a39; box-shadow: 0 8px 18px rgba(38, 55, 43, .15); }
+.av-home-primary:hover { background: var(--av-primary-hover); box-shadow: 0 8px 18px rgba(38, 55, 43, .15); }
 .av-home-secondary { border-radius: 10px; background: rgba(255,255,255,.72); }
 .av-home-proof { font-size: 12px; color: #646d64; }
 .av-business-stage { min-height: 500px; }
@@ -674,7 +674,7 @@
 .av-business-stage__ring { border-color: rgba(32,39,33,.08); animation: none; }
 .av-business-core {
   border-radius: 22px;
-  background: #26372b;
+  background: var(--av-primary);
   box-shadow: 0 22px 52px rgba(32,39,33,.14);
   animation: none;
 }
