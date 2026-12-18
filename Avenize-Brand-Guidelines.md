@@ -1,6 +1,6 @@
 # AVENIZE
 ## Brand Guidelines v3.0
-### The Avenue for Business
+### The Home of Human Progress
 
 > Business should have a clear way forward.
 
@@ -17,7 +17,7 @@
 Avenize is built from the idea of an **avenue**: a clear route, a place where things connect, and a way forward.
 
 ### Primary brand line
-**The Avenue for Business.**
+**The Home of Human Progress.**
 
 ### Brand essence
 **Clarity in motion.**
