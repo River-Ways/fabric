@@ -191,11 +191,11 @@ export default function Join() {
             </p>
             <ol className="text-sm text-[var(--av-text-secondary)] mt-3 space-y-2">
               <li className="flex gap-2">
-                <span className="w-5 h-5 rounded-full bg-[var(--av-primary)] text-white text-xs flex items-center justify-center flex-shrink-0">1</span>
+                <span className="w-5 h-5 rounded-full bg-[var(--av-primary)] text-[var(--av-on-primary)] text-xs flex items-center justify-center flex-shrink-0">1</span>
                 Click the confirmation link in your email
               </li>
               <li className="flex gap-2">
-                <span className="w-5 h-5 rounded-full bg-[var(--av-primary)] text-white text-xs flex items-center justify-center flex-shrink-0">2</span>
+                <span className="w-5 h-5 rounded-full bg-[var(--av-primary)] text-[var(--av-on-primary)] text-xs flex items-center justify-center flex-shrink-0">2</span>
                 You'll automatically join <strong>{info.business_name}</strong>
               </li>
             </ol>
