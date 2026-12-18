@@ -6,7 +6,14 @@
 import { parseAttribution } from './discoveryIntel'
 
 const KEY = 'avenize_attribution'
-const LEGACY_ONBOARDING_KEYS = ['avenize_oauth_pending', 'avenize_pending_business'] as const
+// Remove old persistent onboarding and invitation values. Current flows use
+// tab-scoped context; bearer invitation tokens are never persisted.
+const LEGACY_ONBOARDING_KEYS = [
+  'avenize_pre_signup',
+  'avenize_oauth_pending',
+  'avenize_pending_business',
+  'avenize_pending_invite',
+] as const
 
 if (typeof window !== 'undefined') {
   try {
