@@ -513,28 +513,30 @@ export default function Onboarding() {
                 </div>
               </section>
 
-              <section className="space-y-3" aria-labelledby="team-size-question">
-                <div>
-                  <h3 id="team-size-question" className="text-sm font-semibold text-[var(--av-text)]">How many people will use Avenize at first?</h3>
-                  <p className="mt-1 text-xs text-[var(--av-text-muted)]">This helps us set up the right starting experience.</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {TEAM_SIZE_OPTIONS.map((option) => {
-                    const selected = teamSize === option.id
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => setTeamSize(option.id)}
-                        className={`rounded-full border px-3 py-2 text-xs font-medium transition ${selected ? 'border-[var(--av-primary)] bg-[var(--av-primary)] text-[var(--av-on-primary)]' : 'border-[var(--av-border)] text-[var(--av-text-secondary)] hover:border-[var(--av-primary)]/40'}`}
-                      >
-                        {option.label}
-                      </button>
-                    )
-                  })}
-                </div>
-              </section>
+              {firstWin && (
+                <section className="space-y-3" aria-labelledby="team-size-question">
+                  <div>
+                    <h3 id="team-size-question" className="text-sm font-semibold text-[var(--av-text)]">How many people will use Avenize at first?</h3>
+                    <p className="mt-1 text-xs text-[var(--av-text-muted)]">This helps us set up the right starting experience.</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {TEAM_SIZE_OPTIONS.map((option) => {
+                      const selected = teamSize === option.id
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setTeamSize(option.id)}
+                          className={`rounded-full border px-3 py-2 text-xs font-medium transition ${selected ? 'border-[var(--av-primary)] bg-[var(--av-primary)] text-[var(--av-on-primary)]' : 'border-[var(--av-border)] text-[var(--av-text-secondary)] hover:border-[var(--av-primary)]/40'}`}
+                        >
+                          {option.label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </section>
+              )}
             </div>
           )}
 
