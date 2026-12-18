@@ -15,9 +15,16 @@ Runners **are** being allocated for PR-triggered CI (run `50250587047` on
 blanket "no runner can ever be allocated" premise no longer holds globally — but
 on **this candidate** the release CI never executed:
 
+All **12** push-triggered workflows on the candidate (2026-11-26T21:55Z) were
+infrastructure-blocked, including `ci.yml` run
+[45901439889](https://github.com/akinsify00511-cpu/fabric/actions/runs/45901439889)
+(14 of 16 jobs `runner_id=0` with 0 steps; the other two skipped). Runners were
+allocated again only for later scheduled runs on the same SHA.
+
 | Workflow | Run | Executed? | Conclusion |
 | --- | --- | --- | --- |
-| `ci.yml` | [46201544801](https://github.com/akinsify00511-cpu/fabric/actions/runs/46201544801) | **No** — all 16 jobs `runner_id=0`, 0 steps | `failure` (infrastructure, not code) |
+| `ci.yml` (push) | [45901439889](https://github.com/akinsify00511-cpu/fabric/actions/runs/45901439889) | **No** — 14/16 jobs `runner_id=0`, 0 steps | `failure` (infrastructure) |
+| `ci.yml` (dispatch) | [46201544801](https://github.com/akinsify00511-cpu/fabric/actions/runs/46201544801) | **No** — all 16 jobs `runner_id=0`, 0 steps | `failure` (infrastructure) |
 | Avenize Control Plane | [50026093902](https://github.com/akinsify00511-cpu/fabric/actions/runs/50026093902) | Yes, `runner_id=1000051881`, 15 steps | `failure` — genuine |
 | Free Security Certification | [49369298337](https://github.com/akinsify00511-cpu/fabric/actions/runs/49369298337) | Yes, `runner_id=1000050631…636` | `failure` — genuine |
 | Contract Sentinel | [50233943099](https://github.com/akinsify00511-cpu/fabric/actions/runs/50233943099) | Yes, `runner_id=1000053207` | `failure` — missing production credentials |
@@ -53,7 +60,7 @@ sandbox, so no DB-dependent suite was run.
 | B4 | `code-defect` | MobSFscan ERROR findings: tapjacking, StrandHogg 1.0/2.0, cleartext HTTP in JS | run 49369298337 step 4 |
 | B5 | `code-defect` | ads gate FAIL — runner-label wiring mismatch: gate wants `runs-on: [self-hosted, avenize-free]`, workflow declares `[self-hosted, Windows, X64, avenize-free]` | `scripts/ads-readiness-gate.mjs:118`, `.github/workflows/free-self-hosted-certification.yml:20` |
 | B6 | `security` | 6 WARN controls unresolved (effective RLS inventory, per-route auth matrix, two-tenant isolation, mass-assignment audit, auth throttling, bot protection, per-route input validation) | `security_launch_audit.py` controls 4, 6, 7, 8, 11, 12, 14 |
-| B7 | `infrastructure-blocked` | No executed release CI on the candidate SHA | run 46201544801 — every job `runner_id=0`, 0 steps |
+| B7 | `infrastructure-blocked` | No executed release CI on the candidate SHA: both `ci.yml` runs are runnerless (push run 45901439889, 14/16 jobs `runner_id=0`; dispatch run 46201544801, 16/16 `runner_id=0`) | `/actions/runs/45901439889/jobs`, `/actions/runs/46201544801/jobs` |
 | B8 | `external-evidence-required` | Production contract/journey verification cannot run: `SUPABASE_URL`/`SUPABASE_KEY` and service-role/E2E account absent | run 50233943099 log |
 | B9 | `external-evidence-required` | Health/reconcile cron blocked: `SUPABASE_URL`, `PLATFORM_HEALTH_CRON_SECRET`, `PAYSTACK_RECONCILE_CRON_SECRET` missing | run 50037150100 step 2 |
 | B10 | `external-evidence-required` | Real payment lifecycle proof and production auth matrix outstanding | `LAUNCH_GATE.md:25` and closure steps 2–3 |
@@ -70,7 +77,7 @@ sandbox, so no DB-dependent suite was run.
 
 ## Next permitted action
 
-Dispatch `.github/workflows/ci.yml` on the candidate SHA to replace the
-infrastructure-blocked run with executed evidence, and fix B1 (dependency
+Dispatch `.github/workflows/ci.yml` on the candidate SHA to replace the two
+infrastructure-blocked runs with executed evidence, and fix B1 (dependency
 upgrades) and B5 (runner-label alignment) in parallel. Recompute the gate from
 fresh evidence on the resulting SHA; do not carry this `NO-GO` forward.
