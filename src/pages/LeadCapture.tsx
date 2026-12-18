@@ -136,7 +136,13 @@ export default function LeadCapture({ source: sourceProp, businessId, onSuccess 
         return
       }
       setSubmitted(true)
-      onSuccess?.()
+      try {
+        onSuccess?.()
+      } catch (callbackError) {
+        // The lead is already persisted. A parent callback must not turn that
+        // successful write into a misleading submission failure.
+        console.warn('Lead capture success callback failed:', callbackError)
+      }
     } catch (submitError) {
       console.error('Lead capture error:', submitError)
       setError('We could not send your details just now. Please check your connection and try again.')
