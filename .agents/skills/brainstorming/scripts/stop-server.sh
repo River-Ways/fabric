@@ -23,6 +23,35 @@ mark_stopped() {
   printf '{"reason":"%s","timestamp":%s}\n' "$reason" "$(date +%s)" > "${STATE_DIR}/server-stopped"
 }
 
+# Report a PID's kernel process state, e.g. S (sleeping), Z (zombie).
+# /proc/<pid>/stat is "pid (comm) state ..."; comm may contain spaces and
+# parentheses, so parse from the last ')'.
+process_state() {
+  local pid="$1" stat
+  [[ -r "/proc/$pid/stat" ]] || return 1
+  stat="$(cat "/proc/$pid/stat" 2>/dev/null)" || return 1
+  stat="${stat##*) }"
+  printf '%s\n' "${stat%% *}"
+}
+
+# True only while the process is alive AND not a zombie. A killed process that
+# has not been reaped by its parent still answers kill -0, so kill -0 alone
+# reports a dead server as running.
+is_alive() {
+  local pid="$1" st
+  kill -0 "$pid" 2>/dev/null || return 1
+  st="$(process_state "$pid")" || return 0
+  [[ "$st" == Z || "$st" == X ]] && return 1
+  return 0
+}
+
+# Ephemeral session directories are removed; persistent ones are kept so
+# mockups can be reviewed later.
+cleanup_session_dir() {
+  [[ "$SESSION_DIR" == /tmp/* ]] && rm -rf "$SESSION_DIR"
+  return 0
+}
+
 read_expected_server_id() {
   [[ -f "$SERVER_ID_FILE" ]] || return 1
   local id
@@ -63,7 +92,7 @@ command_has_server_id() {
 # Confirm a PID has this session's per-start instance id, not just a familiar
 # process name. Ambiguous or legacy metadata fails closed as stale_pid.
 is_brainstorm_server() {
-  kill -0 "$1" 2>/dev/null || return 1
+  is_alive "$1" || return 1
   local expected_id
   expected_id="$(read_expected_server_id)" || return 1
   command_has_server_id "$1" "$expected_id" || return 1
@@ -77,6 +106,12 @@ if [[ -f "$PID_FILE" ]]; then
   # point at an unrelated process after a reboot/PID wraparound.
   if ! is_brainstorm_server "$pid"; then
     rm -f "$PID_FILE" "$SERVER_ID_FILE"
+    if [[ "$(process_state "$pid")" == Z ]]; then
+      mark_stopped "zombie"
+      cleanup_session_dir
+      echo '{"status": "stopped"}'
+      exit 0
+    fi
     mark_stopped "stale_pid"
     echo '{"status": "stale_pid"}'
     exit 0
@@ -87,21 +122,21 @@ if [[ -f "$PID_FILE" ]]; then
 
   # Wait for graceful shutdown (up to ~2s)
   for _ in {1..20}; do
-    if ! kill -0 "$pid" 2>/dev/null; then
+    if ! is_alive "$pid"; then
       break
     fi
     sleep 0.1
   done
 
   # If still running, escalate to SIGKILL
-  if kill -0 "$pid" 2>/dev/null; then
+  if is_alive "$pid"; then
     kill -9 "$pid" 2>/dev/null || true
 
     # Give SIGKILL a moment to take effect
     sleep 0.1
   fi
 
-  if kill -0 "$pid" 2>/dev/null; then
+  if is_alive "$pid"; then
     echo '{"status": "failed", "error": "process still running"}'
     exit 1
   fi
@@ -109,10 +144,7 @@ if [[ -f "$PID_FILE" ]]; then
   rm -f "$PID_FILE" "$SERVER_ID_FILE" "${STATE_DIR}/server.log"
   mark_stopped "stop-server.sh"
 
-  # Only delete ephemeral /tmp directories
-  if [[ "$SESSION_DIR" == /tmp/* ]]; then
-    rm -rf "$SESSION_DIR"
-  fi
+  cleanup_session_dir
 
   echo '{"status": "stopped"}'
 else
