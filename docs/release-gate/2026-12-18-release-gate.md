@@ -95,3 +95,8 @@ Dispatch `.github/workflows/ci.yml` on the candidate SHA to replace the two
 infrastructure-blocked runs with executed evidence, and fix B1 (dependency
 upgrades) and B5 (runner-label alignment) in parallel. Recompute the gate from
 fresh evidence on the resulting SHA; do not carry this `NO-GO` forward.
+
+---
+
+Machine-readable artifact: `.artifacts/release-gate.json` (`.artifacts/` is
+gitignored by repository policy, so this report is the tracked copy).
