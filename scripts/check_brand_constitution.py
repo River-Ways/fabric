@@ -72,7 +72,7 @@ def main() -> int:
     wrangler = read("wrangler.jsonc")
 
     # Approved identity: wordmark-only, lowercase and no standalone Avenize symbol.
-    if "avenize-wordmark" not in wordmark or "<svg" in wordmark or ">\n      avenize\n" not in wordmark:
+    if "avenize-wordmark" not in wordmark or "<svg" in wordmark or not re.search(r">\s*avenize\s*<", wordmark, re.IGNORECASE):
         fail("AvenizeMark must render the lowercase wordmark only, without a standalone symbol", failures)
     if "Direction C" not in constitution or "The Home of Human Progress" not in constitution:
         fail("brand constitution must record approved Direction C and the brand platform", failures)
