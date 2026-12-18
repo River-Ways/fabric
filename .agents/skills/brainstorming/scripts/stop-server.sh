@@ -48,7 +48,21 @@ is_alive() {
 # Ephemeral session directories are removed; persistent ones are kept so
 # mockups can be reviewed later.
 cleanup_session_dir() {
-  [[ "$SESSION_DIR" == /tmp/* ]] && rm -rf "$SESSION_DIR"
+  local session_name tmp_root parent_root
+
+  # Only remove the exact ephemeral directory shape created by start-server.sh:
+  # /tmp/brainstorm-<script-pid>-<epoch>. A lexical /tmp/ prefix alone is not
+  # sufficient: /tmp/../../somewhere would otherwise escape the temp directory.
+  session_name="${SESSION_DIR##*/}"
+  [[ "$session_name" =~ ^brainstorm-[0-9]+-[0-9]+$ ]] || return 0
+  [[ "$(dirname -- "$SESSION_DIR")" == "/tmp" ]] || return 0
+  [[ ! -L "$SESSION_DIR" ]] || return 0
+
+  tmp_root="$(cd -P -- /tmp 2>/dev/null && pwd -P)" || return 0
+  parent_root="$(cd -P -- "$(dirname -- "$SESSION_DIR")" 2>/dev/null && pwd -P)" || return 0
+  [[ "$parent_root" == "$tmp_root" ]] || return 0
+
+  rm -rf -- "$SESSION_DIR"
   return 0
 }
 
