@@ -91,12 +91,9 @@ export default function Join() {
     }
 
     if (!authData.session) {
-      // Email confirmation required - store invite token
-      localStorage.setItem('avenize_pending_invite', JSON.stringify({
-        token: inviteId,
-        businessName: info.business_name,
-        role: info.role,
-      }))
+      // Email confirmation required. The invite token travels in the redirect
+      // URL set by emailRedirectTo above, so it must not be persisted in the
+      // browser — the storage audit forbids retaining onboarding/invite state.
       setStep('success')
       setSubmitting(false)
       return
