@@ -106,12 +106,25 @@ check "T5b PID 1 still alive" "$(kill -0 1 2>/dev/null && echo alive || echo dea
 rm -rf "$SD5"
 
 echo "T6  persistent (non-/tmp) session directory preserved"
-SD6=/tmp/bt-test-persist-$$
+SD6=/tmp/bt-test-persist-$
 mkdir_state "$SD6" 999998
 "$STOP" "$SD6" >/dev/null 2>&1
 [ -d "$SD6" ] && d=kept || d=deleted
 check "T6  persistent directory kept" "$d" "kept"
 rm -rf "$SD6"
+
+echo "T7  traversal alias must not delete a generated temp session"
+if start_server; then
+  kill -9 "$PID" 2>/dev/null
+  sleep 0.4
+  TRAVERSAL_SD="/tmp/../${SD#/tmp/}"
+  check "T7a traversal alias still stops zombie" "$("$STOP" "$TRAVERSAL_SD" | status_of)" "stopped"
+  [ -d "$SD" ] && d=kept || d=removed
+  check "T7b traversal alias cannot remove session directory" "$d" "kept"
+  rm -rf -- "$SD"
+else
+  bad "T7 server failed to start" "started" "failed"
+fi
 
 echo
 echo "RESULT: $pass passed, $fail failed"
