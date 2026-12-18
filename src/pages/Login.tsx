@@ -105,7 +105,7 @@ export default function Login() {
   useEffect(() => {
     if (postLoginNavigationStarted.current || mfaChallenge) return
     if (!ctxSession) return
-    if (membership === 'loading' || membership === 'anonymous') return
+    if (membership === 'loading' || (membership === 'anonymous' && !searchParams.get('invite'))) return
     postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
