@@ -359,7 +359,7 @@ export default function Join() {
           <div className="pt-4 border-t border-[var(--av-border)] text-center">
             <p className="text-sm text-[var(--av-text)]">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary)] font-medium hover:underline">
+              <Link to={`/login?invite=${encodeURIComponent(inviteId || '')}`} className="text-[var(--av-primary)] font-medium hover:underline">
                 Sign in
               </Link>
             </p>
@@ -428,7 +428,7 @@ export default function Join() {
           <div className="text-center">
             <p className="text-sm text-[var(--av-text)]">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary)] font-medium hover:underline">
+              <Link to={`/login?invite=${encodeURIComponent(inviteId || '')}`} className="text-[var(--av-primary)] font-medium hover:underline">
                 Sign in
               </Link>
             </p>
