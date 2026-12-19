@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+// Contract guard for the public marketing enquiry form.
+//
+// The form used to insert straight into `leads` as an anonymous caller. That is
+// both unsafe (the caller chose the tenant, nothing limited abuse, consent was
+// not recorded) and, in production, broken: anon lost INSERT and the policy
+// requires a business_id, so every enquiry failed and no lead was ever stored.
+//
+// These assertions keep the single server-side entry point in place.
+const ROOT = join(__dirname, '..', '..', '..')
+const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8')
+
+const page = read('src/pages/LeadCapture.tsx')
+const migration = read('supabase/migrations/20261218120000_public_lead_intake.sql')
+const adminConsole = read('src/pages/RiverwaysAdmin.tsx')
+const leadsPanel = read('src/components/riverways/MarketingLeadsPanel.tsx')
+
+describe('public lead capture', () => {
+  it('submits through the intake RPC instead of writing the table directly', () => {
+    expect(page).toMatch(/supabase\.rpc\('submit_public_lead'/)
+    expect(page).not.toMatch(/from\('leads'\)\s*\.insert/)
+  })
+
+  it('never lets the browser choose the destination tenant', () => {
+    const payload = page.slice(page.indexOf("rpc('submit_public_lead'"))
+    expect(payload.slice(0, payload.indexOf('})'))).not.toMatch(/business_id/)
+  })
+
+  it('carries a honeypot the server discards silently', () => {
+    expect(page).toMatch(/company_website: honeypot/)
+    expect(page).toMatch(/aria-hidden="true"/)
+  })
+
+  it('asks for marketing consent explicitly and optionally', () => {
+    expect(page).toMatch(/marketing_opt_in: marketingOptIn/)
+    expect(page).toMatch(/optional and separate from your enquiry/)
+  })
+
+  it('does not claim success before the write is confirmed', () => {
+    const fn = page.slice(page.indexOf('const handleSubmit'), page.indexOf('if (submitted)'))
+    expect(fn).toMatch(/if \(rpcError\)/)
+    expect(fn).toMatch(/result\.ok === false/)
+    // Every error branch returns before the success state is set.
+    const firstReturn = fn.indexOf('return')
+    expect(firstReturn).toBeGreaterThan(-1)
+    expect(fn.indexOf('setSubmitted(true)')).toBeGreaterThan(fn.indexOf('if (rpcError)'))
+  })
+
+  it('no longer promises a callback window it cannot keep', () => {
+    expect(page).not.toMatch(/within 24 hours/i)
+  })
+})
+
+describe('public lead intake migration', () => {
+  it('exposes exactly one public writer, granted to anon', () => {
+    expect(migration).toMatch(/FUNCTION public\.submit_public_lead/)
+    expect(migration).toMatch(/GRANT EXECUTE ON FUNCTION public\.submit_public_lead\(JSONB\) TO anon/)
+  })
+
+  it('removes the anonymous direct-write path', () => {
+    expect(migration).toMatch(/DROP POLICY IF EXISTS "leads_public_insert"/)
+    expect(migration).toMatch(/REVOKE INSERT, UPDATE, DELETE ON TABLE public\.leads FROM anon/)
+  })
+
+  it('resolves the destination server-side', () => {
+    expect(migration).toMatch(/platform_lead_routing/)
+    expect(migration).toMatch(/SELECT destination_business_id/)
+    // The payload's own business_id is never read.
+    expect(migration).not.toMatch(/p_payload->>'business_id'/)
+  })
+
+  it('limits abuse per address and per IP', () => {
+    expect(migration).toMatch(/consume_public_form_rate_limit/)
+    expect(migration).toMatch(/public_lead_email/)
+    expect(migration).toMatch(/public_lead_ip/)
+  })
+
+  it('records marketing consent with its text version', () => {
+    expect(migration).toMatch(/marketing_consent_events/)
+    expect(migration).toMatch(/consent_text_version/)
+  })
+
+  it('gives unrouted enquiries a reader and no one else', () => {
+    expect(migration).toMatch(/platform_marketing_leads/)
+    expect(migration).toMatch(/is_platform_admin\(\)/)
+    expect(migration).toMatch(/business_id IS NULL/)
+  })
+})
+
+describe('platform lead inbox', () => {
+  it('is reachable only from the platform-operator console', () => {
+    expect(adminConsole).toMatch(/import MarketingLeadsPanel/)
+    expect(adminConsole).toMatch(/tab === 'leads' && <MarketingLeadsPanel \/>/)
+    // The console itself refuses to render for a non-operator.
+    expect(adminConsole).toMatch(/isRiverwaysAdmin\(\)/)
+  })
+
+  it('reads through the gated RPC, never the table', () => {
+    expect(leadsPanel).toMatch(/rpc\('platform_marketing_leads'/)
+    expect(leadsPanel).not.toMatch(/from\('leads'\)/)
+    expect(leadsPanel).not.toMatch(/from\('marketing_consent_events'\)/)
+  })
+
+  it('shows an honest error instead of an empty inbox when the RPC is absent', () => {
+    expect(leadsPanel).toMatch(/role="alert"/)
+    expect(leadsPanel).toMatch(/may not be applied yet/)
+  })
+})

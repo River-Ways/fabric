@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import {
   ShieldCheck, Activity, AlertTriangle, RefreshCw, Search, Radio, Users,
   Building2, Bot, CreditCard, ShieldAlert, Wrench, BarChart3, HeartPulse,
-  Sliders,
+  Sliders, Inbox,
 } from 'lucide-react'
 import { getRiverwaysAdminOverview, isRiverwaysAdmin, type RiverwaysAdminOverview } from '../lib/riverwaysAdmin'
 import { globalSearch, type GlobalSearchResult } from '../lib/riverwaysActivity'
@@ -14,8 +14,9 @@ import {
 import RiverwaysAdminAccounts from './RiverwaysAdminAccounts'
 import PaymentInvestigationPanel from '../components/riverways/PaymentInvestigationPanel'
 import SystemGovernanceSection from '../components/riverways/SystemGovernanceSection'
+import MarketingLeadsPanel from '../components/riverways/MarketingLeadsPanel'
 
-type TabKey = 'activity' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'security' | 'errors' | 'healing' | 'analytics' | 'governance'
+type TabKey = 'activity' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'leads' | 'security' | 'errors' | 'healing' | 'analytics' | 'governance'
 type Section = 'operations' | 'governance'
 
 const TABS: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
@@ -26,6 +27,7 @@ const TABS: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
   { key: 'ai', label: 'AI Activity', icon: Bot },
   { key: 'billing', label: 'Billing', icon: CreditCard },
   { key: 'payments', label: 'Payments', icon: CreditCard },
+  { key: 'leads', label: 'Marketing Leads', icon: Inbox },
   { key: 'security', label: 'Security', icon: ShieldAlert },
   { key: 'errors', label: 'Errors', icon: AlertTriangle },
   { key: 'healing', label: 'Self-Healing', icon: Wrench },
@@ -169,6 +171,7 @@ export default function RiverwaysAdmin() {
             {tab === 'ai' && <AiPanel />}
             {tab === 'billing' && <BillingPanel />}
             {tab === 'payments' && <PaymentInvestigationPanel />}
+            {tab === 'leads' && <MarketingLeadsPanel />}
             {tab === 'security' && <SecurityPanel />}
             {tab === 'errors' && <ErrorsPanel />}
             {tab === 'healing' && <HealingPanel />}
