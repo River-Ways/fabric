@@ -26,11 +26,11 @@ Statuses: `PLANNED` · `IMPLEMENTED` · `TESTED` · `INDEPENDENTLY_VERIFIED` · 
 | ID | Item | Status | Evidence | Owner | Next action |
 |---|---|---|---|---|---|
 | B-01 | Public marketing surface reachable | VERIFIED | `avenize.com/` 200, `avenize.com/leads` 200, `app.avenize.com/` 200, sitemap 50 URLs, no Cloudflare challenge | — | Maintain |
-| B-02 | Lead capture works end to end | BLOCKED_EXTERNAL | Code + tests complete. Production still runs the old direct insert, so the form keeps failing until the migration is applied. | Owner | Approve the production apply |
-| B-03 | Campaign schedule restored | PLANNED | Owner action | Marketing | Publish the campaign calendar |
-| B-04 | Customer conversations resumed | PLANNED | Owner action | Marketing | Weekly conversation target |
-| B-05 | Launch content and demo material | PLANNED | Owner action | Marketing | Content calendar to 14 Jan |
-| B-06 | Early-access pipeline | PLANNED | Depends on B-02 | Marketing | Target list + weekly review |
+| B-02 | Lead capture works end to end | BLOCKED_EXTERNAL | Code + tests complete; production still runs the broken path until the migration is approved. A configurable direct-email fallback (`VITE_SALES_EMAIL`) is in place so the form is never a dead end once an address exists — it renders nothing while unset, because a fallback to an unread mailbox loses the enquiry anyway. | Owner | Approve the production apply; set `VITE_SALES_EMAIL` once the mailbox exists |
+| B-03 | Campaign schedule restored | READY | Copy and sequence prepared: two first-touch emails, a short-form message, a four-touch cadence, objection handling (`docs/marketing/OUTREACH_PLAYBOOK_2026-12-18.md`). Paid traffic stays off until B-02 clears. | Marketing | Approve the copy; publish the campaign calendar |
+| B-04 | Customer conversations resumed | READY | 25-minute discovery structure, five questions, per-sector demo path and a call-notes template (`docs/marketing/DEMO_AND_DISCOVERY_2026-12-18.md`). | Marketing | Book the first 10 conversations |
+| B-05 | Launch content and demo material | READY | Demo script + leave-behind template complete; content calendar still owner action. | Marketing | Approve demo flow; publish calendar to 14 Jan |
+| B-06 | Early-access pipeline | READY | ICP, disqualifiers, 0–2 scoring rubric, 60-minute sourcing recipe, 20-row worksheet and qualification gates (`docs/marketing/PROSPECT_PIPELINE_2026-12-18.md`, `QUALIFICATION_AND_FOLLOWUP_2026-12-18.md`). The worksheet is unfilled by decision: no invented companies. | Marketing | Fill 20 rows; 12 scored 8+; 10 contacted |
 
 ## C. Track C — deferred (never blocking)
 
