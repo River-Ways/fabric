@@ -70,14 +70,68 @@ getComputedStyle(document.documentElement).getPropertyValue('--av-primary')  // 
 Visually: the nav CTA, hero CTA, cookie "Accept All" and the pricing headline
 must all read as the same near-black.
 
-## Still open (owner decision, not a defect)
+## Accent: NOT approved (owner decision)
 
-The logo mark is blue. Under the rule above it is the single permitted accent,
-so the identity is coherent — but if the mark should also be neutral, that is a
-brand decision, not a code fix.
+The blue logo mark is **provisional**. It is not frozen as the Avenize accent
+merely because the code now treats it consistently. The recorded brand
+direction is a connected lowercase `avenize` wordmark without a separate icon,
+and a restrained green progress accent. Until that is decided explicitly:
+
+- the primary stays neutral near-black (this is settled);
+- the accent stays **undecided**, and no code should depend on blue being
+  permanent;
+- introducing a new logo mark is out of scope.
+
+Surfaces that would change with the decision (so the work is scoped, not
+guessed): `public/logo.svg`, `public/favicon.svg`, `public/logo.png`,
+`public/icon-1024.png`, `public/og-image.png`, and the mark markup in 12 pages
+(LandingCanonical, Pricing, Login, Signup, ForgotPassword, UpdatePassword,
+Contact, LeadCapture, PublicCompare, PublicAnswers, GrowthTools,
+GrowthResources, IndustryPage).
+
+## Authenticated workspace: NOT verified (blocked)
+
+Visual verification of the workspace, tenant switching and sign-out isolation
+could not be performed. `app.avenize.com` cannot reach its database at all —
+the deployed bundle was built without Supabase configuration, so there is no
+working sign-in to verify against. See
+`docs/operations/PRODUCTION_CONNECTIVITY_DEFECT_2026-12-18.md`.
+
+A local preview is equally unusable for this: this environment has no `.env`, so
+the build points at `placeholder.supabase.co`.
+
+The reproducible command is ready and fails honestly until it has credentials:
+
+```bash
+E2E_EMAIL=... E2E_PASSWORD=... node scripts/verify-brand-isolation.mjs
+# exits 2 (BLOCKED) with no credentials, 1 on a real failure, 0 on PASS
+```
+
+It asserts the property that matters — not that colours *look* right, but that
+the inline override a tenant writes is **absent** on the public surface and
+**removed** after sign-out.
+
+## Pricing refresh: RESOLVED — it is a defect, not the designed fallback
+
+The notice on the pricing page was investigated and is explained: the deployed
+build has no Supabase configuration, so every data call fails and the page falls
+back to its published tiers. The fallback itself works correctly (prices render).
+The Supabase project is healthy — `get_pricing_tiers()` is live, granted to
+`anon`, and returns five tiers. The defect is the missing build configuration,
+recorded in `PRODUCTION_CONNECTIVITY_DEFECT_2026-12-18.md`.
 
 ## Verified
 
 tsc 0 · brand constitution PASS · UI constitution PASS · design constitution
 PASS (38 files improved) · dead-UI OK · schema drift OK · unit 1372/1372 ·
 build clean · screenshots at 1440 and 390 reviewed.
+
+## Verification status
+
+| Item | Status |
+|---|---|
+| Public pages and auth screens (identity, computed tokens) | **Verified** |
+| Tenant branding cannot paint the public surface (code path) | **Verified by construction**; behavioural check ready, blocked on credentials |
+| Authenticated workspace, tenant switching, sign-out isolation | **Blocked** — production cannot authenticate |
+| Pricing refresh | **Resolved** — defect (unconfigured deployed build), not fallback |
+| Final accent / logo mark | **Open** — owner decision, not inferred |

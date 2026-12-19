@@ -19,7 +19,11 @@
  *   REQUIRE_DEPLOY_ENV=1 node scripts/verify-deploy-env.mjs   # fail on problems
  */
 
-const REQUIRE = process.env.REQUIRE_DEPLOY_ENV === '1'
+// A deploy context must never ship a bundle that cannot reach the database.
+// Cloudflare's build environment sets CF_PAGES / WORKERS_CI, so the check fails
+// closed there without anyone having to remember a flag.
+const DEPLOY_CONTEXT = ['CF_PAGES', 'WORKERS_CI', 'CF_PAGES_BRANCH', 'VERCEL'].some((name) => process.env[name])
+const REQUIRE = process.env.REQUIRE_DEPLOY_ENV === '1' || DEPLOY_CONTEXT
 
 // name -> { test, why }
 const REQUIRED = {
@@ -71,4 +75,4 @@ if (REQUIRE) {
   )
   process.exit(1)
 }
-console.error('\nWARN: continuing because REQUIRE_DEPLOY_ENV is not set (local/build-only context).')
+console.error('\nWARN: continuing because this is not a deploy context (local/build-only).')
