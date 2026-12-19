@@ -101,7 +101,29 @@ Trigger: §4 fails, or `stale_claims > 0` persists, or signup/recovery error rat
 4. Remove `SEND_EMAIL_HOOK_SECRET`.
 5. Record the rollback and its reason in this packet.
 
-Rollback has **not** been rehearsed. It is a plan, not a proven procedure.
+### 6a. Rehearsal status — required before approval
+
+A written rollback plan is not evidence that rollback works.
+
+| Half | Status | Evidence |
+|---|---|---|
+| Database (table, claim function, health view, anon denial) | **REHEARSED** on postgres:15 | `scripts/rehearse-auth-hook-rollback.sh` — 9/9 checks, `RESULT: DATABASE ROLLBACK REHEARSED`, exit 0 |
+| Hook URI/secret restore (dashboard) | NOT RUN | must be rehearsed against **staging**: record current values, repoint to the staging receiver, restore, confirm signup path returns to the prior state |
+
+Reproduce the database half (never against production):
+
+```bash
+PGCONNECT_TIMEOUT=5 DATABASE_URL=postgres://user:pass@host:port/scratch \
+  bash scripts/rehearse-auth-hook-rollback.sh
+```
+
+The script applies the migration, asserts the objects exist and that `anon`
+cannot execute the claim function, runs the rollback DDL, then asserts every
+object is gone. It exits non-zero on any failure.
+
+Gate: **both halves** must be recorded here before production approval. The
+database half is proven; the hook half is not, and cannot be proven without
+staging access.
 
 ## 7. Known risks accepted only with this packet complete
 
@@ -119,4 +141,5 @@ Rollback has **not** been rehearsed. It is a plan, not a proven procedure.
 | Independent reviewer | | | |
 | Owner | | | |
 
-Not approved until this table is filled and every §1–§4 row carries evidence.
+Not approved until this table is filled, every §1–§4 row carries evidence, and
+§6a records a rehearsal of **both** rollback halves.
