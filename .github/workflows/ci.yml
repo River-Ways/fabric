@@ -336,6 +336,16 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
+      # performance_reviews carries two shapes (023 lifecycle + 032 flat). A
+      # writer that knows only staff_id failed every insert on the NOT NULL
+      # business_id/reviewee_id columns. This suite drives the real write and
+      # proves the cross-tenant, subject-mismatch and duplicate-cycle refusals.
+      - name: Appraisal write integrity
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_performance_review_integrity.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04

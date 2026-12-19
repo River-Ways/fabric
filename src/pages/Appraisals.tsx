@@ -207,10 +207,23 @@ export default function AppraisalsPage() {
     e.preventDefault()
     if (!staff?.business_id) return
 
+    if (!formData.reviewer_id) {
+      showToast('Choose who is conducting the review', 'error')
+      return
+    }
+    if (formData.reviewer_id === formData.staff_id) {
+      showToast('A self-assessment is not a manager review. Choose a different reviewer.', 'error')
+      return
+    }
+
     try {
       const reviewData = {
+        // The review subject is staff_id; business_id and reviewee_id are the
+        // same fact under their 023-era names and are NOT NULL there.
+        business_id: staff.business_id,
         staff_id: formData.staff_id,
-        reviewer_id: formData.reviewer_id || null,
+        reviewee_id: formData.staff_id,
+        reviewer_id: formData.reviewer_id,
         review_period: formData.review_period || null,
         rating_overall: formData.rating_overall,
         rating_quality: formData.rating_quality,
@@ -566,8 +579,9 @@ export default function AppraisalsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Reviewer</label>
+                <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Reviewer *</label>
                 <select
+                  required
                   value={formData.reviewer_id}
                   onChange={(e) => setFormData({ ...formData, reviewer_id: e.target.value })}
                   className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
