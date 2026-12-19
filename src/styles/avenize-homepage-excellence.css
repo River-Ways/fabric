@@ -660,10 +660,10 @@
 .av-home-actions { margin-top: 26px; }
 .av-home-primary {
   border-radius: 10px;
-  background: #26372b;
-  box-shadow: 0 5px 14px rgba(38, 55, 43, .12);
+  background: #111214;
+  box-shadow: 0 5px 14px rgba(16, 17, 20, .14);
 }
-.av-home-primary:hover { background: #344a39; box-shadow: 0 8px 18px rgba(38, 55, 43, .15); }
+.av-home-primary:hover { background: #25272c; box-shadow: 0 8px 18px rgba(16, 17, 20, .18); }
 .av-home-secondary { border-radius: 10px; background: rgba(255,255,255,.72); }
 .av-home-proof { font-size: 12px; color: #646d64; }
 .av-business-stage { min-height: 500px; }
@@ -674,8 +674,8 @@
 .av-business-stage__ring { border-color: rgba(32,39,33,.08); animation: none; }
 .av-business-core {
   border-radius: 22px;
-  background: #26372b;
-  box-shadow: 0 22px 52px rgba(32,39,33,.14);
+  background: #111214;
+  box-shadow: 0 22px 52px rgba(16,17,20,.16);
   animation: none;
 }
 @media (min-width: 1200px) {
