@@ -61,42 +61,56 @@ Score each criterion 0–2. A prospect needs **8 or more** to enter outreach.
 Record every prospect in the worksheet below **and** in Avenize's own pipeline
 (dogfooding: it is the same journey we are selling).
 
-## Worksheet
+## The pipeline is a file, not a table in a document
 
-Fill one row per prospect. Do not paste personal emails into shared documents;
-record the contact route and keep the detail in the CRM.
+`marketing/prospects.csv` is the source of truth. It is validated, so it cannot
+quietly become a list of names:
 
-| # | Business | Sector | City | Website | Contact route | Observed signal | Score | Stage | Next action | Due |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | | | | | | | | New | | |
-| 2 | | | | | | | | New | | |
-| 3 | | | | | | | | New | | |
-| 4 | | | | | | | | New | | |
-| 5 | | | | | | | | New | | |
-| 6 | | | | | | | | New | | |
-| 7 | | | | | | | | New | | |
-| 8 | | | | | | | | New | | |
-| 9 | | | | | | | | New | | |
-| 10 | | | | | | | | New | | |
-| 11 | | | | | | | | New | | |
-| 12 | | | | | | | | New | | |
-| 13 | | | | | | | | New | | |
-| 14 | | | | | | | | New | | |
-| 15 | | | | | | | | New | | |
-| 16 | | | | | | | | New | | |
-| 17 | | | | | | | | New | | |
-| 18 | | | | | | | | New | | |
-| 19 | | | | | | | | New | | |
-| 20 | | | | | | | | New | | |
+```bash
+python3 scripts/marketing/pipeline.py            # weekly report
+python3 scripts/marketing/pipeline.py --check    # validate only (CI-able)
+```
+
+Every row must carry: business name, sector, city, website, **evidence of a real
+operational problem**, contact route, source, five scores (0–2), the stage, the
+next action and its due date, and an owner.
+
+The validator rejects a row when:
+
+- evidence is shorter than 20 characters (no "good fit" placeholders),
+- sector, contact route or source is missing,
+- a score is not 0–2, or `score_total` does not equal the sum of the criteria,
+- the stage is not one of New → Contacted → Conversation → Qualified → Demo →
+  Trial → Paying → Lost,
+- **a prospect is past `New` with a score below 8** — the gate is enforced, not
+  advisory,
+- a due date is not `YYYY-MM-DD`.
+
+Columns:
+
+| Column | Filled by | Notes |
+|---|---|---|
+| `business_name`, `sector`, `city`, `website` | research | Website may be empty only if the business has no site |
+| `evidence` | research | The observable problem, in one sentence, from their site or socials |
+| `contact_route`, `source` | research | Route = how we reach them; source = where we found them |
+| `score_pain` … `score_timing` | research | 0–2 each, per the rubric above |
+| `score_total` | computed | Must equal the sum |
+| `stage`, `next_action`, `next_action_due`, `owner` | marketing | Updated the day anything changes |
+| `notes` | marketing | Quote the pain verbatim after a call |
+
+The weekly report prints prospects / scored 8+ / contacted / overdue next steps,
+a stage breakdown, the overdue items by name, and the gap to the definition of
+done. Run it every Friday; it is the agenda.
 
 ## Why the table is not pre-filled
 
 The research tool available in this environment hit its usage limit on
-2026-12-18, so no company names were collected. Inventing twenty plausible
-businesses would produce a list that cannot be contacted and would waste the
-first week of outreach. The recipe above is designed to be executed by a person
-with a browser in one sitting; it can also be run by an agent once search access
-is restored.
+2026-12-18, so `marketing/prospects.csv` contains a header and nothing else.
+Inventing twenty plausible businesses would produce a list that cannot be
+contacted and would waste the first week of outreach. The recipe above is
+designed to be executed by a person with a browser in one sitting; it can also
+be run by an agent once search access is restored. The validator and the weekly
+report are already in place, so filling the file is the only remaining work.
 
 ## Definition of done for this deliverable
 

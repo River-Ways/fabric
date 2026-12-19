@@ -1,0 +1,3 @@
+business_name,sector,city,website,evidence,contact_route,source,score_pain,score_ability,score_reachability,score_data,score_timing,score_total,stage,next_action,next_action_due,owner,notes
+Example Distributor,Distribution,Lagos,https://example.com,"Price list is a PDF; orders arrive on WhatsApp; receivables chased by phone",sales@example.com,Google Maps,2,2,1,2,1,8,Conversation,"Send the one-number follow-up",2026-12-22,marketing,"Fixture row: valid and qualified"
+Example Too Small,Retail,Lagos,https://example.org,"Solo trader with a single shop and no staff",none,Referral,1,0,1,0,0,2,New,"Disqualify: fewer than 5 staff",2026-12-20,marketing,"Fixture row: valid but below the score gate"
