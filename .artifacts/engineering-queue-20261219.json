@@ -1,0 +1,292 @@
+{
+  "stage": "automation-a/daily-engineering-queue",
+  "generated_at": "2026-12-19T06:07:00Z",
+  "repository": "akinsify00511-cpu/fabric (GitHub redirects to canonical River-Ways/fabric)",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "authority": "read + investigate only; no branch, no push, no PR. This file is the stage hand-off on automation/state.",
+  "infrastructure_truth": {
+    "verdict": "runners restored",
+    "method": "GET /repos/{repo}/actions/runs?per_page=40 then GET .../actions/runs/{id}/jobs for every failed run",
+    "failed_runs_in_sample": 19,
+    "jobs_in_sample": 43,
+    "failed_jobs_in_sample": 25,
+    "infrastructure_blocked_failed_jobs_runner_id_0": 0,
+    "intentionally_skipped_jobs": ["OWASP ZAP authorized dynamic scan", "Nuclei authorized live scan", "cleanup"],
+    "correction_to_charter_assumption": "The standing note that GitHub Actions cannot allocate runners (runner_id=0, zero steps) is NOT true for the 2026-12-19 window. Every failed job inspected had a non-zero runner_id and 5-21 executed steps. Failures must be read as real executions, not infrastructure non-execution.",
+    "evidence": "SOURCE-CONFIRMED from the GitHub Actions API in this run"
+  },
+  "counts": {
+    "open_issues_non_pr": 3,
+    "open_pull_requests": 309,
+    "open_drafts": 292,
+    "open_prs_untouched_since_20261201": 202,
+    "failing_checks_on_candidate_head_e5adff54": 16,
+    "npm_audit_omit_dev_main": {"high": 3, "critical": 0, "packages": ["dompurify", "react-router", "react-router-dom"]}
+  },
+  "evidence_standard": {
+    "SOURCE-CONFIRMED": [
+      "GitHub Actions run, job and check APIs at candidate time (head e5adff54, runs 5045192xxxx)",
+      "GitHub issues #974, #864, #861 and the register doc on PR #975's branch",
+      "npm audit --omit=dev output on main",
+      "job logs naming each failing step"
+    ],
+    "TEST-CONFIRMED": [
+      "python3 scripts/generate_supabase_manifests.py -> exit 0 and 5 of 6 manifest hashes change (drift)",
+      "python3 scripts/governance/avenize_governance.py contracts -> exit 1, supabase.manifests PASS, supabase.contract.deterministic FAIL, verdict RELEASE BLOCKED",
+      "node scripts/security/audit-browser-storage.mjs -> 6 findings, matching CI",
+      "jq .scripts.preview package.json -> ABSENT while launch-performance.yml:48 runs npm run preview",
+      "grep: e2e-production.sh reads env only; verify-production.sh self-calibrates"
+    ],
+    "INFERRED": [
+      "The acquisition gate BLOCKED reason is stale now that runners allocate (gate source not read line by line)",
+      "TruffleHog hit is a test fixture, not a live secret (shape only, not adjudicated)",
+      "Invitation email is broken by the same send-email hook path (register inference; not exercised)"
+    ],
+    "UNRESOLVED": [
+      "node scripts/check_silent_catch.mjs --components could not run locally without node_modules (ERR_MODULE_NOT_FOUND); the CI log is the authority for rank 10",
+      "The exact Semgrep finding list needs the uploaded artifact to triage",
+      "The Control Plane 6-hourly verdict FAIL blocking item was not isolated in this run"
+    ]
+  },
+  "reproducibility": {
+    "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+    "tool_versions": {"node": "v24.22.3", "npm": "12.2.2", "python": "Python 3.13.15", "git": "git version 2.47.3"},
+    "input_hashes_sha256": {
+      "package.json": "39e26cfa6e10929d217640ebcebede7f8accf755428201511fad819da9f74b62",
+      "manifests_before": {
+        "index-manifest.json": "707ef134417e6508570232c18b61446b69a42fd572e260ba5625bb2c8871ddfa",
+        "policy-manifest.json": "5447136769f0fe9ed577a8595944566482bfb5801493a31244d038fb18812476",
+        "rpc-manifest.json": "72bfbd3983c3c8d67f235bc60f080c4ba1960698ad7f21f851f8bc8b15fef0ad",
+        "schema-manifest.json": "ef2a5015eaa38ac071b1e1f705818fcb006ad684a2627b67506621612941a58f",
+        "trigger-manifest.json": "d7bb679a16f8ae71a0e83f69b43b92d43e70b9e0a0f93641ee1e878239247b08",
+        "edge-function-manifest.json": "bea2aefd7680b3f52184b067a7440319d17204c17a3bae96977f041bfece44c1"
+      },
+      "manifests_after": {
+        "index-manifest.json": "308f38a749fdc61f096b3a17670f7ee21ff2f86b4a3c7d725c3a156218e6672f",
+        "policy-manifest.json": "65f5e8f814b791b0152f4523a5cac53d1ca1bddbd0e4d5734270e54b0dc5bbd1",
+        "rpc-manifest.json": "ef12b8ecad7bc9d81a656aa697db8fe4d1c9bf4937aed6b816b444aeb66ba612",
+        "schema-manifest.json": "5cdaa7ec3e1058d41d502057fb2936be0d555c77e3a0a4fa7f0db77fb35c0eac",
+        "trigger-manifest.json": "e41affecdf11a5e975853aa03322b2cedb9185a1597b2a92dc22bb1ceb1e1738",
+        "edge-function-manifest.json": "bea2aefd7680b3f52184b067a7440319d17204c17a3bae96977f041bfece44c1"
+      }
+    },
+    "working_tree_restored": true
+  },
+  "dedup": {
+    "open_pr_census": "309 open, 292 draft, 202 stale; from /pulls?state=open pages 1-4",
+    "issue_614": "No open PR body or branch references 614 as an implementation; #614 is the no-production-changes authorization.",
+    "covers": {
+      "864": "no open PR implements the manifest freshness check (search is:pr is:open 864 -> incidental mentions only)",
+      "975:generated-artifact-drift": "belongs on PR #975's own branch; do not open a second PR",
+      "dead-ui timer settings": "PRs #960, #934, #867, #851 all attempt it",
+      "preview script": "PRs #901, #931, #935",
+      "dependency advisories": "PR #975 and #902",
+      "StrandHogg": "PR #652"
+    }
+  },
+  "queue": [
+    {
+      "rank": 1,
+      "id": "974:P0-1+auth",
+      "title": "Production app host serves a client that cannot authenticate; signup and recovery return 500 from a dashboard-configured email hook",
+      "severity": "P0",
+      "class": "external-evidence-required",
+      "why": "No customer can sign up, sign in on the app host, accept an invite, or recover a password. app.avenize.com ships placeholder.supabase.co (NXDOMAIN) with no key, and the Supabase send-email hook returns 403 so signup and recovery roll back. Revenue path is zero until both are fixed.",
+      "next_action": "Verify PR #975's publish-gate negative tests, then OWNER: set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in the Cloudflare avenize Worker build environment and repair or repoint the Supabase send-email hook; re-run node scripts/verify-production-auth.mjs and prove delivery to a real inbox. No agent may supply production credentials.",
+      "evidence": ["SOURCE-CONFIRMED: YEAR_END_2026_WORK_REGISTER.md on PR #975 branch", "PR #975 check Workers Builds: avenize = fail (fail-closed by design)"]
+    },
+    {
+      "rank": 2,
+      "id": "974:P0-4+e2e-production",
+      "title": "Scheduled production verification fails every run: the Contract Sentinel E2E half never self-calibrates",
+      "severity": "P0",
+      "class": "code-defect",
+      "why": "The release gate cannot verify production, so every other gate result is unanchored. The root cause is local and bounded: scripts/e2e-production.sh:6 reads SUPABASE_URL and SUPABASE_KEY from the environment only, while scripts/verify-production.sh:32 self-calibrates from the deployed bundle.",
+      "next_action": "Make scripts/e2e-production.sh self-calibrate from the deployed bundle using the same pattern as verify-production.sh, add a negative test with a fixture bundle (calibrated vs placeholder), then re-run the Contract Sentinel nightly. A green end-to-end run still depends on rank 1.",
+      "evidence": ["TEST-CONFIRMED: grep of scripts/e2e-production.sh and scripts/verify-production.sh at candidate SHA", "SOURCE-CONFIRMED: register P0-4 and P0-2"]
+    },
+    {
+      "rank": 3,
+      "id": "974:P0-3",
+      "title": "Integration path absent: 309 open PRs, 292 drafts, 202 untouched since 1 Dec, duplicate title groups",
+      "severity": "P0",
+      "class": "scope-change",
+      "why": "Work is created far faster than it is integrated, so no one can state from the repository what is finished. Adding PRs cannot resolve this and duplicates already-conflicting work.",
+      "next_action": "OWNER decides the integration owner and the backlog policy (may stale drafts be closed as superseded after diff review?), then integrates in the register order: #968 -> #958 -> #973 -> #957 -> #963 -> #969 -> #967. No merge by automation.",
+      "evidence": ["SOURCE-CONFIRMED: GitHub API pulls?state=open pages 1-4 = 309 open / 292 draft / 202 updated before 2026-12-01", "register section 2 P0-3"]
+    },
+    {
+      "rank": 4,
+      "id": "864",
+      "title": "P1 gate integrity: generated supabase/constitution manifests have no freshness check, so drift accumulates silently",
+      "severity": "P1",
+      "class": "code-defect",
+      "why": "supabase.manifests passes on a tree whose five manifests no longer match their generator (TEST-CONFIRMED: all five hashes change when the generator runs). A gate that verifies shape but not freshness cannot be trusted, and it is the same class of defect that already shipped once.",
+      "next_action": "Extend the determinism step in .github/workflows/schema-drift.yml to run scripts/generate_supabase_manifests.py and fail on git diff --exit-code -- supabase/constitution/; regenerate the five manifests; expose the same sequence as an npm script. No competing open PR found.",
+      "evidence": ["TEST-CONFIRMED: gen_exit=0 and 5/6 manifest hashes change (hashes in reproducibility block)", "TEST-CONFIRMED: governance contracts exit=1, supabase.manifests PASS, supabase.contract.deterministic FAIL", "DEDUP: search is:pr is:open 864 -> incidental mentions only (#958, #863, #957)"]
+    },
+    {
+      "rank": 5,
+      "id": "975:generated-artifact-drift",
+      "title": "Active candidate PR #975 fails on generated-artifact drift (governance registry and operationalization codemod output)",
+      "severity": "P1",
+      "class": "code-defect",
+      "why": "Two of the sixteen failing checks on the candidate are stale generated output, not logic: governance fails because enforcement-registry.json lacks the new ux.accessible_button_names rule, and verify fails because the codemod rewrites four files. These are mechanical and block review of the real changes.",
+      "next_action": "Push a regeneration commit to PR #975's own branch (never a second PR): node scripts/operational-hardening-codemod.mjs, python3 scripts/generate_contract_manifest.py, npx oxlint --fix src supabase mobile scripts tests, governance registry generator, then commit.",
+      "evidence": ["SOURCE-CONFIRMED: job 155671774090 log (governance, exit 1)", "SOURCE-CONFIRMED: job 155671773770 log (verify, exit 1, four files listed)"]
+    },
+    {
+      "rank": 6,
+      "id": "check:Security-invariants",
+      "title": "Browser-storage audit: six sites write sensitive or legacy onboarding state to localStorage",
+      "severity": "P1",
+      "class": "security",
+      "why": "Tokens and onboarding state in localStorage are readable by any script on the origin and survive logout. TEST-CONFIRMED locally on the candidate base with the same six sites CI reports.",
+      "next_action": "Fix src/components/CookieConsent.tsx:69,152; src/lib/metaPixel.ts:32; src/pages/Join.tsx:95; src/pages/Onboarding.tsx:174,366 (secure storage, session storage, or removal). Do not add sites to an exception list without a security rationale.",
+      "evidence": ["TEST-CONFIRMED: node scripts/security/audit-browser-storage.mjs on main reproduces 6 findings", "SOURCE-CONFIRMED: job 155671773683"]
+    },
+    {
+      "rank": 7,
+      "id": "check:Semgrep",
+      "title": "Semgrep source security scan: 79 blocking findings",
+      "severity": "P1",
+      "class": "security",
+      "why": "The release security gate is red on source findings. Until triaged, the team cannot distinguish real injection or secret defects from rule noise.",
+      "next_action": "Triage the 79 findings from the uploaded semgrep.json; fix true positives; record each dismissed finding with a rule-specific justification. Do not drop rule packs or lower --error.",
+      "evidence": ["SOURCE-CONFIRMED: job 155671773687 log: 79 findings (79 blocking), 412 rules, exit 1"]
+    },
+    {
+      "rank": 8,
+      "id": "check:CodeQL",
+      "title": "CodeQL reports 1 high alert introduced by PR #975 and one main-branch configuration not found",
+      "severity": "P1",
+      "class": "security",
+      "why": "A new high-severity alert in the candidate diff blocks code scanning. The missing javascript-actions configuration means coverage is incomplete, so a green CodeQL cannot be assumed.",
+      "next_action": "Open the alert for PR #975 and fix it in that branch; restore the javascript-actions CodeQL configuration referenced by free-security-certification.yml.",
+      "evidence": ["SOURCE-CONFIRMED: check-run CodeQL output on e5adff54 (1 high; 1 configuration not found)"]
+    },
+    {
+      "rank": 9,
+      "id": "902/975",
+      "title": "Production dependency advisories: dompurify and react-router/react-router-dom are 3 high on main",
+      "severity": "P1",
+      "class": "security",
+      "why": "Known high advisories ship in the production bundle on main. PR #975's npm high/critical dependency audit check already passes, so the fix exists but is unintegrated.",
+      "next_action": "DEDUP: verify PR #975's lockfile bump clears the three advisories; if it does, do not write a competing bump (PR #902 also exists). Confirm with npm audit --omit=dev on the head.",
+      "evidence": ["TEST-CONFIRMED: npm audit --omit=dev on main -> 3 high (dompurify, react-router, react-router-dom)", "SOURCE-CONFIRMED: candidate check npm high/critical dependency audit = success"]
+    },
+    {
+      "rank": 10,
+      "id": "960",
+      "title": "dead-ui job: AttendanceQuickAction.tsx:72 saveTimerSettings fails silently",
+      "severity": "P1",
+      "class": "code-defect",
+      "why": "A real gate failure on the candidate (check_silent_catch --components). Governance's ux.no_dead_ui PASSES, so this validator is not represented in the governance registry.",
+      "next_action": "DEDUP: four open PRs already attempt this (#960, #934, #867, #851). Verify #960's test, choose one, integrate it; do not open a fifth.",
+      "evidence": ["SOURCE-CONFIRMED: job 155671774155 log names the file and line", "DEDUP: keyword search over 309 open PRs"]
+    },
+    {
+      "rank": 11,
+      "id": "check:asal5",
+      "title": "ASAL-5 production security probe is blocked by a Cloudflare managed challenge (403)",
+      "severity": "P1",
+      "class": "external-evidence-required",
+      "why": "The gate reports blocked for avenize.com, /security and app.avenize.com/app; blocked is not a pass, so the gate stays red. No agent can clear a Cloudflare challenge without an authorized probe path.",
+      "next_action": "Record BLOCKED; obtain an authorized probe path (allowlisted egress, Cloudflare service token, or owner-run browser session) or an owner decision to certify on source-only evidence. Do not weaken the gate.",
+      "evidence": ["SOURCE-CONFIRMED: job 155671773519 log: state=blocked, status=403, exit 2"]
+    },
+    {
+      "rank": 12,
+      "id": "check:20-point",
+      "title": "20-point launch security gate: BLOCKED on git-history secret purge and WARNs; tesseract wasm flagged",
+      "severity": "P1",
+      "class": "external-evidence-required",
+      "why": "Item 2 requires repository-history access to purge or rotate secrets; current-tree hits are tesseract wasm glue files that need adjudication. Exit 2 is honest (blocked), not a code regression.",
+      "next_action": "Triage the two tesseract wasm hits as false positives or real; obtain owner authorization for any history rewrite or rotation; do not mark the item PASS without it.",
+      "evidence": ["SOURCE-CONFIRMED: job 155671773521 log: item 2 BLOCKED, 7 WARN, exit 2"]
+    },
+    {
+      "rank": 13,
+      "id": "check:acquisition",
+      "title": "Acquisition readiness gate FAILs on self-hosted certification wiring and asserts no Actions execution has been observed",
+      "severity": "P1",
+      "class": "code-defect",
+      "why": "The gate's own assertion is now stale: runners allocate and 25 jobs executed in the sample. The wiring FAIL is a real config gap, but the BLOCKED reason can be satisfied now.",
+      "next_action": "Update the gate's self-assessment to read current runner state instead of a hardcoded outage, and fix the free self-hosted certification wiring. Keep the FAIL until the wiring is real.",
+      "evidence": ["SOURCE-CONFIRMED: job 155671773605 log: FAIL 'Full free self-hosted certification workflow wiring'", "TEST-CONFIRMED: 0/25 failed jobs have runner_id=0 in the recent sample"]
+    },
+    {
+      "rank": 14,
+      "id": "check:android-ios",
+      "title": "Mobile builds fail 'Verify the build carries a real Supabase project (not the placeholder)'",
+      "severity": "P1",
+      "class": "external-evidence-required",
+      "why": "Same root cause as rank 1: the build environment has no real VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY. No code change can supply them.",
+      "next_action": "Blocked on rank 1's owner action; re-run after the publishing and build environment carries real values. Do not substitute a placeholder.",
+      "evidence": ["SOURCE-CONFIRMED: job 155671774282 log, failed step name"]
+    },
+    {
+      "rank": 15,
+      "id": "901",
+      "title": "Launch Performance: package.json has no preview script, so the job cannot start a server",
+      "severity": "P2",
+      "class": "code-defect",
+      "why": "TEST-CONFIRMED locally: scripts.preview is absent and launch-performance.yml:48 runs npm run preview. The job is guaranteed to fail regardless of the app.",
+      "next_action": "DEDUP: PR #901 adds the Vite preview script (also #931, #935). Verify and integrate one of them; do not add a fourth.",
+      "evidence": ["TEST-CONFIRMED: jq -r .scripts.preview package.json -> ABSENT; package.json sha256 recorded", "SOURCE-CONFIRMED: job 155671773762 log: npm error Missing script: preview"]
+    },
+    {
+      "rank": 16,
+      "id": "652",
+      "title": "MobSFscan: StrandHogg 2.0 task-hijacking ERRORs plus cleartext HTTP and unencrypted sensitive storage in Android",
+      "severity": "P2",
+      "class": "security",
+      "why": "Mobile certification is red on real Android findings. Mobile is explicitly out of closeout scope, so this must not pre-empt P0/P1 web work.",
+      "next_action": "DEDUP: PR #652 declares targetSdk and addresses StrandHogg. Verify it, then handle the cleartext-HTTP and AsyncStorage findings separately.",
+      "evidence": ["SOURCE-CONFIRMED: job 155671773901 log: 2 ERROR StrandHogg, cleartext HTTP, sensitive unencrypted storage", "DEDUP: PR #652 open"]
+    },
+    {
+      "rank": 17,
+      "id": "check:preview-a11y",
+      "title": "Accessible-name debt grew: new icon-only buttons without aria-label or aria-labelledby",
+      "severity": "P2",
+      "class": "code-defect",
+      "why": "The preview job fails the accessible-name debt check, so the a11y baseline regressed in this candidate.",
+      "next_action": "Add accessible names to the newly added icon-only buttons; do not raise the recorded baseline.",
+      "evidence": ["SOURCE-CONFIRMED: job 155671774173 log: 'FAIL: accessible-name debt GREW'"]
+    },
+    {
+      "rank": 18,
+      "id": "check:TruffleHog",
+      "title": "TruffleHog flags an unverified secret-shaped string in scripts/test_fail_closed_verification.py",
+      "severity": "P2",
+      "class": "security",
+      "why": "Secret scanning is red. The hit looks like a test fixture (a db.<ref>.supabase.co:5432 shape), but it must be adjudicated, not assumed.",
+      "next_action": "Confirm the string is a non-secret placeholder; if so, allowlist it with a documented reason; if it is real, rotate and purge. Do not disable the scan.",
+      "evidence": ["SOURCE-CONFIRMED: job 155671773948 log: unverified result in scripts/test_fail_closed_verification.py, exit 183"]
+    },
+    {
+      "rank": 19,
+      "id": "861",
+      "title": "Support board search and filters only operate on the loaded case window",
+      "severity": "P2",
+      "class": "code-defect",
+      "why": "An older open or breached case can vanish from the board and be unreachable by search while counts still include it. Product-correctness P2, independent and credential-free.",
+      "next_action": "Implement server-side search and filter or pagination with a visible total, plus a regression test that creates more cases than the window. No production migration.",
+      "evidence": ["SOURCE-CONFIRMED: issue #861 body and acceptance criteria"]
+    }
+  ],
+  "recommended_repair_task": {
+    "rank": 4,
+    "id": "864",
+    "reason": "It is the highest-ranked task that is P1, has no competing open PR, needs no production credential, no database and no network, is reproducible locally in seconds, and is the dependency that makes every other green gate trustworthy. It also clears the generated-artifact drift class (rank 5) that is turning the active candidate red.",
+    "acceptance": "On a branch from main, python3 scripts/generate_supabase_manifests.py followed by git diff --exit-code -- supabase/constitution/ is empty; the schema-drift determinism step fails on a deliberately stale manifest; governance reports supabase.manifests with a freshness assertion; a test proves the failure path.",
+    "guardrails": "Adds enforcement only. Do not delete or weaken supabase.manifests, do not shrink the required set, do not touch production."
+  },
+  "notes": [
+    "No production credential was read or used; SUPABASE_DB_URL was never referenced.",
+    "No branch, commit, PR or merge was created in the repository; the only write is this .artifacts hand-off on automation/state.",
+    "The repository redirects akinsify00511-cpu/fabric to River-Ways/fabric; API calls followed the redirect.",
+    "Ranks 1 and 3 are owner decisions, not repair-loop work. The repair loop should take rank 4."
+  ]
+}
