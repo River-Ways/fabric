@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { CheckCircle, Building2, User, Mail, Phone, MessageSquare } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { getStoredAttribution } from '../lib/attribution'
+import { SALES_EMAIL, salesMailto, isIntakeUnavailable } from '../lib/contact'
 
 interface LeadCaptureProps {
   source?: string
@@ -24,6 +25,7 @@ export default function LeadCapture({ source = 'website', onSuccess }: LeadCaptu
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [intakeUnavailable, setIntakeUnavailable] = useState(false)
 
   const interests = [
     { value: 'crm', label: 'CRM & Sales' },
@@ -73,6 +75,8 @@ export default function LeadCapture({ source = 'website', onSuccess }: LeadCaptu
       if (rpcError) {
         console.error('Lead intake failed:', rpcError)
         const message = rpcError.message || ''
+        setIntakeUnavailable(isIntakeUnavailable(message))
+        setIntakeUnavailable(isIntakeUnavailable(message))
         if (message.includes('LEAD_INTAKE_CLOSED')) {
           setError('We are not accepting new enquiries through this form at the moment. Please try again shortly.')
         } else if (message.includes('LEAD_RATE_LIMITED')) {
@@ -260,6 +264,22 @@ export default function LeadCapture({ source = 'website', onSuccess }: LeadCaptu
             </span>
           </label>
 
+          {error && intakeUnavailable && SALES_EMAIL && (
+            <div className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-2)] p-4 text-sm">
+              <p className="font-medium text-[var(--av-text)]">You can still reach us directly</p>
+              <p className="mt-1 text-[var(--av-text-muted)]">
+                Our form is temporarily unavailable. Email{' '}
+                <a
+                  href={salesMailto('Avenize enquiry') ?? undefined}
+                  className="font-medium text-[var(--av-primary)] underline"
+                >
+                  {SALES_EMAIL}
+                </a>{' '}
+                and we will reply from there.
+              </p>
+            </div>
+          )}
+
           {error && (
             <div
               role="alert"
@@ -286,6 +306,15 @@ export default function LeadCapture({ source = 'website', onSuccess }: LeadCaptu
               'Get My Free Demo'
             )}
           </button>
+
+          {SALES_EMAIL && (
+            <p className="text-center text-xs text-[var(--av-text-muted)]">
+              Prefer email?{' '}
+              <a href={salesMailto('Avenize enquiry') ?? undefined} className="text-[var(--av-primary)] underline">
+                {SALES_EMAIL}
+              </a>
+            </p>
+          )}
         </form>
 
         <p className="text-center text-xs text-[var(--av-text)] mt-6">
