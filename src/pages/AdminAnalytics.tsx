@@ -100,7 +100,7 @@ export default function AdminAnalytics() {
   function exportAnalytics() {
     if (!analytics) return
     const rows: string[][] = [
-      ['Avenize analytics export'],
+      ['avenize analytics export'],
       ['Period (days)', String(timeRange)],
       ['Total events', String(analytics.totalEvents)],
       ['Errors', String(analytics.errorCount)],

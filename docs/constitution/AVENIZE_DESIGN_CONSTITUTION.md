@@ -8,26 +8,28 @@ The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document
 
 ## D1 — Human-first brand expression
 
-1. Avenize is **The Avenue for Business**.
-2. The product should feel human, clear, calm, capable, thoughtful, confident, warm and precise.
-3. AI is capability, not visual identity. Avoid AI-themed visual language, terminology and effects.
-4. The desired user feeling is: **I understand my business.**
+1. Avenize's current brand platform is **The Home of Human Progress**; its essence is **Clarity in motion** and its primary expression is **Make More Possible**.
+2. The approved logo direction is Direction C — Fully Connected (Progressive Motion): lowercase `avenize` wordmark only, with original connected letterforms planned for the final vector. No separate A-symbol or layered mark.
+3. The product should feel human, clear, calm, capable, thoughtful, confident, warm and precise.
+4. AI is capability, not visual identity. Avoid AI-themed visual language, terminology and effects.
+5. The desired user feeling is: **I understand my business.**
 
-## D2 — Neutral-first visual system (HARD RULE)
+## D2 — Semantic visual system (HARD RULE)
 
-1. Core identity uses Avenize Black `#111111`, White `#FFFFFF`, Mist `#F5F5F5`, Stone `#E7E7E7`, and Slate `#71717A` through `--av-*` tokens.
-2. Semantic colours are reserved for meaningful state: success, attention, error and information.
-3. Purple/violet is not the Avenize brand identity or AI treatment.
-4. Cards use subtle elevation; borders are reserved for controls, tables and dividers.
-5. Radius uses the 8 / 12 / 16 / 24px scale.
-6. Spacing uses the 4px grid.
+1. The previously explored palette remains under evaluation; no historical palette or proposed colour is automatically approved.
+2. Product surfaces and controls must consume shared semantic `--av-*` tokens. Do not hardcode product identity colours in individual screens.
+3. The Avenize wordmark is single-colour per application: dark on light surfaces and white on dark surfaces. Workspace colours must never recolour the product wordmark.
+4. Semantic colours communicate meaningful state: success, attention, error and information.
+5. Purple/violet is not the Avenize brand identity or AI treatment unless a future brand review explicitly approves a use.
+6. Cards use purposeful elevation; borders are reserved for controls, tables and dividers.
+7. Radius uses the 8 / 12 / 16 / 24px scale. Spacing uses the 4px grid.
 
-## D3 — Typography (HARD RULE)
+## D3 — Typography governance
 
-1. **Hanken Grotesk Variable is the single Avenize typeface.**
-2. System fallbacks are permitted for resilience.
-3. A second display family is not part of the Avenize identity.
-4. Google Sans is not an Avenize runtime font.
+1. Hanken Grotesk Variable is the current runtime type family, not a permanently approved brand typeface.
+2. The final typeface decision remains subject to comparison, legibility, accessibility and brand-distinctiveness review.
+3. Product surfaces must use shared typography tokens; do not introduce ad hoc display families in individual screens.
+4. System fallbacks are permitted for resilience. Google Sans is not an Avenize runtime font.
 5. Weight guidance: 400 body, 500 controls/emphasis, 600 headings, 700 only for rare high-priority display metrics.
 
 ## D4 — Object-first design

@@ -11,7 +11,7 @@ describe('SignupEntryChoice', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole('heading', { name: 'What brings you to Avenize?' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'What brings you to avenize?' })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Set up a workspace/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Join my organization/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Continue to my workspace/ })).toBeTruthy()

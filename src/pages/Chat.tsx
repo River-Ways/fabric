@@ -122,7 +122,7 @@ export default function Chat() {
 
       const enrichedMessages = (messagesData ?? []).map((m: any) => ({
         ...m,
-        sender_name: m.sender_id ? staffMap.get(m.sender_id) : 'Avenize',
+        sender_name: m.sender_id ? staffMap.get(m.sender_id) : 'avenize',
       }))
 
       setMessages(enrichedMessages as Message[])
@@ -520,7 +520,7 @@ export default function Chat() {
         <div className="flex-1 flex items-center justify-center bg-[#F8F9FA]">
           <div className="text-center">
             <Hash size={64} className="mx-auto mb-4 text-[var(--av-text)]/40" />
-            <h2 className="text-lg font-medium text-[var(--av-text)]">Welcome to Avenize Chat</h2>
+            <h2 className="text-lg font-medium text-[var(--av-text)]">Welcome to avenize Chat</h2>
             <p className="text-sm text-[var(--av-text)] mt-1">Select a channel or create a new one</p>
             <button
               onClick={() => setCreatingChannel(true)}

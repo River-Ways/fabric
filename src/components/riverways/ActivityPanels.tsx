@@ -91,7 +91,7 @@ export function ActivityPanel() {
         </select>
       </div>
       {events.length === 0
-        ? <Empty text="No platform activity recorded yet. Events appear here as people use Avenize." />
+        ? <Empty text="No platform activity recorded yet. Events appear here as people use avenize." />
         : <div className="rounded-2xl border border-white/10 bg-white/[0.03]">{events.map(e => <EventRow key={e.id} e={e} />)}</div>}
     </section>
   )

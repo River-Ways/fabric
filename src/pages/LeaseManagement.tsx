@@ -379,7 +379,7 @@ export default function LeaseManagement() {
             }}
             gamified={!(searchQuery || filterStatus !== 'all')}
             hint={!(searchQuery || filterStatus !== 'all') ? "Leases are the heartbeat of rental income — your first one starts the rent schedule and renewal reminders." : undefined}
-            tip={!(searchQuery || filterStatus !== 'all') ? "Pick the property, the tenant, and the term — Avenize tracks payments and renewals." : undefined}
+            tip={!(searchQuery || filterStatus !== 'all') ? "Pick the property, the tenant, and the term — avenize tracks payments and renewals." : undefined}
           />
         ) : (
           <div className="bg-white rounded-xl shadow-sm overflow-hidden">

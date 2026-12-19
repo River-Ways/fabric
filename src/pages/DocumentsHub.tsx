@@ -48,7 +48,7 @@ const FILE_ICONS: Record<string, React.ElementType> = {
 
 /**
  * Row overflow menu. Kept as a local primitive because the grid and the list
- * both need the same two actions and Avenize has no shared menu component.
+ * both need the same two actions and avenize has no shared menu component.
  */
 function RowMenu({ items, align = 'right' }: {
   items: Array<{ label: string; icon: React.ElementType; onSelect: () => void; danger?: boolean }>

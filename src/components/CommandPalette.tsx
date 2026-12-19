@@ -79,7 +79,7 @@ export default function CommandPalette({ isOpen, onClose, items }: CommandPalett
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl overflow-hidden p-0" aria-label="Avenize Command Palette">
+      <DialogContent className="max-w-2xl overflow-hidden p-0" aria-label="avenize Command Palette">
         <div className="flex items-center gap-3 border-b border-[var(--av-border)] px-4">
           <Search className="h-5 w-5 shrink-0 text-[var(--av-text-secondary)]" aria-hidden="true" />
           <Input ref={inputRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your business or type a command..." aria-label="Search commands and business records" className="border-0 px-0 shadow-none focus-visible:ring-0" />
@@ -99,7 +99,7 @@ export default function CommandPalette({ isOpen, onClose, items }: CommandPalett
             </div>
           ))}
         </div>
-        <div className="flex items-center justify-between border-t border-[var(--av-border)] px-4 py-2 text-xs text-[var(--av-text-secondary)]"><span>↑↓ Navigate · ↵ Select · ESC Close</span><span className="hidden sm:inline">Avenize Command Palette</span></div>
+        <div className="flex items-center justify-between border-t border-[var(--av-border)] px-4 py-2 text-xs text-[var(--av-text-secondary)]"><span>↑↓ Navigate · ↵ Select · ESC Close</span><span className="hidden sm:inline">avenize Command Palette</span></div>
       </DialogContent>
     </Dialog>
   )

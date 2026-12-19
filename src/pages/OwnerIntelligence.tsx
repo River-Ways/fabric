@@ -107,7 +107,7 @@ export default function OwnerIntelligence() {
           <ShieldAlert className="w-8 h-8 text-[var(--av-warning)] mb-3" />
           <p className="text-sm text-amber-800">
             This area is restricted to business owners and admins. The analytics here
-            cover how your team uses Avenize, which modules are adopted or abandoned,
+            cover how your team uses avenize, which modules are adopted or abandoned,
             and where workflows stall. Access is verified server-side.
           </p>
         </div>
@@ -129,7 +129,7 @@ export default function OwnerIntelligence() {
         <h1 className="text-xl font-semibold text-gray-900 mb-4">Owner Intelligence</h1>
         <div className="rounded-xl border border-gray-200 bg-gray-50 p-6">
           <p className="text-sm text-gray-600">{error || 'No intelligence data available yet.'}</p>
-          <ClaimNote tone="muted">As your team uses Avenize, analytics will populate here automatically.</ClaimNote>
+          <ClaimNote tone="muted">As your team uses avenize, analytics will populate here automatically.</ClaimNote>
         </div>
       </div>
     )
@@ -151,7 +151,7 @@ export default function OwnerIntelligence() {
             Owner Intelligence
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            How your team actually uses Avenize — adoption, abandonment, and workflow health.
+            How your team actually uses avenize — adoption, abandonment, and workflow health.
           </p>
         </div>
         <ClaimTag type="FACT" />
@@ -546,7 +546,7 @@ export default function OwnerIntelligence() {
               ))}
               <ClaimNote tone="muted">
                 Modules you haven't enabled but are popular in your sector may surface as recommendations.
-                External market data (industry trends beyond Avenize's customers) is not fabricated — this is a first-party benchmark only.
+                External market data (industry trends beyond avenize's customers) is not fabricated — this is a first-party benchmark only.
               </ClaimNote>
             </div>
           )
@@ -555,7 +555,7 @@ export default function OwnerIntelligence() {
 
       <div className="flex items-center gap-2 text-xs text-gray-400 pt-2">
         <Settings2 className="w-3 h-3" />
-        <span>Owner intelligence reads operational telemetry only. Refreshes as your team uses Avenize.</span>
+        <span>Owner intelligence reads operational telemetry only. Refreshes as your team uses avenize.</span>
       </div>
     </div>
   )

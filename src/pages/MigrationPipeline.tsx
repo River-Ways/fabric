@@ -1,6 +1,6 @@
 // Migration Pipeline — Import -> Map -> Clean -> Deduplicate -> Validate ->
 // Reconcile -> Migrate -> Verify -> Activate (Doc1 §26). Bring data from
-// spreadsheets, existing CRMs and accounting systems into Avenize safely.
+// spreadsheets, existing CRMs and accounting systems into avenize safely.
 
 import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'

@@ -92,7 +92,7 @@ export default function CountryMarketAnalysis() {
           <ClaimTag type="INFERENCE" />
         </div>
         <p className="text-xs text-[var(--av-text-secondary)] mt-1 max-w-2xl">
-          Avenize combines the business it knows — sales, revenue, pipeline, customers, cash pressure, inventory and workforce — with verified target-country evidence.
+          avenize combines the business it knows — sales, revenue, pipeline, customers, cash pressure, inventory and workforce — with verified target-country evidence.
         </p>
       </div>
       <Sparkles size={18} className="text-[var(--av-primary)]" />
@@ -166,7 +166,7 @@ export default function CountryMarketAnalysis() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-3">
           {analysis.opportunities.length ? analysis.opportunities.map((item, i) => <div key={i} className="rounded-lg bg-[var(--av-surface)] p-3">
             <div className="text-sm font-medium">{item.title}</div><div className="text-xs text-[var(--av-text-secondary)] mt-1">{item.detail}</div>
-          </div>) : <ClaimNote>No opportunity claim is issued yet. Avenize needs evidence rather than assumptions.</ClaimNote>}
+          </div>) : <ClaimNote>No opportunity claim is issued yet. avenize needs evidence rather than assumptions.</ClaimNote>}
         </div>
       </div>
 

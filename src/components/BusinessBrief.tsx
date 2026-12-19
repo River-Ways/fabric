@@ -10,7 +10,7 @@ export function BusinessBrief({ firstName, stats, hasFinance, hasCRM, hasInvento
   if (hasCRM && stats.pipeline>0) signals.push(stats.dealCount+' open opportunities represent '+formatNumber(stats.pipeline)+' in pipeline.')
   if (hasProjects && stats.activeProjects>0) signals.push(stats.activeProjects+' active project'+(stats.activeProjects===1?' is':'s are')+' currently in progress.')
   if (hasInventory && stats.lowStock>0) signals.push(stats.lowStock+' product'+(stats.lowStock===1?' is':'s are')+' at or below the low-stock threshold.')
-  if (!signals.length) signals.push('Avenize is still learning your operating rhythm. Start with one customer, task, project or financial record.')
+  if (!signals.length) signals.push('avenize is still learning your operating rhythm. Start with one customer, task, project or financial record.')
   const actions:{label:string;to:string}[]=[]
   if (stats.overdue>0) actions.push({label:'Clear '+stats.overdue+' overdue task'+(stats.overdue===1?'':'s'),to:'/app/tasks'})
   if (hasFinance && stats.overdueInvoices>0) actions.push({label:'Review '+stats.overdueInvoices+' overdue invoice'+(stats.overdueInvoices===1?'':'s'),to:'/app/payments'})

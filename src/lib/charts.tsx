@@ -12,13 +12,13 @@ interface ChartData {
 
 // Color palette
 const COLORS = [
-  '#3F3F46', // Avenize info
+  '#3F3F46', // avenize info
   '#10B981', // Green
   '#F59E0B', // Amber
   '#EF4444', // Red
-  '#52525B', // Avenize neutral accent
+  '#52525B', // avenize neutral accent
   '#06B6D4', // Cyan
-  '#71717A', // Avenize muted
+  '#71717A', // avenize muted
   '#F97316', // Orange
   '#14B8A6', // Teal
   '#84CC16', // Lime

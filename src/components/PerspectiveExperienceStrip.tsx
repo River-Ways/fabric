@@ -17,12 +17,12 @@ export function PerspectiveExperienceStrip() {
     >
       <div className="av-perspective-strip__intro">
         <div>
-          <p className="av-eyebrow !mb-1">How Avenize works</p>
+          <p className="av-eyebrow !mb-1">How avenize works</p>
           <h2 id="avenize-operating-loop-title" className="text-lg font-semibold text-[var(--av-text)]">
             From signal to better action.
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-[var(--av-text-secondary)]">
-            Avenize keeps the complexity in the system: it helps you see what changed, understand the context, decide what matters, act, and learn from the result.
+            avenize keeps the complexity in the system: it helps you see what changed, understand the context, decide what matters, act, and learn from the result.
           </p>
         </div>
       </div>

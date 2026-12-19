@@ -226,7 +226,7 @@ export default function GlobalStructureSection() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="font-semibold text-sm">Consolidated business view</h3>
-              <p className="text-xs text-black/45 mt-1">Owner/admin reporting across the organization. Figures stay separated by currency; Avenize never adds unlike currencies.</p>
+              <p className="text-xs text-black/45 mt-1">Owner/admin reporting across the organization. Figures stay separated by currency; avenize never adds unlike currencies.</p>
             </div>
             <select value={metricsDays} onChange={(e) => setMetricsDays(Number(e.target.value))} className="px-2 py-1.5 rounded-lg border border-black/10 text-xs">
               <option value={30}>30 days</option><option value={90}>90 days</option><option value={365}>365 days</option>

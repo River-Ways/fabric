@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { useBranding } from '../lib/BrandingContext'
+import { useAppearance } from '../lib/AppearanceContext'
 import { useToast } from '../components/Toast'
 import {
   Palette, Upload, Image, Globe, RotateCcw, Layout, Moon, Sun, Monitor
 } from 'lucide-react'
 
 const PRESET_THEMES = [
-  { name: 'Avenize Default', primary: 'var(--av-primary)', accent: 'var(--av-accent)', label: 'Signature' },
+  { name: 'Avenize identity', primary: '#08070C', accent: '#C9FA00', label: 'avenize identity' },
   { name: 'Ocean Blue', primary: '#0EA5E9', accent: '#06B6D4', label: 'Ocean' },
   { name: 'Forest Green', primary: '#10B981', accent: '#34D399', label: 'Nature' },
   { name: 'Sunset Orange', primary: '#F97316', accent: '#FBBF24', label: 'Warm' },
   { name: 'Rose Pink', primary: '#71717A', accent: '#52525B', label: 'Creative' },
-  { name: 'Slate Dark', primary: '#111111', accent: '#52525B', label: 'Dark Mode' },
+  { name: 'Graphite', primary: '#3F3F46', accent: '#71717A', label: 'Neutral' },
 ]
 
 const FONT_OPTIONS = [
@@ -32,6 +33,7 @@ const RADIUS_OPTIONS = [
 
 export default function BrandingSettings() {
   const { branding, loading, updateBranding, uploadLogo, resetBranding } = useBranding()
+  const { appearance, setAppearance } = useAppearance()
   const { showToast } = useToast()
   const [uploading, setUploading] = useState(false)
   const [activeTab, setActiveTab] = useState<'colors' | 'logo' | 'theme' | 'social'>('colors')
@@ -122,7 +124,8 @@ export default function BrandingSettings() {
         <div className="space-y-6">
           {/* Preset Themes */}
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-            <h2 className="text-sm font-medium mb-4">Quick Themes</h2>
+            <h2 className="text-sm font-medium mb-1">Workspace accent</h2>
+            <p className="text-xs text-[var(--av-text-muted)] mb-4">Your workspace's own colour. It never replaces the avenize identity.</p>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {PRESET_THEMES.map((theme) => (
                 <button
@@ -286,7 +289,7 @@ export default function BrandingSettings() {
                   </div>
                   <div>
                     <p className="font-medium" style={{ color: branding.text_color }}>
-                      {branding.custom_name || 'Avenize'}
+                      {branding.custom_name || 'avenize'}
                     </p>
                     <p className="text-sm opacity-50" style={{ color: branding.text_color }}>
                       {branding.custom_tagline || 'Your Business OS'}
@@ -324,7 +327,7 @@ export default function BrandingSettings() {
               {/* Current Logo */}
               <div
                 className="w-32 h-32 rounded-xl border-2 border-dashed flex items-center justify-center overflow-hidden"
-                style={{ borderColor: '#111111' }}
+                style={{ borderColor: 'var(--av-text)' }}
               >
                 {branding.logo_url ? (
                   <img src={branding.logo_url} alt="Logo" className="w-full h-full object-contain p-2" />
@@ -371,10 +374,10 @@ export default function BrandingSettings() {
                 <input
                   value={branding.custom_name || ''}
                   onChange={(e) => updateBranding({ custom_name: e.target.value || null })}
-                  placeholder="Avenize"
+                  placeholder="avenize"
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                 />
-                <p className="text-xs text-black mt-1">Replace "Avenize" in the sidebar</p>
+                <p className="text-xs text-black mt-1">Replace "avenize" in the sidebar</p>
               </div>
               <div>
                 <label className="text-xs text-black block mb-1">Tagline</label>
@@ -393,9 +396,13 @@ export default function BrandingSettings() {
       {/* THEME TAB */}
       {activeTab === 'theme' && (
         <div className="space-y-6">
-          {/* Theme Mode */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-            <h2 className="text-sm font-medium mb-4">Appearance</h2>
+          {/* Personal appearance — separate from the workspace's brand. */}
+          <div className="av-card p-6">
+            <h2 className="text-sm font-medium mb-1">Your appearance</h2>
+            <p className="text-xs text-[var(--av-text-muted)] mb-4">
+              This is your personal preference and follows you across workspaces. It changes
+              which approved avenize theme is active — never the brand itself.
+            </p>
             <div className="grid grid-cols-3 gap-3">
               {[
                 { value: 'light', label: 'Light', icon: Sun },
@@ -403,17 +410,20 @@ export default function BrandingSettings() {
                 { value: 'system', label: 'System', icon: Monitor },
               ].map((option) => {
                 const Icon = option.icon
+                const active = appearance === option.value
                 return (
                   <button
                     key={option.value}
-                    onClick={() => updateBranding({ theme_mode: option.value as any })}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setAppearance(option.value as 'light' | 'dark' | 'system')}
                     className={`p-4 rounded-xl border-2 transition flex flex-col items-center gap-2 ${
-                      branding.theme_mode === option.value
-                        ? 'border-[var(--av-primary)] avenize-gradient bg-opacity-10'
-                        : 'border-transparent bg-black/[0.02]'
+                      active
+                        ? 'border-[var(--av-accent)] bg-[var(--av-accent-soft)]'
+                        : 'border-[var(--av-border)] bg-[var(--av-surface-2)]'
                     }`}
                   >
-                    <Icon size={24} className={branding.theme_mode === option.value ? 'text-[var(--av-primary)]' : ''} />
+                    <Icon size={24} className={active ? 'text-[var(--av-accent)]' : 'text-[var(--av-text-muted)]'} />
                     <span className="text-sm font-medium">{option.label}</span>
                   </button>
                 )

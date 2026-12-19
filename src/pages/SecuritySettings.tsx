@@ -190,7 +190,7 @@ export default function SecuritySettings() {
 
     // Generate secure TOTP secret
     const secret = new Secret()
-    const issuer = 'Avenize'
+    const issuer = 'avenize'
     const account = user.email || 'user'
 
     // Create proper TOTP
@@ -220,7 +220,7 @@ export default function SecuritySettings() {
 
     // Verify TOTP using otpauth
     const totp = new TOTP({
-      issuer: 'Avenize',
+      issuer: 'avenize',
       label: user.email || 'user',
       algorithm: 'SHA1',
       digits: 6,
@@ -497,7 +497,7 @@ Each code can only be used once!`
                 </button>
               </div>
               <p className="text-xs text-[var(--av-text-muted)] mb-4">
-                Sign in with fingerprint, face, or device PIN — no password needed. Verification happens on Avenize's own servers.
+                Sign in with fingerprint, face, or device PIN — no password needed. Verification happens on avenize's own servers.
               </p>
               {passkeys.length === 0 ? (
                 <p className="text-xs text-[var(--av-text-muted)] bg-black/[0.02] rounded-xl p-3">

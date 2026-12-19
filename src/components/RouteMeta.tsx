@@ -15,38 +15,38 @@ const PUBLIC_PREFIXES = ['/book/', '/lead/', '/alternatives/', '/answers/', '/co
 
 const SEO: Record<string, RouteSeo> = {
   '/': {
-    title: 'Avenize — The Business Operating System',
-    description: 'Avenize is the Business Operating System. See what matters, understand what is connected, and move the business forward.',
+    title: 'avenize — The Home of Human Progress',
+    description: 'Run it all. One place. avenize brings customers, people, money and work together so you can see what is happening, understand what matters and move forward.',
   },
   '/pricing': {
-    title: 'Avenize Pricing — Business Operating System Plans',
-    description: 'Compare Avenize plans for CRM, sales, finance, people, projects and connected business operations.',
+    title: 'avenize pricing — Run it all. One place.',
+    description: 'Compare avenize plans for CRM, sales, finance, people, projects and connected business operations.',
   },
   '/signup': {
-    title: 'Create Your Avenize Account',
-    description: 'Create your Avenize workspace and bring your customer, people, money and work into one connected business system.',
+    title: 'Create your avenize account',
+    description: 'Create your avenize workspace and bring your customer, people, money and work into one connected business system.',
   },
   '/book': {
-    title: 'Book an Avenize Business Consultation',
-    description: 'Talk with Avenize about bringing your business operations, customers, money and work into one connected system.',
+    title: 'Book an avenize business consultation',
+    description: 'Talk with avenize about bringing your business operations, customers, money and work into one connected system.',
   },
   '/alternatives': {
-    title: 'Avenize Alternatives — Business Software Comparisons',
-    description: 'Explore factual Avenize alternatives and understand how connected business operations compare across common software categories.',
+    title: 'avenize alternatives — business software comparisons',
+    description: 'Explore factual avenize alternatives and understand how connected business operations compare across common software categories.',
   },
   '/answers': {
-    title: 'Avenize Answers — Business Operating System Guide',
-    description: 'Clear answers about Avenize, business operating systems, security, CRM and connected business operations.',
+    title: 'avenize answers — connected business guidance',
+    description: 'Clear answers about avenize, business operating systems, security, CRM and connected business operations.',
   },
   '/compare': {
-    title: 'Avenize Comparisons — Business Software',
-    description: 'Compare Avenize with popular CRM, work management and business software platforms using factual evaluation criteria.',
+    title: 'avenize comparisons — business software',
+    description: 'Compare avenize with popular CRM, work management and business software platforms using factual evaluation criteria.',
   },
-  '/privacy': { title: 'Avenize Privacy Policy', description: 'Read the Avenize privacy policy and understand how information is handled.' },
-  '/terms': { title: 'Avenize Terms of Service', description: 'Read the Avenize terms of service governing use of the platform.' },
-  '/cookies': { title: 'Avenize Cookie Policy', description: 'Read the Avenize cookie policy and manage your cookie preferences.' },
-  '/contact': { title: 'Contact Avenize', description: 'Contact Avenize for product, support and business enquiries.' },
-  '/knowledge': { title: 'Avenize Knowledge', description: 'Explore Avenize guidance and practical business operating information.' },
+  '/privacy': { title: 'avenize privacy policy', description: 'Read the avenize privacy policy and understand how information is handled.' },
+  '/terms': { title: 'avenize terms of service', description: 'Read the avenize terms of service governing use of the platform.' },
+  '/cookies': { title: 'avenize cookie policy', description: 'Read the avenize cookie policy and manage your cookie preferences.' },
+  '/contact': { title: 'Contact avenize', description: 'Contact avenize for product, support and business enquiries.' },
+  '/knowledge': { title: 'avenize knowledge', description: 'Explore avenize guidance and practical business operating information.' },
 }
 
 function isPublic(pathname: string): boolean {
@@ -62,18 +62,18 @@ function routeSeo(pathname: string): RouteSeo {
       const slug = pathname.slice(prefix.length).split('/')[0]
       const label = slug.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
       if (section === 'industry' && label) {
-        return { title: `Avenize for ${label} Businesses — Business Operating System`, description: `Connect customers, people, money and work for ${label.toLowerCase()} businesses with Avenize.` }
+        return { title: `avenize for ${label.toLowerCase()} businesses`, description: `Connect customers, people, money and work for ${label.toLowerCase()} businesses with avenize.` }
       }
       if (section === 'answers' && label) {
-        return { title: `Avenize Answers: ${label}`, description: `Clear guidance on ${label.toLowerCase()} and connected business operations with Avenize.` }
+        return { title: `avenize answers: ${label.toLowerCase()}`, description: `Clear guidance on ${label.toLowerCase()} and connected business operations with avenize.` }
       }
       if (section === 'compare' && label) {
-        const comparisonLabel = label.replace(/^Avenize Vs /, '')
-        return { title: `Avenize vs ${comparisonLabel} — Business Software Comparison`, description: `Compare Avenize with ${comparisonLabel} using practical criteria for connected business operations.` }
+        const comparisonLabel = label.replace(/^avenize Vs /, '')
+        return { title: `avenize vs ${comparisonLabel} — business software comparison`, description: `Compare avenize with ${comparisonLabel} using practical criteria for connected business operations.` }
       }
       return {
-        title: `Avenize ${section.charAt(0).toUpperCase() + section.slice(1)} — Business Operating System`,
-        description: `Explore Avenize ${section} information for connected business operations.`,
+        title: `avenize ${section} — Run it all. One place.`,
+        description: `Explore avenize ${section} information for connected business operations.`,
       }
     }
   }
@@ -112,7 +112,7 @@ export function RouteMeta() {
 
     ensureMeta('robots', content)
     ensureMeta('googlebot', content)
-    ensureMeta('description', isAppHost ? 'Avenize App | Business Operating System' : seo.description)
+    ensureMeta('description', isAppHost ? 'avenize app' : seo.description)
 
     let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
     if (!canonicalLink) {
@@ -122,13 +122,13 @@ export function RouteMeta() {
     }
     canonicalLink.setAttribute('href', canonical)
 
-    document.title = isAppHost ? 'Avenize App | Business Operating System' : seo.title
+    document.title = isAppHost ? 'avenize app' : seo.title
     setMeta('meta[property="og:url"]', canonical)
     setMeta('meta[name="twitter:url"]', canonical)
-    setMeta('meta[property="og:title"]', isAppHost ? 'Avenize App | Business Operating System' : seo.title)
-    setMeta('meta[property="og:description"]', isAppHost ? 'Avenize App | Business Operating System' : seo.description)
-    setMeta('meta[name="twitter:title"]', isAppHost ? 'Avenize App | Business Operating System' : seo.title)
-    setMeta('meta[name="twitter:description"]', isAppHost ? 'Avenize App | Business Operating System' : seo.description)
+    setMeta('meta[property="og:title"]', isAppHost ? 'avenize app' : seo.title)
+    setMeta('meta[property="og:description"]', isAppHost ? 'avenize app' : seo.description)
+    setMeta('meta[name="twitter:title"]', isAppHost ? 'avenize app' : seo.title)
+    setMeta('meta[name="twitter:description"]', isAppHost ? 'avenize app' : seo.description)
   }, [location.pathname, location.search])
 
   return null

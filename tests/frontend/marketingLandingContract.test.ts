@@ -12,12 +12,12 @@ describe('marketing landing excellence contract', () => {
   it('keeps the primary acquisition path explicit', () => {
     expect(landing).toContain('to="/signup"')
     expect(landing).toContain('to="/pricing"')
-    expect(landing).toContain('Start with Avenize')
+    expect(landing).toContain('Start with avenize')
   })
 
-  it('owns the Business Operating System category above the fold', () => {
-    expect(landing).toContain('The Business Operating System')
-    expect(landing).toContain('Your business is connected.')
+  it('owns the approved brand platform above the fold', () => {
+    expect(landing).toContain('The Home of Human Progress')
+    expect(landing).toContain('Run it all.')
     expect(landing).toContain('One operating picture.')
     expect(landing).toContain('The business in motion')
   })

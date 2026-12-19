@@ -18,7 +18,7 @@ const resources: Resource[] = [
   { title: 'Business Health Check', body: 'A five-question visibility check across cash, sales, customers, people and execution.', category: 'Diagnose', href: '/growth', action: 'Run the check', icon: CheckCircle2 },
   { title: 'Business Metrics Toolkit', body: 'Calculate margin, break-even, ROI, runway, conversion and customer value using the numbers you already know.', category: 'Measure', href: '/growth', action: 'Open toolkit', icon: Calculator },
   { title: 'Business Operating System Guide', body: 'A plain-language guide to connecting customers, work, people and money in one operating view.', category: 'Learn', href: '/answers/business-operating-system', action: 'Read the guide', icon: BookOpen },
-  { title: 'Decision Clarity Checklist', body: 'Before a major decision, check the evidence, owner, dependencies, timing and expected business effect.', category: 'Decide', href: '/signup', action: 'Use in Avenize', icon: Target },
+  { title: 'Decision Clarity Checklist', body: 'Before a major decision, check the evidence, owner, dependencies, timing and expected business effect.', category: 'Decide', href: '/signup', action: 'Use in avenize', icon: Target },
   { title: 'Growth Planning Worksheet', body: 'Turn a growth idea into a measurable plan with audience, problem, channel, action and outcome.', category: 'Plan', href: '/growth', action: 'Start planning', icon: FileText },
   { title: 'Market Questions Library', body: 'Questions for understanding customers, competitors, demand and changing market conditions without pretending assumptions are facts.', category: 'Discover', href: '/app/discovery', action: 'Open Discovery', icon: Lightbulb },
   { title: 'Market Pulse', body: 'Bring recorded customer demand and source-backed market observations into one owner-facing view.', category: 'Discover', href: '/market', action: 'Open Market Pulse', icon: TrendingUp },
@@ -38,7 +38,7 @@ export default function GrowthResources() {
 
   useEffect(() => {
     captureAttribution()
-    document.title = 'Business Resources, Guides & Worksheets | Avenize'
+    document.title = 'Business Resources, Guides & Worksheets | avenize'
     setMeta('description', 'Practical business resources, guides, worksheets and tools for owners and teams: diagnose, discover, plan, measure and grow.')
     setCanonical(window.location.origin + window.location.pathname)
   }, [])
@@ -46,15 +46,15 @@ export default function GrowthResources() {
     <main className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
     <header className="border-b border-[var(--av-border)] bg-white/85 backdrop-blur-xl">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between">
-        <Link to="/" className="inline-flex items-center gap-2 font-semibold text-lg tracking-tight"><AvenizeMark size={28} aria-label="Avenize" /><span>Avenize</span></Link>
+        <Link to="/" className="inline-flex items-center gap-2 font-semibold text-lg tracking-tight"><AvenizeMark size={28} aria-label="avenize" /></Link>
         <Link to="/signup" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold bg-[var(--av-primary)] text-white">Get started <ArrowRight size={15}/></Link>
       </div>
     </header>
 
     <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-8">
-      <p className="text-sm font-semibold uppercase tracking-[.14em] text-[var(--av-primary)]">Avenize Resources</p>
+      <p className="text-sm font-semibold uppercase tracking-[.14em] text-[var(--av-primary)]">avenize Resources</p>
       <h1 className="mt-3 text-4xl sm:text-5xl font-semibold tracking-tight max-w-3xl">Useful business resources before you need another tool.</h1>
-      <p className="mt-5 text-lg leading-8 text-[var(--av-text-secondary)] max-w-3xl">Practical worksheets, guides and operating tools for owners and teams. Start with what you know, make the next decision clearer, then connect the real business in Avenize.</p>
+      <p className="mt-5 text-lg leading-8 text-[var(--av-text-secondary)] max-w-3xl">Practical worksheets, guides and operating tools for owners and teams. Start with what you know, make the next decision clearer, then connect the real business in avenize.</p>
     </section>
 
     <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
@@ -104,8 +104,8 @@ export default function GrowthResources() {
       <div className="mt-8 av-card p-6 sm:p-8">
         <p className="text-sm font-semibold uppercase tracking-[.12em] text-[var(--av-primary)]">Evidence first</p>
         <h2 className="mt-2 text-2xl font-semibold">Resources should make the next decision clearer.</h2>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-[var(--av-text-secondary)]">Avenize keeps observed business activity, source-backed market observations and calculated metrics distinct. A resource can guide a decision; it should never manufacture evidence that the business does not have.</p>
-        <Link to="/signup" className="mt-5 inline-flex items-center gap-2 rounded-xl px-4 min-h-10 text-sm font-semibold bg-[var(--av-primary)] text-white">Bring your business data into Avenize <ArrowRight size={15}/></Link>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-[var(--av-text-secondary)]">avenize keeps observed business activity, source-backed market observations and calculated metrics distinct. A resource can guide a decision; it should never manufacture evidence that the business does not have.</p>
+        <Link to="/signup" className="mt-5 inline-flex items-center gap-2 rounded-xl px-4 min-h-10 text-sm font-semibold bg-[var(--av-primary)] text-white">Bring your business data into avenize <ArrowRight size={15}/></Link>
       </div>
     </section>
   </main>

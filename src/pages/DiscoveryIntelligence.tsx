@@ -153,11 +153,11 @@ export default function DiscoveryIntelligence() {
         business_id: bid,
         title: `Answer: ${g.query}`,
         cluster: g.cluster,
-        rationale: `Recorded discovery gap: Avenize appeared in 0 of ${g.checks} checks for this query while cited competitors included ${g.top_competitors.slice(0, 3).map((c) => c.name).join(', ')}.`,
+        rationale: `Recorded discovery gap: avenize appeared in 0 of ${g.checks} checks for this query while cited competitors included ${g.top_competitors.slice(0, 3).map((c) => c.name).join(', ')}.`,
         search_intent: g.kind === 'geo' ? 'commercial' : g.kind === 'aeo' ? 'informational' : 'commercial',
         supporting_topics: [g.query],
-        evidence_required: 'Use first-hand Avenize evidence and cite the relevant public source(s).',
-        conversion_goal: 'Visit the relevant Avenize product or signup surface',
+        evidence_required: 'Use first-hand avenize evidence and cite the relevant public source(s).',
+        conversion_goal: 'Visit the relevant avenize product or signup surface',
         priority_score: Math.min(100, 50 + (g.top_competitors.length * 10) + Math.min(20, g.checks * 2)),
       }))
 

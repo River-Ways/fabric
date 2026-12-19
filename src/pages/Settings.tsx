@@ -69,7 +69,7 @@ export default function Settings() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="font-medium">{tr('currency', 'Currency')}</p>
-            <p className="text-xs text-[var(--av-text)]">Choose the currency Avenize uses to display your business amounts. This is independent of your country.</p>
+            <p className="text-xs text-[var(--av-text)]">Choose the currency avenize uses to display your business amounts. This is independent of your country.</p>
           </div>
           <select
             value={currency}
@@ -94,7 +94,7 @@ export default function Settings() {
           </div>
           <div className="flex-1">
             <p className="font-medium">{tr('language', 'Language')}</p>
-            <p className="text-xs text-[var(--av-text)]">{tr('language_desc', 'Choose the language used by Avenize where translations are available.')}</p>
+            <p className="text-xs text-[var(--av-text)]">{tr('language_desc', 'Choose the language used by avenize where translations are available.')}</p>
           </div>
           <select
             value={locale.language}

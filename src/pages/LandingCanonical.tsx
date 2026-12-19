@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 
 const perspectives = [
-  { name: 'See', icon: Eye, headline: 'See what is happening.', copy: 'Avenize brings the signals together before you have to chase them.', cards: ['3 decisions waiting', '1 customer needs a response', '2 projects moving off plan'] },
+  { name: 'See', icon: Eye, headline: 'See what is happening.', copy: 'avenize brings the signals together before you have to chase them.', cards: ['3 decisions waiting', '1 customer needs a response', '2 projects moving off plan'] },
   { name: 'Understand', icon: Brain, headline: 'Understand why it matters.', copy: 'Relationships and context stay attached to the work, so the signal has a reason.', cards: ['Approval → next authority', 'Customer → open request', 'Project → cost exposure'] },
   { name: 'Decide', icon: Lightbulb, headline: 'Decide with the whole picture.', copy: 'See the people, money, work and customer context behind the decision.', cards: ['Owner: Operations', 'Impact: ₦480k', 'Deadline: Today'] },
   { name: 'Act', icon: Play, headline: 'Act on the next meaningful step.', copy: 'The interface gets out of the way and puts the right action in reach.', cards: ['Approve request', 'Assign owner', 'Reply to customer'] },
@@ -84,13 +84,12 @@ export default function LandingCanonical() {
     <main data-avenize-surface="public" className="av-home-excellence min-h-screen">
       <header className="av-home-nav" aria-label="Main navigation">
         <div className="av-home-nav__inner">
-          <Link to="/" className="av-home-nav__brand" aria-label="Avenize home">
-            <span className="av-home-nav__brand-mark"><AvenizeMark size={30} aria-label="Avenize" /></span>
-            <span className="av-home-nav__brand-name">AVENIZE</span>
-            <span className="av-home-nav__brand-type">BUSINESS OS</span>
+          <Link to="/" className="av-home-nav__brand" aria-label="avenize home">
+            <AvenizeMark size={30} aria-label="avenize" />
+            <span className="av-home-nav__brand-type">THE HOME OF HUMAN PROGRESS</span>
           </Link>
           <nav className="av-home-nav__primary" aria-label="Primary">
-            <a href="#why"><b>01</b> Why Avenize</a>
+            <a href="#why"><b>01</b> Why avenize</a>
             <a href="#business"><b>02</b> Business in motion</a>
             <a href="#experience"><b>03</b> Perspectives</a>
             <Link to="/pricing"><b>04</b> Pricing</Link>
@@ -98,7 +97,7 @@ export default function LandingCanonical() {
           <div className="av-home-nav__actions">
             <span className="av-home-nav__status"><i /> Live operating system</span>
             <Link to="/login" className="av-home-nav__login">Sign in</Link>
-            <Link to="/signup" className="av-home-nav__cta">Enter Avenize <ArrowRight size={16} /></Link>
+            <Link to="/signup" className="av-home-nav__cta">Enter avenize <ArrowRight size={16} /></Link>
             <button type="button" className="av-home-nav__menu" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} onClick={() => setOpen(v => !v)}>
               {open ? <X size={21} /> : <Menu size={21} />}
             </button>
@@ -106,14 +105,14 @@ export default function LandingCanonical() {
         </div>
         {open && (
           <div className="av-home-nav__mobile">
-            <div className="av-home-nav__mobile-intro"><span>AVENIZE</span><small>Business Operating System</small></div>
+            <div className="av-home-nav__mobile-intro"><AvenizeMark size={24} aria-label="avenize" /><small>The Home of Human Progress</small></div>
             {[
-              ['#why', '01', 'Why Avenize'],
+              ['#why', '01', 'Why avenize'],
               ['#business', '02', 'Business in motion'],
               ['#experience', '03', 'Perspectives'],
             ].map(([href, number, label]) => <a key={href} href={href} onClick={() => setOpen(false)}><b>{number}</b><span>{label}</span><ArrowRight size={16} /></a>)}
             <Link to="/pricing"><b>04</b><span>Pricing</span><ArrowRight size={16} /></Link>
-            <div className="av-home-nav__mobile-actions"><Link to="/login">Sign in</Link><Link to="/signup">Enter Avenize <ArrowRight size={15} /></Link></div>
+            <div className="av-home-nav__mobile-actions"><Link to="/login">Sign in</Link><Link to="/signup">Enter avenize <ArrowRight size={15} /></Link></div>
           </div>
         )}
       </header>
@@ -121,20 +120,20 @@ export default function LandingCanonical() {
       <section className="av-home-hero">
         <div className="mx-auto grid w-full max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[.92fr_1.08fr] lg:gap-4">
           <div className="av-home-hero__grid" data-home-reveal>
-            <p className="av-home-kicker">The Business Operating System</p>
-            <h1 className="av-home-title">Your business is connected.<br /><em>Now make it clear.</em></h1>
-            <p className="av-home-copy">Avenize brings customers, money, people and work into one operating picture — so you can see what matters, understand why, decide faster and move the business forward.</p>
+            <p className="av-home-kicker">The Home of Human Progress</p>
+            <h1 className="av-home-title">Run it all.<br /><em>One place.</em></h1>
+            <p className="av-home-copy">avenize brings customers, money, people and work into one connected place — so you can see what is happening, understand what matters, and move forward.</p>
             <div className="av-home-actions">
-              <Link to="/signup" className="av-home-primary">Start with Avenize <ArrowRight size={18} /></Link>
+              <Link to="/signup" className="av-home-primary">Start with avenize <ArrowRight size={18} /></Link>
               <a href="#business" className="av-home-secondary">See the business in motion <ArrowRight size={17} /></a>
             </div>
-            <div className="av-home-proof" aria-label="Avenize benefits">
+            <div className="av-home-proof" aria-label="avenize benefits">
               <span><Check size={14} />Built for doers who want better results</span>
               <span><ShieldCheck size={14} />Workspace data stays separate</span>
             </div>
           </div>
 
-          <div className="av-business-stage" aria-label="Avenize connects the business">
+          <div className="av-business-stage" aria-label="avenize connects the business">
             <div className="av-business-stage__halo" aria-hidden="true" />
             <div className="av-business-stage__ring" aria-hidden="true" />
             <div className="av-flow-line av-flow-line--a" aria-hidden="true" />
@@ -146,7 +145,7 @@ export default function LandingCanonical() {
             <div className="av-flow-node av-flow-node--people"><b><UserRound size={15} /></b>People</div>
             <div className="av-flow-node av-flow-node--money"><b><CircleDollarSign size={15} /></b>Money</div>
             <div className="av-business-core">
-              <div className="av-business-core__top"><span>Avenize</span><span className="av-business-core__mark"><AvenizeMark size={23} /></span></div>
+              <div className="av-business-core__top"><AvenizeMark size={23} aria-label="avenize" /></div>
               <div>
                 <div className="av-business-core__title">One operating picture.</div>
                 <div className="av-business-core__state mt-4"><i />Business is in motion</div>
@@ -160,13 +159,13 @@ export default function LandingCanonical() {
       <section id="why" className="av-home-section">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div data-home-reveal>
-            <p className="av-home-eyebrow">The Avenize difference</p>
+            <p className="av-home-eyebrow">The avenize difference</p>
             <h2 className="av-home-section-title">Stop managing systems.<br />Start understanding the business.</h2>
-            <p className="av-home-section-copy">Most business software gives you places to put information. Avenize gives you the relationships between that information — and makes the next meaningful move visible.</p>
+            <p className="av-home-section-copy">Most business software gives you places to put information. avenize gives you the relationships between that information — and makes the next meaningful move visible.</p>
           </div>
 
           <div className="av-perspective-loop" data-home-reveal>
-            <div className="av-perspective-tabs" role="tablist" aria-label="Avenize perspective loop">
+            <div className="av-perspective-tabs" role="tablist" aria-label="avenize perspective loop">
               {perspectives.map((item, index) => {
                 const Icon = item.icon
                 return (
@@ -177,7 +176,7 @@ export default function LandingCanonical() {
               })}
             </div>
             <div id="perspective-panel" className="av-perspective-display" role="tabpanel" aria-labelledby={`perspective-tab-${perspective}`} tabIndex={0} aria-live="polite">
-              <div className="av-perspective-display__bar"><span>Avenize perspective</span><span>{activePerspective.name}</span></div>
+              <div className="av-perspective-display__bar"><span>avenize perspective</span><span>{activePerspective.name}</span></div>
               <div className="av-perspective-display__body">
                 <p className="av-home-eyebrow">{activePerspective.name}</p>
                 <h3 className="av-perspective-display__headline">{activePerspective.headline}</h3>
@@ -196,7 +195,7 @@ export default function LandingCanonical() {
           <div data-home-reveal>
             <p className="av-home-eyebrow">The business in motion</p>
             <h2 className="av-home-section-title">Customer → Work → People → Money → Decision → Result.</h2>
-            <p className="av-home-section-copy">Avenize does not put your business into disconnected boxes. It shows the chain of cause and effect that makes the business move.</p>
+            <p className="av-home-section-copy">avenize does not put your business into disconnected boxes. It shows the chain of cause and effect that makes the business move.</p>
           </div>
 
           <div className="av-business-map" data-home-reveal aria-label="Connected business map">
@@ -209,7 +208,7 @@ export default function LandingCanonical() {
             {mapNodes.map((node) => <button key={node.key} type="button" aria-pressed={selectedMapNode === node.key} onClick={() => setSelectedMapNode(node.key)} className={`av-map-node av-map-node--${node.key}`} data-selected={selectedMapNode === node.key}>
               <small>{node.label}<span className="av-map-node__hint">{selectedMapNode === node.key ? 'Selected' : 'Explore'}</span></small><strong>{node.title}</strong><span>{node.detail}</span>
             </button>)}
-            <button type="button" aria-pressed={selectedMapNode === 'decision'} onClick={() => setSelectedMapNode('decision')} className="av-map-node av-map-node--decision" data-selected={selectedMapNode === 'decision'}><small>Decision<span className="av-map-node__hint">{selectedMapNode === 'decision' ? 'Selected' : 'Explore'}</span></small><strong>Approve the next move</strong><span>Avenize connects the customer, owner, work and money before the decision.</span></button>
+            <button type="button" aria-pressed={selectedMapNode === 'decision'} onClick={() => setSelectedMapNode('decision')} className="av-map-node av-map-node--decision" data-selected={selectedMapNode === 'decision'}><small>Decision<span className="av-map-node__hint">{selectedMapNode === 'decision' ? 'Selected' : 'Explore'}</span></small><strong>Approve the next move</strong><span>avenize connects the customer, owner, work and money before the decision.</span></button>
             <div className="av-map-insight" aria-live="polite">
               <span className="av-map-insight__label"><Sparkles size={13} /> CONNECTION INSIGHT</span>
               <strong>{selectedMapNode === 'customer' ? 'Every relationship has a next move.' : selectedMapNode === 'work' ? 'Projects reveal their dependencies.' : selectedMapNode === 'people' ? 'Accountability travels with the work.' : selectedMapNode === 'money' ? 'Financial impact stays connected.' : 'Decisions use the whole picture.'}</strong>
@@ -241,7 +240,7 @@ export default function LandingCanonical() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="grid gap-4 lg:grid-cols-[.8fr_1.2fr] lg:items-end" data-home-reveal>
             <div><p className="av-home-eyebrow">Built around real work</p><h2 id="real-businesses-title" className="av-home-section-title">For the people moving business forward.</h2></div>
-            <p className="av-home-section-copy">Behind every customer, project and financial decision are people doing the work. Avenize gives them a clearer way to work together.</p>
+            <p className="av-home-section-copy">Behind every customer, project and financial decision are people doing the work. avenize gives them a clearer way to work together.</p>
           </div>
           <div className="mt-8 grid gap-5 md:grid-cols-3" data-home-reveal>
             <figure className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm"><img src="https://images.pexels.com/photos/30688591/pexels-photo-30688591.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Two professionals discussing work in a modern Lagos office" loading="lazy" decoding="async" width="1000" height="667" className="h-56 w-full object-cover" /><figcaption className="p-4"><p className="font-semibold text-[var(--av-text)]">See the whole business</p><p className="mt-1 text-sm leading-6 text-black/60">Bring people, customers, work and money into one operating picture.</p><a className="mt-2 inline-block text-xs text-black/45 underline underline-offset-2" href="https://www.pexels.com/photo/professional-interview-in-modern-lagos-office-30688591/" target="_blank" rel="noreferrer">Photo by Ninthgrid on Pexels</a></figcaption></figure>
@@ -258,13 +257,13 @@ export default function LandingCanonical() {
               <p className="av-home-eyebrow">Built for action</p>
               <h2 className="av-home-section-title">Powerful underneath.<br />Simple on top.</h2>
             </div>
-            <p className="av-home-section-copy">No technical language required. Avenize progressively reveals the detail you need, when you need it — without making you learn how the system is built.</p>
+            <p className="av-home-section-copy">No technical language required. avenize progressively reveals the detail you need, when you need it — without making you learn how the system is built.</p>
           </div>
           <div className="mt-12 grid gap-5 md:grid-cols-3" data-home-reveal>
             {[
               ['State of the business', 'One place to understand what is happening now.'],
               ['Context at the moment of action', 'The why, who, money and next step stay close to the work.'],
-              ['A system that improves with you', 'The more your business runs through Avenize, the clearer its operating picture becomes.'],
+              ['A system that improves with you', 'The more your business runs through avenize, the clearer its operating picture becomes.'],
             ].map(([title, copy], i) => <article key={title} className="border-t border-black/15 pt-5"><span className="text-xs font-bold text-[var(--av-text-muted)]">0{i + 1}</span><h3 className="mt-8 text-2xl font-semibold tracking-tight">{title}</h3><p className="mt-3 max-w-sm text-sm leading-relaxed text-[var(--av-text-muted)]">{copy}</p></article>)}
           </div>
         </div>
@@ -275,8 +274,8 @@ export default function LandingCanonical() {
           <div className="av-home-final__panel" data-home-reveal>
             <p className="av-home-eyebrow">Put the business in one picture</p>
             <h2>See what matters. Understand what is connected. Move with confidence.</h2>
-            <p>Avenize is the Business Operating System for doers who want better results — without needing to become system experts.</p>
-            <Link to="/signup" className="av-home-primary">Start with Avenize <ArrowRight size={18} /></Link>
+            <p>avenize is the home of human progress — one connected place for the work of a business, built for doers who want better results without becoming system experts.</p>
+            <Link to="/signup" className="av-home-primary">Start with avenize <ArrowRight size={18} /></Link>
           </div>
         </div>
       </section>

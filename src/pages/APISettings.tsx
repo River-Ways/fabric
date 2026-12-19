@@ -220,7 +220,7 @@ export default function APISettings() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-medium text-black">API & Integrations</h1>
-          <p className="text-sm text-black mt-0.5">Connect Avenize to your tools</p>
+          <p className="text-sm text-black mt-0.5">Connect avenize to your tools</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -256,7 +256,7 @@ export default function APISettings() {
               <div>
                 <h3 className="font-medium text-[var(--av-primary)]900">API Access</h3>
                 <p className="text-sm text-[var(--av-primary)] mt-1">
-                  Use API keys to connect Avenize to your apps via REST API or Zapier/Make.
+                  Use API keys to connect avenize to your apps via REST API or Zapier/Make.
                   Keep your keys secure - they provide full access to your data.
                 </p>
               </div>
@@ -358,7 +358,7 @@ export default function APISettings() {
               <div>
                 <h3 className="font-medium text-[var(--av-text)]">Webhooks</h3>
                 <p className="text-sm text-[var(--av-primary)] mt-1">
-                  Receive real-time notifications when events happen in Avenize.
+                  Receive real-time notifications when events happen in avenize.
                   Perfect for automation and connecting to other services.
                 </p>
               </div>

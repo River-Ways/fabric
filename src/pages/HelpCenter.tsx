@@ -35,7 +35,7 @@ const HELP_RESOURCES = [
   {
     icon: Video,
     title: 'Video Tutorials',
-    description: 'Watch how to get the most out of Avenize',
+    description: 'Watch how to get the most out of avenize',
     link: '/app/knowledge'
   },
   {
@@ -57,7 +57,7 @@ export default function HelpCenter() {
         <div className="max-w-4xl mx-auto px-4 py-4">
           <Link to="/" className="inline-flex items-center gap-2 text-black hover:text-black text-sm">
             <ArrowLeft size={16} />
-            {tr('backToAvenize', 'Back to Avenize')}
+            {tr('backToAvenize', 'Back to avenize')}
           </Link>
         </div>
       </header>
@@ -146,7 +146,7 @@ export default function HelpCenter() {
       {/* Footer */}
       <footer className="py-8 px-4 bg-[var(--av-primary)]">
         <div className="max-w-4xl mx-auto text-center text-white/80 text-sm">
-          <p>&copy; {new Date().getFullYear()} Avenize. {tr('allRights', 'All rights reserved.')}</p>
+          <p>&copy; {new Date().getFullYear()} avenize. {tr('allRights', 'All rights reserved.')}</p>
           <div className="flex items-center justify-center gap-4 mt-4">
             <Link to="/privacy" className="hover:text-white">{tr('privacy', 'Privacy')}</Link>
             <Link to="/terms" className="hover:text-white">{tr('terms', 'Terms')}</Link>

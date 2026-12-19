@@ -1,5 +1,5 @@
 /**
- * Avenize skeleton primitives.
+ * avenize skeleton primitives.
  * Loading communicates structure and state without adding brand-specific
  * gradients or decorative effects.
  */

@@ -103,3 +103,60 @@ to grant access.
 6. Run `npm run typecheck`, the focused entry-choice unit test, existing auth
    and onboarding tests, UI contract/constitution gates, then the full local
    verification route. Verify deployed behavior separately before release.
+
+
+## Adaptive entry, onboarding and invitation continuation (2026-12-18)
+
+The product front door uses separate, explicit journeys:
+- **Returning user:** sign-in, with a small secondary link to account creation.
+- **New owner:** sign-up, then the canonical owner onboarding flow.
+- **Invited member:** invitation review and role-aware welcome at `/join/:inviteId`; the invitation remains the authority for organization and membership.
+
+Owner onboarding asks for the first business priority and initial team size. Team-size choices are revealed after a first priority is selected. The tool catalogue is initially filtered using the selected industry and first priority; the user can always choose **Explore all tools**. These choices improve presentation and recommendations only. They never grant roles, permissions, entitlements or access.
+
+Invited-member continuation:
+1. Validate the invitation through the existing server-backed invitation lookup.
+2. Show the organization and server-assigned role only after the invitation is valid.
+3. Let an existing account sign in with the invitation context preserved; let a new account sign up against the invited email.
+4. For email-confirmed signup or OAuth, carry the one-time invitation token in the callback URL and keep it in memory only.
+5. After session verification and any required MFA, call the canonical `accept_invite` RPC. The RPC remains authoritative for expiry, revocation, email binding, membership and role.
+6. Refresh canonical membership and enter the workspace. If the token is invalid or expired, explain that a new invitation is needed.
+
+Invitation tokens must never be stored in localStorage or other persistent browser storage. Temporary pre-signup context is tab-scoped; legacy persistent onboarding and invitation values are purged. Cookie consent is a distinct, non-authentication preference and may persist so the user's consent choice is respected.
+
+A role-aware welcome sentence may help explain the invited member's likely work focus, but must not infer or grant access. Workspace role, membership and RLS remain authoritative. A user joining a second workspace must retain existing memberships.
+
+### Additional acceptance scenarios
+
+7. Email-confirmed invite signup accepts the invitation from the callback without falling into owner onboarding.
+8. Existing-account password sign-in and OAuth sign-in preserve the invitation through MFA and accept it only after verification.
+9. Expired, revoked, wrong-email and already-used invitations do not expose organization details or create membership.
+10. No bearer invitation token or temporary onboarding state is written to persistent browser storage.
+11. A changed first priority or industry updates recommended tools; manually selected tools remain visible; **Explore all tools** exposes the complete catalogue.
+
+## Ease promise and first-use acceptance (2026-12-18)
+
+Avenize setup and everyday use must be self-explanatory. A customer must not need
+a consultant, implementation agent or paid setup service to configure and use
+the standard product. There are no setup or implementation fees. Optional
+paid add-ons, if offered, must be clearly priced and must not be required to
+understand or operate standard features.
+
+### Five-minute first-use target
+
+A first-time user with no prior Avenize experience must be able to:
+
+1. Enter a usable workspace through the standard owner onboarding path.
+2. Add a customer using the simplest supported customer-creation flow.
+3. Create and assign a task to themselves or an eligible team member.
+
+The customer-add and task-assignment portion must complete in under five minutes
+without assistance. Record the starting state, completion time, errors, abandoned
+steps and whether any help was needed. Do not count developer familiarity,
+pre-seeded customer/task data, or staff intervention as successful completion.
+
+This is a product acceptance target, not a marketing claim until independently
+tested with first-time users. Test owner and invited-member journeys separately;
+the invited-member journey must respect the invitation's server-authoritative
+role and permissions. AI assistance may clarify or summarize, but the core
+journey must remain understandable and completable without AI.

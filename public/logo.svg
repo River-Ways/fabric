@@ -1,12 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <title>Avenize</title>
-  <path d="M7 18 32 4l25 14v7L32 11 7 25v-7Z" fill="#0B1F44"/>
-  <defs>
-    <linearGradient id="avenize-mark-accent" x1="7" y1="29" x2="57" y2="36" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#086CFF"/>
-      <stop offset="1" stop-color="#0ED7FF"/>
-    </linearGradient>
-  </defs>
-  <path d="M7 29 32 15l25 14v7L32 22 7 36v-7Z" fill="url(#avenize-mark-accent)"/>
-  <path d="M7 40 32 26l25 14v7L32 61 7 47v-7Z" fill="#0B1F44"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-18 -42 534 188" role="img" aria-label="avenize"><title>avenize</title>
+<g transform="skewX(-2.5)" fill="none" stroke="#08070C" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+<path d="M 6 74 A 34 36 0 1 1 74 74 A 34 36 0 1 1 6 74 M 74 38 L 74 110 M 73 110 C 80 114 90 114 98 110 M 125 110 L 98 20 L 125 110 L 152 20 M 152 20 C 156 32 160 48 166 57 M 176 57 L 234 57 A 34 45 0 1 0 221.85 91.47 M 234 92 C 242 84 248 58 252 48 M 252 110 L 252 48 A 29 29 0 0 1 310 48 L 310 110 M 310 110 C 317 104 323 58 330 20 M 330 20 L 330 110 M 337 110 C 343 114 352 114 360 110 M 360 20 L 416 20 L 364 110 L 420 110 M 420 110 C 424 102 428 76 432 57 M 442 57 L 500 57 A 34 45 0 1 0 487.85 91.47 C 472 108 486 106 498 96"/>
+<circle cx="331" cy="-7" r="7.6" fill="#08070C" stroke="none"/>
+</g></svg>

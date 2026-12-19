@@ -37,7 +37,7 @@ export default function ControlAuditHub() {
           <ShieldCheck size={24} className="text-[var(--av-primary)]" /> Control & Audit
         </h1>
         <p className="text-sm text-[var(--av-text-secondary)] mt-1">
-          The machinery that governs execution — separate from the business modules. Avenize audits its own health, reconciles its books, manages incidents, and controls configuration.
+          The machinery that governs execution — separate from the business modules. avenize audits its own health, reconciles its books, manages incidents, and controls configuration.
         </p>
       </div>
 
@@ -351,7 +351,7 @@ function DriftTab({ bid }: { bid?: string }) {
         <Workflow size={18} className="text-[var(--av-primary)] mt-0.5" />
         Process drift compares designed workflows with actual execution and detects repeated shadow processes. Automation drift validates automations against current roles, policies and org structure.
       </div>
-      {findings.length === 0 ? <Empty text="No drift findings. Avenize compares what's designed against what actually happens." /> : findings.map(f => (
+      {findings.length === 0 ? <Empty text="No drift findings. avenize compares what's designed against what actually happens." /> : findings.map(f => (
         <div key={f.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
           <div className="flex items-center justify-between">
             <span className="font-medium text-[var(--av-text)] capitalize">{f.drift_type.replace(/_/g,' ')}</span>

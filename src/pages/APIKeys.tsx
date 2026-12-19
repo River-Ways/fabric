@@ -389,7 +389,7 @@ export default function APIKeysPage() {
         <div className="mt-6 bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
           <h3 className="text-sm font-medium text-[var(--av-text)] mb-2">API Documentation</h3>
           <p className="text-sm text-[var(--av-text-muted)] mb-3">
-            Learn how to use the Avenize API to build integrations.
+            Learn how to use the avenize API to build integrations.
           </p>
           <span className="text-sm text-[var(--av-text-muted)]">
             API documentation ships with the Edge API gateway deployment.

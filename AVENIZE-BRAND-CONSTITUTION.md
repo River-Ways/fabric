@@ -1,280 +1,91 @@
 # AVENIZE BRAND CONSTITUTION
 
-**Status:** Governing brand law
-**Version:** 3.0
-**Effective:** 2026-09-17
+**Status:** Governing brand law  
+**Version:** 4.0 — approved direction, implementation in progress  
+**Effective:** 2026-12-18
 
-This document is the single source of truth for the Avenize brand identity. It governs the public website, product application, onboarding, Sarah, native surfaces, documents, campaigns, social creative, and brand assets.
+This constitution governs Avenize across the public website, product, onboarding, invited-member journeys, native surfaces, documents, campaigns and support experiences.
 
-## 1. Brand definition
+## 1. Brand platform
 
-### Brand name
-**Avenize**
+**Brand:** Avenize  
+**North star:** **The Home of Human Progress.**  
+**Brand essence:** **Clarity in motion.**  
+**Public line:** **Run it all. One place.**  
+**Supporting promise:** **Set up in minutes. Easy to understand.**  
+**Ease promise:** Setup and everyday use are self-explanatory. No consultant, no setup agent, and no setup or implementation fees.  
+**Experience narrative:** **See more. Understand more. Achieve more.**
 
-### Brand meaning
-Avenize is derived from **avenue**: a clear route, a place where things connect, and a way forward.
+The Business Operating System is the product category, not the brand idea.
 
-### Brand line
-**The Avenue for Business.**
+Avenize brings the work of a business together so people can see what is happening, understand what matters and move forward. Progress is human, shared and measurable—not a decorative promise or a technology spectacle.
 
-### Brand essence
-**Clarity in motion.**
+The ease promise is a product requirement: a first-time user should be able to get started and complete essential work without a consultant, paid setup service or technical knowledge. Optional paid add-ons must be transparent and must not be required to understand or operate standard features. The five-minute first-use target is not an advertising claim until tested with independent first-time users.
 
-### Brand promise
-**A clearer way to run your business.**
+## 2. Approved identity direction
 
-### Product category
-**Business Operating System** is the descriptive category. It is not the primary brand idea.
+The approved logo direction is **Direction C — Fully Connected (Progressive Motion)**.
 
-## 2. Core idea
+- The logo is the lowercase **avenize** wordmark only.
+- Letterforms should be original, connected and continuous, with subtle upward-forward momentum.
+- The wordmark must work in black on light surfaces, white on dark surfaces and single-colour applications.
+- Do not add a separate A-symbol, geometric badge, stacked planes or independent product icon as part of the logo.
+- Do not substitute a generic font lockup for the final custom connected letterforms. A typographic implementation is transitional until the approved vector artwork is completed and reviewed.
+- Preserve legibility, proportion and recognizability at every size. Do not distort or over-animate the wordmark.
 
-Businesses contain many moving parts: people, customers, sales, quotes, orders, money, work, and decisions.
+## 3. Motif language
 
-Avenize brings those parts together and gives the business a clearer way through them.
+Supporting motifs express connection, human progress, adaptive pathways and belonging.
 
-The brand idea is:
+- A continuous line can connect people, work, information and outcomes.
+- Branches may unfold as a person answers a question or chooses a journey.
+- Separate paths may converge to express joining a team.
+- A returning path may express continuity and familiarity.
+- Progress paths may resolve into a clear next step.
 
-**See → Understand → Decide → Act → Move Forward**
+Motifs support the wordmark; they are not alternate logos. Avoid literal roads, arrows everywhere, generic network diagrams, decorative blobs and visual noise. Motion must communicate a meaningful transition and respect reduced-motion preferences.
 
-The avenue metaphor should be felt through connection, direction, continuity, and progress rather than illustrated literally with road graphics.
+## 4. Colour governance
 
-## 3. Brand personality
+The previously explored palette remains **under evaluation**. No earlier colour proposal is automatically approved.
 
-Avenize is:
+- Keep product surfaces semantic and token-driven.
+- Wordmark colour is single-colour per application: black/dark on light, white on dark, or another explicitly approved single-colour use.
+- Semantic colours communicate success, caution, risk and information; they are not decorative brand colours.
+- Customer/workspace branding is separate from immutable Avenize product identity.
+- Do not hardcode a palette into individual screens or allow workspace branding to recolour the Avenize wordmark.
+- Final palette approval requires contrast, accessibility, light/dark, mobile, real-interface and distinctiveness checks.
 
-- Human
-- Clear
-- Calm
-- Capable
-- Thoughtful
-- Confident
-- Warm
-- Precise
-- Progressive
+## 5. Typography governance
 
-Avenize is never:
+The runtime type system must use shared semantic tokens. Hanken Grotesk Variable is the current runtime family, but its final status as the permanent brand typeface remains subject to the brand evaluation. Do not introduce a second display family or replace typography ad hoc inside individual screens.
 
-- Robotic
-- Noisy
-- Corporate for its own sake
-- Aggressive
-- Futuristic for decoration
-- Overly playful
-- Technical when plain language works
-- Salesy
-- AI-theatrical
+## 6. Personality and voice
 
-## 4. Human-over-AI principle
+Avenize is human, clear, thoughtful, capable, inclusive, confident, warm, precise and progressive.
 
-Avenize uses advanced intelligence underneath the experience, but the interface must not look like an AI product.
+Avenize is not robotic, noisy, needlessly corporate, aggressive, overly playful, jargon-heavy or AI-theatrical.
 
-Do not make AI terminology, glowing effects, purple gradients, chat boxes, robots, or synthetic imagery the visual identity.
+Prefer plain language that explains the user's next meaningful step. The experience should make people feel capable and understood—not tested or processed.
 
-AI is infrastructure and capability. Human understanding is the experience.
+## 7. Product identity and workspace identity
 
-The desired user feeling is:
+Avenize product identity is immutable across tenants. Workspace name, logo, colours and appearance preferences belong to the customer and must remain tenant-scoped. A user's theme preference must not rewrite the product brand, and a workspace administrator must not replace the Avenize wordmark.
 
-> **I understand my business.**
+## 8. Motion and accessibility
 
-not:
+Motion represents arrival, connection, direction, progress, continuity and completion. Keep product motion subtle, purposeful and performant. Respect `prefers-reduced-motion`, keyboard focus, contrast, touch targets, zoom and screen-reader semantics.
 
-> I am using an AI application.
+## 9. Enforcement
 
-## 5. Logo
+Release checks must verify:
+- wordmark-only product identity; no separate Avenize symbol in canonical lockups;
+- lowercase spelling and approved brand language;
+- public line "Run it all. One place." and the self-explanatory ease promise;
+- no retired mark artwork in first-party runtime surfaces;
+- semantic tokens for product surfaces and controls;
+- workspace branding remains separate from product identity;
+- light/dark/system behaviour and reduced-motion support;
+- motif usage remains decorative, accessible and non-interfering.
 
-The logo represents:
-
-- Connection
-- Direction
-- Flow
-- Continuity
-- Movement
-- A way forward
-
-The symbol does not need to literally depict an avenue or the letter A. Its recognition comes from consistent use.
-
-### Logo behaviour
-
-Static usage is simple and confident: primarily Avenize Black on light surfaces or white on dark surfaces.
-
-In motion, the mark may express separation → connection → direction, but logo animation must remain restrained and purposeful.
-
-## 6. Colour
-
-### Primary identity
-
-**Avenize Black** — `#111111`
-**Avenize White** — `#FFFFFF`
-**Avenize Mist** — `#F5F5F5`
-**Avenize Stone** — `#E7E7E7`
-**Avenize Slate** — `#71717A`
-
-The visual identity is neutral-first.
-
-### Semantic colour
-
-Colour may communicate meaning:
-
-- Green — healthy, complete, successful
-- Amber — attention, pending, caution
-- Red — problem, risk, failure
-- Blue — information or contextual communication
-
-Semantic colours are not decorative workspace branding.
-
-### Prohibited identity treatment
-
-Avenize must not use a blue-to-violet or purple gradient as its signature brand treatment.
-
-Purple must not be used as an AI identity colour.
-
-## 7. Typography
-
-### Primary typeface
-
-**Hanken Grotesk Variable**
-
-Hanken Grotesk Variable is the single Avenize brand typeface for marketing, product UI, onboarding, Sarah, documentation, and campaign creative.
-
-System fallbacks are allowed for resilience, but no secondary display family is part of the Avenize identity.
-
-### Weights
-
-- 400 — body and normal communication
-- 500 — controls, labels, emphasis
-- 600 — headings
-- 700 — rare high-priority metrics or display emphasis
-
-Typography should breathe. Large headlines use generous line height and controlled tracking rather than extreme display treatment.
-
-## 8. Photography
-
-Photography should show real people and real business contexts.
-
-Preferred:
-
-- Founders
-- Operators
-- Teams
-- Customers
-- Work in progress
-- Natural expressions
-- Natural light
-- Real working environments
-
-Avoid:
-
-- Handshake stock photography
-- Artificially perfect smiles
-- Staged corporate boardrooms
-- Blue-suited executive clichés
-- Obvious AI-generated people
-
-## 9. Visual language
-
-The identity is:
-
-**Neutral · Editorial · Spacious · Human · Object-based · Precise**
-
-Cards are information objects, not decoration.
-
-Business objects include people, customers, leads, requests, quotes, orders, payments, tasks, meetings, projects, and documents.
-
-Each important object should make its identity, status, relationship, context, and next action understandable.
-
-## 10. Motion identity
-
-Motion represents:
-
-- Arrival
-- Connection
-- Direction
-- Progress
-- Continuity
-- Completion
-- Change
-
-Product motion is subtle and responsive.
-
-Marketing motion may be more expressive but must remain coherent with the same identity.
-
-No motion exists only to demonstrate technical capability.
-
-Respect `prefers-reduced-motion` everywhere.
-
-## 11. Voice
-
-Avenize speaks plainly and confidently.
-
-Prefer:
-
-**Know what changed.**
-
-**See what's happening.**
-
-**What needs your attention?**
-
-**Let work move forward.**
-
-Avoid:
-
-**AI-powered business intelligence platform**
-
-**Seamless transformation**
-
-**Unleash your potential**
-
-**The future of AI-powered business**
-
-The product should explain outcomes and actions before technology.
-
-## 12. Product relationship model
-
-Avenize should make business relationships visible.
-
-Example:
-
-**Customer**
-→ **Quote**
-→ **Order**
-→ **Payment**
-→ **Revenue**
-
-This is how the Avenue idea becomes product behaviour: things connect, move, and become understandable.
-
-## 13. Marketing relationship model
-
-The marketing website follows the same narrative:
-
-**Complexity → Connection → Understanding → Direction → Progress**
-
-The website should demonstrate the product instead of merely describing it.
-
-Real people, real business situations, and real product interfaces are preferred over abstract AI spectacle.
-
-## 14. Non-negotiable rules
-
-1. **Avenize means The Avenue for Business.**
-2. **Hanken Grotesk Variable is the single brand typeface.**
-3. **Neutral-first colour is the identity.**
-4. **AI is not the visual identity.**
-5. **Real people are preferred over synthetic people.**
-6. **Motion communicates direction or state.**
-7. **Plain language beats technical language.**
-8. **The app and marketing site share one identity.**
-9. **New design work extends existing Avenize tokens and components.**
-10. **Any deliberate exception must be documented and reviewed.**
-
-## 15. Enforcement
-
-Brand enforcement is part of the release gate.
-
-The repository must verify:
-
-- Hanken Grotesk Variable is the canonical typeface in runtime styles.
-- Google Sans is not used as an Avenize runtime typeface.
-- The canonical brand line is present in the public metadata.
-- The primary identity remains neutral-first.
-- New AI-slop identity patterns do not enter the application.
-
-The brand constitution is normative. The implementation may evolve; the identity principles do not drift accidentally.
+The approved direction is fixed; unfinished custom letterform artwork and palette exploration remain explicitly open. Do not call transitional artwork final.

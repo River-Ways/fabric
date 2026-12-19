@@ -216,7 +216,7 @@ export default function ExecutiveCockpit() {
           {/* THE AVENIZE BUSINESS BRAIN — the intelligence-first surface.
               State + Next Best Action + Diagnosis + Value Ledger, before the
               metrics. This is "what is happening / why / what should I do /
-              how much value did Avenize create" — the directive's core. */}
+              how much value did avenize create" — the directive's core. */}
           <BusinessStateCard state={brain?.state} />
           <NextBestActionCard nba={brain?.next_best_action} />
           <DiagnosisCard diagnoses={brain?.diagnoses} bid={bid} />
@@ -785,7 +785,7 @@ function RecommendationsCard({
       </div>
       {recommendations.length === 0 ? (
         <p className="text-xs text-[var(--av-text-muted)] py-2">
-          No open recommendations. As your business data grows, Avenize will surface specific, evidenced actions here. <ClaimTag type="FACT" />
+          No open recommendations. As your business data grows, avenize will surface specific, evidenced actions here. <ClaimTag type="FACT" />
         </p>
       ) : (
         <div className="space-y-2">
@@ -1279,7 +1279,7 @@ function ValueLedgerCard({ ledger }: { ledger?: ValueLedger | null }) {
       <div className="rounded-2xl bg-[var(--av-surface)] p-5 mb-4">
         <div className="flex items-center gap-2 mb-1">
           <DollarSign size={16} className="text-[var(--av-text-muted)]" />
-          <span className="text-sm font-medium text-[var(--av-text)]">Value Avenize has created</span>
+          <span className="text-sm font-medium text-[var(--av-text)]">Value avenize has created</span>
         </div>
         <p className="text-sm text-[var(--av-text-secondary)]">{ledger.note}</p>
       </div>
@@ -1289,7 +1289,7 @@ function ValueLedgerCard({ ledger }: { ledger?: ValueLedger | null }) {
     <div className="rounded-2xl bg-[var(--av-surface)] p-5 mb-4">
       <div className="flex items-center gap-2 mb-3">
         <DollarSign size={16} className="text-[var(--av-success)]" />
-        <span className="text-sm font-medium text-[var(--av-text)]">Value Avenize has created</span>
+        <span className="text-sm font-medium text-[var(--av-text)]">Value avenize has created</span>
         <ClaimTag type="FACT" />
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-3">

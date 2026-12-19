@@ -84,7 +84,7 @@ export default function IntelligenceHub() {
       <div className="mt-6 rounded-xl bg-[var(--av-surface)] p-4 flex items-start gap-3 text-sm text-[var(--av-text-secondary)]">
         <Info size={18} className="text-[var(--av-info)] mt-0.5 shrink-0" />
         <span>
-          Avenize separates <b>FACT</b> (recorded), <b>INFERENCE</b> (evidence suggests), <b>ESTIMATE</b> (calculated approximation) and <b>RECOMMENDATION</b> (option to consider). High-impact decisions always require authorized human review.
+          avenize separates <b>FACT</b> (recorded), <b>INFERENCE</b> (evidence suggests), <b>ESTIMATE</b> (calculated approximation) and <b>RECOMMENDATION</b> (option to consider). High-impact decisions always require authorized human review.
         </span>
       </div>
     </div>

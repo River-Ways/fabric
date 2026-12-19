@@ -36,7 +36,7 @@ export function SubsidiarySwitcher() {
                 <Building2 className={`h-4 w-4 ${b.business_id === activeBusinessId ? 'text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'}`} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{b.name ?? 'Untitled'}</span>
-                  <span className="block text-[11px] capitalize text-[var(--av-text-muted)]">{b.entity_type ?? 'company'} · {b.access_role.replace('group_', '')}</span>
+                  <span className="block text-[11px] capitalize text-[var(--av-text-muted)]">{b.entity_type ?? 'company'} · {(b.access_role ?? '').replace('group_', '')}</span>
                 </span>
                 {b.business_id === activeBusinessId && <Check className="h-4 w-4 text-[var(--av-primary)]" />}
               </Button>

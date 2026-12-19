@@ -27,7 +27,7 @@ export default function GrowthTools() {
   const [active, setActive] = useState<ToolId>('health')
   useEffect(() => {
     captureAttribution()
-    document.title = 'Free Business Tools & Calculators | Avenize'
+    document.title = 'Free Business Tools & Calculators | avenize'
     setMeta('description', 'Free business calculators for profit margin, break-even, ROI, cash runway, sales conversion, customer lifetime value and business health.')
     setCanonical(window.location.origin + window.location.pathname)
   }, [])
@@ -39,7 +39,7 @@ export default function GrowthTools() {
       <main className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
       <header className="border-b border-[var(--av-border)] bg-white/80 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between gap-4">
-          <Link to="/" className="inline-flex items-center gap-2 font-semibold tracking-tight text-lg"><AvenizeMark size={28} aria-label="Avenize" /><span>Avenize</span></Link>
+          <Link to="/" className="inline-flex items-center gap-2 font-semibold tracking-tight text-lg"><AvenizeMark size={28} aria-label="avenize" /></Link>
           <div className="flex items-center gap-2">
             <Link to="/pricing" className="hidden sm:inline-flex min-h-10 items-center px-3 text-sm text-[var(--av-text-secondary)]">Pricing</Link>
             <Link to="/signup" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold bg-[var(--av-primary)] text-white">
@@ -51,10 +51,10 @@ export default function GrowthTools() {
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-10">
         <div className="max-w-3xl">
-          <p className="text-sm font-semibold uppercase tracking-[.14em] text-[var(--av-primary)]">Avenize Growth Tools</p>
+          <p className="text-sm font-semibold uppercase tracking-[.14em] text-[var(--av-primary)]">avenize Growth Tools</p>
           <h1 className="mt-3 text-4xl sm:text-5xl font-semibold tracking-tight">Understand the business before you change it.</h1>
           <p className="mt-5 text-lg leading-8 text-[var(--av-text-secondary)]">
-            Practical calculators and a short business health check for owners and teams. Use the result as a starting point, then bring the real business into Avenize for connected records, work and decisions.
+            Practical calculators and a short business health check for owners and teams. Use the result as a starting point, then bring the real business into avenize for connected records, work and decisions.
           </p>
         </div>
       </section>
@@ -91,7 +91,7 @@ export default function GrowthTools() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 grid md:grid-cols-3 gap-5">
           {[
             [Gauge, 'See the state', 'Start with the numbers you already know.'],
-            [LineChart, 'Connect the work', 'Avenize links customers, sales, money, people and projects.'],
+            [LineChart, 'Connect the work', 'avenize links customers, sales, money, people and projects.'],
             [LockKeyhole, 'Keep control', 'Your workspace remains private and access-controlled.'],
           ].map(([Icon, title, body]) => (
             <div key={String(title)} className="av-card p-6">
@@ -108,7 +108,7 @@ export default function GrowthTools() {
           <div className="max-w-2xl">
             <div className="flex items-center gap-2 text-[var(--av-primary)] text-sm font-semibold"><Sparkles size={16} /> From a calculation to a connected business</div>
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-3">Keep the result. Then bring the real work together.</h2>
-            <p className="mt-3 text-[var(--av-text-secondary)] leading-7">The tools above use only the numbers you enter. Avenize can connect the underlying business records so future decisions can be grounded in the actual state of the business.</p>
+            <p className="mt-3 text-[var(--av-text-secondary)] leading-7">The tools above use only the numbers you enter. avenize can connect the underlying business records so future decisions can be grounded in the actual state of the business.</p>
           </div>
           <Link to="/signup" className="shrink-0 inline-flex items-center justify-center gap-2 min-h-12 rounded-xl px-5 bg-[var(--av-primary)] text-white font-semibold">
             Get started <ArrowRight size={17} />
@@ -225,7 +225,7 @@ function HealthCheck() {
         <p className="text-sm mt-2 text-[var(--av-text-secondary)]">Answered {answered} of {questions.length}. Your result changes as you answer.</p>
       </div>
       {answered === questions.length && (
-        <div className="mt-5 flex items-start gap-3 text-sm text-[var(--av-text-secondary)]"><CheckCircle2 size={18} className="text-[var(--av-success)] shrink-0 mt-0.5" /> Use this as a conversation starter. Avenize can connect the underlying work once your business is inside the workspace.</div>
+        <div className="mt-5 flex items-start gap-3 text-sm text-[var(--av-text-secondary)]"><CheckCircle2 size={18} className="text-[var(--av-success)] shrink-0 mt-0.5" /> Use this as a conversation starter. avenize can connect the underlying work once your business is inside the workspace.</div>
       )}
     </div>
   )

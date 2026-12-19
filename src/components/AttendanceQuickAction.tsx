@@ -69,7 +69,12 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
 
   const saveTimerSettings = (next: WorkTimerSettings) => {
     setTimerSettings(next)
-    try { window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next)) } catch { /* Settings remain usable for this view. */ }
+    try {
+      window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next))
+    } catch {
+      // The selected settings still apply in this view, but make the persistence failure visible.
+      showToast('These settings apply for now, but could not be saved on this device.', 'error')
+    }
   }
 
   const load = useCallback(async () => {
@@ -182,7 +187,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     if (elapsedHours < timerSettings.reminderAfterHours || reminderSentRef.current === active.id) return
     reminderSentRef.current = active.id
     if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification('Avenize work timer reminder', { body: 'Your work session has been running for ' + timerSettings.reminderAfterHours + ' hours. Check your attendance when convenient.' })
+      new Notification('avenize work timer reminder', { body: 'Your work session has been running for ' + timerSettings.reminderAfterHours + ' hours. Check your attendance when convenient.' })
     }
   }, [active?.id, active?.check_in_at, checkedIn, now, timerSettings.browserReminders, timerSettings.reminderAfterHours])
 
@@ -265,7 +270,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        {display.canCheckIn && <p className="flex items-center gap-2 text-xs text-[var(--av-text-muted)]"><LocateFixed size={13} /> Check in here before you start. Avenize records the session against today’s attendance record.</p>}
+        {display.canCheckIn && <p className="flex items-center gap-2 text-xs text-[var(--av-text-muted)]"><LocateFixed size={13} /> Check in here before you start. avenize records the session against today’s attendance record.</p>}
         <button type="button" onClick={() => setSettingsOpen(value => !value)} aria-expanded={settingsOpen} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[var(--av-border)] px-3 text-xs font-semibold text-[var(--av-text)] hover:bg-[var(--av-surface-elevated)]"><Settings2 size={14} /> Timer settings</button>
       </div>
       {settingsOpen && <div className="mt-3 grid gap-4 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4 sm:grid-cols-2">
@@ -289,9 +294,9 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
             } else saveTimerSettings({ ...timerSettings, browserReminders: enabled && 'Notification' in window && Notification.permission === 'granted' })
           }} className="mt-1 h-4 w-4 accent-[var(--av-primary)]" />
         </div>
-        <p className="sm:col-span-2 text-xs text-[var(--av-text-muted)]">These display preferences are saved in this browser. Attendance times and the 24-hour maximum remain controlled by Avenize’s server.</p>
+        <p className="sm:col-span-2 text-xs text-[var(--av-text-muted)]">These display preferences are saved in this browser. Attendance times and the 24-hour maximum remain controlled by avenize’s server.</p>
       </div>}
-      {stale && <p className="mt-3 flex items-center gap-2 text-xs text-[var(--av-warning)]"><ShieldCheck size={13} /> This session exceeded the 24-hour maximum. Resolve it to stop the timer; Avenize records no more than 24 hours.</p>}
+      {stale && <p className="mt-3 flex items-center gap-2 text-xs text-[var(--av-warning)]"><ShieldCheck size={13} /> This session exceeded the 24-hour maximum. Resolve it to stop the timer; avenize records no more than 24 hours.</p>}
       {!stale && checkedIn && <p className="mt-3 flex items-center gap-2 text-xs text-[var(--av-text-muted)]"><ShieldCheck size={13} /> Session is open{display.overnight ? ' from the previous day — it will close against the correct shift' : ''}. The timer updates continuously until you check out.</p>}
     </section>
   )
