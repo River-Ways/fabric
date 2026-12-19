@@ -2,6 +2,7 @@
   "directory": [
     "api-gateway",
     "ask-avenize",
+    "auth-email-hook",
     "campaign-send",
     "capture-process",
     "discovery-source-ingest",

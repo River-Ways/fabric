@@ -42,8 +42,9 @@ fi
 #   unauthenticated calls before the function runs.
 # - verify-jwt OFF: the function does its own auth — provider HMAC
 #   (paystack/resend svix), an internal shared secret (cron/automation), its
-#   own API-key verification (api-gateway), or a mixed flow (webauthn's
-#   pre-auth assertion ceremony would be rejected by platform JWT).
+#   own API-key verification (api-gateway), a standardwebhooks signature
+#   (auth-email-hook, called by GoTrue which has no user JWT), or a mixed flow
+#   (webauthn's pre-auth assertion ceremony would be rejected by platform JWT).
 VERIFY_JWT="ask-avenize maxkb-knowledge parse-intent paystack-verify subscription-management"
 
 FAIL=0
