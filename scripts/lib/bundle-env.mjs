@@ -80,3 +80,51 @@ export function bundleProblems({ projectUrls, sawKey }) {
   }
   return problems
 }
+
+/**
+ * Environments where Cloudflare builds and publishes the artifact itself
+ * (Workers Builds / Pages). Those builds run the repository's `build` script
+ * directly, so they never pass through `deploy:cloudflare` and therefore never
+ * met `verify-cloudflare-build`. That is how an unconfigured bundle reached
+ * production while every guarded path stayed green.
+ */
+export const PUBLISHING_ENVIRONMENTS = ['PUBLISHING', 'WORKERS_CI', 'CF_PAGES']
+
+/**
+ * The name of the publishing environment, or null for a local/CI build.
+ *
+ * PUBLISHING=1 is authoritative and must be set by the publisher's build command
+ * (`npm run build:cloudflare`). The platform variables are a fallback only: if a
+ * publisher omits them, enforcement must not silently disappear, so the release
+ * path sets the flag explicitly rather than relying on detection.
+ */
+export function publishingEnvironment(env = process.env) {
+  return PUBLISHING_ENVIRONMENTS.find((name) => Boolean(env[name])) ?? null
+}
+
+/**
+ * Decide whether this build is allowed to be published.
+ *
+ * Only a publishing environment is gated: an ordinary local or CI build may
+ * legitimately run without credentials (tests, Lighthouse, PR previews), so
+ * failing those would train people to ignore the check.
+ */
+export function publishGateProblems(bundle, env = process.env) {
+  const publisher = publishingEnvironment(env)
+  if (!publisher) return { publisher: null, problems: [] }
+
+  const problems = []
+  if (!bundle.ok) {
+    problems.push(`cannot inspect the built bundle (${bundle.reason})`)
+    return { publisher, problems }
+  }
+
+  problems.push(...bundleProblems(bundle))
+  if (bundle.placeholderRefs > 0) {
+    problems.push(
+      `bundle references the ${PLACEHOLDER} fallback ${bundle.placeholderRefs} time(s) — ` +
+        `VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY were not supplied to this build`
+    )
+  }
+  return { publisher, problems }
+}
