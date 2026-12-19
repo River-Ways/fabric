@@ -255,6 +255,14 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/17_money_table_write_lockdown.sql
 
+      # Entitlement gate: an unknown module must be denied, and readiness must be
+      # read from module_status. A fail-open can_access_module grants every module
+      # to every plan, so this suite asserts the effective behaviour, not the SQL.
+      - name: Entitlement module gate fails closed
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/65_entitlement_module_gate.sql
+
       - name: Pre-auth account lockout RPC grant and side-effect regression
         env:
           PGPASSWORD: postgres

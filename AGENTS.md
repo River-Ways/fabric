@@ -6455,3 +6455,141 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+---
+
+## Session (2026-12-19): Entitlement enforcement was failing OPEN in production
+
+`SUPABASE_DB_URL` was finally available this session, so the audit claim could be
+checked against the live database instead of the repo. It held — and was worse
+than reported.
+
+### What the live database actually did
+
+`public.can_access_module(uuid,text)` had been replaced **out of band** (no
+migration in this repo defines the JSONB variant) with:
+
+```sql
+v_entitled := COALESCE((v_features ->> p_module_key)::boolean, true);
+RETURN jsonb_build_object('can_access', v_entitled, 'entitled', v_entitled, 'ready', true);
+```
+
+Reproduced as a real free-plan owner: an unknown module returned `can_access =
+true`, every module returned `true`, and `ready` was hardcoded so
+`module_status` was never consulted. `list_accessible_modules` had the same
+defect and returned a hardcoded key list. The two-flag gate did not exist.
+
+Second finding: the live catalogue was **missing**. `module_plan_tiers` held a
+single row (`discovery`), so there was nothing to gate against. The 25-module
+seed in `20260101000005` never landed live.
+
+Third finding: **three incompatible plan→tier scales**. Repo
+`20260101000005` used 0–3 (0 free · 1 starter · 2 professional · 3 enterprise);
+repo `20260821170000` also 0–3 but with `team`/`business` mapped to 2; live
+`resolve_plan_tier` used **0–5** (free0 · starter1 · team2 · business3 · pro4 ·
+scale5) and did not recognise the legacy `professional`/`growth`/`enterprise`
+codes the plan CHECK still permits, so those rows silently resolved to **free**.
+
+### The fix (PR #985, applied to production)
+
+- `can_access_module` fails closed for unknown modules, reads readiness from
+  `module_status`, honours the seven-day trial (`is_business_in_trial`), and
+  refuses non-members with 42501. Return type is the canonical TABLE, so the
+  live JSONB variant had to be **dropped first** — `CREATE OR REPLACE` cannot
+  change a return type.
+- `list_accessible_modules` returns `(module_key, can_access, entitled, ready)`.
+  The committed canonical version returned only `(module_key, ready, entitled)`
+  — the client intersects all three booleans, so it would have hidden
+  everything. Live and repo had *different* wrong shapes.
+- Catalogue re-seeded on the live 0–5 scale, translating the original intent:
+  `starter→starter`, `professional→team`, `enterprise→pro`.
+- Tier 0 is an explicit **foundation** (`crm`, `projects` — which
+  `get_plan_features('free')` already grants — plus `tasks`, `approvals`,
+  `calendar`, `hr` from `BASE_TOOLS`). Without it, fail-closed would have
+  locked every free business (all 39 live businesses, 0 paying) out of every
+  route, because `RequireModule` gates owners too.
+- Dropped the permissive owner/admin `ALL` policy on `business_entitlements`.
+  Table-level writes were already revoked by the money write lockdown, so this
+  is defence in depth only.
+
+### Verification discipline
+
+`tests/database/41_entitlement_module_gate.sql` asserts **effective behaviour**
+as a real member inside a transaction that is rolled back (no residue): unknown
+denied, free = foundation only, paid unlocks its tier, readiness gates even a
+paid plan, trial grants entitlement but not readiness, non-member 42501, anon
+denied. Wired into `ci.yml` + `avenize-chain-verification.yml`.
+
+Rehearsed the whole migration on production inside `BEGIN … ROLLBACK` before
+applying for real, then applied and re-applied (idempotent). Governance
+`contracts` → RELEASE APPROVED.
+
+### Lessons
+
+- **A SECURITY DEFINER gate can be "present" and still be absent.** Both
+  functions existed with the right names and grants; only their *bodies* were
+  wrong. Contract verification checks presence and signature — it cannot see
+  behaviour. Probe the function as a real user, not the catalog.
+- **`COALESCE((json->>key)::boolean, true)` is a fail-open pattern.** Any
+  entitlement lookup must default to `false`.
+- **When the repo and live disagree, check which is newer before "restoring".**
+  Here the live `resolve_plan_tier` (0–5) matched the current commercial
+  catalogue while both committed migrations were on the retired 0–3 scale.
+  Copying the repo over live would have been the wrong fix.
+- **Enforcing a gate requires the data the gate reads to exist.** Fail-closed
+  against an empty catalogue denies everyone; the catalogue seed is part of the
+  fix, not a separate concern.
+- Do not flip capability-readiness flags during an authorization fix.
+  `reports`/`automations`/`sso`/`api`/`multi_company`/`security` are still
+  `ready=false`; that needs its own evidence-backed review.
+
+### Still open
+
+- Readiness review for the six `ready=false` modules (evidence per module).
+- The live DB was changed out of band at least once. A guard comparing live
+  function **bodies** to the contract would catch the next occurrence; today's
+  checks would not.
+- Edge function deploys / provider secrets remain owner-credential-gated.
+
+### Addendum (2026-12-19): two findings from getting the gate suite green
+
+**1. A fixture must be shape-agnostic when a table has two competing
+definitions.** `business_entitlements` is defined twice in the chain: `028`
+(per-business, `plan` + `features`, UNIQUE(business_id)) and `998`
+(per-feature, `feature TEXT NOT NULL`, UNIQUE(business_id, feature)). Whichever
+`CREATE TABLE IF NOT EXISTS` runs first wins, so the fresh chain and the live DB
+have different shapes — the same table is nullable in one and NOT NULL in the
+other. A fixture that omitted `feature` passed against production and failed the
+fresh-chain job with a NOT NULL violation. Supplying the column unconditionally
+works on both (nullable where 028 won, required where 998 won). This is the
+"shadowed table definition" class already documented for columns; it applies to
+whole fixtures too.
+
+**2. `link_entities` carries an injected raising guard, and test 16 still
+expects a silent no-op.** `zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql`
+injects `PERFORM public.assert_business_access(p_business_id)` into every
+SECURITY DEFINER plpgsql function that takes `p_business_id` and whose body does
+not already contain `assert_business_access`, `is_business_member` or
+`auth.uid()`. `zzzzzzzzzz_link_entities_internal_callers.sql` deliberately
+implements a *claims-aware* guard instead (`current_setting('request.jwt.claims')`
+→ `RETURN` for non-members, so internal no-JWT callers still work) and therefore
+does not match those three markers — so the blanket injector overwrites the
+intended behaviour with a raise. Confirmed in CI by the error context:
+
+```
+ERROR: NOT_AUTHORIZED
+CONTEXT: assert_business_access(uuid) line 8 at RAISE
+         link_entities(...) line 5 at PERFORM
+         "SELECT public.link_entities(v_other_biz, 'customer', ...)"
+```
+
+`16_cross_module_journeys.sql` J8 calls `link_entities` as a non-member and
+asserts zero rows (the matrix documented in Session 53), so it now aborts.
+Neither file is touched by the entitlement work; the fix needs a decision —
+exclude claims-aware bodies from the injector (and teach its closing assertion
+about that pattern), or change test 16 to expect `42501`. Do not "fix" it by
+weakening the guard.
+
+**Also worth knowing:** `dependency-review` fails on its own config —
+`Invalid license(s) in deny-licenses: GPL-2.0;GPL-3.0` (the action rejects those
+SPDX expressions), which is a workflow bug, not a dependency finding.
