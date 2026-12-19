@@ -61,14 +61,18 @@ begin
   insert into public.staff (business_id, user_id, email, name, full_name, role)
   values (v_other_biz, v_outsider, 'entgate-outsider-' || v_run || '@example.com', 'o', 'Outsider', 'owner');
 
-  -- Post-trial free plan for both tenants.
-  insert into public.business_entitlements (business_id, plan, features, trial_ends_at)
-  values (v_biz, 'free', '{}'::jsonb, now() - interval '1 day')
+  -- Post-trial free plan for both tenants. `feature` is supplied because the
+  -- table has two competing definitions in the chain: 028 (per-business,
+  -- plan+features) and 998 (per-feature, feature NOT NULL). Whichever creates
+  -- the table first decides the shape, so a fixture that omits `feature` only
+  -- works on the 028 shape.
+  insert into public.business_entitlements (business_id, plan, features, trial_ends_at, feature)
+  values (v_biz, 'free', '{}'::jsonb, now() - interval '1 day', 'plan')
   on conflict (business_id) do update
     set plan = 'free', features = '{}'::jsonb, trial_ends_at = now() - interval '1 day';
 
-  insert into public.business_entitlements (business_id, plan, features, trial_ends_at)
-  values (v_other_biz, 'free', '{}'::jsonb, now() - interval '1 day')
+  insert into public.business_entitlements (business_id, plan, features, trial_ends_at, feature)
+  values (v_other_biz, 'free', '{}'::jsonb, now() - interval '1 day', 'plan')
   on conflict (business_id) do update
     set plan = 'free', features = '{}'::jsonb, trial_ends_at = now() - interval '1 day';
 
