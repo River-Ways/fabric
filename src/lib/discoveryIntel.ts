@@ -15,6 +15,19 @@ export interface DiscoveryObservation {
 }
 
 /** NULL when nothing observed — honest insufficient data, not 0%. */
+/**
+ * Reporting contract for the campaign revenue card.
+ *
+ * The ledger rollup counts Paystack transactions only, and attribution is stored
+ * in the browser that started the visit. Presenting it as total campaign revenue
+ * would overstate coverage, so the title names the provider and the note states
+ * both limits next to the numbers rather than in engineering documentation.
+ */
+export const ATTRIBUTION_CARD_TITLE = 'Paystack-attributed revenue'
+
+export const ATTRIBUTION_COVERAGE_NOTE =
+  'Covers Paystack checkouts only. Attribution is kept in the browser that started the visit, so cross-device and offline sales land in the direct or unattributed bucket. This is not total business revenue.'
+
 export function presenceRate(observations: DiscoveryObservation[]): number | null {
   if (observations.length === 0) return null
   const present = observations.filter((o) => o.avenizePresent).length

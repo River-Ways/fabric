@@ -20,7 +20,11 @@ import {
   type DiscoveryOverview, type DiscoveryLeaderboardRow, type DiscoveryBrandTruthRow,
   type DiscoveryRoi, type ContentOpportunity, type DiscoveryTarget, type AttributionRevenue,
 } from '../lib/businessOS'
-import { classifyBrandMismatch } from '../lib/discoveryIntel'
+import {
+  ATTRIBUTION_CARD_TITLE,
+  ATTRIBUTION_COVERAGE_NOTE,
+  classifyBrandMismatch,
+} from '../lib/discoveryIntel'
 import { deriveFunction } from '../lib/functionHome'
 import { useToast } from '../components/Toast'
 import EmptyState from '../components/EmptyState'
@@ -472,7 +476,7 @@ export default function DiscoveryIntelligence() {
             </div>
             {attrRev && (attrRev.by_campaign.length > 0 || attrRev.note) && (
               <div className="mt-5 border-t border-[var(--av-border)] pt-4">
-                <p className="text-xs uppercase tracking-wider text-[var(--av-text-muted)] mb-3">Revenue by campaign (payment ledger)</p>
+                <p className="text-xs uppercase tracking-wider text-[var(--av-text-muted)] mb-3">{ATTRIBUTION_CARD_TITLE}</p>
                 {attrRev.by_campaign.length > 0 ? (
                   <div className="space-y-2">
                     {attrRev.by_campaign.map((c) => (
@@ -494,6 +498,7 @@ export default function DiscoveryIntelligence() {
                 ) : (
                   <p className="text-sm text-[var(--av-text-muted)]">{attrRev.note}</p>
                 )}
+                <p className="mt-3 text-xs text-[var(--av-text-muted)]">{ATTRIBUTION_COVERAGE_NOTE}</p>
               </div>
             )}
           </>
