@@ -20,20 +20,41 @@ warn()  { WARN=$((WARN+1)); line "$(printf '%-22s WARN  %s' "$1" "$2")"; }
 ALLOW_UNCONFIRMED=0
 for a in "$@"; do [ "$a" = "--allow-unconfirmed" ] && ALLOW_UNCONFIRMED=1; done
 
+# A calibration that finds nothing must name the reason. "Set SUPABASE_URL"
+# points at the operator's shell; the usual cause is a deployed bundle that
+# ships no Supabase target at all, which is a production defect, not a local
+# misconfiguration. Without the reason a red gate is unattributable.
+CALIBRATION_REASON=""
 if [ -n "$APP_URL" ] && { [ -z "$BASE" ] || [ -z "$KEY" ]; }; then
   # -L: the app host answers the bare root with a 307 to /app, so a fetch that
   # does not follow redirects returns an empty body and calibration aborts.
   INDEX=$(curl -fsL --max-time 20 "$APP_URL/" 2>/dev/null || true)
   BUNDLE=$(printf '%s' "$INDEX" | grep -oE '/assets/[A-Za-z0-9_-]+\.js' | head -1)
-  if [ -n "$BUNDLE" ]; then
-    JS=$(curl -fs "${APP_URL}${BUNDLE}" 2>/dev/null || true)
+  if [ -z "$INDEX" ]; then
+    CALIBRATION_REASON="app host $APP_URL/ served no index (unreachable, or non-2xx after redirects)"
+  elif [ -z "$BUNDLE" ]; then
+    CALIBRATION_REASON="app host $APP_URL/ served no /assets/*.js bundle"
+  else
+    JS=$(curl -fs --max-time 20 "${APP_URL}${BUNDLE}" 2>/dev/null || true)
     SB_URL=$(printf '%s' "$JS" | grep -oE 'https://[0-9a-z]+\.supabase\.co' | head -1)
     SB_KEY=$(printf '%s' "$JS" | grep -oE 'sb_(publishable|anon)_[A-Za-z0-9_\-]+' | head -1)
-    if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then BASE="$SB_URL"; KEY="$SB_KEY"; line "self-calibrated Supabase URL+publishable key from $APP_URL"; fi
+    if [ -z "$JS" ]; then
+      CALIBRATION_REASON="bundle ${BUNDLE} could not be fetched from $APP_URL"
+    elif printf '%s' "$JS" | grep -q 'placeholder\.supabase\.co'; then
+      CALIBRATION_REASON="deployed bundle ${BUNDLE} ships placeholder.supabase.co (no usable production Supabase target)"
+    elif [ -z "$SB_URL" ] || [ -z "$SB_KEY" ]; then
+      CALIBRATION_REASON="deployed bundle ${BUNDLE} carries no Supabase URL/publishable key (no usable production Supabase target)"
+    else
+      BASE="$SB_URL"; KEY="$SB_KEY"; line "self-calibrated Supabase URL+publishable key from $APP_URL"
+    fi
   fi
 fi
 
-if [ -z "$BASE" ] || [ -z "$KEY" ]; then line "ERROR: set SUPABASE_URL/SUPABASE_KEY (or pass APP_URL to self-calibrate)"; exit 2; fi
+if [ -z "$BASE" ] || [ -z "$KEY" ]; then
+  line "ERROR: no Supabase target: set SUPABASE_URL/SUPABASE_KEY, or let APP_URL self-calibrate"
+  [ -z "$CALIBRATION_REASON" ] || line "CALIBRATION: $CALIBRATION_REASON"
+  exit 2
+fi
 export SUPABASE_URL="$BASE"; export SUPABASE_KEY="$KEY"
 
 line ""; line "Avenize Production Contract"; line "──────────────────────────"; line ""

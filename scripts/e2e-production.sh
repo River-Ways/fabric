@@ -17,16 +17,30 @@ trap cleanup EXIT
 pass(){ PASS=$((PASS+1)); printf '%-30s PASS  %s\n' "$1" "$2"; }
 fail(){ FAIL=$((FAIL+1)); printf '%-30s FAIL  %s\n' "$1" "$2"; }
 FRONTEND_URL="$APP_URL"; [[ "$FRONTEND_URL" == */app ]] || FRONTEND_URL="${FRONTEND_URL%/}/app"
+CALIBRATION_REASON=""
 if [ -z "$BASE" ] || [ -z "$KEY" ]; then
   INDEX=$(curl -fsSL "$FRONTEND_URL/" 2>/dev/null || true)
   BUNDLE=$(printf '%s' "$INDEX" | grep -oE '/assets/[A-Za-z0-9_-]+\.js' | head -1)
-  if [ -n "$BUNDLE" ]; then
+  if [ -z "$INDEX" ]; then
+    CALIBRATION_REASON="app host $FRONTEND_URL/ served no index (unreachable, or non-2xx after redirects)"
+  elif [ -z "$BUNDLE" ]; then
+    CALIBRATION_REASON="app host $FRONTEND_URL/ served no /assets/*.js bundle"
+  else
     JS=$(curl -fsSL "${FRONTEND_URL%/app}${BUNDLE}" 2>/dev/null || true)
-    [ -n "$BASE" ] || BASE=$(printf '%s' "$JS" | grep -oE 'https://[0-9a-z]+\.supabase\.co' | head -1)
-    [ -n "$KEY" ] || KEY=$(printf '%s' "$JS" | grep -oE 'sb_(publishable|anon)_[A-Za-z0-9_-]+' | head -1)
+    if [ -z "$JS" ]; then
+      CALIBRATION_REASON="bundle ${BUNDLE} could not be fetched from $FRONTEND_URL"
+    elif printf '%s' "$JS" | grep -q 'placeholder\.supabase\.co'; then
+      CALIBRATION_REASON="deployed bundle ${BUNDLE} ships placeholder.supabase.co (no usable production Supabase target)"
+    else
+      [ -n "$BASE" ] || BASE=$(printf '%s' "$JS" | grep -oE 'https://[0-9a-z]+\.supabase\.co' | head -1)
+      [ -n "$KEY" ] || KEY=$(printf '%s' "$JS" | grep -oE 'sb_(publishable|anon)_[A-Za-z0-9_-]+' | head -1)
+      if [ -z "$BASE" ] || [ -z "$KEY" ]; then
+        CALIBRATION_REASON="deployed bundle ${BUNDLE} carries no Supabase URL/publishable key (no usable production Supabase target)"
+      fi
+    fi
   fi
 fi
-[ -n "$BASE" ] || fail "config/supabase" "Supabase URL unavailable"; [ -n "$KEY" ] || fail "config/supabase" "publishable key unavailable"
+[ -n "$BASE" ] || fail "config/supabase" "Supabase URL unavailable${CALIBRATION_REASON:+ — $CALIBRATION_REASON}"; [ -n "$KEY" ] || fail "config/supabase" "publishable key unavailable${CALIBRATION_REASON:+ — $CALIBRATION_REASON}"
 if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then [ -n "$SERVICE_KEY" ] || fail "config/admin" "service role required when no dedicated E2E account is configured"; fi
 [ "$FAIL" -eq 0 ] || { printf '\nRESULT: E2E NOT READY\n'; exit 1; }
 AUTH=(-H "apikey: $KEY" -H "Content-Type: application/json")
