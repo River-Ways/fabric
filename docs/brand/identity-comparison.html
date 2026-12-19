@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Avenize identity — two directions</title>
+<style>
+  :root { --ink:#111111; --muted:#6b7280; --line:#e5e7eb; --paper:#f7f7f5; --green:#2f7d4f; }
+  * { box-sizing:border-box }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--paper); color:var(--ink) }
+  header { padding:48px 40px 8px; max-width:1100px; margin:0 auto }
+  h1 { font-size:28px; letter-spacing:-.02em; margin:0 0 8px }
+  p.lede { color:var(--muted); margin:0; max-width:70ch; line-height:1.6 }
+  main { max-width:1100px; margin:0 auto; padding:24px 40px 64px; display:grid; gap:24px }
+  section { background:#fff; border:1px solid var(--line); border-radius:20px; padding:32px }
+  .label { font-size:12px; text-transform:uppercase; letter-spacing:.14em; color:var(--muted); margin:0 0 20px }
+  .bar { display:flex; align-items:center; gap:16px; padding:14px 18px; border:1px solid var(--line); border-radius:14px }
+  .bar nav { margin-left:auto; display:flex; gap:22px; font-size:14px; color:var(--muted) }
+  .bar .cta { background:var(--ink); color:#fff; border-radius:10px; padding:9px 16px; font-size:14px; font-weight:600 }
+  /* Direction A — separate mark + spaced caps */
+  .markA { width:26px; height:26px; border-radius:7px; background:#064a8f; display:grid; place-items:center; color:#fff; font-size:13px; font-weight:800 }
+  .wordA { font-weight:800; letter-spacing:.16em; font-size:15px }
+  .wordA small { font-weight:600; letter-spacing:.12em; font-size:10px; color:var(--muted); margin-left:10px }
+  /* Direction B — connected lowercase wordmark, no icon */
+  .wordB { font-size:24px; font-weight:700; letter-spacing:-.045em; line-height:1 }
+  .wordB span { color:var(--green) }
+  .accentB { display:inline-flex; align-items:center; gap:8px; margin-top:18px; font-size:13px; color:var(--muted) }
+  .accentB i { width:10px; height:10px; border-radius:50%; background:var(--green) }
+  .note { font-size:13px; color:var(--muted); line-height:1.6; margin-top:18px; max-width:70ch }
+  .row { display:flex; gap:12px; flex-wrap:wrap; margin-top:18px }
+  .chip { font-size:12px; border:1px solid var(--line); border-radius:999px; padding:5px 11px; color:var(--muted) }
+</style>
+</head>
+<body>
+<header>
+  <h1>Avenize identity — two directions</h1>
+  <p class="lede">A decision aid, not a product change. Nothing in this file is wired into the application. The neutral near-black primary is settled in both directions; only the mark and the accent differ.</p>
+</header>
+<main>
+  <section>
+    <p class="label">Direction A — current implementation (blue mark + spaced caps)</p>
+    <div class="bar">
+      <span class="markA">A</span>
+      <span class="wordA">AVENIZE <small>BUSINESS OS</small></span>
+      <nav><span>Why Avenize</span><span>Business in motion</span><span>Pricing</span></nav>
+      <span class="cta">Enter Avenize</span>
+    </div>
+    <p class="note">A separate square mark introduces a second colour that has to be justified everywhere: favicon, app icon, social card, email header. The blue currently carries no meaning — it is a legacy default, not an identity decision.</p>
+    <div class="row"><span class="chip">2 colours</span><span class="chip">icon required at 16px</span><span class="chip">status: provisional</span></div>
+  </section>
+
+  <section>
+    <p class="label">Direction B — connected lowercase wordmark, no separate icon</p>
+    <div class="bar">
+      <span class="wordB">avenize<span>.</span></span>
+      <nav><span>Why Avenize</span><span>Business in motion</span><span>Pricing</span></nav>
+      <span class="cta">Enter Avenize</span>
+    </div>
+    <div class="accentB"><i></i> Progress — a completed step, a resolved issue</div>
+    <p class="note">One wordmark, one colour for the interface, and green reserved for progress and achievement rather than decoration. Survives at small sizes because it is type, not a glyph. Matches the recorded direction.</p>
+    <div class="row"><span class="chip">1 interface colour</span><span class="chip">legible at 16px</span><span class="chip">green = progress only</span></div>
+  </section>
+
+  <section>
+    <p class="label">What would change if Direction B is approved</p>
+    <p class="note">public/logo.svg · public/favicon.svg · public/logo.png · public/icon-1024.png · public/og-image.png · mark markup in LandingCanonical, Pricing, Login, Signup, ForgotPassword, UpdatePassword, Contact, LeadCapture, PublicCompare, PublicAnswers, GrowthTools, GrowthResources, IndustryPage. The neutral primary and the tenant-isolation rules are unaffected.</p>
+  </section>
+</main>
+</body>
+</html>

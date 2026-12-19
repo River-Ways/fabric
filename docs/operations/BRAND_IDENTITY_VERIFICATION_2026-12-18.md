@@ -111,14 +111,38 @@ It asserts the property that matters — not that colours *look* right, but that
 the inline override a tenant writes is **absent** on the public surface and
 **removed** after sign-out.
 
-## Pricing refresh: RESOLVED — it is a defect, not the designed fallback
+## Pricing refresh: CLOSED — both paths tested, three behaviours characterised
 
-The notice on the pricing page was investigated and is explained: the deployed
-build has no Supabase configuration, so every data call fails and the page falls
-back to its published tiers. The fallback itself works correctly (prices render).
-The Supabase project is healthy — `get_pricing_tiers()` is live, granted to
-`anon`, and returns five tiers. The defect is the missing build configuration,
-recorded in `PRODUCTION_CONNECTIVITY_DEFECT_2026-12-18.md`.
+`scripts/verify-pricing-paths.mjs` drives the page in a real browser with the
+RPC intercepted, so the handling is proven without depending on the database.
+
+| Path | Behaviour | Result |
+|---|---|---|
+| Live tiers returned | live prices, **no** notice | PASS — 15 price strings |
+| Transport failure | notice **and** prices (fallback) | PASS — notice shown, 15 price strings |
+| RPC missing (`PGRST202`) | prices, **no** notice | PASS — documented behaviour |
+
+The third row is the interesting one and it is deliberate: the schema-availability
+breaker treats a missing RPC as a known deployment state rather than a fault a
+visitor can act on, so the published prices are shown silently. That is the right
+visitor experience and the wrong operator signal — which is why the contract
+verifier, not the page, is responsible for reporting a missing RPC.
+
+The production notice is explained by the P0: the deployed build has no Supabase
+configuration, so every call fails at the transport layer and the page shows the
+notice. The fallback itself works. The Supabase project is healthy —
+`get_pricing_tiers()` is live, granted to `anon`, returns five tiers.
+
+## Identity decision: comparison prepared, decision open
+
+`docs/brand/identity-comparison.html` renders both directions side by side at
+navigation scale — the current blue mark plus spaced caps, and the recorded
+connected lowercase `avenize` wordmark with no separate icon and green reserved
+for progress. It is a standalone decision aid; nothing in it is wired into the
+application, and no logo asset was changed.
+
+The blue mark is therefore **provisional**: the code does not depend on it, and
+`--av-primary` is neutral regardless of which direction is chosen.
 
 ## Verified
 
@@ -132,6 +156,7 @@ build clean · screenshots at 1440 and 390 reviewed.
 |---|---|
 | Public pages and auth screens (identity, computed tokens) | **Verified** |
 | Tenant branding cannot paint the public surface (code path) | **Verified by construction**; behavioural check ready, blocked on credentials |
-| Authenticated workspace, tenant switching, sign-out isolation | **Blocked** — production cannot authenticate |
-| Pricing refresh | **Resolved** — defect (unconfigured deployed build), not fallback |
-| Final accent / logo mark | **Open** — owner decision, not inferred |
+| Public surface at desktop **and** mobile | **Verified** — both viewports asserted |
+| Authenticated workspace, tenant switching, two-business isolation | **Blocked** — production cannot authenticate; script reports NOT APPLICABLE per check rather than passing |
+| Pricing retrieval (live / transport failure / missing RPC) | **Verified** — 5/5, three behaviours characterised |
+| Final accent / logo mark | **Open** — comparison prepared, decision not inferred |
