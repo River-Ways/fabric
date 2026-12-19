@@ -45,6 +45,24 @@ wrong one and must be removed immediately.
 builds will **fail** until these variables exist. That is the intended behaviour
 — a failed build instead of a dead product.
 
+## 2a. Safe order of operations (do not merge the guard first)
+
+Fixing production does **not** require merging the guard. The repair is the
+build configuration. Merge the guard afterwards, as prevention.
+
+| Step | Action | Pass condition |
+|---|---|---|
+| 1 | Add the three build variables in Cloudflare | Variables saved |
+| 2 | Rebuild from the **current** `main` (no guard yet) | Build succeeds, no `VITE_*` warnings |
+| 3 | Run `node scripts/verify-deployed-assets.mjs https://app.avenize.com` | 4/4 |
+| 4 | Test signup, verification, login, recovery, navigation | A real session exists |
+| 5 | **Then** merge the guard (PR #978) | The next Cloudflare build passes with the variables present |
+| 6 | If step 5 fails, the variables are missing or misnamed — not the guard | Build log names the missing variable |
+
+This ordering means the fail-closed guard can never be the reason production
+stops building. If step 5 fails, the guard is doing its job and naming what is
+absent.
+
 ## 3. Verification, in order
 
 Each step has a pass condition. Do not proceed on a failed step.
@@ -89,7 +107,18 @@ If the new build behaves worse than the current one, roll back to the previous
 deployment in Cloudflare. The current deployment is already non-functional, so
 there is little to lose — but record which deployment was live before the change.
 
-## 5. Rules
+## 5. What "enforced in Cloudflare's build environment" means
+
+The guard fails closed when it detects a deploy context: `CF_PAGES`,
+`WORKERS_CI`, `CF_PAGES_BRANCH` or `VERCEL`, or an explicit
+`REQUIRE_DEPLOY_ENV=1`. Cloudflare Workers Builds sets `WORKERS_CI`; setting
+`REQUIRE_DEPLOY_ENV=1` as a build variable makes the enforcement independent of
+that detection. Both together are the reason the guard cannot silently pass.
+
+The independent proof remains step 3 above: it inspects the artifact that was
+actually published, so a guard that failed to detect the context cannot hide.
+
+## 6. Rules
 
 - No secret is to be printed, committed, pasted into a document, or included in
   a build log. The verification scripts report presence and host only.

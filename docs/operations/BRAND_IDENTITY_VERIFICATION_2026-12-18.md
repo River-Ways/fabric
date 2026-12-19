@@ -144,6 +144,13 @@ application, and no logo asset was changed.
 The blue mark is therefore **provisional**: the code does not depend on it, and
 `--av-primary` is neutral regardless of which direction is chosen.
 
+**Recommended direction: B** — the connected lowercase `avenize` wordmark, no
+independent logo symbol, green reserved for progress and achievement. A
+lowercase `a` monogram may serve square contexts (favicon, app icon) provided it
+is *derived* from the same approved typeface and geometry and never becomes a
+second independent logo. Owner approval is outstanding; no asset has been
+replaced.
+
 ## Verified
 
 tsc 0 · brand constitution PASS · UI constitution PASS · design constitution
