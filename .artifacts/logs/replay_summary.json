@@ -1,0 +1,249 @@
+{
+  "total": 469,
+  "passed": 376,
+  "failed": 93,
+  "failure_categories": {
+    "already exists": 88,
+    "other": 1,
+    "cannot change return type": 3,
+    "closure self-check failed": 1
+  },
+  "destructive_statements_in_passing_replays": [
+    {
+      "file": "024_staff_job_title_and_roles.sql",
+      "statements": [
+        "alter table staff"
+      ]
+    },
+    {
+      "file": "047_notifications_schema_fix.sql",
+      "statements": [
+        "alter table public.notifications"
+      ]
+    },
+    {
+      "file": "082_schema_drift_repair.sql",
+      "statements": [
+        "alter table deals"
+      ]
+    },
+    {
+      "file": "089_data_quality_scanner.sql",
+      "statements": [
+        "alter table self_audit_findings"
+      ]
+    },
+    {
+      "file": "098_golden_test_datasets.sql",
+      "statements": [
+        "delete from"
+      ]
+    },
+    {
+      "file": "20260818120000_platform_ops_dashboard.sql",
+      "statements": [
+        "delete from"
+      ]
+    },
+    {
+      "file": "20260818330000_board_members_seats_invites.sql",
+      "statements": [
+        "alter table public.invites",
+        "delete from"
+      ]
+    },
+    {
+      "file": "20260818400000_meeting_lifecycle_phase_a.sql",
+      "statements": [
+        "alter table public.meetings"
+      ]
+    },
+    {
+      "file": "20260819015000_account_member_kinds.sql",
+      "statements": [
+        "alter table public.invites",
+        "alter table public.staff"
+      ]
+    },
+    {
+      "file": "20260819020000_audit_logs_column_reconciliation.sql",
+      "statements": [
+        "alter table public.audit_logs"
+      ]
+    },
+    {
+      "file": "20260819050000_quick_capture_multimodal.sql",
+      "statements": [
+        "delete from"
+      ]
+    },
+    {
+      "file": "20260820210000_native_meetings.sql",
+      "statements": [
+        "alter table public.meeting_captures"
+      ]
+    },
+    {
+      "file": "20260821170000_payment_entitlement_sync.sql",
+      "statements": [
+        "alter table public.business_entitlements"
+      ]
+    },
+    {
+      "file": "20260822060000_payments_payment_type_superset.sql",
+      "statements": [
+        "alter table public.payments"
+      ]
+    },
+    {
+      "file": "20260822125000_manual_payment_flow.sql",
+      "statements": [
+        "delete from"
+      ]
+    },
+    {
+      "file": "20260822141000_governance_meeting_scheduling.sql",
+      "statements": [
+        "alter table public.meetings"
+      ]
+    },
+    {
+      "file": "20260822160000_contract_integrity_seed.sql",
+      "statements": [
+        "delete from"
+      ]
+    },
+    {
+      "file": "20260825200000_onboarding_chain_repair.sql",
+      "statements": [
+        "alter table public.channel_members"
+      ]
+    },
+    {
+      "file": "20260926224005_global_business_structure_v1.sql",
+      "statements": [
+        "alter table public.business_locations",
+        "alter table public.organizations"
+      ]
+    },
+    {
+      "file": "20261008200500_shadowed_column_repair.sql",
+      "statements": [
+        "alter table public.announcements",
+        "alter table public.assets",
+        "alter table public.escalation_rules",
+        "alter table public.events",
+        "alter table public.feature_flags"
+      ]
+    },
+    {
+      "file": "20261013110000_reconcile_sso_providers_shadowed_shape.sql",
+      "statements": [
+        "alter table public.sso_providers",
+        "delete from"
+      ]
+    },
+    {
+      "file": "999_security_fixes.sql",
+      "statements": [
+        "delete from"
+      ]
+    },
+    {
+      "file": "zzz_auth_protocol_repair.sql",
+      "statements": [
+        "delete from"
+      ]
+    },
+    {
+      "file": "zzzaaa_demand_capture.sql",
+      "statements": [
+        "alter table quotes"
+      ]
+    },
+    {
+      "file": "zzzzzzzz_reconcile_998_shadowed_columns.sql",
+      "statements": [
+        "delete from"
+      ]
+    }
+  ],
+  "sample_failures": [
+    {
+      "file": "001_initial_schema.sql",
+      "rc": 3,
+      "error": "psql:/repo/supabase/migrations/001_initial_schema.sql:15: ERROR:  relation \"businesses\" already exists"
+    },
+    {
+      "file": "002_frontend_compat.sql",
+      "rc": 3,
+      "error": "psql:/repo/supabase/migrations/002_frontend_compat.sql:92: ERROR:  policy \"Projects same business\" for table \"projects\" already exists"
+    },
+    {
+      "file": "003_social_media.sql",
+      "rc": 3,
+      "error": "psql:/repo/supabase/migrations/003_social_media.sql:75: ERROR:  policy \"Social posts same business\" for table \"social_posts\" already exists"
+    },
+    {
+      "file": "004_tasks_merit_cashflow.sql",
+      "rc": 3,
+      "error": "psql:/repo/supabase/migrations/004_tasks_merit_cashflow.sql:62: ERROR:  policy \"Tasks same business\" for table \"tasks\" already exists"
+    },
+    {
+      "file": "005_chat.sql",
+      "rc": 3,
+      "error": "psql:/repo/supabase/migrations/005_chat.sql:90: ERROR:  policy \"Channels create\" for table \"channels\" already exists"
+    },
+    {
+      "file": "006_knowledge_base.sql",
+      "rc": 3,
+      "error": "psql:/repo/supabase/migrations/006_knowledge_base.sql:106: ERROR:  policy \"Spaces visible to business\" for table \"kb_spaces\" already exists"
+    },
+    {
+      "file": "007_automations.sql",
+      "rc": 3,
+      "error": "psql:/repo/supabase/migrations/007_automations.sql:73: ERROR:  policy \"Automations view\" for table \"automations\" already exists"
+    },
+    {
+      "file": "008_support_tickets.sql",
+      "rc": 3,
+      "error": "psql:/repo/supabase/migrations/008_support_tickets.sql:90: ERROR:  policy \"Tickets visible\" for table \"tickets\" already exists"
+    },
+    {
+      "file": "009_email_campaigns.sql",
+      "rc": 3,
+      "error": "psql:/repo/supabase/migrations/009_email_campaigns.sql:171: ERROR:  policy \"Contacts view\" for table \"email_contacts\" already exists"
+    },
+    {
+      "file": "010_accounting.sql",
+      "rc": 3,
+      "error": "psql:/repo/supabase/migrations/010_accounting.sql:13: ERROR:  type \"account_type\" already exists"
+    },
+    {
+      "file": "011_gamification.sql",
+      "rc": 3,
+      "error": "psql:/repo/supabase/migrations/011_gamification.sql:138: ERROR:  policy \"XP transactions own\" for table \"xp_transactions\" already exists"
+    },
+    {
+      "file": "012_custom_branding.sql",
+      "rc": 3,
+      "error": "psql:/repo/supabase/migrations/012_custom_branding.sql:140: ERROR:  policy \"Domains view\" for table \"custom_domains\" already exists"
+    },
+    {
+      "file": "013_notifications_calendar.sql",
+      "rc": 3,
+      "error": "psql:/repo/supabase/migrations/013_notifications_calendar.sql:171: ERROR:  policy \"Preferences own\" for table \"notification_preferences\" already exists"
+    },
+    {
+      "file": "014_sso_auth.sql",
+      "rc": 3,
+      "error": "psql:/repo/supabase/migrations/014_sso_auth.sql:128: ERROR:  policy \"SSO Providers view\" for table \"sso_providers\" already exists"
+    },
+    {
+      "file": "015_api_webhooks.sql",
+      "rc": 3,
+      "error": "psql:/repo/supabase/migrations/015_api_webhooks.sql:171: ERROR:  policy \"Webhooks view\" for table \"webhooks\" already exists"
+    }
+  ],
+  "seconds": 67.6
+}

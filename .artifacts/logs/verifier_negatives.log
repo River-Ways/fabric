@@ -1,0 +1,10 @@
+ok    unreachable host -> nonzero (exit 1)
+ok    unreachable labeled inconclusive
+ok    no 'ok' for unreachable host
+ok    missing key -> exit 2
+ok    lying 404 server -> nonzero (exit 1)
+ok    PGRST205 reported as FAIL
+ok    non-SPA app host -> nonzero (exit 2)
+ok    --allow-unconfirmed still fails real failures (exit 2)
+
+negative checks passed: 8 | failed: 0

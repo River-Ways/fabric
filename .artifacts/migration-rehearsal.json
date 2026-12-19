@@ -1,0 +1,136 @@
+{
+  "automation": "C — Database and migration safety rehearsal",
+  "run_date_utc": "2026-12-19",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "branch": "main (depth-1 clone)",
+  "verdict": "NOT CERTIFIED — chain applies cleanly but replay is not idempotent",
+  "authority": "disposable-database rehearsal only; no production contact; SUPABASE_DB_URL never read",
+  "disposable_database": {
+    "engine": "PostgreSQL 15.20 (Debian 15.20-1.pgdg13+1) x86_64",
+    "provisioned": "sudo docker run -d postgres:15 (image sha256:788964e81c66a033b51feba7e5127cbd8cac0c26186dcf5f8046254a82685645)",
+    "database_name": "rehearsal / rehearsal2 (scratch)",
+    "destroyed_when_done": true
+  },
+  "tool_versions": {
+    "postgres": "15.20",
+    "psql_client": "15.20 (run inside the disposable container; host has no psql)",
+    "python": "3.13.15",
+    "docker": "29.10.2"
+  },
+  "chain_length": 469,
+  "steps": {
+    "1_provision_disposable_pg15": {
+      "result": "PASS",
+      "class": "TEST-CONFIRMED",
+      "detail": "postgres:15 container started; pg_isready ready after 2s; select version() returned 15.20"
+    },
+    "2_shim_plus_full_chain": {
+      "result": "PASS",
+      "class": "TEST-CONFIRMED",
+      "shim_exit_code": 0,
+      "chain_command": "python3 scripts/check_migration_apply.py",
+      "chain_exit_code": 0,
+      "detail": "Applied 469/469 migrations cleanly. PASS: every migration applies cleanly.",
+      "seconds": 72
+    },
+    "3_idempotency_replay": {
+      "result": "FAIL",
+      "class": "TEST-CONFIRMED",
+      "command": "second full pass of every supabase/migrations/*.sql on the populated DB",
+      "total": 469,
+      "passed": 376,
+      "failed": 93,
+      "failure_categories": {
+        "already exists": 88,
+        "cannot change return type": 3,
+        "closure self-check failed": 1,
+        "other": 1
+      },
+      "seconds": 67.6,
+      "detail": "Replay is not idempotent: 93/469 migrations fail on a second pass (object/policy already exists, function return-type change, one tenant-RPC closure self-check raising 'tenant rpc closure failed')."
+    },
+    "3b_replay_data_effect": {
+      "result": "FAIL (duplicates seed rows; no row loss)",
+      "class": "TEST-CONFIRMED",
+      "method": "fresh rehearsal2 DB: apply once, snapshot row counts of all 544 public tables, replay, snapshot again, diff",
+      "tables": 544,
+      "replay_failures": 93,
+      "tables_with_rowcount_change": {
+        "commercial_prices": {"before": 7, "after": 14, "delta": 7},
+        "email_templates": {"before": 3, "after": 6, "delta": 3}
+      },
+      "tables_with_rowcount_decrease": 0,
+      "detail": "Replay does not destroy data, but top-level seed INSERTs without ON CONFLICT duplicate rows: commercial_prices 7->14 (seed at 20261003134400_commercial_marketplace_pricing.sql:178) and email_templates 3->6 (top-level VALUES insert at 20260101000001_email_templates.sql:35)."
+    },
+    "4_missing_object_baseline": {
+      "result": "PASS (live demonstration)",
+      "class": "TEST-CONFIRMED + SOURCE-CONFIRMED",
+      "live_demo": "CREATE TABLE demo_shadow(id int); CREATE TABLE IF NOT EXISTS demo_shadow(id int, extra_col text); -> NOTICE 'already exists, skipping'; columns after = [id] only. Confirms CREATE TABLE IF NOT EXISTS is a silent no-op and never adds missing columns.",
+      "static_shadowed_table_check": {
+        "command": "python3 scripts/check_shadowed_table_definitions.py",
+        "exit_code": 0,
+        "tables_declared_more_than_once": 74,
+        "tables_with_shadowed_columns": 0
+      },
+      "comment_attachments_note": "comment_attachments is declared twice (20261008103000 and 20261008200000:256). Both definitions are column-identical, so the second CREATE TABLE IF NOT EXISTS is a benign no-op here (no lost columns)."
+    },
+    "5_prerequisites_and_privileges": {
+      "result": "PASS",
+      "class": "TEST-CONFIRMED + SOURCE-CONFIRMED",
+      "roles_present_live": ["anon", "authenticated", "service_role", "postgres"],
+      "roles_source": "tests/database/ci_shim.sql lines 39-45; no migration issues CREATE ROLE",
+      "extensions_installed_live": {"ltree": "1.2", "pgcrypto": "1.3", "plpgsql": "1.0"},
+      "extensions_referenced": ["pgcrypto", "pg_cron", "postgis"],
+      "guarded_absent_extensions": "pg_cron and postgis are absent from the stock image; both are referenced only inside best-effort DO/EXCEPTION guards (e.g. 20260817110000_presence_field_schema.sql, 20260101000013_automation_health_and_scheduled.sql). The chain still applies 469/469; geofencing/scheduled-automation features remain inert until run on a PostGIS/pg_cron-capable Postgres (i.e. Supabase)."
+    },
+    "6_scope_match": {
+      "result": "PASS",
+      "class": "TEST-CONFIRMED",
+      "command": "python3 scripts/validate_convergence_plan.py",
+      "exit_code": 0,
+      "reviewed_apply_set_count": 13,
+      "detail": "reviewed_apply_set is list-equal to convergence_plan.approved.json (exact order) and all 13 files re-hash to the approved SHA-256."
+    },
+    "7_negative_controls": {
+      "result": "PASS",
+      "class": "TEST-CONFIRMED",
+      "guard_suite": {"command": "bash scripts/test_convergence_guards.sh", "exit_code": 0, "passed": 21, "failed": 0},
+      "explicit_validator_controls": {
+        "positive_unchanged": 0,
+        "reorder_set": 5,
+        "drop_last_entry": 5,
+        "append_unapproved": 5,
+        "mutate_approved_sha256": 8,
+        "positive_restored": 0
+      },
+      "detail": "The validator fails closed on reorder, drop, append and hash mutation, and passes only on the exact approved snapshot."
+    }
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "priority": "P0",
+      "class": "TEST-CONFIRMED",
+      "summary": "Migration chain is not replay-idempotent: 93/469 migrations fail on a second pass, and replay duplicates seed rows in commercial_prices (7->14) and email_templates (3->6). No data is lost.",
+      "authority": "Requires a source fix to the migrations; the chain is the artifact under test and was NOT edited."
+    },
+    {
+      "id": "B2",
+      "priority": "P1",
+      "class": "SOURCE-CONFIRMED",
+      "summary": "Convergence gates are not wired into blocking CI: validate_convergence_plan.py appears only in schema-drift.yml `paths:` filters and test_convergence_guards.sh appears in no workflow. Neither is a `run:` step, so a drifted reviewed set would not block a PR. Existing open fix: PR #808."
+    }
+  ],
+  "unresolved": [
+    "Full tests/database/*.sql suites (RLS attack, payment E2E, tenant guards) were not run in this rehearsal; the chain apply, replay and row-count experiments are the scope of this run.",
+    "Runtime behaviour of features that depend on pg_cron/postgis cannot be exercised on a stock postgres:15 image."
+  ],
+  "evidence_standard": {
+    "SOURCE-CONFIRMED": "static analysis of migrations, shim, plan and approved snapshot",
+    "TEST-CONFIRMED": "executed against the disposable PostgreSQL 15.20 database or the pure-python/bash validators",
+    "BROWSER-CONFIRMED": "not applicable this run",
+    "SECURITY-CONFIRMED": "no production credential read; no production contact; no migration or approved plan edited",
+    "INFERRED": "feature inertness for pg_cron/postgis is inferred from the guards, not exercised",
+    "UNRESOLVED": "listed under unresolved"
+  }
+}
