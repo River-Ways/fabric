@@ -2,7 +2,7 @@
   "counts": {
     "tables": 546,
     "views": 6,
-    "functions": 648,
+    "functions": 649,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -8921,6 +8921,17 @@
     },
     {
       "kind": "function",
+      "name": "platform_admin_lead_source_breakdown",
+      "defined_in": "20261218130000_marketing_lead_source_breakdown.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_days int4"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "platform_marketing_leads",
       "defined_in": "20261218120000_public_lead_intake.sql",
       "repairable": false,
@@ -12899,6 +12910,9 @@
     ],
     "plan_price_usd_cents": [
       "p_plan_code text, p_billing_cycle text"
+    ],
+    "platform_admin_lead_source_breakdown": [
+      "p_days int4"
     ],
     "platform_marketing_leads": [
       "p_days int4, p_limit int4"

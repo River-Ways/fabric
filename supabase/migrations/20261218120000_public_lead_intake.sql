@@ -13,6 +13,19 @@
 --   * marketing_consent_events  - auditable grant record with text version
 --   * platform_marketing_leads()- platform-admin read path for unrouted leads
 --
+-- CLIENT IP ADDRESSES ARE PSEUDONYMOUS, NOT ANONYMOUS
+-- The limiter needs a stable key per source address, so the address is reduced
+-- to a digest before it is stored. A digest of an IPv4 address is reversible by
+-- enumeration (the space is ~4.3 billion), so it is personal data that must be
+-- handled as such:
+--   * keyed when `app.settings.ip_hash_key` is configured (HMAC-SHA256);
+--   * never copied onto the lead record, so it cannot follow the enquiry into a
+--     tenant workspace or an export;
+--   * purged once its window has passed (rows older than a day are deleted by
+--     the limiter itself), so the table holds no long-term visitor log;
+--   * readable by no client role - auth_rate_limits is RLS-deny-all and the
+--     limiter is revoked from anon and authenticated.
+--
 -- Idempotent: safe to re-apply.
 -- ============================================================================
 
@@ -202,6 +215,7 @@ DECLARE
   v_user_agent TEXT;
   v_ip TEXT;
   v_ip_hash TEXT;
+  v_ip_key TEXT;
   v_lead_id UUID;
   v_rl RECORD;
   v_headers JSONB;
@@ -268,6 +282,16 @@ BEGIN
   -- Per-address limit protects a real person from being flooded and blocks
   -- single-address spam. The per-IP limit needs request headers, which exist
   -- behind Supabase PostgREST and are absent in a bare database.
+  -- Retention: a counter row is only useful while its window is live. Without
+  -- this, every address that ever submitted leaves a permanent row (including
+  -- the IP pseudonym), which turns a rate limiter into a long-term visitor log.
+  -- It runs here, not in the limiter, so retention does not depend on whether
+  -- the request happened to carry an address header.
+  DELETE FROM public.auth_rate_limits
+   WHERE action IN ('public_lead_email', 'public_lead_ip')
+     AND last_attempted_at < now() - INTERVAL '1 day'
+     AND (locked_until IS NULL OR locked_until < now());
+
   SELECT * INTO v_rl FROM public.consume_public_form_rate_limit('email:' || v_email, 'public_lead_email', 3, 3600, 3600);
   IF NOT v_rl.allowed THEN
     RETURN jsonb_build_object('ok', FALSE, 'error', 'LEAD_RATE_LIMITED', 'retry_after', v_rl.retry_after);
@@ -282,7 +306,15 @@ BEGIN
   IF v_headers IS NOT NULL THEN
     v_ip := NULLIF(TRIM(SPLIT_PART(COALESCE(v_headers->>'x-forwarded-for', ''), ',', 1)), '');
     IF v_ip IS NOT NULL AND v_ip <> '' THEN
-      v_ip_hash := MD5(v_ip);
+      -- Keyed when a key is configured. An unkeyed digest of an IPv4 address is
+      -- pseudonymous, not anonymous: the address space is small enough to
+      -- enumerate, so the digest is reversible by anyone holding it.
+      v_ip_key := NULLIF(current_setting('app.settings.ip_hash_key', TRUE), '');
+      IF v_ip_key IS NOT NULL THEN
+        v_ip_hash := ENCODE(HMAC(v_ip, v_ip_key, 'sha256'), 'hex');
+      ELSE
+        v_ip_hash := MD5(v_ip);
+      END IF;
       SELECT * INTO v_rl FROM public.consume_public_form_rate_limit('ip:' || v_ip_hash, 'public_lead_ip', 10, 3600, 3600);
       IF NOT v_rl.allowed THEN
         RETURN jsonb_build_object('ok', FALSE, 'error', 'LEAD_RATE_LIMITED', 'retry_after', v_rl.retry_after);
@@ -304,8 +336,7 @@ BEGIN
     jsonb_strip_nulls(jsonb_build_object(
       'intake', 'public_form',
       'consent_text_version', v_consent_version,
-      'user_agent', NULLIF(v_user_agent, ''),
-      'ip_hash', v_ip_hash
+      'user_agent', NULLIF(v_user_agent, '')
     ))
   )
   RETURNING id INTO v_lead_id;
@@ -378,6 +409,10 @@ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.platform_marketing_leads(INTEGER, INTEGER) TO authenticated';
   END IF;
+  -- Ops tooling and edge functions call the inbox as the service role.
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.platform_marketing_leads(INTEGER, INTEGER) TO service_role';
+  END IF;
 END
 $inbox_grants$;
 
@@ -423,6 +458,11 @@ BEGIN
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.submit_public_lead(JSONB) TO authenticated';
+  END IF;
+  -- A logged-in visitor may also use the public form; service tooling and the
+  -- ops console may submit on behalf of an operator.
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.submit_public_lead(JSONB) TO service_role';
     EXECUTE 'GRANT INSERT ON TABLE public.leads TO authenticated';
   END IF;
 END

@@ -15,6 +15,8 @@ const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8')
 
 const page = read('src/pages/LeadCapture.tsx')
 const migration = read('supabase/migrations/20261218120000_public_lead_intake.sql')
+const adminConsole = read('src/pages/RiverwaysAdmin.tsx')
+const leadsPanel = read('src/components/riverways/MarketingLeadsPanel.tsx')
 
 describe('public lead capture', () => {
   it('submits through the intake RPC instead of writing the table directly', () => {
@@ -85,5 +87,25 @@ describe('public lead intake migration', () => {
     expect(migration).toMatch(/platform_marketing_leads/)
     expect(migration).toMatch(/is_platform_admin\(\)/)
     expect(migration).toMatch(/business_id IS NULL/)
+  })
+})
+
+describe('platform lead inbox', () => {
+  it('is reachable only from the platform-operator console', () => {
+    expect(adminConsole).toMatch(/import MarketingLeadsPanel/)
+    expect(adminConsole).toMatch(/tab === 'leads' && <MarketingLeadsPanel \/>/)
+    // The console itself refuses to render for a non-operator.
+    expect(adminConsole).toMatch(/isRiverwaysAdmin\(\)/)
+  })
+
+  it('reads through the gated RPC, never the table', () => {
+    expect(leadsPanel).toMatch(/rpc\('platform_marketing_leads'/)
+    expect(leadsPanel).not.toMatch(/from\('leads'\)/)
+    expect(leadsPanel).not.toMatch(/from\('marketing_consent_events'\)/)
+  })
+
+  it('shows an honest error instead of an empty inbox when the RPC is absent', () => {
+    expect(leadsPanel).toMatch(/role="alert"/)
+    expect(leadsPanel).toMatch(/may not be applied yet/)
   })
 })

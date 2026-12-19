@@ -225,6 +225,30 @@ reset role;
 select pg_temp.assert(:'inbox_non_admin' = '0', 'non-admin sees no platform leads');
 select pg_temp.assert((:'inbox_admin')::int > 0, 'platform admin sees unrouted leads');
 
+-- A routed enquiry belongs to its tenant, not to the platform inbox.
+select count(*) as inbox_routed
+  from public.platform_marketing_leads(30, 200) l
+ where l.email = 'lead-intake-routed@example.com' \gset
+select pg_temp.assert(:'inbox_routed' = '0', 'routed enquiry is absent from the platform inbox');
+
+-- anon has no read path at all, even with the routing table empty.
+set role anon;
+do $$
+begin
+  begin
+    perform public.platform_marketing_leads(30, 200);
+    raise exception 'FAIL: anon executed the platform leads reader';
+  exception when insufficient_privilege then
+    raise notice 'PASS: anon cannot execute the platform leads reader';
+  end;
+end $$;
+reset role;
+
+-- ------------------------- 8b. the IP pseudonym is not kept on the lead
+select count(*) as ip_on_lead from public.leads
+ where email = 'lead-intake-1@example.com' and metadata ? 'ip_hash' \gset
+select pg_temp.assert(:'ip_on_lead' = '0', 'lead record carries no IP pseudonym');
+
 -- --------------------------------------- 9. intake can be closed safely
 update public.platform_lead_routing set accepts_leads = false where id = 'marketing';
 set role anon;
@@ -243,6 +267,70 @@ end $$;
 reset role;
 
 update public.platform_lead_routing set accepts_leads = true, destination_business_id = null where id = 'marketing';
+
+-- Retention: a stale counter row must not survive the next submission.
+insert into public.auth_rate_limits (identifier, action, attempts, last_attempted_at)
+values ('ip:stale-pseudonym', 'public_lead_ip', 4, now() - interval '3 days')
+on conflict (identifier, action) do update set last_attempted_at = excluded.last_attempted_at;
+
+set role anon;
+select public.submit_public_lead(jsonb_build_object(
+  'full_name', 'Retention Check',
+  'email', 'lead-intake-retention@example.com'
+)) as retention \gset
+reset role;
+
+select count(*) as stale_rows from public.auth_rate_limits
+ where identifier = 'ip:stale-pseudonym' \gset
+select pg_temp.assert(:'stale_rows' = '0', 'expired limiter rows are purged (no long-term visitor log)');
+
+-- ----------------------- 9b. the grant matrix the form depends on
+do $$
+begin
+  if not has_function_privilege('anon', 'public.submit_public_lead(jsonb)', 'EXECUTE') then
+    raise exception 'FAIL: anonymous visitors cannot submit';
+  end if;
+  raise notice 'PASS: anonymous visitors can submit';
+
+  if not has_function_privilege('authenticated', 'public.submit_public_lead(jsonb)', 'EXECUTE') then
+    raise exception 'FAIL: a logged-in visitor cannot submit';
+  end if;
+  raise notice 'PASS: a logged-in visitor can submit';
+
+  if not has_function_privilege('service_role', 'public.submit_public_lead(jsonb)', 'EXECUTE') then
+    raise exception 'FAIL: service role cannot submit';
+  end if;
+  raise notice 'PASS: service role can submit';
+
+  if has_function_privilege('anon', 'public.platform_marketing_leads(integer,integer)', 'EXECUTE') then
+    raise exception 'FAIL: anon can read the platform inbox';
+  end if;
+  raise notice 'PASS: anon cannot read the platform inbox';
+
+  if not has_function_privilege('service_role', 'public.platform_marketing_leads(integer,integer)', 'EXECUTE') then
+    raise exception 'FAIL: service role cannot read the platform inbox';
+  end if;
+  raise notice 'PASS: service role can read the platform inbox';
+end $$;
+
+-- ------------------- 10. source breakdown stays a service-role metric
+do $$
+begin
+  if to_regprocedure('public.platform_admin_lead_source_breakdown(integer)') is null then
+    raise notice 'SKIP: source breakdown not present in this chain position';
+    return;
+  end if;
+
+  if has_function_privilege('anon', 'public.platform_admin_lead_source_breakdown(integer)', 'EXECUTE') then
+    raise exception 'FAIL: anon can execute the source breakdown';
+  end if;
+  raise notice 'PASS: anon cannot execute the source breakdown';
+
+  if has_function_privilege('authenticated', 'public.platform_admin_lead_source_breakdown(integer)', 'EXECUTE') then
+    raise exception 'FAIL: authenticated can execute the source breakdown';
+  end if;
+  raise notice 'PASS: authenticated cannot execute the source breakdown';
+end $$;
 
 -- Leave the environment as it was found.
 do $pa_cleanup$
