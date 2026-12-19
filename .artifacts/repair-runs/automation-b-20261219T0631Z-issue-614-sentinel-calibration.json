@@ -1,0 +1,163 @@
+{
+  "automation": "B - autonomous repair loop",
+  "run_id": "automation-b-20261219T0631Z",
+  "started_utc": "2026-12-19T06:31:32Z",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "repository": "akinsify00511-cpu/fabric (GitHub redirects to canonical River-Ways/fabric)",
+  "environment": {
+    "node": "v24.22.3",
+    "python": "3.13.15",
+    "git": "2.47.3",
+    "bash": "5.2",
+    "psql": "ABSENT",
+    "pg_isready": "ABSENT"
+  },
+  "authority_used": [
+    "read code, CI logs and GitHub API",
+    "isolated branch openhands/production-calibration-attribution",
+    "minimal fix in two gate scripts plus fixture-driven regression tests",
+    "read-only live probes of the public app host and its bundle",
+    "draft PR #982"
+  ],
+  "authority_not_used": [
+    "no production database or migration",
+    "no production deploy or credential (SUPABASE_DB_URL never read)",
+    "no merge, no certification, no scope change"
+  ],
+  "dedup": {
+    "open_prs_at_run": 309,
+    "issue_614_owner": "PR #617 (open, draft, base release/pre-ads-combined)",
+    "pr617_head": "d7b9c3feaafc28222b2a3958d4a1c54e8e5ec8cd",
+    "pr617_updated_at": "2026-12-18T06:34:19Z",
+    "head_unchanged_since_prior_verification": true,
+    "decision": "no competing fix written for #614; prior verdict stands",
+    "files_changed_by_this_run_checked_against_open_prs": [
+      "scripts/verify-production.sh - no open PR changes it",
+      "scripts/e2e-production.sh - no open PR changes it",
+      "scripts/test_verifier_negatives.sh - no open PR changes it"
+    ]
+  },
+  "primary_task_614": {
+    "result": "PR #617 unchanged at d7b9c3fe since the 2026-12-18 verification (evidence .artifacts/repair-runs/automation-b-20261218T0631Z-issue-614-verify-617.json). Verdict carried forward only because the head is byte-identical, not as a fresh certification.",
+    "criterion_7": "BLOCKED - human post-integration review and isolated rehearsal need owner authorization"
+  },
+  "queue_premise_correction": {
+    "queue_file": ".artifacts/engineering-queue-20261219.json",
+    "rank_2_id": "974:P0-4+e2e-production",
+    "claimed_defect": "scripts/e2e-production.sh:6 reads SUPABASE_URL and SUPABASE_KEY from the environment only and never self-calibrates",
+    "finding": "FALSE at candidate ee85366. scripts/e2e-production.sh lines 19-42 fetch the deployed index, extract /assets/*.js and parse the Supabase URL and publishable key from the bundle. scripts/verify-production.sh does the same at lines 23-51.",
+    "evidence_class": "SOURCE-CONFIRMED"
+  },
+  "sentinel_root_cause": {
+    "workflow": ".github/workflows/contract-sentinel.yml (id 343553071)",
+    "last_8_scheduled_runs": "all failure, 2026-12-12 through 2026-12-19",
+    "run_inspected": 50449138740,
+    "job_inspected": 155663068098,
+    "runner_id": 1000055309,
+    "executed_steps": 8,
+    "infrastructure_verdict": "runner executed; NOT runner_id=0 infrastructure-blocked",
+    "failing_steps": [
+      "Production Contract verification (verify-production.sh)",
+      "Critical journeys E2E (e2e-production.sh)"
+    ],
+    "log_evidence": [
+      "ERROR: set SUPABASE_URL/SUPABASE_KEY (or pass APP_URL to self-calibrate)",
+      "config/supabase FAIL Supabase URL unavailable",
+      "config/supabase FAIL publishable key unavailable"
+    ],
+    "live_probe": {
+      "index": {
+        "url": "https://app.avenize.com/",
+        "http": 200,
+        "final_url": "https://app.avenize.com/app",
+        "bytes": 6855,
+        "bundle_ref": "/assets/index-BYtsfddJ.js"
+      },
+      "bundle": {
+        "url": "https://app.avenize.com/assets/index-BYtsfddJ.js",
+        "http": 200,
+        "bytes": 396774,
+        "supabase_url_matches": 0,
+        "publishable_key_matches": 0,
+        "placeholder_matches": 2
+      }
+    },
+    "conclusion": "The gate detects the condition correctly. The deployed bundle is unconfigured, which is a production defect requiring owner-supplied VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY. The gate's message misattributed it to a missing environment variable.",
+    "evidence_class": "SOURCE-CONFIRMED + BROWSER-CONFIRMED"
+  },
+  "fix": {
+    "branch": "openhands/production-calibration-attribution",
+    "head": "2bbaf1558a087784de96528156e4144326e2d12a",
+    "pr": 982,
+    "draft": true,
+    "base": "main",
+    "files": {
+      "scripts/verify-production.sh": "bfc31d824fb2df3c78774df4bf2aa1da4900af3e828216fc851cc7dbfa0423bd",
+      "scripts/e2e-production.sh": "30811d75456b8b380de31ce43da4526f7a03af95fd27b8e758c4a1f327c7ef58",
+      "scripts/test_verifier_negatives.sh": "c414da6ba00824c7d794f2afb23f5af1c31b9c81cada99535d0fa0c05b041a0d"
+    },
+    "semantics": "unchanged; verify-production.sh still exits 2, e2e-production.sh still exits 1 on the same conditions. Only an attributed reason line is added."
+  },
+  "commands": [
+    {
+      "cmd": "bash -n scripts/verify-production.sh scripts/e2e-production.sh scripts/test_verifier_negatives.sh",
+      "exit": 0,
+      "result": "syntax OK"
+    },
+    {
+      "cmd": "bash scripts/test_verifier_negatives.sh",
+      "exit": 0,
+      "result": "18 passed / 0 failed, 4.0s, hermetic (127.0.0.1 fixtures only)"
+    },
+    {
+      "cmd": "git stash push -- scripts/verify-production.sh scripts/e2e-production.sh && bash scripts/test_verifier_negatives.sh",
+      "exit": 1,
+      "result": "13 passed / 5 failed against the previous scripts: placeholder not attributed, placeholder host not named, unconfigured bundle not named, missing bundle not named, e2e cause not named"
+    },
+    {
+      "cmd": "curl -sSL https://app.avenize.com/",
+      "exit": 0,
+      "result": "HTTP 200, 6855 bytes"
+    },
+    {
+      "cmd": "curl -sSL https://app.avenize.com/assets/index-BYtsfddJ.js",
+      "exit": 0,
+      "result": "HTTP 200, 396774 bytes, 0 supabase.co URLs, 0 publishable keys"
+    },
+    {
+      "cmd": "pg_isready",
+      "exit": null,
+      "result": "BLOCKED - no database in sandbox; no database check attempted or needed"
+    }
+  ],
+  "evidence_standard": {
+    "SOURCE-CONFIRMED": [
+      "scripts/e2e-production.sh and scripts/verify-production.sh self-calibrate at candidate ee85366",
+      "contract-sentinel job 155663068098 executed 8 steps on runner 1000055309 and failed at steps 4 and 6",
+      "the failing message is the generic env-var error, not an attributed cause"
+    ],
+    "TEST-CONFIRMED": [
+      "bash scripts/test_verifier_negatives.sh -> 18/0 with the fix",
+      "the same suite -> 13/5 with the fix stashed, so the new assertions detect the defect"
+    ],
+    "BROWSER-CONFIRMED": [
+      "app.avenize.com serves an index that references /assets/index-BYtsfddJ.js",
+      "that bundle contains no supabase.co URL and no publishable key"
+    ],
+    "INFERRED": [
+      "the sentinel would go green once the bundle is built with a real Supabase URL and key (not exercised: needs an owner-authorized deploy)"
+    ],
+    "UNRESOLVED": [
+      "scripts/test_verifier_negatives.sh is wired into no workflow or npm script, so the new control is not blocking",
+      "the sentinel was not re-run after the change",
+      "criterion 7 of #614 remains human-blocked"
+    ]
+  },
+  "limits_respected": {
+    "repair_attempts": 1,
+    "identical_failures": 0,
+    "checks_weakened": 0,
+    "production_evidence_invented": 0,
+    "merges": 0
+  }
+}
