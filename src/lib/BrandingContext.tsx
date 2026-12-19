@@ -35,9 +35,9 @@ export type Branding = {
 const DEFAULT_BRANDING: Branding = {
   brand_name: null, tagline: null, custom_name: null, custom_tagline: null,
   logo_url: null, logo_dark_url: null, favicon_url: null, og_image_url: null,
-  primary_color: 'rgb(6, 74, 143)', accent_color: 'rgb(22, 138, 85)',
-  background_color: 'rgb(247, 249, 252)', surface_color: 'rgb(255, 255, 255)', text_color: 'rgb(17, 24, 39)',
-  dark_primary_color: 'rgb(96, 165, 250)', dark_accent_color: 'rgb(74, 222, 128)', dark_background_color: 'rgb(11, 18, 32)', dark_surface_color: 'rgb(17, 24, 39)', dark_text_color: 'rgb(248, 250, 252)',
+  primary_color: '#111111', accent_color: '#52525B',
+  background_color: '#F5F5F5', surface_color: '#FFFFFF', text_color: '#111111',
+  dark_primary_color: '#F5F5F5', dark_accent_color: '#A1A1AA', dark_background_color: '#0B0B0C', dark_surface_color: '#151517', dark_text_color: '#FAFAFA',
   theme_mode: 'system', border_radius: 'lg', font_family: 'default', button_style: 'rounded',
   website: null, phone: null, email: null, address: null, social_links: {},
 }
@@ -58,10 +58,37 @@ function setThemeVariables(branding: Branding) {
   root.dataset.brandTheme = branding.theme_mode; root.classList.toggle('dark', dark)
 }
 
+const THEME_PROPERTIES = [
+  '--av-primary', '--av-primary-hover', '--av-primary-soft', '--av-accent',
+  '--av-bg', '--av-background', '--av-surface', '--av-surface-2', '--av-surface-3',
+  '--av-text', '--av-text-primary', '--av-text-secondary', '--av-text-muted', '--av-border',
+  '--avenize-primary', '--avenize-accent', '--avenize-bg', '--avenize-background',
+  '--avenize-offwhite', '--avenize-accent-start', '--avenize-accent-end', '--avenize-text',
+  '--av-radius-md', '--av-font-family',
+]
+
+/**
+ * Remove inline brand overrides so the stylesheet identity applies again.
+ * Inline custom properties beat every stylesheet, so without this a signed-out
+ * visitor (or a public page) keeps the previous tenant's colours.
+ */
+function clearThemeVariables() {
+  const root = document.documentElement
+  for (const property of THEME_PROPERTIES) root.style.removeProperty(property)
+  delete root.dataset.brandTheme
+  root.classList.remove('dark')
+}
+
 export function BrandingProvider({ children }: { children: ReactNode }) {
   const { staff } = useAuth(); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null)
   useEffect(() => { let mounted = true; const loadBranding = async () => { if (!staff?.business_id) { if (mounted) setLoading(false); return }; businessIdRef.current = staff.business_id; setLoading(true); try { const { data, error } = await supabase.from('business_branding').select('*').eq('business_id', staff.business_id).maybeSingle(); if (error && !['PGRST116','404','406'].includes(error.code || '')) console.warn('Branding not available:', error.message); if (!mounted) return; if (data) { let socialLinks = data.social_links; if (typeof socialLinks === 'string') { try { socialLinks = JSON.parse(socialLinks) } catch { socialLinks = {} } }; setBranding({ ...DEFAULT_BRANDING, ...data, social_links: socialLinks || {} }) } else setBranding(DEFAULT_BRANDING) } catch (err) { if (mounted) setError('Failed to load branding'); console.error('Error loading branding:', err) } finally { if (mounted) setLoading(false) } }; void loadBranding(); return () => { mounted = false } }, [staff?.business_id])
-  useEffect(() => { if (loading || typeof window === 'undefined') return; setThemeVariables(branding); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => { if (branding.theme_mode === 'system') setThemeVariables(branding) }; media.addEventListener?.('change', onChange); if (branding.favicon_url) { let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']"); if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }; favicon.href = branding.favicon_url }; return () => media.removeEventListener?.('change', onChange) }, [branding, loading])
+  useEffect(() => {
+    if (loading || typeof window === 'undefined') return
+    // Branding belongs to a business inside the product. On the public surface
+    // and for signed-out visitors the stylesheet identity is the only identity:
+    // a tenant colour must never repaint avenize.com.
+    if (!staff?.business_id) { clearThemeVariables(); return }
+    setThemeVariables(branding); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => { if (branding.theme_mode === 'system') setThemeVariables(branding) }; media.addEventListener?.('change', onChange); if (branding.favicon_url) { let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']"); if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }; favicon.href = branding.favicon_url }; return () => media.removeEventListener?.('change', onChange) }, [branding, loading])
   const saveBranding = useCallback(async () => { if (!businessIdRef.current) return; setSaving(true); setError(null); try { const { error } = await supabase.from('business_branding').upsert({ business_id: businessIdRef.current, ...branding, updated_at: new Date().toISOString() }); if (error) { console.error('Error saving branding:', error); setError('Failed to save branding') } } catch (err) { console.error('Error saving branding:', err); setError('Failed to save branding') } finally { setSaving(false) } }, [branding])
   const updateBranding = useCallback(async (updates: Partial<Branding>) => { setBranding(prev => ({ ...prev, ...updates })); if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = setTimeout(() => { void saveBranding() }, 500) }, [saveBranding])
   const uploadLogo = useCallback(async (file: File, type: 'logo' | 'logo_dark' | 'favicon'): Promise<string | null> => {
