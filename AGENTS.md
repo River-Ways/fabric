@@ -6550,3 +6550,46 @@ applying for real, then applied and re-applied (idempotent). Governance
   function **bodies** to the contract would catch the next occurrence; today's
   checks would not.
 - Edge function deploys / provider secrets remain owner-credential-gated.
+
+### Addendum (2026-12-19): two findings from getting the gate suite green
+
+**1. A fixture must be shape-agnostic when a table has two competing
+definitions.** `business_entitlements` is defined twice in the chain: `028`
+(per-business, `plan` + `features`, UNIQUE(business_id)) and `998`
+(per-feature, `feature TEXT NOT NULL`, UNIQUE(business_id, feature)). Whichever
+`CREATE TABLE IF NOT EXISTS` runs first wins, so the fresh chain and the live DB
+have different shapes — the same table is nullable in one and NOT NULL in the
+other. A fixture that omitted `feature` passed against production and failed the
+fresh-chain job with a NOT NULL violation. Supplying the column unconditionally
+works on both (nullable where 028 won, required where 998 won). This is the
+"shadowed table definition" class already documented for columns; it applies to
+whole fixtures too.
+
+**2. `link_entities` carries an injected raising guard, and test 16 still
+expects a silent no-op.** `zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql`
+injects `PERFORM public.assert_business_access(p_business_id)` into every
+SECURITY DEFINER plpgsql function that takes `p_business_id` and whose body does
+not already contain `assert_business_access`, `is_business_member` or
+`auth.uid()`. `zzzzzzzzzz_link_entities_internal_callers.sql` deliberately
+implements a *claims-aware* guard instead (`current_setting('request.jwt.claims')`
+→ `RETURN` for non-members, so internal no-JWT callers still work) and therefore
+does not match those three markers — so the blanket injector overwrites the
+intended behaviour with a raise. Confirmed in CI by the error context:
+
+```
+ERROR: NOT_AUTHORIZED
+CONTEXT: assert_business_access(uuid) line 8 at RAISE
+         link_entities(...) line 5 at PERFORM
+         "SELECT public.link_entities(v_other_biz, 'customer', ...)"
+```
+
+`16_cross_module_journeys.sql` J8 calls `link_entities` as a non-member and
+asserts zero rows (the matrix documented in Session 53), so it now aborts.
+Neither file is touched by the entitlement work; the fix needs a decision —
+exclude claims-aware bodies from the injector (and teach its closing assertion
+about that pattern), or change test 16 to expect `42501`. Do not "fix" it by
+weakening the guard.
+
+**Also worth knowing:** `dependency-review` fails on its own config —
+`Invalid license(s) in deny-licenses: GPL-2.0;GPL-3.0` (the action rejects those
+SPDX expressions), which is a workflow bug, not a dependency finding.
