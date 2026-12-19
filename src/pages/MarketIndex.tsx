@@ -88,7 +88,7 @@ export default function MarketIndex() {
         {channels.length?<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">{channels.map((c:any)=><div key={c.channel} className="rounded-xl bg-[var(--av-surface)] p-4">
           <div className="text-sm font-medium text-[var(--av-text)] capitalize">{String(c.channel).replace(/_/g,' ')}</div><div className="text-2xl font-semibold text-[var(--av-text)] mt-1">{c.leads}</div><div className="text-xs text-[var(--av-text-secondary)]">leads</div>
           <div className="mt-3 flex justify-between text-xs"><span>Converted</span><span className="font-medium">{c.converted}</span></div><div className="flex justify-between text-xs"><span>Conversion</span><span className="font-medium">{c.conversion_rate==null?'—':Math.round(Number(c.conversion_rate)*100)+'%'}</span></div>
-        </div>)}</div>:<ClaimNote>No CRM lead activity is recorded for the last 90 days. Avenize will not invent a market signal.</ClaimNote>}
+        </div>)}</div>:<ClaimNote>No CRM lead activity is recorded for the last 90 days. avenize will not invent a market signal.</ClaimNote>}
       </section>
       <section className="rounded-2xl bg-white p-5 shadow-[var(--av-elevation-1)]">
         <div className="flex items-center justify-between mb-4"><div><h2 className="font-semibold text-[var(--av-text)]">What the market is saying</h2><p className="text-xs text-[var(--av-text-tertiary)] mt-1">Recorded external observations · source-backed</p></div><MessageSquareText size={19} className="text-[var(--av-primary)]"/></div>
@@ -104,7 +104,7 @@ export default function MarketIndex() {
           {b.methodology&&<div className="text-xs text-[var(--av-text-secondary)] mt-1">Method: {b.methodology}</div>}
         </div>)}</div>:<ClaimNote>No benchmark figures are available yet. Add only source-backed market figures with provenance.</ClaimNote>}
       </section>
-      <ClaimNote tone="info"><b>Evidence rule:</b> internal pulse is computed from recorded CRM activity. External market statements retain source, URL and observation date. Avenize never fills missing market data with fabricated numbers.</ClaimNote>
+      <ClaimNote tone="info"><b>Evidence rule:</b> internal pulse is computed from recorded CRM activity. External market statements retain source, URL and observation date. avenize never fills missing market data with fabricated numbers.</ClaimNote>
     </div>}
     {showAdd&&<div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={()=>setShowAdd(false)}><div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5" onClick={e=>e.stopPropagation()}>
       <div className="flex justify-between mb-4"><div><h2 className="font-semibold text-lg">Record a market signal</h2><p className="text-xs text-[var(--av-text-secondary)] mt-1">Use a real source. This becomes part of the evidence trail.</p></div><button type="button" onClick={()=>setShowAdd(false)} className="text-sm">Close</button></div>

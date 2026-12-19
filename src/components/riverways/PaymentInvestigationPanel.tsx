@@ -85,7 +85,7 @@ export default function PaymentInvestigationPanel() {
           <div className="flex items-start gap-3">
             <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-400" />
             <div>
-              <p className="font-medium text-slate-200">No payment record found in Avenize</p>
+              <p className="font-medium text-slate-200">No payment record found in avenize</p>
               <p className="mt-2 text-sm leading-6 text-slate-400">{result.note}</p>
             </div>
           </div>

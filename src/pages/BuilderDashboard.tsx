@@ -1,5 +1,5 @@
 // Builder / Board Dashboard — checklist #19/#34.
-// The PLATFORM-OPERATOR surface (the Avenize builder's view), distinct from
+// The PLATFORM-OPERATOR surface (the avenize builder's view), distinct from
 // the per-business owner intelligence (#18). Shows AGGREGATE cross-business
 // patterns: which modules get adopted/abandoned platform-wide, onboarding
 // conversion, sector×module adoption — for sprint/product decisions.
@@ -81,7 +81,7 @@ export default function BuilderDashboardPage() {
         <div className="rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] p-6">
           <ShieldCheck className="w-8 h-8 text-[var(--av-warning)] mb-3" />
           <p className="text-sm text-amber-800">
-            This is the platform-operator dashboard for the Avenize team. It is
+            This is the platform-operator dashboard for the avenize team. It is
             not available to business accounts. Access is controlled by a
             platform-admin allowlist, verified server-side.
           </p>
@@ -160,7 +160,7 @@ export default function BuilderDashboardPage() {
           How many businesses actually touch each module — the empirical "which of the 61 modules get used" data, independent of entitlements.
         </p>
         {cba.length === 0 ? (
-          <ClaimNote tone="muted">No module usage recorded yet. As businesses use Avenize, adoption counts will appear here.</ClaimNote>
+          <ClaimNote tone="muted">No module usage recorded yet. As businesses use avenize, adoption counts will appear here.</ClaimNote>
         ) : (
           <div className="space-y-2">
             {cba.slice(0, 15).map((m) => {
@@ -241,7 +241,7 @@ export default function BuilderDashboardPage() {
         </h2>
         <ClaimNote tone="muted">
           External market variance (emerging sector behavior, product-market gaps vs. competitors,
-          industry positioning beyond Avenize's own customers) requires sourced external data —
+          industry positioning beyond avenize's own customers) requires sourced external data —
           not fabricated from first-party telemetry (§22). The sector×module table here is a
           first-party benchmark only. Cross-referencing with external industry reports is a follow-up.
         </ClaimNote>

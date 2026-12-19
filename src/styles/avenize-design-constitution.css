@@ -3,6 +3,263 @@
  * Consolidated active visual stack. Avenize is the final design authority.
  */
 
+/* ============================================================================
+   PART 0 — BRAND IDENTITY (SINGLE SOURCE OF TRUTH)
+   ============================================================================
+
+   Avenize identity: Obsidian + Electric Lime, Hanken Grotesk, lowercase
+   connected wordmark. Every other stylesheet in this repository CONSUMES these
+   tokens. No other file may define the palette; scripts/check_brand_constitution.py
+   fails the build if a competing palette definition is reintroduced.
+
+   Contrast contract (verified, WCAG 2.1):
+     obsidian #08070C on paper #FAFAF8 ....... 19.21:1  AAA
+     lime     #C9FA00 on obsidian #08070C .... 16.40:1  AAA
+     obsidian #08070C on lime #C9FA00 ........ 16.40:1  AAA
+     lime-ink #4E5F00 on paper #FAFAF8 .......  6.79:1  AA
+   Lime is a FILL and MARKER colour. It is never body text on a light surface
+   (1.17:1). On light surfaces use --av-accent (lime-ink) for accent text and
+   --av-accent-fill for lime blocks carrying --av-accent-on-fill text.
+   ========================================================================= */
+
+:root {
+  /* Raw brand constants. Components must never read these directly. */
+  --av-brand-obsidian: #08070C;
+  --av-brand-lime: #C9FA00;
+  --av-brand-lime-ink: #4E5F00;
+  --av-brand-paper: #FAFAF8;
+  --av-brand-white: #FFFFFF;
+
+  /* Brand typography + geometry — theme independent. */
+  --av-font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --av-font-product: var(--av-font-sans);
+  --av-font-numeric: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --av-radius-sm: 8px;
+  --av-radius-md: 12px;
+  --av-radius-lg: 16px;
+  --av-radius-xl: 24px;
+  --av-radius-full: 9999px;
+  --av-radius-pill: var(--av-radius-full);
+  --av-tracking-display: -.022em;
+  --av-tracking-tight: -.015em;
+  --av-tracking-body: 0;
+}
+
+/* ------------------------------- LIGHT ---------------------------------- */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --av-surface: var(--av-brand-paper);
+  --av-surface-1: var(--av-brand-paper);
+  --av-surface-2: #F2F1EC;
+  --av-surface-3: #E6E4DC;
+  --av-surface-muted: #F5F4EF;
+  --av-surface-elevated: var(--av-brand-white);
+  /* Constant inverse surface: obsidian in BOTH themes. Use for brand
+     moments (hero cards, dark bands) that must never become lime. */
+  --av-surface-inverse: var(--av-brand-obsidian);
+  --av-on-inverse: var(--av-brand-white);
+  --av-home-bg: var(--av-brand-paper);
+  --av-bg: var(--av-brand-paper);
+
+  --av-text: var(--av-brand-obsidian);
+  --av-text-secondary: #3A3844;
+  --av-text-muted: #5F5C6B;
+  --av-text-tertiary: var(--av-text-muted);
+  --av-text-faint: var(--av-text-disabled);
+  --av-text-disabled: #9C99A6;
+
+  --av-border: #E4E2DA;
+  --av-border-strong: #CFCCC2;
+  --av-border-subtle: #EDEBE4;
+
+  /* Action + focus. Obsidian is the highest-contrast action on paper. */
+  --av-primary: var(--av-brand-obsidian);
+  --av-primary-hover: #23212C;
+  --av-primary-active: #000000;
+  --av-primary-soft: rgba(8, 7, 12, .07);
+  --av-primary-subtle: rgba(8, 7, 12, .04);
+  --av-primary-soft-hover: rgba(8, 7, 12, .11);
+  --av-on-primary: var(--av-brand-paper);
+  --av-on-accent: var(--av-brand-obsidian);
+  --av-primary-contrast: var(--av-brand-paper);
+
+  /* Lime progress accent. */
+  --av-accent: var(--av-brand-lime-ink);
+  --av-accent-soft: rgba(201, 250, 0, .26);
+  --av-accent-fill: var(--av-brand-lime);
+  --av-accent-on-fill: var(--av-brand-obsidian);
+  --av-accent-line: rgba(8, 7, 12, .16);
+
+  --av-success: #157342;
+  --av-success-soft: rgba(21, 115, 66, .10);
+  --av-warning: #845400;
+  --av-warning-soft: rgba(132, 84, 0, .10);
+  --av-danger: #B3261E;
+  --av-danger-soft: rgba(179, 38, 30, .10);
+  --av-error: var(--av-danger);
+  --av-info: #3A3844;
+  --av-info-soft: rgba(58, 56, 68, .08);
+  --av-info-bg: var(--av-info-soft);
+
+  --av-gradient: linear-gradient(100deg, var(--av-brand-obsidian), #2A2836);
+  --av-atmosphere: radial-gradient(60% 50% at 15% 0%, rgba(201, 250, 0, .10), transparent 60%),
+                   radial-gradient(45% 40% at 90% 10%, rgba(8, 7, 12, .05), transparent 60%);
+
+  --av-glass-bg: rgba(250, 250, 248, .86);
+  --av-glass-bg-strong: rgba(250, 250, 248, .95);
+  --av-glass-border: rgba(8, 7, 12, .10);
+  --av-glass-blur: 16px;
+
+  --av-shadow-sm: 0 1px 2px rgba(8, 7, 12, .06), 0 1px 3px rgba(8, 7, 12, .04);
+  --av-shadow-md: 0 2px 4px rgba(8, 7, 12, .06), 0 4px 10px rgba(8, 7, 12, .05);
+  --av-shadow-lg: 0 6px 16px rgba(8, 7, 12, .07), 0 12px 28px rgba(8, 7, 12, .05);
+  --av-shadow-float: 0 10px 34px rgba(8, 7, 12, .08), 0 2px 8px rgba(8, 7, 12, .04);
+
+  --av-chrome-bg: var(--av-brand-obsidian);
+  --av-chrome-surface: #12111A;
+  --av-chrome-surface-hover: #1D1B26;
+  --av-chrome-text: #F6F5F1;
+  --av-chrome-text-secondary: #BDBAC8;
+  --av-chrome-border: rgba(246, 245, 241, .12);
+
+  --av-wordmark-color: var(--av-text);
+  --av-motif-color: var(--av-accent-fill);
+}
+
+/* -------------------------------- DARK ---------------------------------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --av-surface: var(--av-brand-obsidian);
+  --av-surface-1: #0C0B12;
+  --av-surface-2: #12111A;
+  --av-surface-3: #1B1A24;
+  --av-surface-muted: #0F0E16;
+  --av-surface-elevated: #12111A;
+  --av-surface-inverse: var(--av-brand-obsidian);
+  --av-on-inverse: var(--av-brand-white);
+  --av-home-bg: var(--av-brand-obsidian);
+  --av-bg: var(--av-brand-obsidian);
+
+  --av-text: #F6F5F1;
+  --av-text-secondary: #BDBAC8;
+  --av-text-muted: #8E8B9C;
+  --av-text-tertiary: var(--av-text-muted);
+  --av-text-faint: var(--av-text-disabled);
+  --av-text-disabled: #5C5A68;
+
+  --av-border: #24222E;
+  --av-border-strong: #33313F;
+  --av-border-subtle: #1A1922;
+
+  --av-primary: var(--av-brand-lime);
+  --av-primary-hover: #D6FF33;
+  --av-primary-active: #B4E000;
+  --av-primary-soft: rgba(201, 250, 0, .12);
+  --av-primary-subtle: rgba(201, 250, 0, .06);
+  --av-primary-soft-hover: rgba(201, 250, 0, .18);
+  --av-on-primary: var(--av-brand-obsidian);
+  --av-on-accent: var(--av-brand-obsidian);
+  --av-primary-contrast: var(--av-brand-obsidian);
+
+  --av-accent: var(--av-brand-lime);
+  --av-accent-soft: rgba(201, 250, 0, .14);
+  --av-accent-fill: var(--av-brand-lime);
+  --av-accent-on-fill: var(--av-brand-obsidian);
+  --av-accent-line: rgba(246, 245, 241, .16);
+
+  --av-success: #4ADE80;
+  --av-success-soft: rgba(74, 222, 128, .14);
+  --av-warning: #FBBF24;
+  --av-warning-soft: rgba(251, 191, 36, .14);
+  --av-danger: #FF6B60;
+  --av-danger-soft: rgba(255, 107, 96, .14);
+  --av-error: var(--av-danger);
+  --av-info: #BDBAC8;
+  --av-info-soft: rgba(189, 186, 200, .12);
+  --av-info-bg: var(--av-info-soft);
+
+  --av-gradient: linear-gradient(100deg, var(--av-brand-lime), #8FD400);
+  --av-atmosphere: radial-gradient(60% 50% at 15% 0%, rgba(201, 250, 0, .12), transparent 62%),
+                   radial-gradient(45% 40% at 90% 10%, rgba(201, 250, 0, .05), transparent 60%);
+
+  --av-glass-bg: rgba(18, 17, 26, .72);
+  --av-glass-bg-strong: rgba(18, 17, 26, .90);
+  --av-glass-border: rgba(246, 245, 241, .12);
+  --av-glass-blur: 16px;
+
+  --av-shadow-sm: 0 1px 2px rgba(0, 0, 0, .5);
+  --av-shadow-md: 0 2px 4px rgba(0, 0, 0, .45), 0 4px 10px rgba(0, 0, 0, .35);
+  --av-shadow-lg: 0 6px 16px rgba(0, 0, 0, .5), 0 12px 28px rgba(0, 0, 0, .35);
+  --av-shadow-float: 0 12px 38px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .4);
+
+  --av-chrome-bg: #0C0B12;
+  --av-chrome-surface: #12111A;
+  --av-chrome-surface-hover: #1D1B26;
+  --av-chrome-text: #F6F5F1;
+  --av-chrome-text-secondary: #BDBAC8;
+  --av-chrome-border: rgba(246, 245, 241, .10);
+
+  --av-wordmark-color: var(--av-text);
+  --av-motif-color: var(--av-accent-fill);
+}
+
+/* System preference: applies only when no explicit choice has been recorded. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --av-surface: var(--av-brand-obsidian);
+    --av-surface-1: #0C0B12;
+    --av-surface-2: #12111A;
+    --av-surface-3: #1B1A24;
+    --av-surface-muted: #0F0E16;
+    --av-surface-elevated: #12111A;
+    --av-surface-inverse: var(--av-brand-obsidian);
+    --av-on-inverse: var(--av-brand-white);
+  --av-surface-inverse: var(--av-brand-obsidian);
+  --av-on-inverse: var(--av-brand-white);
+    --av-home-bg: var(--av-brand-obsidian);
+    --av-bg: var(--av-brand-obsidian);
+    --av-text: #F6F5F1;
+    --av-text-secondary: #BDBAC8;
+    --av-text-muted: #8E8B9C;
+    --av-text-disabled: #5C5A68;
+    --av-border: #24222E;
+    --av-border-strong: #33313F;
+    --av-border-subtle: #1A1922;
+    --av-primary: var(--av-brand-lime);
+    --av-primary-hover: #D6FF33;
+    --av-primary-active: #B4E000;
+    --av-primary-soft: rgba(201, 250, 0, .12);
+    --av-primary-subtle: rgba(201, 250, 0, .06);
+    --av-on-primary: var(--av-brand-obsidian);
+    --av-on-accent: var(--av-brand-obsidian);
+  --av-on-accent: var(--av-brand-obsidian);
+    --av-accent: var(--av-brand-lime);
+    --av-accent-soft: rgba(201, 250, 0, .14);
+    --av-accent-fill: var(--av-brand-lime);
+    --av-accent-on-fill: var(--av-brand-obsidian);
+    --av-gradient: linear-gradient(100deg, var(--av-brand-lime), #8FD400);
+    --av-atmosphere: radial-gradient(60% 50% at 15% 0%, rgba(201, 250, 0, .12), transparent 62%),
+                     radial-gradient(45% 40% at 90% 10%, rgba(201, 250, 0, .05), transparent 60%);
+    --av-glass-bg: rgba(18, 17, 26, .72);
+    --av-glass-bg-strong: rgba(18, 17, 26, .90);
+    --av-glass-border: rgba(246, 245, 241, .12);
+    --av-shadow-sm: 0 1px 2px rgba(0, 0, 0, .5);
+    --av-shadow-md: 0 2px 4px rgba(0, 0, 0, .45), 0 4px 10px rgba(0, 0, 0, .35);
+    --av-shadow-lg: 0 6px 16px rgba(0, 0, 0, .5), 0 12px 28px rgba(0, 0, 0, .35);
+    --av-shadow-float: 0 12px 38px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .4);
+  }
+}
+
+/* Base surface binding. Keeps <body> on the identity even before React mounts. */
+html { background-color: var(--av-surface); color: var(--av-text); }
+body { background-color: var(--av-surface); color: var(--av-text); font-family: var(--av-font-sans); }
+::selection { background: var(--av-accent-fill); color: var(--av-accent-on-fill); }
+
+
 
 /* ===== src/styles/avenize-surfaces.css ===== */
 :root {
@@ -147,7 +404,7 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
 .av-backdrop > aside nav > div > button { color: var(--av-text-muted); letter-spacing: .055em; }
 .av-backdrop > aside nav > div > button:hover { color: var(--av-text) !important; }
 .av-backdrop > aside nav > div > div { padding-bottom: 2px; }
-.av-backdrop > aside > div:nth-last-child(2) a[href="/pricing"] { min-height: 42px; border: 1px solid var(--av-primary) !important; background: var(--av-primary) !important; color: #fff !important; box-shadow: var(--av-shadow-sm) !important; }
+.av-backdrop > aside > div:nth-last-child(2) a[href="/pricing"] { min-height: 42px; border: 1px solid var(--av-primary) !important; background: var(--av-primary) !important; color: var(--av-on-primary) !important; box-shadow: var(--av-shadow-sm) !important; }
 .av-backdrop > aside button[aria-label^="Move taskbar"] { min-width: 36px !important; min-height: 36px !important; padding: 8px !important; border: 1px solid var(--av-border) !important; background: var(--av-surface) !important; }
 .av-backdrop > aside button[aria-label^="Move taskbar"]:hover { background: var(--av-surface-2) !important; border-color: var(--av-border-strong) !important; }
 .av-backdrop > aside button[aria-label^="Collapse taskbar"], .av-backdrop > aside button[aria-label^="Expand taskbar"] { min-width: 36px !important; min-height: 36px !important; padding: 8px !important; border: 1px solid var(--av-border) !important; background: var(--av-surface) !important; }
@@ -1068,16 +1325,16 @@ nav.fixed.top-0 {
 /* CRO REDESIGN OVERRIDES — canonical neutral-first marketing surface. */
 .av-marketing-nav { padding-top: max(8px, env(safe-area-inset-top)); pointer-events:none; }
 .av-marketing-nav__inner {
-  min-height:64px; padding:0 12px; margin-top:8px; border:1px solid rgba(17,17,17,.09);
-  border-radius:18px; background:rgba(255,255,255,.9); box-shadow:0 10px 35px rgba(17,17,17,.07), inset 0 1px 0 rgba(255,255,255,.9);
+  min-height:64px; padding:0 12px; margin-top:8px; border:1px solid var(--av-border);
+  border-radius:18px; background:color-mix(in srgb, var(--av-surface) 90%, transparent); box-shadow:var(--av-shadow-float);
   backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); pointer-events:auto;
   transition:box-shadow .25s ease,border-color .25s ease,transform .25s ease;
 }
-.av-marketing-nav__inner:hover { border-color:rgba(17,17,17,.15); box-shadow:0 14px 40px rgba(17,17,17,.1),inset 0 1px 0 rgba(255,255,255,.95); }
+.av-marketing-nav__inner:hover { border-color:var(--av-border-strong); box-shadow:var(--av-shadow-lg); }
 .av-marketing-nav__link { display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--av-text-secondary);font-size:.875rem;transition:color .2s ease,background-color .2s ease,transform .2s ease; }
 .av-marketing-nav__link:hover { color:var(--av-text);background:var(--av-surface-2);transform:translateY(-1px); }
-.av-marketing-nav__cta,.av-primary-cta { display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;padding:0 18px;border-radius:12px;background:#111;color:#fff;font-weight:600;font-size:.875rem;box-shadow:0 6px 18px rgba(17,17,17,.14);transition:transform .22s ease,box-shadow .22s ease,background-color .22s ease; }
-.av-marketing-nav__cta:hover,.av-primary-cta:hover { transform:translateY(-2px);box-shadow:0 10px 24px rgba(17,17,17,.18);background:#242424; }
+.av-marketing-nav__cta,.av-primary-cta { display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;padding:0 18px;border-radius:12px;background:var(--av-primary);color:var(--av-on-primary);font-weight:600;font-size:.875rem;box-shadow:var(--av-shadow-sm);transition:transform .22s ease,box-shadow .22s ease,background-color .22s ease; }
+.av-marketing-nav__cta:hover,.av-primary-cta:hover { transform:translateY(-2px);box-shadow:var(--av-shadow-float);background:var(--av-primary-hover); }
 .av-marketing-nav__cta:active,.av-primary-cta:active { transform:translateY(0) scale(.98); }
 .av-secondary-cta { display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid rgba(17,17,17,.12);background:#fff;color:var(--av-text);font-weight:600;font-size:.875rem;transition:transform .22s ease,border-color .22s ease,background-color .22s ease; }
 .av-secondary-cta:hover { transform:translateY(-2px);border-color:rgba(17,17,17,.25);background:var(--av-surface-2); }
@@ -1131,9 +1388,9 @@ nav.av-marketing-nav.fixed.top-0 {
   box-shadow: none !important;
 }
 nav.av-marketing-nav.fixed.top-0 .av-marketing-nav__inner {
-  background: rgba(255,255,255,.94) !important;
+  background: color-mix(in srgb, var(--av-surface) 94%, transparent) !important;
   color: var(--av-text) !important;
-  border-color: rgba(17,17,17,.09) !important;
+  border-color: var(--av-border) !important;
   box-shadow: 0 10px 35px rgba(17,17,17,.07), inset 0 1px 0 rgba(255,255,255,.9) !important;
 }
 nav.av-marketing-nav.fixed.top-0 .av-marketing-nav__link,
@@ -1145,8 +1402,8 @@ nav.av-marketing-nav.fixed.top-0 a:not(.av-marketing-nav__cta):hover {
   color: var(--av-text) !important;
 }
 nav.av-marketing-nav.fixed.top-0 .av-marketing-nav__cta {
-  background: var(--av-text) !important;
-  color: #fff !important;
+  background: var(--av-primary) !important;
+  color: var(--av-on-primary) !important;
 }
 
 .av-perspective-strip { padding: 1.25rem; }
@@ -1688,18 +1945,15 @@ textarea {
    Realtime Colors: role-based palette behavior
    Shape Divider: restrained section continuity
 */
+/* Legacy editorial aliases. They now DERIVE from the canonical identity in
+   PART 0 — this block must never reintroduce a palette literal. */
 :root {
-  --av-ink: #202124;
-  --av-ink-2: #5f6368;
-  --av-paper: #fbfcfe;
-  --av-paper-warm: #f7f9fc;
-  --av-line: #e4e8ef;
-  --av-primary: #155bb4;
-  --av-primary-hover: #104b95;
-  --av-primary-soft: rgba(21,91,180,.08);
-  --av-primary-subtle: rgba(21,91,180,.045);
-  --av-success: #157342;
-  --av-warm: #a85a18;
+  --av-ink: var(--av-text);
+  --av-ink-2: var(--av-text-secondary);
+  --av-paper: var(--av-surface);
+  --av-paper-warm: var(--av-surface-2);
+  --av-line: var(--av-border);
+  --av-warm: var(--av-warning);
   --av-display-max: 1180px;
   --av-public-radius: 28px;
   --av-public-ease: cubic-bezier(.16,1,.3,1);
@@ -1716,9 +1970,9 @@ textarea {
   position: relative;
   isolation: isolate;
   background:
-    radial-gradient(circle at 82% 24%, rgba(21,91,180,.09), transparent 30%),
-    radial-gradient(circle at 68% 72%, rgba(52,168,83,.06), transparent 26%),
-    #fbfcfe !important;
+    radial-gradient(circle at 82% 24%, var(--av-accent-soft), transparent 30%),
+    radial-gradient(circle at 68% 72%, var(--av-primary-subtle), transparent 26%),
+    var(--av-surface) !important;
 }
 .av-public-hero::after {
   content: "";
@@ -1727,7 +1981,7 @@ textarea {
   right: -2%;
   bottom: -1px;
   height: 54px;
-  background: #fff;
+  background: var(--av-surface);
   clip-path: polygon(0 70%, 12% 52%, 25% 68%, 39% 42%, 53% 64%, 68% 48%, 82% 67%, 100% 45%, 100% 100%, 0 100%);
   z-index: 0;
   opacity: .92;
@@ -1743,7 +1997,7 @@ textarea {
 }
 .av-public-section .shadow-xl,
 .av-public-section .shadow-2xl {
-  box-shadow: 0 18px 55px rgba(32,33,36,.09), 0 2px 8px rgba(32,33,36,.04) !important;
+  box-shadow: var(--av-shadow-float) !important;
 }
 .av-public-section .rounded-3xl,
 .av-public-section .rounded-\[2rem\] {
@@ -1788,7 +2042,7 @@ textarea {
 .av-role-success { color: var(--av-success) !important; }
 .av-role-warm { color: var(--av-warm) !important; }
 .av-focus-ring:focus-visible {
-  outline: 3px solid rgba(21,91,180,.28);
+  outline: 3px solid var(--av-primary);
   outline-offset: 3px;
 }
 
@@ -1797,14 +2051,14 @@ textarea {
   background: var(--av-paper-warm);
 }
 .av-product-card {
-  background: #fff;
+  background: var(--av-surface-elevated);
   border: 1px solid var(--av-line);
   border-radius: 20px;
-  box-shadow: 0 8px 28px rgba(32,33,36,.055);
+  box-shadow: var(--av-shadow-md);
 }
 .av-product-card:hover {
-  border-color: rgba(21,91,180,.22);
-  box-shadow: 0 12px 34px rgba(32,33,36,.075);
+  border-color: var(--av-primary);
+  box-shadow: var(--av-shadow-lg);
 }
 
 @media (max-width: 767px) {
@@ -2196,7 +2450,7 @@ button, a, input, select, textarea {
 .av-app-shell .from-indigo-500,
 .av-app-shell .to-indigo-500 {
   --tw-gradient-from: var(--av-primary) !important;
-  --tw-gradient-to: rgba(21,91,180,0) !important;
+  --tw-gradient-to: transparent !important;
 }
 
 
@@ -2392,7 +2646,7 @@ button, a, input, select, textarea {
 
 [data-avenize-surface="app"] .av-shell-sidebar nav a[aria-current="page"] {
   background: var(--av-design-text) !important;
-  color: #fff !important;
+  color: var(--av-on-primary) !important;
   box-shadow: none !important;
 }
 
@@ -2727,7 +2981,7 @@ button, a, input, select, textarea {
 
 [data-avenize-surface="app"] .av-ask-button {
   background: var(--av-design-text) !important;
-  color: #fff !important;
+  color: var(--av-on-primary) !important;
   border: 1px solid var(--av-design-text);
   min-height: 40px;
   padding-inline: 16px;
@@ -3302,3 +3556,46 @@ button, a, input, select, textarea {
    ---------------------------------------------------------------------------- */
 .av-route-enter { transform: none !important; }
 
+/* ============================================================================
+   LEGACY NEUTRAL COMPATIBILITY SHIM
+   ----------------------------------------------------------------------------
+   Historical surfaces were written against Tailwind's neutral utilities
+   (`text-black`, `bg-white`, `border-black/10`). Those are absolute colours, so
+   they cannot follow light/dark — which is why the app read as neutral rather
+   than as Avenize.
+
+   Rather than rewrite ~1,400 usages across 126 files, this shim resolves that
+   legacy vocabulary through the identity tokens. It is a MIGRATION SHIM, not a
+   second palette:
+     - it introduces no colour of its own; every value comes from the tokens;
+     - `bg-white/<opacity>` is deliberately NOT remapped (translucent white over
+       an obsidian surface is a legitimate brand effect);
+     - specificity `[data-theme] .x` (0,1,1) beats a bare utility class, so it
+       wins without `!important` and without depending on source order.
+   Burn-down: delete a rule when the last usage in src/ is tokenised.
+   Guarded by scripts/check_brand_constitution.py.
+   ========================================================================== */
+
+[data-theme] .text-black { color: var(--av-text); }
+[data-theme] .text-black\/40 { color: color-mix(in srgb, var(--av-text) 40%, transparent); }
+[data-theme] .text-black\/45 { color: color-mix(in srgb, var(--av-text) 45%, transparent); }
+[data-theme] .text-black\/50 { color: color-mix(in srgb, var(--av-text) 50%, transparent); }
+[data-theme] .text-black\/55 { color: color-mix(in srgb, var(--av-text) 55%, transparent); }
+[data-theme] .text-black\/60 { color: color-mix(in srgb, var(--av-text) 60%, transparent); }
+[data-theme] .text-black\/70 { color: color-mix(in srgb, var(--av-text) 70%, transparent); }
+
+[data-theme] .bg-white { background-color: var(--av-surface-elevated); }
+
+[data-theme] .border-black { border-color: var(--av-border); }
+[data-theme] .border-black\/5 { border-color: color-mix(in srgb, var(--av-border) 55%, transparent); }
+[data-theme] .border-black\/10 { border-color: var(--av-border); }
+[data-theme] .border-black\/20 { border-color: var(--av-border-strong); }
+
+[data-theme] .ring-black { --tw-ring-color: var(--av-border); }
+[data-theme] .ring-black\/5 { --tw-ring-color: var(--av-border); }
+
+[data-theme] .text-slate-900, [data-theme] .text-zinc-900, [data-theme] .text-gray-900 { color: var(--av-text); }
+[data-theme] .text-slate-600, [data-theme] .text-zinc-600, [data-theme] .text-gray-600 { color: var(--av-text-muted); }
+[data-theme] .text-slate-500, [data-theme] .text-zinc-500, [data-theme] .text-gray-500 { color: var(--av-text-muted); }
+[data-theme] .bg-slate-50, [data-theme] .bg-zinc-50, [data-theme] .bg-gray-50 { background-color: var(--av-surface-2); }
+[data-theme] .bg-slate-100, [data-theme] .bg-zinc-100, [data-theme] .bg-gray-100 { background-color: var(--av-surface-2); }

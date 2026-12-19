@@ -36,7 +36,7 @@ const DESTINATIONS: Partial<Record<CardKind, { label: string; summary: string; t
   risks: { label: 'Risks', summary: 'Risks and leakage', to: '/app/risks' },
   operations: { label: 'Operations', summary: 'Execution, capacity and bottlenecks', to: '/app/operations' },
   people: { label: 'People', summary: 'Team health and capacity', to: '/app/people' },
-  value_ledger: { label: 'Value ledger', summary: 'Value Avenize has recorded', to: '/app/cockpit' },
+  value_ledger: { label: 'Value ledger', summary: 'Value avenize has recorded', to: '/app/cockpit' },
   diagnoses: { label: 'Diagnoses', summary: 'What changed and why', to: '/app/intelligence' },
   campaign_performance: { label: 'Campaigns', summary: 'Campaign reach and response', to: '/app/campaigns' },
   lead_quality: { label: 'Leads', summary: 'Lead quality and conversion', to: '/app/crm' },
@@ -158,7 +158,7 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
               <div>
                 <p className="text-sm font-medium text-[var(--av-text)]">{focusDetail}</p>
                 <p className="mt-1 text-sm leading-6 text-[var(--av-text-muted)]">
-                  When something needs you, Avenize will bring it here.
+                  When something needs you, avenize will bring it here.
                 </p>
               </div>
             </div>
@@ -221,7 +221,7 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
 
               {hasValue && (
                 <p className="text-xs leading-6 text-[var(--av-text-muted)]">
-                  Avenize has recorded{' '}
+                  avenize has recorded{' '}
                   <span className="font-semibold text-[var(--av-text)]">{formatRecordedValue(recordedValue)}</span>{' '}
                   of verified value for this business.{' '}
                   <Link to="/app/cockpit" className={linkClass}>See the ledger</Link>

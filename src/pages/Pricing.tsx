@@ -47,7 +47,7 @@ function PricingNavbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="av-marketing-nav__inner flex items-center justify-between gap-4">
           <Link to={session ? "/app" : "/"} className="flex items-center gap-2.5 min-h-11 font-semibold text-lg" style={{ color: 'var(--av-text)' }} onClick={close}>
-            <AvenizeMark size={36} aria-label="Avenize" className="text-[var(--av-text)]" />
+            <AvenizeMark size={36} aria-label="avenize" className="text-[var(--av-text)]" />
           </Link>
           <div className="hidden md:flex items-center gap-1">
             {session && <Link to="/app" className="av-marketing-nav__link">Business</Link>}
@@ -166,9 +166,9 @@ export default function Pricing() {
   const faqs = [
     ['How do I pay?', 'Nigerian businesses use Paystack for NGN checkout. International customers use Paddle for USD checkout, including localized tax handling where applicable.'],
     ['Is VAT included?', 'Nigerian prices are before 7.5% VAT and the checkout shows the gross amount. International USD checkout does not add Nigerian VAT.'],
-    ['When does my subscription become active?', 'Your subscription activates only after the payment provider webhook is verified server-side by Avenize.'],
+    ['When does my subscription become active?', 'Your subscription activates only after the payment provider webhook is verified server-side by avenize.'],
     ['Can I change plans later?', 'Yes. You can upgrade or downgrade according to the subscription rules shown in your account.'],
-    ['Is there a free trial?', 'No. Avenize is paid from the first subscription payment.'],
+    ['Is there a free trial?', 'No. avenize is paid from the first subscription payment.'],
   ]
   return (
     <div data-avenize-surface="public" data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-pricing-page min-h-screen bg-[var(--av-surface-muted)] text-[var(--av-text)]">

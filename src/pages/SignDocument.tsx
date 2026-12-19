@@ -317,7 +317,7 @@ export default function SignDocument() {
       <header className="bg-white border-b border-[#E8EAED]">
         <div className="max-w-4xl mx-auto px-6 py-4 flex items-center gap-3">
           <FileSignature size={24} className="text-[#111111]" />
-          <span className="font-semibold text-[#202124]">Avenize Sign</span>
+          <span className="font-semibold text-[#202124]">avenize Sign</span>
         </div>
       </header>
 

@@ -193,7 +193,7 @@ export default function Receipts() {
             <Receipt size={20} className="text-[var(--av-primary)]" /> Receipts
           </h1>
           <p className="text-sm text-[var(--av-text-muted)] mt-1">
-            Snap a receipt — Avenize reads it, extracts the details, and you confirm before it becomes an expense.
+            Snap a receipt — avenize reads it, extracts the details, and you confirm before it becomes an expense.
           </p>
         </div>
       </div>
@@ -348,7 +348,7 @@ export default function Receipts() {
           <div className="p-8 text-center space-y-2">
             <p className="text-sm font-medium text-[var(--av-text)]">Your first receipt</p>
             <p className="text-xs text-[var(--av-text-muted)] max-w-sm mx-auto">
-              Snap a photo of any receipt. Avenize reads the vendor, amounts and date — you confirm, and the expense is tracked automatically.
+              Snap a photo of any receipt. avenize reads the vendor, amounts and date — you confirm, and the expense is tracked automatically.
             </p>
           </div>
         ) : (

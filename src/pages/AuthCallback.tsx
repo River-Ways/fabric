@@ -99,7 +99,7 @@ export default function AuthCallback() {
           if (/code verifier|verifier.*storage|code challenge/i.test(detail)) {
             setError('This sign-in attempt expired or was interrupted before it could be verified. Start a fresh sign-in from this page. Your account has not been changed.')
           } else {
-            setError(detail || 'We could not complete sign in. Please return to Avenize and try again.')
+            setError(detail || 'We could not complete sign in. Please return to avenize and try again.')
           }
           return
         }

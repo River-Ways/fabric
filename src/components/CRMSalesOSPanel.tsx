@@ -97,7 +97,7 @@ export default function CRMSalesOSPanel() {
             </div>
             <p className="mt-1 max-w-3xl text-xs leading-5 text-[var(--av-text-secondary)]">
               The CRM does more than store deals: it watches for stalled revenue, keeps customer context together,
-              prepares follow-ups and keeps AI actions inside Avenize's permission and approval boundaries.
+              prepares follow-ups and keeps AI actions inside avenize's permission and approval boundaries.
             </p>
           </div>
           <div className="inline-flex items-center gap-2 rounded-full bg-[var(--av-success-soft)] px-3 py-1.5 text-[11px] font-medium text-[var(--av-success)]">
@@ -128,7 +128,7 @@ export default function CRMSalesOSPanel() {
           </div>
           <div className="space-y-2">
             {signals.length === 0 ? (
-              <Empty text="No open-deal signals are available yet. Create or update deals and Avenize will build the radar from live CRM data." />
+              <Empty text="No open-deal signals are available yet. Create or update deals and avenize will build the radar from live CRM data." />
             ) : signals.map(signal => (
               <div key={signal.deal_id} className="flex items-center gap-3 rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-2)] p-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--av-danger-soft)] text-[var(--av-danger)]"><Radar size={16} /></div>
@@ -148,7 +148,7 @@ export default function CRMSalesOSPanel() {
 
         <div>
           <h3 className="mb-1 text-sm font-semibold text-[var(--av-text)]">Sales actions</h3>
-          <p className="mb-3 text-[11px] text-[var(--av-text-secondary)]">Deskcomm-inspired workflows, adapted to Avenize's wider business context.</p>
+          <p className="mb-3 text-[11px] text-[var(--av-text-secondary)]">Deskcomm-inspired workflows, adapted to avenize's wider business context.</p>
           <div className="space-y-2">
             <Action title="Recover stalled revenue" description="Find quiet deals and prepare evidence-backed next moves." icon={<Radar size={16} />} question="Review my CRM for stalled revenue. Identify the open deals that need attention, explain the evidence for each, and prepare the next action to consider." />
             <Action title="Prepare follow-ups" description="Combine pipeline, activity, invoices and meetings into one follow-up list." icon={<MessageCircle size={16} />} question="Prepare my CRM follow-up list. Prioritize customers and deals that need follow-up using live pipeline, activity, invoice and meeting context. Do not send anything without my approval." />

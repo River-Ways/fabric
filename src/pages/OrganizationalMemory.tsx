@@ -1,4 +1,4 @@
-// Organizational Memory — the institutional learning loop (Avenize Law 15:
+// Organizational Memory — the institutional learning loop (avenize Law 15:
 // "the product should become smarter because the business uses it").
 // Surfaces retained lessons, lets the team search them, and feeds them
 // back into recommendations. Backed by the organizational_memory table +

@@ -613,7 +613,7 @@ export default function People() {
             </div>
 
             <div className="rounded-xl border border-black/[0.08] p-4 mb-4 bg-black/[0.02]">
-              <p className="text-sm font-semibold mb-2">What Avenize will do</p>
+              <p className="text-sm font-semibold mb-2">What avenize will do</p>
               <ul className="space-y-2 text-sm text-black/70">
                 <li>• Disable {showOffboard.name}’s organization access.</li>
                 <li>• Keep their historical CRM, finance, HR, attendance, documents, meetings and audit history.</li>
@@ -655,7 +655,7 @@ export default function People() {
                 <div className="rounded-xl border border-red-200 bg-red-50 p-4 mb-5">
                   <p className="text-sm font-semibold text-red-900">This is an access change</p>
                   <p className="text-xs text-red-800 mt-1">
-                    Avenize will not delete the employee’s business records. It will deactivate the staff identity and transfer active ownership where supported.
+                    avenize will not delete the employee’s business records. It will deactivate the staff identity and transfer active ownership where supported.
                   </p>
                 </div>
               </>

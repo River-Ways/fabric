@@ -4,7 +4,7 @@ import { usePersonalContext } from '../lib/usePersonalContext'
 import { goalProgressLabel, type PinnedItem } from '../lib/personalExperience'
 
 /**
- * PersonalWorkspaceStrip — the "My Avenize" personal surface: the user's pinned
+ * PersonalWorkspaceStrip — the "My avenize" personal surface: the user's pinned
  * items + personal goals, from the canonical my_context() object. Purely personal,
  * own-rows, best-effort (Article VI): when the context isn't available yet it renders
  * a thin placeholder, never an error. Personalization never grants access — a pinned

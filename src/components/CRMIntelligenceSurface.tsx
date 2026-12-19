@@ -98,14 +98,14 @@ export default function CRMIntelligenceSurface({ compact = false }: { compact?: 
 
   useEffect(() => { void load() }, [load])
 
-  if (!open) return <button onClick={() => setOpen(true)} className="mb-5 inline-flex items-center gap-2 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-4 py-2 text-sm font-medium text-[var(--av-text)]"><Brain size={16} /> Show Avenize Intelligence</button>
+  if (!open) return <button onClick={() => setOpen(true)} className="mb-5 inline-flex items-center gap-2 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-4 py-2 text-sm font-medium text-[var(--av-text)]"><Brain size={16} /> Show avenize Intelligence</button>
 
   return (
     <section className="mb-6 overflow-hidden rounded-3xl border border-[var(--av-border)] bg-[var(--av-surface)] shadow-[var(--av-elevation-1)]">
       <div className="flex items-center justify-between border-b border-[var(--av-border)] px-5 py-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--av-primary-soft)] text-[var(--av-primary)]"><Brain size={20} /></div>
-          <div><div className="flex items-center gap-2 font-semibold text-[var(--av-text)]"><span>Avenize Intelligence</span><Sparkles size={14} className="text-[var(--av-primary)]" /></div><p className="text-xs text-[var(--av-text-secondary)]">What needs attention, why, and what to do next.</p></div>
+          <div><div className="flex items-center gap-2 font-semibold text-[var(--av-text)]"><span>avenize Intelligence</span><Sparkles size={14} className="text-[var(--av-primary)]" /></div><p className="text-xs text-[var(--av-text-secondary)]">What needs attention, why, and what to do next.</p></div>
         </div>
         <button onClick={() => setOpen(false)} className="text-xs text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">Collapse</button>
       </div>
@@ -122,7 +122,7 @@ export default function CRMIntelligenceSurface({ compact = false }: { compact?: 
           <div className="grid gap-4 border-t border-[var(--av-border)] p-5 lg:grid-cols-2">
             <div>
               <div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-semibold text-[var(--av-text)]">Who should I call next?</h3><span className="text-xs text-[var(--av-text-secondary)]">Priority ranked</span></div>
-              <div className="space-y-2">{calls.length === 0 ? <EmptyState text="Avenize needs deal/activity data before it can rank calls." /> : calls.map(item => <CallRow key={item.deal_id} item={item} />)}</div>
+              <div className="space-y-2">{calls.length === 0 ? <EmptyState text="avenize needs deal/activity data before it can rank calls." /> : calls.map(item => <CallRow key={item.deal_id} item={item} />)}</div>
             </div>
             <div>
               <div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-semibold text-[var(--av-text)]">Pre-call context</h3><span className="text-xs text-[var(--av-text-secondary)]">Evidence first</span></div>

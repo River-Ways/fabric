@@ -1,13 +1,17 @@
 /* Avenize — single canonical global stylesheet entrypoint.
  *
- * Keep the existing cascade order explicit here. Individual stylesheets remain
- * modular for ownership and maintainability, but application code imports only
- * this file. Do not add global CSS imports to main.tsx.
+ * CASCADE CONTRACT (do not reorder without regenerating the override map):
+ *   1. index.css                     Tailwind + foundational element styles
+ *   2. avenize-design-constitution   PART 0 = the ONLY palette definition
+ *   3. everything below             CONSUMES the palette; may refine, never define
  *
- * Order matters: index.css owns Tailwind + foundational styles; the following
- * layers refine the same tokens and surfaces in the historical runtime order.
+ * Application code imports only this file. Do not add global CSS imports to
+ * main.tsx. scripts/check_brand_constitution.py fails the build if a second
+ * palette definition appears in any of these layers.
  */
 @import "../index.css";
+@import "./avenize-design-constitution.css";
+@import "./avenize-brand.css";
 @import "./app-brand-overrides.css";
 @import "./avenize-brand-final.css";
 @import "./avenize-visual-system.css";

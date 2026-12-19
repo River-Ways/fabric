@@ -125,7 +125,7 @@ export default function Privacy() {
                 <li><strong>Restrict:</strong> Request restricted processing</li>
               </ul>
               <p>
-                A monitored privacy-request channel has not yet been verified. Do not send personal, confidential, or security-sensitive information to an unverified address. Avenize must publish and test an official privacy contact and request-handling process before paid subscriptions are enabled.
+                A monitored privacy-request channel has not yet been verified. Do not send personal, confidential, or security-sensitive information to an unverified address. avenize must publish and test an official privacy contact and request-handling process before paid subscriptions are enabled.
               </p>
             </section>
 

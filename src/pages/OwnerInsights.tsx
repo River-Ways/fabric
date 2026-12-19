@@ -175,7 +175,7 @@ export default function OwnerInsights() {
             <Bot size={40} className="text-[var(--av-text-muted)] mx-auto mb-3" />
             <h2 className="text-lg font-bold text-black mb-2">Help Guide Analytics</h2>
             <p className="text-sm text-black/60 max-w-md mx-auto">
-              Conversation analytics for the Avenize Help Guide require a dedicated
+              Conversation analytics for the avenize Help Guide require a dedicated
               analytics pipeline. Connect your chat event source to populate these metrics.
             </p>
           </div>

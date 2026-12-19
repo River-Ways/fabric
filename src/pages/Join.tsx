@@ -33,7 +33,7 @@ function inviteRoleWelcome(role: string): string {
   if (/(support|service|customer success)/.test(normalized)) {
     return 'Your focus is helping customers get the support they need.'
   }
-  return 'Your organization has set your role and access. Avenize will bring the work you are allowed to use into view.'
+  return 'Your organization has set your role and access. avenize will bring the work you are allowed to use into view.'
 }
 
 
@@ -143,7 +143,7 @@ export default function Join() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--av-home-bg)]">
         <div className="text-center">
-          <AvenizeMark size={42} aria-label="Avenize" className="mx-auto mb-3 text-[var(--av-primary)]" />
+          <AvenizeMark size={42} aria-label="avenize" className="mx-auto mb-3 text-[var(--av-primary)]" />
           <AvenizeMotif variant="invite" className="mx-auto mb-4 max-h-20 max-w-[220px]" />
           <div className="w-8 h-8 border-2 border-[var(--av-primary)] border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-sm text-[var(--av-text)] mt-4">Loading invitation...</p>
@@ -156,7 +156,7 @@ export default function Join() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--av-home-bg)] px-4">
         <div className="w-full max-w-md bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-8 text-center space-y-6">
-          <AvenizeMark size={34} aria-label="Avenize" className="mx-auto text-[var(--av-primary)]" />
+          <AvenizeMark size={34} aria-label="avenize" className="mx-auto text-[var(--av-primary)]" />
           <AvenizeMotif variant="invite" className="mx-auto max-h-16 max-w-[180px]" />
           <div className="w-20 h-20 rounded-full bg-[var(--av-danger-soft)] flex items-center justify-center mx-auto">
             <svg className="w-10 h-10 text-[var(--av-danger)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -233,7 +233,7 @@ export default function Join() {
       <div className="min-h-screen flex items-center justify-center bg-[var(--av-home-bg)] px-4 py-8">
         <div className="w-full max-w-md bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-8 space-y-6">
           <div className="text-center">
-            <AvenizeMark size={40} aria-label="Avenize" className="mx-auto mb-3 text-[var(--av-primary)]" />
+            <AvenizeMark size={40} aria-label="avenize" className="mx-auto mb-3 text-[var(--av-primary)]" />
             <AvenizeMotif variant="invite" className="mx-auto mb-4 max-h-16 max-w-[200px]" />
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Your team is expecting you</p>
             <h2 className="mt-2 text-2xl font-semibold text-[var(--av-text)]">Create your account</h2>
@@ -375,7 +375,7 @@ export default function Join() {
       <div className="w-full max-w-md bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-8 space-y-6">
         {/* Header */}
         <div className="text-center">
-          <AvenizeMark size={42} aria-label="Avenize" className="mx-auto mb-3 text-[var(--av-primary)]" />
+          <AvenizeMark size={42} aria-label="avenize" className="mx-auto mb-3 text-[var(--av-primary)]" />
           <AvenizeMotif variant="invite" className="mx-auto mb-4 max-h-20 max-w-[220px]" />
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">A place on your team</p>
           <h1 className="mt-2 text-2xl font-semibold text-[var(--av-text)]">Your team is expecting you.</h1>

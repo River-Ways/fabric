@@ -57,8 +57,8 @@ const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
 const motif = read('src/components/AvenizeMotif.tsx')
 const brandChecks = [
   ['wordmark-only runtime identity', brandMark.includes('avenize-wordmark') && brandMark.includes('avenize') && !brandMark.includes('<svg')],
-  ['wordmark-only public asset', brandAsset.includes('<text') && brandAsset.includes('avenize') && !brandAsset.includes('M7 18 32 4')],
-  ['monochrome wordmark asset', brandAssetMono.includes('<text') && brandAssetMono.includes('fill="currentColor"')],
+  ['wordmark-only public asset', brandAsset.includes('<path') && brandAsset.includes('avenize') && !brandAsset.includes('<text') && !brandAssetMono.includes('<text')],
+  ['monochrome wordmark asset', brandAssetMono.includes('<path') && brandAssetMono.includes('currentColor') && !brandAssetMono.includes('<text')],
   ['approved Direction C governance', brandConstitution.includes('Direction C') && brandConstitution.includes('The Home of Human Progress')],
   ['connected motif variants', motif.includes("'owner'") && motif.includes("'invite'") && motif.includes("'return'") && motif.includes("'progress'")],
   ['reduced-motion motif styling', brandTokens.includes('.av-motif') && brandTokens.includes('prefers-reduced-motion')],
@@ -108,7 +108,7 @@ if (!loginSemantics) failures.push('login-semantics')
 const indexHtml = read('index.html')
 const manifestJson = read('public/manifest.json')
 const metadataChecks = [
-  ['Apple touch icon uses canonical mark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
+  ['Apple touch icon uses canonical mark', /<link rel="apple-touch-icon" href="\/(favicon|logo)\.svg" \/>/.test(indexHtml)],
   ['Organization schema uses canonical mark', indexHtml.includes('"logo":"https://avenize.com/logo.svg"')],
   ['PWA manifest has a neutral theme colour', manifestJson.includes('"theme_color"') && manifestJson.includes('"#111111"')],
   ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],

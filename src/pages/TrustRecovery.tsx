@@ -101,16 +101,16 @@ export default function TrustRecovery() {
           </div>
           <div className="min-w-0">
             <h3 id="disaster-recovery-posture" className="text-sm font-semibold">Disaster Recovery Posture</h3>
-            <p className="text-xs text-[var(--av-text-muted)] mt-0.5">What Avenize can verify about data resilience from the application layer.</p>
+            <p className="text-xs text-[var(--av-text-muted)] mt-0.5">What avenize can verify about data resilience from the application layer.</p>
           </div>
         </div>
         <div className="space-y-3">
           <div className="rounded-xl p-3 text-sm flex items-start gap-2 border border-[var(--av-border)] bg-[var(--av-surface-2)]">
             <span className="h-2 w-2 rounded-full bg-[var(--av-info)] mt-1.5 shrink-0" aria-hidden="true" />
-            <p className="text-[var(--av-text-secondary)]">Your business data is securely managed within Avenize. This section reports the resilience and recovery signals that Avenize can verify directly.</p>
+            <p className="text-[var(--av-text-secondary)]">Your business data is securely managed within avenize. This section reports the resilience and recovery signals that avenize can verify directly.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <PostureItem ok label="Data backups" detail="Recovery protection is managed as part of the Avenize platform." />
+            <PostureItem ok label="Data backups" detail="Recovery protection is managed as part of the avenize platform." />
             <PostureItem ok={!!h?.latest_audit_at} label="Audit trail active" detail={h?.latest_audit_at ? `Last entry ${timeAgo(h.latest_audit_at)}` : 'No audit entries recorded yet'} />
             <PostureItem ok label="Tenant isolation" detail="Business data is protected by tenant-isolation policies." />
             <PostureItem ok={h?.audit_healthy ?? false} label="Audit trigger integrity" detail={h?.audit_healthy ? 'No gaps detected in monitored tables.' : 'Gaps detected or health check unavailable.'} />

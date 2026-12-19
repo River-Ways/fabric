@@ -36,7 +36,7 @@ export type Branding = {
 const DEFAULT_BRANDING: Branding = {
   brand_name: null, tagline: null, custom_name: null, custom_tagline: null,
   logo_url: null, logo_dark_url: null, favicon_url: null, og_image_url: null,
-  // Neutral fallback while the permanent Avenize palette remains under evaluation.
+  // Neutral fallback while the permanent avenize palette remains under evaluation.
   primary_color: 'rgb(17, 17, 17)', accent_color: 'rgb(82, 82, 91)',
   background_color: 'rgb(247, 247, 245)', surface_color: 'rgb(255, 255, 255)', text_color: 'rgb(17, 17, 17)',
   dark_primary_color: 'rgb(245, 245, 245)', dark_accent_color: 'rgb(161, 161, 170)', dark_background_color: 'rgb(17, 17, 17)', dark_surface_color: 'rgb(28, 28, 30)', dark_text_color: 'rgb(245, 245, 245)',
@@ -48,66 +48,58 @@ type BrandingContextType = { branding: Branding; loading: boolean; saving: boole
 type Timeout = ReturnType<typeof setTimeout>
 const BrandingContext = createContext<BrandingContextType | undefined>(undefined)
 
-function setThemeVariables(branding: Branding) {
+/**
+ * Apply WORKSPACE branding.
+ *
+ * Hard boundary (AVENIZE-BRAND-CONSTITUTION §7):
+ *   - avenize's product identity is immutable. This function never writes a
+ *     single identity token (`--av-primary`, `--av-surface`, `--av-text`,
+ *     `--av-border`, `--av-wordmark-color`, `--av-motif-color`, `--av-bg`,
+ *     `--av-on-primary`, `--av-accent-fill`, `--av-accent-on-fill`). Those are
+ *     owned exclusively by avenize-design-constitution.css.
+ *   - A workspace may contribute an ACCENT and its own logo/name, exposed as
+ *     `--av-workspace-*`. Surfaces that intentionally show the customer's brand
+ *     (branding preview, documents, invoices) opt into those tokens.
+ *   - Appearance (light/dark/system) is the USER's, owned by AppearanceContext.
+ *     Workspace branding must not set `data-theme`.
+ *   - With no business loaded (public site, login) nothing is applied at all.
+ */
+function applyWorkspaceBranding(branding: Branding, active: boolean) {
+  if (typeof document === 'undefined') return
   const root = document.documentElement
-  const theme = resolveBrandThemeTokens(branding, window.matchMedia('(prefers-color-scheme: dark)').matches)
+  const workspaceTokens = [
+    '--av-workspace-accent', '--av-workspace-accent-soft', '--av-workspace-surface',
+    '--av-workspace-radius', '--av-workspace-font',
+  ]
 
-  // One semantic theme contract. Every surface alias used by the app is set
-  // together so a dark background can never be paired with light text/surfaces.
-  const variables: Record<string, string> = {
-    '--av-primary': theme.primary,
-    '--av-primary-hover': theme.primary,
-    '--av-primary-active': theme.primary,
-    '--av-primary-soft': theme.primarySoft,
-    '--av-primary-subtle': theme.primarySubtle,
-    '--av-on-primary': theme.onPrimary,
-    '--av-primary-contrast': theme.onPrimary,
-    '--av-accent': theme.accent,
-    '--av-accent-soft': theme.accentSoft,
-    '--av-bg': theme.background,
-    '--av-background': theme.background,
-    '--av-home-bg': theme.background,
-    '--av-surface': theme.surface,
-    '--av-surface-2': theme.surface,
-    '--av-surface-3': theme.background,
-    '--av-surface-muted': theme.background,
-    '--av-surface-elevated': theme.surface,
-    '--av-text': theme.text,
-    '--av-text-primary': theme.text,
-    '--av-text-secondary': theme.textSecondary,
-    '--av-text-muted': theme.textMuted,
-    '--av-text-disabled': theme.textMuted,
-    '--av-border': theme.border,
-    '--av-border-strong': theme.borderStrong,
-    '--av-glass-bg': theme.surface,
-    '--av-glass-bg-strong': theme.surface,
-    '--av-glass-border': theme.border,
-    '--av-wordmark-color': theme.dark ? '#FFFFFF' : '#111111',
-    '--av-motif-color': theme.dark ? '#FFFFFF' : '#111111',
-    '--avenize-primary': theme.primary,
-    '--avenize-accent': theme.accent,
-    '--avenize-bg': theme.background,
-    '--avenize-background': theme.background,
-    '--avenize-offwhite': theme.background,
-    '--avenize-accent-start': theme.primary,
-    '--avenize-accent-end': theme.accent,
-    '--avenize-text': theme.text,
+  if (!active) {
+    workspaceTokens.forEach((name) => root.style.removeProperty(name))
+    delete root.dataset.workspaceBrand
+    return
   }
-  Object.entries(variables).forEach(([name, value]) => root.style.setProperty(name, value))
 
-  if (branding.border_radius) root.style.setProperty('--av-radius-md', { none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem' }[branding.border_radius])
-  if (branding.font_family && branding.font_family !== 'default') root.style.setProperty('--av-font-family', branding.font_family)
-  else root.style.removeProperty('--av-font-family')
-
-  root.dataset.brandTheme = branding.theme_mode
-  root.dataset.theme = theme.dark ? 'dark' : 'light'
-  root.classList.toggle('dark', theme.dark)
+  const dark = root.getAttribute('data-theme') === 'dark'
+  const accent = (dark ? branding.dark_primary_color : branding.primary_color) || branding.primary_color
+  root.style.setProperty('--av-workspace-accent', accent)
+  root.style.setProperty('--av-workspace-accent-soft', `color-mix(in srgb, ${accent} 12%, transparent)`)
+  if (branding.surface_color) root.style.setProperty('--av-workspace-surface', branding.surface_color)
+  if (branding.border_radius) {
+    root.style.setProperty('--av-workspace-radius', {
+      none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem',
+    }[branding.border_radius] ?? '0.5rem')
+  }
+  if (branding.font_family && branding.font_family !== 'default') {
+    root.style.setProperty('--av-workspace-font', branding.font_family)
+  } else {
+    root.style.removeProperty('--av-workspace-font')
+  }
+  root.dataset.workspaceBrand = 'active'
 }
 
 export function BrandingProvider({ children }: { children: ReactNode }) {
   const { staff } = useAuth(); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null)
   useEffect(() => { let mounted = true; const loadBranding = async () => { if (!staff?.business_id) { if (mounted) setLoading(false); return }; businessIdRef.current = staff.business_id; setLoading(true); try { const { data, error } = await supabase.from('business_branding').select('*').eq('business_id', staff.business_id).maybeSingle(); if (error && !['PGRST116','404','406'].includes(error.code || '')) console.warn('Branding not available:', error.message); if (!mounted) return; if (data) { let socialLinks = data.social_links; if (typeof socialLinks === 'string') { try { socialLinks = JSON.parse(socialLinks) } catch { socialLinks = {} } }; setBranding({ ...DEFAULT_BRANDING, ...data, social_links: socialLinks || {} }) } else setBranding(DEFAULT_BRANDING) } catch (err) { if (mounted) setError('Failed to load branding'); console.error('Error loading branding:', err) } finally { if (mounted) setLoading(false) } }; void loadBranding(); return () => { mounted = false } }, [staff?.business_id])
-  useEffect(() => { if (loading || typeof window === 'undefined') return; setThemeVariables(branding); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => { if (branding.theme_mode === 'system') setThemeVariables(branding) }; media.addEventListener?.('change', onChange); if (branding.favicon_url) { let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']"); if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }; favicon.href = branding.favicon_url }; return () => media.removeEventListener?.('change', onChange) }, [branding, loading])
+  useEffect(() => { if (loading || typeof window === 'undefined') return; const hasBusiness = Boolean(businessIdRef.current); applyWorkspaceBranding(branding, hasBusiness); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => applyWorkspaceBranding(branding, hasBusiness); media.addEventListener?.('change', onChange); if (branding.favicon_url) { let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']"); if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }; favicon.href = branding.favicon_url }; return () => media.removeEventListener?.('change', onChange) }, [branding, loading])
   const saveBranding = useCallback(async () => { if (!businessIdRef.current) return; setSaving(true); setError(null); try { const { error } = await supabase.from('business_branding').upsert({ business_id: businessIdRef.current, ...branding, updated_at: new Date().toISOString() }); if (error) { console.error('Error saving branding:', error); setError('Failed to save branding') } } catch (err) { console.error('Error saving branding:', err); setError('Failed to save branding') } finally { setSaving(false) } }, [branding])
   const updateBranding = useCallback(async (updates: Partial<Branding>) => { setBranding(prev => ({ ...prev, ...updates })); if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = setTimeout(() => { void saveBranding() }, 500) }, [saveBranding])
   const uploadLogo = useCallback(async (file: File, type: 'logo' | 'logo_dark' | 'favicon'): Promise<string | null> => {

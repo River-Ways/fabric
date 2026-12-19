@@ -35,7 +35,7 @@ export default function GovernanceHub() {
           <Shield size={24} className="text-[var(--av-primary)]" /> Governance & Memory
         </h1>
         <p className="text-sm text-[var(--av-text-secondary)] mt-1">
-          How Avenize remembers, delegates, automates and protects — within human-governed boundaries.
+          How avenize remembers, delegates, automates and protects — within human-governed boundaries.
         </p>
       </div>
 
@@ -239,9 +239,9 @@ function AutomationTab({ bid }: { bid?: string }) {
     <div className="space-y-3">
       <div className="rounded-xl bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)] flex items-start gap-2">
         <Repeat size={18} className="text-[var(--av-primary)] mt-0.5" />
-        When the same validated behavior repeats, Avenize can <b>propose</b> it as an automation. Proposals require confirmation before activation — never silent.
+        When the same validated behavior repeats, avenize can <b>propose</b> it as an automation. Proposals require confirmation before activation — never silent.
       </div>
-      {props.length === 0 ? <Empty text="No automation proposals yet. As repeated patterns are observed, Avenize will propose automations here for you to confirm." />
+      {props.length === 0 ? <Empty text="No automation proposals yet. As repeated patterns are observed, avenize will propose automations here for you to confirm." />
         : props.map(p => (
           <div key={p.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
             <div className="flex items-center justify-between">

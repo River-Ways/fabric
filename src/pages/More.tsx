@@ -139,7 +139,7 @@ export default function More() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-semibold text-[var(--av-text)] mb-1">All modules</h1>
-          <p className="text-sm text-[var(--av-text-secondary)]">Everything Avenize can do, grouped by what you need.</p>
+          <p className="text-sm text-[var(--av-text-secondary)]">Everything avenize can do, grouped by what you need.</p>
         </div>
         <div className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${
           plan === 'enterprise' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
@@ -179,7 +179,7 @@ export default function More() {
 
       <div className="mt-8 rounded-[var(--av-radius-xl)] bg-[var(--av-primary)] p-6 text-white flex items-center gap-4">
         <Crown size={28} />
-        <div className="flex-1"><p className="font-semibold">Get more from Avenize</p><p className="text-sm text-white/80">Unlock automations, advanced reports, and every module with Pro.</p></div>
+        <div className="flex-1"><p className="font-semibold">Get more from avenize</p><p className="text-sm text-white/80">Unlock automations, advanced reports, and every module with Pro.</p></div>
         <Link to="/upgrade" className="bg-white text-[var(--av-primary)] text-sm font-medium px-4 py-2 rounded-lg hover:bg-white/90 transition">Upgrade</Link>
       </div>
     </div>

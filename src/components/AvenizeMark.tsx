@@ -1,4 +1,5 @@
 import type { HTMLAttributes } from 'react'
+import { AvenizeWordmark } from './AvenizeWordmark'
 
 export interface AvenizeMarkProps extends HTMLAttributes<HTMLSpanElement> {
   /** Visual height in pixels. The wordmark width follows its natural proportions. */
@@ -9,8 +10,11 @@ export interface AvenizeMarkProps extends HTMLAttributes<HTMLSpanElement> {
 
 /**
  * Compatibility name retained while existing surfaces migrate.
- * Avenize's approved identity is a lowercase wordmark only — never a separate
- * product symbol. Its monochrome colour is controlled by --av-wordmark-color.
+ *
+ * avenize's approved identity is a lowercase connected wordmark only — never a
+ * separate product symbol. The artwork itself lives in AvenizeWordmark; this
+ * wrapper keeps the historical `avenize-wordmark` hook and the `size` API so
+ * existing call sites keep working. Its colour is `--av-wordmark-color`.
  */
 export function AvenizeMark({
   size = 24,
@@ -26,13 +30,18 @@ export function AvenizeMark({
       data-avenize-wordmark="true"
       data-variant={variant}
       style={{
-        fontSize: `${Math.max(12, size * 0.64)}px`,
-        lineHeight: 0.92,
-        ...style,
+        display: 'inline-flex',
+        alignItems: 'center',
         color: 'var(--av-wordmark-color, var(--av-text))',
+        lineHeight: 0,
+        ...style,
       }}
     >
-      avenize
+      {/* Optical sizing: the artwork's cap band is 100/188 of its box, so a
+          slightly smaller box matches the previous text-lockup footprint. */}
+      <AvenizeWordmark height={Math.max(10, size * 0.78)} label={props['aria-label'] ? 'avenize' : null} />
     </span>
   )
 }
+
+export default AvenizeMark

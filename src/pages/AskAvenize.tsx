@@ -62,7 +62,7 @@ const SUGGESTIONS = [
 ]
 
 const BADGES: Record<string, { label: string; icon: typeof Sparkles }> = {
-  native: { label: 'Sarah · native Avenize intelligence', icon: Sparkles },
+  native: { label: 'Sarah · native avenize intelligence', icon: Sparkles },
 }
 
 const NODE_LABELS: Record<string, string> = {
@@ -425,7 +425,7 @@ export default function AskAvenize() {
             <Sparkles size={20} className="text-[var(--av-primary)]" aria-hidden="true" /> Sarah
           </h1>
           <p className="text-sm text-[var(--av-text-muted)] mt-1">
-            Your Avenize business operating assistant — grounded in your live business data.
+            Your avenize business operating assistant — grounded in your live business data.
           </p>
         </div>
         {messages.length > 0 ? (

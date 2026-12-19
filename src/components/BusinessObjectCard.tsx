@@ -1,12 +1,12 @@
 /**
- * BusinessObjectCard — renders a real Avenize record inside an AI answer.
+ * BusinessObjectCard — renders a real avenize record inside an AI answer.
  *
  * Sarah must be able to answer "what's happening with Acme?" with the account
  * itself, not a paragraph about it. This is the reusable primitive for that:
  * any surface that resolves a record into a BusinessObject can render it here.
  *
  * Tokens only (no module-specific colors); the type accent comes from the
- * existing Avenize relationship/accent token family so a card reads correctly
+ * existing avenize relationship/accent token family so a card reads correctly
  * in both themes.
  */
 

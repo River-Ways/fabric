@@ -4,23 +4,28 @@ import { AvenizeMark } from '../../../src/components/AvenizeMark'
 import { AvenizeMotif } from '../../../src/components/AvenizeMotif'
 
 describe('AvenizeMark', () => {
-  it('renders the approved lowercase wordmark without a separate symbol', () => {
-    const { container } = render(<AvenizeMark size={48} aria-label="Avenize" />)
+  it('renders the approved lowercase wordmark as connected vector artwork', () => {
+    const { container } = render(<AvenizeMark size={48} aria-label="avenize" />)
     const wordmark = container.querySelector('[data-avenize-wordmark="true"]')
+    const svg = container.querySelector('svg')
 
-    expect(wordmark).toHaveTextContent('avenize')
-    expect(wordmark).toHaveAttribute('aria-label', 'Avenize')
-    expect(wordmark).toHaveStyle({ fontSize: '30.72px' })
-    expect(container.querySelector('svg')).toBeNull()
+    expect(wordmark).toHaveAttribute('aria-label', 'avenize')
+    // Real artwork, not a typographic lockup: a path, and no text element.
+    expect(svg).not.toBeNull()
+    expect(svg?.querySelector('path')?.getAttribute('d')?.length ?? 0).toBeGreaterThan(200)
+    expect(svg?.querySelector('text')).toBeNull()
+    expect(svg).toHaveAttribute('data-avenize-wordmark-artwork', 'connected')
   })
 
   it('keeps the compatibility variant single-colour', () => {
     const { container } = render(<AvenizeMark variant="mono" />)
     const wordmark = container.querySelector('[data-avenize-wordmark="true"]')
 
-    expect(wordmark).toHaveTextContent('avenize')
     expect(wordmark).toHaveAttribute('data-variant', 'mono')
-    expect(container.querySelector('svg')).toBeNull()
+    // One colour only: the artwork inherits currentColor and declares no fill palette.
+    const svg = container.querySelector('svg')
+    expect(svg?.querySelector('g')?.getAttribute('stroke')).toBe('currentColor')
+    expect(container.innerHTML).not.toMatch(/#[0-9a-fA-F]{6}/)
   })
 })
 

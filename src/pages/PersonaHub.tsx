@@ -32,7 +32,7 @@ export default function PersonaHub() {
           <UserCircle size={24} className="text-[var(--av-primary)]" /> Persona Intelligence
         </h1>
         <p className="text-sm text-[var(--av-text-secondary)] mt-1">
-          Avenize understands not just a user's role, but what they're trying to achieve, what they need, what blocks them, and what would make them materially more effective.
+          avenize understands not just a user's role, but what they're trying to achieve, what they need, what blocks them, and what would make them materially more effective.
         </p>
       </div>
 
@@ -180,7 +180,7 @@ function NeedsTab({ bid }: { bid?: string }) {
       <div className="rounded-xl bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)]">
         Needs are inferred from repeated questions, searches, errors, abandoned workflows, manual exports, support requests and repeated navigation. Each signal maps to a job-to-be-done.
       </div>
-      {signals.length === 0 ? <Empty text="No need signals yet. As people use Avenize, friction and recurring needs appear here." /> : signals.map(s => (
+      {signals.length === 0 ? <Empty text="No need signals yet. As people use avenize, friction and recurring needs appear here." /> : signals.map(s => (
         <div key={s.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-[var(--av-text)] capitalize">{s.signal_type.replace(/_/g,' ')}</span>

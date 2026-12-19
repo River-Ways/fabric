@@ -274,7 +274,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const fallbackName = session?.user?.user_metadata?.full_name
               || session?.user?.user_metadata?.name
               || session?.user?.email?.split('@')[0]
-              || 'Avenize User'
+              || 'avenize User'
 
             const fallback: Staff = {
               id: identity.id,

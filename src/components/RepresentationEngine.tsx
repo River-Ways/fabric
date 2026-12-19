@@ -1,6 +1,6 @@
 // Representation Engine — lets users choose how data is displayed.
 //
-// Design principle (Avenize): "the employee experiences it as simply as
+// Design principle (avenize): "the employee experiences it as simply as
 // WhatsApp." Numbers shouldn't force a single shape. A revenue figure can be
 // a big number, a trend sparkline, a progress bar toward a target, a
 // breakdown of components, or a table of detail — depending on what the user

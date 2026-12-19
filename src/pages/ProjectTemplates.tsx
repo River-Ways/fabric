@@ -251,7 +251,7 @@ export default function ProjectTemplates() {
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-lg p-5">
             <h2 className="font-semibold">Create from {applyTemplate.name}</h2>
-            <p className="text-sm text-[var(--av-text-secondary)] mt-1">Avenize will create the project and its {applyTemplate.tasks.length} starter tasks together.</p>
+            <p className="text-sm text-[var(--av-text-secondary)] mt-1">avenize will create the project and its {applyTemplate.tasks.length} starter tasks together.</p>
             <div className="space-y-3 mt-5">
               <input value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="Project name" className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm" />
               <textarea value={projectDescription} onChange={(e) => setProjectDescription(e.target.value)} placeholder="Project description" className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm" />

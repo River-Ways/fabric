@@ -32,7 +32,7 @@ export default function Terms() {
           <div className="bg-[var(--av-warning-soft)] border border-[var(--av-warning)]/30 rounded-xl p-4 mb-8 flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-[var(--av-warning)] shrink-0 mt-0.5" />
             <p className="text-sm text-amber-800">
-              <strong>Legal review pending:</strong> This notice is not final. Avenize must confirm its contracting entity, governing law, and verified legal contact channel before enabling paid subscriptions. Do not rely on this page as a final statement of those details.
+              <strong>Legal review pending:</strong> This notice is not final. avenize must confirm its contracting entity, governing law, and verified legal contact channel before enabling paid subscriptions. Do not rely on this page as a final statement of those details.
             </p>
           </div>
 
@@ -41,17 +41,17 @@ export default function Terms() {
             <section>
               <h2>1. Acceptance of Terms</h2>
               <p>
-                By accessing and using Avenize ("the Service"), you accept and agree to be bound by the terms and conditions of this agreement. If you do not agree to these terms, you may not use the Service.
+                By accessing and using avenize ("the Service"), you accept and agree to be bound by the terms and conditions of this agreement. If you do not agree to these terms, you may not use the Service.
               </p>
               <p>
-                These Terms of Service ("Terms") apply to all users of Avenize, including but not limited to browsers, customers, merchants, and contributors of content.
+                These Terms of Service ("Terms") apply to all users of avenize, including but not limited to browsers, customers, merchants, and contributors of content.
               </p>
             </section>
 
             <section>
               <h2>2. Description of Service</h2>
               <p>
-                Avenize is a business management platform that provides:
+                avenize is a business management platform that provides:
               </p>
               <ul>
                 <li>Customer Relationship Management (CRM)</li>
@@ -116,7 +116,7 @@ export default function Terms() {
             <section>
               <h2>6. Intellectual Property</h2>
               <p>
-                The Service and its original content, features, and functionality are owned by Avenize and are protected by international copyright, trademark, patent, and other intellectual property laws.
+                The Service and its original content, features, and functionality are owned by avenize and are protected by international copyright, trademark, patent, and other intellectual property laws.
               </p>
               <p>
                 You may not copy, modify, distribute, sell, or lease any part of the Service without our written permission.
@@ -172,7 +172,7 @@ export default function Terms() {
             <section>
               <h2>10. Limitation of Liability</h2>
               <p>
-                To the maximum extent permitted by law, Avenize shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from:
+                To the maximum extent permitted by law, avenize shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from:
               </p>
               <ul>
                 <li>Your use or inability to use the Service</li>
@@ -188,7 +188,7 @@ export default function Terms() {
             <section>
               <h2>11. Indemnification</h2>
               <p>
-                You agree to indemnify, defend, and hold harmless Avenize and its affiliates, officers, directors, employees, and agents from any claims, damages, losses, or expenses (including legal fees) arising from:
+                You agree to indemnify, defend, and hold harmless avenize and its affiliates, officers, directors, employees, and agents from any claims, damages, losses, or expenses (including legal fees) arising from:
               </p>
               <ul>
                 <li>Your use of the Service</li>
@@ -208,7 +208,7 @@ export default function Terms() {
             <section>
               <h2>13. Governing Law</h2>
               <p>
-                The contracting entity and applicable governing law and dispute venue have not yet been confirmed for publication. This section must be completed following confirmation of Avenize's legal entity and qualified legal review. Paid subscriptions must not be enabled while this notice remains incomplete.
+                The contracting entity and applicable governing law and dispute venue have not yet been confirmed for publication. This section must be completed following confirmation of avenize's legal entity and qualified legal review. Paid subscriptions must not be enabled while this notice remains incomplete.
               </p>
             </section>
 
@@ -222,7 +222,7 @@ export default function Terms() {
             <section>
               <h2>15. General Information</h2>
               <p>
-                <strong>Entire Agreement:</strong> These Terms constitute the entire agreement between you and Avenize regarding your use of the Service.
+                <strong>Entire Agreement:</strong> These Terms constitute the entire agreement between you and avenize regarding your use of the Service.
               </p>
               <p>
                 <strong>Severability:</strong> If any provision is found unenforceable, the remaining provisions shall remain in effect.

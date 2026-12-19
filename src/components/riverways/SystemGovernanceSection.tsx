@@ -1,4 +1,4 @@
-// Avenize System Governance — the SYSTEM GOVERNANCE section INSIDE the
+// avenize System Governance — the SYSTEM GOVERNANCE section INSIDE the
 // existing Riverways Admin console (not a standalone destination).
 //
 // Scope of responsibility (per the master directive):

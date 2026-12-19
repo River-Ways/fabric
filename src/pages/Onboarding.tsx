@@ -1,4 +1,5 @@
 import { AvenizeMark } from '../components/AvenizeMark'
+import { useAppearance, APPEARANCE_OPTIONS } from '../lib/AppearanceContext'
 import { AvenizeMotif } from '../components/AvenizeMotif'
 import { useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -17,13 +18,6 @@ import { getRecommendedToolKeys, getVisibleOnboardingTools } from '../lib/onboar
 import {
   Building2, Users, Wrench, TrendingUp, ArrowRight, Check, Loader2, Palette
 } from 'lucide-react'
-
-// Professional brand colors - hardcoded for reliability
-const BRAND_COLORS = [
-  { id: 'midnight', name: 'Midnight', hex: '#111827', previewBg: '#1F2937', previewText: '#FFFFFF' },
-  { id: 'slate', name: 'Slate', hex: '#0f172a', previewBg: '#1e293b', previewText: '#FFFFFF' },
-  { id: 'cloud', name: 'Cloud', hex: '#FFFFFF', previewBg: '#F3F4F6', previewText: '#111827' },
-]
 
 // Shared brand tokens — routed through the --av-* design system so the public
 // site → onboarding → app share ONE palette that also passes the design
@@ -157,6 +151,7 @@ function firstWinLabel(value?: string | null): string | null {
 }
 
 export default function Onboarding() {
+  const { appearance, setAppearance } = useAppearance()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { session, refreshStaff, signOut } = useAuth()
@@ -202,7 +197,6 @@ export default function Onboarding() {
   const [teamSize, setTeamSize] = useState<string | null>(initialTeamSize)
   const [firstWin, setFirstWin] = useState<string | null>(initialFirstWin)
   const [showAllTools, setShowAllTools] = useState(false)
-  const [selectedColor, setSelectedColor] = useState<typeof BRAND_COLORS[0] | null>(null)
   // Tools the user chose to surface in their workspace. Seeded with sensible
   // industry defaults once they pick an industry (step 4); the user can toggle
   // on the tools step (step 3). Persisted after business creation succeeds.
@@ -217,10 +211,6 @@ export default function Onboarding() {
     }
     if (step === 1 && !fullName.trim()) {
       setError('Please enter your name')
-      return
-    }
-    if (step === 2 && !selectedColor) {
-      setError('Please select a color theme')
       return
     }
     if (step === 3 && !industry) {
@@ -311,10 +301,6 @@ export default function Onboarding() {
         payload: { industry, teamSize, firstWin },
       })
 
-      if (selectedColor) {
-        localStorage.setItem('avenize_theme_bg', selectedColor.hex)
-        localStorage.setItem('avenize_theme_text', selectedColor.previewText)
-      }
       // Persist the workspace tool selection (best-effort — if the table is
       // missing on this deployment, the cache + show-all default keep things
       // working). Done before redirect so the app mounts with the curation.
@@ -399,9 +385,9 @@ export default function Onboarding() {
       {/* Progress Sidebar */}
       <div className="hidden md:flex w-80 bg-[var(--av-surface-elevated)] border-r flex-col" style={{ borderColor: BRAND.border }}>
         <div className="p-8">
-          <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)] mb-4" />
+          <AvenizeMark size={48} aria-label="avenize" className="text-[var(--av-primary)] mb-4" />
           <AvenizeMotif variant="owner" className="mb-5 max-w-[220px] opacity-70" />
-          <h1 className="text-xl font-bold" style={{ color: BRAND.text }}>Welcome to Avenize</h1>
+          <h1 className="text-xl font-bold" style={{ color: BRAND.text }}>Welcome to avenize</h1>
           <p className="text-sm mt-1" style={{ color: BRAND.textSecondary }}>Let&apos;s set up your business</p>
           <p className="text-xs mt-3 leading-relaxed" style={{ color: BRAND.textMuted }}>
             Your whole business, connected. We&apos;ll set up what matters to you — you can change anything later.
@@ -478,7 +464,7 @@ export default function Onboarding() {
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-[var(--av-text)]">What's your business called?</h2>
-                <p className="text-[var(--av-text-secondary)] mt-2">This will be your workspace name in Avenize.</p>
+                <p className="text-[var(--av-text-secondary)] mt-2">This will be your workspace name in avenize.</p>
               </div>
               <input
                 type="text"
@@ -516,7 +502,7 @@ export default function Onboarding() {
               {firstWin && (
                 <section className="space-y-3" aria-labelledby="team-size-question">
                   <div>
-                    <h3 id="team-size-question" className="text-sm font-semibold text-[var(--av-text)]">How many people will use Avenize at first?</h3>
+                    <h3 id="team-size-question" className="text-sm font-semibold text-[var(--av-text)]">How many people will use avenize at first?</h3>
                     <p className="mt-1 text-xs text-[var(--av-text-muted)]">This helps us set up the right starting experience.</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -575,56 +561,51 @@ export default function Onboarding() {
           {step === 2 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[var(--av-text)]">Choose your theme</h2>
-                <p className="text-[var(--av-text-secondary)] mt-2">Pick a background color for your workspace.</p>
+                <h2 className="text-2xl font-bold text-[var(--av-text)]">How should avenize look for you?</h2>
+                <p className="text-[var(--av-text-secondary)] mt-2">
+                  This is your personal appearance. It follows you across workspaces and never
+                  changes the avenize identity or your organisation's brand.
+                </p>
               </div>
-              <div className="grid grid-cols-3 gap-4">
-                {BRAND_COLORS.map((color) => (
-                  <button
-                    key={color.id}
-                    onClick={() => setSelectedColor(color)}
-                    className={`relative p-4 rounded-xl border-2 transition-all hover:scale-105 ${
-                      selectedColor?.id === color.id
-                        ? 'shadow-lg ring-2 ring-[var(--av-primary)] ring-offset-2'
-                        : 'hover:shadow-md'
-                    }`}
-                    style={{ backgroundColor: color.hex }}
-                  >
-                    <div 
-                      className="w-full h-12 rounded-lg mb-2 flex items-center justify-center text-lg font-bold shadow-sm"
-                      style={{ 
-                        backgroundColor: color.previewBg,
-                        color: color.previewText,
-                        borderColor: color.id === 'cloud' ? '#cbd5e1' : '#1e293b'
-                      }}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {APPEARANCE_OPTIONS.map((option) => {
+                  const active = appearance === option.value
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setAppearance(option.value)}
+                      className={`relative p-5 rounded-xl border-2 text-left transition-all hover:-translate-y-0.5 ${
+                        active
+                          ? 'border-[var(--av-accent)] bg-[var(--av-accent-soft)]'
+                          : 'border-[var(--av-border)] bg-[var(--av-surface-2)] hover:border-[var(--av-border-strong)]'
+                      }`}
                     >
-                      Aa
-                    </div>
-                    <span className="block text-sm font-semibold text-center text-[var(--av-text)]">
-                      {color.name}
-                    </span>
-                    {selectedColor?.id === color.id && (
-                      <div className="absolute -top-2 -right-2 w-6 h-6 bg-[var(--av-primary)] rounded-full flex items-center justify-center shadow-md">
-                        <Check size={14} className="text-[var(--av-on-primary)]" />
-                      </div>
-                    )}
-                  </button>
-                ))}
+                      <span className="block text-sm font-semibold text-[var(--av-text)]">{option.label}</span>
+                      <span className="mt-1 block text-xs text-[var(--av-text-muted)]">{option.hint}</span>
+                      {active && (
+                        <span className="absolute -top-2 -right-2 w-6 h-6 bg-[var(--av-accent-fill)] rounded-full flex items-center justify-center shadow-md">
+                          <Check size={14} className="text-[var(--av-on-accent)]" />
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
               </div>
-              <div className="bg-[var(--av-primary)]/8 border border-[var(--av-primary)]/30 rounded-lg px-4 py-3">
-                <p className="text-xs text-[var(--av-primary)] text-center">
-                  Text color auto-adjusts for optimal readability
+              <div className="bg-[var(--av-surface-2)] border border-[var(--av-border)] rounded-lg px-4 py-3">
+                <p className="text-xs text-[var(--av-text-muted)] text-center">
+                  Both light and dark are approved avenize themes. You can change this any time in Settings.
                 </p>
               </div>
             </div>
           )}
 
-          {/* Step 3: Industry */}
           {step === 3 && (
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-[var(--av-text)]">What industry are you in?</h2>
-                <p className="text-[var(--av-text-secondary)] mt-2">This helps us customize Avenize for you.</p>
+                <p className="text-[var(--av-text-secondary)] mt-2">This helps us customize avenize for you.</p>
                 {initialIndustry && <p className="text-xs font-medium text-[var(--av-primary)] mt-2">We started with your answer from the quick setup. Change it anytime.</p>}
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -733,7 +714,7 @@ export default function Onboarding() {
                 </div>
               )}
               <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 text-left">
-                <p className="text-sm font-medium text-[var(--av-text)] mb-2">What you get with Avenize:</p>
+                <p className="text-sm font-medium text-[var(--av-text)] mb-2">What you get with avenize:</p>
                 <ul className="space-y-2 text-sm text-[var(--av-text)]">
                   <li className="flex items-center gap-2">
                     <Check size={16} className="text-[var(--av-success)]" />
@@ -774,7 +755,7 @@ export default function Onboarding() {
               {loading ? (
                 <Loader2 size={20} className="animate-spin" />
               ) : step === 5 ? (
-                <>Launch Avenize <ArrowRight size={20} /></>
+                <>Launch avenize <ArrowRight size={20} /></>
               ) : (
                 <>Continue <ArrowRight size={20} /></>
               )}
