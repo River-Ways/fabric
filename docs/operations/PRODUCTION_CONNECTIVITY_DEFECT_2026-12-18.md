@@ -62,11 +62,13 @@ exits 1; a local run exits 0 with warnings.
 
 ## Owner action (no production change made here)
 
-1. Cloudflare → the Worker's build configuration → add
-   `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as build variables
-   (or confirm the GitHub deploy path is the one that publishes).
+Full runbook: **`CLOUDFLARE_PRODUCTION_BUILD_CONFIGURATION_2026-12-18.md`**.
+
+1. Cloudflare → Workers & Pages → `avenize` → Settings → Build → Variables:
+   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable, never
+   service-role) and `REQUIRE_DEPLOY_ENV=1`. Build command stays `npm run build`.
 2. Rebuild and redeploy.
-3. Re-run the verification:
+3. Prove it with the deployed assets, not with the dashboard:
 
 ```bash
 curl -s https://app.avenize.com/ | grep -oE '/assets/index-[A-Za-z0-9_-]+\.js'
