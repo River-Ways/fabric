@@ -1,7 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
-import { resolveBrandThemeTokens } from './brandTheme'
 
 export type Branding = {
   brand_name: string | null
@@ -36,10 +35,12 @@ export type Branding = {
 const DEFAULT_BRANDING: Branding = {
   brand_name: null, tagline: null, custom_name: null, custom_tagline: null,
   logo_url: null, logo_dark_url: null, favicon_url: null, og_image_url: null,
-  // Neutral fallback while the permanent avenize palette remains under evaluation.
-  primary_color: 'rgb(17, 17, 17)', accent_color: 'rgb(82, 82, 91)',
-  background_color: 'rgb(247, 247, 245)', surface_color: 'rgb(255, 255, 255)', text_color: 'rgb(17, 17, 17)',
-  dark_primary_color: 'rgb(245, 245, 245)', dark_accent_color: 'rgb(161, 161, 170)', dark_background_color: 'rgb(17, 17, 17)', dark_surface_color: 'rgb(28, 28, 30)', dark_text_color: 'rgb(245, 245, 245)',
+  // A workspace that has not customised inherits avenize's own identity, so an
+  // un-branded workspace renders as avenize rather than as neutral grey. These
+  // values seed the branding editor; they are never written to --av-* tokens.
+  primary_color: '#08070C', accent_color: '#C9FA00',
+  background_color: '#FAFAF8', surface_color: '#FFFFFF', text_color: '#08070C',
+  dark_primary_color: '#C9FA00', dark_accent_color: '#F6F5F1', dark_background_color: '#08070C', dark_surface_color: '#12111A', dark_text_color: '#F6F5F1',
   theme_mode: 'system', border_radius: 'lg', font_family: 'default', button_style: 'rounded',
   website: null, phone: null, email: null, address: null, social_links: {},
 }
@@ -97,9 +98,9 @@ function applyWorkspaceBranding(branding: Branding, active: boolean) {
 }
 
 export function BrandingProvider({ children }: { children: ReactNode }) {
-  const { staff } = useAuth(); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null)
-  useEffect(() => { let mounted = true; const loadBranding = async () => { if (!staff?.business_id) { if (mounted) setLoading(false); return }; businessIdRef.current = staff.business_id; setLoading(true); try { const { data, error } = await supabase.from('business_branding').select('*').eq('business_id', staff.business_id).maybeSingle(); if (error && !['PGRST116','404','406'].includes(error.code || '')) console.warn('Branding not available:', error.message); if (!mounted) return; if (data) { let socialLinks = data.social_links; if (typeof socialLinks === 'string') { try { socialLinks = JSON.parse(socialLinks) } catch { socialLinks = {} } }; setBranding({ ...DEFAULT_BRANDING, ...data, social_links: socialLinks || {} }) } else setBranding(DEFAULT_BRANDING) } catch (err) { if (mounted) setError('Failed to load branding'); console.error('Error loading branding:', err) } finally { if (mounted) setLoading(false) } }; void loadBranding(); return () => { mounted = false } }, [staff?.business_id])
-  useEffect(() => { if (loading || typeof window === 'undefined') return; const hasBusiness = Boolean(businessIdRef.current); applyWorkspaceBranding(branding, hasBusiness); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => applyWorkspaceBranding(branding, hasBusiness); media.addEventListener?.('change', onChange); if (branding.favicon_url) { let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']"); if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }; favicon.href = branding.favicon_url }; return () => media.removeEventListener?.('change', onChange) }, [branding, loading])
+  const { staff } = useAuth(); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const [customised, setCustomised] = useState(false); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null)
+  useEffect(() => { let mounted = true; const loadBranding = async () => { if (!staff?.business_id) { if (mounted) setLoading(false); return }; businessIdRef.current = staff.business_id; setLoading(true); try { const { data, error } = await supabase.from('business_branding').select('*').eq('business_id', staff.business_id).maybeSingle(); if (error && !['PGRST116','404','406'].includes(error.code || '')) console.warn('Branding not available:', error.message); if (!mounted) return; if (data) { let socialLinks = data.social_links; if (typeof socialLinks === 'string') { try { socialLinks = JSON.parse(socialLinks) } catch { socialLinks = {} } }; setBranding({ ...DEFAULT_BRANDING, ...data, social_links: socialLinks || {} }); if (mounted) setCustomised(true) } else { setBranding(DEFAULT_BRANDING); if (mounted) setCustomised(false) } } catch (err) { if (mounted) setError('Failed to load branding'); console.error('Error loading branding:', err) } finally { if (mounted) setLoading(false) } }; void loadBranding(); return () => { mounted = false } }, [staff?.business_id])
+  useEffect(() => { if (loading || typeof window === 'undefined') return; const hasBusiness = Boolean(businessIdRef.current); applyWorkspaceBranding(branding, hasBusiness && customised); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => applyWorkspaceBranding(branding, hasBusiness && customised); media.addEventListener?.('change', onChange); if (branding.favicon_url) { let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']"); if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }; favicon.href = branding.favicon_url }; return () => media.removeEventListener?.('change', onChange) }, [branding, loading, customised])
   const saveBranding = useCallback(async () => { if (!businessIdRef.current) return; setSaving(true); setError(null); try { const { error } = await supabase.from('business_branding').upsert({ business_id: businessIdRef.current, ...branding, updated_at: new Date().toISOString() }); if (error) { console.error('Error saving branding:', error); setError('Failed to save branding') } } catch (err) { console.error('Error saving branding:', err); setError('Failed to save branding') } finally { setSaving(false) } }, [branding])
   const updateBranding = useCallback(async (updates: Partial<Branding>) => { setBranding(prev => ({ ...prev, ...updates })); if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = setTimeout(() => { void saveBranding() }, 500) }, [saveBranding])
   const uploadLogo = useCallback(async (file: File, type: 'logo' | 'logo_dark' | 'favicon'): Promise<string | null> => {

@@ -553,14 +553,22 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
  * surface separation, tactile interaction, icon language and purposeful motion.
  */
 :root {
-  --av-raylight-surface-0:#f5f5f6;
-  --av-raylight-surface-1:#ffffff;
-  --av-raylight-surface-2:#fafafa;
-  --av-raylight-border-soft:rgba(17,17,17,.09);
-  --av-raylight-border-hover:rgba(17,17,17,.18);
+  /* Retired light-only family. Derived from the identity so every consumer
+     follows light/dark instead of pinning a white surface. */
+  --av-raylight-surface-0: var(--av-surface);
+  --av-raylight-surface-1: var(--av-surface-elevated);
+  --av-raylight-surface-2: var(--av-surface-2);
+  --av-raylight-border-soft: color-mix(in srgb, var(--av-text) 9%, transparent);
+  --av-raylight-border-hover: color-mix(in srgb, var(--av-text) 18%, transparent);
+  /* Shell chrome derives from the identity so the frame follows light/dark. */
+  --av-shell-chrome: color-mix(in srgb, var(--av-surface-elevated) 88%, transparent);
+  --av-shell-panel: color-mix(in srgb, var(--av-surface-elevated) 96%, transparent);
+  --av-shell-panel-soft: color-mix(in srgb, var(--av-surface-elevated) 72%, transparent);
+  --av-shell-pill: color-mix(in srgb, var(--av-surface-elevated) 98%, transparent);
+  --av-shell-glow: color-mix(in srgb, var(--av-surface-2) 90%, transparent);
   --av-raylight-shadow-rest:0 1px 2px rgba(0,0,0,.045),0 8px 24px rgba(0,0,0,.045);
   --av-raylight-shadow-hover:0 3px 7px rgba(0,0,0,.07),0 16px 36px rgba(0,0,0,.075);
-  --av-raylight-shadow-focus:0 0 0 3px rgba(17,17,17,.10),0 8px 24px rgba(0,0,0,.065);
+  --av-raylight-shadow-focus:0 0 0 3px color-mix(in srgb, var(--av-text) 10%, transparent),0 8px 24px rgba(0,0,0,.065);
   --av-raylight-shadow-chrome:0 1px 2px rgba(0,0,0,.05),0 12px 32px rgba(0,0,0,.065);
   --av-raylight-duration:180ms;
   --av-raylight-duration-structural:260ms;
@@ -569,7 +577,7 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
 
 .av-backdrop {
   background-color:var(--av-raylight-surface-0) !important;
-  background-image:radial-gradient(ellipse 900px 420px at 50% -80px,rgba(255,255,255,.98),transparent 72%) !important;
+  background-image:radial-gradient(ellipse 900px 420px at 50% -80px,var(--av-shell-glow),transparent 72%) !important;
   background-attachment:fixed;
 }
 
@@ -588,21 +596,21 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
 .av-backdrop h1{font-weight:650}.av-backdrop h2,.av-backdrop h3{font-weight:620}
 
 .av-backdrop > header {
-  background:rgba(255,255,255,.88) !important;
+  background:var(--av-shell-chrome) !important;
   box-shadow:0 1px 0 rgba(17,17,17,.045),0 8px 26px rgba(0,0,0,.045);
   border-bottom-color:var(--av-raylight-border-soft) !important;
   transition:left var(--av-raylight-duration-structural) var(--av-raylight-ease),right var(--av-raylight-duration-structural) var(--av-raylight-ease),box-shadow var(--av-raylight-duration) var(--av-raylight-ease),background-color var(--av-raylight-duration) var(--av-raylight-ease);
 }
 
 .av-backdrop > aside {
-  background:rgba(255,255,255,.965) !important;
+  background:var(--av-shell-panel) !important;
   border-color:var(--av-raylight-border-soft) !important;
   box-shadow:var(--av-raylight-shadow-chrome) !important;
   transition:width var(--av-raylight-duration-structural) var(--av-raylight-ease),box-shadow var(--av-raylight-duration) var(--av-raylight-ease),background-color var(--av-raylight-duration) var(--av-raylight-ease);
 }
-.av-backdrop > aside > div:first-child {background:rgba(255,255,255,.72)}
+.av-backdrop > aside > div:first-child {background:var(--av-shell-panel-soft)}
 .av-backdrop > aside nav > div {
-  background:rgba(255,255,255,.98) !important;
+  background:var(--av-shell-pill) !important;
   border:1px solid var(--av-raylight-border-soft) !important;
   border-radius:14px;
   box-shadow:0 1px 2px rgba(0,0,0,.025),0 5px 16px rgba(0,0,0,.035) !important;
@@ -2078,17 +2086,20 @@ textarea {
    Phases 2-7 progressively consume these primitives.
 */
 :root {
-  --av-design-bg: #fbfcfe;
-  --av-design-surface: #ffffff;
-  --av-design-surface-muted: #f5f7fa;
-  --av-design-text: #202124;
-  --av-design-text-muted: #667085;
-  --av-design-line: #e4e8ef;
+  /* Retired light-only family. Every value derives from the identity tokens:
+     these names may not introduce a surface colour of their own, or the app
+     renders white cards on an obsidian page. */
+  --av-design-bg: var(--av-surface);
+  --av-design-surface: var(--av-surface-elevated);
+  --av-design-surface-muted: var(--av-surface-2);
+  --av-design-text: var(--av-text);
+  --av-design-text-muted: var(--av-text-muted);
+  --av-design-line: var(--av-border);
   --av-design-primary: var(--av-primary);
   --av-design-primary-soft: var(--av-primary-soft);
-  --av-design-success: #157342;
-  --av-design-warning: #a85a18;
-  --av-design-danger: #b3261e;
+  --av-design-success: var(--av-success);
+  --av-design-warning: var(--av-warning);
+  --av-design-danger: var(--av-danger);
   --av-design-radius-sm: 8px;
   --av-design-radius-md: 12px;
   --av-design-radius-lg: 16px;
@@ -2247,7 +2258,7 @@ textarea {
     padding-right: 14px !important;
   }
   .av-shell-nav {
-    background: rgba(255,255,255,.98) !important;
+    background: var(--av-shell-pill) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     border-color: var(--av-design-line) !important;
@@ -2980,9 +2991,9 @@ button, a, input, select, textarea {
 
 
 [data-avenize-surface="app"] .av-ask-button {
-  background: var(--av-design-text) !important;
+  background: var(--av-primary) !important;
   color: var(--av-on-primary) !important;
-  border: 1px solid var(--av-design-text);
+  border: 1px solid var(--av-primary);
   min-height: 40px;
   padding-inline: 16px;
   border-radius: 12px !important;

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { AvenizeMark } from './AvenizeMark'
 
 type Identity = {
   staff_id: string
@@ -62,11 +63,10 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
 
   if (membership === 'loading' || (membership === 'onboarding_required' && !identityChecked)) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white" aria-busy="true">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-surface)]" aria-busy="true">
         <div className="flex flex-col items-center gap-3 text-center px-6">
-          <div className="w-10 h-10 rounded-xl bg-[var(--av-primary)] flex items-center justify-center">
-            <span className="text-white font-bold text-lg">A</span>
-          </div>
+          {/* The identity has no separate symbol: show the connected wordmark. */}
+          <AvenizeMark size={28} aria-label="avenize" />
           <div className="w-7 h-7 border-2 border-[var(--av-border)] border-t-[var(--av-primary)] rounded-full animate-spin" />
           <p className="text-sm text-[var(--av-text-muted)]">Restoring your workspace…</p>
         </div>

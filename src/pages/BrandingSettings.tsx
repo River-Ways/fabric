@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 
 const PRESET_THEMES = [
-  { name: 'No workspace accent', primary: '', accent: '', label: 'avenize identity' },
+  { name: 'Avenize identity', primary: '#08070C', accent: '#C9FA00', label: 'avenize identity' },
   { name: 'Ocean Blue', primary: '#0EA5E9', accent: '#06B6D4', label: 'Ocean' },
   { name: 'Forest Green', primary: '#10B981', accent: '#34D399', label: 'Nature' },
   { name: 'Sunset Orange', primary: '#F97316', accent: '#FBBF24', label: 'Warm' },
