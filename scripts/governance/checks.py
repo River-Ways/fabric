@@ -327,6 +327,21 @@ def check_edge_source_integrity() -> CheckResult:
             if orphaned:
                 return CheckResult("FAIL", "P1", True, {key + "_without_source": orphaned})
     return CheckResult("PASS", detail={"edge_functions": len( source_dirs ) } )
+
+
+def _stale_supabase_manifests() -> list[str]:
+    """Committed manifests that differ from scripts/generate_supabase_manifests.py output."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from generate_supabase_manifests import build_outputs
+
+    stale = []
+    for name, expected in build_outputs(ROOT).items():
+        p = ROOT / "supabase" / "constitution" / name
+        if p.exists() and p.read_text(encoding="utf-8") != expected:
+            stale.append(name)
+    return sorted(stale)
+
+
 def check_supabase_manifests() -> CheckResult:
     targets = [
         "schema-manifest.json",
@@ -345,10 +360,23 @@ def check_supabase_manifests() -> CheckResult:
         if _load_json(p) is None:
             invalid.append(t)
     if missing:
-        return CheckResult("FAIL", "P2", True, {"missing": missing}, remediation="regenerate-manifests")
+        return CheckResult("FAIL", "P2", True, {"missing": missing}, remediation="regenerate-derived-manifests")
     if invalid:
         return CheckResult("FAIL", "P2", True, {"invalid": invalid})
-    return CheckResult("PASS", detail={"manifests": targets})
+    try:
+        stale = _stale_supabase_manifests()
+    except Exception as exc:  # generator cannot run: not healthy, but not a stale verdict
+        return CheckResult("UNKNOWN", "P1", False,
+                           {"detail": f"freshness check unavailable: {exc}"})
+    if stale:
+        return CheckResult(
+            "FAIL", "P1", True,
+            {"stale": stale,
+             "generator": "scripts/generate_supabase_manifests.py",
+             "remediation": "python3 scripts/generate_supabase_manifests.py && commit the result"},
+            remediation="regenerate-derived-manifests",
+        )
+    return CheckResult("PASS", detail={"manifests": targets, "freshness": "matches generator"})
 
 
 def check_route_integrity() -> CheckResult:
