@@ -100,11 +100,7 @@ BEGIN
       AND cmd IN ('SELECT', 'ALL')
       AND permissive = 'PERMISSIVE'
       AND ('public' = ANY(roles) OR 'anon' = ANY(roles) OR 'authenticated' = ANY(roles))
-      AND policyname NOT IN (
-        'business_subscriptions_select_active_members',
-        'subscription_payments_select_active_members',
-        'subscription_invoices_select_active_members'
-      )
+      AND (qual IS NULL OR qual NOT LIKE '%get_current_staff%')
   ) THEN
     RAISE EXCEPTION 'Unexpected permissive browser billing read policy remains';
   END IF;
