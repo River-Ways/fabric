@@ -62,7 +62,8 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.leave_balances (id, staff_id, leave_type_id, year, total_days, used_days, pending_days)
 VALUES
   ('c5300000-0000-4000-8000-000000000521', 'c5300000-0000-4000-8000-000000000102', 'c5300000-0000-4000-8000-000000000421', 2026, 21, 2, 3),
-  ('c5300000-0000-4000-8000-000000000522', 'c5300000-0000-4000-8000-000000000103', 'c5300000-0000-4000-8000-000000000421', 2026, 21, 3, 3)
+  ('c5300000-0000-4000-8000-000000000522', 'c5300000-0000-4000-8000-000000000103', 'c5300000-0000-4000-8000-000000000421', 2026, 21, 3, 3),
+  ('c5300000-0000-4000-8000-000000000523', 'c5300000-0000-4000-8000-000000000102', 'c5300000-0000-4000-8000-000000000421', 2025, 21, 1, 1)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.leave_requests (id, staff_id, leave_type_id, start_date, end_date, days_requested, reason, business_id)
@@ -418,7 +419,7 @@ BEGIN
   SELECT count(*) INTO v_payroll FROM public.avenize_payroll_lines;
   IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both Avenize payroll lines'; END IF;
   SELECT count(*) INTO v_payroll FROM public.leave_balances;
-  IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both leave balances'; END IF;
+  IF v_payroll <> 3 THEN RAISE EXCEPTION 'FAIL: owner cannot see all leave balances'; END IF;
   SELECT count(*) INTO v_payroll FROM public.leave_requests;
   IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both leave requests'; END IF;
 
@@ -457,17 +458,25 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.leave_balances
     WHERE staff_id = 'c5300000-0000-4000-8000-000000000102'
+      AND year = 2026
       AND used_days = 5
       AND pending_days = 0
       AND updated_at IS NOT NULL
   ) OR NOT EXISTS (
     SELECT 1 FROM public.leave_balances
     WHERE staff_id = 'c5300000-0000-4000-8000-000000000103'
+      AND year = 2026
       AND used_days = 3
       AND pending_days = 0
       AND updated_at IS NOT NULL
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.leave_balances
+    WHERE staff_id = 'c5300000-0000-4000-8000-000000000102'
+      AND year = 2025
+      AND used_days = 1
+      AND pending_days = 1
   ) THEN
-    RAISE EXCEPTION 'FAIL: leave balance ledger was not updated exactly once';
+    RAISE EXCEPTION 'FAIL: leave balance ledger was updated in the wrong year or not exactly once';
   END IF;
 
   SELECT count(*) INTO v_payroll FROM public.attendance_records;
