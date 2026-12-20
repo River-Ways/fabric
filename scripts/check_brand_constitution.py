@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
-This gate protects the v3 Avenize identity:
+This gate protects the v4 Avenize identity:
 - The Home of Human Progress
 - Hanken Grotesk Variable typography
 - neutral-first brand treatment
