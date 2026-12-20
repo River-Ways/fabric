@@ -116,11 +116,15 @@ describe('no mutation reports success it did not verify', () => {
     const src = read('src/lib/approvalWorkflow.ts')
     // Each of the 7 entity updates must be checked; a silent failure leaves the
     // approval saying approved while the expense/PO/invoice stays pending.
-    for (const table of ['expense_claims', 'leave_requests', 'purchase_orders', 'invoices']) {
+    for (const table of ['expense_claims', 'purchase_orders', 'invoices']) {
       expect(src, `${table} must be checked`).toMatch(
-        new RegExp(`from\\('${table}'\\)[\\s\\S]{0,120}if \\(error\\) throw error`),
+        new RegExp(`from\\\\('${table}'\\\\)[\\\\s\\\\S]{0,120}if \\\\(error\\\\) throw error`),
       )
     }
+    // Leave approval/rejection now uses server-validated transactional RPCs.
+    // Resolved { error } values must still propagate to the caller.
+    expect(src).toMatch(/rpc\('approve_leave_request'[\s\S]{0,180}if \(error\) throw error/)
+    expect(src).toMatch(/rpc\('reject_leave_request'[\s\S]{0,180}if \(error\) throw error/)
   })
 
   it('crm: a lead that fails to mark converted does not report success', () => {
