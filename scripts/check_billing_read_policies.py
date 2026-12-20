@@ -67,11 +67,11 @@ UNSUPPORTED_RESOLVER_DDL_RE = re.compile(
     re.IGNORECASE,
 )
 UNSUPPORTED_BILLING_TABLE_DDL_RE = re.compile(
-    r'\\bDROP\\s+TABLE\\s+(?:IF\\s+EXISTS\\s+)?'
-    r'(?:(?:"public"|public)\\s*\\.\\s*)?"?(business_subscriptions|subscription_payments|subscription_invoices)"?'
-    r'|\\bALTER\\s+TABLE\\s+(?:ONLY\\s+)?(?:(?:"public"|public)\\s*\\.\\s*)?'
-    r'"?(business_subscriptions|subscription_payments|subscription_invoices)"?\\s+'
-    r'(?:RENAME\\b|OWNER\\s+TO\\b|NO\\s+FORCE\\s+ROW\\s+LEVEL\\s+SECURITY\\b)',
+    r'\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?'
+    r'(?:(?:"public"|public)\s*\.\s*)?"?(business_subscriptions|subscription_payments|subscription_invoices)"?'
+    r'|\bALTER\s+TABLE\s+(?:ONLY\s+)?(?:(?:"public"|public)\s*\.\s*)?'
+    r'"?(business_subscriptions|subscription_payments|subscription_invoices)"?\s+'
+    r'(?:RENAME\b|OWNER\s+TO\b|NO\s+FORCE\s+ROW\s+LEVEL\s+SECURITY\b)',
     re.IGNORECASE,
 )
 
