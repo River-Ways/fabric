@@ -78,6 +78,11 @@ export function useAccessibleModules() {
   const bid = staff?.business_id
   const [modules, setModules] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(Boolean(bid))
+  // `resolvedFor` distinguishes "the server answered with no accessible
+  // modules" from "the server could not answer". It stores the business the
+  // answer belongs to, so a business switch makes `resolved` false during
+  // render without an extra state reset.
+  const [resolvedFor, setResolvedFor] = useState<string | null>(null)
 
   useEffect(() => {
     if (!bid) { setModules(new Set()); setLoading(false); return }
@@ -96,6 +101,7 @@ export function useAccessibleModules() {
           if (r?.can_access === true && r?.entitled === true && r?.ready === true) next.add(r.module_key)
         })
         setModules(next)
+        setResolvedFor(bid)
         setLoading(false)
       }, () => {
         if (!active) return
@@ -105,7 +111,7 @@ export function useAccessibleModules() {
     return () => { active = false }
   }, [bid])
 
-  return { modules, loading }
+  return { modules, loading, resolved: Boolean(bid) && resolvedFor === bid }
 }
 
 export function clearModuleAccessCache() { cache.clear() }

@@ -12,7 +12,7 @@ import {
   ShieldCheck, ChevronDown, LogOut, Calculator, DollarSign, ShieldAlert,
   Wrench, CreditCard, Bell, Megaphone, LifeBuoy, Settings2,
   Scale, ShoppingCart, BookOpen, Globe, Stethoscope, GitCompare, Video, ArrowLeftRight,
-  PanelLeftClose, PanelLeftOpen,
+  PanelLeftClose, PanelLeftOpen, Compass,
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { useLocale } from '../lib/LocaleContext'
@@ -32,6 +32,7 @@ import { RoleSwitcher } from './RoleSwitcher'
 
 const TOOL_KEY_MAP: Record<string, string> = {
   '/app': 'dashboard',
+  '/app/features': 'dashboard',
   '/app/capture': 'dashboard',
   '/app/chat': 'chat',
   '/app/tasks': 'tasks',
@@ -82,6 +83,7 @@ const ROUTE_MODULE: Record<string, ModuleKey> = {
 const NAV_GROUPS: NavGroup[] = [
   { id: 'home', label: 'Home', icon: Home, defaultOpen: false, items: [
     { to: '/app', label: 'Dashboard', icon: Home, toolKey: 'dashboard', end: true },
+    { to: '/app/features', label: 'Explore Avenize', icon: Compass, toolKey: 'dashboard' },
     { to: '/app/cockpit', label: 'Executive Cockpit', icon: Target, toolKey: 'dashboard' },
     { to: '/app/capture', label: 'Quick Capture', icon: Sparkles, toolKey: 'dashboard' },
     { to: '/app/activity', label: 'Activity', icon: Activity, toolKey: 'dashboard' },

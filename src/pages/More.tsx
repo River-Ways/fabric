@@ -5,7 +5,7 @@ import {
   Calculator, Lock, Building2, Briefcase, Percent, Clock, Receipt, TrendingUp, Landmark,
   Calendar, LineChart, GitBranch, Scale, Target, FileText, Banknote,
   Truck, Wrench, FlaskConical, CreditCard, Network, Palette, Shield, CalendarDays,
-  Megaphone, Building, UserRound, Crown, HeartHandshake, Gauge,
+  Megaphone, Building, UserRound, Crown, HeartHandshake, Gauge, Compass,
 } from 'lucide-react'
 import { useSubscription } from '../lib/useSubscription'
 import CustomerSuccess from './CustomerSuccess'
@@ -150,6 +150,22 @@ export default function More() {
           {plan} Plan
         </div>
       </div>
+
+      <Link
+        to="/app/features"
+        className="mb-8 flex items-center gap-4 rounded-[var(--av-radius-xl)] bg-[var(--av-surface)] p-5 shadow-[var(--av-shadow-sm)] transition hover:shadow-[var(--av-shadow-md)]"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--av-radius-md)] bg-[var(--av-primary-soft)] text-[var(--av-primary)]">
+          <Compass size={20} strokeWidth={2} aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-[var(--av-text)]">Explore Avenize</span>
+          <span className="block text-xs text-[var(--av-text-muted)]">
+            What you can use today, what is coming, and where Avenize is heading.
+          </span>
+        </span>
+        <span className="shrink-0 text-sm font-medium text-[var(--av-primary)]">Open →</span>
+      </Link>
 
       <div className="space-y-8">
         {SECTIONS.map((section) => (
