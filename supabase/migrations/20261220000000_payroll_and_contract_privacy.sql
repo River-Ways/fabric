@@ -60,7 +60,8 @@ BEGIN
       pending_days = greatest(pending_days - v_request.days_requested, 0),
       updated_at = now()
   WHERE staff_id = v_request.staff_id
-    AND leave_type_id = v_request.leave_type_id;
+    AND leave_type_id = v_request.leave_type_id
+    AND year = EXTRACT(YEAR FROM NOW())::INT;
 
   RETURN (SELECT lr FROM public.leave_requests lr WHERE lr.id = p_request_id);
 END;
@@ -114,7 +115,8 @@ BEGIN
   SET pending_days = greatest(pending_days - v_request.days_requested, 0),
       updated_at = now()
   WHERE staff_id = v_request.staff_id
-    AND leave_type_id = v_request.leave_type_id;
+    AND leave_type_id = v_request.leave_type_id
+    AND year = EXTRACT(YEAR FROM NOW())::INT;
 
   RETURN (SELECT lr FROM public.leave_requests lr WHERE lr.id = p_request_id);
 END;
