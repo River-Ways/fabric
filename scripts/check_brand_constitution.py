@@ -81,6 +81,7 @@ def main() -> int:
     brand_css = read("src/styles/avenize-brand-final.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
+    brand_constitution = read("AVENIZE-BRAND-CONSTITUTION.md")
     marketing_html = read("public/marketing/index.html")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
@@ -101,6 +102,8 @@ def main() -> int:
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Google Sans runtime reference found in {path}", failures)
 
+    if "**The Home of Human Progress.**" not in brand_constitution:
+        fail("AVENIZE-BRAND-CONSTITUTION.md must approve the canonical brand line: The Home of Human Progress", failures)
     if "The Home of Human Progress" not in index_html:
         fail("index.html must expose the canonical brand line: The Home of Human Progress", failures)
     if "The Home of Human Progress" not in marketing_html:

@@ -15,7 +15,7 @@ This document is the single source of truth for the Avenize brand identity. It g
 Avenize is derived from **avenue**: a clear route, a place where things connect, and a way forward.
 
 ### Brand line
-**The Avenue for Business.**
+**The Home of Human Progress.**
 
 ### Brand essence
 **Clarity in motion.**
