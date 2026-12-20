@@ -1,6 +1,6 @@
 # AVENIZE DESIGN CONSTITUTION
 
-**Status:** Governing design law. **Version:** 3.0 (2026-09-17)
+**Status:** Governing design law. **Version:** 4.0 (2026-12-16)
 
 The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document governs its product implementation. If an implementation conflicts with the brand constitution, the brand constitution wins.
 
