@@ -40,5 +40,13 @@ jobs:
             ./gradlew assembleDebug --no-daemon
             cd ..
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            curl -Ls "https://get.maestro.mobile.dev" | bash
-            "$HOME/.maestro/bin/maestro" test .maestro/smoke.yaml
+            # Install Maestro from a pinned release, not the mutable installer
+            # served at get.maestro.mobile.dev (same supply-chain rule as the
+            # nuclei pin in security-battery.yml). The published checksum is
+            # verified before extraction, so a changed artifact fails the job.
+            MAESTRO_VERSION="cli-2.12.1"
+            curl -fsSL -o /tmp/maestro.zip \
+              "https://github.com/mobile-dev-inc/Maestro/releases/download/${MAESTRO_VERSION}/maestro.zip"
+            echo "54dbb0716425626604973cbb374c585ca30272375d9ce15177a1152765ddd9d7  /tmp/maestro.zip" | sha256sum -c -
+            unzip -q /tmp/maestro.zip -d "$HOME/.maestro"
+            "$HOME/.maestro/maestro/bin/maestro" test .maestro/smoke.yaml

@@ -4798,7 +4798,7 @@
         "npm:vitest@^5.0.3"
       ],
       "overrides": {
-        "dompurify": "^3.4.16"
+        "dompurify": "^3.4.17"
       }
     }
   }

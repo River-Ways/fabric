@@ -91,12 +91,11 @@ export default function Join() {
     }
 
     if (!authData.session) {
-      // Email confirmation required - store invite token
-      localStorage.setItem('avenize_pending_invite', JSON.stringify({
-        token: inviteId,
-        businessName: info.business_name,
-        role: info.role,
-      }))
+      // Email confirmation required. Nothing is persisted: the invite token is
+      // already in the /join/:inviteId URL, so the user simply returns to that
+      // link after confirming. (Writing it to localStorage was dead code — no
+      // reader ever consumed the key — and persisting an invitation token in
+      // web storage is exactly the pattern the browser-storage audit forbids.)
       setStep('success')
       setSubmitting(false)
       return

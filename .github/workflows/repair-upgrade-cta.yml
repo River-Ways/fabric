@@ -2,7 +2,7 @@ name: One-time Upgrade CTA Repair
 on:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest

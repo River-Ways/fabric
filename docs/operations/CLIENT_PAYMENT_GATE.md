@@ -47,6 +47,13 @@ bash scripts/deploy_edge_functions.sh       # → Email + all edge fns
 supabase secrets set ... --project-ref kgsgqvatyleetyquffya
 bash scripts/verify-production.sh          # → PRODUCTION READY
 bash scripts/e2e-production.sh            # → CLIENT PAYMENT GATE PASS
+
+# Provider sandbox / test-mode payment proof (synthetic transaction; no live
+# charge). Self-calibrates the Supabase URL + publishable key from APP_URL, and
+# never fabricates success: provider verification, ledger and entitlement must
+# all settle. Run LAST, after every other gate is green.
+PRODUCTION_E2E_CURRENCY=NGN PRODUCTION_E2E_PLAN=starter \
+  node scripts/payment-production-proof.mjs
 ```
 
 ## Enhancements start only after gate green

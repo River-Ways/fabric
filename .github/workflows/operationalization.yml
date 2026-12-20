@@ -23,16 +23,25 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
-          persist-credentials: true
+          # This workflow runs on pull_request, so the checked-out tree may be
+          # untrusted contributor code. Leaving the job token in .git/config
+          # would expose it to every later step (including the codemod and the
+          # test suite). The one step that needs the remote fetches origin/main
+          # with an explicit, non-persisted token instead.
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci
       - name: Restore generated assets before source-only hardening
+        env:
+          # Only used to fetch the generated OCR assets from main; not persisted
+          # into .git/config.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git fetch origin main --depth=1
-          git checkout origin/main -- public/tesseract || true
+          git fetch "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main --depth=1
+          git checkout FETCH_HEAD -- public/tesseract || true
       - name: Apply operational hardening codemods in verification workspace
         run: node scripts/operational-hardening-codemod.mjs
       - name: Regenerate committed contract and governance artifacts
