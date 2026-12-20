@@ -67,11 +67,11 @@ UNSUPPORTED_RESOLVER_DDL_RE = re.compile(
     re.IGNORECASE,
 )
 UNSUPPORTED_BILLING_TABLE_DDL_RE = re.compile(
-    r'\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?'
+    r'\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?'
     r'(?:(?:"public"|public)\s*\.\s*)?"?(business_subscriptions|subscription_payments|subscription_invoices)"?'
     r'|\bALTER\s+TABLE\s+(?:ONLY\s+)?(?:(?:"public"|public)\s*\.\s*)?'
     r'"?(business_subscriptions|subscription_payments|subscription_invoices)"?\s+'
-    r'(?:RENAME\b|OWNER\s+TO\b|NO\s+FORCE\s+ROW\s+LEVEL\s+SECURITY\b)',
+    r'(?:RENAME(?:\s+COLUMN)?\b|SET\s+SCHEMA\b|OWNER\s+TO\b|NO\s+FORCE\s+ROW\s+LEVEL\s+SECURITY\b)',
     re.IGNORECASE,
 )
 
@@ -810,6 +810,27 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
         {
             "001_billing.sql": guarded_ddl()
             + "ALTER TABLE public.subscription_invoices OWNER TO authenticated;\n"
+        },
+        1,
+    ),
+    "billing table can not be moved out of public schema": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "ALTER TABLE public.business_subscriptions SET SCHEMA archive;\\n"
+        },
+        1,
+    ),
+    "billing row business key can not be renamed": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "ALTER TABLE public.business_subscriptions RENAME COLUMN business_id TO tenant_id;\\n"
+        },
+        1,
+    ),
+    "billing table can not be dropped with ONLY": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "DROP TABLE ONLY public.business_subscriptions;\\n"
         },
         1,
     )
