@@ -1,10 +1,17 @@
 {
-  "issue": 864,
-  "run_id": "automation-b-20261220T0631Z",
-  "claimed_at": "2026-12-20T06:36:00Z",
-  "status": "in_progress",
-  "branch": "openhands/supabase-manifest-freshness-gate",
   "base": "main",
+  "branch": "openhands/supabase-manifest-freshness-gate",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
-  "note": "Dedup: no open PR wires a freshness assertion into the governance gate; #957/#863 only regenerate the five manifests, #958 mentions 864 incidentally."
+  "claimed_at": "2026-12-20T06:36:00Z",
+  "completed_at": "2026-12-20T06:37:00Z",
+  "evidence_path": ".artifacts/repair-runs/automation-b-20261220T0631Z-issue-864-manifest-freshness.json",
+  "head_sha": "c01f206ef395df741f390d798375742eb020300f",
+  "issue": 864,
+  "note": "Dedup: no open PR wires a freshness assertion into the governance gate; #957/#863 only regenerate the five manifests, #958 mentions 864 incidentally.",
+  "pr": 994,
+  "run_id": "automation-b-20261220T0631Z",
+  "status": "completed",
+  "summary": "supabase.manifests now asserts the six supabase/constitution manifests are the output of scripts/generate_supabase_manifests.py (was PASS on a stale tree). 7-case hermetic harness, npm script, workflow trigger + untracked-artifact guard, and a vitest wiring test. Issue premise corrected: a blocking CI step already regenerated and diffed, but it could not fire on a generator-only change, could not see new files, and the release-gate rule itself never checked freshness. Regeneration of the five manifests deliberately NOT included (owned by open PRs #957/#863).",
+  "unverified": "npm run test:unit / typecheck not run (no node_modules); no CI run observed; no database. The gate is intentionally red on the current tree until a regeneration lands, and was already red in the schema-drift governance job.",
+  "verdict": "ENFORCEMENT_SHIPPED_AS_DRAFT_PR_994__REGENERATION_LEFT_TO_957_863__NO_COMPETING_FIX"
 }

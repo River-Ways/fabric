@@ -1,0 +1,140 @@
+{
+  "base": "main",
+  "before_after": {
+    "after": {
+      "blocking": true,
+      "detail": {
+        "stale": [
+          "index-manifest.json",
+          "policy-manifest.json",
+          "rpc-manifest.json",
+          "schema-manifest.json",
+          "trigger-manifest.json"
+        ]
+      },
+      "rule": "supabase.manifests",
+      "severity": "P1",
+      "status": "FAIL"
+    },
+    "before": {
+      "detail": {
+        "manifests": "six files"
+      },
+      "rule": "supabase.manifests",
+      "status": "PASS"
+    },
+    "method": "importlib loaded HEAD:scripts/governance/checks.py and the branch version side by side, same unmodified tree"
+  },
+  "branch": "openhands/supabase-manifest-freshness-gate",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "commands": [
+    {
+      "cmd": "python3 scripts/generate_supabase_manifests.py",
+      "exit": 0,
+      "hashes": {
+        "edge-function-manifest.json": "bea2aefd",
+        "index-manifest.json": "308f38a7",
+        "policy-manifest.json": "65f5e8f8",
+        "rpc-manifest.json": "ef12b8ec",
+        "schema-manifest.json": "5cdaa7ec",
+        "trigger-manifest.json": "e41affec"
+      },
+      "note": "output byte-identical before and after the build_outputs refactor; six sha256 unchanged"
+    },
+    {
+      "cmd": "bash scripts/test_supabase_manifest_freshness.sh",
+      "exit": 0,
+      "result": "passed: 7 failed: 0"
+    },
+    {
+      "cmd": "npm run avenize:manifests:freshness",
+      "exit": 1,
+      "result": "names the five stale manifests; correct for the current stale tree"
+    },
+    {
+      "cmd": "python3 scripts/governance/avenize_governance.py contracts",
+      "exit": 1,
+      "result": "COMPLIANCE 70.0% (7/10) RELEASE BLOCKED; supabase.manifests now FAIL (was PASS), supabase.contract.deterministic FAIL pre-existing"
+    },
+    {
+      "cmd": "python3 -c 'import yaml; yaml.safe_load(open(\".github/workflows/schema-drift.yml\"))'",
+      "exit": 0
+    },
+    {
+      "cmd": "git worktree add /tmp/headtree HEAD; python3 scripts/governance/emit_enforcement_registry.py; git status --porcelain -- governance/",
+      "exit": 0,
+      "result": "governance/enforcement-registry.json modified at HEAD too -> pre-existing drift (missing ux.accessible_button_names entry), not caused by this branch; left untouched"
+    }
+  ],
+  "dedup": {
+    "method": "GET /pulls?state=open pages 1-4; matched title+head ref+body for 864, generate_supabase_manifests, supabase/constitution",
+    "no_competing_fix_written_for": [
+      "regeneration of supabase/constitution/*.json (owned by #957/#863)"
+    ],
+    "open_prs_scanned": 324,
+    "result": "no open PR wires a freshness assertion into the governance gate; #957 and #863 only regenerate the five manifests; #958 mentions 864 incidentally; #863 already regenerated them on its own branch"
+  },
+  "diffstat": "7 files changed, 269 insertions(+), 26 deletions(-)",
+  "evidence_classes": {
+    "BROWSER-CONFIRMED": [],
+    "INFERRED": [
+      "the vitest file is exercised by npm run test:unit in the existing unit-tests job; not executed here"
+    ],
+    "SECURITY-CONFIRMED": [],
+    "SOURCE-CONFIRMED": [
+      "existing governance job and its paths filter",
+      "pre-existing enforcement-registry drift at HEAD",
+      "remediation id regenerate-derived-manifests exists in autonomy-policy-registry.json"
+    ],
+    "TEST-CONFIRMED": [
+      "drift reproduced (640+/44-)",
+      "7/7 harness guards",
+      "before/after rule status pair",
+      "generator output byte-identical after refactor"
+    ],
+    "UNRESOLVED": [
+      "npm run test:unit and npm run typecheck not run (no node_modules in sandbox)",
+      "no CI run observed for this branch",
+      "no database in sandbox: no DB-backed suite attempted"
+    ]
+  },
+  "head_sha": "c01f206ef395df741f390d798375742eb020300f",
+  "input_hashes_sha256": {
+    ".github/workflows/schema-drift.yml": "11fb3f74e4db7e2f0296236837cef1b0089f1480dda046243327d5772bec30da",
+    "package.json": "119005fc69e4f0e0f7f6391525e1b97fa299e8fd1632912f5488da05b1b36ff3",
+    "scripts/check_supabase_manifest_freshness.py": "3a1a63936dbeb1ce925215153af8fe37e14b05f93956323e547cda1df06390ec",
+    "scripts/generate_supabase_manifests.py": "1d7b41a551049e20689057749736b845ab78ac693917d3dfe9daa1ed466b09cc",
+    "scripts/governance/checks.py": "ce9cb5049141350e48ec1ff38d729567b0c183c27fa600f3231b463afe4c2bc7",
+    "scripts/test_supabase_manifest_freshness.sh": "c72dcbb0416e5af6089076059c9193525240e52e56c93347bb63ab7e3ecac8fe",
+    "tests/frontend/lib/supabaseManifestFreshness.test.ts": "eec28157d3e8166f105c16b645b6d771535be14d4fb45ecff7c000a390ff324e"
+  },
+  "issue": 864,
+  "next_stage": "Merge #994 together with a manifest regeneration (#957 or #863), or accept the red verdict as the true state. Owner decision: which regeneration PR is canonical.",
+  "pr": 994,
+  "premise_correction": {
+    "actual": ".github/workflows/schema-drift.yml job `governance` already runs scripts/generate_supabase_manifests.py and fails on `git diff --exit-code -- governance/ supabase/constitution/`",
+    "class": "SOURCE-CONFIRMED",
+    "issue_claim": "No blocking check compares those to generator output",
+    "real_gaps_fixed": [
+      "release gate rule supabase.manifests verified shape only and returned PASS on the stale tree",
+      "workflow paths filter omitted scripts/generate_supabase_manifests.py, so a generator-only change never triggered the job",
+      "git diff --exit-code cannot see a file the generator newly creates",
+      "no regression test existed for any of the above"
+    ]
+  },
+  "reproduction": {
+    "cmd": "python3 scripts/generate_supabase_manifests.py && git diff --stat -- supabase/constitution/",
+    "exit": 0,
+    "matches_issue_text": true,
+    "result": "5 files changed, 640 insertions(+), 44 deletions(-): index, policy, rpc, schema, trigger; edge-function unchanged"
+  },
+  "run_id": "automation-b-20261220T0631Z",
+  "safety": "no production write, no migration applied, no deployment, no payment, no credential read (SUPABASE_DB_URL never referenced), no merge, draft PR only",
+  "stage": "automation-b/repair-loop",
+  "timestamp": "2026-12-20T06:36:03Z",
+  "tool_versions": {
+    "git": "2.47.3",
+    "node": "v24.22.3",
+    "python": "3.13.15"
+  }
+}
