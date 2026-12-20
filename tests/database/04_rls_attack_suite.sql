@@ -388,17 +388,6 @@ SELECT tests.assert_results_eq(
   'active owner cannot read another business subscription invoice'
 );
 
-SELECT tests.assert_results_eq(
-  'SELECT count(*) FROM public.subscription_payments WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
-  ARRAY['0'],
-  'active owner cannot read another business subscription payment'
-);
-SELECT tests.assert_results_eq(
-  'SELECT count(*) FROM public.subscription_invoices WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
-  ARRAY['0'],
-  'active owner cannot read another business subscription invoice'
-);
-
 -- Positive control: an active non-owner staff member retains the same
 -- business-scoped billing read access as the legacy policy intended.
 SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
