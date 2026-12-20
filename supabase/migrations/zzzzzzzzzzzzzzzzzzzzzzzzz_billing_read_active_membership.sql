@@ -99,7 +99,7 @@ BEGIN
       AND tablename IN ('business_subscriptions', 'subscription_payments', 'subscription_invoices')
       AND cmd IN ('SELECT', 'ALL')
       AND permissive = 'PERMISSIVE'
-      AND ('public' = ANY(roles) OR 'authenticated' = ANY(roles))
+      AND ('public' = ANY(roles) OR 'anon' = ANY(roles) OR 'authenticated' = ANY(roles))
       AND policyname NOT IN (
         'business_subscriptions_select_active_members',
         'subscription_payments_select_active_members',
