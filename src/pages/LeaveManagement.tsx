@@ -35,7 +35,7 @@ interface LeaveRequest {
   leave_type: LeaveType
   start_date: string
   end_date: string
-  total_days: number
+  days_requested: number
   reason: string
   status: string
   created_at: string
@@ -51,7 +51,7 @@ interface PendingApproval {
 
 export default function LeaveManagementPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const canManageLeave = ['owner', 'admin', 'manager'].includes(staff?.role || '')
   const { showToast } = useToast()
   const [balances, setBalances] = useState<LeaveBalance[]>([])
   const [requests, setRequests] = useState<LeaveRequest[]>([])
@@ -115,7 +115,7 @@ export default function LeaveManagementPage() {
       setRequests(requestsWithTypes)
 
       // Load pending approvals (for managers/admins)
-      if (isAdmin) {
+      if (canManageLeave) {
         const { data: allRequests } = await supabase
           .from('leave_requests')
           .select('*, staff:staff(full_name, email, avatar_url)')
@@ -150,30 +150,14 @@ export default function LeaveManagementPage() {
         return
       }
 
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'approved',
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
-
-      if (updateError) {
-        showToast('Failed to approve request. Please try again.', 'error')
-        return
-      }
-
-      // Only decrement the balance once the approval has actually committed.
-      const { error: balError } = await supabase.rpc('update_leave_balance', {
-        p_staff_id: staff?.id,
-        p_leave_type_id: req.leave_type_id,
-        p_days: req.total_days,
-        p_type: 'approve',
+      const { error } = await supabase.rpc('approve_leave_request', {
+        p_request_id: requestId,
+        p_approved_by: staff?.id,
+        p_comments: null,
       })
-      if (balError) {
-        console.error('update_leave_balance RPC failed:', balError)
-        showToast('Approved, but the leave balance could not be updated. Please contact an admin.', 'error')
-      } else {
-        showToast('Leave request approved', 'success')
-      }
+      if (error) throw error
+
+      showToast('Leave request approved', 'success')
 
       loadData()
     } catch (e) {
@@ -189,17 +173,12 @@ export default function LeaveManagementPage() {
         showToast('This request can no longer be rejected.', 'error')
         return
       }
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'rejected',
-        rejection_reason: reason,
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
-
-      if (updateError) {
-        showToast('Failed to reject request. Please try again.', 'error')
-        return
-      }
+      const { error } = await supabase.rpc('reject_leave_request', {
+        p_request_id: requestId,
+        p_approved_by: staff?.id,
+        p_reason: reason,
+      })
+      if (error) throw error
       showToast('Leave request rejected', 'success')
       loadData()
     } catch (e) {
@@ -261,7 +240,7 @@ export default function LeaveManagementPage() {
       </div>
 
       {/* Tabs */}
-      {isAdmin && (
+      {canManageLeave && (
         <div className="flex gap-2 mb-6">
           {[
             { key: 'my', label: 'My Requests' },
@@ -284,7 +263,7 @@ export default function LeaveManagementPage() {
       )}
 
       {/* My Requests Tab */}
-      {(tab === 'my' || !isAdmin) && (
+      {(tab === 'my' || !canManageLeave) && (
         <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
           <div className="p-4 border-b border-black/[0.06]">
             <h2 className="font-semibold">My Leave Requests</h2>
@@ -327,7 +306,7 @@ export default function LeaveManagementPage() {
                         <div className="mt-1 text-sm text-black/60">
                           {formatDate(req.start_date)} - {formatDate(req.end_date)}
                           <span className="mx-2">•</span>
-                          {req.total_days} day{req.total_days > 1 ? 's' : ''}
+                          {req.days_requested} day{req.days_requested > 1 ? 's' : ''}
                         </div>
                         {req.reason && (
                           <div className="mt-2 text-sm text-black">{req.reason}</div>
@@ -348,7 +327,7 @@ export default function LeaveManagementPage() {
       )}
 
       {/* Approvals Tab (Admin only) */}
-      {tab === 'approvals' && isAdmin && (
+      {tab === 'approvals' && canManageLeave && (
         <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
           <div className="p-4 border-b border-black/[0.06]">
             <h2 className="font-semibold">Pending Approvals</h2>
@@ -388,7 +367,7 @@ export default function LeaveManagementPage() {
                             <span>📅 {formatDate(req.start_date)}</span>
                             <span>→</span>
                             <span>📅 {formatDate(req.end_date)}</span>
-                            <span className="font-medium">({req.total_days} day{req.total_days > 1 ? 's' : ''})</span>
+                            <span className="font-medium">({req.days_requested} day{req.days_requested > 1 ? 's' : ''})</span>
                           </div>
                           {req.reason && (
                             <p className="mt-2 text-sm text-black/60">{req.reason}</p>
