@@ -247,6 +247,34 @@ Transitions belong in a `SECURITY DEFINER` RPC, not in the client, so the guard
 cannot be bypassed by a crafted request. This is the same rule the meeting
 lifecycle follows (`20260818400000`).
 
+### Implemented in the appraisal integrity change
+
+`20261219090200_performance_review_lifecycle_and_history.sql` delivers the
+control plane for this section, not the UI:
+
+| Operation | Authorised to | Mechanism |
+| --- | --- | --- |
+| create | owner / admin / manager | table INSERT policy |
+| edit a draft | owner / admin / manager | table UPDATE policy |
+| submit | the subject (opens `self_review`, once) or the reviewer/manager (`manager_review`) | `submit_performance_review` |
+| sign off | the reviewer or a manager, from `manager_review`/`calibration`, once | `sign_off_performance_review` |
+| acknowledge | the subject only | `acknowledge_performance_review` |
+| correct a finalised review | owner / admin, with a reason of 10+ characters | `correct_performance_review` |
+
+A finalised review (`completed` or `cancelled`) is immutable through the table:
+the guard compares the whole row (`to_jsonb(NEW) - 'updated_at'`) so a column
+added later is protected by default, and only the two governed RPCs may write
+through it, each after it has authorised the caller. Corrections are recorded in
+`performance_review_corrections` with the actor, the reason, the timestamp and
+`{from, to}` per changed field, so the original assessment is recoverable.
+
+`acknowledgement_state` (`pending` / `acknowledged` /
+`acknowledged_with_reservations` / `declined`) replaces the boolean as the
+record of the subject's response; `reviewee_acknowledged` is now derived from
+it. A reservation or a refusal requires a stated reason, and the RPC returns
+`agrees_with_rating: false` explicitly — acknowledging means the conversation
+happened, never that the rating was accepted.
+
 ## 6. Multi-rater (360) without becoming a popularity contest
 
 - Peer input is **solicited by the manager** for named reviewers; there is no
@@ -373,6 +401,8 @@ so an acknowledgement is a guarded action rather than a table update.
 | Concept | Canonical home | Change |
 | --- | --- | --- |
 | Appraisal record | `performance_reviews` | use existing lifecycle columns; no new table |
+| Acknowledgement state | `performance_reviews.acknowledgement_state` | replaces the boolean as the record of the response |
+| Correction history | new `performance_review_corrections` | actor, reason, timestamp, `{from, to}` per field; append-only for clients |
 | Evidence item | new `performance_evidence` | required: polymorphic source reference, provenance, dispute state |
 | Competency framework | new `competency_frameworks` + `competency_dimensions` | business-scoped, role-family keyed, editable |
 | Development plan item | new `development_plan_items` | owner, due date, state, evidence link, outcome |
@@ -426,9 +456,11 @@ A feature is not done until the whole journey works. Minimum evidence:
 
 Each phase is independently shippable and leaves the product honest.
 
-**M1 — Make the record real.** Done: the write path works and is guarded.
-Remaining: use `review_type`, `status`, `review_period_start/end`, `due_date`;
-add the transition RPC; add the employee's own-review view.
+**M1 — Make the record real.** Done: the write path works and is guarded; the
+lifecycle is enforced by RPCs; a finalised review is immutable; corrections are
+audited; acknowledgement is a state, not a signature. Remaining: the UI does not
+yet use `review_type`, `review_period_start/end` or `due_date`, and the
+employee's own-review view does not exist.
 
 **M2 — Evidence.** `performance_evidence` with provenance; derive from tasks,
 projects, objectives, attendance, learning; show the evidence panel on the

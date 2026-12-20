@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 544,
+    "tables": 545,
     "views": 6,
-    "functions": 646,
+    "functions": 652,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -2785,6 +2785,14 @@
     },
     {
       "kind": "table",
+      "name": "performance_review_corrections",
+      "defined_in": "20261219090200_performance_review_lifecycle_and_history.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "performance_reviews",
       "defined_in": "032_fix_plan_pricing.sql",
       "repairable": true,
@@ -4477,6 +4485,17 @@
     },
     {
       "kind": "function",
+      "name": "acknowledge_performance_review",
+      "defined_in": "20261219090200_performance_review_lifecycle_and_history.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_review_id uuid, p_state text, p_comment text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "acknowledge_recommendation",
       "defined_in": "088_recommendation_outcome_loop.sql",
       "repairable": false,
@@ -5739,6 +5758,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "correct_performance_review",
+      "defined_in": "20261219090200_performance_review_lifecycle_and_history.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_review_id uuid, p_reason text, p_changes jsonb"
       ]
     },
     {
@@ -8861,6 +8891,28 @@
     },
     {
       "kind": "function",
+      "name": "performance_review_guard_finalised",
+      "defined_in": "20261219090200_performance_review_lifecycle_and_history.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "performance_review_sync_acknowledgement",
+      "defined_in": "20261219090200_performance_review_lifecycle_and_history.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "persona_conflict_detection",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -10626,6 +10678,17 @@
     },
     {
       "kind": "function",
+      "name": "sign_off_performance_review",
+      "defined_in": "20261219090200_performance_review_lifecycle_and_history.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_review_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "similar_decisions",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -10765,6 +10828,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "submit_performance_review",
+      "defined_in": "20261219090200_performance_review_lifecycle_and_history.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_review_id uuid"
       ]
     },
     {
@@ -11642,6 +11716,9 @@
     "acknowledge_incident": [
       "p_incident_id uuid, p_reason text"
     ],
+    "acknowledge_performance_review": [
+      "p_review_id uuid, p_state text, p_comment text"
+    ],
     "acknowledge_recommendation": [
       "p_claim_id uuid, p_by uuid"
     ],
@@ -11987,6 +12064,9 @@
     ],
     "copilot_daily_usage": [
       "p_business_id uuid"
+    ],
+    "correct_performance_review": [
+      "p_review_id uuid, p_reason text, p_changes jsonb"
     ],
     "cost_governor": [
       "p_business_id uuid"
@@ -12850,6 +12930,12 @@
     "performance_review_derive_subject": [
       ""
     ],
+    "performance_review_guard_finalised": [
+      ""
+    ],
+    "performance_review_sync_acknowledgement": [
+      ""
+    ],
     "persona_conflict_detection": [
       "p_business_id uuid, p_staff_id uuid"
     ],
@@ -13335,6 +13421,9 @@
     "set_updated_at": [
       ""
     ],
+    "sign_off_performance_review": [
+      "p_review_id uuid"
+    ],
     "similar_decisions": [
       "p_business_id uuid, p_query text, p_tags text[]"
     ],
@@ -13373,6 +13462,9 @@
     ],
     "strategic_alignment": [
       "p_business_id uuid"
+    ],
+    "submit_performance_review": [
+      "p_review_id uuid"
     ],
     "submit_requisition": [
       "p_requisition_id uuid"

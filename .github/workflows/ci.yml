@@ -346,6 +346,15 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_performance_review_integrity.sql
 
+      # Appraisal lifecycle: distinct authorisation per operation, finalised
+      # immutability, the audited correction path, and an acknowledgement that
+      # is not an agreement. Every forbidden operation is attempted on purpose.
+      - name: Appraisal lifecycle and history
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_performance_review_lifecycle.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
