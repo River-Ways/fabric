@@ -141,7 +141,8 @@ BEGIN
     ('11111111-1111-1111-1111-111111111111', 'owner-a@biz-a.test'),
     ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test'),
     ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test'),
-    ('44444444-4444-4444-4444-444444444444', 'inactive-a@biz-a.test')
+    ('44444444-4444-4444-4444-444444444444', 'inactive-a@biz-a.test'),
+    ('55555555-5555-5555-5555-555555555555', 'nonmember@no-business.test')
   ON CONFLICT (id) DO NOTHING;
 
   -- Organizations first (businesses.organization_id is NOT NULL after the
@@ -390,6 +391,26 @@ SELECT tests.assert_results_eq(
   ARRAY['0'],
   'deactivated staff cannot read subscription invoices'
 );
+
+-- A valid authenticated user with no staff membership in any business must
+-- receive the same denial as an offboarded member.
+SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.business_subscriptions',
+  ARRAY['0'],
+  'authenticated non-member cannot read any business subscriptions'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_payments',
+  ARRAY['0'],
+  'authenticated non-member cannot read any subscription payments'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_invoices',
+  ARRAY['0'],
+  'authenticated non-member cannot read any subscription invoices'
+);
+
 -- Restore the active owner identity so later attack groups retain their
 -- original cross-tenant and role-authorization preconditions.
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
