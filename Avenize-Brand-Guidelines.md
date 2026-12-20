@@ -1,5 +1,5 @@
 # AVENIZE
-## Brand Guidelines v3.0
+## Brand Guidelines v4.0
 ### The Home of Human Progress
 
 > Business should have a clear way forward.
