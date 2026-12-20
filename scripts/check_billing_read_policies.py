@@ -62,14 +62,14 @@ CREATE_FUNCTION_RE = re.compile(
 )
 
 UNSUPPORTED_RESOLVER_DDL_RE = re.compile(
-    r'\\b(?:ALTER|DROP)\\s+FUNCTION\\s+(?:(?:"public"|public)\\s*\\.\\s*)?'
-    r'"?get_current_staff"?\\s*\\(',
+    r'\b(?:ALTER|DROP)\s+FUNCTION\s+(?:(?:"public"|public)\s*\.\s*)?'
+    r'"?get_current_staff"?\s*\(',
     re.IGNORECASE,
 )
 UNSUPPORTED_BILLING_TABLE_DDL_RE = re.compile(
-    r'\\b(?:DROP\\s+TABLE\\s+(?:IF\\s+EXISTS\\s+)?|ALTER\\s+TABLE\\s+(?:ONLY\\s+)?)'
-    r'(?:(?:"public"|public)\\s*\\.\\s*)?"?(business_subscriptions|subscription_payments|subscription_invoices)"?'
-    r'\\s+(?:RENAME\\b|OWNER\\s+TO\\b|NO\\s+FORCE\\s+ROW\\s+LEVEL\\s+SECURITY\\b)',
+    r'\b(?:DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?|ALTER\s+TABLE\s+(?:ONLY\s+)?)'
+    r'(?:(?:"public"|public)\s*\.\s*)?"?(business_subscriptions|subscription_payments|subscription_invoices)"?'
+    r'\s+(?:RENAME\b|OWNER\s+TO\b|NO\s+FORCE\s+ROW\s+LEVEL\s+SECURITY\b)',
     re.IGNORECASE,
 )
 
