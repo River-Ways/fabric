@@ -127,6 +127,11 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/09_trigger_field_resolution.sql
+      - name: link_entities claims-aware authorization contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/66_link_entities_claims_aware_guard.sql
       - name: Verify payment checkout rate-limit trigger exists
         env:
           PGPASSWORD: postgres
