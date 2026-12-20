@@ -385,11 +385,14 @@ BEGIN
     NULL;
   END;
 
-  UPDATE public.payroll_items
-     SET staff_id = 'c5300000-0000-4000-8000-000000000104'
-   WHERE id = 'c5300000-0000-4000-8000-000000000501';
-  GET DIAGNOSTICS v_payroll = ROW_COUNT;
-  IF v_payroll <> 0 THEN RAISE EXCEPTION 'FAIL: payroll item reassigned to another business'; END IF;
+  BEGIN
+    UPDATE public.payroll_items
+       SET staff_id = 'c5300000-0000-4000-8000-000000000104'
+     WHERE id = 'c5300000-0000-4000-8000-000000000501';
+    RAISE EXCEPTION 'FAIL: payroll item reassigned to another business';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
 
   BEGIN
     INSERT INTO public.avenize_payroll_lines (id, payroll_run_id, business_id, employee_id, gross_pay, net_pay)
@@ -399,11 +402,14 @@ BEGIN
     NULL;
   END;
 
-  UPDATE public.avenize_payroll_lines
-     SET employee_id = 'c5300000-0000-4000-8000-000000000104'
-   WHERE id = 'c5300000-0000-4000-8000-000000000511';
-  GET DIAGNOSTICS v_payroll = ROW_COUNT;
-  IF v_payroll <> 0 THEN RAISE EXCEPTION 'FAIL: payroll line reassigned to another business'; END IF;
+  BEGIN
+    UPDATE public.avenize_payroll_lines
+       SET employee_id = 'c5300000-0000-4000-8000-000000000104'
+     WHERE id = 'c5300000-0000-4000-8000-000000000511';
+    RAISE EXCEPTION 'FAIL: payroll line reassigned to another business';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
 
   SELECT count(*) INTO v_payroll FROM public.payroll_runs;
   IF v_payroll <> 1 THEN RAISE EXCEPTION 'FAIL: owner cannot see payroll run totals'; END IF;
