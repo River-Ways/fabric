@@ -1,6 +1,6 @@
 # Avenize — expanded machine-readable context
 
-Avenize is an AI-powered business operating system connecting CRM, sales, finance, people/HR, operations, meetings and business intelligence in one platform.
+Avenize — The Home of Human Progress — is an AI-powered Business Operating System connecting CRM, sales, finance, people/HR, operations, meetings and business intelligence in one platform.
 
 ## Who Avenize is for
 Avenize is for the people who run a business and the people who move its work forward: founders and business owners, managers and team leads, employees and invited members, functional specialists, and consultants or independent professionals where the available account setup fits. It is not positioned only as a dashboard for the owner.
@@ -33,3 +33,6 @@ The discovery acquisition chain is discovery intent → visit → signup → act
 
 ## Multi-subsidiary
 Multi-subsidiary operating support allows organizations to model parent and subsidiary operations while retaining authorization boundaries and consolidated visibility where permitted.
+
+## Marketplace availability
+The current Vendors and Vendor Portal surfaces support a business managing its own suppliers, partners and contractors. They should not be described as a public, multi-sided buyer-and-seller marketplace. Do not claim public marketplace listings, checkout, transaction fees, seller settlements or dispute handling are available until those capabilities are implemented, independently verified and released.
