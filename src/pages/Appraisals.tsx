@@ -7,15 +7,19 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
+import AppraisalLifecycle from '../components/AppraisalLifecycle'
 import {
   Award, Plus, Search, Star, TrendingUp, Calendar, FileText, Edit2, Trash2,
   ChevronRight
 } from 'lucide-react'
 
-interface PerformanceReview {
+type PerformanceReview = {
   id: string
   staff_id: string
   reviewer_id?: string
+  status?: string | null
+  acknowledgement_state?: string | null
+  corrected_at?: string | null
   review_period?: string
   rating_overall?: number
   rating_quality?: number
@@ -207,10 +211,23 @@ export default function AppraisalsPage() {
     e.preventDefault()
     if (!staff?.business_id) return
 
+    if (!formData.reviewer_id) {
+      showToast('Choose who is conducting the review', 'error')
+      return
+    }
+    if (formData.reviewer_id === formData.staff_id) {
+      showToast('A self-assessment is not a manager review. Choose a different reviewer.', 'error')
+      return
+    }
+
     try {
       const reviewData = {
+        // The review subject is staff_id; business_id and reviewee_id are the
+        // same fact under their 023-era names and are NOT NULL there.
+        business_id: staff.business_id,
         staff_id: formData.staff_id,
-        reviewer_id: formData.reviewer_id || null,
+        reviewee_id: formData.staff_id,
+        reviewer_id: formData.reviewer_id,
         review_period: formData.review_period || null,
         rating_overall: formData.rating_overall,
         rating_quality: formData.rating_quality,
@@ -224,10 +241,25 @@ export default function AppraisalsPage() {
       }
 
       if (editingReview) {
-        const { error } = await supabase
-          .from('performance_reviews')
-          .update(reviewData)
-          .eq('id', editingReview.id)
+        // The table has no client UPDATE grant: a draft is edited through the
+        // RPC, which re-checks the caller, the status and the field list.
+        const draftChanges = {
+          review_period: formData.review_period || null,
+          rating_overall: formData.rating_overall,
+          rating_quality: formData.rating_quality,
+          rating_productivity: formData.rating_productivity,
+          rating_communication: formData.rating_communication,
+          rating_teamwork: formData.rating_teamwork,
+          goals_achieved: formData.goals_achieved || null,
+          goals_next_period: formData.goals_next_period || null,
+          strengths: formData.strengths || null,
+          improvements: formData.improvements || null,
+        }
+
+        const { error } = await supabase.rpc('update_performance_review_draft', {
+          p_review_id: editingReview.id,
+          p_changes: draftChanges,
+        })
 
         if (error) throw error
         showToast('Review updated', 'success')
@@ -504,6 +536,12 @@ export default function AppraisalsPage() {
                       </div>
                     </div>
 
+                    <AppraisalLifecycle
+                      review={review}
+                      actor={{ staffId: staff?.id, role: staff?.role }}
+                      onChanged={fetchReviews}
+                    />
+
                     {canManage && (
                       <div className="flex gap-2 mt-4 pt-4 border-t border-[var(--av-border)]">
                         <button
@@ -566,8 +604,9 @@ export default function AppraisalsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Reviewer</label>
+                <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Reviewer *</label>
                 <select
+                  required
                   value={formData.reviewer_id}
                   onChange={(e) => setFormData({ ...formData, reviewer_id: e.target.value })}
                   className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"

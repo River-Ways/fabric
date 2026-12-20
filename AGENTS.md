@@ -6455,3 +6455,123 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+## Session (2026-12-19): People Performance & Development — the appraisal write never landed
+
+Directive: design "People Performance & Development" as a full capability
+(continuous performance management with formal appraisal inside it), plus a
+grounded map of 15 "uncommon" business capabilities. Explicit instruction in the
+brief: record as a strategic roadmap, do not divert the team from production
+readiness. So: design + one P0 repair, not a build-out.
+
+### The defect: every appraisal insert failed
+
+`performance_reviews` carries TWO shapes. `023` created the lifecycle model
+(`business_id`, `reviewee_id`, `review_type`, `status`, sign-off, compensation).
+`032` then declared the flat model (`staff_id`, `review_period`, `rating_*`) with
+`CREATE TABLE IF NOT EXISTS` — a silent no-op against the table 023 already
+created. `business_id` and `reviewee_id` stayed `NOT NULL` from 023, but
+`Appraisals.tsx` sent only `staff_id`.
+
+MEASURED on postgres:15 (023 → 032 → `20261008200500` shadowed-column repair):
+`null value in column "business_id" ... violates not-null constraint`. Every
+"Add review" produced "Failed to save review" and wrote nothing. The schema
+described an appraisal workflow, the page rendered one, and the capability did
+not exist — the asserted-capability class again.
+
+Fix, in two parts:
+- `20261219090000_performance_review_subject_integrity.sql` — a BEFORE
+  INSERT/UPDATE trigger derives `business_id` and `reviewee_id` from the review
+  subject, refuses a cross-tenant `business_id`, refuses `reviewee_id <> staff_id`,
+  and adds `uq_performance_reviews_subject_period`. Deriving the duplicated
+  facts removes the whole class from every future writer, not just this page.
+- `Appraisals.tsx` now sends `business_id` + `reviewee_id`, requires a reviewer,
+  and refuses reviewer == subject (a self-assessment is not a manager review).
+
+### Three authorization defects found in the same capability
+
+Dumped `pg_policies` rather than reading the migrations:
+- `Staff access own performance` was `FOR ALL` → **the person being appraised
+  could UPDATE their own rating** (measured: 1 row rewritten).
+- `Reviews manage` allowed only owner/manager → `admin`, the HR role that
+  `permissions.ts` grants `staff: manage`, could not create an appraisal while
+  the page showed them the button.
+- `Reviews view` was `A AND B OR C`; AND binds tighter, so the reviewee branch
+  was **not tenant-scoped** — another tenant could inject a row into your view.
+
+`20261219090100_performance_review_authorization.sql` replaces all three:
+subject + reviewer read; owner/admin/manager read+write inside their own
+business; no direct self-write. Verified matrix: subject reads but updates 0
+rows; admin inserts; foreign tenant sees 0 and is denied.
+
+### Verification discipline
+
+`tests/database/45_performance_review_integrity.sql` (9 assertions), wired into
+`ci.yml` and `verify-local-ci.sh`. **Both halves negative-controlled:**
+restoring the old `FOR ALL` policy fails with
+`TEST FAIL: the appraisee rewrote 1 appraisal row(s)`; a pass-through trigger
+fails with the original `business_id` NOT NULL error; excluding `admin` fails
+the admin assertion. A suite that only proves the happy path would pass on a
+trigger that filled `business_id` from anywhere.
+
+Gate: tsc 0, vitest 1372/1372, build clean, schema drift OK, contract manifest
+regenerated and deterministic. Governance `security.dependency` (npm audit,
+non-blocking P2) is pre-existing; `supabase.contract.deterministic` fails only
+until the regenerated artifacts are committed (it diffs against git HEAD).
+
+### The 15-capability finding
+
+Measured against the tree: 4 are COMPOSE (engine exists, not surfaced), 6 are
+EXTEND (substrate exists, detector/lifecycle missing), 5 are genuine BUILD.
+`system_dependencies`, `reporting_structure` and `get_direct_reports` have **zero
+`src/` consumers** — capability already paid for and not delivered. Also found:
+`system_dependencies`' unique key is `(upstream_system, downstream_system)`
+without `business_id`, so two tenants cannot record the same dependency pair.
+See `docs/architecture/UNCOMMON_CAPABILITY_MAP.md`.
+
+### Lesson
+A form that renders is not a capability. When a brief names a capability, open
+the write path and the policy set before designing anything on top of it — this
+one had a dead insert AND a self-write hole, and neither was visible from the
+page.
+
+## Session (2026-12-19): Appraisal integrity — evidence for the security review
+
+Reviewing PR #988 (appraisals). Branch only: `main` untouched at `ee85366`,
+nothing merged, no production migration applied.
+
+### Two defects the review found, both invisible to the code
+1. **A REVOKE in a dated migration does not hold.**
+   `998_create_all_missing_tables.sql` sorts AFTER every `2026…` file
+   (`'9' > '2'`) and does `GRANT arwd ON ALL TABLES IN SCHEMA public TO
+   authenticated`. The privilege came back on the full chain. The revoke now
+   lives in a `zzzz…_closure.sql` that sorts last. The suite caught it only
+   because it measures `has_table_privilege(...)` instead of trusting the
+   migration text — assert the privilege, never the statement.
+2. **Fixtures written against a subset database are not portable.** Suites 46/47
+   passed on a hand-built subset then failed on the canonical chain: the
+   fixtures inserted `organizations.owner_id`, which the canonical
+   `organizations` does not have, and one used `ROW_COUNT` as an expression
+   outside `GET DIAGNOSTICS`. Run every DB suite against the full chain
+   (474/474 applies on a fresh `postgres:15` + `tests/database/ci_shim.sql`).
+
+### Concurrency: measure it, and prove the test can fail
+`tests/database/48_performance_review_concurrency.sh` launches N corrections in
+parallel and requires the ledger to remain one chain. With `SELECT … FOR UPDATE`
+0 breaks; with the lock removed, 5 breaks and two corrections recording the same
+starting value. A concurrency test without a negative control is decoration.
+`performance_review_corrections.seq` (identity) exists because `created_at` is
+the transaction start time — concurrent rows can share it.
+
+### Prefer removing the privilege to trusting a flag
+The immutability guard keys off a transaction-local setting. Any role holding
+UPDATE could set it. Rather than argue about which schemas PostgREST exposes (a
+dashboard setting, not a repository fact), `UPDATE` is revoked and drafts are
+edited through `update_performance_review_draft`. A guard you can bypass with a
+`set_config` is documentation.
+
+### Rollback rehearsed, not assumed
+`supabase/rollbacks/` now exists. The appraisal rollback is exercised in both
+directions: objects removed → base write path still works → roll forward returns
+exactly the prior state. Scope is stated in the file (it reverses 090200/090300
+only, because 090000/090100 repaired the write path).
