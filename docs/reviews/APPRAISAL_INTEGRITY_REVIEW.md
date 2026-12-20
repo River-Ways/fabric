@@ -7,7 +7,7 @@ migration applied.** `main` is unchanged at `ee85366`.
 | --- | --- |
 | Base | `ee85366` (`origin/main`) |
 | Branch | `review/appraisal-integrity` |
-| Commits | `c96a6a5` — record + authorisation repair<br>`eb4107f` — lifecycle, immutability, audited corrections<br>the commit containing this document — review package |
+| Commits | `c96a6a5` — record + authorisation repair<br>`eb4107f` — lifecycle, immutability, audited corrections<br>`308db95` — this review package<br>`1fa5c23` — the appraisal case added to the Excellence Constitution as a worked example of the Journey Rule |
 | Scope | one capability (appraisals), its write path, its authorization, its history |
 | Not in scope | UI for the lifecycle, evidence collection, 360 input, AI assistance |
 
