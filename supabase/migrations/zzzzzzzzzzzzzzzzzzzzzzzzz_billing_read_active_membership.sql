@@ -105,9 +105,25 @@ BEGIN
         'subscription_payments_select_active_members',
         'subscription_invoices_select_active_members'
       )
-      -- Service-role management policies are FOR ALL and carry roles={public}
-      -- because they gate on the JWT role claim, not on browser membership.
-      AND COALESCE(qual, '') NOT LIKE '%service_role%'
+      -- Exempt only the existing public-role FOR ALL policy when both its
+      -- USING and effective WITH CHECK remain restricted to the service-role
+      -- JWT claim. A mention of service_role alone must not excuse OR true or
+      -- an unrestricted write check.
+      AND NOT (
+        cmd = 'ALL'
+        AND roles = ARRAY['public']::name[]
+        AND COALESCE(qual, '') ILIKE '%auth.jwt()%'
+        AND COALESCE(qual, '') ILIKE '%service_role%'
+        AND COALESCE(qual, '') !~* '\\mOR\\M'
+        AND (
+          with_check IS NULL
+          OR (
+            with_check ILIKE '%auth.jwt()%'
+            AND with_check ILIKE '%service_role%'
+            AND with_check !~* '\\mOR\\M'
+          )
+        )
+      )
   ) THEN
     RAISE EXCEPTION 'Unexpected permissive browser billing read policy remains';
   END IF;
