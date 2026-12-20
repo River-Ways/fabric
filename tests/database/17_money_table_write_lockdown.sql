@@ -31,7 +31,7 @@ BEGIN
   SELECT string_agg(format('%s(%s)', t.tablename, c.cmd), ', ')
     INTO v_bad
     FROM (VALUES ('payments'),('payment_transactions'),('payment_webhook_events'),
-                 ('business_subscriptions'),('business_entitlements'),
+                 ('business_subscriptions'),('business_entitlements'),('business_product_entitlements'),
                  ('email_events'),('transactional_email_templates')) t(tablename)
     CROSS JOIN (VALUES ('INSERT'),('UPDATE'),('DELETE')) c(cmd)
    WHERE to_regclass(format('public.%I', t.tablename)) IS NOT NULL
@@ -47,7 +47,7 @@ BEGIN
   --    them per business. A fix that also broke reads would be a regression.
   SELECT string_agg(t.tablename, ', ')
     INTO v_missing_sel
-    FROM (VALUES ('business_entitlements'),('business_subscriptions'),('payment_transactions')) t(tablename)
+    FROM (VALUES ('business_entitlements'),('business_subscriptions'),('business_product_entitlements'),('payment_transactions')) t(tablename)
    WHERE to_regclass(format('public.%I', t.tablename)) IS NOT NULL
      AND NOT has_table_privilege('authenticated', format('public.%I', t.tablename), 'SELECT');
 
@@ -58,7 +58,7 @@ BEGIN
   -- 3. anon must hold nothing at all on these tables.
   SELECT string_agg(t.tablename, ', ')
     INTO v_bad
-    FROM (VALUES ('business_entitlements'),('payments'),('payment_transactions')) t(tablename)
+    FROM (VALUES ('business_entitlements'),('business_product_entitlements'),('payments'),('payment_transactions')) t(tablename)
    WHERE to_regclass(format('public.%I', t.tablename)) IS NOT NULL
      AND (has_table_privilege('anon', format('public.%I', t.tablename), 'SELECT')
        OR has_table_privilege('anon', format('public.%I', t.tablename), 'INSERT')
@@ -72,16 +72,27 @@ BEGIN
   -- 4. service_role keeps full access — edge functions and pg_cron are the
   --    legitimate writers of the ledger and of entitlement state.
   IF NOT has_table_privilege('service_role','public.business_entitlements','UPDATE')
-     OR NOT has_table_privilege('service_role','public.payments','INSERT') THEN
+     OR NOT has_table_privilege('service_role','public.payments','INSERT')
+     OR NOT has_table_privilege('service_role','public.business_product_entitlements','UPDATE') THEN
     RAISE EXCEPTION 'FAIL: service_role lost write access to the money tables';
   END IF;
 
   -- 5. RLS must still be enabled: the grant revoke is defence in depth, not a
   --    replacement for row-level policy.
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.business_entitlements'::regclass)
-     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.payments'::regclass) THEN
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.payments'::regclass)
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.business_product_entitlements'::regclass) THEN
     RAISE EXCEPTION 'FAIL: RLS disabled on a money table';
   END IF;
 
-  RAISE NOTICE 'PASS: money-table write lockdown holds (no auth writes, reads intact, service_role intact, RLS on)';
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'business_product_entitlements'
+      AND policyname = 'business_product_entitlements_manage'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: business owners/admins retain a direct entitlement-management policy';
+  END IF;
+
+  RAISE NOTICE 'PASS: money and commercial entitlement writes are server-owned (reads intact, service_role intact, RLS on)';
 END $$;
