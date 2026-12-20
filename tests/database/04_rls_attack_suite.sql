@@ -91,8 +91,26 @@ EXCEPTION WHEN OTHERS THEN
   RAISE NOTICE 'write blocked as expected: %', SQLERRM;
 END $$;
 
-GRANT USAGE ON SCHEMA tests TO authenticated;
+-- Anonymous callers must not read billing rows. Treat either a table privilege
+-- denial or an RLS-filtered empty result as a successful negative control.
+CREATE OR REPLACE FUNCTION tests.assert_anon_cannot_read(p_query text, p_description text)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  v_count bigint;
+BEGIN
+  EXECUTE p_query INTO v_count;
+  IF COALESCE(v_count, 0) = 0 THEN
+    RAISE NOTICE 'ok - %', p_description;
+  ELSE
+    RAISE EXCEPTION 'FAIL - % (anonymous caller read % rows)', p_description, v_count;
+  END IF;
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'ok - % (SELECT privilege denied)', p_description;
+END $$;
+
+GRANT USAGE ON SCHEMA tests TO authenticated, anon;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
+GRANT EXECUTE ON FUNCTION tests.assert_anon_cannot_read(text, text) TO anon;
 
 -- ------------------------------------------------------------------
 -- SETUP: two tenants, two owner users, two staff rows.
@@ -121,7 +139,10 @@ BEGIN
 
   INSERT INTO auth.users (id, email) VALUES
     ('11111111-1111-1111-1111-111111111111', 'owner-a@biz-a.test'),
-    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test')
+    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test'),
+    ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test'),
+    ('44444444-4444-4444-4444-444444444444', 'inactive-a@biz-a.test'),
+    ('55555555-5555-5555-5555-555555555555', 'nonmember@no-business.test')
   ON CONFLICT (id) DO NOTHING;
 
   -- Organizations first (businesses.organization_id is NOT NULL after the
@@ -140,7 +161,39 @@ BEGIN
   VALUES
     ('aa000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Owner A', 'owner-a@biz-a.test', 'owner', 'owner'),
     ('bb000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Owner B', 'owner-b@biz-b.test', 'owner', 'owner'),
-    ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff')
+    ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff'),
+    ('aa000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '44444444-4444-4444-4444-444444444444', 'Inactive Staff A', 'inactive-a@biz-a.test', 'staff', 'staff')
+  ON CONFLICT (id) DO NOTHING;
+
+  -- Billing regression fixtures: one row per tenant in each financial table.
+  -- The third identity belongs to Business A but is deliberately deactivated
+  -- below; it must not retain access merely because its staff row still exists.
+  UPDATE public.staff
+     SET active = false, is_active = false
+   WHERE user_id = '44444444-4444-4444-4444-444444444444'
+     AND business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+
+  -- status 'paused' keeps sync_entitlement_from_subscription() out of its
+  -- active branch; this group asserts read policies, not the entitlement sync.
+  INSERT INTO public.business_subscriptions
+    (id, business_id, plan_code, plan_name, status)
+  VALUES
+    ('51000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'starter', 'Starter A', 'paused'),
+    ('52000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'starter', 'Starter B', 'paused')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.subscription_payments
+    (id, business_id, amount_cents)
+  VALUES
+    ('51000000-0000-0000-0000-000000000002', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 1000),
+    ('52000000-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 2000)
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.subscription_invoices
+    (id, business_id, invoice_number, amount_cents)
+  VALUES
+    ('51000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'TEST-A-001', 1000),
+    ('52000000-0000-0000-0000-000000000003', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'TEST-B-001', 2000)
   ON CONFLICT (id) DO NOTHING;
 
   -- Seed rows in both scopes (superuser: bypasses RLS).
@@ -232,6 +285,25 @@ END $rls_invariant$;
 -- ------------------------------------------------------------------
 -- From here on, act as the `authenticated` role (RLS enforced).
 -- ------------------------------------------------------------------
+
+-- TEST GROUP 0B: anonymous callers cannot read subscription, payment or invoice
+-- rows. A missing table grant or an RLS-filtered zero-row result both deny access.
+SELECT set_config('request.jwt.claims', '{}', false);
+SET LOCAL ROLE anon;
+SELECT tests.assert_anon_cannot_read(
+  'SELECT count(*) FROM public.business_subscriptions',
+  'anonymous caller cannot read business subscriptions'
+);
+SELECT tests.assert_anon_cannot_read(
+  'SELECT count(*) FROM public.subscription_payments',
+  'anonymous caller cannot read subscription payments'
+);
+SELECT tests.assert_anon_cannot_read(
+  'SELECT count(*) FROM public.subscription_invoices',
+  'anonymous caller cannot read subscription invoices'
+);
+
+RESET ROLE;
 SET LOCAL ROLE authenticated;
 
 -- TEST GROUP 1: cross-tenant READ on core business tables.
@@ -269,6 +341,82 @@ SELECT tests.assert_results_eq(
   ARRAY['0'],
   'Owner A cannot read Business B payments'
 );
+
+-- TEST GROUP 1B: billing reads require active membership, not a stale
+-- staff.user_id link. Owner A can read only A's subscription, payments and
+-- invoices. The deactivated staff identity in the same business must read
+-- none of those rows. These assertions run as authenticated (RLS enforced).
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT tests.assert_results_eq(
+  'SELECT id FROM public.business_subscriptions WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  ARRAY['51000000-0000-0000-0000-000000000001'],
+  'active owner reads own business subscription'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.business_subscriptions WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
+  ARRAY['0'],
+  'active owner cannot read another business subscription'
+);
+SELECT tests.assert_results_eq(
+  'SELECT id FROM public.subscription_payments WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  ARRAY['51000000-0000-0000-0000-000000000002'],
+  'active owner reads own subscription payment'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_payments WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
+  ARRAY['0'],
+  'active owner cannot read another business subscription payment'
+);
+SELECT tests.assert_results_eq(
+  'SELECT id FROM public.subscription_invoices WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  ARRAY['51000000-0000-0000-0000-000000000003'],
+  'active owner reads own subscription invoice'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_invoices WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
+  ARRAY['0'],
+  'active owner cannot read another business subscription invoice'
+);
+
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.business_subscriptions WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  ARRAY['0'],
+  'deactivated staff cannot read business subscriptions'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_payments WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  ARRAY['0'],
+  'deactivated staff cannot read subscription payments'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_invoices WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  ARRAY['0'],
+  'deactivated staff cannot read subscription invoices'
+);
+
+-- A valid authenticated user with no staff membership in any business must
+-- receive the same denial as an offboarded member.
+SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.business_subscriptions',
+  ARRAY['0'],
+  'authenticated non-member cannot read any business subscriptions'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_payments',
+  ARRAY['0'],
+  'authenticated non-member cannot read any subscription payments'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_invoices',
+  ARRAY['0'],
+  'authenticated non-member cannot read any subscription invoices'
+);
+
+-- Restore the active owner identity so later attack groups retain their
+-- original cross-tenant and role-authorization preconditions.
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 
 -- TEST GROUP 2: cross-tenant WRITE must be blocked.
 SELECT tests.attempt_write(
