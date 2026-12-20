@@ -1,0 +1,6 @@
+base_commit=ee853666ec98fde08273db0f83dad35f6829b227
+base_branch=main
+review_branch=feat/explore-avenize-directory
+repository=akinsify00511-cpu/fabric
+clone=shallow
+captured_at=2026-12-19
