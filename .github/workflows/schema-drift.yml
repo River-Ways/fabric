@@ -21,6 +21,8 @@ on:
       - '.github/workflows/**'
       - 'scripts/schema-drift-check.sh'
       - 'scripts/generate_contract_manifest.py'
+      - 'scripts/generate_supabase_manifests.py'
+      - 'scripts/check_supabase_manifest_freshness.py'
       - 'scripts/governance/**'
       - 'scripts/check_design_constitution.py'
       - 'scripts/design_constitution_baseline.json'
@@ -52,6 +54,8 @@ on:
       - '.github/workflows/**'
       - 'scripts/schema-drift-check.sh'
       - 'scripts/generate_contract_manifest.py'
+      - 'scripts/generate_supabase_manifests.py'
+      - 'scripts/check_supabase_manifest_freshness.py'
       - 'scripts/governance/**'
       - 'scripts/check_design_constitution.py'
       - 'scripts/design_constitution_baseline.json'
@@ -158,6 +162,13 @@ jobs:
           python3 scripts/governance/emit_enforcement_registry.py
           python3 scripts/generate_supabase_manifests.py
           git diff --exit-code -- governance/ supabase/constitution/
+          # git diff ignores files the generator newly creates, so a brand-new
+          # manifest would pass the step above and reach the gate untracked.
+          if [ -n "$(git status --porcelain -- governance/ supabase/constitution/)" ]; then
+            echo "::error::Generated governance artifacts are stale or untracked. Run: python3 scripts/generate_supabase_manifests.py && commit the result."
+            git status --short -- governance/ supabase/constitution/
+            exit 1
+          fi
       - name: Governance contracts gate
         run: python3 scripts/governance/avenize_governance.py contracts
       - name: Governance meta + security gates

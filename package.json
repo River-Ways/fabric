@@ -38,6 +38,7 @@
     "avenize:governance:security": "python3 scripts/governance/avenize_governance.py security",
     "avenize:governance:e2e": "python3 scripts/governance/avenize_governance.py e2e",
     "avenize:governance:reconcile": "python3 scripts/governance/avenize_governance.py reconcile",
+    "avenize:manifests:freshness": "python3 scripts/check_supabase_manifest_freshness.py",
     "avenize:governance:report": "python3 scripts/governance/production_certification.py",
     "avenize:governance:classify": "python3 scripts/governance/classify_missing.py",
     "avenize:governance:order": "python3 scripts/governance/ordered_migrations.py",

@@ -23,10 +23,6 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MIGRATIONS = ROOT / "supabase" / "migrations"
-CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
-OUT_DIR = ROOT / "supabase" / "constitution"
-FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 
 RE_POLICY = re.compile(
     r"\bcreate\s+policy\s+(\w+)\s+on\s+(?:public\.)?(\w+)", re.IGNORECASE)
@@ -61,11 +57,12 @@ def strip_comments(text: str) -> str:
     return "".join(out)
 
 
-def load_contract() -> dict:
-    if not CONTRACT.exists():
+def load_contract(root: Path = ROOT) -> dict:
+    contract_path = root / "supabase" / "contract" / "production_contract.json"
+    if not contract_path.exists():
         print("ERROR: production contract missing; run generate_contract_manifest.py")
         sys.exit(1)
-    return json.loads(CONTRACT.read_text(encoding="utf-8"))
+    return json.loads(contract_path.read_text(encoding="utf-8"))
 
 
 def build_schema_manifest(contract: dict) -> dict:
@@ -99,9 +96,9 @@ def build_rpc_manifest(contract: dict) -> dict:
     return {"functions": funcs, "counts": {"functions": len(funcs)}}
 
 
-def scan_migration_patterns() -> dict:
+def scan_migration_patterns(root: Path = ROOT) -> dict:
     policies, triggers, indexes = {}, {}, {}
-    for path in sorted(MIGRATIONS.glob("*.sql")):
+    for path in sorted((root / "supabase" / "migrations").glob("*.sql")):
         text = strip_comments(path.read_text(encoding="utf-8"))
         rel = path.name
         for name, table in RE_POLICY.findall(text):
@@ -121,8 +118,9 @@ def scan_migration_patterns() -> dict:
     }
 
 
-def build_edge_function_manifest(contract: dict) -> dict:
-    expected = sorted(p.name for p in FUNCTIONS_DIR.iterdir()
+def build_edge_function_manifest(contract: dict, root: Path = ROOT) -> dict:
+    functions_dir = root / "supabase" / "functions"
+    expected = sorted(p.name for p in functions_dir.iterdir()
                       if p.is_dir() and not p.name.startswith("_"))
     frontend_refs = sorted(set(contract.get("frontend", {}).get("edge_functions", [])))
     return {
@@ -131,27 +129,37 @@ def build_edge_function_manifest(contract: dict) -> dict:
     }
 
 
-def main() -> int:
-    contract = load_contract()
-    schema = build_schema_manifest(contract)
-    rpc = build_rpc_manifest(contract)
-    patterns = scan_migration_patterns()
-    edge = build_edge_function_manifest(contract)
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+def build_outputs(root: Path = ROOT) -> dict[str, str]:
+    """Serialized manifest contents keyed by filename. Pure: writes nothing."""
+    contract = load_contract(root)
+    patterns = scan_migration_patterns(root)
     outputs = {
-        "schema-manifest.json": schema,
-        "rpc-manifest.json": rpc,
+        "schema-manifest.json": build_schema_manifest(contract),
+        "rpc-manifest.json": build_rpc_manifest(contract),
         "policy-manifest.json": {"policies": patterns["policies"],
                                  "counts": {"policies": len(patterns["policies"])}},
         "trigger-manifest.json": {"triggers": patterns["triggers"],
                                   "counts": {"triggers": len(patterns["triggers"])}},
         "index-manifest.json": {"indexes": patterns["indexes"],
                                 "counts": {"indexes": len(patterns["indexes"])}},
-        "edge-function-manifest.json": edge,
+        "edge-function-manifest.json": build_edge_function_manifest(contract, root),
     }
-    for filename, content in outputs.items():
-        target = OUT_DIR / filename
-        serialized = json.dumps(content, indent=2, sort_keys=True) + "\n"
+    return {name: json.dumps(content, indent=2, sort_keys=True) + "\n"
+            for name, content in outputs.items()}
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Generate the Supabase constitution manifests")
+    parser.add_argument("--root", default=str(ROOT),
+                        help="repository root to read inputs from and write manifests into")
+    args = parser.parse_args(argv)
+    root = Path(args.root).resolve()
+    out_dir = root / "supabase" / "constitution"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for filename, serialized in build_outputs(root).items():
+        target = out_dir / filename
         if target.exists() and target.read_text(encoding="utf-8") == serialized:
             print(f"  = {filename} (unchanged)")
             continue
