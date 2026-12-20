@@ -236,3 +236,127 @@ offered `correct`, and an owner who is the subject is never offered it either.
 
 Merging, deploying, and applying these migrations to production are separate
 decisions. Nothing here has been applied to any live database.
+
+---
+
+## 11. Independent security and migration review — the five questions
+
+Verdicts are based on executed evidence, not on reading the code. Every figure
+below was produced by running the command named beside it.
+
+| # | Question | Verdict | Evidence |
+| --- | --- | --- | --- |
+| 1 | Can a client read or write appraisal data outside its tenant, or bypass the lifecycle? | **Closed** | `tests/database/47_performance_review_security.sql` — 9/9 |
+| 2 | Can two concurrent writers corrupt the record or its history? | **Closed** | `tests/database/48_performance_review_concurrency.sh` — 8 parallel corrections, 0 chain breaks |
+| 3 | Can someone approve their own appraisal? | **Closed** | suite 47; `appraisalLifecycle.test.ts` |
+| 4 | Can a completed appraisal, or its correction history, be erased? | **Closed** | suite 47; delete guard + append-only ledger |
+| 5 | Do the migrations apply in order on a fresh database, and can they be rolled back? | **Closed, with one defect found and fixed** | 474/474 migrations apply; rollback rehearsed in both directions |
+
+### 11.1 Tenant isolation and lifecycle bypass
+
+Three separate gates, each measured:
+
+- **Row level.** A member of business B cannot see or write business A's reviews
+  (`47` asserts the refusal, not the absence of an error message).
+- **Function level.** `submit_`, `sign_off_`, `acknowledge_` and `correct_`
+  resolve the caller's own staff row from `auth.uid()` and refuse a review in
+  another business. This matters because they are `SECURITY DEFINER`: RLS does
+  not protect them, so the check has to be inside the body.
+- **Privilege level.** `authenticated` holds no `UPDATE` on
+  `performance_reviews`. Draft edits go through `update_performance_review_draft`,
+  which re-checks the caller, the status and the field list.
+
+### 11.2 Concurrency — measured, with a working negative control
+
+Eight corrections were launched in parallel against one review, each writing a
+different rating. The ledger must remain a chain: every entry starts where the
+previous one ended.
+
+- With `SELECT ... FOR UPDATE`: `breaks: []`, all 8 recorded, final value equals
+  the last entry. **PASS**
+- With the lock removed (the pre-fix function): 5 breaks, with two corrections
+  recording the same starting value. **FAIL**, as it must.
+
+The negative control is the point. A concurrency test that cannot fail proves
+nothing, and this one failed loudly when the lock was removed and passed when it
+was restored.
+
+Ordering needed a real column: `created_at` is the transaction start time, so
+concurrent corrections can share it. `performance_review_corrections.seq` is an
+identity column, which makes "the third correction on this review" a fact rather
+than an inference.
+
+### 11.3 Self-approval
+
+The subject of a review can never sign it off, acknowledge it, or correct it,
+whatever their role. An owner who is the subject of their own review is refused
+like anyone else — the check is on identity, not on role. Conflict of interest is
+tested as its own case in the action matrix, because "owner" and "subject" are
+independent facts.
+
+### 11.4 Erasure
+
+- A finalised review cannot be deleted. Deleting a draft is still allowed.
+- The correction ledger refuses `UPDATE`, `DELETE` and direct `INSERT` from a
+  client role; corrections are written only by the governed RPC.
+- Deleting the review would cascade to its history. That is why the delete guard
+  exists, and why the test asserts the history survives the attempt.
+
+### 11.5 Migration order and rollback
+
+**Order.** 474 of 474 migrations apply cleanly to a fresh `postgres:15` with the
+CI shim, in filename order, with `ON_ERROR_STOP=1`. The three appraisal files
+depend on `023` and `032` and apply after them without special handling.
+
+**A defect this review found.** The first version of the hardening migration
+revoked `UPDATE` on `performance_reviews` from `authenticated`. On the full
+chain the grant came back. `998_create_all_missing_tables.sql` sorts after every
+dated migration (`'9' > '2'`) and grants `arwd` on all tables in `public`, so a
+`REVOKE` in a `2026…` file is undone before the chain finishes. The revoke now
+lives in
+`zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_performance_review_privilege_closure.sql`,
+which sorts last. Suite 47 failed on the full chain precisely because it measures
+`has_table_privilege(...)` rather than trusting the migration text — the check
+that caught this is the reason to keep it.
+
+**Rollback.** `supabase/rollbacks/20261219090200-090300_appraisal_rollback.sql`
+is rehearsed in both directions on a fully migrated database:
+
+| Step | Result |
+| --- | --- |
+| Before | 5 governed functions, ledger present, 5 triggers on the table, `UPDATE` revoked |
+| Apply rollback | functions 0, ledger gone, 0 branch triggers, `UPDATE` restored, 3 branch columns gone |
+| Base write path | a new pending review still inserts |
+| Roll forward (re-apply 090200, 090300, closure) | exactly the pre-rollback state returns |
+
+Scope is deliberate: the rollback reverses `090200` and `090300`. It does **not**
+reverse `090000`/`090100`, because those repaired the write path and the
+inherited policies; reverting them would restore the defect. Dropping the ledger
+is irreversible, so the file says to export it first.
+
+**A second lesson.** Suites 46 and 47 first passed against a subset database and
+then failed on the canonical chain: the fixtures inserted `organizations.owner_id`,
+a column the canonical `organizations` does not have, and one used `ROW_COUNT` as
+an expression outside `GET DIAGNOSTICS`. Both were fixture defects, not product
+defects — but they show why a suite must run on the real chain, not on the subset
+that happens to be convenient.
+
+### 11.6 Decisions requested and their status
+
+| Decision | Status |
+| --- | --- |
+| Merge this pull request to `main` | **Not approved.** Corrections stay on the branch. |
+| Apply these migrations to production | **Not approved.** No live database has been touched. |
+| Production readiness of the capability | Not established by this review. Applying the chain is necessary and not sufficient; the capability's journeys have not been exercised against production data. |
+
+### 11.7 What would change the verdict
+
+1. A second reader reproducing the four suites and the concurrency control on an
+   independent database.
+2. A decision on who may read a review: today it is business-scoped, so a peer
+   with the right role can read a colleague's appraisal. That may be correct for
+   a small business and wrong for a large one; it is a policy choice, not a
+   defect, and it should be made explicitly rather than inherited.
+3. Confirmation that the lifecycle matches the business's real appraisal process
+   (who signs off, what "calibration" means here, whether acknowledgement is
+   mandatory). The code currently encodes one reasonable process.

@@ -2,7 +2,7 @@
   "counts": {
     "tables": 545,
     "views": 6,
-    "functions": 652,
+    "functions": 654,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -4486,7 +4486,7 @@
     {
       "kind": "function",
       "name": "acknowledge_performance_review",
-      "defined_in": "20261219090200_performance_review_lifecycle_and_history.sql",
+      "defined_in": "20261219090300_performance_review_security_hardening.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5763,7 +5763,7 @@
     {
       "kind": "function",
       "name": "correct_performance_review",
-      "defined_in": "20261219090200_performance_review_lifecycle_and_history.sql",
+      "defined_in": "20261219090300_performance_review_security_hardening.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8880,6 +8880,17 @@
     },
     {
       "kind": "function",
+      "name": "performance_review_block_finalised_delete",
+      "defined_in": "20261219090300_performance_review_security_hardening.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "performance_review_derive_subject",
       "defined_in": "20261219090000_performance_review_subject_integrity.sql",
       "repairable": false,
@@ -10679,7 +10690,7 @@
     {
       "kind": "function",
       "name": "sign_off_performance_review",
-      "defined_in": "20261219090200_performance_review_lifecycle_and_history.sql",
+      "defined_in": "20261219090300_performance_review_security_hardening.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10833,7 +10844,7 @@
     {
       "kind": "function",
       "name": "submit_performance_review",
-      "defined_in": "20261219090200_performance_review_lifecycle_and_history.sql",
+      "defined_in": "20261219090300_performance_review_security_hardening.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11280,6 +11291,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_staff_id uuid, p_leave_type_id uuid, p_days numeric, p_type text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "update_performance_review_draft",
+      "defined_in": "20261219090300_performance_review_security_hardening.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_review_id uuid, p_changes jsonb"
       ]
     },
     {
@@ -12927,6 +12949,9 @@
     "people_index": [
       "p_business_id uuid"
     ],
+    "performance_review_block_finalised_delete": [
+      ""
+    ],
     "performance_review_derive_subject": [
       ""
     ],
@@ -13587,6 +13612,9 @@
     "update_leave_balance": [
       "p_staff_id uuid, p_leave_type_id uuid, p_days numeric, p_type text"
     ],
+    "update_performance_review_draft": [
+      "p_review_id uuid, p_changes jsonb"
+    ],
     "update_platform_incident": [
       "p_incident_id uuid, p_status text, p_resolution_notes text, p_postmortem text"
     ],
@@ -14241,6 +14269,7 @@
       "trial_assistance",
       "trust_health",
       "update_leave_balance",
+      "update_performance_review_draft",
       "update_platform_incident",
       "update_platform_threshold",
       "update_user_engagement",

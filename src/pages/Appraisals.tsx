@@ -241,10 +241,25 @@ export default function AppraisalsPage() {
       }
 
       if (editingReview) {
-        const { error } = await supabase
-          .from('performance_reviews')
-          .update(reviewData)
-          .eq('id', editingReview.id)
+        // The table has no client UPDATE grant: a draft is edited through the
+        // RPC, which re-checks the caller, the status and the field list.
+        const draftChanges = {
+          review_period: formData.review_period || null,
+          rating_overall: formData.rating_overall,
+          rating_quality: formData.rating_quality,
+          rating_productivity: formData.rating_productivity,
+          rating_communication: formData.rating_communication,
+          rating_teamwork: formData.rating_teamwork,
+          goals_achieved: formData.goals_achieved || null,
+          goals_next_period: formData.goals_next_period || null,
+          strengths: formData.strengths || null,
+          improvements: formData.improvements || null,
+        }
+
+        const { error } = await supabase.rpc('update_performance_review_draft', {
+          p_review_id: editingReview.id,
+          p_changes: draftChanges,
+        })
 
         if (error) throw error
         showToast('Review updated', 'success')

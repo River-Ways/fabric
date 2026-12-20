@@ -15,8 +15,8 @@ DECLARE
   v_biz UUID := 'e9000000-0000-7000-8000-000000000002';
   v_other_biz UUID := 'e9000000-0000-7000-8000-000000000003';
 BEGIN
-  INSERT INTO public.organizations (id, name, owner_id)
-  VALUES (v_org, 'Lifecycle Probe Org', 'e9000000-0000-7000-8000-000000000010')
+  INSERT INTO public.organizations (id, name)
+  VALUES (v_org, 'Lifecycle Probe Org')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.businesses (id, name, organization_id) VALUES
