@@ -1,8 +1,8 @@
 import { AvenizeMark } from '../components/AvenizeMark'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CheckCircle, Building2, User, Mail, Phone, MessageSquare } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { getStoredAttribution } from '../lib/attribution'
+import { captureAttribution, getStoredAttribution } from '../lib/attribution'
 
 interface LeadCaptureProps {
   source?: string
@@ -22,6 +22,8 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => { captureAttribution() }, [])
 
   const interests = [
     { value: 'crm', label: 'CRM & Sales' },
