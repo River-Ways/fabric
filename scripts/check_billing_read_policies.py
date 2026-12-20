@@ -778,39 +778,38 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
         },
         1,
     ),
-,
     "resolver SECURITY DEFINER can not be changed by ALTER FUNCTION": (
         {
             "001_billing.sql": guarded_ddl()
-            + "ALTER FUNCTION public.get_current_staff() SECURITY INVOKER;\\n"
+            + "ALTER FUNCTION public.get_current_staff() SECURITY INVOKER;\n"
         },
         1,
     ),
     "resolver search_path can not be changed by ALTER FUNCTION": (
         {
             "001_billing.sql": guarded_ddl()
-            + "ALTER FUNCTION public.get_current_staff() RESET search_path;\\n"
+            + "ALTER FUNCTION public.get_current_staff() RESET search_path;\n"
         },
         1,
     ),
     "resolver can not be dropped after guarded policies": (
         {
             "001_billing.sql": guarded_ddl()
-            + "DROP FUNCTION public.get_current_staff();\\n"
+            + "DROP FUNCTION public.get_current_staff();\n"
         },
         1,
     ),
     "billing table can not be renamed after guarded policies": (
         {
             "001_billing.sql": guarded_ddl()
-            + "ALTER TABLE public.business_subscriptions RENAME TO old_subscriptions;\\n"
+            + "ALTER TABLE public.business_subscriptions RENAME TO old_subscriptions;\n"
         },
         1,
     ),
     "billing table ownership can not bypass RLS": (
         {
             "001_billing.sql": guarded_ddl()
-            + "ALTER TABLE public.subscription_invoices OWNER TO authenticated;\\n"
+            + "ALTER TABLE public.subscription_invoices OWNER TO authenticated;\n"
         },
         1,
     )
