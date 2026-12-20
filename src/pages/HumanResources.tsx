@@ -396,8 +396,7 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
   async function handleCheckIn() {
     setCheckingIn(true)
     try {
-      let position: GeolocationPosition | null = null
-      try { position = await getAttendancePosition() } catch { /* Server policy decides whether location is required. */ }
+      const position = await getAttendancePosition()
       const { error } = await supabase.rpc('clock_in_staff', {
         p_lat: position?.coords.latitude ?? null,
         p_lng: position?.coords.longitude ?? null,
@@ -419,8 +418,7 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
   async function handleCheckOut() {
     setCheckingIn(true)
     try {
-      let position: GeolocationPosition | null = null
-      try { position = await getAttendancePosition() } catch { /* Server policy decides whether location is required. */ }
+      const position = await getAttendancePosition()
       const { error } = await supabase.rpc('clock_out_staff', {
         p_lat: position?.coords.latitude ?? null,
         p_lng: position?.coords.longitude ?? null,
