@@ -61,6 +61,14 @@ single outcome; a break at any step fails it.
 | Incorrect or absent `redirect_to` | no open redirect; lands on an allowed application route | NOT RUN |
 | Provider delivery failure | `502` to GoTrue; visible to the operator; the user is not told it succeeded | NOT RUN |
 
+### 1c. Evidence record for a completed session
+
+A completed chain must leave one record, not a screenshot: user identity,
+business/workspace identity, authorization result and tenant-isolation result,
+with tokens and personal data redacted. The format, the query and the redaction
+rules are in `AUTH_OPERATOR_EXECUTION_PACKET.md` section E. Raw events already
+exist in `security_audit_log`; no new schema is required.
+
 ## 2. Cloudflare operator evidence
 
 | Check | Status | Evidence |
