@@ -358,6 +358,16 @@ SELECT tests.assert_results_eq(
   'active owner cannot read another business subscription'
 );
 SELECT tests.assert_results_eq(
+  'SELECT (public.get_business_subscription(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'')).id',
+  ARRAY['51000000-0000-0000-0000-000000000001'],
+  'active owner reads own subscription through guarded RPC'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM (SELECT public.get_business_subscription(''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'') AS subscription) q WHERE subscription IS NOT NULL',
+  ARRAY['0'],
+  'active owner cannot read another business subscription through guarded RPC'
+);
+SELECT tests.assert_results_eq(
   'SELECT id FROM public.subscription_payments WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
   ARRAY['51000000-0000-0000-0000-000000000002'],
   'active owner reads own subscription payment'
@@ -439,6 +449,11 @@ SELECT tests.assert_results_eq(
   ARRAY['0'],
   'deactivated staff cannot read subscription invoices'
 );
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM (SELECT public.get_business_subscription(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'') AS subscription) q WHERE subscription IS NOT NULL',
+  ARRAY['0'],
+  'deactivated staff cannot read subscription through guarded RPC'
+);
 
 -- The identity resolver checks both legacy activity flags. Bypass the
 -- synchronization trigger briefly to prove either stale/inconsistent flag
@@ -510,6 +525,11 @@ SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.subscription_invoices',
   ARRAY['0'],
   'authenticated non-member cannot read any subscription invoices'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM (SELECT public.get_business_subscription(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'') AS subscription) q WHERE subscription IS NOT NULL',
+  ARRAY['0'],
+  'authenticated non-member cannot read subscription through guarded RPC'
 );
 
 -- Restore the active owner identity so later attack groups retain their
