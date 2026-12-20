@@ -20,4 +20,7 @@ jobs:
       - uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
-          deny-licenses: GPL-2.0;GPL-3.0
+          # SPDX identifiers, comma-separated. "GPL-2.0"/"GPL-3.0" are deprecated
+          # identifiers the action rejects outright, which made this gate fail
+          # on every PR instead of inspecting licenses.
+          deny-licenses: GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later
