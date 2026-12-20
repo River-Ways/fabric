@@ -67,9 +67,8 @@ UNSUPPORTED_RESOLVER_DDL_RE = re.compile(
     re.IGNORECASE,
 )
 UNSUPPORTED_BILLING_TABLE_DDL_RE = re.compile(
-    r'\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?'
-    r'(?:(?:"public"|public)\s*\.\s*)?"?(business_subscriptions|subscription_payments|subscription_invoices)"?'
-    r'|\bALTER\s+TABLE\s+(?:ONLY\s+)?(?:(?:"public"|public)\s*\.\s*)?'
+    r'\bDROP\s+TABLE\b[^;]*\b(business_subscriptions|subscription_payments|subscription_invoices)\b'
+    r'|\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(?:(?:"public"|public)\s*\.\s*)?'
     r'"?(business_subscriptions|subscription_payments|subscription_invoices)"?\s+'
     r'(?:RENAME(?:\s+COLUMN)?\b|SET\s+SCHEMA\b|OWNER\s+TO\b|NO\s+FORCE\s+ROW\s+LEVEL\s+SECURITY\b)',
     re.IGNORECASE,
@@ -831,6 +830,34 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
         {
             "001_billing.sql": guarded_ddl()
             + "DROP TABLE ONLY public.business_subscriptions;\n"
+        },
+        1,
+    ),
+    "billing table rename with IF EXISTS is rejected": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "ALTER TABLE IF EXISTS public.business_subscriptions RENAME TO old_subscriptions;\n"
+        },
+        1,
+    ),
+    "billing table move with IF EXISTS is rejected": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "ALTER TABLE IF EXISTS public.subscription_payments SET SCHEMA archive;\n"
+        },
+        1,
+    ),
+    "multi-table DROP cannot hide billing table in later position": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "DROP TABLE public.unrelated_table, public.subscription_invoices;\n"
+        },
+        1,
+    ),
+    "billing table drop with IF EXISTS and ONLY is rejected": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "DROP TABLE IF EXISTS ONLY public.subscription_payments;\n"
         },
         1,
     )
