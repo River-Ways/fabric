@@ -860,6 +860,13 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
             + "DROP TABLE IF EXISTS ONLY public.subscription_payments;\n"
         },
         1,
+    ),
+    "anonymous SELECT policy cannot bypass billing membership": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "CREATE POLICY anonymous_billing_read ON public.business_subscriptions FOR SELECT TO anon USING (true);\n"
+        },
+        1,
     )
 
 }
