@@ -2,7 +2,7 @@
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
 This gate protects the v3 Avenize identity:
-- The Avenue for Business
+- The Home of Human Progress
 - Hanken Grotesk Variable typography
 - neutral-first brand treatment
 - no purple/violet AI identity treatment in the canonical layer
@@ -100,8 +100,10 @@ def main() -> int:
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Google Sans runtime reference found in {path}", failures)
 
-    if "The Avenue for Business" not in index_html:
-        fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
+    if "The Home of Human Progress" not in index_html:
+        fail("index.html must expose the canonical brand line: The Home of Human Progress", failures)
+    if "The Avenue for Business" in index_html:
+        fail("index.html must not present the retired Avenue for Business positioning as canonical metadata", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
@@ -141,7 +143,7 @@ def main() -> int:
             fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
 
     print("=== Avenize Brand Constitution gate ===")
-    print("brand: The Avenue for Business")
+    print("brand: The Home of Human Progress")
     print("typeface: Hanken Grotesk Variable (self-hosted)")
     print("visual identity: neutral-first, human, non-AI")
     print("production route: Cloudflare; Vercel Git deployments disabled")
