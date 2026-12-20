@@ -33,6 +33,7 @@ on:
       - 'scripts/check_accessible_button_names.mjs'
       - 'scripts/check_shadowed_repair_coverage.py'
       - 'scripts/validate_convergence_plan.py'
+      - 'scripts/test_convergence_guards.sh'
       - 'scripts/approve_convergence_plan.py'
       - 'scripts/probe_convergence_state.py'
       - 'scripts/apply_convergence_plan.sh'
@@ -64,6 +65,7 @@ on:
       - 'scripts/check_accessible_button_names.mjs'
       - 'scripts/check_shadowed_repair_coverage.py'
       - 'scripts/validate_convergence_plan.py'
+      - 'scripts/test_convergence_guards.sh'
       - 'scripts/approve_convergence_plan.py'
       - 'scripts/probe_convergence_state.py'
       - 'scripts/apply_convergence_plan.sh'
@@ -145,6 +147,21 @@ jobs:
         # lines (the generator currently reproduces less than the committed
         # file). Fails loudly instead of shrinking the repair silently.
         run: python3 scripts/check_shadowed_repair_coverage.py
+
+  convergence-plan-gate:
+    # The convergence validator pins the reviewed apply set (order + per-file
+    # sha256) to the approved snapshot, and test_convergence_guards.sh proves it
+    # fails closed. Both need no database, yet until now they were only listed
+    # in this workflow's `paths:` filters and never executed by any step, so the
+    # gate never actually ran. Run them here so a drift or a validator
+    # regression blocks the PR instead of merging silently.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Reviewed convergence set matches the approved snapshot
+        run: python3 scripts/validate_convergence_plan.py
+      - name: Convergence guards fail closed
+        run: bash scripts/test_convergence_guards.sh
 
   governance:
     runs-on: ubuntu-latest
