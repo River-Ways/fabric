@@ -286,6 +286,7 @@ END $rls_invariant$;
 
 -- TEST GROUP 0B: anonymous callers cannot read subscription, payment or invoice
 -- rows. A missing table grant or an RLS-filtered zero-row result both deny access.
+SELECT set_config('request.jwt.claims', '{}', false);
 SET LOCAL ROLE anon;
 SELECT tests.assert_anon_cannot_read(
   'SELECT count(*) FROM public.business_subscriptions',
