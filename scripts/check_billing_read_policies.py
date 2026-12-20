@@ -62,7 +62,7 @@ CREATE_FUNCTION_RE = re.compile(
 )
 
 UNSUPPORTED_RESOLVER_DDL_RE = re.compile(
-    r'\b(?:ALTER\s+FUNCTION|DROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?)\s+(?:(?:"public"|public)\s*\.\s*)?'
+    r'\b(?:ALTER\s+FUNCTION\s+|DROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?)(?:(?:"public"|public)\s*\.\s*)?'
     r'"?get_current_staff"?\s*\(',
     re.IGNORECASE,
 )
@@ -893,6 +893,13 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
         {
             "001_billing.sql": guarded_ddl()
             + "ALTER TABLE public.business_subscriptions DROP COLUMN business_id CASCADE;\n"
+        },
+        1,
+    ),
+    "resolver can not be dropped with IF EXISTS": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "DROP FUNCTION IF EXISTS public.get_current_staff();\n"
         },
         1,
     )
