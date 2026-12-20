@@ -36,21 +36,29 @@ def _is_storage_from(content, match_start):
     return bool(re.search(r'storage\s*$', lookback))
 
 
-def extract_frontend_references():
-    """Returns (tables, rpcs, storage_buckets) referenced by the frontend."""
+def extract_frontend_references(src_dir=None):
+    """Returns (tables, rpcs, storage_buckets) referenced by the frontend.
+
+    src_dir is injectable so the extraction can be self-tested against a
+    fixture; production callers use the repository's src/ directory.
+    """
+    src_dir = src_dir or SRC_DIR
     tables = {}
     rpcs = {}
     buckets = {}
 
     from_pattern = re.compile(r"\.from\(['\"]([a-z_]+)['\"]\)")
-    rpc_pattern = re.compile(r"\.rpc\(['\"]([a-z_]+)['\"]\)")
+    # RPC calls take optional arguments: .rpc('name') and .rpc('name', { ... }).
+    # Requiring the closing paren immediately after the name made every
+    # parameterised call invisible to this gate.
+    rpc_pattern = re.compile(r"\.rpc\(\s*['\"`]([a-z_][a-z0-9_]*)['\"`]")
 
-    for root, _, files in os.walk(SRC_DIR):
+    for root, _, files in os.walk(src_dir):
         for f in files:
             if not f.endswith(('.ts', '.tsx')):
                 continue
             path = os.path.join(root, f)
-            rel = os.path.relpath(path, SRC_DIR)
+            rel = os.path.relpath(path, src_dir)
             try:
                 with open(path, encoding='utf-8') as fh:
                     content = fh.read()
