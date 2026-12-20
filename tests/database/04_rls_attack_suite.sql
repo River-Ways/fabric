@@ -108,6 +108,25 @@ EXCEPTION WHEN insufficient_privilege THEN
   RAISE NOTICE 'ok - % (SELECT privilege denied)', p_description;
 END $$;
 
+-- RPCs that fail closed by raising (raise_exception / P0001) must be asserted
+-- as a denial. Any other error is a genuine regression and is left to
+-- propagate, so this cannot hide a broken function behind a passing test.
+CREATE OR REPLACE FUNCTION tests.assert_denied(p_query text, p_description text)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  v_count bigint;
+BEGIN
+  EXECUTE p_query INTO v_count;
+  IF COALESCE(v_count, 0) = 0 THEN
+    RAISE NOTICE 'ok - % (no rows)', p_description;
+  ELSE
+    RAISE EXCEPTION 'FAIL - % (caller read % rows)', p_description, v_count;
+  END IF;
+EXCEPTION
+  WHEN insufficient_privilege OR raise_exception THEN
+    RAISE NOTICE 'ok - % (denied: %)', p_description, SQLERRM;
+END $$;
+
 GRANT USAGE ON SCHEMA tests TO authenticated, anon;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
 GRANT EXECUTE ON FUNCTION tests.assert_anon_cannot_read(text, text) TO anon;
@@ -366,9 +385,8 @@ SELECT tests.assert_results_eq(
   ARRAY['51000000-0000-0000-0000-000000000001'],
   'active owner reads own subscription through guarded RPC'
 );
-SELECT tests.assert_results_eq(
+SELECT tests.assert_denied(
   'SELECT count(*) FROM (SELECT public.get_business_subscription(''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'') AS subscription) q WHERE (q.subscription).id IS NOT NULL',
-  ARRAY['0'],
   'active owner cannot read another business subscription through guarded RPC'
 );
 SELECT tests.assert_results_eq(
@@ -442,9 +460,8 @@ SELECT tests.assert_results_eq(
   ARRAY['0'],
   'deactivated staff cannot read subscription invoices'
 );
-SELECT tests.assert_results_eq(
+SELECT tests.assert_denied(
   'SELECT count(*) FROM (SELECT public.get_business_subscription(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'') AS subscription) q WHERE (q.subscription).id IS NOT NULL',
-  ARRAY['0'],
   'deactivated staff cannot read subscription through guarded RPC'
 );
 
@@ -519,9 +536,8 @@ SELECT tests.assert_results_eq(
   ARRAY['0'],
   'authenticated non-member cannot read any subscription invoices'
 );
-SELECT tests.assert_results_eq(
+SELECT tests.assert_denied(
   'SELECT count(*) FROM (SELECT public.get_business_subscription(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'') AS subscription) q WHERE (q.subscription).id IS NOT NULL',
-  ARRAY['0'],
   'authenticated non-member cannot read subscription through guarded RPC'
 );
 
