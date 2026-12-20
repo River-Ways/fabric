@@ -902,6 +902,15 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
             + "DROP FUNCTION IF EXISTS public.get_current_staff();\n"
         },
         1,
+    ),
+    "additional guarded authenticated billing SELECT policy is accepted": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "CREATE POLICY billing_audit_read ON public.business_subscriptions FOR SELECT TO authenticated "
+            + "USING (EXISTS (SELECT 1 FROM public.get_current_staff() AS extra_staff "
+            + "WHERE extra_staff.business_id = business_subscriptions.business_id));\n"
+        },
+        0,
     )
 
 }
