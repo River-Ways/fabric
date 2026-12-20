@@ -29,7 +29,11 @@ Transaction fee schedules are stored but inactive by default. Avenize must not c
 
 ## Launch gate
 
-Marketplace infrastructure is implemented but hidden:
+The commercial entitlement and pricing foundation exists, but the public two-sided marketplace is not yet implemented. The current Vendors and Vendor Portal screens manage a business's own suppliers, partners and contractors; they are not public buyer/seller listings.
+
+Marketplace launch remains blocked until listing ownership, verification, moderation, buyer enquiries, seller responses, transaction records, payment reconciliation, refunds and dispute handling are implemented and independently tested.
+
+The commercial foundation remains hidden:
 
 - `marketplace_enabled` is OFF globally;
 - access requires an active paid `business_product_entitlements` record;
