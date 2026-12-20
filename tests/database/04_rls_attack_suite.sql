@@ -302,6 +302,10 @@ SELECT tests.assert_anon_cannot_read(
   'SELECT count(*) FROM public.subscription_invoices',
   'anonymous caller cannot read subscription invoices'
 );
+SELECT tests.assert_anon_cannot_read(
+  'SELECT count(*) FROM (SELECT public.get_business_subscription(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'') AS subscription) q WHERE (q.subscription).id IS NOT NULL',
+  'anonymous caller cannot read subscription through guarded RPC'
+);
 
 RESET ROLE;
 SET LOCAL ROLE authenticated;
