@@ -140,3 +140,36 @@ in, and the exact blocker with the person or permission needed.
 
 Nothing in this document authorises a merge, a deployment, a migration, a secret
 change, a DNS change, a hook repoint or a payment-mode change.
+
+---
+
+## 5. Verification register (updated 2026-12-20)
+
+Independent checks performed this session. Each names what was run, not what was
+assumed.
+
+| Item | Verification | Result |
+|---|---|---|
+| #985 entitlement migration | applied **twice** on disposable `postgres:15` (chain: `ci_shim` → `001` → `028` → `20260101000005` → `049`) | idempotent, both passes OK |
+| #985 gate matrix | 11 measured cases (tier boundaries, unknown module, trial, readiness, batch, cross-tenant) | all as expected; the two fail-open cases now deny |
+| #985 privileges | `has_function_privilege` on the three functions | `anon`=false, `authenticated`=true |
+| #975 hook signature | read `_shared/authEmailHook.ts` | standardwebhooks `${id}.${timestamp}.${body}`, HMAC-SHA256, `whsec_` base64, timing-safe, 300 s window, multi-signature header |
+| #975 raw body | read `_shared/authEmailHookHandler.ts` | `await req.text()` once, used for both verification and parse — correct |
+| #975 idempotency | read claim/mark path | ledger claim RPC, graceful `unavailable` when unapplied, 10 s provider timeout |
+| Brand Constitution | `python3 scripts/check_brand_constitution.py` | **PASS** (was FAIL); fixed in `9323c53` |
+| Dead UI | `node scripts/check_silent_catch.mjs --components` | **FAIL on main**, fixed in #985 — my duplicate was reverted rather than shipped twice |
+| Generated artifacts | compared open PRs' file lists | #985 and #975 both regenerate them; not duplicated |
+
+### Why the dead-UI fix was reverted here
+
+I wrote a fix for `AttendanceQuickAction.saveTimerSettings`, then found #985
+already carries a functionally identical one. Shipping mine would have created a
+conflict and two competing repairs for one defect. Reverted; #985 is the single
+vehicle.
+
+### What is still unverified
+
+- Whole-chain compatibility of #985 (the `migration-test` CI job covers it; my
+  rehearsal used a minimal chain and a hand-widened `plan` CHECK).
+- Any production behaviour: nothing was deployed, applied or repointed.
+- The Customer One journey — blocked on the owner decisions in §2.
