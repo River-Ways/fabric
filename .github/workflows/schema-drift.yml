@@ -32,6 +32,7 @@ on:
       - 'scripts/check_silent_catch.mjs'
       - 'scripts/check_accessible_button_names.mjs'
       - 'scripts/check_shadowed_repair_coverage.py'
+      - 'scripts/check_billing_read_policies.py'
       - 'scripts/validate_convergence_plan.py'
       - 'scripts/approve_convergence_plan.py'
       - 'scripts/probe_convergence_state.py'
@@ -63,6 +64,7 @@ on:
       - 'scripts/check_silent_catch.mjs'
       - 'scripts/check_accessible_button_names.mjs'
       - 'scripts/check_shadowed_repair_coverage.py'
+      - 'scripts/check_billing_read_policies.py'
       - 'scripts/validate_convergence_plan.py'
       - 'scripts/approve_convergence_plan.py'
       - 'scripts/probe_convergence_state.py'
@@ -145,6 +147,19 @@ jobs:
         # lines (the generator currently reproduces less than the committed
         # file). Fails loudly instead of shrinking the repair silently.
         run: python3 scripts/check_shadowed_repair_coverage.py
+
+  billing-read-policies:
+    # Billing records are financial data. A SELECT policy that trusts staff.user_id
+    # alone keeps granting reads to a deactivated staff row. The check replays the
+    # policy statements in apply order, so a later migration cannot silently
+    # restore the permissive form either.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Billing reads require active staff membership
+        run: python3 scripts/check_billing_read_policies.py
+      - name: The checker refuses every adversarial fixture
+        run: python3 scripts/check_billing_read_policies.py --self-test
 
   governance:
     runs-on: ubuntu-latest
