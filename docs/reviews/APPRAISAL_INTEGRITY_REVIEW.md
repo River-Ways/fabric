@@ -21,7 +21,9 @@ migration applied.** `main` is unchanged at `ee85366`.
    — the state machine, the immutability guard, the correction ledger.
 4. `tests/database/45_performance_review_integrity.sql` — write path + policy.
 5. `tests/database/46_performance_review_lifecycle.sql` — lifecycle + history.
-6. `src/pages/Appraisals.tsx` — the only application caller.
+6. `src/lib/appraisalLifecycle.ts` — the pure action matrix the screen uses.
+7. `src/components/AppraisalLifecycle.tsx` — the actions and the history panel.
+8. `src/pages/Appraisals.tsx` — the page that renders it.
 
 The design rationale is in `docs/domains/PEOPLE_PERFORMANCE_AND_DEVELOPMENT.md`.
 
@@ -138,34 +140,44 @@ Each control was restored and the suite re-run green before moving on.
 | Gate | Result |
 | --- | --- |
 | `tsc -b --noEmit` | 0 errors |
-| `npm run test:unit` | 1372 / 1372 |
+| `npm run test:unit` | 1390 / 1390 (148 files) |
 | `npm run build` | clean |
-| `python3 scripts/check_schema_drift.py` | 0 drift (261 tables / 26 RPCs / 5 buckets) |
+| `python3 scripts/check_schema_drift.py` | 0 drift (262 tables / 26 RPCs / 5 buckets) |
 | `tests/database/45_…` | 9 / 9 |
 | `tests/database/46_…` | 13 / 13 |
 | migration idempotency | 3 files × 2 passes, exit 0 |
 | contract manifest | regenerated, 1213 objects, deterministic |
+| design constitution | PASS (hex 590 vs baseline 1175, slop 0) |
 
 Not run for this branch: the full `scripts/verify-local-ci.sh` route and the
 complete migration chain. The chain has a documented set of pre-existing
 failures unrelated to this work; running the subset above isolates the change
 instead of hiding it in that noise.
 
-## 7. Unresolved findings
+## 7. Findings — closed and open
 
-1. **`090200` assumes the `023` lifecycle columns exist.** `090000` tolerates
-   their absence (it returns early); `090200` does not — its backfill reads
-   `reviewee_acknowledged`, and its triggers read `reviewee_signed_at`. In this
-   chain `023` always precedes it, so the assumption holds. It is a boundary,
-   not a guarantee. Fix if wanted: wrap sections A and B in the same
-   column-existence guard `090000` uses.
-2. **The UI does not use the lifecycle yet.** `Appraisals.tsx` creates a review
-   and lists it; it does not submit, sign off, acknowledge or correct. The RPCs
-   exist and are tested, but no screen calls them. Until one does, the lifecycle
-   is enforced only for callers who use the RPCs.
-3. **No employee self-service view.** The subject can read their own review
-   (policy) but has no page that shows it, so "the employee can see their
-   evidence" is not yet true in the product.
+### Closed in this branch
+
+1. **`090200` now states its precondition instead of failing halfway.** It
+   requires the `023` lifecycle columns and raises
+   `performance_reviews is the flat shape; 20261219090200 requires the 023
+   lifecycle columns` immediately if they are absent. Verified on a flat-only
+   database: one clear error, no partial application. On the lifecycle shape it
+   applies twice cleanly. `090000` still tolerates the flat shape; this file
+   cannot, because the ledger, the acknowledgement state and the guard are all
+   about lifecycle columns.
+2. **The page drives the lifecycle.** `src/lib/appraisalLifecycle.ts` decides
+   what to offer; `AppraisalLifecycle.tsx` renders it; `Appraisals.tsx` mounts
+   it in the expanded review. Submit, sign off, acknowledge and correct are
+   reachable from the screen, each calling the governed RPC and showing its
+   error when the server refuses.
+3. **The subject has a view.** The subject sees the review in the list (RLS
+   already allowed it) and now sees the status, the acknowledgement state and
+   the correction history, with the acknowledgement control. The employee
+   journey no longer depends on a manager reading it out.
+
+### Still open
+
 4. **`review_period` remains free text.** Uniqueness now covers a missing period
    (`coalesce(review_period, 'unstated')`), which prevents duplicate open-ended
    reviews, but two people can still type "Q1 2026" and "q1 2026" for the same
@@ -179,10 +191,13 @@ instead of hiding it in that noise.
 6. **`security.dependency` fails in governance** on three `high` advisories in
    `react-router-dom`. Pre-existing, non-blocking (P2), and no dependency was
    added or changed by this branch.
-7. **`45_…` and `46_…` need the full chain** (`organizations`,
-   `staff.member_kind`, `staff.is_active`, `get_current_staff`). They were
-   verified on a subset that supplies those; CI applies the full chain, so they
-   run there without shims.
+7. **The suites need the full chain** (`organizations`, `staff.member_kind`,
+   `staff.is_active`, `get_current_staff`). They were verified on a subset that
+   supplies those; CI applies the full chain, so they run there without shims.
+8. **No evidence layer yet.** The review is still a form and a rating. The
+   provenance model (FACT / INFERENCE / SELF / HUMAN, `performance_evidence`)
+   is specified in the domain doc and not built — which is why this branch makes
+   the record trustworthy rather than complete.
 
 ## 8. Reproduce
 
@@ -201,7 +216,23 @@ psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f tests/database/46_performance_revi
 
 Both suites roll back; they create their own fixtures and leave no residue.
 
-## 9. What this review does not authorise
+## 9. The lifecycle in the product
+
+| Screen element | Source |
+| --- | --- |
+| status badge, acknowledgement badge, corrected-at | `review.status`, `review.acknowledgement_state`, `review.corrected_at` |
+| Submit self-assessment | `submit_performance_review` — offered only to the subject, only while `pending` |
+| Send to manager review | `submit_performance_review` — reviewer or manager, from `pending`/`self_review` |
+| Sign off | `sign_off_performance_review` — reviewer or manager, from `manager_review`/`calibration` |
+| Respond (acknowledge) | `acknowledge_performance_review` — subject only; three states; a reason is required for a reservation or a refusal |
+| Correct | `correct_performance_review` — owner/admin, never about themselves, only on a finalised review; sends only the changed fields |
+| Correction history | `performance_review_corrections`, read through RLS |
+
+The action matrix is unit-tested (`tests/frontend/lib/appraisalLifecycle.test.ts`,
+18 assertions) including the two conflict-of-interest cases: a manager is never
+offered `correct`, and an owner who is the subject is never offered it either.
+
+## 10. What this review does not authorise
 
 Merging, deploying, and applying these migrations to production are separate
 decisions. Nothing here has been applied to any live database.

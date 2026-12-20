@@ -2789,7 +2789,7 @@
       "defined_in": "20261219090200_performance_review_lifecycle_and_history.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -13885,6 +13885,7 @@
       "payroll_items",
       "payroll_records",
       "payroll_runs",
+      "performance_review_corrections",
       "performance_reviews",
       "persona_discovery_iterations",
       "persona_journeys",

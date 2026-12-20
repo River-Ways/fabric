@@ -7,15 +7,19 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
+import AppraisalLifecycle from '../components/AppraisalLifecycle'
 import {
   Award, Plus, Search, Star, TrendingUp, Calendar, FileText, Edit2, Trash2,
   ChevronRight
 } from 'lucide-react'
 
-interface PerformanceReview {
+type PerformanceReview = {
   id: string
   staff_id: string
   reviewer_id?: string
+  status?: string | null
+  acknowledgement_state?: string | null
+  corrected_at?: string | null
   review_period?: string
   rating_overall?: number
   rating_quality?: number
@@ -516,6 +520,12 @@ export default function AppraisalsPage() {
                         )}
                       </div>
                     </div>
+
+                    <AppraisalLifecycle
+                      review={review}
+                      actor={{ staffId: staff?.id, role: staff?.role }}
+                      onChanged={fetchReviews}
+                    />
 
                     {canManage && (
                       <div className="flex gap-2 mt-4 pt-4 border-t border-[var(--av-border)]">

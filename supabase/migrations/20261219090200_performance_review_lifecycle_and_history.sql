@@ -10,6 +10,25 @@
 -- This file adds the missing control plane. It deliberately does NOT add new
 -- assessment features: it makes the existing record trustworthy.
 
+-- PRECONDITION. 090000 tolerates a database where 023 never ran; this file
+-- cannot. The correction ledger, the acknowledgement state and the immutability
+-- guard are all about lifecycle columns, so a partial application would leave
+-- the table with half a control plane and no way to tell. Failing immediately,
+-- with this message, is the honest outcome.
+DO $do$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'performance_reviews'
+      AND column_name = 'reviewee_id'
+  ) THEN
+    RAISE EXCEPTION 'performance_reviews is the flat shape; 20261219090200 requires the 023 lifecycle columns'
+      USING ERRCODE = '0A000';
+  END IF;
+END
+$do$;
+
 -- ---------------------------------------------------------------------------
 -- A. Acknowledgement is a state, not a signature
 -- ---------------------------------------------------------------------------
@@ -52,6 +71,7 @@ $do$;
 
 COMMENT ON COLUMN public.performance_reviews.acknowledgement_state IS
   'pending | acknowledged | acknowledged_with_reservations | declined. Acknowledged means "received and discussed", never "agreed with the rating".';
+
 COMMENT ON COLUMN public.performance_reviews.reviewee_acknowledged IS
   'Derived from acknowledgement_state (state <> pending). Kept for existing readers; do not write directly.';
 
