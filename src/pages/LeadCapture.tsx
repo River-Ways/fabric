@@ -2,6 +2,7 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useState } from 'react'
 import { CheckCircle, Building2, User, Mail, Phone, MessageSquare } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { getStoredAttribution } from '../lib/attribution'
 
 interface LeadCaptureProps {
   source?: string
@@ -36,7 +37,8 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
     setError(null)
     
     try {
-      // Save lead to Supabase
+      // Preserve the original campaign source through the public lead form.
+      const attribution = getStoredAttribution()
       const { error: dbError } = await supabase
         .from('leads')
         .insert({
@@ -47,10 +49,22 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
           phone: form.phone || null,
           message: form.message || null,
           interested_in: form.interested_in,
-          source: source,
-          referrer: document.referrer || null,
+          source,
+          utm_source: attribution?.source || null,
+          utm_medium: attribution?.medium || null,
+          utm_campaign: attribution?.campaign || null,
+          referrer: attribution?.referrer || document.referrer || null,
           metadata: {
             user_agent: navigator.userAgent,
+            landing_path: attribution?.landingPath || null,
+            utm_term: attribution?.term || null,
+            utm_content: attribution?.content || null,
+            click_ids: {
+              google: attribution?.gclid || null,
+              meta: attribution?.fbclid || null,
+              tiktok: attribution?.ttclid || null,
+              microsoft: attribution?.msclkid || null,
+            },
           },
         })
 
@@ -82,16 +96,16 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
           </div>
           <h2 className="text-2xl font-bold text-[var(--av-text)] mb-2">Thank You!</h2>
           <p className="text-[var(--av-text)] mb-6">
-            We've received your information. One of our sales representatives will contact you within 24 hours.
+            Your details have been saved. Our team can review your request and follow up when a contact channel is available.
           </p>
           <div className="bg-[#4285F4]/5 rounded-xl p-4 text-left">
             <p className="text-sm text-[#4285F4]">
               <strong>What happens next:</strong>
             </p>
             <ul className="mt-2 space-y-1 text-sm text-[#4285F4]">
-              <li>1. Our team will review your requirements</li>
-              <li>2. We'll schedule a quick call to understand your needs</li>
-              <li>3. You'll get a personalized demo</li>
+              <li>1. Your enquiry is recorded</li>
+              <li>2. Our team can review the details</li>
+              <li>3. Follow-up timing depends on contact-channel availability</li>
             </ul>
           </div>
           <button
