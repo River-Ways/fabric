@@ -123,8 +123,8 @@ describe('no mutation reports success it did not verify', () => {
     }
     // Leave approval/rejection now uses server-validated transactional RPCs.
     // Resolved { error } values must still propagate to the caller.
-    expect(src).toMatch(/rpc\\('approve_leave_request'[\\s\\S]{0,180}if \\(error\\) throw error/)
-    expect(src).toMatch(/rpc\\('reject_leave_request'[\\s\\S]{0,180}if \\(error\\) throw error/)
+    expect(src).toMatch(/rpc\('approve_leave_request'[\s\S]{0,180}if \(error\) throw error/)
+    expect(src).toMatch(/rpc\('reject_leave_request'[\s\S]{0,180}if \(error\) throw error/)
   })
 
   it('crm: a lead that fails to mark converted does not report success', () => {
