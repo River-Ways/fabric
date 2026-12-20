@@ -69,6 +69,9 @@ BEGIN
       'subscription_payments_select_active_members',
       'subscription_invoices_select_active_members'
     )
+    AND cmd = 'SELECT'
+    AND roles = ARRAY['authenticated']::name[]
+    AND permissive = 'PERMISSIVE'
     AND qual LIKE '%get_current_staff%';
 
   IF v_policy_count <> 3 THEN
@@ -87,6 +90,34 @@ BEGIN
       )
   ) THEN
     RAISE EXCEPTION 'Legacy user_id-only billing read policies must be gone';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename IN ('business_subscriptions', 'subscription_payments', 'subscription_invoices')
+      AND cmd IN ('SELECT', 'ALL')
+      AND permissive = 'PERMISSIVE'
+      AND ('public' = ANY(roles) OR 'authenticated' = ANY(roles))
+      AND policyname NOT IN (
+        'business_subscriptions_select_active_members',
+        'subscription_payments_select_active_members',
+        'subscription_invoices_select_active_members'
+      )
+  ) THEN
+    RAISE EXCEPTION 'Unexpected permissive browser billing read policy remains';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname IN ('business_subscriptions', 'subscription_payments', 'subscription_invoices')
+      AND c.relrowsecurity = false
+  ) THEN
+    RAISE EXCEPTION 'Row-level security must remain enabled on all billing tables';
   END IF;
 END
 $verify$;
