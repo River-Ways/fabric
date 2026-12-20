@@ -81,6 +81,9 @@ def main() -> int:
     brand_css = read("src/styles/avenize-brand-final.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
+    brand_constitution = read("AVENIZE-BRAND-CONSTITUTION.md")
+    brand_guidelines = read("Avenize-Brand-Guidelines.md")
+    design_constitution = read("docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
 
@@ -104,6 +107,17 @@ def main() -> int:
         fail("index.html must expose the canonical brand line: The Home of Human Progress", failures)
     if "The Avenue for Business" in index_html:
         fail("index.html must not present the retired Avenue for Business positioning as canonical metadata", failures)
+
+    for path, text in {
+        "AVENIZE-BRAND-CONSTITUTION.md": brand_constitution,
+        "Avenize-Brand-Guidelines.md": brand_guidelines,
+        "docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md": design_constitution,
+    }.items():
+        if "The Home of Human Progress" not in text:
+            fail(f"{path} must use the canonical brand line: The Home of Human Progress", failures)
+        if "The Avenue for Business" in text:
+            fail(f"{path} still treats the retired Avenue for Business positioning as current brand law", failures)
+
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
