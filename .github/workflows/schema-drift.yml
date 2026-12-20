@@ -158,7 +158,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Billing reads require active staff membership
         run: python3 scripts/check_billing_read_policies.py
-      - name: The checker refuses every adversarial fixture
+      - name: The checker refuses all 48 adversarial fixtures
         run: python3 scripts/check_billing_read_policies.py --self-test
 
   governance:
