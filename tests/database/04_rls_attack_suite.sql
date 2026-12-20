@@ -395,6 +395,59 @@ SELECT tests.assert_results_eq(
   'deactivated staff cannot read subscription invoices'
 );
 
+-- The identity resolver checks both legacy activity flags. Bypass the
+-- synchronization trigger briefly to prove either stale/inconsistent flag
+-- being false still denies every billing read.
+RESET ROLE;
+ALTER TABLE public.staff DISABLE TRIGGER trg_staff_active_flag_sync;
+UPDATE public.staff
+   SET active = true, is_active = false
+ WHERE user_id = '44444444-4444-4444-4444-444444444444'
+   AND business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+ALTER TABLE public.staff ENABLE TRIGGER trg_staff_active_flag_sync;
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.business_subscriptions',
+  ARRAY['0'],
+  'is_active false blocks billing subscription reads when active is true'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_payments',
+  ARRAY['0'],
+  'is_active false blocks billing payment reads when active is true'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_invoices',
+  ARRAY['0'],
+  'is_active false blocks billing invoice reads when active is true'
+);
+
+RESET ROLE;
+ALTER TABLE public.staff DISABLE TRIGGER trg_staff_active_flag_sync;
+UPDATE public.staff
+   SET active = false, is_active = true
+ WHERE user_id = '44444444-4444-4444-4444-444444444444'
+   AND business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+ALTER TABLE public.staff ENABLE TRIGGER trg_staff_active_flag_sync;
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.business_subscriptions',
+  ARRAY['0'],
+  'active false blocks billing subscription reads when is_active is true'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_payments',
+  ARRAY['0'],
+  'active false blocks billing payment reads when is_active is true'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_invoices',
+  ARRAY['0'],
+  'active false blocks billing invoice reads when is_active is true'
+);
+
 -- A valid authenticated user with no staff membership in any business must
 -- receive the same denial as an offboarded member.
 SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
