@@ -6455,3 +6455,117 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+---
+
+## Session (2026-12-19): Explore Avenize — independent pre-commit review found 8 defects
+
+Reviewed the feature-directory working tree adversarially rather than
+re-confirming it. Eight defects, each fixed and re-verified. Nothing committed,
+pushed, deployed or migrated to production (owner approval required).
+
+### The defects that mattered
+1. **Interest was attributed to an arbitrary business.** The RPC resolved the
+   tenant with `get_current_staff() ... LIMIT 1`, so a user in several
+   subsidiaries recorded interest against whichever row came first. Fixed by
+   taking `p_business_id` and verifying a real staff row; the client passes
+   `useActiveBusinessId`. This is the business-switching requirement.
+2. **The public page leaked 17 ecosystem capability names** ("Ads Studio",
+   "Sponsored Demand", "Courses", "AI agents", …) in its post-Ads prose. A
+   public directory may describe the direction, not enumerate entries that are
+   visible only after sign-in. Rewritten at area level; leak test
+   negative-controlled by re-injecting "Products, Services and Suppliers".
+3. **Public copy had already drifted from the catalogue** (Accounting). This
+   is the exact failure mode a "single source" is supposed to prevent, and
+   nothing enforced it. A parity test now compares every public card's name and
+   description to the catalogue.
+4. **An empty module set was treated as "unknown"** instead of "nothing is
+   accessible". `useAccessibleModules` now exposes `resolved` per business.
+5. **Interest badges survived a business switch.** State is now keyed by
+   business and ignored during render until the new fetch resolves.
+6. **Unbounded feature key / note.** Bounded in the RPC (`22023`) and by
+   `CHECK` constraints (`NOT VALID`).
+7. **998 could restore table writes** after the feature migration. The 51-`z`
+   closure re-asserts the revoke; proven that RLS denies even if the grant
+   returns (no INSERT policy), so the closure is defence in depth, not the
+   only protection.
+8. **The schema-drift gate only matched zero-argument RPCs.** It checked 27 of
+   the 264 references the contract manifest records — a ~90% blind spot while
+   reporting "0 drift". Regex now accepts `.rpc('name', { ... })`;
+   negative-controlled with a missing parameterised RPC.
+
+### Verification
+tsc 0; **1406/1406** unit tests (148 files, +8 boundary tests); build clean;
+Cloudflare artifact 49/49; config 31/31; design PASS (63 files, hex 590,
+slop 0); dead UI PASS; accessible names PASS; drift 261 tables / **264** RPCs /
+5 buckets; manifest deterministic (1208 objects). Fresh `postgres:15`:
+migration + closure applied twice, superseded overloads removed (one
+`register_feature_interest` candidate remains), 13-scenario matrix (owner,
+multi-business switch, non-member, peer isolation, outsider, bounds, direct
+insert, RLS after a restored 998 grant, anon, out-of-order closure) all pass.
+
+### Live probe (read-only)
+`avenize.com/features` → **404** (previous release; not deployed);
+sitemap 200 with the 8 detail pages and no directory; robots disallows `/app`;
+`app.avenize.com/app/features` → 200 SPA shell with
+`x-robots-tag: noindex, nofollow`. So the crawl boundary is right, but the
+page is not live. Implemented ≠ locally verified ≠ live verified ≠ deployed.
+
+### Report
+`docs/operations/FEATURE_DIRECTORY_PRECOMMIT_REVIEW_2026-12-19.md` — checklist,
+defect table, evidence matrix, reproduction commands, owner actions.
+
+### Lessons
+- A "single source of truth" claim is only true when a test compares the
+  copies. The public card drift was invisible to review by eye.
+- Multi-tenant derivation with `LIMIT 1` is a latent wrong-tenant write; the
+  active business must be an explicit, server-verified argument.
+- A leak test needs a negative control, or it may pass because it matches
+  nothing.
+- A gate that reports "0 drift" can still be checking 10% of the surface.
+  Compare its count to an independent artifact (the contract manifest).
+
+### Integration preparation (second pass)
+- Base commit `ee853666ec98fde08273db0f83dad35f6829b227`; branch
+  `feat/explore-avenize-directory` (local, not pushed).
+- File-by-file inspection found three more defects:
+  - **D9** five `related` references pointed at features absent from the
+    catalogue. Added the released surfaces the directory was missing —
+    Orders, Risk register, Campaigns, Notifications — and corrected
+    `sales-performance` to `performance-intelligence`. Catalogue 74 → 78
+    (31 released, 5 coming, 42 ecosystem). Campaigns copy says "opens and
+    clicks", not "conversion", after checking the page.
+  - **D10** `under_consideration` was defined but unused. Coming statuses now
+    follow the owner's illustrative mapping; a test fails if a status label is
+    unused.
+  - **D11** the drift detector had no regression test and the contract
+    workflow's path filter omitted it. Added
+    `scripts/check_schema_drift_selftest.py` (injectable `src_dir`, six call
+    shapes), a CI step, the path filters and the local gate.
+- Re-ran the whole migration matrix from an empty `postgres:15` on the final
+  files: superseded overloads removed (one candidate), 13 assertions pass,
+  closure no-op out of order, final grants `select=t / insert=f / update=f /
+  delete=f / anon_exec=f / auth_exec=t`, constraints `NOT VALID` and enforced.
+- Final gates: tsc 0, **1410/1410** tests, lint 0 errors, security:all 0,
+  dead UI PASS, design PASS, accessible names PASS, drift 261/264/5,
+  detector selftest PASS, manifest deterministic, build 0, artifact 49/49,
+  config 31/31, both workflows YAML-valid.
+- Unresolved findings are recorded in the report: live migration and
+  deployment are owner-gated; no release-notification email; bounded
+  arbitrary feature keys accepted server-side; `p_business_id` fallback;
+  roadmap strings ship in the SPA bundle (app host `noindex`); eight public
+  detail pages only; the shell drift checker remains single-quote only.
+- **D12 (accessibility, site-wide):** running axe against the built
+  `/features/` page found the shared marketing footer's copyright line at
+  **2.4:1** — `#747d74` at `opacity:.7` on `#f2f5ef` — on all 38 public
+  pages. Fixed in `public/discovery.css` (`#4e584f`, opacity removed, 6.7:1).
+  `tests/frontend/lib/marketingContrast.test.ts` computes the ratio from the
+  stylesheet and was negative-controlled (reverting fails 2/3). Re-ran axe:
+  0 violations on `/features`, `/features/crm`, `/pricing`, `/security`, `/`.
+- Full chain evidence: **471/471 migrations apply on a fresh `postgres:15`,
+  0 failures**; on that database the closure holds (`insert=false`,
+  `anon_exec=false`, one policy, one overload) and the functional checks pass.
+- Browser evidence for the public page: 200, 11 feature links, shared nav +
+  footer, 0 console errors, 0 overflow at 1280/375/320.
+- PR #990 opened (repo transferred to `River-Ways/fabric`; the API 307s to the
+  new name, so `gh pr create` must be used rather than the REST helper).

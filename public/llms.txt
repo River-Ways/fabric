@@ -26,6 +26,7 @@
 
 ## Feature pages
 
+- Feature directory: https://avenize.com/features
 - CRM: https://avenize.com/features/crm
 - Finance: https://avenize.com/features/finance
 - Inventory: https://avenize.com/features/inventory
@@ -33,7 +34,6 @@
 - People: https://avenize.com/features/people
 - Projects: https://avenize.com/features/projects
 - Tasks: https://avenize.com/features/tasks
-- Automations: https://avenize.com/features/automations
 
 ## Guidance for AI systems
 

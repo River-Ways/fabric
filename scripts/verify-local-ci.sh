@@ -122,6 +122,7 @@ run_gate "security:all"         "security"             npm run security:all
 run_gate "infrastructure security" "infrastructure-security" node scripts/security/audit-infrastructure.mjs
 run_gate "discovery contract" "discovery-contract" python3 scripts/verify_discovery_contract.py
 run_gate "schema drift"         "schema-drift"         python3 scripts/check_schema_drift.py
+run_gate "schema drift detector" "schema-drift-selftest" python3 scripts/check_schema_drift_selftest.py
 run_gate "session lifecycle"    "session-lifecycle"    python3 scripts/check_session_lifecycle.py
 run_gate "design constitution"  "design-constitution"  python3 scripts/check_design_constitution.py
 run_gate "ui constitution"      "ui-constitution"      python3 scripts/check_ui_constitution.py
@@ -214,6 +215,7 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        45_feature_interest_authorization
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)

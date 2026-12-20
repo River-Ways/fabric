@@ -27,10 +27,10 @@ const SPA_PUBLIC_PREFIXES = [
   '/sign/', '/join/', '/portal/', '/quote/',
 ]
 const STATIC_MARKETING_PAGES = new Set([
-  '/', '/pricing', '/security',
+  '/', '/pricing', '/security', '/features',
   '/features/crm', '/features/finance', '/features/inventory',
   '/features/accounting', '/features/people', '/features/projects',
-  '/features/tasks', '/features/automations',
+  '/features/tasks',
   '/answers', '/alternatives', '/compare',
   '/alternatives/zoho', '/alternatives/hubspot', '/alternatives/odoo',
   '/alternatives/monday', '/alternatives/clickup', '/alternatives/asana',

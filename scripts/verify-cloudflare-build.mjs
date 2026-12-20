@@ -69,6 +69,7 @@ const STATIC_MARKETING_PAGES = [
   'dist/answers/replace-multiple-business-apps/index.html',
   'dist/answers/what-is-avenize/index.html',
   'dist/compare/index.html',
+  'dist/features/index.html',
   'dist/features/crm/index.html',
   'dist/features/finance/index.html',
   'dist/features/inventory/index.html',
@@ -76,7 +77,6 @@ const STATIC_MARKETING_PAGES = [
   'dist/features/people/index.html',
   'dist/features/projects/index.html',
   'dist/features/tasks/index.html',
-  'dist/features/automations/index.html',
   'dist/resources/business-operating-system/index.html',
   'dist/resources/odoo-alternative-african-smes/index.html',
 ]

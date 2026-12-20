@@ -117,6 +117,7 @@ export function useGlobalCommands(): CommandItem[] {
   const navigate = useNavigate(); const { signOut } = useAuth()
   return useMemo(() => [
     { id: 'nav-dashboard', label: 'Go to Dashboard', category: 'Navigation', shortcut: { key: 'd', meta: true }, action: () => navigate('/app/dashboard') },
+    { id: 'nav-features', label: 'Explore Avenize features', category: 'Navigation', action: () => navigate('/app/features') },
     { id: 'nav-crm', label: 'Go to CRM', category: 'Navigation', action: () => navigate('/app/crm') },
     { id: 'nav-hr', label: 'Go to Human Resources', category: 'Navigation', action: () => navigate('/app/hr') },
     { id: 'nav-finance', label: 'Go to Finance', category: 'Navigation', action: () => navigate('/app/finance') },

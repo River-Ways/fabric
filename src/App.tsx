@@ -50,6 +50,7 @@ const Settings = lazy(() => import('./pages/Settings'))
 const Profile = lazy(() => import('./pages/Profile'))
 const WorkspaceSettings = lazy(() => import('./pages/WorkspaceSettings'))
 const More = lazy(() => import('./pages/More'))
+const FeaturesDirectory = lazy(() => import('./pages/FeaturesDirectory'))
 const Social = lazy(() => import('./pages/Social'))
 const Approvals = lazy(() => import('./pages/Approvals'))
 const Tasks = lazy(() => import('./pages/Tasks'))
@@ -409,6 +410,7 @@ function AppRoutes() {
         {/* Legacy flat paths that predate the /app namespace. Without these they
             fall through to NotFound; redirect instead so old links and bookmarks
             never dead-end. */}
+        <Route path="/features" element={<Navigate to="/app/features" replace />} />
         <Route path="/chat" element={<Navigate to="/app/chat" replace />} />
         <Route path="/crm" element={<Navigate to="/app/crm" replace />} />
         <Route path="/tasks" element={<Navigate to="/app/tasks" replace />} />
@@ -562,6 +564,7 @@ function AppRoutes() {
         <Route path="growth-engine" element={guarded(<OrganicGrowthEngine />)} />
         <Route path="review" element={mg('self_audit', <MonthlyReview />)} />
         <Route path="more" element={guarded(<More />)} />
+        <Route path="features" element={guarded(<FeaturesDirectory />)} />
         <Route path="social" element={mg('crm', <Social />)} />
         <Route path="approvals" element={mg('approvals', <Approvals />)} />
         <Route path="tasks" element={mg('tasks', <Tasks />)} />
