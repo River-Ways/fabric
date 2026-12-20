@@ -254,7 +254,7 @@ Real people, real business situations, and real product interfaces are preferred
 
 ## 14. Non-negotiable rules
 
-1. **Avenize means The Home of Human Progress.**
+1. **Avenize stands for The Home of Human Progress.**
 2. **Hanken Grotesk Variable is the single brand typeface.**
 3. **Neutral-first colour is the identity.**
 4. **AI is not the visual identity.**
