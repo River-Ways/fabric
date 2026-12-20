@@ -6455,3 +6455,58 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+---
+
+## Session (2026-12-18): Year-end closeout started — production was publishing an unconfigured bundle
+
+Issue #974 is the closeout command. This session did the read-only
+reconciliation and shipped one real fix. Register:
+`docs/operations/YEAR_END_2026_WORK_REGISTER.md` (PR #975).
+
+### Measured state (do not re-derive from old notes)
+- **306 open PRs, 289 drafts, 202 untouched since 2026-12-01.** Seven share a
+  duplicate title; five (`#567/#570/#571/#573/#574`) all claim "enforce
+  active-business isolation". Clusters: CI/release 57, marketing 47,
+  migrations/contracts 43, security 25, brand 22, onboarding 21.
+- **The CI runner outage is over.** `runner_id` is populated and jobs execute
+  5–21 steps. Stop treating red checks as an outage signal; they are real now.
+
+### P0 found: production cannot authenticate
+Every chunk served by `app.avenize.com` was fetched: the only Supabase host is
+`https://placeholder.supabase.co` (NXDOMAIN) and no publishable key exists in
+any chunk. `src/lib/supabase.ts` has no runtime override, so sign-in, signup,
+invite, onboarding and all data reads fail on that host. Control Plane run
+`50269022554` saw the same thing and worked around it
+("Public bundle did not expose a Supabase marker").
+
+Root cause, proven by differential rather than assumption: the repo has two
+Cloudflare Workers Builds. `Workers Builds: avenize` **passed** on #968 and
+#973 (publishing the placeholder bundle) and **failed** on #975, whose only
+build-affecting change is the new gate. Cloudflare's own build publishes the
+app and it builds without `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`.
+
+`verify-deploy-env` and `verify-cloudflare-build` already detect this artifact
+but only run inside `deploy:cloudflare`, which Cloudflare's build never calls.
+
+### Fix shipped
+`scripts/guard-published-bundle.mjs` runs at the end of `npm run build` and
+fails when `WORKERS_CI`/`CF_PAGES` produces a bundle without a real project URL
+and key. No-op for local/PR builds. Pure logic lives in
+`publishGateProblems()` in `scripts/lib/bundle-env.mjs`, unit-tested in
+`tests/frontend/lib/publishedBundleGate.test.ts`.
+LESSON: a guard that only runs on the deploy path you control does not protect
+the path that actually publishes. Check which system publishes before trusting
+a green deploy workflow.
+
+### Second defect
+`.github/workflows/contract-sentinel.yml` claims "both scripts self-calibrate".
+`verify-production.sh` does; `e2e-production.sh` reads env only, so the E2E half
+can never run without secrets. Left open deliberately — fixing it while the
+bundle still carries the placeholder would only move the failure.
+
+### Environment
+`SUPABASE_DB_URL` is present and `psql` is not installed by default
+(`apt-get install postgresql-client`; the package list needs `apt-get update`
+first). A production migration apply remains a governed action and was not
+performed.
