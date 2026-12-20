@@ -61,6 +61,19 @@ CREATE_FUNCTION_RE = re.compile(
     re.IGNORECASE,
 )
 
+UNSUPPORTED_RESOLVER_DDL_RE = re.compile(
+    r'\\b(?:ALTER|DROP)\\s+FUNCTION\\s+(?:(?:"public"|public)\\s*\\.\\s*)?'
+    r'"?get_current_staff"?\\s*\\(',
+    re.IGNORECASE,
+)
+UNSUPPORTED_BILLING_TABLE_DDL_RE = re.compile(
+    r'\\b(?:DROP\\s+TABLE\\s+(?:IF\\s+EXISTS\\s+)?|ALTER\\s+TABLE\\s+(?:ONLY\\s+)?)'
+    r'(?:(?:"public"|public)\\s*\\.\\s*)?"?(business_subscriptions|subscription_payments|subscription_invoices)"?'
+    r'\\s+(?:RENAME\\b|OWNER\\s+TO\\b|NO\\s+FORCE\\s+ROW\\s+LEVEL\\s+SECURITY\\b)',
+    re.IGNORECASE,
+)
+
+
 
 def _is_escape_string(text: str, quote_index: int) -> bool:
     """Return whether a quote is prefixed by a standalone E/e string marker."""
@@ -337,6 +350,17 @@ def collect_policies(migrations: Path) -> tuple[dict[tuple[str, str], Policy], l
         text = strip_sql_comments(path.read_text(encoding="utf-8", errors="replace"))
         scan_text = mask_sql_string_literals(text)
         rel = str(path.relative_to(migrations.parent.parent))
+
+        if UNSUPPORTED_RESOLVER_DDL_RE.search(scan_text):
+            findings.append(
+                f"{rel}: alters or drops public.{RESOLVER}(); "
+                "resolver security attributes must be verified from its final definition"
+            )
+        if UNSUPPORTED_BILLING_TABLE_DDL_RE.search(scan_text):
+            findings.append(
+                f"{rel}: renames, drops, or changes ownership/RLS enforcement for a billing table; "
+                "this checker cannot safely replay that DDL"
+            )
 
         for match in RLS_RE.finditer(scan_text):
             table = match.group(1).lower()
@@ -752,6 +776,42 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
         },
         1,
     ),
+,
+    "resolver SECURITY DEFINER can not be changed by ALTER FUNCTION": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "ALTER FUNCTION public.get_current_staff() SECURITY INVOKER;\\n"
+        },
+        1,
+    ),
+    "resolver search_path can not be changed by ALTER FUNCTION": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "ALTER FUNCTION public.get_current_staff() RESET search_path;\\n"
+        },
+        1,
+    ),
+    "resolver can not be dropped after guarded policies": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "DROP FUNCTION public.get_current_staff();\\n"
+        },
+        1,
+    ),
+    "billing table can not be renamed after guarded policies": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "ALTER TABLE public.business_subscriptions RENAME TO old_subscriptions;\\n"
+        },
+        1,
+    ),
+    "billing table ownership can not bypass RLS": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "ALTER TABLE public.subscription_invoices OWNER TO authenticated;\\n"
+        },
+        1,
+    )
 
 }
 
