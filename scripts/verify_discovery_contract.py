@@ -22,6 +22,12 @@ def verify_page(url):
 def main():
     sitemap=read(PUBLIC/'sitemap.xml'); robots=read(PUBLIC/'robots.txt'); llms=read(PUBLIC/'llms.txt'); full=read(PUBLIC/'llms-full.txt'); worker=read(ROOT/'cloudflare/worker.ts'); wrangler=read(ROOT/'wrangler.jsonc'); route_meta=read(ROOT/'src/components/RouteMeta.tsx')
     if ORIGIN not in sitemap or ORIGIN not in robots: fail('canonical origin mismatch')
+    homepage = read(ROOT/'index.html')
+    marketing = read(PUBLIC/'marketing'/'index.html')
+    for surface, content in (("index.html", homepage), ("public/marketing/index.html", marketing), ("public/llms.txt", llms)):
+        if 'The Home of Human Progress' not in content: fail(f'{surface} missing the canonical brand line')
+    if '"slogan":"The Home of Human Progress"' not in homepage: fail('index.html Organization schema has the wrong canonical slogan')
+    if '"slogan":"The Home of Human Progress"' not in marketing: fail('static homepage Organization schema has the wrong canonical slogan')
     if "app.avenize.com" not in worker or "avenize.com" not in worker: fail('Cloudflare Worker host routing contract missing')
     if "STATIC_MARKETING_PAGES" not in worker or "fetchStaticMarketingPage" not in worker: fail('Cloudflare Worker marketing route contract missing')
     static_manifest = worker.split('const STATIC_MARKETING_PAGES = new Set([', 1)[1].split('])', 1)[0]
