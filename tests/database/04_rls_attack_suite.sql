@@ -393,6 +393,54 @@ SELECT tests.assert_results_eq(
   'deactivated staff cannot read subscription invoices'
 );
 
+-- The resolver requires both active flags. A stale disagreement must fail
+-- closed in either direction, not trust whichever flag happens to be true.
+RESET ROLE;
+UPDATE public.staff
+   SET active = true, is_active = false
+ WHERE user_id = '44444444-4444-4444-4444-444444444444'
+   AND business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.business_subscriptions',
+  ARRAY['0'],
+  'active true with is_active false cannot read subscriptions'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_payments',
+  ARRAY['0'],
+  'active true with is_active false cannot read payments'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_invoices',
+  ARRAY['0'],
+  'active true with is_active false cannot read invoices'
+);
+
+RESET ROLE;
+UPDATE public.staff
+   SET active = false, is_active = true
+ WHERE user_id = '44444444-4444-4444-4444-444444444444'
+   AND business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.business_subscriptions',
+  ARRAY['0'],
+  'active false with is_active true cannot read subscriptions'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_payments',
+  ARRAY['0'],
+  'active false with is_active true cannot read payments'
+);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.subscription_invoices',
+  ARRAY['0'],
+  'active false with is_active true cannot read invoices'
+);
+
 -- A valid authenticated user with no staff membership in any business must
 -- receive the same denial as an offboarded member.
 SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
