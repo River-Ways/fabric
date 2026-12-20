@@ -16,6 +16,17 @@ describe('post-login destination', () => {
     )).toBe('/upgrade?plan=team&billing=yearly&currency=USD')
   })
 
+  it('preserves a validated invitation destination for existing and new accounts', () => {
+    const invite = `/join/${'a'.repeat(64)}`
+    expect(resolvePostLoginDestination(invite, 'member')).toBe(invite)
+    expect(resolvePostLoginDestination(invite, 'onboarding_required')).toBe(invite)
+  })
+
+  it('rejects malformed invitation destinations', () => {
+    expect(resolvePostLoginDestination('/join/not-a-token', 'member')).toBe('/app')
+    expect(resolvePostLoginDestination('/join/' + 'z'.repeat(64), 'onboarding_required')).toBe('/onboarding')
+  })
+
   it('preserves a safe in-app destination', () => {
     expect(resolvePostLoginDestination('/app/finance?tab=reports', 'member'))
       .toBe('/app/finance?tab=reports')

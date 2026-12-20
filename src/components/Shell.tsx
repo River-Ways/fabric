@@ -179,27 +179,31 @@ export default function Shell() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
 
   useEffect(() => {
-    const saved = window.localStorage.getItem('avenize-sidebar-position')
-    if (saved === 'right' || saved === 'left') setSidebarPosition(saved)
-    const savedCollapsed = window.localStorage.getItem('avenize-sidebar-collapsed')
-    if (savedCollapsed === 'true') setSidebarCollapsed(true)
+    try {
+      const saved = window.localStorage.getItem('avenize-sidebar-position')
+      if (saved === 'right' || saved === 'left') setSidebarPosition(saved)
+      const savedCollapsed = window.localStorage.getItem('avenize-sidebar-collapsed')
+      if (savedCollapsed === 'true') setSidebarCollapsed(true)
+    } catch {
+      // Sidebar preferences are optional; restricted storage must not break the app shell.
+    }
   }, [])
 
   const toggleSidebarPosition = () => {
-    setSidebarPosition((current) => {
-      const next = current === 'left' ? 'right' : 'left'
-      window.localStorage.setItem('avenize-sidebar-position', next)
-      return next
-    })
+    const next = sidebarPosition === 'left' ? 'right' : 'left'
+    setSidebarPosition(next)
+    try { window.localStorage.setItem('avenize-sidebar-position', next) } catch {
+      console.warn('Sidebar position could not be saved in this browser.')
+    }
   }
 
   const toggleSidebarCollapsed = () => {
-    setSidebarCollapsed((current) => {
-      const next = !current
-      window.localStorage.setItem('avenize-sidebar-collapsed', String(next))
-      if (next) setUserMenuOpen(false)
-      return next
-    })
+    const next = !sidebarCollapsed
+    setSidebarCollapsed(next)
+    if (next) setUserMenuOpen(false)
+    try { window.localStorage.setItem('avenize-sidebar-collapsed', String(next)) } catch {
+      console.warn('Sidebar collapsed preference could not be saved in this browser.')
+    }
   }
 
   const businessFunction = useMemo(() => deriveFunction(staff?.job_title, staff?.department, activeTools ?? []), [staff?.job_title, staff?.department, activeTools])

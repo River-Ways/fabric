@@ -254,11 +254,16 @@ export default function ElectronicSignatures() {
     fetchRequests()
   }
 
-  const copySigningLink = (signer: Signer) => {
+  const copySigningLink = async (signer: Signer) => {
     if (!signer.signing_token) return
     const url = `${window.location.origin}/sign/${signer.signing_token}`
-    navigator.clipboard.writeText(url)
-    showToast(`Signing link copied for ${signer.name}.`, 'success')
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable')
+      await navigator.clipboard.writeText(url)
+      showToast(`Signing link copied for ${signer.name}.`, 'success')
+    } catch {
+      showToast('Could not copy automatically. Open the signing link and copy it manually.', 'error')
+    }
   }
 
   // No external email service in this deployment: signing links are shared
@@ -273,9 +278,12 @@ export default function ElectronicSignatures() {
       return
     }
     try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable')
       await navigator.clipboard.writeText(links.join('\n'))
     } catch {
-      alert(links.join('\n'))
+      alert(`Copy these signing links manually. The request status has not been changed:\n\n${links.join('\n')}`)
+      showToast('Signing links were not copied. The request remains a draft until you copy them and retry.', 'error')
+      return
     }
     const { error } = await supabase
       .from('signature_requests')
@@ -286,7 +294,7 @@ export default function ElectronicSignatures() {
       return
     }
     showToast(`Copied ${links.length} signing link(s). Send each link to its signer through your own channel.`, 'success')
-    fetchRequests()
+    await fetchRequests()
   }
 
   const resetForm = () => {

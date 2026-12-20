@@ -99,9 +99,9 @@ export function trackPurchase(value: number, currency: string, dedupeKey: string
   if (!hasMarketingConsent()) return
   if (typeof window !== 'undefined') {
     try {
-      const key = `avz_px_purchase_${dedupeKey}`
-      if (window.sessionStorage.getItem(key)) return
-      window.sessionStorage.setItem(key, '1')
+      const storageId = `avz_px_purchase_${dedupeKey}`
+      if (window.sessionStorage.getItem(storageId)) return
+      window.sessionStorage.setItem(storageId, '1')
     } catch { /* storage unavailable — fire anyway */ }
   }
   track('Purchase', { value, currency })

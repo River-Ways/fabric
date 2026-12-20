@@ -39,40 +39,88 @@ Cloudflare Workers Builds is **not** the current production trigger. Do not enab
 - `https://assets.avenize.com/tesseract/worker.min.js` and the WASM/language assets return successfully with browser-safe CORS.
 - No production route depends on Vercel.
 
-## Crawl surface
+## Crawl surface and live verification
 
-`public/robots.txt`, `public/sitemap.xml` and `public/llms.txt` build into
-`dist/` and are served as static assets. Two things can override them without
-any code error:
+The source files `public/robots.txt` and `public/sitemap.xml` build into
+`dist/`. A Cloudflare-managed robots file can be composed with or replace
+the repository file, so release verification must inspect the bytes actually
+served rather than trusting the build output.
 
-1. A Cloudflare-managed `robots.txt` (the Content Signals feature) replaces the
-   repository file entirely. Observed live: the served file had none of the
-   repository directives, no `Disallow: /app`, and no `Sitemap:` line.
-2. A Cloudflare Managed Challenge returns an HTML challenge for public
-   documents. `robots.txt` is exempt from the challenge; `sitemap.xml` and
-   `llms.txt` are not.
+Browser-rendered live verification on 2026-12-09 confirmed:
 
-Both are Cloudflare-side settings and cannot be corrected from the repository.
-`scripts/verify-cloudflare-production.mjs` asserts the repository crawl surface
-and, live, asserts that `/sitemap.xml` returns 200 and that the served
-`robots.txt` is the repository file. A regression is a failing check rather
-than a silent loss of crawlability.
+- `https://avenize.com/` and `/security` load.
+- `https://app.avenize.com/login` loads and is marked `noindex, nofollow`.
+- `/robots.txt` and `/sitemap.xml` return their content; the robots response
+  includes the private-app exclusion and sitemap directive.
 
-Required Cloudflare-side actions before launch certification:
-
-- Stop overriding `robots.txt` for the `avenize.com` zone, or reproduce the
-  repository file including the `Sitemap:` directive.
-- Exempt `/sitemap.xml`, `/llms.txt` and `/robots.txt` from the Managed
-  Challenge, or place a verifier allowlist in front of them.
-- Let search and answer engine crawlers reach the public marketing pages. A
-  challenge on the marketing HTML blocks indexing and AI answer engines.
+The previous plain Node `fetch` probe received Cloudflare Managed Challenge
+responses (HTTP 403) because it does not execute browser challenge logic. That
+is not evidence that a real visitor is blocked. The production security probe
+now uses Chromium and only passes after the browser observes the actual Worker
+response, required security headers, app login policy, and public crawl files.
+A challenge that Chromium cannot complete remains a hard failure. Do not
+disable Cloudflare protections or add a broad verifier bypass to make the gate
+green.
 
 ## Current cutover state
 
-Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is already proxied through Cloudflare. The source configuration and release workflow are ready, but the Worker attachment, R2 object delivery and live HTTPS smoke checks are not considered complete until the authenticated Cloudflare production connection is used for a controlled promotion.
+The public marketing and app login surfaces are reachable in a real browser.
+This does not by itself certify the deployed Worker revision, authenticated
+customer workflows, database migration state, or production security headers.
+Those remain mandatory outputs of the controlled production promotion and
+Customer One certification.
 
-As observed on 2026-10-08, every live probe of all three hosts returns
-`HTTP 403` with `cf-mitigated: challenge`. Production is therefore shielded
-rather than served: the Worker cannot be observed, and the crawl surface above
-is degraded. This is an external (Cloudflare account) blocker, not a repository
-defect — the verifier separates the two and exits `2` for the external case.
+## Mandatory GitHub release enforcement
+
+The repository's active `Protect main` ruleset currently requires one approving
+review but has no required status checks. The repository code cannot change that
+account-level setting. Before treating the pipeline as enforced, edit
+**Settings → Rules → Rulesets → Protect main** and add this single required
+status check:
+
+- `Avenize Release Evidence` (GitHub Actions)
+
+That check waits for the exact PR head SHA and fails closed unless all of these
+workflows complete successfully:
+
+- CI (typecheck, lint, unit tests, database migration/RLS tests, UX and build)
+- Schema Drift Check
+- Avenize Cloudflare PR Preview
+- Avenize Operationalization
+- Avenize Launch Security
+- ASAL-5 Security Gate
+- Avenize Brand Constitution
+- UX Tests
+- Dependency Review
+- Avenize Chain Verification
+- Capability Foundation Gate
+
+Do not mark this check optional and do not add a bypass actor. Keep the existing
+one-approval requirement. If the required check is not selectable yet, push a
+PR so GitHub registers its first run, then return to the ruleset and select it.
+
+The production workflow independently re-checks that the deployed main commit
+is the merge commit of a merged PR and that the same PR head has successful
+release evidence. It then performs typecheck, unit tests, localization,
+deployment-environment validation, Cloudflare build verification and live
+post-deploy probes. It remains manual and requires the protected `production`
+environment plus the operator's `PROMOTE` confirmation.
+
+Mobile store builds, acquisition/ads evidence and real-customer acceptance are
+separate launch certifications, not a reason to weaken security or silently
+mark a web deployment as fully launch-certified. They must remain explicitly
+blocked from the capabilities they govern until their own evidence passes.
+
+The same repository owner must also configure **Settings → Environments →
+production**:
+
+- Add at least one required reviewer (preferably a reviewer other than the
+  person who initiated the deployment).
+- Restrict deployment branches to `main`.
+- Keep production Cloudflare and Supabase build variables scoped to this
+  environment; do not place privileged service-role credentials in Vite
+  variables.
+- Do not enable administrator bypass for routine deployment approvals.
+
+The workflow's `environment: production` declaration only attaches the job to
+that environment; it does not create reviewer protection by itself.

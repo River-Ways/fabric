@@ -130,10 +130,15 @@ export default function CustomerPortal() {
     await loadData()
   }
 
-  const copyLink = (token: string) => {
+  const copyLink = async (token: string) => {
     const url = `${window.location.origin}/portal/invite/${token}`
-    navigator.clipboard.writeText(url)
-    showToast('Link copied!', 'success')
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable')
+      await navigator.clipboard.writeText(url)
+      showToast('Link copied!', 'success')
+    } catch {
+      showToast('Could not copy automatically. Check browser permissions and copy the invitation link manually.', 'error')
+    }
   }
 
   const resetForm = () => {

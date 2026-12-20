@@ -1,6 +1,6 @@
 # AVENIZE DESIGN CONSTITUTION
 
-**Status:** Governing design law. **Version:** 3.0 (2026-09-17)
+**Status:** Governing design law. **Version:** 4.0 (2026-12-16)
 
 The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document governs its product implementation. If an implementation conflicts with the brand constitution, the brand constitution wins.
 
@@ -8,7 +8,7 @@ The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document
 
 ## D1 — Human-first brand expression
 
-1. Avenize is **The Avenue for Business**.
+1. Avenize is **The Home of Human Progress**.
 2. The product should feel human, clear, calm, capable, thoughtful, confident, warm and precise.
 3. AI is capability, not visual identity. Avoid AI-themed visual language, terminology and effects.
 4. The desired user feeling is: **I understand my business.**
@@ -130,7 +130,7 @@ The gate verifies:
 
 - the canonical font is Hanken Grotesk Variable;
 - Google Sans is not used in runtime brand styles;
-- the canonical line **The Avenue for Business** is present in public metadata;
+- the canonical line **The Home of Human Progress** is present in public metadata;
 - core identity styles remain neutral-first;
 - prohibited purple/violet AI treatments are not reintroduced into the core brand layer;
 - the Cloudflare-controlled release path keeps Vercel Git deployments disabled.
@@ -139,7 +139,7 @@ The gate verifies:
 
 A new screen must answer yes to all of the following:
 
-1. Does it feel like **The Avenue for Business**?
+1. Does it express **The Home of Human Progress** through useful, human and measurable progress?
 2. Does it feel human rather than AI-styled?
 3. Is its purpose immediately clear?
 4. Are business objects and relationships understandable?

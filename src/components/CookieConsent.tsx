@@ -12,6 +12,7 @@ type CookiePreferences = {
 export default function CookieConsent() {
   const [showBanner, setShowBanner] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [consentError, setConsentError] = useState<string | null>(null)
   const [preferences, setPreferences] = useState<CookiePreferences>({
     essential: true,
     analytics: false,
@@ -65,8 +66,16 @@ export default function CookieConsent() {
   }
 
   useEffect(() => {
-    // Check if user has already made a choice
-    const stored = localStorage.getItem('cookie_consent')
+    // Check if user has already made a choice. Storage can be disabled by
+    // browser privacy settings; keep the banner available and default-denied.
+    let stored: string | null
+    try {
+      stored = localStorage.getItem('cookie_consent')
+    } catch {
+      setConsentError('Your browser blocked consent storage. Optional cookies remain disabled; allow site storage to save your choice.')
+      setShowBanner(true)
+      return
+    }
     if (!stored) {
       // Show banner after a short delay
       const timer = setTimeout(() => setShowBanner(true), 1000)
@@ -114,50 +123,40 @@ export default function CookieConsent() {
   }, [])
 
   const handleAcceptAll = () => {
-    setPreferences({
-      essential: true,
-      analytics: true,
-      marketing: true,
-      functional: true,
-    })
-    saveConsent({
-      essential: true,
-      analytics: true,
-      marketing: true,
-      functional: true,
-    })
-    setShowBanner(false)
+    const next = { essential: true, analytics: true, marketing: true, functional: true }
+    setPreferences(next)
+    if (saveConsent(next)) setShowBanner(false)
   }
 
   const handleRejectAll = () => {
-    saveConsent({
-      essential: true,
-      analytics: false,
-      marketing: false,
-      functional: false,
-    })
-    setShowBanner(false)
+    const next = { essential: true, analytics: false, marketing: false, functional: false }
+    setPreferences(next)
+    if (saveConsent(next)) setShowBanner(false)
   }
 
   const handleSavePreferences = () => {
-    saveConsent({
-      ...preferences,
-      essential: true, // Always required
-    })
-    setShowBanner(false)
-    setShowSettings(false)
+    if (saveConsent({ ...preferences, essential: true })) {
+      setShowBanner(false)
+      setShowSettings(false)
+    }
   }
 
-  const saveConsent = (prefs: CookiePreferences) => {
-    localStorage.setItem('cookie_consent', JSON.stringify({
-      ...prefs,
-      timestamp: new Date().toISOString(),
-    }))
-    // Apply the full decision — grant AND revoke — so a changed or withdrawn
-    // preference is always reflected in Consent Mode.
+  const saveConsent = (prefs: CookiePreferences): boolean => {
+    try {
+      localStorage.setItem('cookie_consent', JSON.stringify({
+        ...prefs,
+        timestamp: new Date().toISOString(),
+      }))
+    } catch {
+      setConsentError('Your browser could not save this choice. Optional cookies remain disabled. Allow site storage and try again.')
+      return false
+    }
+    setConsentError(null)
+    // Apply the full decision — grant AND revoke — only after persistence succeeds.
     applyConsentToGtag(prefs)
     pushGtmConsentState(prefs)
     ensureGtmLoaded(prefs)
+    return true
   }
 
   if (!showBanner) return null
@@ -178,6 +177,7 @@ export default function CookieConsent() {
           clear. */}
       <div className={`fixed inset-x-0 z-50 p-4 max-md:top-0 max-md:bottom-auto md:bottom-0 ${showSettings ? 'pb-4' : 'max-md:pb-4 md:pb-safe'}`}>
         <div className="max-w-4xl mx-auto max-h-[85dvh] overflow-y-auto">
+          {consentError && <p role="alert" aria-live="polite" className="mb-3 rounded-xl border border-[var(--av-danger)]/30 bg-white p-3 text-sm text-[var(--av-danger)] shadow-lg">{consentError}</p>}
           {showSettings ? (
             // Settings Panel
             <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-6 animate-slide-up">

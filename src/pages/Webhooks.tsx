@@ -271,9 +271,14 @@ export default function WebhooksPage() {
     }
   }
 
-  function copyWebhookUrl(url: string) {
-    navigator.clipboard.writeText(url)
-    showToast('URL copied to clipboard', 'success')
+  async function copyWebhookUrl(url: string) {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable')
+      await navigator.clipboard.writeText(url)
+      showToast('URL copied to clipboard', 'success')
+    } catch {
+      showToast('Could not copy automatically. Check browser permissions and copy the URL manually.', 'error')
+    }
   }
 
   function generateSecret(): string {

@@ -218,9 +218,14 @@ export default function APIKeysPage() {
     }
   }
 
-  function copyToClipboard(text: string) {
-    navigator.clipboard.writeText(text)
-    showToast('Copied to clipboard', 'success')
+  async function copyToClipboard(text: string) {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable')
+      await navigator.clipboard.writeText(text)
+      showToast('Copied to clipboard', 'success')
+    } catch {
+      showToast('Could not copy automatically. Check browser permissions and copy the value manually.', 'error')
+    }
   }
 
   function formatDate(dateStr: string): string {

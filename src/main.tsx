@@ -31,10 +31,18 @@ const recoverableRuntimeError = (value: unknown) => {
   return /Failed to fetch dynamically imported module|Importing a module script failed|block checksum mismatch|Loading chunk/i.test(message)
 }
 
+let runtimeRecoveryStarted = false
 const recoverRuntimeState = async () => {
+  if (runtimeRecoveryStarted) return
+  runtimeRecoveryStarted = true
   const key = 'avenize-runtime-recovery'
-  if (sessionStorage.getItem(key) === '1') return
-  sessionStorage.setItem(key, '1')
+  try {
+    if (sessionStorage.getItem(key) === '1') return
+    sessionStorage.setItem(key, '1')
+  } catch {
+    // Keep recovery available when browser storage is restricted; the in-memory
+    // guard still prevents concurrent recovery loops in this page.
+  }
   try { const registrations = await navigator.serviceWorker?.getRegistrations(); await Promise.all((registrations ?? []).map((registration) => registration.unregister())) } catch { /* best effort */ }
   try { const cacheNames = await caches.keys(); await Promise.all(cacheNames.map((name) => caches.delete(name))) } catch { /* best effort */ }
   window.location.reload()
@@ -54,6 +62,7 @@ if (Capacitor.isNativePlatform()) {
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
+  // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- nativeCheckoutReturnUrl fixes the custom-scheme host/path and URL-encodes the opaque reference.
   if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
 }
 

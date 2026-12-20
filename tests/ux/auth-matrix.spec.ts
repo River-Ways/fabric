@@ -26,8 +26,68 @@ test.describe('Auth launch matrix — public surface', () => {
     // Visitors now choose a starting point first; the workspace path leads to
     // the credential form. Walk the guided entry, then assert the form.
     await page.getByRole('button', { name: /set up a workspace/i }).first().click()
+    await page.getByRole('button', { name: /6–15 people/i }).click()
+    await page.getByRole('button', { name: /Win and manage more customers/i }).click()
+    await page.getByRole('button', { name: /continue to account setup/i }).click()
     await expect(page.locator('input[type="email"]').first()).toBeVisible()
     await expect(page.getByText(/google/i).first()).toBeVisible()
+  })
+
+  test('signup prevents duplicate OAuth requests and recovers after a network failure', async ({ page }) => {
+    let authorizeRequests = 0
+    await page.route('**/auth/v1/authorize**', async route => {
+      authorizeRequests += 1
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await route.abort('failed')
+    })
+    await page.goto('/signup')
+    await page.getByRole('button', { name: /set up a workspace/i }).first().click()
+    await page.getByRole('button', { name: /continue to account setup/i }).click()
+
+    const googleButton = page.getByRole('button', { name: /continue with google/i })
+    await googleButton.click()
+    await expect(page.getByRole('button', { name: /connecting/i })).toBeDisabled()
+    await expect(page.getByRole('alert')).toContainText(/could not reach avenize/i)
+    await expect(page.getByRole('button', { name: /continue with google/i })).toBeEnabled()
+    expect(authorizeRequests).toBe(1)
+  })
+
+  test('signup recovers cleanly when the auth request loses network connectivity', async ({ page }) => {
+    await page.route('**/auth/v1/signup**', route => route.abort('failed'))
+    await page.goto('/signup')
+    await page.getByRole('button', { name: /set up a workspace/i }).first().click()
+    await page.getByRole('button', { name: /6–15 people/i }).click()
+    await page.getByRole('button', { name: /Win and manage more customers/i }).click()
+    await page.getByRole('button', { name: /continue to account setup/i }).click()
+
+    await page.getByPlaceholder('Acme Nigeria Ltd').fill('Northstar Services')
+    await page.getByPlaceholder('Chinedu Okonkwo').fill('Ada Okafor')
+    await page.getByPlaceholder('you@company.com').fill('ada@example.test')
+    await page.getByPlaceholder('Min. 8 characters').fill('StrongPass!234')
+    await page.getByPlaceholder('Re-enter your password').fill('StrongPass!234')
+    await page.getByRole('button', { name: /create my workspace/i }).click()
+
+    await expect(page.getByRole('alert')).toContainText(/could not reach avenize|interrupted signup/i)
+    await expect(page.getByRole('button', { name: /create my workspace/i })).toBeEnabled()
+  })
+
+  test('login recovers cleanly when the auth request loses network connectivity', async ({ page }) => {
+    await page.route('**/auth/v1/token**', route => route.abort('failed'))
+    await page.goto('/login')
+    await page.getByLabel('Email').fill('ada@example.test')
+    await page.getByLabel('Password').fill('StrongPass!234')
+    await page.getByRole('button', { name: /^sign in$/i }).click()
+    await expect(page.getByRole('alert')).toContainText(/could not reach avenize/i)
+    await expect(page.getByRole('button', { name: /^sign in$/i })).toBeEnabled()
+  })
+
+  test('password reset recovers cleanly when the auth request loses network connectivity', async ({ page }) => {
+    await page.route('**/auth/v1/recover**', route => route.abort('failed'))
+    await page.goto('/forgot-password')
+    await page.getByPlaceholder('Enter your email').fill('ada@example.test')
+    await page.getByRole('button', { name: /send reset link/i }).click()
+    await expect(page.getByRole('alert')).toContainText(/could not reach avenize/i)
+    await expect(page.getByRole('button', { name: /send reset link/i })).toBeEnabled()
   })
 
   test('forgot-password renders and submits to a confirmation state', async ({ page }) => {
@@ -49,6 +109,13 @@ test.describe('Auth launch matrix — public surface', () => {
     await page.goto('/auth/callback')
     await expect(page.locator('body')).not.toContainText('Cannot read')
     await expect(page.locator('body')).not.toContainText('404')
+  })
+
+  test('auth callback renders a recoverable error when code exchange loses connectivity', async ({ page }) => {
+    await page.route('**/auth/v1/token**', route => route.abort('failed'))
+    await page.goto('/auth/callback?code=interrupted-auth-code')
+    await expect(page.getByRole('alert')).toContainText(/could not complete sign in|could not reach avenize|expired or was interrupted/i)
+    await expect(page.getByRole('button', { name: /back to sign in/i })).toBeVisible()
   })
 
   test('deep-link bounce preserves the return path (?redirect=)', async ({ page }) => {

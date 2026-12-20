@@ -1,8 +1,8 @@
 # AVENIZE BRAND CONSTITUTION
 
 **Status:** Governing brand law
-**Version:** 3.0
-**Effective:** 2026-09-17
+**Version:** 4.0
+**Effective:** 2026-12-16
 
 This document is the single source of truth for the Avenize brand identity. It governs the public website, product application, onboarding, Sarah, native surfaces, documents, campaigns, social creative, and brand assets.
 
@@ -12,31 +12,31 @@ This document is the single source of truth for the Avenize brand identity. It g
 **Avenize**
 
 ### Brand meaning
-Avenize is derived from **avenue**: a clear route, a place where things connect, and a way forward.
+Avenize stands for a home where people, businesses, ideas and opportunity connect to make human progress possible.
 
 ### Brand line
-**The Avenue for Business.**
+**The Home of Human Progress.**
 
 ### Brand essence
-**Clarity in motion.**
+**Human progress, made tangible.**
 
 ### Brand promise
-**A clearer way to run your business.**
+**Make progress clear, connected and measurable.**
 
 ### Product category
 **Business Operating System** is the descriptive category. It is not the primary brand idea.
 
 ## 2. Core idea
 
-Businesses contain many moving parts: people, customers, sales, quotes, orders, money, work, and decisions.
+Human progress happens when people can learn, build, work, create, collaborate and solve meaningful problems.
 
-Avenize brings those parts together and gives the business a clearer way through them.
+Avenize connects the people, tools, opportunities and work that help progress happen.
 
 The brand idea is:
 
-**See → Understand → Decide → Act → Move Forward**
+**Connect → Understand → Create → Improve → Move Forward**
 
-The avenue metaphor should be felt through connection, direction, continuity, and progress rather than illustrated literally with road graphics.
+The Home of Human Progress should be felt through belonging, clarity, agency, continuity and measurable outcomes—not abstract inspiration or literal illustrations of a home.
 
 ## 3. Brand personality
 
@@ -240,7 +240,7 @@ Example:
 → **Payment**
 → **Revenue**
 
-This is how the Avenue idea becomes product behaviour: things connect, move, and become understandable.
+This is how the Home of Human Progress becomes product behaviour: people and business activity connect, progress becomes visible, and meaningful next steps become easier.
 
 ## 13. Marketing relationship model
 
@@ -254,7 +254,7 @@ Real people, real business situations, and real product interfaces are preferred
 
 ## 14. Non-negotiable rules
 
-1. **Avenize means The Avenue for Business.**
+1. **Avenize is The Home of Human Progress.**
 2. **Hanken Grotesk Variable is the single brand typeface.**
 3. **Neutral-first colour is the identity.**
 4. **AI is not the visual identity.**

@@ -122,8 +122,11 @@ def _live_converged() -> tuple[bool, str]:
         **{k: v for k, v in __import__("os").environ.items()},
     }
     try:
+        # Resolve the companion probe from this checked-out script, not from
+        # REPO_ROOT (an environment override must never select an executable).
+        probe_script = Path(__file__).resolve().with_name("probe_convergence_state.py")
         proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
+            [sys.executable, str(probe_script)],
             capture_output=True,
             text=True,
             timeout=300,

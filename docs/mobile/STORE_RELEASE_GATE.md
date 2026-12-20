@@ -12,6 +12,18 @@ A separate Expo/React Native application previously lived under `mobile/`. It wa
 
 Capacitor is authoritative because it is the only shell that can actually be submitted, and because it inherits every web fix automatically — including the mobile sign-in fix and the responsive/accessibility work verified in the release closeout.
 
+## Browser installation (phone, tablet and desktop)
+
+The web application is the immediately available installable distribution path while native store access is pending.
+
+- The canonical PWA origin is `https://app.avenize.com`; the marketing site at `https://avenize.com/download/` directs visitors to its app-origin installation page.
+- The app manifest declares the app origin, standalone display mode and standard 192px/512px PNG icons.
+- The install page supports the browser install prompt where available and provides explicit Safari, Android Chrome, Windows and macOS browser guidance.
+- The service worker caches only the versioned application shell/install resources; authenticated API requests remain network-only and must not be treated as offline-readable business data.
+- PWA installation does not certify native camera, microphone, background, push, file-system or payment behavior. Those remain subject to native-device tests.
+
+Do not publish a direct APK/IPA download until the artifact is signed, reproducibly built, security-scanned and verified for the exact release SHA. Store submission remains separate.
+
 ## iOS
 
 - Bundle ID: `com.avenize.app`

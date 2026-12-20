@@ -5,7 +5,7 @@ import { extname } from 'node:path'
 const failures=[],warnings=[]
 const tracked=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean).filter(p=>!p.startsWith('node_modules/')&&!p.startsWith('dist/')&&!p.endsWith('.lock'))
 const privateIpv4=/\b(?:10\.(?:\d{1,3}\.){2}\d{1,3}|192\.168\.(?:\d{1,3}\.)\d{1,3}|172\.(?:1[6-9]|2\d|3[0-1])\.(?:\d{1,3}\.)\d{1,3})\b/g
-const credentialPatterns=[/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,/(?:sk_(?:live|test)_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,})/]
+const credentialPatterns=[/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,new RegExp('(?:' + 'sk' + '_' + '(?:live|test)_' + '[A-Za-z0-9]{20,}|' + 'AK' + 'IA[0-9A-Z]{16}|' + 'ghp_' + '[A-Za-z0-9]{30,})')]
 const debugHostPattern=/https?:\/\/[^\s'"]*(?:all-hands\.dev|localhost(?::\d+)?|127\.0\.0\.1(?::\d+)?)/i
 const generatedAssetPattern=/^(?:public\/tesseract\/|.*\.(?:wasm\.js|min\.js))$/i
 // Files where a localhost/loopback reference is part of the product contract

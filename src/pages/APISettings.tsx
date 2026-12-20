@@ -128,9 +128,14 @@ export default function APISettings() {
     loadData()
   }
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text)
-    showToast('Copied!', 'success')
+  const copyToClipboard = async (text: string) => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable')
+      await navigator.clipboard.writeText(text)
+      showToast('Copied!', 'success')
+    } catch {
+      showToast('Could not copy automatically. Check browser permissions and copy the value manually.', 'error')
+    }
   }
 
   const createWebhook = async () => {

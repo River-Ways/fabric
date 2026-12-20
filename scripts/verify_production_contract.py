@@ -11,11 +11,12 @@ import json
 import os
 import re
 import sys
-import urllib.error
-import urllib.request
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from security.safe_http import request as safe_https_request
 CONTRACT_PATH = ROOT / "supabase" / "contract" / "production_contract.json"
 _OPENAPI_CACHE = None
 
@@ -24,13 +25,12 @@ def request(url, key, method="GET", body=None, timeout=20):
     headers = {"apikey": key, "Accept": "application/json"}
     if body is not None:
         headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(url, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
-            return res.status, res.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as e:
-        return e.code, e.read().decode("utf-8", errors="replace")
-    except OSError:
+        status, _, response_body = safe_https_request(
+            url, headers=headers, method=method, body=body, timeout=timeout
+        )
+        return status, response_body
+    except Exception:
         return 0, ""
 
 
@@ -152,18 +152,20 @@ def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
     and a 405 (no OPTIONS handler) does NOT prove reachability from the app.
     Returns (verdict, http); verdict is True/False or None when unjudgeable."""
     url = f"{base}/functions/v1/{name}"
-    req = urllib.request.Request(url, method="OPTIONS", headers={
-        "apikey": key,
-        "Origin": origin,
-        "Access-Control-Request-Method": "POST",
-        "Access-Control-Request-Headers": "authorization,content-type,apikey,x-client-info",
-    })
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
-            code, acao = res.status, res.headers.get("Access-Control-Allow-Origin")
-    except urllib.error.HTTPError as e:
-        code, acao = e.code, e.headers.get("Access-Control-Allow-Origin")
-    except OSError:
+        code, response_headers, _ = safe_https_request(
+            url,
+            method="OPTIONS",
+            headers={
+                "apikey": key,
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type,apikey,x-client-info",
+            },
+            timeout=20,
+        )
+        acao = response_headers.get("Access-Control-Allow-Origin")
+    except Exception:
         return None, 0
     if code in (0, 404):
         return None, code

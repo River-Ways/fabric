@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   mapResendEventType,
   renderEmail,
+  renderEmailEvent,
   renderTemplate,
   shouldAdvanceEmailStatus,
   verifySvixSignature,
@@ -24,6 +25,33 @@ describe('template rendering', () => {
     const tpl = 'Task: {{title}}{{#due_date}}, due {{due_date}}{{/due_date}}'
     expect(renderTemplate(tpl, { title: 'Call the supplier' })).toBe('Task: Call the supplier')
     expect(renderTemplate(tpl, { title: 'Call the supplier', due_date: 'Friday' })).toBe('Task: Call the supplier, due Friday')
+  })
+
+  it('uses a dynamic payload subject instead of the stored placeholder', () => {
+    const rendered = renderEmailEvent(
+      { key: 'notification', subject: '{{subject}}', body_html: '<p>{{message}}</p>', body_text: '{{message}}' },
+      { subject: '{{subject}}', payload: { subject: 'Your workspace is ready', message: 'Welcome aboard.' } },
+    )
+    expect(rendered.subject).toBe('Your workspace is ready')
+  })
+
+  it('renders placeholders in the stored subject when no dynamic subject is supplied', () => {
+    const rendered = renderEmailEvent(
+      { key: 'welcome', subject: 'Welcome {{name}} to {{product_name}}', body_html: '{{business_name}}', body_text: '{{business_name}}' },
+      { subject: 'Welcome {{name}} to {{product_name}}', payload: { name: 'Ada', product_name: 'Avenize', business_name: 'Studio' } },
+    )
+    expect(rendered.subject).toBe('Welcome Ada to Avenize')
+  })
+
+  it('escapes untrusted dynamic values in HTML while preserving plain-text content', () => {
+    const untrusted = '<img src=x onerror="alert(1)"> & "hello"'
+    const rendered = renderEmail(
+      { key: 'welcome', subject: 'Hello {{name}}', body_html: '<p>{{name}}</p>', body_text: '{{name}}' },
+      { name: untrusted },
+    )
+    expect(rendered.html).toBe('<p>&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; &quot;hello&quot;</p>')
+    expect(rendered.text).toBe(untrusted)
+    expect(rendered.subject).toBe(`Hello ${untrusted}`)
   })
 
   it('renders the full email (subject + html + text)', () => {

@@ -13,7 +13,11 @@ function getSeen(): SeenTools {
 }
 
 function saveSeen(seen: SeenTools) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(seen))
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(seen))
+  } catch {
+    // Dismissing onboarding should work for this session even if storage is blocked.
+  }
 }
 
 /**

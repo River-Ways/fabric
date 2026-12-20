@@ -192,6 +192,8 @@ if [ "$WITH_DB" = "1" ]; then
         21_passkey_rate_limit_rpc
         22_signature_token_expiry_state_guard
         23_public_schema_create_lockdown
+        47_approval_business_scope
+        48_atomic_leave_request_transitions
         08_security_event_isolation
         09_trigger_field_resolution
         25_staff_active_flag_consistency

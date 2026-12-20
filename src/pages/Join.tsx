@@ -1,5 +1,5 @@
 import { formatDate } from '../lib/format'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -17,9 +17,10 @@ type InviteInfo = {
 export default function Join() {
   const { inviteId } = useParams()
   const navigate = useNavigate()
-  const { refreshStaff } = useAuth()
+  const { session, staff, membership, refreshStaff, signOut } = useAuth()
   const [info, setInfo] = useState<InviteInfo | null>(null)
   const [loadingInfo, setLoadingInfo] = useState(true)
+  const [inviteLoadError, setInviteLoadError] = useState<string | null>(null)
   const [fullName, setFullName] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -29,6 +30,8 @@ export default function Join() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [step, setStep] = useState<'review' | 'account' | 'success'>('review')
+  const [acceptingExisting, setAcceptingExisting] = useState(false)
+  const existingInviteAttempt = useRef(false)
 
   const validatePassword = () => {
     if (password.length < 8) {
@@ -44,23 +47,85 @@ export default function Join() {
   }
 
   useEffect(() => {
-    if (!inviteId) return
-    
-    supabase.rpc('get_invite_info', { invite_id: inviteId }).then(({ data, error: rpcError }) => {
-      if (rpcError || !data || data.length === 0) {
-        setInfo(null)
-      } else {
-        const invite = data[0] as InviteInfo
-        // Check if expired
-        if (invite.expires_at && new Date(invite.expires_at) < new Date()) {
-          setInfo({ ...invite, valid: false })
-        } else {
-          setInfo(invite)
-        }
+    let cancelled = false
+    const loadInvitation = async () => {
+      if (!inviteId) {
+        setInviteLoadError('This invitation link is incomplete. Ask the person who invited you for a new link.')
+        setLoadingInfo(false)
+        return
       }
-      setLoadingInfo(false)
-    })
+      setLoadingInfo(true)
+      setInviteLoadError(null)
+      try {
+        const { data, error: rpcError } = await supabase.rpc('get_invite_info', { invite_id: inviteId })
+        if (cancelled) return
+        if (rpcError) throw rpcError
+        if (!data || data.length === 0) {
+          setInfo(null)
+        } else {
+          const invite = data[0] as InviteInfo
+          setInfo(invite.expires_at && new Date(invite.expires_at) < new Date() ? { ...invite, valid: false } : invite)
+        }
+      } catch (requestError) {
+        console.warn('Invitation details could not be loaded:', requestError)
+        if (!cancelled) {
+          setInfo(null)
+          setInviteLoadError('We could not load this invitation. Check your connection and try again.')
+        }
+      } finally {
+        if (!cancelled) setLoadingInfo(false)
+      }
+    }
+    void loadInvitation()
+    return () => { cancelled = true }
   }, [inviteId])
+
+  useEffect(() => {
+    if (!inviteId || !info?.valid || !session?.user?.id || step === 'success' || existingInviteAttempt.current) return
+    if (membership === 'member') {
+      if (staff?.business_id === info.business_id) navigate('/app', { replace: true })
+      else setError('This account already has an active workspace. Switch to the account that received this invitation, or ask the inviter for the correct account email.')
+      return
+    }
+    if (membership !== 'onboarding_required') return
+    const invitedEmail = info.email.trim().toLowerCase()
+    const signedInEmail = session.user.email?.trim().toLowerCase()
+    if (!signedInEmail || signedInEmail !== invitedEmail) {
+      setError(`This invitation was sent to ${info.email}. Sign out and sign in with that email to continue.`)
+      return
+    }
+
+    existingInviteAttempt.current = true
+    setAcceptingExisting(true)
+    const staffName = session.user.user_metadata?.full_name || session.user.user_metadata?.name || ''
+    void Promise.resolve(supabase.rpc('accept_invite', { p_token: inviteId, p_staff_name: staffName }))
+      .then(async ({ error: inviteError }) => {
+        if (inviteError) {
+          if (/already a member/i.test(inviteError.message)) {
+            await refreshStaff()
+            navigate('/app', { replace: true })
+            return
+          }
+          setError(inviteError.message)
+          setAcceptingExisting(false)
+          existingInviteAttempt.current = false
+          return
+        }
+        await refreshStaff()
+        navigate('/app', { replace: true })
+      }, (requestError: unknown) => {
+        console.warn('Existing-account invitation acceptance failed:', requestError)
+        setError('We could not accept this invitation. Check your connection and try again.')
+        setAcceptingExisting(false)
+        existingInviteAttempt.current = false
+      })
+      .catch((requestError: unknown) => {
+        console.warn('Existing-account invitation refresh failed:', requestError)
+        setError('Your invitation was accepted, but we could not refresh workspace access. Reload the page to continue.')
+        setAcceptingExisting(false)
+        existingInviteAttempt.current = false
+      })
+  }, [inviteId, info?.valid, info?.email, session?.user?.id, session?.user?.email, session?.user?.user_metadata, membership, staff?.business_id, refreshStaff, navigate, step])
 
   const handleSignUp = async (e: FormEvent) => {
     e.preventDefault()
@@ -73,51 +138,61 @@ export default function Join() {
     
     setSubmitting(true)
     setError(null)
+    existingInviteAttempt.current = true
 
-    // Sign up new user
-    const { data: authData, error: signUpError } = await supabase.auth.signUp({
-      email: info.email,
-      password,
-      options: {
-        data: { full_name: fullName },
-        emailRedirectTo: `${window.location.origin}/auth/callback?token=${inviteId}`
-      },
-    })
+    try {
+      // Sign up new user. Network failures are caught so the form never remains
+      // stuck in its submitting state and the invitation can be retried.
+      const { data: authData, error: signUpError } = await supabase.auth.signUp({
+        email: info.email,
+        password,
+        options: {
+          data: { full_name: fullName },
+          emailRedirectTo: `${window.location.origin}/auth/callback?token=${inviteId}`
+        },
+      })
 
-    if (signUpError) {
-      setError(signUpError.message)
+      if (signUpError) throw signUpError
+
+      if (!authData.session) {
+        // The canonical email-confirmation callback URL carries the validated token.
+        existingInviteAttempt.current = false
+        setStep('success')
+        return
+      }
+
+      // No email confirmation - accept invite immediately. The ref above keeps
+      // the automatic existing-session effect from submitting the token too.
+      const { error: rpcError } = await supabase.rpc('accept_invite', {
+        p_token: inviteId,
+        p_staff_name: fullName,
+      })
+      if (rpcError) throw rpcError
+
+      // Refresh the canonical membership so RequireAuth sees the new staff row.
+      await refreshStaff()
+      navigate('/app', { replace: true })
+    } catch (requestError) {
+      console.warn('Invitation signup or acceptance failed:', requestError)
+      existingInviteAttempt.current = false
+      const message = requestError instanceof Error ? requestError.message : ''
+      setError(/failed to fetch|network|fetch|load failed/i.test(message)
+        ? 'We could not reach Avenize to complete your invitation. Check your connection and try again. If you already received a confirmation email, use that link instead.'
+        : message || 'We could not complete your invitation. Please try again.')
+    } finally {
       setSubmitting(false)
-      return
     }
+  }
 
-    if (!authData.session) {
-      // Email confirmation required - store invite token
-      localStorage.setItem('avenize_pending_invite', JSON.stringify({
-        token: inviteId,
-        businessName: info.business_name,
-        role: info.role,
-      }))
-      setStep('success')
-      setSubmitting(false)
-      return
-    }
-
-    // No email confirmation - accept invite immediately
-    const { error: rpcError } = await supabase.rpc('accept_invite', {
-      p_token: inviteId,
-      p_staff_name: fullName,
-    })
-
-    if (rpcError) {
-      setError(rpcError.message)
-      setSubmitting(false)
-      return
-    }
-
-    // Refresh the canonical membership so RequireAuth sees the new staff row,
-    // then enter the app via the router (no full-page reload).
-    await refreshStaff()
-    navigate('/app', { replace: true })
+  if (acceptingExisting) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
+        <div className="text-center">
+          <div className="w-8 h-8 border-2 border-[var(--av-primary, #4285F4)] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-sm text-black mt-4">Accepting your invitation…</p>
+        </div>
+      </div>
+    )
   }
 
   if (loadingInfo) {
@@ -129,6 +204,19 @@ export default function Join() {
           </div>
           <div className="w-8 h-8 border-2 border-[var(--av-primary, #4285F4)] border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-sm text-black mt-4">Loading invitation...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (inviteLoadError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-4">
+          <h2 className="text-xl font-semibold">Invitation unavailable</h2>
+          <p role="alert" className="text-sm text-black/60">{inviteLoadError}</p>
+          <button type="button" onClick={() => window.location.reload()} className="w-full rounded-xl avenize-gradient text-white py-3 text-sm font-semibold">Try again</button>
+          <Link to="/login" className="block text-sm text-[var(--av-primary, #4285F4)] hover:underline">Back to sign in</Link>
         </div>
       </div>
     )
@@ -223,7 +311,7 @@ export default function Join() {
           </div>
 
           {error && (
-            <div className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-xl px-4 py-3 text-sm">
+            <div role="alert" aria-live="polite" className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-xl px-4 py-3 text-sm">
               {error}
             </div>
           )}
@@ -338,7 +426,7 @@ export default function Join() {
           <div className="pt-4 border-t border-black/5 text-center">
             <p className="text-sm text-black">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link to={`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`} className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
                 Sign in
               </Link>
             </p>
@@ -390,9 +478,14 @@ export default function Join() {
 
         {/* Error */}
         {error && (
-          <div className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-xl px-4 py-3 text-sm">
+          <div role="alert" aria-live="polite" className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-xl px-4 py-3 text-sm">
             {error}
           </div>
+        )}
+        {session?.user && info?.email && session.user.email?.trim().toLowerCase() !== info.email.trim().toLowerCase() && (
+          <button type="button" onClick={async () => { await signOut(); navigate(`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`) }} className="w-full rounded-xl border border-black/10 py-3 text-sm font-medium text-black">
+            Switch account
+          </button>
         )}
 
         {/* Actions */}
@@ -407,7 +500,7 @@ export default function Join() {
           <div className="text-center">
             <p className="text-sm text-black">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link to={`/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}`} className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
                 Sign in
               </Link>
             </p>

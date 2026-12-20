@@ -23,11 +23,12 @@ import json
 import os
 import re
 import sys
-import urllib.error
-import urllib.request
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from security.safe_http import request as safe_https_request
 SRC = ROOT / "src"
 
 # `.from('table')` then, within a bounded window, `.select('a,b,c')`. The window
@@ -88,12 +89,13 @@ def extract_frontend_columns() -> dict[str, set[str]]:
 
 
 def request(url: str, key: str, timeout: int = 20):
-    req = urllib.request.Request(url, headers={"apikey": key, "Authorization": f"Bearer {key}"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.status, r.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        return e.code, e.read().decode("utf-8", "replace")
+        status, _, body = safe_https_request(
+            url,
+            headers={"apikey": key, "Authorization": f"Bearer {key}"},
+            timeout=timeout,
+        )
+        return status, body
     except Exception:
         return 0, ""
 
