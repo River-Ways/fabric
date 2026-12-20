@@ -6,7 +6,7 @@ const source = readFileSync(join(process.cwd(), 'src/pages/LeadCapture.tsx'), 'u
 
 describe('public lead capture attribution', () => {
   it('persists the stored campaign source and click identifiers with the lead', () => {
-    expect(source).toMatch(/getStoredAttribution\(\)/)
+    expect(source).toMatch(/captureAttribution\(\)/)\n    expect(source).toMatch(/getStoredAttribution\(\)/)
     expect(source).toMatch(/utm_source: attribution\?\.source/)
     expect(source).toMatch(/utm_medium: attribution\?\.medium/)
     expect(source).toMatch(/utm_campaign: attribution\?\.campaign/)
