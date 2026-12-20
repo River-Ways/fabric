@@ -91,8 +91,9 @@ export default function Join() {
     }
 
     if (!authData.session) {
-      // Email confirmation required - store invite token
-      localStorage.setItem('avenize_pending_invite', JSON.stringify({
+      // Email confirmation required. The invite token is short-lived state for
+      // this tab; persisting it in localStorage would outlive the session.
+      sessionStorage.setItem('avenize_pending_invite', JSON.stringify({
         token: inviteId,
         businessName: info.business_name,
         role: info.role,

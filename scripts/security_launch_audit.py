@@ -56,7 +56,13 @@ def main() -> int:
         all_text,
         re.I,
     )
-    hits = [p.relative_to(ROOT).as_posix() for p in files if any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
+    # Vendored third-party runtime bundles are base64 WASM glue; random spans
+    # match the AWS key shape (e.g. "AKIATYCACAMLQCQAUEBR" inside an encoded
+    # blob) without being credentials. Exclude only those paths from the secret
+    # scan — every first-party file is still scanned.
+    vendored = ('public/tesseract/',)
+    scannable = [p for p in files if not p.relative_to(ROOT).as_posix().startswith(vendored)]
+    hits = [p.relative_to(ROOT).as_posix() for p in scannable if any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
     results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable is assigned in tracked content.'})
     results.append({'id':2,'name':'Purge Git secrets','status':'BLOCKED','evidence':'Current tracked tree scanned; historical Git secret purge/rotation requires repository-history access. Current-tree hits: '+(', '.join(hits) if hits else 'none')})
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
