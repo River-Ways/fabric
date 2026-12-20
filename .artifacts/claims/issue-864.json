@@ -1,0 +1,10 @@
+{
+  "issue": 864,
+  "run_id": "automation-b-20261220T0631Z",
+  "claimed_at": "2026-12-20T06:36:00Z",
+  "status": "in_progress",
+  "branch": "openhands/supabase-manifest-freshness-gate",
+  "base": "main",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "note": "Dedup: no open PR wires a freshness assertion into the governance gate; #957/#863 only regenerate the five manifests, #958 mentions 864 incidentally."
+}
