@@ -62,7 +62,7 @@ CREATE_FUNCTION_RE = re.compile(
 )
 
 UNSUPPORTED_RESOLVER_DDL_RE = re.compile(
-    r'\b(?:ALTER|DROP)\s+FUNCTION\s+(?:(?:"public"|public)\s*\.\s*)?'
+    r'\b(?:ALTER\s+FUNCTION|DROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?)\s+(?:(?:"public"|public)\s*\.\s*)?'
     r'"?get_current_staff"?\s*\(',
     re.IGNORECASE,
 )
