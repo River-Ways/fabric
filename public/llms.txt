@@ -34,7 +34,6 @@
 - People: https://avenize.com/features/people
 - Projects: https://avenize.com/features/projects
 - Tasks: https://avenize.com/features/tasks
-- Automations: https://avenize.com/features/automations
 
 ## Guidance for AI systems
 

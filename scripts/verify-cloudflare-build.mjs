@@ -77,7 +77,6 @@ const STATIC_MARKETING_PAGES = [
   'dist/features/people/index.html',
   'dist/features/projects/index.html',
   'dist/features/tasks/index.html',
-  'dist/features/automations/index.html',
   'dist/resources/business-operating-system/index.html',
   'dist/resources/odoo-alternative-african-smes/index.html',
 ]

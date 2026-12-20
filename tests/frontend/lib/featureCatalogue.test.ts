@@ -158,7 +158,6 @@ describe('feature catalogue contract', () => {
   it('publishes exactly the documented marketing pages', () => {
     expect(publicFeatures().map((feature) => feature.publicPath).sort()).toEqual([
       '/features/accounting',
-      '/features/automations',
       '/features/crm',
       '/features/finance',
       '/features/inventory',

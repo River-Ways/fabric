@@ -88,6 +88,7 @@ set search_path = public
 as $fn$
 declare
   v_business_id uuid;
+  v_memberships int;
   v_key text := nullif(btrim(coalesce(p_feature_key, '')), '');
   v_note text := nullif(btrim(coalesce(p_note, '')), '');
   v_row public.feature_interest%rowtype;
@@ -117,11 +118,24 @@ begin
     end if;
     v_business_id := p_business_id;
   else
+    -- Omitting the business is only unambiguous for a single-business member.
+    -- Picking the earliest staff row would file interest against whichever
+    -- business the person joined first, not the one they are working in.
+    select count(*) into v_memberships
+    from public.staff s
+    where s.user_id = auth.uid();
+
+    if v_memberships = 0 then
+      raise exception 'business_membership_required' using errcode = '42501';
+    end if;
+
+    if v_memberships > 1 then
+      raise exception 'business_id_required' using errcode = '22023';
+    end if;
+
     select s.business_id into v_business_id
     from public.staff s
-    where s.user_id = auth.uid()
-    order by s.created_at
-    limit 1;
+    where s.user_id = auth.uid();
   end if;
 
   if v_business_id is null then
@@ -154,6 +168,7 @@ set search_path = public
 as $fn$
 declare
   v_business_id uuid;
+  v_memberships int;
 begin
   if auth.uid() is null then
     return;
@@ -168,11 +183,21 @@ begin
     end if;
     v_business_id := p_business_id;
   else
+    select count(*) into v_memberships
+    from public.staff s
+    where s.user_id = auth.uid();
+
+    if v_memberships = 0 then
+      return;
+    end if;
+
+    if v_memberships > 1 then
+      raise exception 'business_id_required' using errcode = '22023';
+    end if;
+
     select s.business_id into v_business_id
     from public.staff s
-    where s.user_id = auth.uid()
-    order by s.created_at
-    limit 1;
+    where s.user_id = auth.uid();
   end if;
 
   if v_business_id is null then

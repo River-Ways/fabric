@@ -144,3 +144,15 @@ Database matrix: start `postgres:15`, apply `ci_shim.sql`,
 `001_initial_schema.sql` and the superseded signatures, then the migration
 twice and the closure. The 13 assertions and the expected privilege state are
 listed above.
+
+## Review response (2026-12-19)
+
+- D13 multi-business attribution fixed; `tests/database/45_feature_interest_authorization.sql`
+  (11 assertions, negative-controlled).
+- D14: Reports and Automations were `available` while the module gate refused
+  them; moved to Coming. Public `/features/automations` page and its references
+  removed.
+- Catalogue claims validator: 29 available, 0 failures, 0 gated.
+- 1424 unit tests (151 files), tsc 0, chain 471/471, axe 0 violations,
+  artifact 48/48 (37 marketing routes).
+- Packet: `docs/operations/reviews/FEATURE_DIRECTORY_CATALOGUE_REVIEW_PACKET.md`.
