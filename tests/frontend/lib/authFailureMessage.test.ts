@@ -73,6 +73,38 @@ describe('describeAuthFailure', () => {
   it('accepts a plain string error as well as an error object', () => {
     expect(describeAuthFailure('Invalid login credentials', CONFIGURED)).toBe(AUTH_COPY.badCredentials)
   })
+
+  it('uses the caller fallback for an unrecognised failure so specific recovery is not lost', () => {
+    // A passkey failure on a device with no authenticator is not an outage.
+    const passkeyFallback = 'Passkey sign-in failed. Use your password instead.'
+    expect(describeAuthFailure({ message: 'NotSupportedError' }, { configured: true, fallback: passkeyFallback })).toBe(
+      passkeyFallback
+    )
+    expect(describeAuthFailure(undefined, { configured: true, fallback: passkeyFallback })).toBe(passkeyFallback)
+  })
+
+  it('still reports a transport failure as unreachable even when a fallback is supplied', () => {
+    // The fallback must not mask the truth about the network or the deployment.
+    expect(
+      describeAuthFailure({ message: 'Failed to fetch' }, { configured: true, fallback: 'Try again later.' })
+    ).toBe(AUTH_COPY.unreachable)
+    expect(
+      describeAuthFailure({ message: 'Failed to fetch' }, { configured: false, fallback: 'Try again later.' })
+    ).toBe(AUTH_COPY.notConnected)
+  })
+})
+
+describe('configuration detection', () => {
+  const read = (file: string) => readFileSync(join(process.cwd(), 'src', 'lib', file), 'utf8')
+
+  it('treats an explicitly-set placeholder host as not configured', () => {
+    // A copied .env can set the placeholder explicitly. Calling that
+    // "configured" would tell the customer to check their own connection.
+    const source = read('supabase.ts')
+    expect(source).toContain('placeholder.supabase.co')
+    expect(source).toMatch(/isRealSetting|isSupabaseConfigured/)
+    expect(source).not.toMatch(/isSupabaseConfigured\s*=\s*Boolean\(\s*supabaseUrl\s*&&\s*supabaseAnonKey\s*\)/)
+  })
 })
 
 describe('auth surfaces route failures through the helper', () => {
@@ -96,5 +128,19 @@ describe('auth surfaces route failures through the helper', () => {
       expect(source).toContain('isSupabaseConfigured')
       expect(source).toContain('auth-not-configured')
     }
+  })
+
+  it('the passkey path does not surface a raw device or transport message', () => {
+    // loginWithPasskey throws; before the review this branch rendered
+    // e.message verbatim, so an unconfigured build still said "Failed to fetch".
+    const source = read('Login.tsx')
+    expect(source).not.toMatch(/setError\(\s*msg\s*\|\|/)
+    expect(source).toContain('Passkey sign-in failed. Use your password instead.')
+  })
+
+  it('the resend path explains the failure instead of a bare "Failed to resend email"', () => {
+    const source = read('Signup.tsx')
+    expect(source).not.toContain("setError('Failed to resend email')")
+    expect(source).toContain('We could not resend the email')
   })
 })

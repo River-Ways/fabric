@@ -120,7 +120,14 @@ export default function Login() {
       if (!ok) setError('Passkey sign-in failed. Use your password instead.')
     } catch (e) {
       const msg = (e as Error)?.message || ''
-      if (!/cancel|abort|notallowed/i.test(msg)) setError(msg || 'Passkey sign-in failed. Use your password instead.')
+      if (!/cancel|abort|notallowed/i.test(msg)) {
+        setError(
+          describeAuthFailure(e, {
+            configured: isSupabaseConfigured,
+            fallback: 'Passkey sign-in failed. Use your password instead.',
+          })
+        )
+      }
     } finally {
       setLoading(false)
     }

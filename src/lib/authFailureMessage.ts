@@ -21,6 +21,12 @@ import { classifyError } from './errorClassification'
 export interface AuthFailureOptions {
   /** Whether this build carries a Supabase URL and publishable key. */
   configured: boolean
+  /**
+   * Copy for an unrecognised failure. A caller whose operation has specific
+   * recovery guidance (a passkey fallback, a resend) supplies it, so a device
+   * error is not described as an outage.
+   */
+  fallback?: string
 }
 
 export const AUTH_COPY = {
@@ -56,7 +62,20 @@ function isTransportNoise(message: string): boolean {
   )
 }
 
+/**
+ * A bare error name or code is not something a customer can act on:
+ * `NotSupportedError`, `PGRST202`, `DOMException`. Recognised by shape — a
+ * single unspaced token, or an `…Error` identifier — because the provider's
+ * sentence-like messages must survive.
+ */
+function isIdentifier(message: string): boolean {
+  if (/^[A-Za-z0-9_.-]*Error$/.test(message)) return true
+  return !/\s/.test(message) && message.length <= 40
+}
+
 export function describeAuthFailure(error: unknown, options: AuthFailureOptions): string {
+  const fallback = options.fallback || AUTH_COPY.temporary
+
   // A build without configuration cannot reach any project. This is the
   // deployment's fault, not the customer's, and it must say so plainly.
   if (!options.configured) return AUTH_COPY.notConnected
@@ -87,11 +106,11 @@ export function describeAuthFailure(error: unknown, options: AuthFailureOptions)
   }
 
   if (category === 'validation' || category === 'user' || category === 'expected' || category === 'payment') {
-    return message || AUTH_COPY.temporary
+    return message || fallback
   }
 
-  // Anything unrecognised is still shown, unless it is transport noise — that
-  // is the one case where the raw text actively misleads.
-  if (message && !isTransportNoise(message)) return message
-  return AUTH_COPY.temporary
+  // Anything unrecognised is still shown, unless it is transport noise or a
+  // bare error identifier — those actively mislead or mean nothing to a customer.
+  if (message && !isTransportNoise(message) && !isIdentifier(message)) return message
+  return fallback
 }

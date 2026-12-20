@@ -148,7 +148,7 @@ export default function Signup() {
 
   const handleResendEmail = async () => {
     try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } }); if (resendError) throw resendError; setError(null) }
-    catch { setError('Failed to resend email') }
+    catch (e) { setError(describeAuthFailure(e, { configured: isSupabaseConfigured, fallback: 'We could not resend the email. Try again in a moment.' })) }
   }
 
   if (step !== 'success' && !entryChoiceDone) {
