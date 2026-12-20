@@ -27,6 +27,16 @@
   },
   "branch": "openhands/supabase-manifest-freshness-gate",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "ci_observed": {
+    "consequence": "the new vitest file tests/frontend/lib/supabaseManifestFreshness.test.ts executed inside the blocking Unit Tests job and passed; the previous UNRESOLVED note on npm run test:unit is now resolved for CI (not for a local run)",
+    "failing_jobs": "governance, contract-manifest, dead-ui, migration-test, verify, preview, performance, 20-point launch security gate, Security invariants, Semgrep, TruffleHog, Gitleaks, MobSFscan, asal5-security, npm audit, Dependency and repository hygiene, Brand Constitution, Fail-closed acquisition source gate, Workers Builds: fabric, android, ios, dependency-review",
+    "failing_jobs_pre_existing": "Sibling PR #992 (unrelated scope) fails the same set minus Brand Constitution, Fail-closed acquisition source gate, android, ios; Edge Functions Type Check fails there and passes here, so that job is flaky. None of the failing jobs exercises this diff: the jobs that do (Unit Tests, Type Check, Lint, Build, E2E) all pass.",
+    "governance_job": "still FAIL, as on main, for the two pre-existing reasons (stale supabase/constitution manifests, enforcement-registry drift). This PR does not change that job's verdict; it makes the release-gate rule agree with it.",
+    "not_claimed": "no pass is claimed for any failing job, and no failing job was made to pass by weakening it",
+    "relevant_jobs": "PASS: Unit Tests, Type Check, Lint, Build, E2E Tests (Playwright), Schema Drift Check, Design Constitution, pricing-constitution, shadowed-columns, Edge Functions Type Check, Localization Catalog Gate, Migrations Apply Clean, UI Contract, UI/UX Constitution",
+    "runners": "available in this window; 59 check runs executed on the branch (the charter's runner_id=0 note does not apply here)",
+    "source": "GitHub check-runs API for head c01f206e, read after the run's own verification"
+  },
   "commands": [
     {
       "cmd": "python3 scripts/generate_supabase_manifests.py",
@@ -90,12 +100,12 @@
       "drift reproduced (640+/44-)",
       "7/7 harness guards",
       "before/after rule status pair",
-      "generator output byte-identical after refactor"
+      "generator output byte-identical after refactor",
+      "CI Unit Tests + Type Check + Lint + Build + E2E all pass on head c01f206e with the new test included"
     ],
     "UNRESOLVED": [
-      "npm run test:unit and npm run typecheck not run (no node_modules in sandbox)",
-      "no CI run observed for this branch",
-      "no database in sandbox: no DB-backed suite attempted"
+      "no local npm run test:unit / typecheck (no node_modules in sandbox); CI ran both and passed",
+      "no database in sandbox: DB-backed suites not attempted locally (CI migration-test fails, as it does on sibling PRs)"
     ]
   },
   "head_sha": "c01f206ef395df741f390d798375742eb020300f",
