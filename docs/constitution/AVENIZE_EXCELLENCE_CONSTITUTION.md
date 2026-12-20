@@ -48,6 +48,14 @@ accepted by **user journey**, never by page.
 5. **UI is never evidence of capability.** A card labeled "Video", "Transcript", or "AI" is a
    claim, not a feature. Each claimed capability requires an executable acceptance test that
    exercises the real behavior (see Article V).
+6. **Worked example — appraisals, 2026-12.** `/app/appraisals` rendered a complete appraisal
+   form. `performance_reviews` carried two incompatible shapes, the writer sent a column set the
+   table could not satisfy, and every save failed with a not-null violation while the screen said
+   "Failed to save review". No appraisal had ever been recorded. The page was evidence of a form,
+   not of an appraisal. The repair was therefore not "the form saves": it was the write path, the
+   three inherited policies, the lifecycle transitions, the immutability of a finalised record and
+   the audit of a correction — each proved by an executable test with its negative control
+   (`docs/reviews/APPRAISAL_INTEGRITY_REVIEW.md`).
 
 ## Article II — The Exceptionality Bar (six measurable dimensions)
 
