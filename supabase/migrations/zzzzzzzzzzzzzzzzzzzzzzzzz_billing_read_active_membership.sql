@@ -114,13 +114,13 @@ BEGIN
         AND roles = ARRAY['public']::name[]
         AND COALESCE(qual, '') ILIKE '%auth.jwt()%'
         AND COALESCE(qual, '') ILIKE '%service_role%'
-        AND COALESCE(qual, '') !~* '\\mOR\\M'
+        AND COALESCE(qual, '') !~* '\mOR\M'
         AND (
           with_check IS NULL
           OR (
             with_check ILIKE '%auth.jwt()%'
             AND with_check ILIKE '%service_role%'
-            AND with_check !~* '\\mOR\\M'
+            AND with_check !~* '\mOR\M'
           )
         )
       )
