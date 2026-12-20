@@ -867,6 +867,27 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
             + "CREATE POLICY anonymous_billing_read ON public.business_subscriptions FOR SELECT TO anon USING (true);\n"
         },
         1,
+    ),
+    "billing RLS cannot be disabled with IF EXISTS": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "ALTER TABLE IF EXISTS public.business_subscriptions DISABLE ROW LEVEL SECURITY;\n"
+        },
+        1,
+    ),
+    "billing RLS cannot be made non-forced": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "ALTER TABLE public.subscription_payments NO FORCE ROW LEVEL SECURITY;\n"
+        },
+        1,
+    ),
+    "billing table cannot hide in a multi-table IF EXISTS drop": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "DROP TABLE IF EXISTS public.unrelated_table, public.subscription_invoices;\n"
+        },
+        1,
     )
 
 }
