@@ -83,16 +83,34 @@ END $$;
 
 -- Attempt a write that MUST be blocked (RLS/constraint). Never raises.
 CREATE OR REPLACE FUNCTION tests.attempt_write(p_sql text)
-RETURNS void LANGUAGE plpgsql AS $$
+RETURNS void LANGUAGE plpgsql AS $
 BEGIN
   EXECUTE p_sql;
   RAISE NOTICE 'write unexpectedly succeeded (assertion is the read-back below)';
 EXCEPTION WHEN OTHERS THEN
   RAISE NOTICE 'write blocked as expected: %', SQLERRM;
-END $$;
+END $;
 
-GRANT USAGE ON SCHEMA tests TO authenticated;
+-- Anonymous callers must not read billing rows. Treat either a table privilege
+-- denial or an RLS-filtered empty result as a successful negative control.
+CREATE OR REPLACE FUNCTION tests.assert_anon_cannot_read(p_query text, p_description text)
+RETURNS void LANGUAGE plpgsql AS $
+DECLARE
+  v_count bigint;
+BEGIN
+  EXECUTE p_query INTO v_count;
+  IF COALESCE(v_count, 0) = 0 THEN
+    RAISE NOTICE 'ok - %', p_description;
+  ELSE
+    RAISE EXCEPTION 'FAIL - % (anonymous caller read % rows)', p_description, v_count;
+  END IF;
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'ok - % (SELECT privilege denied)', p_description;
+END $;
+
+GRANT USAGE ON SCHEMA tests TO authenticated, anon;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
+GRANT EXECUTE ON FUNCTION tests.assert_anon_cannot_read(text, text) TO anon;
 
 -- ------------------------------------------------------------------
 -- SETUP: two tenants, two owner users, two staff rows.
@@ -264,6 +282,24 @@ END $rls_invariant$;
 -- ------------------------------------------------------------------
 -- From here on, act as the `authenticated` role (RLS enforced).
 -- ------------------------------------------------------------------
+
+-- TEST GROUP 0B: anonymous callers cannot read subscription, payment or invoice
+-- rows. A missing table grant or an RLS-filtered zero-row result both deny access.
+SET LOCAL ROLE anon;
+SELECT tests.assert_anon_cannot_read(
+  'SELECT count(*) FROM public.business_subscriptions',
+  'anonymous caller cannot read business subscriptions'
+);
+SELECT tests.assert_anon_cannot_read(
+  'SELECT count(*) FROM public.subscription_payments',
+  'anonymous caller cannot read subscription payments'
+);
+SELECT tests.assert_anon_cannot_read(
+  'SELECT count(*) FROM public.subscription_invoices',
+  'anonymous caller cannot read subscription invoices'
+);
+
+RESET ROLE;
 SET LOCAL ROLE authenticated;
 
 -- TEST GROUP 1: cross-tenant READ on core business tables.
