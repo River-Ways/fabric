@@ -1,3 +1,15 @@
+## Standing operating protocol (2026-12-19)
+
+Delegated execution with controlled escalation —
+`docs/operations/DEVELOPMENT_AUTHORITY_PROTOCOL.md`. The team fixes defects,
+rehearses migrations on disposable databases, repairs CI, manages branches and
+pull requests, and adds regression tests without asking. Owner gates:
+production deploy/migrate, secrets and DNS, live payments and pricing,
+irreversible data, material auth/privacy changes outside the approved
+architecture, new recurring costs, product direction, and release decisions
+with unresolved material risk. Pushing a reviewable branch and opening a pull
+request are delegated; merging to `main` is not.
+
 ## Session (2026-10-09): Cross-module journey matrix finds the graph was silently empty
 
 The remaining §15 gap was not "more tests" — it was that no test asserted a

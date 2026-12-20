@@ -14,6 +14,11 @@ This repository can be worked on by multiple AI development tools, including Cur
 
 No tool is authoritative by itself.
 
+Authority and escalation are defined in
+[`DEVELOPMENT_AUTHORITY_PROTOCOL.md`](./DEVELOPMENT_AUTHORITY_PROTOCOL.md):
+delegated execution, controlled escalation, and the gates that stay with
+the owner.
+
 ## Work packet
 
 Every substantial task should be expressible as:
