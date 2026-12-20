@@ -7,7 +7,19 @@ import { checkPasswordCompromised, passwordSecurityMessage } from './passwordSec
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
+/**
+ * A build can carry an explicitly-set placeholder — a copied `.env`, a CI
+ * default. Treating that as configured would tell the customer to check their
+ * connection when the deployment itself is the fault, so the placeholder is
+ * recognised here and nowhere else.
+ */
+function isRealSetting(value: string | undefined): boolean {
+  const trimmed = (value || '').trim()
+  if (!trimmed) return false
+  return !trimmed.includes('placeholder.supabase.co')
+}
+
+export const isSupabaseConfigured = isRealSetting(supabaseUrl) && isRealSetting(supabaseAnonKey)
 if (!isSupabaseConfigured) {
   // eslint-disable-next-line no-console
   console.error(

@@ -20,4 +20,6 @@ jobs:
       - uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
-          deny-licenses: GPL-2.0;GPL-3.0
+          # Comma-separated SPDX identifiers. A semicolon-joined string is parsed
+          # as one invalid licence and the action exits before reviewing anything.
+          deny-licenses: GPL-2.0, GPL-3.0

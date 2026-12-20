@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { supabase, isSupabaseConfigured } from '../lib/supabase'
+import { describeAuthFailure, AUTH_COPY } from '../lib/authFailureMessage'
 import { useAuth } from '../lib/AuthContext'
 import { AvenizeMark } from '../components/AvenizeMark'
 import GoogleMark from '../components/GoogleMark'
@@ -31,6 +32,8 @@ const BRAND = {
   success: 'var(--av-success)',
   danger: 'var(--av-danger)',
   dangerSoft: 'rgba(234, 67, 53, 0.08)',
+  warning: 'var(--av-warning)',
+  warningSoft: 'rgba(251, 188, 5, 0.12)',
 }
 
 const MOBILE_TAP_TARGET = '44px'
@@ -117,7 +120,14 @@ export default function Login() {
       if (!ok) setError('Passkey sign-in failed. Use your password instead.')
     } catch (e) {
       const msg = (e as Error)?.message || ''
-      if (!/cancel|abort|notallowed/i.test(msg)) setError(msg || 'Passkey sign-in failed. Use your password instead.')
+      if (!/cancel|abort|notallowed/i.test(msg)) {
+        setError(
+          describeAuthFailure(e, {
+            configured: isSupabaseConfigured,
+            fallback: 'Passkey sign-in failed. Use your password instead.',
+          })
+        )
+      }
     } finally {
       setLoading(false)
     }
@@ -131,7 +141,7 @@ export default function Login() {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
       logSecurityEvent('login_failed', identifier, false, { reason: error.message })
-      setError(error.message)
+      setError(describeAuthFailure(error, { configured: isSupabaseConfigured }))
       setLoading(false)
       return
     }
@@ -163,7 +173,7 @@ export default function Login() {
       options: { redirectTo: `${window.location.origin}/auth/callback` },
     })
     if (error) {
-      setError(error.message)
+      setError(describeAuthFailure(error, { configured: isSupabaseConfigured }))
       setOauthLoading(null)
     }
   }
@@ -176,6 +186,16 @@ export default function Login() {
           <span className="text-xl font-semibold tracking-tight" style={{ color: BRAND.text }}>Avenize</span>
         </div>
         <p className="text-sm mb-6" style={{ color: BRAND.textSecondary }}>{mfaChallenge ? 'Enter your verification code' : 'Sign in to your workspace'}</p>
+        {!isSupabaseConfigured && (
+          <div
+            role="status"
+            data-testid="auth-not-configured"
+            className="text-sm rounded-lg px-3 py-2 mb-4"
+            style={{ color: BRAND.text, backgroundColor: BRAND.warningSoft, border: `1px solid ${BRAND.warning}` }}
+          >
+            {AUTH_COPY.notConnected}
+          </div>
+        )}
         {error && <div role="alert" className="av-state-error text-sm rounded-lg px-3 py-2 mb-4" style={{ color: BRAND.danger, backgroundColor: BRAND.dangerSoft }}>{error}</div>}
         {mfaChallenge ? (
           <form onSubmit={handleMfaVerify} className="space-y-4 mb-4">
