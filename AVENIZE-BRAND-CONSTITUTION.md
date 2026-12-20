@@ -15,7 +15,7 @@ This document is the single source of truth for the Avenize brand identity. It g
 Avenize is derived from **avenue**: a clear route, a place where things connect, and a way forward.
 
 ### Brand line
-**The Avenue for Business.**
+**The Home of Human Progress.**
 
 ### Brand essence
 **Clarity in motion.**
@@ -254,7 +254,7 @@ Real people, real business situations, and real product interfaces are preferred
 
 ## 14. Non-negotiable rules
 
-1. **Avenize means The Avenue for Business.**
+1. **Avenize means The Home of Human Progress.**
 2. **Hanken Grotesk Variable is the single brand typeface.**
 3. **Neutral-first colour is the identity.**
 4. **AI is not the visual identity.**
