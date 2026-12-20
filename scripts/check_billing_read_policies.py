@@ -70,7 +70,7 @@ UNSUPPORTED_BILLING_TABLE_DDL_RE = re.compile(
     r'\bDROP\s+TABLE\b[^;]*\b(business_subscriptions|subscription_payments|subscription_invoices)\b'
     r'|\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(?:(?:"public"|public)\s*\.\s*)?'
     r'"?(business_subscriptions|subscription_payments|subscription_invoices)"?\s+'
-    r'(?:RENAME(?:\s+COLUMN)?\b|SET\s+SCHEMA\b|OWNER\s+TO\b|NO\s+FORCE\s+ROW\s+LEVEL\s+SECURITY\b)',
+    r'(?:RENAME(?:\s+COLUMN)?\b|SET\s+SCHEMA\b|OWNER\s+TO\b|NO\s+FORCE\s+ROW\s+LEVEL\s+SECURITY\b|DROP\s+COLUMN\s+(?:IF\s+EXISTS\s+)?"?business_id"?(?=\s|;))',
     re.IGNORECASE,
 )
 
@@ -886,6 +886,13 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
         {
             "001_billing.sql": guarded_ddl()
             + "DROP TABLE IF EXISTS public.unrelated_table, public.subscription_invoices;\n"
+        },
+        1,
+    ),
+    "billing tenant key cannot be dropped with CASCADE": (
+        {
+            "001_billing.sql": guarded_ddl()
+            + "ALTER TABLE public.business_subscriptions DROP COLUMN business_id CASCADE;\n"
         },
         1,
     )
