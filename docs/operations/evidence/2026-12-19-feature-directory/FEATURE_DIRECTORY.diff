@@ -34,10 +34,26 @@ index e31a09e..92d91ff 100644
        - 'scripts/governance/**'
        - 'scripts/check_design_constitution.py'
 diff --git a/AGENTS.md b/AGENTS.md
-index 267c270..a2f5b6b 100644
+index 267c270..3248293 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -6455,3 +6455,103 @@ about one fact is itself the finding; reconcile before believing either.
+@@ -1,3 +1,15 @@
++## Standing operating protocol (2026-12-19)
++
++Delegated execution with controlled escalation —
++`docs/operations/DEVELOPMENT_AUTHORITY_PROTOCOL.md`. The team fixes defects,
++rehearses migrations on disposable databases, repairs CI, manages branches and
++pull requests, and adds regression tests without asking. Owner gates:
++production deploy/migrate, secrets and DNS, live payments and pricing,
++irreversible data, material auth/privacy changes outside the approved
++architecture, new recurring costs, product direction, and release decisions
++with unresolved material risk. Pushing a reviewable branch and opening a pull
++request are delegated; merging to `main` is not.
++
+ ## Session (2026-10-09): Cross-module journey matrix finds the graph was silently empty
+ 
+ The remaining §15 gap was not "more tests" — it was that no test asserted a
+@@ -6455,3 +6467,117 @@ about one fact is itself the finding; reconcile before believing either.
  CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
  fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
  evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
@@ -141,6 +157,20 @@ index 267c270..a2f5b6b 100644
 +  arbitrary feature keys accepted server-side; `p_business_id` fallback;
 +  roadmap strings ship in the SPA bundle (app host `noindex`); eight public
 +  detail pages only; the shell drift checker remains single-quote only.
++- **D12 (accessibility, site-wide):** running axe against the built
++  `/features/` page found the shared marketing footer's copyright line at
++  **2.4:1** — `#747d74` at `opacity:.7` on `#f2f5ef` — on all 38 public
++  pages. Fixed in `public/discovery.css` (`#4e584f`, opacity removed, 6.7:1).
++  `tests/frontend/lib/marketingContrast.test.ts` computes the ratio from the
++  stylesheet and was negative-controlled (reverting fails 2/3). Re-ran axe:
++  0 violations on `/features`, `/features/crm`, `/pricing`, `/security`, `/`.
++- Full chain evidence: **471/471 migrations apply on a fresh `postgres:15`,
++  0 failures**; on that database the closure holds (`insert=false`,
++  `anon_exec=false`, one policy, one overload) and the functional checks pass.
++- Browser evidence for the public page: 200, 11 feature links, shared nav +
++  footer, 0 console errors, 0 overflow at 1280/375/320.
++- PR #990 opened (repo transferred to `River-Ways/fabric`; the API 307s to the
++  new name, so `gh pr create` must be used rather than the REST helper).
 diff --git a/cloudflare/worker.ts b/cloudflare/worker.ts
 index 20cb64b..1cb4df1 100644
 --- a/cloudflare/worker.ts
@@ -154,12 +184,144 @@ index 20cb64b..1cb4df1 100644
    '/features/crm', '/features/finance', '/features/inventory',
    '/features/accounting', '/features/people', '/features/projects',
    '/features/tasks', '/features/automations',
+diff --git a/docs/operations/AI_DEV_OPERATING_SYSTEM.md b/docs/operations/AI_DEV_OPERATING_SYSTEM.md
+index ea53d7b..ea19527 100644
+--- a/docs/operations/AI_DEV_OPERATING_SYSTEM.md
++++ b/docs/operations/AI_DEV_OPERATING_SYSTEM.md
+@@ -14,6 +14,11 @@ This repository can be worked on by multiple AI development tools, including Cur
+ 
+ No tool is authoritative by itself.
+ 
++Authority and escalation are defined in
++[`DEVELOPMENT_AUTHORITY_PROTOCOL.md`](./DEVELOPMENT_AUTHORITY_PROTOCOL.md):
++delegated execution, controlled escalation, and the gates that stay with
++the owner.
++
+ ## Work packet
+ 
+ Every substantial task should be expressible as:
+diff --git a/docs/operations/DEVELOPMENT_AUTHORITY_PROTOCOL.md b/docs/operations/DEVELOPMENT_AUTHORITY_PROTOCOL.md
+new file mode 100644
+index 0000000..b7f5761
+--- /dev/null
++++ b/docs/operations/DEVELOPMENT_AUTHORITY_PROTOCOL.md
+@@ -0,0 +1,110 @@
++# Avenize Development Authority Protocol
++
++**Status: standing protocol. Effective 2026-12-19.**
++
++This document defines who decides what. It replaces approval-by-increment with
++delegated execution and controlled escalation. It does not change any
++production restriction: permission to implement a fix is never permission to
++deploy it.
++
++## 1. Execution mandate
++
++Work continues on an assigned workstream until it reaches a genuine decision
++gate, an independently verified completion state, or a boundary that requires
++explicit owner authorisation.
++
++Do not pause for routine engineering decisions. Investigate the defect, find
++the root cause, implement the fix, write the regression test, run verification
++and obtain independent validation.
++
++Finding a defect is not completion. Reporting a defect without attempting a
++safe repair is not sufficient when the repair is inside the delegated
++authority below.
++
++## 2. Delegated authority
++
++The team may decide and execute without asking:
++
++| Area | Delegated |
++| --- | --- |
++| Code defects | Investigate, fix, add regression tests |
++| Database migrations | Author, revise and rehearse against disposable databases |
++| Security | Investigate, fix and add negative controls, within the approved architecture |
++| Dependencies | Resolve version conflicts and migration ordering |
++| Architecture | Reversible decisions consistent with the constitutions |
++| CI/CD | Repair pipelines, build failures and automated checks |
++| PR management | Update branches, split unrelated changes, document dependencies, request review |
++| UX and branding | Correct implementation against the design constitution |
++| Documentation | Release packets, evidence registers, operating procedures |
++| Testing | Unit, integration, migration, security and independent validation |
++
++Scope stays reviewable and reversible. A defect does not need to have been in
++the original task list to be fixed.
++
++## 3. Critical decision gates
++
++Stop and escalate only when a decision involves:
++
++1. Production deployment, migration, infrastructure, DNS or secrets.
++2. Live payment operations, billing policy or financial commitments.
++3. Irreversible customer-data changes.
++4. Material authentication, authorisation, privacy or tenant-isolation changes
++   that cannot be resolved inside the approved architecture.
++5. New recurring costs or external contractual commitments.
++6. A material departure from approved product, commercial or brand direction.
++7. A release-blocking risk that needs an explicit business or risk-acceptance
++   decision.
++
++Pushing a reviewable branch and opening a pull request are delegated. Merging
++to `main`, deploying, applying a production migration and changing a secret are
++gated.
++
++## 4. Execution standard
++
++Every workstream runs **FIX → VERIFY → INDEPENDENTLY VALIDATE → CERTIFY →
++CLOSE**.
++
++- **Fix**: implement the repair.
++- **Verify**: run the relevant tests and reproduce the original failure.
++- **Independently validate**: obtain a separate review or an independent test
++  that would fail if the fix were reverted.
++- **Certify**: establish that the defined acceptance criteria are met.
++- **Close**: update the pull request, evidence register and release notes.
++
++Never describe an unexecuted test as passed. Never describe a local rehearsal
++as production evidence.
++
++## 5. Escalation format
++
++A critical decision arrives as one consolidated brief:
++
++- the decision required;
++- why the team cannot decide it independently;
++- what has already been investigated and implemented;
++- exact evidence and test results;
++- security, customer, financial and operational implications;
++- options and trade-offs;
++- the recommendation;
++- what remains blocked.
++
++Do not send repeated messages about individual steps of the same decision.
++
++## 6. Communication cadence
++
++Work continues and the pull requests and evidence records stay current.
++Consolidated updates are given at meaningful milestones. A newly discovered
++critical security vulnerability, a risk of customer-data loss, a production
++incident or an unauthorised change is escalated immediately.
++
++## 7. Boundaries that do not move
++
++No production merge, deployment, migration, secret change, DNS change, live
++payment operation or external commitment is authorised by this protocol. The
++Cloudflare promotion, the live Supabase apply and the payment certification
++remain owner gates.
++
++## 8. Definition of success
++
++The objective is not more reports or more open pull requests. It is a
++functional, secure, independently verified product that can safely onboard and
++serve its first customers.
 diff --git a/docs/operations/FEATURE_DIRECTORY_PRECOMMIT_REVIEW_2026-12-19.md b/docs/operations/FEATURE_DIRECTORY_PRECOMMIT_REVIEW_2026-12-19.md
 new file mode 100644
-index 0000000..ee03d1f
+index 0000000..4e7af1b
 --- /dev/null
 +++ b/docs/operations/FEATURE_DIRECTORY_PRECOMMIT_REVIEW_2026-12-19.md
-@@ -0,0 +1,269 @@
+@@ -0,0 +1,275 @@
 +# Explore Avenize — independent pre-commit review
 +
 +Date: 2026-12-19
@@ -181,6 +343,9 @@ index 0000000..ee03d1f
 +| Working tree | Implementation complete | 22 files, review below |
 +| Unit / type / build | Verified | 1410 tests, tsc 0, build clean |
 +| Fresh PostgreSQL | Verified | migration + closure applied twice; 13-assertion matrix |
++| Full migration chain | Verified | 471/471 apply on a fresh `postgres:15`, 0 failures |
++| Public page in a browser | Verified | 200, 11 cards, 0 console errors, 0 overflow at 1280/375/320 |
++| Public page accessibility | Verified | 0 WCAG A/AA violations (axe) at all three widths |
 +| Live database | **Outstanding** | needs `SUPABASE_DB_URL` |
 +| Public deployment | **Outstanding** | `avenize.com/features` currently 404 (previous release) |
 +| Authenticated interest flow | **Blocked** on the live migration | RPC absent → UI says unavailable |
@@ -354,6 +519,7 @@ index 0000000..ee03d1f
 +| D9 | Medium | Five `related` references pointed at features the catalogue did not contain | Orders, Risk register, Campaigns and Notifications added as released entries; `sales-performance` corrected to `performance-intelligence` |
 +| D10 | Low | The `under_consideration` status was defined but no feature used it | The three Coming statuses now match the owner's illustrative mapping; a test fails if a status label becomes unused |
 +| D11 | Medium (tooling) | The detector had no regression test, and the contract workflow's path filter omitted it | `check_schema_drift_selftest.py` + CI step + path filters + local gate |
++| D12 | High (accessibility) | The shared marketing footer rendered the copyright line at **2.4:1** (`#747d74` at 70% opacity on `#f2f5ef`) on all 38 public pages | Colour set to `#4e584f`, opacity removed (6.7:1); `marketingContrast.test.ts` pins the ratio and is negative-controlled |
 +
 +## 8. Integration preparation (second pass)
 +
@@ -404,6 +570,8 @@ index 0000000..ee03d1f
 +node scripts/check-accessible-button-names.mjs PASS
 +python3 scripts/check_schema_drift.py          OK 261 tables / 264 RPCs / 5 buckets
 +python3 scripts/check_schema_drift_selftest.py PASS (6 RPC call shapes)
++axe (WCAG 2 A/AA), 1280/375/320      0 violations on /features, /features/crm, /pricing, /security, /
++full chain on postgres:15            471/471 migrations, 0 failures
 +python3 scripts/generate_contract_manifest.py  1208 objects, deterministic
 +npm run lint                           exit 0 (warnings only, pre-existing)
 +npm run security:all                   exit 0
@@ -429,6 +597,28 @@ index 0000000..ee03d1f
 +   links with a real crawl.
 +5. Only then run the authenticated owner/member/restricted/business-switch
 +   session tests against production.
+diff --git a/public/discovery.css b/public/discovery.css
+index 3fe749c..156c4f4 100644
+--- a/public/discovery.css
++++ b/public/discovery.css
+@@ -47,7 +47,7 @@
+ .site-footer-inner nav{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;margin-left:auto}
+ .site-footer-inner nav a{color:inherit;text-decoration:none;font-size:12px}
+ .site-footer-inner nav a:hover{opacity:.72}
+-.site-footer-inner>small{width:100%;font-size:11px;opacity:.7}
++.site-footer-inner>small{width:100%;font-size:11px;opacity:1}
+ @media(max-width:700px){
+   .site-header .navin{align-items:flex-start;flex-direction:column;gap:12px;padding:15px 0}
+   .site-navlinks{width:100%;justify-content:flex-start;gap:8px 14px}
+@@ -433,7 +433,7 @@ body:has(> .site-header) .button.secondary {
+ .site-footer nav { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 8px 0; }
+ .site-footer nav a { color: #4e584f; font-size: 13px; text-decoration: none; }
+ .site-footer nav a:hover { color: var(--av-static-ink); text-decoration: underline; text-underline-offset: 3px; }
+-.site-footer small { color: #747d74; font-size: 12px; }
++.site-footer small { color: #4e584f; font-size: 12px; }
+ body:has(> .site-header) :is(a, button, summary):focus-visible {
+   outline: 2px solid #385b40;
+   outline-offset: 3px;
 diff --git a/public/features/index.html b/public/features/index.html
 new file mode 100644
 index 0000000..3fb46b5
@@ -3346,5 +3536,64 @@ index 0000000..8ca2361
 +      expect(feature.outcomes.length, `${feature.key} outcomes`).toBeGreaterThan(0)
 +      expect(feature.route, `${feature.key} route`).toMatch(/^\/app(\/|$)/)
 +    }
++  })
++})
+diff --git a/tests/frontend/lib/marketingContrast.test.ts b/tests/frontend/lib/marketingContrast.test.ts
+new file mode 100644
+index 0000000..c2effff
+--- /dev/null
++++ b/tests/frontend/lib/marketingContrast.test.ts
+@@ -0,0 +1,53 @@
++import { readFileSync } from 'node:fs'
++import { resolve } from 'node:path'
++import { describe, expect, it } from 'vitest'
++
++// The public marketing pages share one stylesheet, so a footer colour change
++// reaches 38 pages at once. This pins the contrast ratio instead of trusting a
++// future edit: the copyright line was 2.4:1 (colour at 70% opacity) on the
++// footer background, below the 4.5:1 AA threshold for 12px text.
++
++const CSS = readFileSync(resolve(__dirname, '../../../public/discovery.css'), 'utf8')
++
++function luminance(hex: string): number {
++  const value = hex.replace('#', '')
++  const channels = [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16) / 255)
++  const linear = channels.map((channel) =>
++    channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
++  )
++  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
++}
++
++function contrast(foreground: string, background: string): number {
++  const [high, low] = [luminance(foreground), luminance(background)].sort((a, b) => b - a)
++  return (high + 0.05) / (low + 0.05)
++}
++
++function declaration(selector: string, property: string): string | null {
++  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
++  const block = CSS.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))
++  if (!block) return null
++  const found = block[1].match(new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`))
++  return found ? found[1].trim() : null
++}
++
++const FOOTER_BACKGROUND = declaration(':root', '--av-static-soft') ?? '#f2f5ef'
++
++describe('public footer contrast', () => {
++  it('renders the copyright line at AA contrast on the footer background', () => {
++    const colour = declaration('.site-footer small', 'color')
++    expect(colour, '.site-footer small must declare a colour').toMatch(/^#[0-9a-f]{6}$/i)
++    expect(contrast(colour!, FOOTER_BACKGROUND)).toBeGreaterThanOrEqual(4.5)
++  })
++
++  it('does not reduce the copyright line with opacity', () => {
++    const opacity = declaration('.site-footer-inner>small', 'opacity')
++    if (opacity !== null) expect(Number(opacity)).toBe(1)
++  })
++
++  it('renders footer navigation links at AA contrast', () => {
++    const colour = declaration('.site-footer nav a', 'color')
++    expect(colour, '.site-footer nav a must declare a colour').toMatch(/^#[0-9a-f]{6}$/i)
++    expect(contrast(colour!, FOOTER_BACKGROUND)).toBeGreaterThanOrEqual(4.5)
 +  })
 +})

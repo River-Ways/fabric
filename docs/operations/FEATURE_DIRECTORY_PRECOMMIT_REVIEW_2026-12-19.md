@@ -19,6 +19,9 @@ deliberately not performed.
 | Working tree | Implementation complete | 22 files, review below |
 | Unit / type / build | Verified | 1410 tests, tsc 0, build clean |
 | Fresh PostgreSQL | Verified | migration + closure applied twice; 13-assertion matrix |
+| Full migration chain | Verified | 471/471 apply on a fresh `postgres:15`, 0 failures |
+| Public page in a browser | Verified | 200, 11 cards, 0 console errors, 0 overflow at 1280/375/320 |
+| Public page accessibility | Verified | 0 WCAG A/AA violations (axe) at all three widths |
 | Live database | **Outstanding** | needs `SUPABASE_DB_URL` |
 | Public deployment | **Outstanding** | `avenize.com/features` currently 404 (previous release) |
 | Authenticated interest flow | **Blocked** on the live migration | RPC absent → UI says unavailable |
@@ -192,6 +195,7 @@ compares all 264 — but the drift gate's own claim was misleading.
 | D9 | Medium | Five `related` references pointed at features the catalogue did not contain | Orders, Risk register, Campaigns and Notifications added as released entries; `sales-performance` corrected to `performance-intelligence` |
 | D10 | Low | The `under_consideration` status was defined but no feature used it | The three Coming statuses now match the owner's illustrative mapping; a test fails if a status label becomes unused |
 | D11 | Medium (tooling) | The detector had no regression test, and the contract workflow's path filter omitted it | `check_schema_drift_selftest.py` + CI step + path filters + local gate |
+| D12 | High (accessibility) | The shared marketing footer rendered the copyright line at **2.4:1** (`#747d74` at 70% opacity on `#f2f5ef`) on all 38 public pages | Colour set to `#4e584f`, opacity removed (6.7:1); `marketingContrast.test.ts` pins the ratio and is negative-controlled |
 
 ## 8. Integration preparation (second pass)
 
@@ -242,6 +246,8 @@ python3 scripts/check_dead_ui.py               PASS
 node scripts/check-accessible-button-names.mjs PASS
 python3 scripts/check_schema_drift.py          OK 261 tables / 264 RPCs / 5 buckets
 python3 scripts/check_schema_drift_selftest.py PASS (6 RPC call shapes)
+axe (WCAG 2 A/AA), 1280/375/320      0 violations on /features, /features/crm, /pricing, /security, /
+full chain on postgres:15            471/471 migrations, 0 failures
 python3 scripts/generate_contract_manifest.py  1208 objects, deterministic
 npm run lint                           exit 0 (warnings only, pre-existing)
 npm run security:all                   exit 0

@@ -26,7 +26,7 @@ Cloudflare promotion, no production migration.
 | Check | Command | Result |
 | --- | --- | --- |
 | Types | `npx tsc -b --force` | exit 0 |
-| Unit tests | `npx vitest run` | 1410 passed / 148 files |
+| Unit tests | `npx vitest run` | 1413 passed / 149 files |
 | Lint | `npm run lint` | exit 0 (warnings only, pre-existing) |
 | Security audit | `npm run security:all` | exit 0 |
 | Dead UI | `python3 scripts/check_dead_ui.py` | PASS (2 documented exceptions) |
@@ -39,6 +39,34 @@ Cloudflare promotion, no production migration.
 | Deploy artifact | `npm run verify:cloudflare-build` | 49/49 checks |
 | Production config | `npm run verify:cloudflare-config` | 31/31 checks |
 | Workflow YAML | `yaml.safe_load` on `ci.yml`, `schema-drift.yml` | valid |
+| Public page, browser | Chromium at 1280/375/320 | 200, 11 cards, 0 console errors, 0 overflow |
+| Public page, accessibility | axe `wcag2a`+`wcag2aa` at 1280/375/320 | 0 violations |
+| Other public pages | axe on `/features/crm`, `/pricing`, `/security`, `/` | 0 violations |
+| Full migration chain | 471 migrations on a fresh `postgres:15` | 471/471 applied, 0 failures |
+| Chain privileges | after the full chain | `select=t insert=f update=f delete=f anon_exec=f auth_exec=t`, one policy, one overload |
+| Chain functional | owner register, scoped read, non-member, direct write, anon | all as intended |
+
+### Browser validation (built artifact)
+
+Served `dist/` statically and driven with Chromium. `/features/` returns 200
+with the expected title and H1, 11 in-page feature links, the shared navigation
+(14 links) and footer, zero console errors and zero horizontal overflow at
+1280, 375 and 320px.
+
+The first run found one WCAG violation: the shared footer's copyright line at
+**2.4:1**. That is a defect on all 38 public pages, not only this one. Fixed in
+`public/discovery.css` (`#4e584f`, opacity removed → 6.7:1) and pinned by
+`tests/frontend/lib/marketingContrast.test.ts`, which computes the ratio from
+the stylesheet. Re-run: 0 violations on `/features/`, `/features/crm/`,
+`/pricing/`, `/security/` and `/`.
+
+### Full migration chain
+
+`471` migrations applied in filename order against a fresh `postgres:15` with
+`ON_ERROR_STOP=1`: **471 applied, 0 failures**. On that database the closure
+holds after the blanket grant (`insert=false`, `anon_exec=false`, one policy,
+one overload) and the functional checks pass, including a non-member business
+and a direct write being refused.
 
 ### Drift detector negative control
 

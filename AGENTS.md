@@ -6567,3 +6567,17 @@ defect table, evidence matrix, reproduction commands, owner actions.
   arbitrary feature keys accepted server-side; `p_business_id` fallback;
   roadmap strings ship in the SPA bundle (app host `noindex`); eight public
   detail pages only; the shell drift checker remains single-quote only.
+- **D12 (accessibility, site-wide):** running axe against the built
+  `/features/` page found the shared marketing footer's copyright line at
+  **2.4:1** — `#747d74` at `opacity:.7` on `#f2f5ef` — on all 38 public
+  pages. Fixed in `public/discovery.css` (`#4e584f`, opacity removed, 6.7:1).
+  `tests/frontend/lib/marketingContrast.test.ts` computes the ratio from the
+  stylesheet and was negative-controlled (reverting fails 2/3). Re-ran axe:
+  0 violations on `/features`, `/features/crm`, `/pricing`, `/security`, `/`.
+- Full chain evidence: **471/471 migrations apply on a fresh `postgres:15`,
+  0 failures**; on that database the closure holds (`insert=false`,
+  `anon_exec=false`, one policy, one overload) and the functional checks pass.
+- Browser evidence for the public page: 200, 11 feature links, shared nav +
+  footer, 0 console errors, 0 overflow at 1280/375/320.
+- PR #990 opened (repo transferred to `River-Ways/fabric`; the API 307s to the
+  new name, so `gh pr create` must be used rather than the REST helper).
