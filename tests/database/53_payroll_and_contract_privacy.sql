@@ -11,13 +11,15 @@ VALUES ('c5300000-0000-4000-8000-000000000001', 'Payroll Privacy Test')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.businesses (id, name, organization_id, slug)
-VALUES ('c5300000-0000-4000-8000-000000000001', 'Payroll Privacy Test', 'c5300000-0000-4000-8000-000000000001', 'payroll-privacy-test')
+VALUES ('c5300000-0000-4000-8000-000000000001', 'Payroll Privacy Test', 'c5300000-0000-4000-8000-000000000001', 'payroll-privacy-test'),
+  ('c5300000-0000-4000-8000-000000000002', 'Other Payroll Business', 'c5300000-0000-4000-8000-000000000002', 'other-payroll-privacy-test')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO auth.users (id, email) VALUES
   ('c5300000-0000-4000-8000-0000000000a1', 'payroll-owner@example.test'),
   ('c5300000-0000-4000-8000-0000000000a2', 'payroll-member-a@example.test'),
-  ('c5300000-0000-4000-8000-0000000000a3', 'payroll-member-b@example.test')
+  ('c5300000-0000-4000-8000-0000000000a3', 'payroll-member-b@example.test'),
+  ('c5300000-0000-4000-8000-0000000000a4', 'payroll-other-business@example.test')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.staff (id, business_id, user_id, name, email, role, is_active)
@@ -373,6 +375,36 @@ BEGIN
 
   SELECT count(*) INTO v_payroll FROM public.payroll_items;
   IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both payroll items'; END IF;
+
+  -- A business manager must not attach another tenant's employee to its payroll.
+  BEGIN
+    INSERT INTO public.payroll_items (id, payroll_run_id, staff_id, basic_salary, net_salary, account_number)
+    VALUES ('c5300000-0000-4000-8000-000000000513', 'c5300000-0000-4000-8000-000000000401', 'c5300000-0000-4000-8000-000000000104', 7000, 6500, '0000000004');
+    RAISE EXCEPTION 'FAIL: payroll item accepted a staff member from another business';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  UPDATE public.payroll_items
+     SET staff_id = 'c5300000-0000-4000-8000-000000000104'
+   WHERE id = 'c5300000-0000-4000-8000-000000000501';
+  GET DIAGNOSTICS v_payroll = ROW_COUNT;
+  IF v_payroll <> 0 THEN RAISE EXCEPTION 'FAIL: payroll item reassigned to another business'; END IF;
+
+  BEGIN
+    INSERT INTO public.avenize_payroll_lines (id, payroll_run_id, business_id, employee_id, gross_pay, net_pay)
+    VALUES ('c5300000-0000-4000-8000-000000000514', 'c5300000-0000-4000-8000-000000000411', 'c5300000-0000-4000-8000-000000000001', 'c5300000-0000-4000-8000-000000000104', 7000, 6500);
+    RAISE EXCEPTION 'FAIL: payroll line accepted an employee from another business';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  UPDATE public.avenize_payroll_lines
+     SET employee_id = 'c5300000-0000-4000-8000-000000000104'
+   WHERE id = 'c5300000-0000-4000-8000-000000000511';
+  GET DIAGNOSTICS v_payroll = ROW_COUNT;
+  IF v_payroll <> 0 THEN RAISE EXCEPTION 'FAIL: payroll line reassigned to another business'; END IF;
+
   SELECT count(*) INTO v_payroll FROM public.payroll_runs;
   IF v_payroll <> 1 THEN RAISE EXCEPTION 'FAIL: owner cannot see payroll run totals'; END IF;
   SELECT count(*) INTO v_payroll FROM public.avenize_payroll_runs;
