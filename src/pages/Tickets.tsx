@@ -68,6 +68,7 @@ export default function Tickets() {
   const [newReply, setNewReply] = useState('')
   const [isInternal, setIsInternal] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [showNewTicket, setShowNewTicket] = useState(false)
@@ -78,15 +79,18 @@ export default function Tickets() {
 
   const loadTickets = async () => {
     setLoading(true)
-    
+    setLoadError(null)
+
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('tickets')
         .select('*')
         .order('created_at', { ascending: false })
+      if (error) throw error
 
       // Enrich with assignee names
-      const { data: staffData } = await supabase.from('staff').select('id, full_name, name')
+      const { data: staffData, error: staffError } = await supabase.from('staff').select('id, full_name, name')
+      if (staffError) throw staffError
       const staffMap = new Map((staffData ?? []).map((s: StaffMember) => [s.id, s.full_name ?? s.name]))
 
       if (data && data.length > 0) {
@@ -99,9 +103,11 @@ export default function Tickets() {
         setTickets([])
       }
       setTeamMembers((staffData ?? []) as StaffMember[])
-    } catch {
+    } catch (error) {
+      console.error('Failed to load support tickets:', error)
       setTickets([])
       setTeamMembers([])
+      setLoadError('Your tickets could not be loaded. Check your connection and try again.')
     }
     setLoading(false)
   }
@@ -112,11 +118,16 @@ export default function Tickets() {
 
   const loadTicketDetails = async (ticket: TicketType) => {
     setSelectedTicket(ticket)
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('ticket_replies')
       .select('*')
       .eq('ticket_id', ticket.id)
       .order('created_at', { ascending: true })
+    if (error) {
+      showToast('Ticket replies could not be loaded', 'error')
+      setReplies([])
+      return
+    }
     setReplies((data as Reply[]) ?? [])
   }
 
@@ -125,7 +136,12 @@ export default function Tickets() {
       showToast('Enter a subject', 'error')
       return
     }
+    if (!staff?.business_id) {
+      showToast('Your business membership could not be verified. Refresh and try again.', 'error')
+      return
+    }
     const { error } = await supabase.from('tickets').insert({
+      business_id: staff.business_id,
       subject: newSubject,
       description: newDescription,
       priority: newPriority,
@@ -259,6 +275,11 @@ export default function Tickets() {
               {[1, 2, 3].map((i) => (
                 <div key={i} className="h-20 bg-[var(--av-surface-3)] rounded-xl animate-pulse" />
               ))}
+            </div>
+          ) : loadError ? (
+            <div className="p-6 text-center text-[var(--av-text)]" role="alert">
+              <p className="text-sm">{loadError}</p>
+              <button onClick={loadTickets} className="mt-3 text-sm font-medium text-[var(--av-primary)]">Try again</button>
             </div>
           ) : filteredTickets.length === 0 ? (
             <div className="p-8 text-center text-[var(--av-text)]">
