@@ -816,21 +816,21 @@ SELF_TEST_FIXTURES: dict[str, tuple[dict[str, str], int]] = {
     "billing table can not be moved out of public schema": (
         {
             "001_billing.sql": guarded_ddl()
-            + "ALTER TABLE public.business_subscriptions SET SCHEMA archive;\\n"
+            + "ALTER TABLE public.business_subscriptions SET SCHEMA archive;\n"
         },
         1,
     ),
     "billing row business key can not be renamed": (
         {
             "001_billing.sql": guarded_ddl()
-            + "ALTER TABLE public.business_subscriptions RENAME COLUMN business_id TO tenant_id;\\n"
+            + "ALTER TABLE public.business_subscriptions RENAME COLUMN business_id TO tenant_id;\n"
         },
         1,
     ),
     "billing table can not be dropped with ONLY": (
         {
             "001_billing.sql": guarded_ddl()
-            + "DROP TABLE ONLY public.business_subscriptions;\\n"
+            + "DROP TABLE ONLY public.business_subscriptions;\n"
         },
         1,
     )
