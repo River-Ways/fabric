@@ -21,6 +21,7 @@ deliberately not performed.
 | Fresh PostgreSQL | Verified | migration + closure applied twice; 13-assertion matrix |
 | Full migration chain | Verified | 471/471 apply on a fresh `postgres:15`, 0 failures |
 | Public page in a browser | Verified | 200, 11 cards, 0 console errors, 0 overflow at 1280/375/320 |
+| Directory render test | Verified | 7 cases: layers, access mapping, interest, unavailable interest, search |
 | Public page accessibility | Verified | 0 WCAG A/AA violations (axe) at all three widths |
 | Live database | **Outstanding** | needs `SUPABASE_DB_URL` |
 | Public deployment | **Outstanding** | `avenize.com/features` currently 404 (previous release) |

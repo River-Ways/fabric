@@ -318,10 +318,10 @@ index 0000000..b7f5761
 +serve its first customers.
 diff --git a/docs/operations/FEATURE_DIRECTORY_PRECOMMIT_REVIEW_2026-12-19.md b/docs/operations/FEATURE_DIRECTORY_PRECOMMIT_REVIEW_2026-12-19.md
 new file mode 100644
-index 0000000..4e7af1b
+index 0000000..b94495a
 --- /dev/null
 +++ b/docs/operations/FEATURE_DIRECTORY_PRECOMMIT_REVIEW_2026-12-19.md
-@@ -0,0 +1,275 @@
+@@ -0,0 +1,276 @@
 +# Explore Avenize — independent pre-commit review
 +
 +Date: 2026-12-19
@@ -345,6 +345,7 @@ index 0000000..4e7af1b
 +| Fresh PostgreSQL | Verified | migration + closure applied twice; 13-assertion matrix |
 +| Full migration chain | Verified | 471/471 apply on a fresh `postgres:15`, 0 failures |
 +| Public page in a browser | Verified | 200, 11 cards, 0 console errors, 0 overflow at 1280/375/320 |
++| Directory render test | Verified | 7 cases: layers, access mapping, interest, unavailable interest, search |
 +| Public page accessibility | Verified | 0 WCAG A/AA violations (axe) at all three widths |
 +| Live database | **Outstanding** | needs `SUPABASE_DB_URL` |
 +| Public deployment | **Outstanding** | `avenize.com/features` currently 404 (previous release) |
@@ -3595,5 +3596,154 @@ index 0000000..c2effff
 +    const colour = declaration('.site-footer nav a', 'color')
 +    expect(colour, '.site-footer nav a must declare a colour').toMatch(/^#[0-9a-f]{6}$/i)
 +    expect(contrast(colour!, FOOTER_BACKGROUND)).toBeGreaterThanOrEqual(4.5)
++  })
++})
+diff --git a/tests/frontend/pages/featuresDirectory.test.tsx b/tests/frontend/pages/featuresDirectory.test.tsx
+new file mode 100644
+index 0000000..0821dab
+--- /dev/null
++++ b/tests/frontend/pages/featuresDirectory.test.tsx
+@@ -0,0 +1,143 @@
++import { beforeEach, describe, expect, it, vi } from 'vitest'
++import { fireEvent, render, screen, within } from '@testing-library/react'
++import { MemoryRouter } from 'react-router-dom'
++import FeaturesDirectory from '../../../src/pages/FeaturesDirectory'
++
++// The page composes four workspace hooks. They are stubbed so the directory's
++// own rendering and access mapping run for real against the real catalogue.
++const state = vi.hoisted(() => ({
++  modules: new Set<string>(),
++  loading: false,
++  resolved: true,
++  register: vi.fn(),
++  interest: {
++    registered: new Set<string>(),
++    available: true as boolean | null,
++    pending: false,
++    error: null as string | null,
++    register: vi.fn(),
++  },
++}))
++
++vi.mock('../../../src/lib/AuthContext', () => ({
++  useAuth: () => ({ staff: { id: 'staff-1', business_id: 'biz-1', role: 'owner', name: 'Owner' } }),
++}))
++vi.mock('../../../src/lib/BusinessContext', () => ({
++  useActiveBusinessId: () => 'biz-1',
++}))
++vi.mock('../../../src/lib/useExperienceContext', () => ({
++  useExperienceContext: () => ({ isPrivileged: true, isToolAuthorized: () => true }),
++}))
++vi.mock('../../../src/lib/useModuleAccess', () => ({
++  useAccessibleModules: () => ({
++    modules: state.modules,
++    loading: state.loading,
++    resolved: state.resolved,
++  }),
++}))
++vi.mock('../../../src/lib/featureInterest', () => ({
++  useFeatureInterest: () => state.interest,
++}))
++
++function renderDirectory() {
++  return render(
++    <MemoryRouter>
++      <FeaturesDirectory />
++    </MemoryRouter>,
++  )
++}
++
++function card(container: HTMLElement, key: string) {
++  const element = container.querySelector<HTMLElement>(`[data-feature-key="${key}"]`)
++  if (!element) throw new Error(`card ${key} not rendered`)
++  return element
++}
++
++beforeEach(() => {
++  state.modules = new Set(['crm', 'finance', 'people'])
++  state.loading = false
++  state.resolved = true
++  state.register = vi.fn()
++  state.interest = {
++    registered: new Set<string>(),
++    available: true,
++    pending: false,
++    error: null,
++    register: state.register,
++  }
++})
++
++describe('FeaturesDirectory', () => {
++  it('opens on the released layer and does not show unreleased features', () => {
++    const { container } = renderDirectory()
++
++    expect(screen.getByRole('heading', { name: 'Everything your business needs. One place.' })).toBeTruthy()
++    expect(card(container, 'crm')).toBeTruthy()
++    expect(container.querySelector('[data-feature-key="business-graph"]')).toBeNull()
++    expect(container.querySelector('[data-feature-key="sponsored-demand"]')).toBeNull()
++  })
++
++  it('shows coming features as unavailable, with interest instead of a route', () => {
++    const { container } = renderDirectory()
++
++    fireEvent.click(screen.getByRole('tab', { name: /Coming/ }))
++
++    const coming = card(container, 'business-graph')
++    expect(coming.getAttribute('data-feature-access')).toBe('coming')
++    expect(coming.querySelector('a[href^="/app"]')).toBeNull()
++    expect(within(coming).getByText('Planned')).toBeTruthy()
++  })
++
++  it('shows the ecosystem with its boundaries and without interest buttons', () => {
++    const { container } = renderDirectory()
++
++    fireEvent.click(screen.getByRole('tab', { name: /Ecosystem/ }))
++
++    expect(screen.getByRole('heading', { name: 'Before you explore the ecosystem' })).toBeTruthy()
++    const ecosystem = card(container, 'sponsored-demand')
++    expect(within(ecosystem).queryByRole('button', { name: /interested/i })).toBeNull()
++  })
++
++  it('maps a missing module to "not enabled" only once the answer is known', () => {
++    state.modules = new Set()
++    const { container, unmount } = renderDirectory()
++    expect(card(container, 'crm').getAttribute('data-feature-access')).toBe('not_enabled')
++    unmount()
++
++    state.resolved = false
++    const second = renderDirectory()
++    expect(card(second.container, 'crm').getAttribute('data-feature-access')).toBe('open')
++  })
++
++  it('records interest against the feature key', () => {
++    const { container } = renderDirectory()
++    fireEvent.click(screen.getByRole('tab', { name: /Coming/ }))
++
++    fireEvent.click(within(card(container, 'business-graph')).getByRole('button', { name: /interested/i }))
++    expect(state.register).toHaveBeenCalledWith('business-graph')
++  })
++
++  it('says interest registration is unavailable instead of offering a dead button', () => {
++    state.interest.available = false
++    const { container } = renderDirectory()
++    fireEvent.click(screen.getByRole('tab', { name: /Coming/ }))
++
++    const coming = card(container, 'business-graph')
++    expect(within(coming).getByText('Interest registration unavailable')).toBeTruthy()
++    expect(within(coming).queryByRole('button', { name: /interested/i })).toBeNull()
++  })
++
++  it('filters by search and explains an empty result', () => {
++    const { container } = renderDirectory()
++
++    fireEvent.change(screen.getByRole('searchbox', { name: /Search features/i }), {
++      target: { value: 'invoic' },
++    })
++    expect(container.querySelector('[data-feature-key="crm"]')).toBeNull()
++
++    fireEvent.change(screen.getByRole('searchbox', { name: /Search features/i }), {
++      target: { value: 'zzzz' },
++    })
++    expect(screen.getByText(/No features match/)).toBeTruthy()
 +  })
 +})

@@ -26,7 +26,7 @@ Cloudflare promotion, no production migration.
 | Check | Command | Result |
 | --- | --- | --- |
 | Types | `npx tsc -b --force` | exit 0 |
-| Unit tests | `npx vitest run` | 1413 passed / 149 files |
+| Unit tests | `npx vitest run` | 1420 passed / 150 files |
 | Lint | `npm run lint` | exit 0 (warnings only, pre-existing) |
 | Security audit | `npm run security:all` | exit 0 |
 | Dead UI | `python3 scripts/check_dead_ui.py` | PASS (2 documented exceptions) |
@@ -40,6 +40,7 @@ Cloudflare promotion, no production migration.
 | Production config | `npm run verify:cloudflare-config` | 31/31 checks |
 | Workflow YAML | `yaml.safe_load` on `ci.yml`, `schema-drift.yml` | valid |
 | Public page, browser | Chromium at 1280/375/320 | 200, 11 cards, 0 console errors, 0 overflow |
+| Directory render | `featuresDirectory.test.tsx` | 7 cases pass (layers, access, interest, search) |
 | Public page, accessibility | axe `wcag2a`+`wcag2aa` at 1280/375/320 | 0 violations |
 | Other public pages | axe on `/features/crm`, `/pricing`, `/security`, `/` | 0 violations |
 | Full migration chain | 471 migrations on a fresh `postgres:15` | 471/471 applied, 0 failures |
