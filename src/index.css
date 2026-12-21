@@ -40,9 +40,7 @@ html {
   overflow-x: clip;
 }
 
-/* Dynamic viewport upgrade — see avenize-design-constitution.css. The duplicate declaration
-   cannot live in the rule above: the CSS minifier folds it to the last value and
-   the vh baseline would be lost on engines that need it. */
+/* Dynamic viewport upgrade: preserve the vh fallback while upgrading capable engines. */
 @supports (height: 100dvh) {
   #root { min-height: 100dvh; }
 }
