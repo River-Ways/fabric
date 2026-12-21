@@ -11834,6 +11834,9 @@
     "can_approve": [
       "p_business_id uuid, p_staff_id uuid, p_entity_type text, p_amount numeric"
     ],
+    "can_create_lead_for_business": [
+      "p_business_id uuid"
+    ],
     "can_export_business_data": [
       "p_business_id uuid"
     ],
@@ -13382,6 +13385,9 @@
     "strategic_alignment": [
       "p_business_id uuid"
     ],
+    "submit_public_lead": [
+      "p_business_slug text, p_full_name text, p_email text, p_company_name text, p_phone text, p_message text, p_interested_in text, p_source text, p_referrer text"
+    ],
     "submit_requisition": [
       "p_requisition_id uuid"
     ],
@@ -14148,6 +14154,7 @@
       "start_privacy_processing_run",
       "start_time_tracking",
       "stop_time_tracking",
+      "submit_public_lead",
       "submit_requisition",
       "submit_timesheet",
       "transition_demand",
