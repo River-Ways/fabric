@@ -125,6 +125,27 @@ Deno.serve(async (req) => {
   }
 
   if (providerStatus === 'success') {
+    const invoiceId = String((ledger.metadata as Record<string, unknown> | null)?.invoice_id || '')
+    if (invoiceId && ledger.kind !== 'subscription' && ledger.kind !== 'subscription_checkout') {
+      const paidAt = String(p.paid_at || new Date().toISOString())
+      const { data: settlement, error: settlementError } = await admin.rpc(
+        'settle_paystack_invoice_payment',
+        {
+          p_reference: reference,
+          p_paid_at: paidAt,
+          p_provider_metadata: {
+            paystack_status: 'success',
+            paystack_channel: p.channel ?? null,
+            gateway_response: p.gateway_response ?? null,
+            fees: p.fees ?? null,
+            verification_source: 'browser_return',
+          },
+          p_event_id: null,
+        },
+      )
+      if (settlementError) return json({ error: 'Could not settle invoice payment' }, 500, origin)
+      return json({ reference, status: 'success', providerStatus, kind: ledger.kind, settlement }, 200, origin)
+    }
     const paidAt = String(p.paid_at || new Date().toISOString())
     const metadata = {
       ...((ledger.metadata || {}) as Record<string, unknown>),

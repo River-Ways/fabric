@@ -15,6 +15,7 @@ const cloudflareWorker = readFileSync('cloudflare/worker.ts', 'utf8')
 const nativeReturn = readFileSync('src/lib/nativeCheckoutReturn.ts', 'utf8')
 const paddleClient = readFileSync('src/lib/paddle.ts', 'utf8')
 const paymentProof = readFileSync('scripts/payment-production-proof.mjs', 'utf8')
+const invoiceSettlement = readFileSync('supabase/migrations/20261222020000_atomic_paystack_invoice_settlement.sql', 'utf8')
 const failures = []
 // RETIRED is asserted as a marker anywhere in the file, and the retirement is
 // confirmed by the 410 status plus the successor named in the response. This
@@ -46,7 +47,10 @@ const claimsPending = (text) =>
   /\.eq\(\s*['"]status['"]\s*,\s*['"]pending['"]\s*\)/.test(text) &&
   /\.select\(\s*['"]id['"]\s*\)/.test(text)
 if (!claimsPending(webhook)) failures.push('paystack-webhook must atomically claim a pending ledger row before settlement side effects')
-if (!claimsPending(verify)) failures.push('paystack-verify must atomically claim a pending ledger row before settlement side effects')
+if (!claimsPending(verify) && !/settle_paystack_invoice_payment/.test(verify)) failures.push('paystack-verify must atomically claim subscription payments or delegate invoice settlement to the atomic RPC')
+if (!/settle_paystack_invoice_payment/.test(webhook) || !/settle_paystack_invoice_payment/.test(verify)) failures.push('Paystack webhook and browser-return verification must share the atomic invoice settlement RPC')
+if (!/FOR UPDATE/.test(invoiceSettlement) || !/payment_settlement_effects/.test(invoiceSettlement) || !/status = 'success'/.test(invoiceSettlement)) failures.push('invoice settlement RPC must lock the payment, persist a unique effect, and settle the authoritative ledger in one transaction')
+if (!/service_role/.test(invoiceSettlement) || !/REVOKE ALL ON FUNCTION/.test(invoiceSettlement)) failures.push('invoice settlement RPC must be service-role-only')
 if (!/provider_reference/.test(webhook) || !/provider_reference/.test(verify)) failures.push('payment settlement must remain tied to the provider reference')
 if (!/AbortController/.test(canonical) || !/signal:\s*controller\.signal/.test(canonical)) failures.push('subscription-management Paystack initialization must have a hard request timeout')
 // Payment-return contract: every hosted checkout must land on the same authenticated Avenize subscription surface.
