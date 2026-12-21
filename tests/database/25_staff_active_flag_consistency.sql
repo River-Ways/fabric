@@ -224,6 +224,32 @@ BEGIN
   RAISE NOTICE 'TEST GROUP 5 PASS: reactivation restores access through both helpers';
 END $$;
 
+-- TEST GROUP 5B: an active owner retains the target-management capability.
+DO $metric_target_active$
+DECLARE
+  v_metric_key text;
+  v_result jsonb;
+BEGIN
+  SELECT d.key INTO v_metric_key
+  FROM public.metric_definitions d
+  ORDER BY d.key
+  LIMIT 1;
+  SELECT public.set_metric_target(
+    v_metric_key, 123, 'cccccccc-cccc-cccc-cccc-cccccccccccc'::uuid
+  ) INTO v_result;
+  IF COALESCE((v_result->>'ok')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: active owner could not set a metric target: %', v_result;
+  END IF;
+
+  SELECT public.clear_metric_target(
+    v_metric_key, 'cccccccc-cccc-cccc-cccc-cccccccccccc'::uuid
+  ) INTO v_result;
+  IF COALESCE((v_result->>'ok')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: active owner could not clear a metric target: %', v_result;
+  END IF;
+  RAISE NOTICE 'TEST GROUP 5B PASS: active owner can set and clear metric targets';
+END $metric_target_active$;
+
 SELECT set_config('request.jwt.claims', '', false);
 
 ROLLBACK;
