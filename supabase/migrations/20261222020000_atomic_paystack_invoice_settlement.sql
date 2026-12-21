@@ -107,6 +107,9 @@ BEGIN
     RAISE EXCEPTION 'invoice/payment currency mismatch' USING ERRCODE = '22023';
   END IF;
 
+  IF v_tx.amount_cents IS NULL OR v_tx.amount_cents <= 0 THEN
+    RAISE EXCEPTION 'payment amount must be positive' USING ERRCODE = '22023';
+  END IF;
   v_amount := round(v_tx.amount_cents::numeric / 100, 2);
   IF v_amount <= 0 THEN
     RAISE EXCEPTION 'payment amount must be positive' USING ERRCODE = '22023';
