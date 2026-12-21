@@ -1,0 +1,248 @@
+{
+  "schema": "avenize.migration-rehearsal.v1",
+  "generated_at_utc": "2026-12-21T07:18:26Z",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "authority": "disposable-database rehearsal only; no production connection, no production writes",
+  "database": {
+    "engine": "PostgreSQL 15.20 (Debian 15.20-1.pgdg13+1)",
+    "image": "postgres:15 (digest sha256:dc4093953f104054d485ef4829eb20b7e72d7aec8851de75408333d4002f9dcd)",
+    "provisioning": "docker run -d --name pg15rehearsal -e POSTGRES_PASSWORD=... -e POSTGRES_DB=rehearsal postgres:15",
+    "scratch_databases": [
+      "rehearsal",
+      "missing_object_demo"
+    ],
+    "disposable": true,
+    "destroyed_at_end": true
+  },
+  "evidence_class": {
+    "SOURCE-CONFIRMED": [
+      "chain length 469 files under supabase/migrations (ls supabase/migrations/*.sql | wc -l)",
+      "approved snapshot reviewed_apply_set has 13 entries; proposed set is identical in order and sha256",
+      "scripts/check_migration_apply.py is wired into .github/workflows/ci.yml:244 (database-tests job)",
+      "scripts/validate_convergence_plan.py is referenced by .github/workflows/schema-drift.yml (path-triggered)",
+      "scripts/test_convergence_guards.sh is referenced by NO workflow"
+    ],
+    "TEST-CONFIRMED": [
+      "shim + full 469-file chain applied on a fresh disposable PG15: 'Applied 469/469 migrations cleanly', exit 0",
+      "replay of the same chain: 376/469 clean, 93 fail (not idempotent)",
+      "replay duplicated seed rows: commercial_prices 7->14, email_templates 3->6",
+      "CREATE TABLE IF NOT EXISTS on an existing table is a silent no-op: 3 later-declared columns and the UNIQUE(comment_id,file_id) constraint never appear, exit 0",
+      "validate_convergence_plan.py: exit 0 on the pinned set; 8 on mutated hash; 5 on dropped entry; 5 on reorder",
+      "scripts/test_convergence_guards.sh: 21 passed, 0 failed"
+    ],
+    "BROWSER-CONFIRMED": [],
+    "SECURITY-CONFIRMED": [],
+    "INFERRED": [
+      "Duplicate price rows on replay are money-adjacent: ON CONFLICT (product_code,currency,billing_cycle,region_code) never fires because region_code is NULL and the UNIQUE constraint is NULLS DISTINCT (default)",
+      "email_templates duplicates come from a bare INSERT of 3 default templates with no ON CONFLICT target",
+      "The chain is not self-provisioning: auth/storage schemas, anon/authenticated/service_role roles, pgcrypto, ltree and the supabase_realtime publication all come from tests/database/ci_shim.sql, not from the migrations"
+    ],
+    "UNRESOLVED": [
+      "tests/database/*.sql suites were not run (out of scope per the environment contract for this automation)",
+      "GitHub Actions execution of ci.yml database-tests cannot be verified: runners unavailable (runner_id=0, zero steps = infrastructure BLOCKED), never PASS",
+      "Whether the 93 replay failures matter in production depends on the apply path used; this rehearsal did not apply anything to production"
+    ]
+  },
+  "inputs": {
+    "chain_manifest_sha256": "a319de54e99fa791f9cbbe5c9929b4097ed4dd9daed1a9f8ddb1d006d4cc4aa1",
+    "file_sha256": {
+      "supabase/contract/convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+      "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+      "tests/database/ci_shim.sql": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
+      "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+      "scripts/check_migration_apply.py": "a7dab1be1a693f1153017b090e67727aac1cefe59f13cc760b0e99c28f11fdb8"
+    },
+    "tool_versions": {
+      "python": "3.13.15",
+      "psql": "15.20",
+      "docker": "29.10.2"
+    }
+  },
+  "chain_length": 469,
+  "apply_pass": {
+    "command": "PATH=<psql-bridge>:$PATH python3 scripts/check_migration_apply.py",
+    "shim_command": "psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql",
+    "shim_exit_code": 0,
+    "exit_code": 0,
+    "summary_line": "Applied 469/469 migrations cleanly.",
+    "verdict": "PASS",
+    "duration_seconds": 78.7,
+    "errors": [],
+    "note": "per-step exit code was 0 for all 469 files; the gate prints only failures"
+  },
+  "idempotency": {
+    "command": "for f in $(ls /migrations/*.sql | LC_ALL=C sort); do psql -U postgres -d rehearsal -v ON_ERROR_STOP=1 -q -f \"$f\"; done",
+    "second_pass_total": 469,
+    "clean": 376,
+    "failed": 93,
+    "already_exists_class": 88,
+    "substantive_failures": [
+      {
+        "migration": "20260818260000_profitability_decomposition.sql",
+        "result": "FAIL",
+        "first_error": "psql:/migrations/20260818260000_profitability_decomposition.sql:460: ERROR:  function name \"profitability_leakage\" is not unique"
+      },
+      {
+        "migration": "20260903150000_production_contract_reconciliation.sql",
+        "result": "FAIL",
+        "first_error": "psql:/migrations/20260903150000_production_contract_reconciliation.sql:36: ERROR:  cannot change return type of existing function"
+      },
+      {
+        "migration": "998_create_all_missing_tables.sql",
+        "result": "FAIL",
+        "first_error": "psql:/migrations/998_create_all_missing_tables.sql:588: ERROR:  cannot change return type of existing function"
+      },
+      {
+        "migration": "zz_rpc_role_authorization_closure.sql",
+        "result": "FAIL",
+        "first_error": "psql:/migrations/zz_rpc_role_authorization_closure.sql:1520: ERROR:  cannot change return type of existing function"
+      },
+      {
+        "migration": "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
+        "result": "FAIL",
+        "first_error": "psql:/migrations/zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql:260: ERROR:  tenant rpc closure failed: an authenticated-callable SECURITY DEFINER RPC still accepts p_business_id without a membership guard"
+      }
+    ],
+    "verdict": "FAIL \u2014 the chain is forward-only, not replay-safe",
+    "destructive_replay": {
+      "rows_deleted": 0,
+      "duplicated_seed_rows": {
+        "public.commercial_prices": [
+          "7",
+          "14"
+        ],
+        "public.email_templates": [
+          "3",
+          "6"
+        ]
+      },
+      "root_causes": [
+        "supabase/migrations/20261003134400_commercial_marketplace_pricing.sql:178 \u2014 ON CONFLICT (product_code,currency,billing_cycle,region_code) cannot match because region_code is NULL and the UNIQUE constraint treats NULLs as distinct, so each replay inserts 7 more price rows",
+        "supabase/migrations/20260101000001_email_templates.sql:35 \u2014 bare INSERT of 3 default templates with no conflict handling"
+      ]
+    },
+    "full_per_step_record": ".artifacts/migration-rehearsal-replay.csv"
+  },
+  "missing_object_baseline": {
+    "scenario": "table created by an earlier migration with a reduced column set, later re-declared with CREATE TABLE IF NOT EXISTS",
+    "table_under_test": "public.comment_attachments",
+    "later_declaration": "supabase/migrations/20261008200000_shadowed_schema_column_repair.sql:256",
+    "exit_code": 0,
+    "notice": "NOTICE: relation \"comment_attachments\" already exists, skipping",
+    "columns_after_shadowing_declaration": "id,comment_id,created_at",
+    "columns_after_later_declaration": "id,comment_id,created_at",
+    "missing_columns_still_absent": [
+      "business_id",
+      "file_id",
+      "created_by"
+    ],
+    "unique_constraint_comment_id_file_id_present": false,
+    "verdict": "CONFIRMED \u2014 CREATE TABLE IF NOT EXISTS is a silent no-op; the missing columns and the UNIQUE constraint never land and nothing reports it"
+  },
+  "prerequisites_and_privileges": {
+    "extensions_present": {
+      "pgcrypto": "1.3",
+      "ltree": "1.2",
+      "plpgsql": "1.0"
+    },
+    "extensions_absent_guarded": [
+      "pg_net",
+      "pg_cron"
+    ],
+    "roles_present": {
+      "anon": {
+        "login": false,
+        "bypassrls": false
+      },
+      "authenticated": {
+        "login": false,
+        "bypassrls": false
+      },
+      "service_role": {
+        "login": false,
+        "bypassrls": true
+      }
+    },
+    "schemas_present": [
+      "auth",
+      "public",
+      "storage",
+      "supabase_migrations"
+    ],
+    "publications_present": [
+      "supabase_realtime"
+    ],
+    "ordering": "shim applied first, then the chain \u2014 the chain applied with no prerequisite errors",
+    "gap": "every one of these prerequisites is supplied by tests/database/ci_shim.sql, not by the migration chain itself; a bare Postgres without the shim cannot apply the chain",
+    "environment_limitation": "WARNING: wal_level is insufficient to publish logical changes \u2014 the rehearsal container runs wal_level=replica, so supabase_realtime would not actually stream. Container default, not a repository defect."
+  },
+  "scope_match": {
+    "command": "python3 scripts/validate_convergence_plan.py",
+    "exit_code": 0,
+    "entries": 13,
+    "order_matches_approved": true,
+    "sha256_matches_approved": true,
+    "drift": [],
+    "verdict": "PASS \u2014 proposed set equals the approved snapshot exactly"
+  },
+  "negative_controls": {
+    "validator_mutated_hash_exit_code": 8,
+    "validator_dropped_entry_exit_code": 5,
+    "validator_reordered_set_exit_code": 5,
+    "validator_baseline_exit_code": 0,
+    "convergence_guards": {
+      "command": "bash scripts/test_convergence_guards.sh",
+      "exit_code": 0,
+      "passed": 21,
+      "failed": 0
+    },
+    "verdict": "PASS \u2014 the validator fails closed on hash mutation, entry removal and reordering; it is not a validator that passes everything"
+  },
+  "blockers": [
+    {
+      "id": "REPLAY-NOT-IDEMPOTENT",
+      "severity": "high",
+      "status": "OPEN",
+      "detail": "93 of 469 migrations fail when the chain is replayed (88 'already exists' class, 5 substantive: overload ambiguity, 'cannot change return type of existing function' x3, and a tenant-RPC security closure guard that fails on the partially re-applied state). The chain is forward-only.",
+      "authority_note": "Migrations are the artifact under test. Editing them is outside this automation's authority."
+    },
+    {
+      "id": "REPLAY-DUPLICATES-SEED-ROWS",
+      "severity": "high",
+      "status": "OPEN",
+      "detail": "Replaying the chain duplicated rows in public.commercial_prices (7->14) and public.email_templates (3->6). Price rows are money-adjacent; duplicated templates change which default template resolves.",
+      "authority_note": "Requires a reviewed fix (UNIQUE NULLS NOT DISTINCT or a NULL-safe conflict target; ON CONFLICT for the template seed)."
+    },
+    {
+      "id": "CHAIN-NOT-SELF-PROVISIONING",
+      "severity": "medium",
+      "status": "OPEN",
+      "detail": "auth/storage schemas, the three Supabase roles, pgcrypto, ltree and the supabase_realtime publication come from tests/database/ci_shim.sql. A fresh database without the shim cannot apply the chain, so the shim is load-bearing and must be part of any rehearsal or restore procedure."
+    },
+    {
+      "id": "GUARDS-NOT-WIRED-INTO-CI",
+      "severity": "medium",
+      "status": "OPEN",
+      "detail": "scripts/test_convergence_guards.sh (21 fail-closed controls, no database needed) is referenced by no workflow. check_migration_apply.py is in ci.yml; validate_convergence_plan.py only in schema-drift.yml path triggers. The fail-closed controls therefore never run automatically."
+    },
+    {
+      "id": "DB-TEST-SUITES-NOT-RUN",
+      "severity": "info",
+      "status": "BLOCKED",
+      "detail": "tests/database/*.sql suites were not executed: out of scope for this automation's environment contract. Reported as a verification gap, never as a pass."
+    },
+    {
+      "id": "CI-EXECUTION-UNVERIFIABLE",
+      "severity": "info",
+      "status": "BLOCKED",
+      "detail": "GitHub Actions cannot allocate runners on this account (runner_id=0, zero steps = infrastructure BLOCKED). No workflow is claimed to have executed."
+    }
+  ],
+  "claims_not_made": [
+    "No production database was contacted; SUPABASE_DB_URL and all production credentials were left unused.",
+    "No migration was edited to make the chain apply.",
+    "No gate is reported as PASS that was not executed (database test suites, CI runs).",
+    "No previous run's GO is carried forward: this report certifies a rehearsal of candidate ee853666ec98fde08273db0f83dad35f6829b227 only."
+  ],
+  "overall_verdict": "MIGRATION CHAIN APPLIES CLEANLY ON A FRESH DISPOSABLE PG15 (469/469) BUT IS NOT REPLAY-SAFE; SCOPE MATCHES THE APPROVED SNAPSHOT. NOT CERTIFIED FOR REPLAY AGAINST AN EXISTING DATABASE."
+}
