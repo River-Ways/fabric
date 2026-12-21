@@ -18,6 +18,10 @@ const requiredFiles = [
   'src/styles/avenize-brand.css',
   'scripts/check-avenize-constitution.mjs',
   'scripts/test-avenize-constitution.mjs',
+  '.agents/skills/avenize-design-intelligence/SKILL.md',
+  'docs/design/AVENIZE_DESIGN_REFERENCE_REGISTRY.md',
+  'index.html',
+  'package.json',
   'docs/brand/AVENIZE_BRAND_APPROVAL.md',
   '.github/workflows/brand-constitution.yml',
 ]
