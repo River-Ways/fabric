@@ -128,12 +128,14 @@ BEGIN
       FROM public.leads AS l
      WHERE l.business_id = v_business_id
        AND lower(l.email) = v_email
+       AND l.metadata->>'intake_method' = 'public_form'
        AND l.created_at > now() - interval '1 hour'
   ) >= 3
   OR (
     SELECT count(*)
       FROM public.leads AS l
      WHERE l.business_id = v_business_id
+       AND l.metadata->>'intake_method' = 'public_form'
        AND l.created_at > now() - interval '1 hour'
   ) >= 100
   THEN
@@ -149,7 +151,8 @@ BEGIN
     message,
     interested_in,
     source,
-    referrer
+    referrer,
+    metadata
   )
   VALUES (
     v_business_id,
@@ -160,7 +163,8 @@ BEGIN
     NULLIF(btrim(COALESCE(p_message, '')), ''),
     NULLIF(btrim(COALESCE(p_interested_in, '')), ''),
     v_source,
-    NULLIF(btrim(COALESCE(p_referrer, '')), '')
+    NULLIF(btrim(COALESCE(p_referrer, '')), ''),
+    pg_catalog.jsonb_build_object('intake_method', 'public_form')
   );
 END;
 $function$;
