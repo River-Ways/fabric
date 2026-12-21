@@ -85,6 +85,12 @@ DECLARE
   v_email text := lower(btrim(COALESCE(p_email, '')));
   v_source text := COALESCE(NULLIF(btrim(p_source), ''), 'website');
 BEGIN
+  -- Public intake is intentionally anonymous. Signed-in users must use the
+  -- authenticated CRM workflow, which is protected by the staff RLS policy.
+  IF auth.uid() IS NOT NULL THEN
+    RAISE EXCEPTION 'anonymous endpoint only' USING ERRCODE = '42501';
+  END IF;
+
   IF length(v_slug) NOT BETWEEN 1 AND 128 THEN
     RAISE EXCEPTION 'invalid submission' USING ERRCODE = '22023';
   END IF;
@@ -163,6 +169,6 @@ $function$;
 REVOKE ALL ON FUNCTION public.submit_public_lead(text,text,text,text,text,text,text,text,text)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.submit_public_lead(text,text,text,text,text,text,text,text,text)
-  TO anon, authenticated;
+  TO anon;
 
 COMMIT;
