@@ -107,6 +107,25 @@ def main() -> int:
             if retired_font.search(source):
                 failures.append(f"retired brand font reference in runtime file: {path.relative_to(ROOT)}")
 
+    # Brand palette and primary font role declarations have exactly one owner.
+    # Semantic aliases are allowed; redefining the canonical brand tokens elsewhere is not.
+    canonical_token_file = (ROOT / "src/styles/avenize-constitution.css").resolve()
+    owned_tokens = re.compile(
+        r"(--av-color-(?:obsidian|midnight-slate|basalt|stone-line|parchment|aged-paper|ink|soft-chalk|muted-chalk|electric-emerald|deep-emerald|solar-gold)|--av-font-(?:display|sans|mono))\\s*:"
+    )
+    for base in runtime_dirs:
+        if not base.exists():
+            continue
+        for path in list(base.rglob("*.tsx")) + list(base.rglob("*.ts")) + list(base.rglob("*.css")):
+            if path.resolve() == canonical_token_file:
+                continue
+            source = path.read_text(encoding="utf-8", errors="ignore")
+            if owned_tokens.search(source):
+                failures.append(
+                    f"duplicate brand token owner in {path.relative_to(ROOT)}; "
+                    "only src/styles/avenize-constitution.css may define canonical palette/type tokens"
+                )
+
     print("=== Avenize Constitution gate ===")
     print("authority: AVENIZE-CONSTITUTION.md")
     print("visual direction: Lagos Kinetic Engine — Archival Sahelian Synthesis")
