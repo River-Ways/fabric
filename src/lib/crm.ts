@@ -30,47 +30,21 @@ export interface Contact {
   created_at: string
 }
 
-// Convert a lead to a CRM contact
+// Convert a lead to a CRM contact through one database transaction.
 export async function convertLeadToContact(
   lead: Lead,
   businessId: string,
   _createdBy: string
 ): Promise<{ success: boolean; contact?: Contact; error?: string }> {
   try {
-    // Create contact from lead
-    const { data: contact, error: contactError } = await supabase
-      .from('contacts')
-      .insert({
-        business_id: businessId,
-        full_name: lead.full_name,
-        email: lead.email,
-        phone: lead.phone || null,
-        company: lead.company_name || null,
-        source: lead.source || 'website',
-        lead_id: lead.id,
-        notes: lead.message || null,
-      })
-      .select()
-      .single()
+    const { data, error } = await supabase.rpc('convert_lead_to_contact', {
+      p_lead_id: lead.id,
+      p_business_id: businessId,
+    })
+    if (error) return { success: false, error: error.message }
 
-    if (contactError) {
-      console.error('Failed to create contact:', contactError)
-      return { success: false, error: contactError.message }
-    }
-
-    // Update lead status to converted. The contact is already created, so a
-    // failure here leaves the lead looking unconverted next to its own contact;
-    // surface it rather than returning success.
-    const { error: leadError } = await supabase
-      .from('leads')
-      .update({ status: 'converted' })
-      .eq('id', lead.id)
-
-    if (leadError) {
-      console.error('Failed to mark lead converted:', leadError)
-      return { success: false, error: leadError.message }
-    }
-
+    const contact = data?.contact as Contact | undefined
+    if (!contact?.id) return { success: false, error: 'The conversion did not return a contact.' }
     return { success: true, contact }
   } catch (error) {
     console.error('Error converting lead:', error)
