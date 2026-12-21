@@ -1,3 +1,5 @@
+> **SUPERSESSION NOTICE (2026-12-21):** This file's fixed-tier-first pricing model is retained only as historical/backward-compatibility context. The canonical target model is [Avenize Hybrid Pricing Model](./AVENIZE_HYBRID_PRICING_MODEL.md): Foundation + selected Capabilities + Business Scale + Add-ons. Do not use legacy plan prices as the new model's rate card. Existing subscriptions remain protected; no live repricing is authorized.
+
 # Avenize Pricing Strategy
 
 Status: Canonical pricing strategy
