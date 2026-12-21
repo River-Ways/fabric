@@ -379,6 +379,22 @@ begin
     v_fail := v_fail || E'\nJOURNEY 8: non-member browser caller wrote to another tenant''s graph';
   end if;
 
+  -- An authenticated browser session with no sub claim is still a browser
+  -- caller. It must not be mistaken for an internal no-JWT event handler.
+  delete from public.entity_relationships where business_id = v_other_biz;
+  perform set_config('request.jwt.claims',
+    json_build_object('role', 'authenticated')::text, false);
+
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+
+  if coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\nJOURNEY 8: authenticated browser caller without sub claim bypassed membership';
+  end if;
+
   delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
 
