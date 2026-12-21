@@ -43,7 +43,7 @@ export function AvenizeMark({
         x="6"
         y="49"
         fill={variant === 'brand' ? `url(#${gradientId})` : 'currentColor'}
-        fontFamily="Plus Jakarta Sans, Arial, sans-serif"
+        fontFamily="var(--av-font-sans), Arial, sans-serif"
         fontSize="52"
         fontWeight="700"
         letterSpacing="-2.1"
