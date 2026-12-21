@@ -1,12 +1,12 @@
 /*
- * AVENIZE DESIGN CONSTITUTION — canonical runtime stylesheet
- * Consolidated active visual stack. Avenize is the final design authority.
+ * AVENIZE DESIGN TOKENS — canonical runtime stylesheet (not a constitution)
+ * Consolidated active visual stack. AVENIZE_CONSTITUTION.md is the authority; this file only implements approved tokens.
  */
 
 
 /* ===== src/styles/avenize-surfaces.css ===== */
 :root {
-  --av-brand-green: #157342;
+  /* Provisional migration candidate from the former semantic-success token; not final brand approval. */\n  --av-brand-green: #157342;
   --av-brand-neutral: #111111;
   /* Temporary canonical Avenize mark palette; intentionally isolated from module accents. */
   --av-mark-green: #0B1F44;
