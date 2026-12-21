@@ -18,6 +18,8 @@ describe('post-login destination', () => {
     expect(callback).toContain('inviteToken=${encodeURIComponent(inviteToken)}')
     expect(login).toContain('!mfaCheckComplete || mfaCheckFailed')
     expect(login).toContain("membership === 'anonymous' && !hasInviteResume")
+    expect(login).toMatch(/handlePasskeyLogin[\\s\\S]*getUserMfa/)
+    expect(login).toMatch(/handleSubmit[\\s\\S]*getUserMfa/)
   })
 
   it('guards navigation against double effect execution after consuming a one-time redirect', () => {
