@@ -37,6 +37,19 @@
   --av-primary-strong: var(--av-color-deep-emerald);
   --av-accent: var(--av-color-solar-gold);
 
+  /* Compatibility aliases for retained application components. */
+  --av-home-bg: var(--av-color-obsidian);
+  --av-surface-2: var(--av-color-basalt);
+  --av-surface-3: var(--av-color-midnight-slate);
+  --av-surface-elevated: var(--av-color-basalt);
+  --av-text-muted: var(--av-color-muted-chalk);
+  --av-primary-hover: var(--av-color-deep-emerald);
+  --av-primary-soft: rgba(25, 216, 137, 0.12);
+  --av-primary-subtle: rgba(25, 216, 137, 0.08);
+  --av-success-soft: rgba(25, 216, 137, 0.12);
+  --av-danger-soft: rgba(255, 117, 109, 0.12);
+  --av-warning-soft: rgba(230, 185, 87, 0.12);
+
   --av-success: #19D889;
   --av-warning: #E6B957;
   --av-danger: #FF756D;
