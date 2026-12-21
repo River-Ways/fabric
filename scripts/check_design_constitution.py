@@ -5,9 +5,9 @@ Enforces the constitution's critical rule: every screen uses the design
 system; no one-off styling. Two measurable rules:
 
   R1  Hardcoded hex colors (#abc / #a1b2c3 / #a1b2c3d4) in app UI files.
-      Colors must resolve through the --av-* tokens (avenize-brand.css).
+      Colors must resolve through the canonical --av-* tokens in avenize-constitution.css.
   R2  Anti-slop utility classes: purple gradient washes + bounce animation
-      (constitution A2 #3, #6).
+      (AVENIZE-CONSTITUTION.md motion and visual rules).
 
 Historical drift is recorded in design_constitution_baseline.json. The gate
 FAILS when:
