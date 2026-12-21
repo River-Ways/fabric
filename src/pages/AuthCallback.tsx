@@ -136,6 +136,25 @@ export default function AuthCallback() {
       return
     }
 
+    if (membership === 'anonymous') {
+      if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
+      else navigate('/login', { replace: true })
+      return
+    }
+
+    if (activeSession) {
+      const mfa = await getUserMfa(activeSession)
+      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
+        navigate('/login?mfa=1', { replace: true })
+        return
+      }
+    }
+
+    if (membership === 'error') {
+      setError('We could not load your account. Check your connection and try again.')
+      return
+    }
+
     // Email-confirmed team invitations carry their one-time invite token in
     // the callback URL. Accept it only after the auth code has been exchanged
     // and the MFA gate has passed; never persist the invite token in storage.
@@ -157,25 +176,6 @@ export default function AuthCallback() {
       await refreshStaff()
       navigate('/app', { replace: true })
       return
-    }
-
-    if (membership === 'anonymous') {
-      if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
-      else navigate('/login', { replace: true })
-      return
-    }
-
-    if (membership === 'error') {
-      setError('We could not load your account. Check your connection and try again.')
-      return
-    }
-
-    if (activeSession) {
-      const mfa = await getUserMfa(activeSession)
-      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
-        return
-      }
     }
 
     // Consume only after the MFA gate so the selected destination survives a
