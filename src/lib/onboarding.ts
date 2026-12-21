@@ -28,14 +28,21 @@ function isFunctionMissing(message: string, code?: string): boolean {
   return code === 'PGRST202' || /could not find the function|no matches found/i.test(message)
 }
 
-function classifyRpcError(message: string, code?: string): BusinessCreationResult {
+export function classifyRpcError(message: string, code?: string): BusinessCreationResult {
   if (/already belongs to a business|already.*business|already.*member/i.test(message)) {
     return { ok: false, reason: 'already_member', message }
   }
   if (isFunctionMissing(message, code)) {
     return { ok: false, reason: 'unavailable', message }
   }
-  return { ok: false, reason: 'error', message }
+  // Raw RPC/PostgREST text can carry SQL fragments, constraint names or row
+  // values. Log it for diagnosis; show deliberate copy to the customer.
+  console.warn('Workspace creation failed:', code || 'no-code', message)
+  return {
+    ok: false,
+    reason: 'error',
+    message: 'We could not finish setting up your workspace. Please try again. If it keeps happening, contact support.',
+  }
 }
 
 export function extractBusinessId(data: unknown): string | null {
