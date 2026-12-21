@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 645,
+    "functions": 647,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -5134,6 +5134,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid, p_staff_id uuid, p_entity_type text, p_amount numeric"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "can_create_lead_for_business",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_lead_intake_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
       ]
     },
     {
@@ -10754,6 +10765,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "submit_public_lead",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_lead_intake_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text, p_full_name text, p_email text, p_company_name text, p_phone text, p_message text, p_interested_in text, p_source text, p_referrer text"
       ]
     },
     {
