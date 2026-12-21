@@ -38,6 +38,8 @@ requireText('Wrangler worker name', wrangler, /"name":\s*"avenize"/)
 requireText('Cloudflare worker entrypoint', wrangler, /"main":\s*"\.\/cloudflare\/worker\.ts"/)
 requireText('Cloudflare static assets directory', wrangler, /"directory":\s*"\.\/dist"/)
 requireText('Cloudflare SPA fallback', wrangler, /"not_found_handling":\s*"single-page-application"/)
+requireText('Wrangler Preview configuration block', wrangler, /"previews":\s*\{\s*\}/)
+requireText('Cloudflare preview URLs remain private', wrangler, /"preview_urls":\s*false/)
 // The Worker must see every request, including content-hashed /assets/*: the
 // Worker is what sets `Cache-Control: public, max-age=31536000, immutable` for
 // them. An `!/assets/*` exclusion hands those requests to the asset server,
