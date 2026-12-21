@@ -128,6 +128,7 @@ DECLARE
   r record;
   d text;
   pos integer;
+  v_link_def text;
 BEGIN
   FOR r IN
     SELECT p.oid
@@ -140,7 +141,7 @@ BEGIN
       AND p.prosrc NOT ILIKE '%assert_business_access%'
       AND p.prosrc NOT ILIKE '%is_business_member%'
       AND p.prosrc NOT ILIKE '%auth.uid()%'
-      AND p.proname NOT IN ('get_public_profile', 'get_invite_info')
+      AND p.proname NOT IN ('get_public_profile', 'get_invite_info', 'link_entities')
       AND p.prolang = (SELECT oid FROM pg_language WHERE lanname = 'plpgsql')
   LOOP
     SELECT pg_get_functiondef(r.oid) INTO d;
@@ -228,6 +229,19 @@ BEGIN
   ) THEN
     RAISE EXCEPTION
       'tenant rpc closure failed: an authenticated-callable SECURITY DEFINER RPC still accepts p_business_id without a membership guard';
+  END IF;
+
+  -- B1. link_entities has a purpose-built two-path guard. Do not inject
+  -- assert_business_access(): internal no-JWT event handlers must write, while
+  -- authenticated callers (including sessions with no sub claim) must prove membership.
+  IF to_regprocedure('public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)') IS NOT NULL THEN
+    SELECT pg_get_functiondef('public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)'::regprocedure)
+      INTO v_link_def;
+    IF v_link_def ILIKE '%assert_business_access%'
+       OR v_link_def NOT ILIKE '%current_setting(''request.jwt.claims''%'
+       OR v_link_def NOT ILIKE '%get_current_staff%' THEN
+      RAISE EXCEPTION 'tenant rpc closure failed: link_entities lost its internal/browser authorization split';
+    END IF;
   END IF;
 
   -- B2. `get_alert_actions` must no longer run with definer rights, or the

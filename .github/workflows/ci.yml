@@ -327,6 +327,12 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/41_multi_user_journeys.sql
 
+      - name: Cross-module journeys (event bus + relationship graph)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/16_cross_module_journeys.sql
+
       # Same class again, one level deeper: the function must actually RUN, not
       # merely apply. Calls record_manual_payment, approve_expense_claim and
       # offboard_staff and asserts the row was written.
