@@ -28,12 +28,18 @@ AS $function$
 DECLARE
   v_user_id uuid := auth.uid();
   v_role text := auth.role();
+  v_claims text := nullif(current_setting('request.jwt.claims', true), '');
+  v_is_browser boolean;
 BEGIN
   IF p_business_id IS NULL THEN
     RAISE EXCEPTION USING errcode = '22023', message = 'BUSINESS_ID_REQUIRED';
   END IF;
 
-  IF v_role = 'authenticated' OR v_user_id IS NOT NULL THEN
+  v_is_browser := v_user_id IS NOT NULL
+    OR v_role = 'authenticated'
+    OR (v_claims IS NOT NULL AND v_role IS DISTINCT FROM 'service_role');
+
+  IF v_is_browser THEN
     IF NOT EXISTS (
       SELECT 1
       FROM public.get_current_staff() cs
@@ -45,7 +51,7 @@ BEGIN
     RAISE EXCEPTION USING errcode = '42501', message = 'NOT_AUTHORIZED';
   END IF;
 
-  INSERT INTO public.entity_relationships (
+  INSERT INTO public.entity_relationships AS existing (
     business_id, source_type, source_id,
     relationship, target_type, target_id,
     origin, confidence, metadata
@@ -58,7 +64,7 @@ BEGIN
   ON CONFLICT (business_id, source_type, source_id, relationship, target_type, target_id)
   DO UPDATE SET
     metadata = EXCLUDED.metadata,
-    confidence = coalesce(EXCLUDED.confidence, public.entity_relationships.confidence);
+    confidence = coalesce(EXCLUDED.confidence, existing.confidence);
 END;
 $function$;
 
