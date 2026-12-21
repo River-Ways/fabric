@@ -230,6 +230,8 @@ describe('an action handler does not fail silently', () => {
     expect(src).toMatch(/VITE_PLATFORM_LEAD_SLUG/)
     expect(src).toMatch(/supabase\.rpc\('submit_public_lead'/)
     expect(src).toMatch(/p_business_slug:\s*businessSlug/)
+    expect(src).toMatch(/supabase\.auth\.getSession\(\)/)
+    expect(src).toMatch(/session\?\.user/)
     expect(src).not.toMatch(/\.from\('leads'\)\s*\.insert/)
     expect(src).not.toMatch(/business_id:\s*businessId/)
   })
