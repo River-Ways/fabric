@@ -1,34 +1,30 @@
-# Avenize Design Reference Registry
+# Avenize design reference registry
 
-Active implementation reference. Subordinate to the Avenize constitutions and DESIGN.md.
+This registry is subordinate to [AVENIZE_CONSTITUTION.md](../../AVENIZE_CONSTITUTION.md) and [DESIGN.md](../../DESIGN.md). References are research inputs, never authorities.
 
-| Reference | Use it for | Never use it as |
+| Reference family | Use it for | Never use it as |
 |---|---|---|
-| UI Skills / UI Skills Library | UI heuristics and component checks | Avenize brand authority |
-| UI/UX Pro Max | Design-pattern, style, typography, UX and visual exploration | Avenize tokens or identity |
-| Web Design Guidelines | Accessibility, responsive and interaction quality | Business rules |
-| Product Design Guidelines | Flows, IA and usability reasoning | Avenize visual identity |
-| Interface Design Guidelines | Controls, hierarchy and interaction conventions | Brand authority |
-| Dribbble | Visual inspiration and competitive exploration | Usability/accessibility proof |
-| GetLayers | Selective composition, depth, restrained motion and layered visual concepts | Avenize's layout or identity copied wholesale |
-| Textura Agency | Art direction, spatial storytelling and interaction craftsmanship | Decorative complexity that weakens usability |
+| UI Skills / UI Skills Library | Component heuristics and practical checks | Avenize identity |
+| UI/UX Pro Max | Pattern and UX exploration | Avenize palette or tokens |
+| Web Design Guidelines | Accessibility and responsive checks | Product requirements |
+| Product Design Guidelines | Flows and information architecture | Brand authority |
+| Interface Design Guidelines | Controls and hierarchy | Brand authority |
+| Dribbble | Visual exploration | Usability or accessibility proof |
+| GetLayers / Textura | Composition and art-direction research | Copyable Avenize identity |
 
 ## Normalization
-**Reference → principle → Avenize pattern → shared component/token → browser verification**
+**Reference → user need → principle → Avenize token/component → browser verification.**
 
-Never **reference → copy**.
+Never reference → copy.
 
 ## Review dimensions
-Hierarchy, clarity, next action, information density, business-object relationships, responsive/mobile transformation, keyboard/screen-reader behavior, contrast, touch targets, loading/error/empty/recovery states, motion purpose, reduced-motion behavior, performance, legacy UI leakage, and Avenize brand continuity.
+Clarity, next action, business-object relationships, information density, mobile transformation, keyboard and screen-reader behavior, contrast, touch targets, meaningful states, reduced motion, performance and brand continuity.
 
 ## Avenize anchors
-- AVENIZE-DESIGN-CONSTITUTION.md
-- AVENIZE-BRAND-CONSTITUTION.md
-- Avenize-Brand-Guidelines.md
-- DESIGN.md
-- src/styles/avenize-design-constitution.css
-- .agents/skills/redesign-skill/SKILL.md
-- .agents/skills/taste-skill/SKILL.md
+- `AVENIZE_CONSTITUTION.md`
+- `DESIGN.md`
+- `src/styles/avenize-design-constitution.css` (canonical tokens only)
+- `.agents/skills/avenize-design-intelligence/SKILL.md`
 
 ## Anti-regression
-A new design direction is incomplete while obsolete Avenize visual language remains on the affected surface.
+A new direction is incomplete while retired identity rules, tokens or visual treatments remain active on the affected surface.
