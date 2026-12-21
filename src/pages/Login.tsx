@@ -49,6 +49,8 @@ export default function Login() {
   const [mfaCode, setMfaCode] = useState('')
   const [mfaVerifying, setMfaVerifying] = useState(false)
   const [useBackupCode, setUseBackupCode] = useState(false)
+  const [mfaCheckComplete, setMfaCheckComplete] = useState(() => searchParams.get('mfa') !== '1')
+  const [mfaCheckFailed, setMfaCheckFailed] = useState(false)
 
   const handleMfaVerify = async (e: FormEvent) => {
     e.preventDefault()
@@ -89,28 +91,37 @@ export default function Login() {
   }
 
   useEffect(() => {
+    let cancelled = false
     const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session) return
-      const mfa = await getUserMfa(session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
-        setLoading(false)
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!session) return
+        const mfa = await getUserMfa(session)
+        if (mfaRequired(mfa) && !cancelled) setMfaChallenge(mfa)
+      } catch (checkError) {
+        console.error('MFA status check failed:', checkError)
+        if (!cancelled) {
+          setMfaCheckFailed(true)
+          setError('We could not verify your account security status. Please refresh and try again.')
+        }
+      } finally {
+        if (!cancelled) setMfaCheckComplete(true)
       }
     }
-    checkSession()
+    void checkSession()
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate, searchParams.get('mfa')])
+  }, [searchParams.get('mfa')])
 
   useEffect(() => {
-    if (postLoginNavigationStarted.current || mfaChallenge) return
+    if (postLoginNavigationStarted.current || mfaChallenge || !mfaCheckComplete || mfaCheckFailed) return
     if (!ctxSession) return
     const hasInviteResume = isValidInviteToken(searchParams.get('inviteToken'))
     if (membership === 'loading' || (membership === 'anonymous' && !hasInviteResume)) return
     postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctxSession, membership, mfaChallenge])
+  }, [ctxSession, membership, mfaChallenge, mfaCheckComplete, mfaCheckFailed, searchParams.get('inviteToken')])
 
   const handlePasskeyLogin = async () => {
     setError(null)
