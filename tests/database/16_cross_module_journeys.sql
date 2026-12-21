@@ -347,8 +347,16 @@ begin
   -- trigger or a service-role edge function would present.
   perform set_config('request.jwt.claims', '', false);
 
-  perform public.link_entities(
-    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  begin
+    perform public.link_entities(
+      v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  exception when others then
+    -- The canonical tenant guard may deny by returning no row or by raising
+    -- NOT_AUTHORIZED. Accept only that expected denial; surface every other error.
+    if sqlerrm <> 'NOT_AUTHORIZED' then
+      raise;
+    end if;
+  end;
 
   select count(*) into v_edges_after
   from public.entity_relationships where business_id = v_other_biz;
