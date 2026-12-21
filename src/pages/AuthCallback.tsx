@@ -15,7 +15,7 @@ import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
-import { consumePendingPostLoginDestination, isValidInviteToken, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { consumePendingPostLoginDestination, isValidInviteToken, resolveInviteLoginEntry, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 type PreSignupContext = {
   industry?: string | null
@@ -148,7 +148,7 @@ export default function AuthCallback() {
 
     if (membership === 'anonymous' && !activeSession) {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
-      else navigate('/login', { replace: true })
+      else navigate(resolveInviteLoginEntry(inviteToken), { replace: true })
       return
     }
 
