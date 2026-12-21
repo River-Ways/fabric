@@ -12,7 +12,7 @@
  * placeholder.supabase.co while the release reported success. The check now
  * covers the bundle configuration and the static pages the Worker routes to.
  */
-import { access, readFile, stat } from 'node:fs/promises'
+import { access, readFile, readdir, stat } from 'node:fs/promises'
 import { inspectBundle, bundleProblems, PLACEHOLDER } from './lib/bundle-env.mjs'
 
 const failures = []
@@ -187,6 +187,25 @@ if (!bundle.ok) {
       `bundle references the ${PLACEHOLDER} fallback ${bundle.placeholderRefs} time(s) — ` +
         `VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY were not supplied to the build`
     )
+  }
+}
+
+if (process.env.REQUIRE_PLATFORM_LEAD_SLUG === '1') {
+  const expectedLeadSlug = (process.env.VITE_PLATFORM_LEAD_SLUG ?? '').trim()
+  if (!expectedLeadSlug) {
+    fail('VITE_PLATFORM_LEAD_SLUG is required but empty')
+  } else {
+    const assets = await readdir('dist/assets')
+    let slugEmbedded = false
+    for (const asset of assets.filter((name) => /\\.(?:js|mjs)$/.test(name))) {
+      const source = await readFile(`dist/assets/${asset}`, 'utf8')
+      if (source.includes(expectedLeadSlug)) {
+        slugEmbedded = true
+        break
+      }
+    }
+    if (!slugEmbedded) fail('built JavaScript does not contain the configured VITE_PLATFORM_LEAD_SLUG')
+    else passes.push('built JavaScript contains the configured platform lead slug')
   }
 }
 
