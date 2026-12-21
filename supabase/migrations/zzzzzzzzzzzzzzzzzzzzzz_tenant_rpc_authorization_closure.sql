@@ -239,7 +239,7 @@ BEGIN
       SELECT pg_get_functiondef('public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)'::regprocedure)
         INTO v_link_def;
       IF v_link_def ILIKE '%assert_business_access%'
-         OR v_link_def NOT ILIKE '%auth.role()%'
+         OR v_link_def NOT ILIKE '%current_setting(''request.jwt.claims''%'
          OR v_link_def NOT ILIKE '%get_current_staff%' THEN
         RAISE EXCEPTION 'tenant rpc closure failed: link_entities lost its internal/browser authorization split';
       END IF;
