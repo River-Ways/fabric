@@ -128,6 +128,7 @@ DECLARE
   r record;
   d text;
   pos integer;
+  v_link_def text;
 BEGIN
   FOR r IN
     SELECT p.oid
@@ -234,16 +235,13 @@ BEGIN
   -- assert_business_access(): internal no-JWT event handlers must write, while
   -- authenticated callers (including sessions with no sub claim) must prove membership.
   IF to_regprocedure('public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)') IS NOT NULL THEN
-    DECLARE v_link_def text;
-    BEGIN
-      SELECT pg_get_functiondef('public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)'::regprocedure)
-        INTO v_link_def;
-      IF v_link_def ILIKE '%assert_business_access%'
-         OR v_link_def NOT ILIKE '%current_setting(''request.jwt.claims''%'
-         OR v_link_def NOT ILIKE '%get_current_staff%' THEN
-        RAISE EXCEPTION 'tenant rpc closure failed: link_entities lost its internal/browser authorization split';
-      END IF;
-    END;
+    SELECT pg_get_functiondef('public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)'::regprocedure)
+      INTO v_link_def;
+    IF v_link_def ILIKE '%assert_business_access%'
+       OR v_link_def NOT ILIKE '%current_setting(''request.jwt.claims''%'
+       OR v_link_def NOT ILIKE '%get_current_staff%' THEN
+      RAISE EXCEPTION 'tenant rpc closure failed: link_entities lost its internal/browser authorization split';
+    END IF;
   END IF;
 
   -- B2. `get_alert_actions` must no longer run with definer rights, or the
