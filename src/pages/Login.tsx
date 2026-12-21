@@ -129,13 +129,27 @@ export default function Login() {
   const handlePasskeyLogin = async () => {
     setError(null)
     setLoading(true)
+    setMfaCheckComplete(false)
+    setMfaCheckFailed(false)
     try {
       const ok = await loginWithPasskey(email || undefined)
-      if (!ok) setError('Passkey sign-in failed. Use your password instead.')
+      if (!ok) {
+        setError('Passkey sign-in failed. Use your password instead.')
+        return
+      }
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session) {
+        const mfa = await getUserMfa(session)
+        if (mfaRequired(mfa)) setMfaChallenge(mfa)
+      }
     } catch (e) {
       const msg = (e as Error)?.message || ''
-      if (!/cancel|abort|notallowed/i.test(msg)) setError(msg || 'Passkey sign-in failed. Use your password instead.')
+      if (!/cancel|abort|notallowed/i.test(msg)) {
+        setMfaCheckFailed(true)
+        setError('We could not verify your account security status. Please try again.')
+      }
     } finally {
+      setMfaCheckComplete(true)
       setLoading(false)
     }
   }
