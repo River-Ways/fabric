@@ -69,7 +69,9 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
-    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
+    "avenize:constitution": "node scripts/check-avenize-constitution.mjs",
+    "avenize:design:all": "npm run avenize:constitution && npm run avenize:design:intelligence && npm run avenize:design:sweep"
   },
   "homepage": "https://avenize.com",
   "overrides": {
