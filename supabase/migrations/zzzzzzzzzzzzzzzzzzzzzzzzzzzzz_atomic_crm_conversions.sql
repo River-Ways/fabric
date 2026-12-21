@@ -19,7 +19,7 @@ BEGIN
     SELECT 1 FROM public.staff s
     WHERE s.user_id = auth.uid()
       AND s.business_id = p_business_id
-      AND COALESCE(s.is_active, s.active, true) = true
+      AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
   ) THEN
     RAISE EXCEPTION 'not authorized' USING ERRCODE = '42501';
   END IF;
@@ -95,7 +95,7 @@ BEGIN
     SELECT 1 FROM public.staff s
     WHERE s.user_id = auth.uid()
       AND s.business_id = p_business_id
-      AND COALESCE(s.is_active, s.active, true) = true
+      AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
   ) THEN
     RAISE EXCEPTION 'not authorized' USING ERRCODE = '42501';
   END IF;
@@ -109,6 +109,13 @@ BEGIN
   THEN
     RAISE EXCEPTION 'invalid deal details' USING ERRCODE = '22023';
   END IF;
+
+  -- Serialize contact resolution for the same business and identifier. Without
+  -- this lock, two concurrent requests could both observe no contact and create
+  -- duplicate rows before either inserts its deal.
+  PERFORM pg_advisory_xact_lock(hashtextextended(
+    p_business_id::text || ':' || COALESCE(NULLIF(v_email, ''), 'name:' || lower(v_name)), 0
+  ));
 
   -- Email is the stable identifier. Name-only matching is allowed only when
   -- it resolves to exactly one contact, never an arbitrary duplicate.
