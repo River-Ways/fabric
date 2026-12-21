@@ -3,7 +3,6 @@
  * so no retired brand layer can silently supersede the governing tokens.
  */
 @import "../index.css";
-@import "./app-brand-overrides.css";
 @import "./avenize-visual-system.css";
 @import "./accessibility-overrides.css";
 @import "./avenize-final-experience.css";
