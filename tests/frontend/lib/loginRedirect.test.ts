@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../../../src/lib/loginRedirect'
+import { consumePendingPostLoginDestination, isValidInviteToken, persistPendingPostLoginDestination, resolveInviteCallbackDestination, resolvePostLoginDestination } from '../../../src/lib/loginRedirect'
 
 describe('post-login destination', () => {
+  it('resumes an authenticated invitation callback after MFA without persisting its token', () => {
+    const token = 'a'.repeat(40)
+    expect(isValidInviteToken(token)).toBe(true)
+    expect(resolveInviteCallbackDestination(token, 'anonymous'))
+      .toBe(`/auth/callback?token=${token}`)
+    expect(resolveInviteCallbackDestination(token, 'member')).toBeNull()
+    expect(resolveInviteCallbackDestination('short', 'anonymous')).toBeNull()
+    expect(resolveInviteCallbackDestination('//attacker.example'.padEnd(40, 'x'), 'anonymous')).toBeNull()
+  })
+
   it('guards navigation against double effect execution after consuming a one-time redirect', () => {
     const login = readFileSync('src/pages/Login.tsx', 'utf8')
     expect(login).toContain('postLoginNavigationStarted.current')
