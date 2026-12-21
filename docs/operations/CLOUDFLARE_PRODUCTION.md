@@ -41,34 +41,31 @@ The existing `.github/workflows/cloudflare-production.yml` remains a manually tr
 
 The GitHub Actions CI workflow now retains only specialized database migration/RLS, Deno Edge Functions, browser UX and E2E suites that have not yet moved to CircleCI; duplicate typecheck/lint/unit/build jobs were removed. The PR preview workflow remains a separate preview-only mechanism until preview deployment is deliberately moved and validated in CircleCI. It must never target the production Worker or custom domains.
 
-Cloudflare Workers Builds automatic Git-based production deployment remains disabled.
+**Live Cloudflare account state — read-only inspection, 2026-12-21:** the Avenize Worker Build has `auto_build_enabled: true` on branch `main`, `build_command: npm run build`, `deploy_command: npx wrangler deploy`, and no production `VITE_SUPABASE_URL` or `VITE_SUPABASE_ANON_KEY` variables. This is an active automatic production build/deploy path, contrary to the controlled CircleCI-only policy described above. It also bypasses `verify:cloudflare-build` and `verify:cloudflare-config`. Do not merge to `main` or initiate a production build until an operator either disables this automatic trigger or corrects its build command, production variables and fail-closed artifact checks.
 
-## Production target reconciliation (required before first CircleCI release)
+## Production target reconciliation (read-only findings, 2026-12-21)
 
-A read-only Cloudflare account inspection on 2026-12-10 found that both
-`avenize.com/*` and `app.avenize.com/*` were routed to the existing Worker
-`fabric`. A separate Worker named `avenize` existed, but no Worker custom
-domains were attached to it. The repository's `wrangler.jsonc` declares
-`avenize` as the intended production Worker.
+The current Cloudflare account inspection confirmed:
 
-The CircleCI production job now runs
-`npm run verify:cloudflare-target` before Wrangler. It fails closed unless
-both production hostnames route to or are attached as custom domains to the
-Worker named in `wrangler.jsonc`. This prevents a green build from publishing
-to an unattached Worker while the live hostnames continue serving another one.
+- Existing Worker Routes `avenize.com/*` and `app.avenize.com/*` both target the Worker named `avenize`.
+- The `avenize` Worker has no Custom Domains attached.
+- The DNS records for the two hostnames are already proxied through Cloudflare. Preserve them; do not replace them with new Custom Domain bindings.
+- The production Worker Build is configured for branch `main`, with automatic builds enabled, `npm run build` as the build command, `npx wrangler deploy` as the deploy command, and no production Vite Supabase variables.
+- The source client falls back to `placeholder.supabase.co` when those build variables are absent. The current build command does not run `verify:cloudflare-build`, so it can publish an unusable bundle.
 
-Before the first CircleCI production release, an operator must reconcile this
-difference deliberately. Confirm which Worker is the intended production
-owner, plan the hostname cutover, and verify the exact routes/custom domains.
-Do not remove the existing `fabric` routes or attach the domains to `avenize`
-as an unattended CI side effect.
+The 2026-12-03 build log reported Cloudflare error 100117 while configuring Custom Domains over externally managed DNS. The deployment history nevertheless shows Worker version 3 received 100% traffic at 14:21 UTC on that date. A failed build status is therefore not proof that no version reached users.
 
-The protected CircleCI context must provide:
-- `CLOUDFLARE_API_TOKEN` with the least privileges needed to read the zone,
-  Worker domains and Worker routes, and deploy the existing Worker.
-- `CLOUDFLARE_ACCOUNT_ID` for the intended account.
-- `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for the intended
-  production Supabase project.
+The repository now declares the existing Worker Routes rather than Custom Domains. Its Wrangler Preview configuration includes the required empty `previews` block and explicitly sets `preview_urls: false`; do not enable public Preview URLs without a reviewed access-control plan.
+
+### Required operator actions before the next production release
+
+1. Reconcile the live Workers Build configuration with the controlled release policy. Do not assume CircleCI approval gates Cloudflare's separate automatic main-branch build.
+2. Configure the production `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` using the approved production Supabase project and its publishable key only.
+3. Change the Workers Build command so the build runs the repository's artifact verifier and Cloudflare config verifier before `wrangler deploy`.
+4. Keep automatic deployment paused until the build variables and verification command are confirmed; then perform a separately approved production release.
+5. Verify the deployed Worker version and both Worker Routes after promotion.
+
+No DNS change, Worker route change, build-variable update, secret change, production deployment or migration was performed during this inspection.
 
 ## Acquisition readiness certification
 
@@ -95,9 +92,7 @@ rollback. First identify the Worker currently serving the production routes and
 a known-good deployed version in the Cloudflare Workers dashboard or with
 `wrangler deployments list`. The command below applies only after the
 production target reconciliation above has established `avenize` as the
-verified route owner. While the live routes still point to `fabric`, do not
-run this command against `avenize`; rollback must target the actual routed
-Worker. After explicit operator approval, run:
+verified route owner. The live routes now point to `avenize`; re-read the current route and deployment state before rollback, and never roll back an unverified Worker. After explicit operator approval, run:
 
 ```sh
 npx wrangler@4.133.0 rollback <KNOWN_GOOD_VERSION_ID> --name avenize --config wrangler.jsonc
@@ -114,7 +109,7 @@ assets from the newer version during Cloudflare propagation.
 
 1. The `avenize.com` zone must be active in Cloudflare.
 2. The production Worker uses the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` values stored in the protected CircleCI context.
-3. Route the apex and `app` host to the Worker through Cloudflare Custom Domains. Keep the marketing and application hostnames distinct at the application layer.
+3. Route the apex and `app` host to the Worker through the existing Cloudflare Worker Routes `avenize.com/*` and `app.avenize.com/*`. Keep the marketing and application hostnames distinct at the application layer; retain the current proxied DNS records.
 4. Keep `assets.avenize.com` mapped to the R2 bucket that contains the Tesseract assets under `/tesseract/`.
 5. Verify HTTPS, DNS, CORS and the browser GET/worker fetch contract before the first production promotion.
 
