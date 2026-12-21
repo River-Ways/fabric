@@ -41,7 +41,7 @@ RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = pg_catalog, public, pg_temp
+SET search_path = pg_catalog, pg_temp
 AS $function$
   SELECT p_business_id IS NOT NULL
      AND EXISTS (
@@ -76,7 +76,7 @@ CREATE OR REPLACE FUNCTION public.submit_public_lead(
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public, pg_temp
+SET search_path = pg_catalog, pg_temp
 AS $function$
 DECLARE
   v_business_id uuid;
