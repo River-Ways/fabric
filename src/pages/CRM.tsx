@@ -17,6 +17,7 @@ import AvenizeState from '../components/AvenizeState'
 type Deal = {
   id: string
   business_id: string
+  contact_id?: string | null
   title: string
   contact_name: string
   contact_email?: string
@@ -130,31 +131,38 @@ export default function CRM() {
   }
 
   const addDeal = async () => {
-    if (!newDealForm.title || !newDealForm.contact_name || !bid) {
+    if (!newDealForm.title.trim() || !newDealForm.contact_name.trim() || !bid) {
       showToast('Please fill required fields', 'error')
       return
     }
     const stageInfo = STAGES.find(s => s.key === newDealForm.stage)
     try {
-      const { data, error } = await supabase.from('deals').insert({
-        business_id: bid,
-        title: newDealForm.title,
-        contact_name: newDealForm.contact_name,
-        contact_email: newDealForm.contact_email || null,
-        contact_phone: newDealForm.contact_phone || null,
-        stage: newDealForm.stage,
-        value: parseInt(newDealForm.value) || 0,
-        probability: stageInfo?.probability || 50,
-        notes: newDealForm.notes || null,
-      }).select().single()
+      const { data, error } = await supabase.rpc('create_deal_with_contact', {
+        p_business_id: bid,
+        p_title: newDealForm.title.trim(),
+        p_contact_name: newDealForm.contact_name.trim(),
+        p_contact_email: newDealForm.contact_email.trim() || null,
+        p_contact_phone: newDealForm.contact_phone.trim() || null,
+        p_value: parseInt(newDealForm.value, 10) || 0,
+        p_stage: newDealForm.stage,
+        p_probability: stageInfo?.probability ?? 50,
+        p_notes: newDealForm.notes.trim() || null,
+      })
       if (error) throw error
-      setDeals(prev => [data, ...prev])
+      const deal = data?.deal as Deal | undefined
+      if (!deal?.id || deal.business_id !== bid || !deal.contact_id) {
+        throw new Error('The database did not return a deal with its linked contact.')
+      }
+      setDeals(prev => [deal, ...prev])
+      setContacts(prev => data.contact?.id && !prev.some(contact => contact.id === data.contact.id)
+        ? [data.contact as Contact, ...prev]
+        : prev)
       setNewDealForm({ title: '', contact_name: '', contact_email: '', contact_phone: '', value: '', stage: 'active', notes: '' })
       setShowAddDeal(false)
-      showToast('Deal created!', 'success')
+      showToast('Deal created and linked to contact!', 'success')
     } catch (error) {
-      console.error('Error creating deal:', error)
-      showToast('Failed to create deal', 'error')
+      console.error('Error creating deal with contact:', error)
+      showToast(error instanceof Error ? error.message : 'Failed to create deal', 'error')
     }
   }
 
