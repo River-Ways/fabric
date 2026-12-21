@@ -13,6 +13,15 @@ describe('post-login destination', () => {
     expect(resolveInviteCallbackDestination('//attacker.example'.padEnd(40, 'x'), 'anonymous')).toBeNull()
   })
 
+  it('preserves a valid invitation through MFA and fails closed while MFA status is unknown', () => {
+    const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
+    const login = readFileSync('src/pages/Login.tsx', 'utf8')
+    expect(callback).toMatch(/mfaDestination[\s\S]*inviteToken/)
+    expect(login).toContain('!mfaCheckComplete || mfaCheckFailed')
+    expect(login).toContain('resolveInviteCallbackDestination(searchParams.get(\'inviteToken\'), state)')
+    expect(login).toContain("membership === 'anonymous' && !hasInviteResume")
+  })
+
   it('guards navigation against double effect execution after consuming a one-time redirect', () => {
     const login = readFileSync('src/pages/Login.tsx', 'utf8')
     expect(login).toContain('postLoginNavigationStarted.current')
