@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 646
+    "functions": 647
   },
   "functions": [
     {
@@ -462,6 +462,13 @@
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "frontend_referenced": false,
       "name": "can_approve",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_lead_intake_closure.sql",
+      "frontend_referenced": false,
+      "name": "can_create_lead_for_business",
       "security_sensitive": true,
       "signature": ""
     },
