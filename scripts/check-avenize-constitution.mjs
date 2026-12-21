@@ -52,9 +52,9 @@ if (requiredFiles.every(exists)) {
   check('primary brand token consumes green token', /--av-primary\s*:\s*var\(--av-brand-green\)/.test(brand))
   const forbiddenTokens = /--av-brand-navy|--av-brand-gold|--av-mark-blue|--av-mark-cyan|#0B1F44|#D4AF37/i
   check('legacy navy/gold identity tokens are absent', !forbiddenTokens.test(tokens + '\n' + brand))
-  check('canonical mark colour resolves to provisional brand green', /--av-mark-green\\s*:\\s*var\\(--av-brand-green\\)/.test(tokens))
-  check('primary hover states use the green brand family', /--av-primary-hover\\s*:\\s*#[\\da-f]{6}/i.test(brand) && !/--av-primary-soft-hover\\s*:\\s*rgba\\(11,31,68/i.test(brand))
-  check('canonical green declaration has a real line break', !/\\\\n\\s*--av-brand-green/.test(tokens))
+  check('canonical mark colour resolves to provisional brand green', /--av-mark-green\s*:\s*var\(--av-brand-green\)/.test(tokens))
+  check('primary hover states use the green brand family', /--av-primary-hover\s*:\s*#[\da-f]{6}/i.test(brand) && !/--av-primary-soft-hover\s*:\s*rgba\(11,31,68/i.test(brand))
+  check('canonical green declaration has a real line break', !tokens.includes(String.raw`\n  --av-brand-green`))
   check('brand palette approval recorded', /^Status:\s*APPROVED\s*$/m.test(brandApproval))
   check('public metadata names the new brand idea', html.includes('The Home of Human Progress') && html.includes('theme-color') && html.includes('#157342'))
   check('npm exposes the constitution gate', pkg.scripts?.['avenize:constitution'] === 'node scripts/check-avenize-constitution.mjs')
