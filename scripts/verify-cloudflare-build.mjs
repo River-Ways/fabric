@@ -197,7 +197,7 @@ if (process.env.REQUIRE_PLATFORM_LEAD_SLUG === '1') {
   } else {
     const assets = await readdir('dist/assets')
     let slugEmbedded = false
-    for (const asset of assets.filter((name) => /\\.(?:js|mjs)$/.test(name))) {
+    for (const asset of assets.filter((name) => /\.(?:js|mjs)$/.test(name))) {
       const source = await readFile(`dist/assets/${asset}`, 'utf8')
       if (source.includes(expectedLeadSlug)) {
         slugEmbedded = true
