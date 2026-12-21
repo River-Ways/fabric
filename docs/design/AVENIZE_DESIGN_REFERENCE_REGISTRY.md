@@ -1,6 +1,6 @@
 # Avenize Design Reference Registry
 
-Active implementation reference. Subordinate to the Avenize constitutions and DESIGN.md.
+Active implementation reference. Subordinate to the single governing source, AVENIZE-CONSTITUTION.md, and DESIGN.md.
 
 | Reference | Use it for | Never use it as |
 |---|---|---|
@@ -22,11 +22,10 @@ Never **reference → copy**.
 Hierarchy, clarity, next action, information density, business-object relationships, responsive/mobile transformation, keyboard/screen-reader behavior, contrast, touch targets, loading/error/empty/recovery states, motion purpose, reduced-motion behavior, performance, legacy UI leakage, and Avenize brand continuity.
 
 ## Avenize anchors
-- AVENIZE-DESIGN-CONSTITUTION.md
-- AVENIZE-BRAND-CONSTITUTION.md
-- Avenize-Brand-Guidelines.md
+- AVENIZE-CONSTITUTION.md (sole governing constitution)
+- Avenize-Brand-Guidelines.md (pointer only; no independent rules)
 - DESIGN.md
-- src/styles/avenize-design-constitution.css
+- src/styles/avenize-constitution.css (sole runtime token foundation)
 - .agents/skills/redesign-skill/SKILL.md
 - .agents/skills/taste-skill/SKILL.md
 
