@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { readFileSync } from 'node:fs'
 import { consumePendingPostLoginDestination, isValidInviteToken, persistPendingPostLoginDestination, resolveInviteCallbackDestination, resolvePostLoginDestination } from '../../../src/lib/loginRedirect'
 
 describe('post-login destination', () => {
@@ -18,8 +17,8 @@ describe('post-login destination', () => {
     expect(callback).toContain('inviteToken=${encodeURIComponent(inviteToken)}')
     expect(login).toContain('!mfaCheckComplete || mfaCheckFailed')
     expect(login).toContain("membership === 'anonymous' && !hasInviteResume")
-    expect(login).toMatch(/handlePasskeyLogin[\\s\\S]*getUserMfa/)
-    expect(login).toMatch(/handleSubmit[\\s\\S]*getUserMfa/)
+    expect(login).toMatch(/handlePasskeyLogin[\s\S]*getUserMfa/)
+    expect(login).toMatch(/handleSubmit[\s\S]*getUserMfa/)
   })
 
   it('guards navigation against double effect execution after consuming a one-time redirect', () => {
