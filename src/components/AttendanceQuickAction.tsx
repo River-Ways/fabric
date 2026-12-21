@@ -69,7 +69,13 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
 
   const saveTimerSettings = (next: WorkTimerSettings) => {
     setTimerSettings(next)
-    try { window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next)) } catch { /* Settings remain usable for this view. */ }
+    try {
+      window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next))
+    } catch {
+      // The setting still applies in this view, but the preference could not be
+      // saved for the next visit. Tell the user rather than silently swallowing it.
+      showToast('Your timer settings apply for now, but could not be saved on this device. Check your browser storage settings and try again.', 'error')
+    }
   }
 
   const load = useCallback(async () => {
