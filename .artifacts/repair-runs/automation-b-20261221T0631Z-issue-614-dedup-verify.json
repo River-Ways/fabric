@@ -108,10 +108,10 @@
     },
     {
       "name": "CI on the new head e93ec138",
-      "command": "GET /repos/River-Ways/fabric/commits/e93ec138.../check-runs",
-      "exit": null,
-      "class": "UNRESOLVED",
-      "detail": "runs 50743943249 / 50743943282 were queued/in_progress at the 20-minute stop point; see ci_observation"
+      "command": "GET /repos/River-Ways/fabric/actions/runs/50743943249/jobs (job 156585309610)",
+      "exit": 0,
+      "class": "TEST-CONFIRMED",
+      "detail": "convergence-plan-guards SUCCESS on runner_id=1000059951 with 7 steps: guards 52/0, 'RESULT: REPRODUCIBLE', provenance controls PASS=8 FAIL=0, and 'Ran 65 tests ... OK' (includes the 3 new shallow-checkout tests). Real execution, not runner_id=0."
     }
   ],
   "security_scan": {
@@ -140,5 +140,19 @@
     "CI on head e93ec138 was still queued at the time limit; not recorded as a pass."
   ],
   "certification_claimed": false,
-  "ads_gate": "NO-GO"
+  "ads_gate": "NO-GO",
+  "ci_observation": {
+    "head": "e93ec138b9c543f139dec7e6bf9e6fb95f7ddacd",
+    "workflow_run": 50743943249,
+    "guards_job": 156585309610,
+    "guards_job_conclusion": "success",
+    "other_jobs_same_run": {
+      "dead-ui": "failure (Verify no action handler fails silently)",
+      "governance": "failure (edge.functions)",
+      "migration-test": "in_progress at capture",
+      "Workers Builds: fabric": "in_progress at capture"
+    },
+    "attribution": "The dead-ui / governance failures are not caused by this change: the commit touches only scripts/provenance_artifacts.py, tests/test_shallow_checkout_diagnosis.py and one unittest list in schema-drift.yml; every recent schema-drift run on unrelated branches (2026-12-20: fix/billing-read-active-membership, fix/lead-capture-attribution, brand/home-of-human-progress, fix/payroll-privacy-mainline, dependabot) also concluded failure. class: SOURCE-CONFIRMED for the log content, INFERRED for 'pre-existing, repo-wide'.",
+    "edge_functions_check_local": "bash scripts/check_edge_functions.sh -> exit 127 'deno not found'; deno is absent in this sandbox, so the governance edge.functions failure cannot be reproduced here (UNRESOLVED, not a pass)."
+  }
 }
