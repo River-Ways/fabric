@@ -32,7 +32,7 @@ type PreSignupContext = {
 function readPreSignupContext(): PreSignupContext | null {
   if (typeof window === 'undefined') return null
   try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
+    const raw = window.sessionStorage.getItem('avenize_pre_signup')
     if (!raw) return null
     const parsed = JSON.parse(raw) as PreSignupContext
     if (!parsed || typeof parsed !== 'object') return null
@@ -111,7 +111,7 @@ export default function Signup() {
       const message = signUpError.message || 'Could not create the account. Please try again.'
       setError(message); setLoading(false); return
     }
-    try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
+    try { window.sessionStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
     if (!authData.session) { setStep('success'); setLoading(false); return }
     await createBusiness()
   }
