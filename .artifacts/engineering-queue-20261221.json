@@ -1,0 +1,329 @@
+{
+ "stage": "engineering-queue",
+ "generated_at": "2026-12-21T06:06:37Z",
+ "repository": "akinsify00511-cpu/fabric",
+ "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+ "candidate_subject": "revert: remove unintended staging helper from main",
+ "candidate_date": "2026-11-26T16:55:49-05:00",
+ "authority": {
+  "mode": "read + investigate only",
+  "code_changes": false,
+  "branches": false,
+  "commits_to_main": false,
+  "pull_requests": false,
+  "note": "This run wrote only .artifacts/ and pushed the automation/state handoff branch."
+ },
+ "infrastructure_truth": {
+  "verdict": "RUNNERS HEALTHY - 0 infrastructure-blocked runs in the sample",
+  "method": "GET /repos/{repo}/actions/runs?branch=main&per_page=40, then GET /repos/{repo}/actions/runs/{id}/jobs for every failed run; inspected runner_id and step count per job",
+  "failed_runs_in_sample": 25,
+  "infrastructure_blocked_runs_runner_id_0_zero_steps": 0,
+  "runners_observed": "GitHub-hosted runner ids 1000050xxx-1000059xxx, 5-15 executed steps per job",
+  "correction_to_charter_assumption": "The standing note that 'GitHub Actions currently cannot allocate runners (runner_id=0, zero steps)' is FALSE for the 2026-12-19..2026-12-21 window. Every failed job inspected executed on a real runner with steps. These failures are code/config/external-evidence failures, NOT infrastructure non-execution. Do not carry the old runner-outage assumption forward.",
+  "caveat": "Zero infra-blocked runs today does not erase the historical runner outage; it only means the current failures must be judged on their own logs."
+ },
+ "counts": {
+  "open_pull_requests_total": 335,
+  "open_prs_pagination": {
+   "page1": 100,
+   "page2": 100,
+   "page3": 100,
+   "page4": 35
+  },
+  "open_prs_sample_100": {
+   "drafts": 87,
+   "stale_gt_7d_by_updated_at": 49,
+   "dependabot": 3
+  },
+  "non_draft_pr_sample": [
+   1008,
+   1006,
+   997,
+   991,
+   990,
+   989,
+   983,
+   981,
+   980,
+   979,
+   954,
+   953,
+   936
+  ],
+  "open_issues_non_pr": 3,
+  "open_issue_numbers": [
+   614,
+   974,
+   984
+  ],
+  "failed_runs_main_sample": 25,
+  "npm_audit_omit_dev_main": {
+   "high": 3,
+   "critical": 0,
+   "packages": [
+    "dompurify",
+    "react-router",
+    "react-router-dom"
+   ],
+   "fix_available": true
+  }
+ },
+ "evidence_standard": {
+  "SOURCE-CONFIRMED": "read from the committed tree or the GitHub API",
+  "TEST-CONFIRMED": "executed locally in this sandbox; exact command + exit code recorded",
+  "BROWSER-CONFIRMED": "observed over HTTP from this sandbox",
+  "SECURITY-CONFIRMED": "scanner/advisory result with source",
+  "INFERRED": "reasoned, not executed",
+  "UNRESOLVED": "could not determine; recorded as a gap, never a pass"
+ },
+ "reproducibility": {
+  "tool_versions": {
+   "git": "2.47.3",
+   "gh": "2.108.0",
+   "node": "v24.22.3",
+   "python": "3.13.15",
+   "deno": "ABSENT",
+   "psql": "ABSENT",
+   "pg_isready": "ABSENT"
+  },
+  "input_hashes": {
+   "package-lock.json_sha256": "not captured (out of time budget); package-lock.json present"
+  },
+  "database": "none in sandbox; no DB-dependent check was attempted (charter forbids installing one)"
+ },
+ "dedup": {
+  "rule": "Before selecting work, mapped each candidate to open PRs/branches so no competing fix is proposed.",
+  "findings": [
+   {
+    "candidate": "#614 convergence-plan provenance",
+    "open_implementation": "PR #617 (draft, base release/pre-ads-combined, head fix/issue-614-convergence-provenance)",
+    "action": "DEDUP-VERIFY #617; do not open a second PR"
+   },
+   {
+    "candidate": "convergence guard CI hang",
+    "open_implementation": "PR #648 (draft, verified COMPLETE 2026-11-03) + PR #643 (draft, wires guards into blocking CI)",
+    "action": "human merge review; repair loop re-verifies heads only"
+   },
+   {
+    "candidate": "manifest freshness (#864)",
+    "open_implementation": "PR #994 (draft)",
+    "action": "DEDUP-VERIFY #994"
+   },
+   {
+    "candidate": "npm advisories dompurify/react-router",
+    "open_implementation": "PR #993, #979, #902 (drafts), dependabot #954/#1008 (non-draft)",
+    "action": "verify an existing PR; do not duplicate"
+   },
+   {
+    "candidate": "deno lock integrity",
+    "open_implementation": "PR #908, #958 (drafts)",
+    "action": "verify an existing PR"
+   },
+   {
+    "candidate": "MobSFscan Android",
+    "open_implementation": "no open PR found; tracked as #652",
+    "action": "independently actionable"
+   }
+  ]
+ },
+ "queue": [
+  {
+   "rank": 1,
+   "id": "648+643",
+   "title": "Stranded hermetic-convergence-guard fix: the Control Plane gate fails every scheduled run on a guard-suite timeout, but the verified fix is an unmerged draft",
+   "severity": "P0",
+   "class": "code-defect",
+   "why_it_matters": "The daily 'Avenize Control Plane' gate (run 50607646271, job 'Unified contract and engineering gate', 15 steps) fails at 'Run Avenize Control Plane' with a convergence-guard sub-check: 'spawnSync bash ETIMEDOUT' on scripts/test_verifier_negatives.sh (tests/frontend/lib/convergenceGuards.test.ts:134). PR #648 makes both guard suites hermetic and was independently verified COMPLETE on 2026-11-03, and PR #643 wires the harness into blocking CI. Both are still open drafts, so main stays red. This is the dependency that also blocks #614 criterion 6 (executable CI evidence).",
+   "evidence": {
+    "SOURCE-CONFIRMED": "run 50607646271 failed step 'Run Avenize Control Plane'; output_tail shows spawnSync bash ETIMEDOUT at convergenceGuards.test.ts:134; PR #648 and #643 both state=open draft=true base=main",
+    "TEST-CONFIRMED": "on main at ee853666, 'bash scripts/test_convergence_guards.sh' exit 0 (46 passed/0 failed) and 'bash scripts/test_verifier_negatives.sh' exit 0 (8 passed/0 failed) - both fast locally",
+    "INFERRED": "The CI-only hang is environment-dependent: with network egress the guard suites attempt a live probe against a fake-looking Supabase host and block until timeout; locally DNS fails fast so they pass. A local pass is therefore NOT evidence the CI gate is green (charter: never mark a gate complete because local tests pass).",
+    "UNRESOLVED": "The exact CI network condition was not reproduced; the hermeticity fix in #648 was not executed here."
+   },
+   "next_permitted_action": "Human: review and merge #648 then #643 (merge is human-only). Repair loop: re-verify #648 head satisfies its hermeticity controls at the current base; do not open a competing PR. Do NOT record the guard gate as passing from the local run."
+  },
+  {
+   "rank": 2,
+   "id": "614",
+   "title": "P0 ads gate: convergence-plan provenance is not independently reproducible from the committed tree",
+   "severity": "P0",
+   "class": "code-defect",
+   "why_it_matters": "Named P0 release-process defect in the charter: verification_report.json is gitignored, so the convergence approval cannot be re-derived; the retired reconstruct path (plan->report->plan) is not evidence. Until provenance reproduces from the tree, no ads certification can be honest.",
+   "evidence": {
+    "SOURCE-CONFIRMED": "issue #614 open; only implementation is PR #617 (draft, base release/pre-ads-combined)",
+    "TEST-CONFIRMED (prior run 2026-10-26, .artifacts/verification-614.json)": "at PR #617 head d0a7bc04: reconstruct retired (exit 20), self-hash OK, clean-clone reproduction exit 0 with 32 byte-identical migrations, provenance controls 8/0; criterion 6 was CI-blocked then because no runner executed",
+    "INFERRED": "Now that runners are healthy (this run), criterion 6 can be re-executed against #617's head; the prior verdict must NOT be carried forward (charter rule 8)",
+    "UNRESOLVED": "Not re-verified in this run (queue builder is read-only)."
+   },
+   "next_permitted_action": "Hand to repair loop as DEDUP_VERIFY: check out PR #617 head, re-run verify_convergence_reproducible.py and the provenance controls on a clean clone, and now actually observe CI on that head. Report TEST-CONFIRMED vs UNRESOLVED. Do not open a second PR for #614."
+  },
+  {
+   "rank": 3,
+   "id": "50739061007",
+   "title": "Contract Sentinel fails every scheduled run: production verification cannot self-calibrate (missing SUPABASE_URL/KEY, no Supabase marker in the served bundle)",
+   "severity": "P0",
+   "class": "external-evidence-required",
+   "why_it_matters": "The daily Contract Sentinel is the only automated production-contract check. It fails at step 4 (verify-production.sh exit 2: 'set SUPABASE_URL/SUPABASE_KEY (or pass APP_URL to self-calibrate)') and step 6 (e2e-production.sh exit 1: config/supabase FAIL 'Supabase URL unavailable', 'publishable key unavailable', admin FAIL 'service role required'). With no passing production contract check there is no evidence for any live gate.",
+   "evidence": {
+    "SOURCE-CONFIRMED": "run 50739061007 jobs: sentinel failed at steps 'Production Contract verification (verify-production.sh)' and 'Critical journeys E2E (e2e-production.sh)'; env shows SUPABASE_URL and SUPABASE_KEY empty",
+    "BROWSER-CONFIRMED": "curl -sSL https://app.avenize.com -> 200 at https://app.avenize.com/app (6855 bytes) with NO https://*.supabase.co marker in the body, so the 'self-calibrate from APP_URL' fallback cannot derive a project URL",
+    "INFERRED": "Two independent causes: (a) repository secrets SUPABASE_URL/SUPABASE_KEY are not configured for the scheduled job; (b) even with APP_URL the SPA bundle exposes no Supabase marker, so self-calibration is structurally unable to succeed"
+   },
+   "next_permitted_action": "Owner: configure repository secrets SUPABASE_URL and SUPABASE_KEY (production credential - the AI must not read or set them). Repair loop may separately fix the self-calibration fallback to read the served bundle's actual config source, but cannot TEST-CONFIRM it without production credentials - record as BLOCKED, never PASS."
+  },
+  {
+   "rank": 4,
+   "id": "50611785472",
+   "title": "Platform Ops Cron fails every run: required secret SUPABASE_URL is missing",
+   "severity": "P1",
+   "class": "external-evidence-required",
+   "why_it_matters": "The daily platform health/paystack-reconcile cron never executes its health probe because the workflow's own guard aborts at step 2: 'Required GitHub Actions secret SUPABASE_URL is missing'. Cron-driven reconciliation and health evidence are therefore absent every day.",
+   "evidence": {
+    "SOURCE-CONFIRMED": "run 50611785472 job health-check failed at 'Validate production health-check configuration' with 'Required GitHub Actions secret SUPABASE_URL is missing'; also requires PLATFORM_HEALTH_CRON_SECRET and PAYSTACK_RECONCILE_CRON_SECRET"
+   },
+   "next_permitted_action": "Owner: set SUPABASE_URL, PLATFORM_HEALTH_CRON_SECRET, PAYSTACK_RECONCILE_CRON_SECRET in repository secrets. No AI-actionable code fix; do not treat the cron as green."
+  },
+  {
+   "rank": 5,
+   "id": "npm-audit-main",
+   "title": "Three high production advisories on main (dompurify, react-router, react-router-dom)",
+   "severity": "P1",
+   "class": "security",
+   "why_it_matters": "A production dependency set with 3 high advisories is a pre-ads blocker. All three have fixes available. This is the same failure that turns the weekly Security Certification job red.",
+   "evidence": {
+    "TEST-CONFIRMED": "'npm audit --omit=dev --json' on main exit 1; metadata high=3 critical=0; dompurify [high] SAFE_FOR_TEMPLATES bypass; react-router [high] unauthenticated DoS + prototype pollution; react-router-dom [high] (via react-router); fixAvailable=True for all",
+    "SOURCE-CONFIRMED": "Security Certification run 49369298337 job 'npm high/critical dependency audit' failed at 'Run npm audit --audit-level=high --omit=dev'"
+   },
+   "next_permitted_action": "DEDUP-VERIFY an existing PR (#993 dedicated advisory fix, or dependabot #954 production group) at its head: confirm all three resolve and no new high/critical appears. Do not open a competing dependency PR."
+  },
+  {
+   "rank": 6,
+   "id": "49369298337",
+   "title": "Weekly Security Certification fails on MobSFscan, TruffleHog, Gitleaks and npm audit",
+   "severity": "P1",
+   "class": "security",
+   "why_it_matters": "The single scheduled security certification is red on 4 of 7 jobs, so no security certification evidence exists. CodeQL and OpenSSF Scorecard passed; Dependency Review was skipped (runner null, 0 steps) - skipped is not a pass.",
+   "evidence": {
+    "SOURCE-CONFIRMED": "run 49369298337 (2026-12-14): MobSFscan 'Scan source' failed with StrandHogg 2.0 / singleTask task-hijacking ERRORs, cleartext HTTP in JS, and sensitive data in unencrypted storage; TruffleHog 'Scan Git history' failed; Gitleaks 'Run Gitleaks' failed; npm audit failed; Dependency Review skipped",
+    "SOURCE-CONFIRMED (prior)": "TruffleHog flags an unverified secret-shaped string in scripts/test_fail_closed_verification.py (queue 2026-12-19 item 18)",
+    "UNRESOLVED": "Exact Gitleaks/TruffleHog finding lines were not extracted this run (log volume); treat as security findings until triaged, never as false positives by assumption"
+   },
+   "next_permitted_action": "Repair loop: triage Gitleaks and TruffleHog findings individually (fix a real leak, or add a narrowly-scoped allowlist only with a documented false-positive proof - never delete the check). MobSFscan Android findings are independently actionable without credentials (see #652)."
+  },
+  {
+   "rank": 7,
+   "id": "50607646271:deno-lock",
+   "title": "Control Plane: deno.lock integrity mismatch (esm.sh tslib hash) fails the unified gate",
+   "severity": "P1",
+   "class": "code-defect",
+   "why_it_matters": "One of the Control Plane sub-checks fails with 'Integrity check failed for remote specifier' for https://esm.sh/tslib@2.8.1/denonext/tslib.mjs (actual vs expected hash). This is a reproducible lockfile/toolchain defect that makes the whole unified gate red independently of the guard timeout.",
+   "evidence": {
+    "SOURCE-CONFIRMED": "run 50607646271 output_tail: 'Integrity check failed for remote specifier ... Specifier: https://esm.sh/tslib@2.8.1/denonext/tslib.mjs Actual: ebce3cd5... Expected: c38da5dd...'",
+    "UNRESOLVED": "Cannot reproduce locally: deno is ABSENT in this sandbox (verification BLOCKED - no deno toolchain). Do not install one outside budget."
+   },
+   "next_permitted_action": "DEDUP-VERIFY PR #908 (replace mutable esm.sh import with npm resolution) or #958 (pin deno 2.9.9) at its head in an environment that has deno; or re-resolve deno.lock with the pinned deno version and confirm the gate's integrity check passes. Mark TEST-CONFIRMED only where deno actually runs."
+  },
+  {
+   "rank": 8,
+   "id": "864",
+   "title": "Generated supabase/constitution manifests have no freshness gate, so drift accumulates silently",
+   "severity": "P1",
+   "class": "code-defect",
+   "why_it_matters": "A gate whose inputs are regenerated without a drift check can go green on stale artifacts. This is the same class as #614 (provenance) and makes other green gates untrustworthy.",
+   "evidence": {
+    "SOURCE-CONFIRMED": "queue 2026-12-19 rank 4; PR #994 (draft) now implements the freshness assertion (openhands/supabase-manifest-freshness-gate)",
+    "UNRESOLVED": "Not executed this run"
+   },
+   "next_permitted_action": "DEDUP-VERIFY PR #994: on a branch from main run the manifest generator and confirm 'git diff --exit-code -- supabase/...' is clean and the new gate fails closed on injected drift. Do not open a second PR for #864."
+  },
+  {
+   "rank": 9,
+   "id": "launch-gate-live",
+   "title": "Launch-gate live rows are unexecuted: real Paystack transaction, live auth matrix, and auth-abuse throttling remain open",
+   "severity": "P0",
+   "class": "external-evidence-required",
+   "why_it_matters": "LAUNCH_GATE.md verdict: controlled beta NO-GO until production delivery is reachable; paid acquisition NO-GO until every row is green. P0 Money #11 (one real NGN transaction end-to-end) and P0 Auth #10 (live 7-leg matrix) are unexecuted, and P0 Auth #8 (throttling) is a WARN.",
+   "evidence": {
+    "SOURCE-CONFIRMED": "docs/operations/LIVE_PRODUCTION_CONVERGENCE.md: ADS NO-GO; executable CI and ads gate NOT RUN/BLOCKED; production delivery previously 403 via Cloudflare"
+   },
+   "next_permitted_action": "Owner + human release owner only. Real-money payment tests and production deployment are prohibited for the AI. Record as BLOCKED; do not synthesize evidence."
+  },
+  {
+   "rank": 10,
+   "id": "db-convergence-runbook",
+   "title": "Production DB convergence is BLOCKED: no qualifying PG17 backup/restore evidence and no owner-approved apply window",
+   "severity": "P0",
+   "class": "external-evidence-required",
+   "why_it_matters": "docs/operations/PRODUCTION_DB_CONVERGENCE_RUNBOOK.md is BLOCKED: applying requires SUPABASE_DB_URL (forbidden here), a PostgreSQL 17 backup/restore rehearsal (the prior PG15 rehearsal is insufficient), and explicit human approval. Schema convergence is a precondition for honest ads certification.",
+   "evidence": {
+    "SOURCE-CONFIRMED": "LIVE_PRODUCTION_CONVERGENCE.md lines 5,57-62,67-71",
+    "TEST-CONFIRMED": "pg_isready/psql ABSENT in sandbox; no DB check attempted (charter: never install a DB)"
+   },
+   "next_permitted_action": "Owner/human only. AI may rehearse against a disposable PostgreSQL 17 if one is provisioned; it may NOT read SUPABASE_DB_URL or apply to production. Record the missing PG17 rehearsal as a verification gap."
+  },
+  {
+   "rank": 11,
+   "id": "integration-path",
+   "title": "Integration path is absent: 335 open PRs (87/100 sample drafts, 49/100 sample untouched >7 days)",
+   "severity": "P0",
+   "class": "scope-change",
+   "why_it_matters": "Verified fixes (#648, #643, #617, #994) cannot reach main because merge is human-only and the queue is enormous. Every day the backlog grows, the same failures recur and duplicate work is created. This is a release-process blocker, not a code defect.",
+   "evidence": {
+    "SOURCE-CONFIRMED": "pulls pagination: page1=100,page2=100,page3=100,page4=35 => 335 open; 100-PR sample: 87 drafts, 49 updated before 2026-12-14; 3 dependabot"
+   },
+   "next_permitted_action": "Human: adopt a merge/triage cadence and close superseded drafts. AI may not merge. Repair loop must DEDUP against this set before any new branch."
+  },
+  {
+   "rank": 12,
+   "id": "652",
+   "title": "MobSFscan Android: StrandHogg 2.0 task-hijacking ERRORs plus cleartext HTTP and unencrypted sensitive storage",
+   "severity": "P2",
+   "class": "security",
+   "why_it_matters": "Concrete, credential-free Android hardening with no open PR found: singleTask launch mode / taskAffinity, cleartext HTTP in JS, and secrets in localStorage/AsyncStorage. It keeps the Security Certification red.",
+   "evidence": {
+    "SOURCE-CONFIRMED": "no open PR or branch in the dedup scan covers AndroidManifest taskAffinity/launchMode"
+   },
+   "next_permitted_action": "Repair loop: set launchMode singleInstance / empty taskAffinity, replace cleartext URLs with HTTPS, move secrets off localStorage; add regression assertions. Independently actionable, no production credential, no database."
+  },
+  {
+   "rank": 13,
+   "id": "984",
+   "title": "Implement hybrid business-led pricing and AI-adaptive Business Blueprint",
+   "severity": "P1",
+   "class": "scope-change",
+   "why_it_matters": "Product/revenue initiative, open issue with no labels. It changes pricing scope, which the charter places under human authority; it is not a release-blocker fix and must not be started by the repair loop without an approved plan.",
+   "evidence": {
+    "SOURCE-CONFIRMED": "issue #984 open, labels: none"
+   },
+   "next_permitted_action": "Human: approve scope and acceptance criteria first. No AI code work until scoped."
+  },
+  {
+   "rank": 14,
+   "id": "974",
+   "title": "YEAR-END 2026 CLOSEOUT umbrella (31 Dec deadline)",
+   "severity": "P0",
+   "class": "scope-change",
+   "why_it_matters": "Tracking umbrella for the closeout; it is not itself a fix. Its P0 sub-items are already decomposed above (auth, e2e, integration path).",
+   "evidence": {
+    "SOURCE-CONFIRMED": "issue #974 open; prior queue decomposed it into P0-1 auth, P0-3 integration, P0-4 e2e"
+   },
+   "next_permitted_action": "Human: keep as tracker; work the decomposed items, not the umbrella."
+  }
+ ],
+ "recommended_repair_task": {
+  "rank": 2,
+  "id": "614",
+  "mode": "DEDUP_VERIFY",
+  "target_pr": 617,
+  "reason": "Highest-severity task that is independently actionable with no production credential and no database, and whose only blocker (no runner to execute criterion 6) has just disappeared: runners are healthy today. PR #617 already implements #614; the correct outcome may be 'already fixed, verified, no new code needed', which is a valid result. Do not open a second PR.",
+  "acceptance": "On a clean clone of PR #617's head: reconstruct path retired (nonzero/exit 20), self-hash verifies, verify_convergence_reproducible.py reproduces the plan byte-identically (exit 0, no creds/writes), provenance/adversarial controls pass, and CI on that head is observed executing (not runner_id=0). Report each claim as SOURCE-CONFIRMED / TEST-CONFIRMED / UNRESOLVED with the head SHA and command exit codes.",
+  "do_not": "Do not carry the 2026-10-26 GO forward to a new head (charter rule 8). Do not merge (human only). Do not record criterion 6 as passing unless CI actually executed."
+ },
+ "notes": [
+  "This queue is read-only analysis. No code, branch, or PR was created for any item; only .artifacts/ was written and the automation/state handoff pushed.",
+  "The charter's runner-outage assumption is stale for this window and was corrected from live job data (0 infra-blocked runs / 25 failed runs).",
+  "Local pass != CI pass: both convergence guard suites pass on main locally (exit 0) yet the CI Control Plane gate still times out. The hermetic fix (#648) is unmerged. This is exactly why local green must not close a gate.",
+  "Verification gaps recorded (never passes): deno.lock integrity (no deno), database-dependent checks (no DB), Gitleaks/TruffleHog exact lines, and all live production rows (no production credentials; production changes not authorized per issue #614).",
+  "Dedup: every ranked item that already has an open implementation is marked DEDUP-VERIFY; no competing branch or PR was created."
+ ]
+}
