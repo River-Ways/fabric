@@ -112,7 +112,7 @@ END $$;
 -- as a denial. Any other error is a genuine regression and is left to
 -- propagate, so this cannot hide a broken function behind a passing test.
 CREATE OR REPLACE FUNCTION tests.assert_denied(p_query text, p_description text)
-RETURNS void LANGUAGE plpgsql AS $
+RETURNS void LANGUAGE plpgsql AS $assert_denied$
 DECLARE
   v_count bigint;
   v_denied boolean := false;
@@ -133,7 +133,7 @@ BEGIN
   ELSE
     RAISE EXCEPTION 'FAIL - % (caller read % rows)', p_description, v_count;
   END IF;
-END $;
+END $assert_denied$;
 
 GRANT USAGE ON SCHEMA tests TO authenticated, anon;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
