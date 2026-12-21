@@ -52,7 +52,7 @@ if (requiredFiles.every(exists)) {
   check('primary brand token consumes green token', /--av-primary\s*:\s*var\(--av-brand-green\)/.test(brand))
   const forbiddenTokens = /--av-brand-navy|--av-brand-gold|--av-mark-blue|--av-mark-cyan|#0B1F44|#D4AF37/i
   check('legacy navy/gold identity tokens are absent', !forbiddenTokens.test(tokens + '\n' + brand))
-  check('brand palette approval recorded', /^Status:\\s*APPROVED$/m.test(brandApproval))
+  check('brand palette approval recorded', /^Status:\s*APPROVED$/m.test(brandApproval))
   check('public metadata names the new brand idea', html.includes('The Home of Human Progress') && html.includes('theme-color') && html.includes('#157342'))
   check('npm exposes the constitution gate', pkg.scripts?.['avenize:constitution'] === 'node scripts/check-avenize-constitution.mjs')
   check('CI invokes the same constitution gate', workflow.includes('npm run avenize:constitution'))
