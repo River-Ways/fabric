@@ -1,0 +1,111 @@
+/* Avenize Constitution v1.0 — canonical runtime token layer.
+ * This file is intentionally imported last by avenize.css.
+ * Runtime components must consume these semantic tokens, never raw palette values.
+ */
+:root {
+  color-scheme: dark;
+  --av-font-display: "Newsreader", Georgia, serif;
+  --av-font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --av-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --av-color-obsidian: #101311;
+  --av-color-midnight-slate: #191F1C;
+  --av-color-basalt: #242B27;
+  --av-color-stone-line: #39423C;
+  --av-color-parchment: #F1EBDD;
+  --av-color-aged-paper: #E5DCC9;
+  --av-color-ink: #202720;
+  --av-color-soft-chalk: #F5F3EC;
+  --av-color-muted-chalk: #B8C0B8;
+  --av-color-electric-emerald: #19D889;
+  --av-color-deep-emerald: #087A50;
+  --av-color-solar-gold: #E6B957;
+
+  --av-canvas: var(--av-color-obsidian);
+  --av-surface: var(--av-color-midnight-slate);
+  --av-surface-raised: var(--av-color-basalt);
+  --av-surface-reading: var(--av-color-parchment);
+  --av-surface-reading-muted: var(--av-color-aged-paper);
+  --av-text: var(--av-color-soft-chalk);
+  --av-text-secondary: var(--av-color-muted-chalk);
+  --av-text-on-reading: var(--av-color-ink);
+  --av-border: var(--av-color-stone-line);
+  --av-primary: var(--av-color-electric-emerald);
+  --av-primary-strong: var(--av-color-deep-emerald);
+  --av-accent: var(--av-color-solar-gold);
+
+  --av-success: #19D889;
+  --av-warning: #E6B957;
+  --av-danger: #FF756D;
+  --av-info: #8FC7E8;
+
+  --av-space-unit: 4px;
+  --av-radius-sm: 4px;
+  --av-radius-md: 8px;
+  --av-radius-lg: 12px;
+  --av-radius-xl: 16px;
+  --av-radius-architectural: 20px;
+
+  --av-shadow-slab: 0 8px 28px rgba(0, 0, 0, 0.28);
+  --av-gradient: none;
+  --av-atmosphere: none;
+}
+
+html, body {
+  background: var(--av-canvas);
+  color: var(--av-text);
+  font-family: var(--av-font-sans);
+}
+
+h1, h2, h3, .av-editorial-display {
+  font-family: var(--av-font-display);
+}
+
+code, pre, .av-mono, .num, [data-telemetry], [data-financial-stream] {
+  font-family: var(--av-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+button, input, textarea, select, [role="button"] {
+  font-family: var(--av-font-sans);
+}
+
+.av-architectural-slab {
+  background: var(--av-surface);
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-lg);
+  box-shadow: var(--av-shadow-slab);
+}
+
+.av-parchment-surface {
+  background: var(--av-surface-reading);
+  color: var(--av-text-on-reading);
+  border: 1px solid var(--av-color-aged-paper);
+}
+
+.av-verified, [data-status="verified"], [data-status="success"] {
+  --av-status-color: var(--av-success);
+}
+
+.av-milestone, [data-emphasis="milestone"] {
+  --av-emphasis-color: var(--av-accent);
+}
+
+::selection {
+  background: rgba(25, 216, 137, 0.28);
+  color: var(--av-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--av-color-electric-emerald);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
