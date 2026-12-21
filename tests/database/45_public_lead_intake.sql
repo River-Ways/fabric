@@ -136,9 +136,11 @@ SELECT tests.assert_true(
   'anon cannot execute the staff-membership helper');
 
 SELECT tests.assert_true(
-  (SELECT prosecdef FROM pg_catalog.pg_proc
+  (SELECT prosecdef
+       AND proconfig @> ARRAY['search_path=pg_catalog, pg_temp']
+     FROM pg_catalog.pg_proc
     WHERE oid = 'public.submit_public_lead(text,text,text,text,text,text,text,text,text)'::regprocedure),
-  'public intake RPC executes as SECURITY DEFINER');
+  'public intake RPC is SECURITY DEFINER with a hardened search_path');
 
 -- ---------------------------------------------------------------------------
 -- GROUP 2: public RPC routes by slug and rejects invalid submissions.
