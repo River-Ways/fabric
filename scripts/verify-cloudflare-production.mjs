@@ -80,6 +80,7 @@ requireAbsent(
 // reporting success — proven by building without the variables and watching the
 // old build verifier pass. Assert both Cloudflare deploy workflows carry the
 // contract, so the gate cannot be silently bypassed by editing a workflow.
+const buildVerifier = await read('scripts/verify-cloudflare-build.mjs')
 const cfProduction = await read('.github/workflows/cloudflare-production.yml')
 const cfPreview = await read('.github/workflows/cloudflare-preview.yml')
 const circleci = await read('.circleci/config.yml')
@@ -87,6 +88,7 @@ const targetPreflight = await read('scripts/verify-cloudflare-target.mjs')
 requireText('Production deploy supplies VITE_SUPABASE_URL', cfProduction, /VITE_SUPABASE_URL:/)
 requireText('Production deploy supplies VITE_SUPABASE_ANON_KEY', cfProduction, /VITE_SUPABASE_ANON_KEY:/)
 requireText('Production deploy supplies VITE_PLATFORM_LEAD_SLUG', cfProduction, /VITE_PLATFORM_LEAD_SLUG:/)
+requireText('Build artifact verifies the platform lead slug', buildVerifier, /REQUIRE_PLATFORM_LEAD_SLUG/)
 requireText('Preview deploy supplies VITE_SUPABASE_URL', cfPreview, /VITE_SUPABASE_URL:/)
 requireText('Preview deploy supplies VITE_SUPABASE_ANON_KEY', cfPreview, /VITE_SUPABASE_ANON_KEY:/)
 requireText('Preview deploy supplies VITE_PLATFORM_LEAD_SLUG', cfPreview, /VITE_PLATFORM_LEAD_SLUG:/)
