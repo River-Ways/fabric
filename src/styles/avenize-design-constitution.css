@@ -6,10 +6,11 @@
 
 /* ===== src/styles/avenize-surfaces.css ===== */
 :root {
-  /* Provisional migration candidate from the former semantic-success token; not final brand approval. */\n  --av-brand-green: #157342;
+  /* Provisional migration candidate from the former semantic-success token; not final brand approval. */
+  --av-brand-green: #157342;
   --av-brand-neutral: #111111;
   /* Temporary canonical Avenize mark palette; intentionally isolated from module accents. */
-  --av-mark-green: #0B1F44;
+  --av-mark-green: var(--av-brand-green);
   --av-space-1: 4px; --av-space-2: 8px; --av-space-3: 12px; --av-space-4: 16px; --av-space-5: 20px; --av-space-6: 24px; --av-space-8: 32px; --av-space-12: 48px;
   --av-surface-radius-control: var(--av-radius-sm); --av-surface-radius-card: var(--av-radius-md); --av-surface-radius-panel: var(--av-radius-lg); --av-surface-radius-sheet: var(--av-radius-xl);
   --av-layer-base: 0; --av-layer-sticky: 10; --av-layer-taskbar: 20; --av-layer-popover: 30; --av-layer-menu: 35; --av-layer-panel: 40; --av-layer-sheet: 50; --av-layer-modal: 60; --av-layer-critical: 70;
