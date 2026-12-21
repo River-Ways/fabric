@@ -114,13 +114,13 @@ BEGIN
   IF v_amount <= 0 THEN
     RAISE EXCEPTION 'payment amount must be positive' USING ERRCODE = '22023';
   END IF;
-  IF v_amount > GREATEST(COALESCE(v_invoice.total, 0) - COALESCE(v_invoice.amount_paid, 0), 0) + 0.01 THEN
+  IF v_amount > GREATEST(COALESCE(v_invoice.total, 0) - COALESCE(v_invoice.amount_paid, 0), 0) THEN
     RAISE EXCEPTION 'payment exceeds invoice balance' USING ERRCODE = '22023';
   END IF;
 
   v_paid := round(COALESCE(v_invoice.amount_paid, 0) + v_amount, 2);
   v_balance := round(GREATEST(COALESCE(v_invoice.total, 0) - v_paid, 0), 2);
-  v_status := CASE WHEN v_balance <= 0.01 THEN 'paid' ELSE 'partially_paid' END;
+  v_status := CASE WHEN v_balance = 0 THEN 'paid' ELSE 'partially_paid' END;
 
   INSERT INTO public.payments (
     business_id, invoice_id, amount, payment_type, payment_method, reference, date
