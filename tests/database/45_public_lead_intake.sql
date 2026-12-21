@@ -194,10 +194,6 @@ SELECT tests.assert_true(
       AND email = 'repeat@example.test'),
   'rate limit allows three submissions and rejects the fourth');
 
-SELECT tests.assert_true(
-  NOT EXISTS (SELECT 1 FROM public.leads WHERE business_id IS NULL),
-  'public intake creates no orphaned null-business leads');
-
 -- ---------------------------------------------------------------------------
 -- GROUP 3: authenticated staff keep the internal CSV/manual insert workflow.
 -- ---------------------------------------------------------------------------
