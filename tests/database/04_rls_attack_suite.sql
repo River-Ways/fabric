@@ -112,20 +112,28 @@ END $$;
 -- as a denial. Any other error is a genuine regression and is left to
 -- propagate, so this cannot hide a broken function behind a passing test.
 CREATE OR REPLACE FUNCTION tests.assert_denied(p_query text, p_description text)
-RETURNS void LANGUAGE plpgsql AS $$
+RETURNS void LANGUAGE plpgsql AS $
 DECLARE
   v_count bigint;
+  v_denied boolean := false;
 BEGIN
-  EXECUTE p_query INTO v_count;
-  IF COALESCE(v_count, 0) = 0 THEN
-    RAISE NOTICE 'ok - % (no rows)', p_description;
+  -- Keep the expected-error handler around the dynamic query only. The
+  -- assertion failure below must remain outside it, or P0001 would be
+  -- swallowed and an actually-readable row would falsely pass.
+  BEGIN
+    EXECUTE p_query INTO v_count;
+    v_denied := COALESCE(v_count, 0) = 0;
+  EXCEPTION
+    WHEN insufficient_privilege OR raise_exception THEN
+      v_denied := true;
+  END;
+
+  IF v_denied THEN
+    RAISE NOTICE 'ok - % (denied)', p_description;
   ELSE
     RAISE EXCEPTION 'FAIL - % (caller read % rows)', p_description, v_count;
   END IF;
-EXCEPTION
-  WHEN insufficient_privilege OR raise_exception THEN
-    RAISE NOTICE 'ok - % (denied: %)', p_description, SQLERRM;
-END $$;
+END $;
 
 GRANT USAGE ON SCHEMA tests TO authenticated, anon;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
