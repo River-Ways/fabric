@@ -136,6 +136,29 @@ export default function AuthCallback() {
       return
     }
 
+    // Email-confirmed team invitations carry their one-time invite token in
+    // the callback URL. Accept it only after the auth code has been exchanged
+    // and the MFA gate has passed; never persist the invite token in storage.
+    const inviteToken = searchParams.get('token')
+    if (inviteToken) {
+      if (!activeSession) {
+        setError('Your invitation was confirmed, but your sign-in session could not be restored. Please sign in and open the invitation link again.')
+        return
+      }
+      const staffName = String(activeSession.user.user_metadata?.full_name || activeSession.user.user_metadata?.name || '')
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName,
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'We could not complete your invitation. Please ask the business owner to send a new invitation.')
+        return
+      }
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
+    }
+
     if (membership === 'anonymous') {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
