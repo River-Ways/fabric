@@ -109,3 +109,18 @@ button, input, textarea, select, [role="button"] {
     scroll-behavior: auto !important;
   }
 }
+
+/* Shared operational state primitives required by the cross-product sweep. */
+.av-loading-structure {
+  background: linear-gradient(90deg, var(--av-surface) 0%, var(--av-surface-raised) 50%, var(--av-surface) 100%);
+  background-size: 200% 100%;
+  animation: av-ledger-loading 1.35s ease-in-out infinite;
+}
+@keyframes av-ledger-loading { to { background-position: -200% 0; } }
+.av-state-error { border-inline-start: 3px solid var(--av-danger); }
+.av-state-success { border-inline-start: 3px solid var(--av-success); }
+.av-state-warning { border-inline-start: 3px solid var(--av-warning); }
+.av-security-state { border: 1px solid var(--av-border); background: var(--av-surface-raised); }
+@media (prefers-reduced-motion: reduce) {
+  .av-loading-structure { animation: none; }
+}
