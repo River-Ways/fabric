@@ -167,6 +167,40 @@ BEGIN
   RAISE NOTICE 'TEST GROUP 4 PASS: both membership helpers fail closed';
 END $$;
 
+-- TEST GROUP 4B: metric target writers must also reject a deactivated owner.
+-- These RPCs are SECURITY DEFINER, so their own membership check must use the
+-- canonical active resolver rather than finding the stale staff row directly.
+DO $
+DECLARE
+  v_metric_key text;
+BEGIN
+  SELECT d.key INTO v_metric_key
+  FROM public.metric_definitions d
+  ORDER BY d.key
+  LIMIT 1;
+  IF v_metric_key IS NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: metric_definitions has no seeded metric';
+  END IF;
+
+  BEGIN
+    PERFORM public.set_metric_target(
+      v_metric_key, 123, 'cccccccc-cccc-cccc-cccc-cccccccccccc'::uuid
+    );
+    RAISE EXCEPTION 'TEST FAIL: deactivated owner changed a metric target';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'TEST GROUP 4B PASS: deactivated owner cannot set a metric target';
+  END;
+
+  BEGIN
+    PERFORM public.clear_metric_target(
+      v_metric_key, 'cccccccc-cccc-cccc-cccc-cccccccccccc'::uuid
+    );
+    RAISE EXCEPTION 'TEST FAIL: deactivated owner cleared a metric target';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'TEST GROUP 4B PASS: deactivated owner cannot clear a metric target';
+  END;
+END $;
+
 -- TEST GROUP 5: positive control -- reactivating restores access through both.
 DO $$
 DECLARE
