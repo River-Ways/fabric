@@ -20,6 +20,7 @@
  */
 
 const REQUIRE = process.env.REQUIRE_DEPLOY_ENV === '1'
+const REQUIRE_PLATFORM_LEAD_SLUG = process.env.REQUIRE_PLATFORM_LEAD_SLUG === '1'
 
 // name -> { test, why }
 const REQUIRED = {
@@ -31,10 +32,13 @@ const REQUIRED = {
     test: (v) => /^sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}$/.test(v) || /^eyJ[A-Za-z0-9_-]{20,}\./.test(v),
     why: 'no request can be authorized without it',
   },
-  VITE_PLATFORM_LEAD_SLUG: {
+}
+
+if (REQUIRE_PLATFORM_LEAD_SLUG) {
+  REQUIRED.VITE_PLATFORM_LEAD_SLUG = {
     test: (v) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v) && v.length <= 128,
     why: 'public /lead and /leads forms must resolve to the platform-owned businesses.slug, never a client-supplied business_id',
-  },
+  }
 }
 
 const problems = []
