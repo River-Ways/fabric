@@ -129,6 +129,29 @@ SELECT tests.crm_assert(
       AND email = 'rollback-buyer@test.invalid'),
   'failed deal insert rolls back its newly-created contact');
 
+-- An inactive staff member must not retain access through either active flag.
+RESET ROLE;
+UPDATE public.staff SET active = false
+WHERE user_id = 'a4600000-0000-0000-0000-000000000001';
+SET LOCAL ROLE authenticated;
+SELECT tests.crm_set_user('a4600000-0000-0000-0000-000000000001');
+DO $inactive$
+DECLARE v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.convert_lead_to_contact(
+      'a4600000-0000-0000-0000-000000000041',
+      'a4600000-0000-0000-0000-000000000021'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: inactive staff retained conversion access';
+  END IF;
+END;
+$inactive$;
+
 -- Tenant B cannot invoke conversion against tenant A's records.
 SELECT tests.crm_set_user('a4600000-0000-0000-0000-000000000002');
 DO $tenant$
