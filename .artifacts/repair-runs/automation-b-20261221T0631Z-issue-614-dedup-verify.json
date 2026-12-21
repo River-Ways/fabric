@@ -1,0 +1,144 @@
+{
+  "automation": "B - autonomous repair loop",
+  "run_id": "automation-b-20261221T0631Z",
+  "timestamp_utc": "2026-12-21T06:40:00Z",
+  "mode": "DEDUP_VERIFY",
+  "issue": 614,
+  "target_pr": 617,
+  "target_pr_branch": "fix/issue-614-convergence-provenance",
+  "target_pr_base": "release/pre-ads-combined",
+  "verified_head_before_this_run": "d7b9c3feaafc28222b2a3958d4a1c54e8e5ec8cd",
+  "head_after_this_run": "e93ec138b9c543f139dec7e6bf9e6fb95f7ddacd",
+  "candidate_sha_main": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "repository_api_name": "River-Ways/fabric (akinsify00511-cpu/fabric redirects here; remote updated)",
+  "competing_fix_opened": false,
+  "new_pr_opened": false,
+  "tool_versions": {
+    "git": "2.47.3",
+    "python": "3.13.15",
+    "node": "v24.22.3",
+    "psql": "ABSENT",
+    "pg_isready": "ABSENT"
+  },
+  "input_hashes_sha256": {
+    "supabase/contract/probe_artifact.json": "85190be179319305026ff816cc5c13fcf2233eb52f7afadb73fd69a22a3a6dc9",
+    "supabase/contract/convergence_plan.json": "5ae4f8630a49bfad317f2f9556239d581e712bd29a368da81c3cc65856e7908d",
+    "supabase/contract/convergence_plan.approved.json": "3e8d47e91f417f5a667b689121955502de1c4b5bcff8fbb7d7f2e703e5be9d97",
+    "scripts/provenance_artifacts.py": "bc78b15e69fcf5c9aac2e0c801c95dd25d1483cb2a87975d9abce824336edf57",
+    "tests/test_shallow_checkout_diagnosis.py": "70b770b692008e7a23465721fad5b31bc267ec185af4d73e327ca7d5c7c521e1",
+    ".github/workflows/schema-drift.yml": "c7f7d53a4f9b60c586000e54423a6f14c8ffdc838ffe88c2f67758f37cbe1a0c"
+  },
+  "checks": [
+    {
+      "name": "validate_convergence_plan.py",
+      "command": "python3 scripts/validate_convergence_plan.py",
+      "exit": 0,
+      "class": "TEST-CONFIRMED",
+      "detail": "32 reviewed migrations, approval re-derived from the artifact"
+    },
+    {
+      "name": "verify_convergence_reproducible.py (full history)",
+      "command": "python3 scripts/verify_convergence_reproducible.py",
+      "exit": 0,
+      "class": "TEST-CONFIRMED",
+      "detail": "artifact self-hash OK 917c104b..., plan reproduces byte-identically, approval bound to artifact+tree 922a9ce4..."
+    },
+    {
+      "name": "test_convergence_provenance_controls.py",
+      "command": "python3 scripts/test_convergence_provenance_controls.py",
+      "exit": 0,
+      "class": "TEST-CONFIRMED",
+      "detail": "PASS=8 FAIL=0 (positive + 7 mutations)"
+    },
+    {
+      "name": "test_convergence_guards.sh",
+      "command": "bash scripts/test_convergence_guards.sh",
+      "exit": 0,
+      "class": "TEST-CONFIRMED",
+      "detail": "52 passed / 0 failed"
+    },
+    {
+      "name": "reconstruct_convergence_reports.py retired",
+      "command": "python3 scripts/reconstruct_convergence_reports.py",
+      "exit": 20,
+      "class": "TEST-CONFIRMED",
+      "detail": "explicit refusal; the plan->report->plan path no longer exists"
+    },
+    {
+      "name": "CI unittest set incl. new test",
+      "command": "python3 -m unittest tests.test_cl12_plan_summary_invariant tests.test_auth_audit_convergence_guard tests.test_column_drift_report_guard tests.test_contract_verdict_fail_closed tests.test_convergence_set_table_self_sufficiency tests.test_coverage_check_reads_approved tests.test_convergence_provenance_ci_history tests.test_shallow_checkout_diagnosis tests.test_ci_trigger_coverage",
+      "exit": 0,
+      "class": "TEST-CONFIRMED",
+      "detail": "65 tests OK"
+    },
+    {
+      "name": "new regression test RED before fix",
+      "command": "git stash push scripts/provenance_artifacts.py && python3 -m unittest tests.test_shallow_checkout_diagnosis",
+      "exit": 1,
+      "class": "TEST-CONFIRMED",
+      "detail": "FAIL: 'shallow' not found in \"...not in this repository's history. Re-probe the candidate before approving.\""
+    },
+    {
+      "name": "new regression test GREEN after fix",
+      "command": "python3 -m unittest tests.test_shallow_checkout_diagnosis",
+      "exit": 0,
+      "class": "TEST-CONFIRMED",
+      "detail": "3 tests OK in 0.35s"
+    },
+    {
+      "name": "second clean checkout, depth-1 clone (criterion 6)",
+      "command": "git clone --depth 1 --branch fix/issue-614-convergence-provenance && python3 scripts/verify_convergence_reproducible.py",
+      "exit": 13,
+      "class": "TEST-CONFIRMED",
+      "detail": "refuses with the shallow-history diagnosis (previously accused the evidence)"
+    },
+    {
+      "name": "same clone after git fetch --unshallow (criterion 6)",
+      "command": "git fetch --unshallow origin && python3 scripts/verify_convergence_reproducible.py",
+      "exit": 0,
+      "class": "TEST-CONFIRMED",
+      "detail": "REPRODUCIBLE, no credentials, no writes"
+    },
+    {
+      "name": "CI execution on the verified head d7b9c3fe (2026-12-01)",
+      "command": "GET /repos/River-Ways/fabric/commits/d7b9c3fe.../check-runs ; GET /actions/runs/46648945947/jobs",
+      "exit": 0,
+      "class": "SOURCE-CONFIRMED",
+      "detail": "convergence-plan-guards SUCCESS on runner_id=1000308580 with 7 steps; 12 check-runs total, so the gate really executed (not runner_id=0). Same workflow run: dead-ui FAILED at 'Verify no action handler fails silently' (unrelated pre-existing defect); Workers Builds and Brand Constitution also failed."
+    },
+    {
+      "name": "CI on the new head e93ec138",
+      "command": "GET /repos/River-Ways/fabric/commits/e93ec138.../check-runs",
+      "exit": null,
+      "class": "UNRESOLVED",
+      "detail": "runs 50743943249 / 50743943282 were queued/in_progress at the 20-minute stop point; see ci_observation"
+    }
+  ],
+  "security_scan": {
+    "artifact_secret_patterns_found": 0,
+    "patterns": [
+      "sb_publishable_*",
+      "sb_secret_*",
+      "eyJ*",
+      "service_role",
+      "apikey"
+    ],
+    "class": "SECURITY-CONFIRMED",
+    "detail": "supabase/contract/probe_artifact.json carries findings and a self-hash, no credentials"
+  },
+  "defect_found_and_fixed": {
+    "summary": "A depth-limited checkout was reported as stale evidence, prescribing a new live probe for a checkout limitation.",
+    "file": "scripts/provenance_artifacts.py",
+    "change": "assert_candidate_in_history now distinguishes a shallow checkout (git rev-parse --is-shallow-repository) and names the checkout as the cause with the remedy; exit code stays 13 so the gate still fails closed",
+    "regression_test": "tests/test_shallow_checkout_diagnosis.py (3 tests, real git init/clone --depth 1 fixtures, wired into the blocking convergence-plan-guards job)",
+    "why_in_scope": "criterion 6 requires a second clean checkout to reproduce; the repository's own test_convergence_provenance_ci_history.py calls this class of misattribution worse than no gate"
+  },
+  "verification_gaps": [
+    "Criterion 7 (post-integration review and isolated rehearsal) remains human-only and BLOCKED.",
+    "No database in the sandbox: check_migration_apply.py and tests/database/*.sql were not run (BLOCKED, not pass).",
+    "The live probe was not re-run: no production credentials were read or used, and no production probe is authorized for this run.",
+    "CI on head e93ec138 was still queued at the time limit; not recorded as a pass."
+  ],
+  "certification_claimed": false,
+  "ads_gate": "NO-GO"
+}
