@@ -5450,7 +5450,7 @@
     {
       "kind": "function",
       "name": "clear_metric_target",
-      "defined_in": "20260924210420_metric_target_governance.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_metric_target_active_membership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10531,7 +10531,7 @@
     {
       "kind": "function",
       "name": "set_metric_target",
-      "defined_in": "20260924210420_metric_target_governance.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_metric_target_active_membership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
