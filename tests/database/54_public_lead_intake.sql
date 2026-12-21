@@ -142,6 +142,20 @@ SELECT tests.assert_true(
     WHERE oid = 'public.submit_public_lead(text,text,text,text,text,text,text,text,text)'::regprocedure),
   'public intake RPC is SECURITY DEFINER with a hardened search_path');
 
+SELECT tests.assert_true(
+  NOT has_function_privilege(
+    'authenticated',
+    'public.submit_public_lead(text,text,text,text,text,text,text,text,text)',
+    'EXECUTE'
+  ),
+  'authenticated users cannot execute the anonymous public intake RPC');
+
+SELECT tests.assert_true(
+  position('auth.uid() IS NOT NULL' IN pg_get_functiondef(
+    'public.submit_public_lead(text,text,text,text,text,text,text,text,text)'::regprocedure
+  )) > 0,
+  'public intake RPC explicitly rejects authenticated sessions');
+
 -- ---------------------------------------------------------------------------
 -- GROUP 2: public RPC routes by slug and rejects invalid submissions.
 -- ---------------------------------------------------------------------------
