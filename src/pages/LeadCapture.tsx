@@ -45,6 +45,12 @@ export default function LeadCapture({ source, onSuccess }: LeadCaptureProps) {
         return
       }
 
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session?.user) {
+        setError('You are signed in. Add this enquiry through your CRM instead.')
+        return
+      }
+
       const { error: dbError } = await supabase.rpc('submit_public_lead', {
         p_business_slug: businessSlug,
         p_full_name: form.full_name,
