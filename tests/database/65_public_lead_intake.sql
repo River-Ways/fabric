@@ -159,6 +159,15 @@ SELECT tests.assert_true(
 -- ---------------------------------------------------------------------------
 -- GROUP 2: public RPC routes by slug and rejects invalid submissions.
 -- ---------------------------------------------------------------------------
+-- Existing internal CRM entries must not consume the public-form rate budget.
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000001');
+INSERT INTO public.leads (business_id, full_name, email, source, metadata)
+VALUES
+  ('e1111111-1111-1111-1111-111111111111', 'Staff Imported Repeat', 'repeat@example.test', 'manual', '{}'::jsonb),
+  ('f1111111-1111-1111-1111-111111111111', 'Staff Imported B', 'imported-business@example.test', 'manual', '{}'::jsonb);
+RESET ROLE;
+
 SET LOCAL ROLE anon;
 
 SELECT tests.assert_raises(
@@ -225,13 +234,15 @@ SELECT tests.assert_true(
 SELECT tests.assert_true(
   (SELECT count(*) = 3 FROM public.leads
     WHERE business_id = 'e1111111-1111-1111-1111-111111111111'
-      AND email = 'repeat@example.test'),
+      AND email = 'repeat@example.test'
+      AND metadata->>'intake_method' = 'public_form'),
   'rate limit allows three submissions and rejects the fourth');
 
 SELECT tests.assert_true(
   (SELECT count(*) = 100 FROM public.leads
     WHERE business_id = 'f1111111-1111-1111-1111-111111111111'
-      AND email LIKE 'flood-%@example.test'),
+      AND email LIKE 'flood-%@example.test'
+      AND metadata->>'intake_method' = 'public_form'),
   'business-wide limit allows 100 submissions and rejects the 101st');
 
 -- ---------------------------------------------------------------------------
