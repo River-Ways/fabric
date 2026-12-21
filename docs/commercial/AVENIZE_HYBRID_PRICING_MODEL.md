@@ -247,3 +247,20 @@ The implementation must prove that:
 - owners can inspect and correct the business information used to make recommendations.
 
 The recommendation experience is not a separate upsell engine. Its success is measured by relevance, clarity, owner trust and whether it helps the business choose an appropriate setup—not by the number or value of paid capabilities selected.
+
+
+### 13.7 Reuse existing onboarding and experience context safely
+
+The implementation must inspect and build on the existing product foundations rather than create a parallel profile or recommendation system:
+- `src/lib/industryTemplates.ts` provides industry starting configurations, workflow language, dashboard focus and default tools. These are personalization inputs, not proof that a capability is commercially sellable or ready.
+- `src/pages/Onboarding.tsx` already captures an industry and lets the owner revise suggested workspace tools. Preserve the owner's ability to change these defaults.
+- `src/lib/useExperienceContext.ts` centralizes business industry, staff count, complexity and the intersection of authorized tools with owner-selected workspace tools. Reuse its verified context where appropriate; do not treat its current headcount/module-count complexity heuristic as an approved commercial Business Scale rubric.
+- `src/lib/useToolAccess.ts`, server-side entitlement checks, role permissions, RLS and `module_status` remain access/readiness controls. Workspace selection only curates presentation and must never grant paid access.
+
+The new recommendation layer must keep four separate decisions explicit:
+1. **Suggested for this business:** relevance based on industry, workflows, goals and evidence.
+2. **Chosen by the owner:** the owner's selected workspace setup or paid capability choices.
+3. **Available to buy:** published in the correct regional commercial catalog and compatible with the quote.
+4. **Usable now:** released and ready, and the signed-in person is authorized by entitlement and role.
+
+These states must not be collapsed into one boolean or inferred from a selected sidebar tool. In particular, a tool may be suggested but not sellable, sellable but not selected, or selected for presentation but unavailable to the current user under existing permissions. The UI must explain these differences without implying that selecting a navigation item purchases a capability.
