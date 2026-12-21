@@ -22,6 +22,7 @@ write('.github/workflows/brand-constitution.yml', 'run: npm run avenize:constitu
 write('package.json', JSON.stringify({ scripts: { 'avenize:constitution': 'node scripts/check-avenize-constitution.mjs' } }))
 write('scripts/check-avenize-constitution.mjs', '')
 write('scripts/test-avenize-constitution.mjs', '')
+write('docs/brand/AVENIZE_BRAND_APPROVAL.md', 'Status: APPROVED\\n')
 const validator = path.resolve('scripts/check-avenize-constitution.mjs')
 const run = () => spawnSync(process.execPath, [validator, root], { encoding: 'utf8' })
 let result = run()
