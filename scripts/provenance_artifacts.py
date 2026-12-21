@@ -128,6 +128,21 @@ def is_clean_checkout() -> bool:
     return not git("status", "--porcelain", "--untracked-files=no")
 
 
+def is_shallow_checkout() -> bool:
+    """True when this clone was fetched with a depth limit.
+
+    A depth-limited checkout carries only the commits it fetched, so a commit it
+    cannot see may still exist. That distinction has to survive into the refusal
+    message: "not in this repository's history" accuses the evidence, and the
+    remedy it implies (re-probe the candidate) is the wrong action for a clone
+    that simply lacks the history.
+    """
+    try:
+        return git("rev-parse", "--is-shallow-repository") == "true"
+    except ProvenanceError:
+        return False
+
+
 def _payload(artifact: dict) -> dict:
     """The hashable core: everything except the self-hash field itself."""
     return {k: v for k, v in artifact.items() if k != "artifact_sha256"}
@@ -292,6 +307,15 @@ def assert_candidate_in_history(artifact: dict, *, allow_older: bool = False) ->
         cwd=ROOT, capture_output=True, text=True,
     )
     if proc.returncode != 0:
+        if is_shallow_checkout():
+            raise ProvenanceError(
+                EXIT_ARTIFACT_STALE,
+                f"probe artifact names commit {candidate[:12]}..., which this checkout "
+                "cannot see because its history is shallow (depth-limited clone). "
+                "Fetch the full history (git fetch --unshallow, or actions/checkout with "
+                "fetch-depth: 0) and re-run. This is a checkout limitation, not stale "
+                "evidence: nothing here says the probe is wrong.",
+            )
         raise ProvenanceError(
             EXIT_ARTIFACT_STALE,
             f"probe artifact names commit {candidate[:12]}..., which is not in this "

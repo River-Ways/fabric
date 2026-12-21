@@ -361,4 +361,5 @@ jobs:
             tests.test_convergence_set_table_self_sufficiency \
             tests.test_coverage_check_reads_approved \
             tests.test_convergence_provenance_ci_history \
+            tests.test_shallow_checkout_diagnosis \
             tests.test_ci_trigger_coverage
