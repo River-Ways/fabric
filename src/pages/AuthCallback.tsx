@@ -13,7 +13,7 @@ import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
-import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { consumePendingPostLoginDestination, isValidInviteToken, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 type PreSignupContext = {
   industry?: string | null
@@ -129,6 +129,7 @@ export default function AuthCallback() {
   const routeAfterCallback = async (activeSession: typeof session) => {
     const type = searchParams.get('type')
     const hadCode = !!searchParams.get('code') || !!exchangedSession
+    const inviteToken = searchParams.get('token')
 
     if (type === 'recovery') {
       if (activeSession) navigate('/update-password', { replace: true })
@@ -139,7 +140,10 @@ export default function AuthCallback() {
     if (activeSession) {
       const mfa = await getUserMfa(activeSession)
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
+        const mfaDestination = isValidInviteToken(inviteToken)
+          ? `/login?mfa=1&inviteToken=${encodeURIComponent(inviteToken)}`
+          : '/login?mfa=1'
+        navigate(mfaDestination, { replace: true })
         return
       }
     }
@@ -156,7 +160,6 @@ export default function AuthCallback() {
     // Email-confirmed team invitations carry their one-time invite token in
     // the callback URL. Accept it only after the auth code has been exchanged
     // and the MFA gate has passed; never persist the invite token in storage.
-    const inviteToken = searchParams.get('token')
     if (inviteToken) {
       if (!activeSession) {
         setError('Your invitation was confirmed, but your sign-in session could not be restored. Please sign in and open the invitation link again.')
