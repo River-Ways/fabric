@@ -4,7 +4,7 @@
 > Detailed contracts remain in the referenced documents.
 
 Repository: akinsify00511-cpu/fabric
-Product: Avenize — Business Operating System
+Product: Avenize — The Home of Human Progress
 Production serving path: Cloudflare
 Backend: Supabase
 Payments: Paystack and Paddle integration paths
@@ -188,7 +188,7 @@ Avoid AI-slop aesthetics, noisy dashboards, gratuitous glass, decorative motion 
 
 Use progressive complexity. Expose more capability as team size, role, active modules and business needs justify it.
 
-Read AVENIZE-DESIGN-CONSTITUTION.md and AVENIZE-BRAND-CONSTITUTION.md.
+Read AVENIZE_CONSTITUTION.md before changing brand, design, onboarding or product experience.
 
 ## 11. Development workflow
 
@@ -314,8 +314,7 @@ Start with:
 - docs/data/AVENIZE_ENTITLEMENTS.md
 - docs/domains/PAYMENTS.md
 - docs/commercial/AVENIZE_COMMERCIAL_CONSTITUTION.md
-- AVENIZE-DESIGN-CONSTITUTION.md
-- AVENIZE-BRAND-CONSTITUTION.md
+- AVENIZE_CONSTITUTION.md
 - governance/AVENIZE-SARAH-CONSTITUTION.md
 - LAUNCH_GATE.md
 - DEPLOY.md
