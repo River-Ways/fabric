@@ -39,7 +39,9 @@ function classifyRpcError(message: string, code?: string): BusinessCreationResul
 }
 
 /** A successful creation RPC must be followed by an authoritative membership. */
-export function hasConfirmedBusinessMembership(membership: { business_id?: string | null } | null | undefined): boolean {
+export function hasConfirmedBusinessMembership<T extends { business_id?: string | null }>(
+  membership: T | null | undefined,
+): membership is T & { business_id: string } {
   return typeof membership?.business_id === 'string' && membership.business_id.trim().length > 0
 }
 
