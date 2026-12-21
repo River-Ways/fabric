@@ -170,7 +170,7 @@ END $$;
 -- TEST GROUP 4B: metric target writers must also reject a deactivated owner.
 -- These RPCs are SECURITY DEFINER, so their own membership check must use the
 -- canonical active resolver rather than finding the stale staff row directly.
-DO $
+DO $metric_target_auth$
 DECLARE
   v_metric_key text;
 BEGIN
@@ -199,7 +199,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'TEST GROUP 4B PASS: deactivated owner cannot clear a metric target';
   END;
-END $;
+END $metric_target_auth$;
 
 -- TEST GROUP 5: positive control -- reactivating restores access through both.
 DO $$
