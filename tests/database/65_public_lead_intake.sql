@@ -201,7 +201,7 @@ SELECT public.submit_public_lead('lead-intake-a', 'Repeat Lead', 'repeat@example
 SELECT public.submit_public_lead('lead-intake-a', 'Repeat Lead', 'repeat@example.test');
 SELECT public.submit_public_lead('lead-intake-a', 'Repeat Lead', 'repeat@example.test');
 SELECT tests.assert_raises(
-  $SELECT public.submit_public_lead('lead-intake-a', 'Repeat Lead', 'repeat@example.test')$,
+  $stmt$SELECT public.submit_public_lead('lead-intake-a', 'Repeat Lead', 'repeat@example.test')$stmt$,
   'P0001',
   'fourth submission for the same email is rate limited');
 
@@ -219,7 +219,7 @@ END
 $flood$;
 
 SELECT tests.assert_raises(
-  $SELECT public.submit_public_lead('lead-intake-b', 'Flood Lead 101', 'flood-101@example.test')$,
+  $stmt$SELECT public.submit_public_lead('lead-intake-b', 'Flood Lead 101', 'flood-101@example.test')$stmt$,
   'P0001',
   '101st submission for a business in one hour is rate limited');
 
