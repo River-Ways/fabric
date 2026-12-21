@@ -37,7 +37,11 @@ def main() -> int:
 
     retired_docs = [
         "AVENIZE-BRAND-CONSTITUTION.md",
+        "AVENIZE-DESIGN-CONSTITUTION.md",
         "docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md",
+        "src/styles/avenize-design-constitution.css",
+        "src/styles/avenize-brand-final.css",
+        "src/styles/app-brand-overrides.css",
     ]
     for path in retired_docs:
         if (ROOT / path).exists():
