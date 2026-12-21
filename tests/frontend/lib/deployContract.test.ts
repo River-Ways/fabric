@@ -13,11 +13,13 @@ const read = (p: string) => readFileSync(resolve(p), 'utf8')
  */
 describe('deployment contract', () => {
   describe('Cloudflare is the production path', () => {
-    it('wrangler routes both production custom domains', () => {
+    it('wrangler binds both production hostnames to existing Worker Routes and keeps previews private', () => {
       const wrangler = read('wrangler.jsonc')
-      expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
-      expect(wrangler).toMatch(/"pattern":\s*"app\.avenize\.com"\s*,\s*"custom_domain":\s*true/)
+      expect(wrangler).toMatch(/"pattern":\s*"avenize\.com\/\*"\s*,\s*"zone_name":\s*"avenize\.com"/)
+      expect(wrangler).toMatch(/"pattern":\s*"app\.avenize\.com\/\*"\s*,\s*"zone_name":\s*"avenize\.com"/)
       expect(wrangler).toMatch(/"not_found_handling":\s*"single-page-application"/)
+      expect(wrangler).toMatch(/"preview_urls":\s*false/)
+      expect(wrangler).toMatch(/"previews":\s*\{\s*\}/)
     })
 
     it('serves nested pre-rendered SEO pages instead of falling back to the SPA shell', () => {
