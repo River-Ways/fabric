@@ -69,6 +69,11 @@ def scan():
 
 
 def main():
+    constitution = ROOT / "AVENIZE-CONSTITUTION.md"
+    token_css = ROOT / "src/styles/avenize-constitution.css"
+    if not constitution.is_file() or not token_css.is_file():
+        print("ERROR: single Avenize Constitution or canonical runtime token layer missing.")
+        return 1
     write = "--write-baseline" in sys.argv
     current = scan()
     if write:
