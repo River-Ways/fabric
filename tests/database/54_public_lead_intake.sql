@@ -92,7 +92,7 @@ BEGIN
       'Lead Intake Inactive A', 'Lead Intake Inactive A', 'inactive-a@lead-intake.test', 'staff', 'staff', false, false),
     ('f1000000-0000-0000-0000-000000000002',
       'f1111111-1111-1111-1111-111111111111',
-      'f1000000-0000-0000-0000-000000000002',
+      'e1000000-0000-0000-0000-000000000002',
       'Lead Intake Owner B', 'Lead Intake Owner B', 'owner-b@lead-intake.test', 'owner', 'owner', true, true)
   ON CONFLICT (id) DO NOTHING;
 END;
