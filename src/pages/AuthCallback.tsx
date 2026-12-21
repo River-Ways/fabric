@@ -157,12 +157,18 @@ export default function AuthCallback() {
     }
 
     if (activeSession) {
-      const mfa = await getUserMfa(activeSession)
-      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        const mfaDestination = isValidInviteToken(inviteToken)
-          ? `/login?mfa=1&inviteToken=${encodeURIComponent(inviteToken)}`
-          : '/login?mfa=1'
-        navigate(mfaDestination, { replace: true })
+      try {
+        const mfa = await getUserMfa(activeSession)
+        if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
+          const mfaDestination = isValidInviteToken(inviteToken)
+            ? `/login?mfa=1&inviteToken=${encodeURIComponent(inviteToken)}`
+            : '/login?mfa=1'
+          navigate(mfaDestination, { replace: true })
+          return
+        }
+      } catch (mfaError) {
+        console.error('MFA status check failed during auth callback:', mfaError)
+        setError('We could not verify your account security status. Please refresh and try again.')
         return
       }
     }
