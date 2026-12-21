@@ -9,19 +9,22 @@ Avenize is a global brand built around making business and everyday work easier 
 ## Brand at a glance
 
 - **Name:** avenize
-- **Master slogan:** The Home of Human Progress.
+- **Master brand line:** The Home of Human Progress.
+- **Master tagline:** Make More Possible.
+- **Product message:** See more. Understand more. Achieve more.
 - **Essence:** Human progress, made simple.
 - **Personality:** Simple, human, innovative, inclusive and trustworthy.
-- **Primary colour:** Forest Green `#293A36`
+- **Primary colour:** Deep Forest `#073A2B`
+- **Action colour:** Growth Green `#0B6042`
+- **Progress accent:** Progress Lime `#C5FF91`
+- **Supporting surface:** Soft Green `#E5F2E8`
 - **Primary typeface:** Manrope Variable
 - **Supporting typeface:** IBM Plex Mono, used selectively for data and identifiers.
 - **Wordmark:** lowercase `avenize`
 
 ## Colour
 
-Use Forest Green as the brand anchor, Warm Ivory and Charcoal as the principal neutral foundation, and Plum Violet, Coral and Muted Gold as restrained supporting accents.
-
-Do not revive the previous navy-and-gold identity. Keep semantic status colours separate from decorative brand colour.
+Use Deep Forest as the brand anchor, Growth Green for actions, Progress Lime for selective emphasis, and Soft Green for supporting surfaces. White, Warm Neutral `#F5F5F2` and Charcoal `#202A25` complete the foundation. Keep semantic status colours separate from decorative brand colour.
 
 ## Typography
 
