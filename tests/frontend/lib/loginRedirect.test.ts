@@ -16,8 +16,9 @@ describe('post-login destination', () => {
     const login = readFileSync('src/pages/Login.tsx', 'utf8')
     expect(callback).toContain('inviteToken=${encodeURIComponent(inviteToken)}')
     expect(login).toContain('!mfaCheckComplete || mfaCheckFailed')
+    expect(login).toContain('const [mfaCheckComplete, setMfaCheckComplete] = useState(false)')
     expect(login).toContain("membership === 'anonymous' && !hasInviteResume")
-    expect(login).toMatch(/handlePasskeyLogin[\s\S]*getUserMfa/)
+    expect(login).toMatch(/handlePasskeyLogin[\s\S]*verifyCurrentSessionMfa/)
     expect(login).toMatch(/handleSubmit[\s\S]*getUserMfa/)
   })
 
