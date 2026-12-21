@@ -59,6 +59,8 @@ For CI/CD, Cloudflare documents the required `CLOUDFLARE_ACCOUNT_ID` and `CLOUDF
 
 Browser-safe Supabase values belong in the Vite build environment (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). Privileged secrets remain server-side/Edge-only.
 
+Public Avenize lead forms also require `VITE_PLATFORM_LEAD_SLUG`, set to the existing platform-owned `businesses.slug` value. Business-specific forms use `/lead/b/<slug>`. This value is a public routing identifier, not a secret. The production deploy preflight fails if it is absent or malformed.
+
 Cloudflare build settings must provide the same build-time variables that the approved application expects. Do not copy production secrets into source control.
 
 ---
