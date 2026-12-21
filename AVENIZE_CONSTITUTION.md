@@ -34,7 +34,7 @@ No legacy constitution, screenshot, external product, CSS file, component or AI 
 - The brand expresses human capability, connection, clarity, inclusion and forward movement.
 - The identity is a single system across marketing, onboarding, application, native surfaces, communications and generated materials.
 - A text-led wordmark is the default direction. Do not invent or reintroduce a symbol without an approved brand decision.
-- Green is the leading brand colour direction. Exact shades and supporting neutrals must be governed by the canonical token file and an explicit approval record; do not infer or independently invent new palette values.
+- Green is the leading brand colour direction. Exact shades and supporting neutrals must be governed by the canonical token file and an explicit approval record; do not infer or independently invent new palette values. The current runtime green (#157342) is a migration candidate reused from the existing semantic-success token, not an approved final brand shade; the constitution gate remains blocked until the approval register is explicitly approved.
 - Colour must communicate brand or meaning, never compensate for weak hierarchy. Semantic success, warning, danger and information colours remain distinct from brand identity.
 - Typography, logo geometry, colour values and motion are tokenized or asset-governed. No parallel local brand systems.
 
