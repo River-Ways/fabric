@@ -3,7 +3,7 @@
 :root {
   --av-font-product: var(--av-font-sans);
   --av-font-editorial: var(--av-font-display);
-  --av-font-mono: var(--av-font-mono);
+  --av-font-data: var(--av-font-mono);
 
   --av-type-display-size: clamp(2.25rem, 5vw, 4.75rem);
   --av-type-display-leading: 0.98;
