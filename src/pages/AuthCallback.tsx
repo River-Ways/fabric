@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { getAuthErrorMessage } from '../lib/authErrors'
 import { acceptConfirmedInvite } from '../lib/inviteAcceptance'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
@@ -109,7 +110,7 @@ export default function AuthCallback() {
       } else {
         const { data, error: sessionError } = await supabase.auth.getSession()
         if (sessionError) {
-          setError(sessionError.message || 'We could not restore your sign-in session.')
+          setError(getAuthErrorMessage(sessionError, 'We could not restore your sign-in session.'))
           return
         }
         if (data.session) setExchangedSession(data.session)
@@ -187,7 +188,7 @@ export default function AuthCallback() {
         activeSession.user,
       )
       if (inviteError) {
-        setError(inviteError.message || 'We could not accept this invitation. Please ask the business owner to send a new link.')
+        setError(getAuthErrorMessage(inviteError, 'We could not accept this invitation. Please ask the business owner to send a new link.'))
         return
       }
       inviteTokenRef.current = null
