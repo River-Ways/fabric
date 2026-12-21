@@ -1,6 +1,6 @@
 # Avenize brand approval register
 
-**Status:** PENDING  
+Status: PENDING  
 **Purpose:** Record explicit approval of the exact brand palette before the constitution can be certified.
 
 ## Candidate under review
