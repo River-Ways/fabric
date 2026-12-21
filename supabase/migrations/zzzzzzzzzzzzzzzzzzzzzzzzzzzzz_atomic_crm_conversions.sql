@@ -103,7 +103,7 @@ BEGIN
   IF length(btrim(COALESCE(p_title, ''))) NOT BETWEEN 1 AND 300
      OR length(v_name) NOT BETWEEN 1 AND 200
      OR length(v_email) > 254
-     OR (v_email <> '' AND v_email !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+
+     OR (v_email <> '' AND v_email !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$')
      OR COALESCE(p_value, 0) < 0
      OR COALESCE(p_probability, 50) NOT BETWEEN 0 AND 100
   THEN
