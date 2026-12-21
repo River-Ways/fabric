@@ -1,29 +1,13 @@
 {
   "issue": 614,
-  "status": "completed",
-  "run_id": "automation-b-20261219T0631Z",
-  "claimed_at": "2026-12-19T06:32:00Z",
-  "completed_at": "2026-12-19T06:40:00Z",
-  "mode": "PRIMARY_614_DEDUP_VERIFY_AT_UNCHANGED_HEAD_PLUS_INDEPENDENT_SENTINEL_WORK",
-  "branch": "openhands/production-calibration-attribution",
-  "base": "main",
+  "status": "in_progress",
+  "run_id": "automation-b-20261221T0631Z",
+  "claimed_at": "2026-12-21T06:35:00Z",
+  "mode": "DEDUP_VERIFY",
+  "branch": "fix/issue-614-convergence-provenance",
+  "base": "release/pre-ads-combined",
+  "target_pr": 617,
+  "target_head": "d7b9c3feaafc28222b2a3958d4a1c54e8e5ec8cd",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
-  "pr_under_verification": 617,
-  "pr617_head": "d7b9c3feaafc28222b2a3958d4a1c54e8e5ec8cd",
-  "head_unchanged_since_prior_verification": true,
-  "new_pr_created": true,
-  "pr_created": 982,
-  "pushed_code": true,
-  "competing_fix_for_614": false,
-  "verdict": "PR_617_STILL_UNCHANGED_SO_PRIOR_VERDICT_STANDS__NO_COMPETING_614_FIX__INDEPENDENT_FIX_SHIPPED_AS_PR_982",
-  "evidence_path": ".artifacts/repair-runs/automation-b-20261219T0631Z-issue-614-sentinel-calibration.json",
-  "summary": "Primary candidate #614 is owned by open draft PR #617, whose head d7b9c3fe is byte-identical to the head verified on 2026-12-18, so that verdict stands and no competing fix was written. Per the do-not-stop rule the run moved to the next independently actionable blocker and found the 2026-12-19 queue rank-2 premise FALSE: scripts/e2e-production.sh already self-calibrates. Live read-only probes show the deployed bundle (HTTP 200, 396774 bytes) carries no supabase.co URL and no publishable key, so the Contract Sentinel failure is a production-configuration defect, not a script defect. Both verifiers now name that reason instead of telling the operator to set env vars. PR #982 (draft, base main).",
-  "open_follow_ups": [
-    617,
-    850,
-    854,
-    975,
-    964
-  ],
-  "unverified": "Criterion 7 of #614 (human post-integration review/rehearsal) remains BLOCKED (no production authorization). New regression assertions are not wired into blocking CI. Sentinel not re-run after the change. No merge, no production write, no certification."
+  "note": "Verifying existing draft PR #617 for issue 614 on a clean clone at its unchanged head. No competing fix will be opened."
 }
