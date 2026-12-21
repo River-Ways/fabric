@@ -25,7 +25,7 @@ type PreSignupContext = {
 function readPreSignupContext(): PreSignupContext | null {
   if (typeof window === 'undefined') return null
   try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
+    const raw = window.sessionStorage.getItem('avenize_pre_signup')
     if (!raw) return null
     const parsed = JSON.parse(raw) as PreSignupContext
     return parsed && typeof parsed === 'object' ? parsed : null
