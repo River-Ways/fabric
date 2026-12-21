@@ -17,6 +17,7 @@ import AvenizeState from '../components/AvenizeState'
 type Deal = {
   id: string
   business_id: string
+  contact_id?: string | null
   title: string
   contact_name: string
   contact_email?: string
