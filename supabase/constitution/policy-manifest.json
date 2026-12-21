@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 376
+    "policies": 377
   },
   "policies": [
     {
@@ -927,6 +927,11 @@
       "defined_in": "zzzaaa_demand_capture.sql",
       "policy": "lead_requests_business_all",
       "table": "lead_requests"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_lead_intake_closure.sql",
+      "policy": "leads_staff_insert",
+      "table": "leads"
     },
     {
       "defined_in": "20260926224005_global_business_structure_v1.sql",
