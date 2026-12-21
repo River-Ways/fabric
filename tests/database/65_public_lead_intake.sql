@@ -192,9 +192,27 @@ SELECT public.submit_public_lead('lead-intake-a', 'Repeat Lead', 'repeat@example
 SELECT public.submit_public_lead('lead-intake-a', 'Repeat Lead', 'repeat@example.test');
 SELECT public.submit_public_lead('lead-intake-a', 'Repeat Lead', 'repeat@example.test');
 SELECT tests.assert_raises(
-  $$SELECT public.submit_public_lead('lead-intake-a', 'Repeat Lead', 'repeat@example.test')$$,
+  $SELECT public.submit_public_lead('lead-intake-a', 'Repeat Lead', 'repeat@example.test')$,
   'P0001',
   'fourth submission for the same email is rate limited');
+
+-- The per-business ceiling is independent of the per-email ceiling.
+DO $flood$
+BEGIN
+  FOR i IN 1..100 LOOP
+    PERFORM public.submit_public_lead(
+      'lead-intake-b',
+      'Flood Lead ' || i,
+      'flood-' || i || '@example.test'
+    );
+  END LOOP;
+END
+$flood$;
+
+SELECT tests.assert_raises(
+  $SELECT public.submit_public_lead('lead-intake-b', 'Flood Lead 101', 'flood-101@example.test')$,
+  'P0001',
+  '101st submission for a business in one hour is rate limited');
 
 RESET ROLE;
 
@@ -209,6 +227,12 @@ SELECT tests.assert_true(
     WHERE business_id = 'e1111111-1111-1111-1111-111111111111'
       AND email = 'repeat@example.test'),
   'rate limit allows three submissions and rejects the fourth');
+
+SELECT tests.assert_true(
+  (SELECT count(*) = 100 FROM public.leads
+    WHERE business_id = 'f1111111-1111-1111-1111-111111111111'
+      AND email LIKE 'flood-%@example.test'),
+  'business-wide limit allows 100 submissions and rejects the 101st');
 
 -- ---------------------------------------------------------------------------
 -- GROUP 3: authenticated staff keep the internal CSV/manual insert workflow.
