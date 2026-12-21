@@ -140,6 +140,10 @@ BEGIN
       AND p.prosrc NOT ILIKE '%assert_business_access%'
       AND p.prosrc NOT ILIKE '%is_business_member%'
       AND p.prosrc NOT ILIKE '%auth.uid()%'
+      -- link_entities has a purpose-built dual-caller guard in
+      -- zzzzzzzzzz_link_entities_internal_callers.sql. Generic membership
+      -- injection would reject internal no-JWT event-bus/cron/edge callers.
+      AND p.proname <> 'link_entities'
       AND p.proname NOT IN ('get_public_profile', 'get_invite_info')
       AND p.prolang = (SELECT oid FROM pg_language WHERE lanname = 'plpgsql')
   LOOP
@@ -228,6 +232,17 @@ BEGIN
   ) THEN
     RAISE EXCEPTION
       'tenant rpc closure failed: an authenticated-callable SECURITY DEFINER RPC still accepts p_business_id without a membership guard';
+  END IF;
+
+  -- B1. `link_entities` retains its dedicated internal/browser guard.
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='public' AND p.proname='link_entities'
+      AND p.prosrc ILIKE '%request.jwt.claims%'
+      AND p.prosrc ILIKE '%get_current_staff%'
+      AND p.prosrc NOT ILIKE '%assert_business_access%'
+  ) THEN
+    RAISE EXCEPTION 'tenant rpc closure failed: link_entities lost its dedicated internal/browser authorization guard';
   END IF;
 
   -- B2. `get_alert_actions` must no longer run with definer rights, or the

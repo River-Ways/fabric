@@ -32,12 +32,36 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Semgrep Community Edition
-        run: python3 -m pip install --upgrade semgrep
+        run: python3 -m pip install semgrep==1.188.0
       - name: Run Semgrep
         run: |
           mkdir -p security-artifacts
           semgrep scan --config p/security-audit --config p/owasp-top-ten --error --json --output security-artifacts/semgrep.json
+      - name: Summarize Semgrep findings without source snippets
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = Path('security-artifacts/semgrep.json')
+          if not report.exists():
+              print('Semgrep report was not produced; inspect the scan step failure above.')
+              raise SystemExit(0)
+          data = json.loads(report.read_text())
+          results = data.get('results', [])
+          print(f'Semgrep findings: {len(results)}')
+          for item in results:
+              start = item.get('start', {})
+              extra = item.get('extra', {})
+              metadata = extra.get('metadata', {})
+              print(
+                  f"{extra.get('severity', 'UNKNOWN')} {item.get('check_id', 'unknown')} "
+                  f"{item.get('path', '?')}:{start.get('line', '?')} — "
+                  f"{extra.get('message', '').splitlines()[0]}"
+              )
+          PY
       - name: Run deterministic Avenize security audit
+        if: always()
         run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
         if: always()

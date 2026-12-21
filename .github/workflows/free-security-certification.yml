@@ -53,12 +53,38 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Run Gitleaks
+      - name: Run Gitleaks with redacted evidence
         run: |
+          mkdir -p security-artifacts
+          set +e
           docker run --rm \
             -v "$PWD:/repo:ro" \
-            zricethezav/gitleaks:latest \
-            detect --source=/repo --no-banner --redact --exit-code 1
+            -v "$PWD/security-artifacts:/out" \
+            zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            detect --source=/repo --no-banner --redact --exit-code 1 --report-format json --report-path /out/gitleaks.json
+          scan_status=$?
+          set -e
+          if [ -s security-artifacts/gitleaks.json ]; then
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          findings = json.loads(Path('security-artifacts/gitleaks.json').read_text())
+          print(f'Gitleaks findings: {len(findings)} (secret values are redacted and never printed)')
+          for item in findings:
+              print(f"{item.get('RuleID', 'unknown')} {item.get('File', '?')}:{item.get('StartLine', '?')} commit={item.get('Commit', '?')} — {item.get('Description', '')}")
+          PY
+          else
+            echo 'Gitleaks produced no redacted report file.'
+          fi
+          exit "$scan_status"
+      - name: Upload redacted Gitleaks evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gitleaks-redacted-${{ github.run_id }}
+          path: security-artifacts/gitleaks.json
+          if-no-files-found: warn
+          retention-days: 7
 
   trufflehog:
     name: TruffleHog verified/unknown secret scan
@@ -68,12 +94,38 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Scan Git history
+      - name: Scan Git history and summarize metadata only
         run: |
+          set +e
           docker run --rm \
             -v "$PWD:/repo:ro" \
-            trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            trufflesecurity/trufflehog@sha256:9c7a8325d43a4af2960d3f21d61a08981d8a1bf0542e007efa2e47097e386452 \
+            git file:///repo --results=verified,unknown --fail --json > /tmp/trufflehog.raw.jsonl
+          scan_status=$?
+          set -e
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = Path('/tmp/trufflehog.raw.jsonl')
+          count = 0
+          if report.exists():
+              for line in report.read_text().splitlines():
+                  try:
+                      item = json.loads(line)
+                  except json.JSONDecodeError:
+                      continue
+                  git = item.get('SourceMetadata', {}).get('Data', {}).get('Git', {})
+                  verified = bool(item.get('Verified'))
+                  detector = item.get('DetectorName', 'unknown')
+                  file = git.get('file', '?')
+                  line_no = git.get('line', '?')
+                  commit = git.get('commit', '?')
+                  count += 1
+                  print(f"TruffleHog {'VERIFIED' if verified else 'UNVERIFIED'} {detector} {file}:{line_no} commit={commit}")
+          print(f'TruffleHog findings summarized: {count}; raw secret values were not logged or uploaded.')
+          PY
+          rm -f /tmp/trufflehog.raw.jsonl
+          exit "$scan_status"
 
   dependency-review:
     name: Dependency Review
