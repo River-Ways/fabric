@@ -8,27 +8,32 @@ The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document
 
 ## D1 — Human-first brand expression
 
-1. Avenize is **The Avenue for Business**.
-2. The product should feel human, clear, calm, capable, thoughtful, confident, warm and precise.
-3. AI is capability, not visual identity. Avoid AI-themed visual language, terminology and effects.
-4. The desired user feeling is: **I understand my business.**
+1. Avenize's master brand line is **The Home of Human Progress**.
+2. The master tagline is **Make More Possible**; the product message is **See more. Understand more. Achieve more.**
+3. The approved wordmark direction is Direction C — Fully Connected (Progressive Motion): lowercase connected `avenize` wordmark only. No separate A-symbol or unrelated icon.
+4. The experience should feel simple, human, innovative, inclusive, trustworthy, optimistic and practical.
+5. AI is capability, not visual identity. Avoid AI-themed visual language, terminology and effects.
+6. The desired user feeling is: **I understand what is happening, and I know what to do next.**
 
-## D2 — Neutral-first visual system (HARD RULE)
+## D2 — Green-led visual system (HARD RULE)
 
-1. Core identity uses Avenize Black `#111111`, White `#FFFFFF`, Mist `#F5F5F5`, Stone `#E7E7E7`, and Slate `#71717A` through `--av-*` tokens.
-2. Semantic colours are reserved for meaningful state: success, attention, error and information.
-3. Purple/violet is not the Avenize brand identity or AI treatment.
-4. Cards use subtle elevation; borders are reserved for controls, tables and dividers.
-5. Radius uses the 8 / 12 / 16 / 24px scale.
-6. Spacing uses the 4px grid.
+1. Deep Forest `#073A2B` is the primary brand anchor.
+2. Growth Green `#0B6042` is the action/interactive green.
+3. Progress Lime `#C5FF91` is a selective progress accent, not a default text background.
+4. Soft Green `#E5F2E8` is a supporting surface.
+5. White `#FFFFFF`, Warm Neutral `#F5F5F2` and Charcoal `#202A25` complete the foundation.
+6. All runtime colour use must resolve through shared semantic `--av-*` tokens. No parallel palette or hardcoded product identity colours.
+7. Semantic colours communicate success, attention, error and information; they must remain distinct from decorative brand colours and meet WCAG contrast requirements.
+8. Retired navy/gold, plum/coral/gold, neutral-only and blue/violet gradient identity layers must not remain active in the canonical runtime stack.
+9. Radius uses the 8 / 12 / 16 / 24px scale. Spacing uses the 4px grid.
 
 ## D3 — Typography (HARD RULE)
 
-1. **Hanken Grotesk Variable is the single Avenize typeface.**
-2. System fallbacks are permitted for resilience.
-3. A second display family is not part of the Avenize identity.
-4. Google Sans is not an Avenize runtime font.
-5. Weight guidance: 400 body, 500 controls/emphasis, 600 headings, 700 only for rare high-priority display metrics.
+1. **Manrope Variable** is the primary Avenize typeface for headings, body text, navigation, controls, marketing and product interfaces.
+2. **IBM Plex Mono** is the supporting typeface for figures, identifiers, codes, timestamps and specialist data only.
+3. Both families must be self-hosted in production with robust system fallbacks.
+4. Do not load Hanken Grotesk, Google Sans or Geist as Avenize brand typefaces.
+5. Typography must remain readable, responsive and accessible. Avoid excessive all-caps, compressed display styling and decorative font mixing.
 
 ## D4 — Object-first design
 
@@ -94,27 +99,20 @@ Generated imagery may support production but must not make the finished product 
 
 Reuse the canonical Avenize components before creating new visual primitives.
 
-Existing canonical systems include Shell, Modal/Dialog, EmptyState, Skeleton, ErrorBoundary/Toast, RepresentationEngine, BusinessHomeCards, Evidence/ClaimTag, ApprovalRouter/Reversal, MeetingComponents/VideoRoom, CommandPalette, AskAvenize and AICapture.
+Existing canonical systems include Shell, Modal/Dialog, EmptyState, Skeleton, ErrorBoundary/Toast, RepresentationEngine, BusinessHomeCards, Evidence/ClaimTag, ApprovalRouter/Reversal, MeetingComponents/VideoRoom, CommandPalette, AskAveni## D14 — Brand constitution enforcement
 
-New canonical components require a documented reason and an inventory update.
+`scripts/check_brand_constitution.py` is a mandatory CI gate alongside `scripts/check_design_constitution.py`.
 
-## D11 — Accessibility release gate
+The gate must verify:
+- the master line **The Home of Human Progress** and tagline **Make More Possible** appear in canonical public metadata;
+- the product message **See more. Understand more. Achieve more.** is used consistently where the brand message is presented;
+- Manrope Variable and IBM Plex Mono are the only approved brand font families and are self-hosted;
+- the canonical runtime token source implements Deep Forest, Growth Green, Progress Lime, Soft Green, White, Warm Neutral and Charcoal;
+- retired palette/font layers do not override the canonical token source;
+- the lowercase connected wordmark is used without an unrelated symbol;
+- Cloudflare remains the production serving path and Vercel Git deployments remain disabled.
 
-WCAG 2.2 AA minimum:
-
-- 4.5:1 small-text contrast against the actual rendered background;
-- visible focus states;
-- accessible icon-only controls;
-- associated form labels;
-- keyboard navigation;
-- one main landmark per page;
-- reduced-motion support.
-
-Critical accessibility defects in auth, onboarding, checkout, meetings or core business workflows block release.
-
-## D12 — Responsive design
-
-Every surface is designed mobile-first and remains usable on mobile, tablet and desktop. Desktop complexity must not simply be squeezed into a smaller viewport.
+ and remains usable on mobile, tablet and desktop. Desktop complexity must not simply be squeezed into a smaller viewport.
 
 ## D13 — Token-only styling (HARD RULE, CI-ENFORCED)
 
@@ -139,7 +137,7 @@ The gate verifies:
 
 A new screen must answer yes to all of the following:
 
-1. Does it feel like **The Avenue for Business**?
+1. Does it express **The Home of Human Progress** and **Make More Possible**?
 2. Does it feel human rather than AI-styled?
 3. Is its purpose immediately clear?
 4. Are business objects and relationships understandable?
