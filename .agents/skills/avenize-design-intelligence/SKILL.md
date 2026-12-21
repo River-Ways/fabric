@@ -1,58 +1,38 @@
 ---
 name: avenize-design-intelligence
-description: Governing design-intelligence workflow for Avenize UI/UX implementation and review. External UI libraries and visual references inform decisions but never override Avenize constitutions.
+description: Implementation workflow governed by the single Avenize Constitution. Use for product UI, UX, branding, responsive, accessibility, motion and visual review.
 ---
 
-# Avenize Design Intelligence
-
-Use this skill for product UI, UX, redesign, marketing-interface, responsive, accessibility, motion, and visual-polish work.
+# Avenize design intelligence
 
 ## Authority
-1. Avenize UX/UI Constitution
-2. Avenize brand constitution/guidelines
-3. Avenize tokens, shared primitives, and component contracts
-4. DESIGN.md
-5. This skill
-6. Evidence-based web/platform guidance
-7. External reference libraries
-8. Agent preference
+1. `AVENIZE_CONSTITUTION.md` — sole brand, visual and product-experience authority.
+2. Engineering/security governing constitution — authority for engineering safety and release governance.
+3. Canonical tokens and shared component contracts.
+4. `DESIGN.md` — subordinate implementation guidance.
+5. Evidence-based platform/accessibility guidance.
+6. External references and agent preference.
 
-External references are inputs, never authorities.
-
-## Reference families
-- Impeccable: visual critique, polish, hierarchy and consistency review.
-- UI Skills / UI Skills Library: practical component and interface heuristics.
-- UI/UX Pro Max: searchable style, typography, palette, UX, icon, motion and product-pattern intelligence.
-- web-design-guidelines: responsive, accessibility, semantic and interaction checks.
-- Product Design Guidelines: information architecture, workflows, states and usability.
-- interface-design: hierarchy, controls, density and visual organization conventions.
-- interaction-design: affordances, feedback, transitions and state behavior.
-- Emil Kowalski: motion, timing, easing and interaction-quality principles.
-- shadcn/ui: project-aware component composition and implementation patterns.
-- Dribbble: visual exploration only, never proof of usability.
-- Existing Avenize redesign/taste skills: execution and anti-slop patterns.
+No legacy design or brand constitution may be used as authority.
 
 ## Required workflow
-1. Read the relevant Avenize constitutions, DESIGN.md, nearby components and applicable skills.
-2. Establish the design read: surface, audience, user goal, density, mobile transformation, motion and accessibility constraints.
-3. Extract principles, not screenshots: hierarchy, spacing, typography relationships, surfaces, interactions, states, responsive behavior, motion and accessibility.
-4. Normalize every useful pattern into an existing Avenize component/token or a documented, justified shared primitive.
-5. Design meaningful states: loading, first-use, populated, refreshing, processing, success, error, partial, offline/reconnecting, permission, not-found, disabled, destructive confirmation, undo/recovery, searching, no-results and filtered-empty where relevant.
-6. Treat mobile as a first-class design, not a resized desktop.
-7. Check keyboard access, visible focus, accessible names, contrast, touch targets, announcements, reduced motion and screen-reader behavior.
-8. Verify rendered UI in a real browser when tooling permits.
-9. Remove obsolete logos, animations, duplicated patterns and stale design language before adding new decoration.
-10. Record evidence for visual and behavioral claims.
+1. Read `AVENIZE_CONSTITUTION.md`, `DESIGN.md`, canonical tokens and nearby components.
+2. Identify audience, role, business context, user goal, permissions, enabled capabilities and mobile constraints.
+3. Extract principles from references; never copy a brand, logo, palette or exact composition.
+4. Express the solution through approved Avenize tokens and shared components.
+5. Design meaningful loading, first-use, empty, populated, processing, success, error, partial, offline, permission, not-found and recovery states as relevant.
+6. Check keyboard access, visible focus, names, contrast, touch targets, announcements, zoom/reflow and reduced motion.
+7. Verify rendered behavior in a real browser at representative mobile and desktop viewports.
+8. Run constitution enforcement and regression gates. A skipped check is not a pass.
+9. Record evidence, unresolved gaps and narrowly scoped exceptions.
 
 ## Decision filter
-Before shipping, confirm:
-- Avenize is easier to understand.
-- The next action is clearer.
-- Business context and relationships remain visible.
-- The result is recognizably Avenize.
-- Mobile and accessibility behavior are intentional.
-- Visual complexity is justified.
-- The actual UI has been verified.
+- Is the user's next step clearer?
+- Is the experience simpler without hiding necessary capability?
+- Are business context and relationships understandable?
+- Does it adapt to role and industry without fragmenting the product?
+- Is the experience accessible, responsive and trustworthy?
+- Is every visual decision supported by the constitution and tokens?
 
 ## Prohibited shortcuts
-Do not copy another product's branding, logo, proprietary identity or exact composition. Do not create a second token system. Do not add dependencies merely for effects. Do not accept fake metrics, generated filler copy or decorative UI without product meaning.
+Do not create a second token system, invent unapproved brand colours, restore retired identity rules, copy competitors, add decorative effects without user value, or claim browser verification without evidence.
