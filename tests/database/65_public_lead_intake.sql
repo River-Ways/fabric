@@ -163,11 +163,19 @@ SELECT tests.assert_true(
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('e1000000-0000-0000-0000-000000000001');
 INSERT INTO public.leads (business_id, full_name, email, source, metadata)
-VALUES
-  ('e1111111-1111-1111-1111-111111111111', 'Staff Imported Repeat', 'repeat@example.test', 'manual', '{}'::jsonb),
-  ('f1111111-1111-1111-1111-111111111111', 'Staff Imported B', 'imported-business@example.test', 'manual', '{}'::jsonb);
+VALUES ('e1111111-1111-1111-1111-111111111111',
+  'Staff Imported Repeat', 'repeat@example.test', 'manual', '{}'::jsonb);
 RESET ROLE;
 
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000002');
+INSERT INTO public.leads (business_id, full_name, email, source, metadata)
+VALUES ('f1111111-1111-1111-1111-111111111111',
+  'Staff Imported B', 'imported-business@example.test', 'manual', '{}'::jsonb);
+RESET ROLE;
+
+-- Clear the previous authenticated JWT claims before exercising the anon API.
+SELECT set_config('request.jwt.claims', '{"role":"anon"}', false);
 SET LOCAL ROLE anon;
 
 SELECT tests.assert_raises(
