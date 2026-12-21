@@ -127,3 +127,55 @@ button, input, textarea, select, [role="button"] {
 @media (prefers-reduced-motion: reduce) {
   .av-loading-structure { animation: none; }
 }
+
+
+/* Structural primitives retained from the retired stylesheet; brand tokens
+   remain exclusively defined above in this constitution. */
+.av-route-enter { transform: none !important; }
+
+.av-modal-panel { max-height: 85vh; }
+@supports (height: 100dvh) {
+  .av-modal-panel { max-height: 85dvh; }
+}
+
+.av-action-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--av-border);
+}
+.av-action-footer-notice { font-size: 13px; line-height: 1.5; color: var(--av-text-secondary); }
+.av-action-footer-actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  width: 100%;
+}
+.av-action-footer-spacer { display: none; }
+.av-action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--av-radius-sm);
+  font: 600 14px/1.2 var(--av-font-sans);
+  cursor: pointer;
+}
+.av-action-label { min-width: 0; overflow-wrap: anywhere; }
+.av-action-button[data-variant='primary'] { background: var(--av-primary); color: var(--av-color-obsidian); }
+.av-action-button[data-variant='secondary'] { background: var(--av-surface); border-color: var(--av-border); color: var(--av-text); }
+.av-action-button[data-variant='quiet'] { background: transparent; color: var(--av-danger); }
+.av-action-button[disabled], .av-action-button[aria-disabled='true'] { cursor: not-allowed; opacity: .65; }
+.av-action-button[aria-busy='true'] { opacity: .85; cursor: progress; }
+@media (min-width: 48rem) {
+  .av-action-footer-actions { flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .av-action-footer-actions[data-align='end'] { justify-content: flex-end; }
+  .av-action-footer-actions[data-align='between'] { justify-content: space-between; }
+  .av-action-footer-spacer { display: block; flex: 1 1 auto; }
+  .av-action-button { width: auto; min-width: 120px; }
+}
