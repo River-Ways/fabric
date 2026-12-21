@@ -72,3 +72,23 @@ export function consumePendingPostLoginDestination(
     ? value.destination as string
     : null
 }
+
+/**
+ * Invitation tokens are short-lived credentials carried only in the URL.
+ * They must never be persisted in local/session storage. Restrict the value
+ * before using it to resume the authenticated callback after an MFA challenge.
+ */
+export function isValidInviteToken(token: string | null | undefined): token is string {
+  return typeof token === 'string'
+    && token.length >= 32
+    && token.length <= 512
+    && !/[\\/?#]/.test(token)
+}
+
+export function resolveInviteCallbackDestination(
+  token: string | null | undefined,
+  state: MembershipState,
+): string | null {
+  if (state !== 'anonymous' || !isValidInviteToken(token)) return null
+  return `/auth/callback?token=${encodeURIComponent(token)}`
+}
