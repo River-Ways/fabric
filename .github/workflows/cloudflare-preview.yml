@@ -55,8 +55,10 @@ jobs:
         run: npm run verify:deploy-env
         env:
           REQUIRE_DEPLOY_ENV: '1'
+          REQUIRE_PLATFORM_LEAD_SLUG: '1'
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_PLATFORM_LEAD_SLUG: ${{ vars.VITE_PLATFORM_LEAD_SLUG }}
 
       - name: Build
         run: npm run build
@@ -65,6 +67,7 @@ jobs:
           # is a dead artifact, so fail here rather than publishing one.
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_PLATFORM_LEAD_SLUG: ${{ vars.VITE_PLATFORM_LEAD_SLUG }}
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
 
