@@ -13,10 +13,10 @@ const read = (p: string) => readFileSync(resolve(p), 'utf8')
  */
 describe('deployment contract', () => {
   describe('Cloudflare is the production path', () => {
-    it('wrangler routes both production custom domains', () => {
+    it('wrangler binds both production hostnames to existing Worker Routes', () => {
       const wrangler = read('wrangler.jsonc')
-      expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
-      expect(wrangler).toMatch(/"pattern":\s*"app\.avenize\.com"\s*,\s*"custom_domain":\s*true/)
+            expect(wrangler).toMatch(/"pattern":\s*"avenize\.com\/\*"\s*,\s*"zone_name":\s*"avenize\.com"/)
+            expect(wrangler).toMatch(/"pattern":\s*"app\.avenize\.com\/\*"\s*,\s*"zone_name":\s*"avenize\.com"/)
       expect(wrangler).toMatch(/"not_found_handling":\s*"single-page-application"/)
     })
 
