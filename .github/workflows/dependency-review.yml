@@ -20,4 +20,5 @@ jobs:
       - uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
-          deny-licenses: GPL-2.0;GPL-3.0
+          # The action expects a comma-separated SPDX identifier list.
+          deny-licenses: GPL-2.0, GPL-3.0
