@@ -111,7 +111,7 @@ def main() -> int:
     # Semantic aliases are allowed; redefining the canonical brand tokens elsewhere is not.
     canonical_token_file = (ROOT / "src/styles/avenize-constitution.css").resolve()
     owned_tokens = re.compile(
-        r"(--av-color-(?:obsidian|midnight-slate|basalt|stone-line|parchment|aged-paper|ink|soft-chalk|muted-chalk|electric-emerald|deep-emerald|solar-gold)|--av-font-(?:display|sans|mono))\\s*:"
+        r"(--av-color-(?:obsidian|midnight-slate|basalt|stone-line|parchment|aged-paper|ink|soft-chalk|muted-chalk|electric-emerald|deep-emerald|solar-gold)|--av-font-(?:display|sans|mono))\s*:"
     )
     for base in runtime_dirs:
         if not base.exists():
