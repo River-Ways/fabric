@@ -276,6 +276,11 @@
       "fingerprint": "342b3df698f8ad5b91a42f084ca55f21422ac876:.env.example:generic-api-key:2",
       "file": ".env.example",
       "rule_id": "generic-api-key"
+    },
+    {
+      "fingerprint": "d9cb5e3a6bbc13f6d8f726cba0cabb3bd1b4076a:scripts/security_launch_audit.py:aws-access-token:60",
+      "file": "scripts/security_launch_audit.py",
+      "rule_id": "aws-access-token"
     }
   ]
 }
