@@ -9,10 +9,12 @@ This document replaces the previous brand constitution. It is the single authori
 ## 1. Brand definition
 
 **Name:** avenize  
-**Master slogan:** The Home of Human Progress.  
+**Master brand line:** The Home of Human Progress.  
+**Master tagline:** Make More Possible.  
+**Product message:** See more. Understand more. Achieve more.  
 **Brand essence:** Human progress, made simple.  
 **Promise:** Make business and everyday work easier to understand, manage and improve.  
-**Category:** A connected platform for business and everyday work. “Business Operating System” remains a useful product-category descriptor, not the master brand slogan.
+**Category:** A connected platform for business and everyday work. “Business Operating System” remains a useful product-category descriptor, not the master brand idea.
 
 Avenize is global. It is for people and organisations across industries, roles, experience levels and locations.
 
@@ -48,34 +50,33 @@ Avenize is never intimidating, robotic, noisy, arrogant, gimmicky, needlessly te
 
 ## 6. Logo and wordmark
 
-The primary wordmark is lowercase **avenize**.
+The approved direction is **Direction C — Fully Connected (Progressive Motion)**.
 
-The wordmark should feel connected, distinctive, confident and in motion. Letter connections or progressive movement may be explored only where legibility and small-size recognition remain strong.
+The primary wordmark is lowercase **avenize** only. Its custom letterforms should connect into one continuous visual rhythm, with subtle forward/upward momentum while preserving immediate legibility at small sizes.
 
-Do not add a separate symbol merely to fill an icon slot. Any standalone app mark must be derived from and recognisable as the approved identity.
+Do not add a separate A-symbol, open-door symbol, geometric badge or unrelated icon. Do not substitute an ordinary font lockup for the final custom vector artwork. Until the final vector is approved, any typographic implementation must be treated as transitional.
 
 Use approved vector master artwork. Never stretch, distort, add unapproved effects or recreate the logo with ordinary body text as a substitute for the master asset. Maintain clear space and sufficient contrast.
 
 ## 7. Colour
 
-The identity is green-led, supported by warm neutrals and carefully limited expressive accents.
+The identity is green-led. Green represents growth, possibility and forward movement; lime is the distinctive progress accent. Warm neutrals keep the experience human and approachable.
 
 | Token | Value | Role |
 |---|---|---|
-| Forest Green | #293A36 | Primary brand anchor |
-| Plum Violet | #514269 | Supporting expressive accent; never the dominant identity |
-| Coral | #D87866 | Human, warm campaign accent |
-| Muted Gold | #D8B36A | Selective highlight |
-| Warm Ivory | #F3EFE7 | Primary warm canvas |
-| Charcoal | #242A27 | Primary text and dark surfaces |
-| Warm Stone | #D8D0C7 | Borders and supporting surfaces |
-| White | #FFFFFF | Contrast and clean space |
+| Deep Forest | #073A2B | Primary brand anchor; high-confidence dark surfaces and wordmark |
+| Growth Green | #0B6042 | Interactive/action green and secondary brand expression |
+| Progress Lime | #C5FF91 | Distinctive progress accent and carefully limited emphasis |
+| Soft Green | #E5F2E8 | Supportive backgrounds and low-emphasis brand surfaces |
+| White | #FFFFFF | Clean contrast and open space |
+| Warm Neutral | #F5F5F2 | Primary light canvas |
+| Charcoal | #202A25 | Primary text and dark neutral surfaces |
 
-Green is the recognisable anchor. Supporting accents must not compete with it. Use colour with restraint and purpose; do not turn every product surface green.
+Use the palette through shared semantic design tokens. Deep Forest and Growth Green must not be used interchangeably without checking contrast and interaction meaning. Progress Lime is an accent, not a general body-text background. Soft Green is a supporting surface, not a substitute for semantic success states.
 
-Semantic colours remain distinct from brand colours: success, warning, danger and information must communicate state consistently and meet contrast requirements. Never use brand colour to disguise a warning or failure.
+Semantic colours remain distinct from brand colours: success, warning, danger and information must communicate state consistently and meet WCAG contrast requirements. Never use brand colour to disguise a warning or failure.
 
-Do not restore the retired navy-and-gold identity or use blue/purple gradients as the signature brand treatment.
+Do not restore the retired navy-and-gold, plum/coral/gold or neutral-only identity systems. Do not introduce additional decorative colours without a documented brand review.
 
 ## 8. Typography
 
