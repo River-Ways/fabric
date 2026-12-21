@@ -1,121 +1,31 @@
-# Avenize Design Skill Stack
+# Avenize design skill stack
 
-**Status:** Governing review map  
-**Effective:** 2026-10-06
+**Authority:** [AVENIZE_CONSTITUTION.md](../../AVENIZE_CONSTITUTION.md). This document is a subordinate execution map, not a second design authority.
 
-This document maps external design/agent skill families into the existing Avenize design system. It does **not** create a competing design system.
+## Normalized execution
+**Constitution → user need → design principle → Avenize token/component → implementation → browser verification → regression sweep.**
 
-## Authority order
+External skills and references are lenses only. They cannot override Avenize's brand, accessibility, product or security requirements.
 
-Avenize constitutions and tokens remain authoritative. External skills are review lenses and execution/verification tooling only.
+## Available lenses
+- Impeccable: visual critique and consistency.
+- UI Skills / UI/UX Pro Max: component heuristics and pattern exploration.
+- Emil Kowalski: motion and interaction quality.
+- shadcn/ui: component composition patterns, adapted to Avenize.
+- interaction-design / interface-design: affordances, controls and hierarchy.
+- web-design-guidelines: responsive, semantic and accessibility checks.
+- Reticle or equivalent browser tooling: runtime verification when available.
+- NVIDIA SkillSpector: pre-install review for external agent skills.
 
-**Constitution → Design system → reference lens → implementation → runtime verification → legacy sweep → security gate**
+## Mandatory workflow
+1. Read the constitution, DESIGN.md, canonical tokens and nearby components.
+2. Identify audience, role, business context, goal, permissions and mobile constraints.
+3. Extract principles, never copy another identity or exact composition.
+4. Prefer shared Avenize tokens and components.
+5. Design meaningful states and responsive transformations.
+6. Verify accessibility and reduced motion.
+7. Run automated gates and negative controls.
+8. Verify the real rendered UI in a browser.
+9. Record evidence, unresolved gaps and scoped exceptions.
 
-## Reference and execution lenses
-
-| Lens/tool | Primary use | Avenize output |
-|---|---|---|
-| Impeccable | Visual critique, polish, hierarchy, consistency | Concrete cleanup/refinement findings |
-| UI/UX Pro Max | Pattern, typography, UX and product-pattern exploration | Candidate principles normalized into Avenize tokens/components |
-| Emil Kowalski | Motion, timing, easing, interaction quality | Purposeful motion states with reduced-motion behavior |
-| shadcn/ui | Component composition and implementation patterns | Avenize-native components, never an imported second visual identity |
-| interaction-design | Affordances, feedback, transitions, state behavior | Explicit interaction/state contracts |
-| interface-design | Hierarchy, controls, density, visual organization | Clear information architecture and component composition |
-| web-design-guidelines | Accessibility, responsive behavior, semantic quality | Browser-verifiable accessibility/responsive checks |
-| **UI Skills** | Focused UI craft/context selection for the smallest useful skill | Targeted implementation guidance without context bloat |
-| **Chisel** | Structured prompt architecture and explicit success criteria | Repeatable agent tasks with objective definition-of-done |
-| **Reticle** | Runtime perception and assertion against the actual running app | Evidence that the shipped UI behaves/looks as intended |
-| **NVIDIA SkillSpector** | Pre-install security/supply-chain scanning for agent skills | Install gate for prompt injection, exfiltration, privilege, MCP/tool poisoning and dependency risk |
-
-## Mandatory normalization
-
-No external reference is implemented blindly.
-
-1. Identify the principle or capability needed.
-2. Check whether Avenize already has a token, primitive, component, agent skill or verification contract.
-3. Extend the existing contract when possible.
-4. Create a shared primitive only when behavior is genuinely reusable.
-5. Use the narrowest UI Skills context necessary; do not load broad skill bundles unnecessarily.
-6. Structure substantial agent tasks with explicit intent, constraints, implementation steps and acceptance criteria.
-7. Verify desktop and mobile behavior against the real running surface.
-8. Verify accessibility and reduced motion.
-9. Sweep obsolete visual language from the affected surface.
-10. Do not install third-party agent skills without a security review.
-
-## Runtime verification rule
-
-Reticle is the preferred runtime verification lens when available because it observes the actual running application rather than relying only on source inspection or screenshots.
-
-A UI change is not considered visually closed from source review alone. Verification should cover:
-
-- route loads successfully;
-- intended navigation/action works;
-- visual hierarchy and surface treatment are present;
-- old/retired UI is absent;
-- responsive behavior is correct;
-- key interactive states are correct;
-- console/runtime failures are absent or explained.
-
-## Skill security rule
-
-NVIDIA SkillSpector is a **pre-install gate**, not a replacement for sandboxing or normal application security.
-
-Before adopting an external agent skill:
-
-1. Scan the repository/URL/package with SkillSpector.
-2. Review the risk score, severity and findings.
-3. Reject skills with unresolved high-risk findings.
-4. Record accepted exceptions/baselines explicitly.
-5. Prefer static-only scanning when source contents must not leave the local environment; use LLM analysis only when the egress is acceptable.
-6. Re-scan when the external skill materially changes.
-
-SkillSpector itself must not be treated as proof that an installed skill is harmless; it is defense-in-depth.
-
-## Avenize execution loop
-
-For broad UI/UX work, use at most three focused design lenses at once.
-
-**Chisel → UI Skills → Avenize implementation → Reticle verification → legacy sweep**
-
-For external skill adoption:
-
-**SkillSpector → review findings → approve/reject → install → Reticle/runtime verification**
-
-The Avenize constitutions always outrank all external references.
-
-## Legacy-zero rule
-
-A redesign is not closed while an affected surface still contains:
-
-- retired logos or marks;
-- obsolete animation systems;
-- duplicate component patterns;
-- stale typography/color treatment;
-- legacy copy that contradicts current product positioning;
-- one-off visual hacks that bypass Avenize tokens;
-- decorative UI without product meaning;
-- old navigation/shell variants that compete with the current design.
-
-## Evidence standard
-
-Every design closeout should identify:
-
-- files/components changed;
-- design principles applied;
-- external lenses used;
-- legacy patterns removed;
-- browser/runtime routes or surfaces verified;
-- mobile behavior verified;
-- accessibility checks performed;
-- security checks performed for newly adopted skills;
-- remaining findings, if any.
-
-## Relationship to existing governance
-
-This stack is subordinate to:
-
-- `AVENIZE-DESIGN-CONSTITUTION.md`
-- `AVENIZE-BRAND-CONSTITUTION.md`
-- `DESIGN.md`
-- `docs/design/AVENIZE_DESIGN_REFERENCE_REGISTRY.md`
-- `.agents/skills/avenize-design-intelligence/SKILL.md`
+A skipped check is not a pass. A source-only review is not visual certification.
