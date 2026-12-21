@@ -29,7 +29,7 @@
     "mobile:doctor": "npx cap doctor",
     "avenize:control-plane": "python3 scripts/avenize_control_plane.py",
     "avenize:security-audit": "python3 scripts/security_launch_audit.py",
-    "avenize:brand:check": "python3 scripts/check_brand_constitution.py",
+    "avenize:brand:check": "npm run avenize:constitution",
     "avenize:ui:constitution": "python3 scripts/check_ui_constitution.py",
     "avenize:governance": "python3 scripts/governance/avenize_governance.py",
     "avenize:governance:check": "python3 scripts/governance/avenize_governance.py check",
@@ -71,7 +71,8 @@
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
     "avenize:constitution": "node scripts/check-avenize-constitution.mjs",
-    "avenize:design:all": "npm run avenize:constitution && npm run avenize:design:intelligence && npm run avenize:design:sweep"
+    "avenize:design:all": "npm run avenize:constitution && npm run avenize:design:intelligence && npm run avenize:design:sweep",
+    "avenize:constitution:test": "node scripts/test-avenize-constitution.mjs"
   },
   "homepage": "https://avenize.com",
   "overrides": {
