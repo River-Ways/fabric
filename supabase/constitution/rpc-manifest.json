@@ -627,7 +627,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_metric_target_active_membership_closure.sql",
       "frontend_referenced": true,
       "name": "clock_in_staff",
       "security_sensitive": true,
@@ -3784,7 +3784,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_metric_target_active_membership_closure.sql",
       "frontend_referenced": false,
       "name": "set_operational_intelligence_case_owner",
       "security_sensitive": true,
