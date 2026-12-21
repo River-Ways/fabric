@@ -12,7 +12,7 @@ import {
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
-import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { consumePendingPostLoginDestination, isValidInviteToken, persistPendingPostLoginDestination, resolveInviteCallbackDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 // Avenize auth surface tokens; OAuth provider marks retain their own official colours.
 const BRAND = {
@@ -81,6 +81,8 @@ export default function Login() {
   }
 
   const resolveDestination = (state: MembershipState): string => {
+    const inviteDestination = resolveInviteCallbackDestination(searchParams.get('inviteToken'), state)
+    if (inviteDestination) return inviteDestination
     const explicitRedirect = searchParams.get('redirect')
     const pendingRedirect = consumePendingPostLoginDestination()
     return resolvePostLoginDestination(explicitRedirect ?? pendingRedirect, state)
@@ -103,7 +105,8 @@ export default function Login() {
   useEffect(() => {
     if (postLoginNavigationStarted.current || mfaChallenge) return
     if (!ctxSession) return
-    if (membership === 'loading' || membership === 'anonymous') return
+    const hasInviteResume = isValidInviteToken(searchParams.get('inviteToken'))
+    if (membership === 'loading' || (membership === 'anonymous' && !hasInviteResume)) return
     postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
