@@ -49,7 +49,7 @@ export default function Login() {
   const [mfaCode, setMfaCode] = useState('')
   const [mfaVerifying, setMfaVerifying] = useState(false)
   const [useBackupCode, setUseBackupCode] = useState(false)
-  const [mfaCheckComplete, setMfaCheckComplete] = useState(() => searchParams.get('mfa') !== '1')
+  const [mfaCheckComplete, setMfaCheckComplete] = useState(false)
   const [mfaCheckFailed, setMfaCheckFailed] = useState(false)
 
   const handleMfaVerify = async (e: FormEvent) => {
@@ -120,7 +120,7 @@ export default function Login() {
     const hasInviteResume = isValidInviteToken(searchParams.get('inviteToken'))
     if (postLoginNavigationStarted.current || mfaChallenge || !mfaCheckComplete || mfaCheckFailed) return
     if (!ctxSession) return
-    if (membership === 'loading' || (membership === 'anonymous' && !hasInviteResume)) return
+    if (membership === 'loading' || membership === 'error' || (membership === 'anonymous' && !hasInviteResume)) return
     postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -131,23 +131,37 @@ export default function Login() {
     setLoading(true)
     setMfaCheckComplete(false)
     setMfaCheckFailed(false)
+
+    let ok = false
     try {
-      const ok = await loginWithPasskey(email || undefined)
-      if (!ok) {
-        setError('Passkey sign-in failed. Use your password instead.')
-        return
+      ok = await loginWithPasskey(email || undefined)
+    } catch (passkeyError) {
+      const msg = (passkeyError as Error)?.message || ''
+      if (!/cancel|abort|notallowed/i.test(msg)) {
+        setError(msg || 'Passkey sign-in failed. Use your password instead.')
       }
+      setMfaCheckComplete(true)
+      setLoading(false)
+      return
+    }
+
+    if (!ok) {
+      setError('Passkey sign-in failed. Use your password instead.')
+      setMfaCheckComplete(true)
+      setLoading(false)
+      return
+    }
+
+    try {
       const { data: { session } } = await supabase.auth.getSession()
       if (session) {
         const mfa = await getUserMfa(session)
         if (mfaRequired(mfa)) setMfaChallenge(mfa)
       }
-    } catch (e) {
-      const msg = (e as Error)?.message || ''
-      if (!/cancel|abort|notallowed/i.test(msg)) {
-        setMfaCheckFailed(true)
-        setError('We could not verify your account security status. Please try again.')
-      }
+    } catch (checkError) {
+      console.error('MFA status check failed after passkey sign-in:', checkError)
+      setMfaCheckFailed(true)
+      setError('We could not verify your account security status. Please try again.')
     } finally {
       setMfaCheckComplete(true)
       setLoading(false)
