@@ -18,6 +18,7 @@ const requiredFiles = [
   'src/styles/avenize-brand.css',
   'scripts/check-avenize-constitution.mjs',
   'scripts/test-avenize-constitution.mjs',
+  'docs/brand/AVENIZE_BRAND_APPROVAL.md',
   '.github/workflows/brand-constitution.yml',
 ]
 for (const file of requiredFiles) check(`required file ${file}`, exists(file))
@@ -38,6 +39,7 @@ if (requiredFiles.every(exists)) {
   const brand = read('src/styles/avenize-brand.css')
   const html = read('index.html')
   const workflow = read('.github/workflows/brand-constitution.yml')
+  const brandApproval = read('docs/brand/AVENIZE_BRAND_APPROVAL.md')
   const pkg = JSON.parse(read('package.json'))
   check('constitution identifies the new brand idea', constitution.includes('The Home of Human Progress'))
   check('constitution defines one identity authority', constitution.includes('sole authority for Avenize brand identity'))
