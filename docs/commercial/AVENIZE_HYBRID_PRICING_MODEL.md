@@ -178,3 +178,72 @@ Before live pricing can be published, the commercial owner must approve:
 Before launch, independently verify quote arithmetic, immutable snapshots, tenant isolation, payment reconciliation, retries, upgrade/downgrade/cancellation timing, entitlement enforcement, historical customer protection and all applicable provider paths.
 
 No production migration, deployment, live catalog activation, payment collection or customer repricing is authorized by this document.
+
+
+## 13. Business-needs guidance and recommendations
+
+Avenize must help a business discover what it needs instead of expecting the owner to understand software categories before choosing. A guided recommendation experience is part of the hybrid pricing journey and must be available across onboarding, public pricing discovery, the signed-in workspace and Sarah (the contextual assistant).
+
+### 13.1 Understand the business first
+
+With the owner's knowledge and permission, gather understandable information about:
+- industry, business type and specialist niche;
+- products or services provided and customers served;
+- team structure, operating locations and legal/business entities;
+- the way work currently moves from enquiry to delivery and payment;
+- goals, recurring problems and operational bottlenecks;
+- current tools and workflows the business wants to improve.
+
+Ask only questions relevant to the next decision. Allow the owner to skip nonessential questions, correct assumptions and update answers later. Do not require technical knowledge or force a long questionnaire before the owner can explore Avenize.
+
+### 13.2 Recommend outcomes, not a list of software
+
+Map validated business context to released capabilities and their real outcomes. A recommendation must identify:
+- the capability and the business problem it may solve;
+- why it is relevant to this business, using the answer or signal that supports it;
+- whether it is essential for the stated goal, recommended, optional or not currently needed;
+- dependencies, prerequisites and readiness status;
+- what the capability includes and any relevant limits;
+- its exact price contribution in the selected regional price book, or clearly state that its price is not yet published;
+- what changes in the complete monthly and annual quote if selected.
+
+Recommendations must be industry-native and specific to the business's actual sub-industry and workflows where supported by reliable catalog knowledge. Do not recommend a capability merely because it exists, is profitable, or is technically available.
+
+### 13.3 Evidence, confidence and explainability
+
+Every recommendation must have a traceable reason, such as an owner answer, an explicitly connected business signal, or an approved industry/workflow rule. Distinguish facts supplied by the owner from inferences. Show uncertainty where evidence is weak; ask a short clarifying question or label the recommendation as tentative rather than presenting a guess as fact.
+
+Use deterministic, versioned recommendation rules initially where possible. If AI is used to interpret context or explain a recommendation, constrain it to the published capability catalog, readiness state, approved rules and price-book data. AI must not invent capabilities, availability, prices, discounts, limits or guarantees. Record the recommendation-rule/catalog version and the reason codes used so results can be audited and tested.
+
+### 13.4 Owner choice and commercial safeguards
+
+Recommendations are advice, not purchases or mandatory requirements. The owner must be able to accept, reject, postpone or ask for an explanation. No recommendation may silently:
+- add a paid capability or add-on;
+- change Business Scale or the business's answers;
+- increase a quote, create a checkout or initiate a payment;
+- grant access or alter an existing subscription.
+
+Only an explicit owner action may change selected items. Recalculate and display the complete price before checkout. Clearly distinguish included Foundation items, selected paid capabilities, scale adjustment and optional add-ons. If a capability is unavailable, unreleased or not ready, explain that it cannot currently be purchased; never present it as an active paid recommendation.
+
+### 13.5 Learn as the business changes
+
+Where the owner has granted appropriate access and the data is available, Avenize may use permitted usage and workflow signals to identify emerging needs and suggest a review. Explain which signal prompted the suggestion, avoid over-interpreting isolated activity, and let the owner control the use of connected data. Recommendations must respect tenant boundaries, role permissions, privacy settings, data minimization and retention rules.
+
+Do not use sensitive business data for recommendations without a valid purpose and permission. Do not expose one business's information to another business, use private employee/customer content for unrelated commercial targeting, or sell recommendations as sponsored placement. Paid placement must never influence the assessment of what the business genuinely needs.
+
+### 13.6 Required recommendation acceptance tests
+
+The implementation must prove that:
+- different industries and operating models receive meaningfully different, relevant recommendations;
+- recommendations cite understandable reasons and distinguish supplied facts from inferred needs;
+- unsupported or low-confidence recommendations are qualified or withheld;
+- only published, released, ready and regionally sellable capabilities can be recommended for purchase;
+- dependencies and incompatible selections are explained and enforced;
+- accepting, rejecting or postponing a suggestion changes no subscription or payment state by itself;
+- the quote changes only after explicit selection and always shows the full price impact;
+- no model-generated price, capability, limit or entitlement can override the authoritative catalog;
+- recommendations respect tenant isolation, user roles, consent and privacy controls;
+- changed business circumstances can trigger a review without automatically changing the subscription;
+- owners can inspect and correct the business information used to make recommendations.
+
+The recommendation experience is not a separate upsell engine. Its success is measured by relevance, clarity, owner trust and whether it helps the business choose an appropriate setup—not by the number or value of paid capabilities selected.
