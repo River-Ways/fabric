@@ -6,8 +6,8 @@
 -- only while they have an active membership in the target business.
 --
 -- This is intentionally later than 998_create_all_missing_tables.sql because
--- that migration grants client DML broadly. The 28-z prefix sorts after the
--- repository's existing 27-z closure migrations.
+-- that migration grants client DML broadly. The 38-z prefix sorts after the
+-- repository's existing 37-z closure migrations on the integrated candidate.
 
 BEGIN;
 
