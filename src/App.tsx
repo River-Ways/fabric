@@ -425,6 +425,7 @@ function AppRoutes() {
         <Route path="/upgrade" element={guarded(<Premium />)} />
         <Route path="/owner-insights" element={guarded(<OwnerInsights />)} />
         <Route path="/field-location" element={guarded(<FieldLocation />)} />
+        <Route path="/lead/b/:slug/:source?" element={guarded(<LeadCapture />)} />
         <Route path="/lead/:source?" element={guarded(<LeadCapture />)} />
         <Route path="/leads" element={guarded(<LeadCapture />)} />
         <Route path="/book" element={guarded(<PublicAppointments />)} />
