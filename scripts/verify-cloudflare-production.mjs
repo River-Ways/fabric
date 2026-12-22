@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { spawnSync } from 'node:child_process'
 
 const checks = []
 
@@ -199,6 +200,28 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
     } catch (error) {
       failCheck(check, `${check.label} (${error instanceof Error ? error.message : 'request failed'})`)
     }
+  }
+}
+
+// A production promotion sets REQUIRE_LIVE_ARTIFACT_CHECK=1. If the live check
+// is then not enabled, the gate must fail rather than silently pass: an
+// absent variable must never be able to disable the check it guards.
+if (process.env.REQUIRE_LIVE_ARTIFACT_CHECK === '1' && process.env.VERIFY_CLOUDFLARE_LIVE !== '1') {
+  fail('live artifact verification is required for this promotion but VERIFY_CLOUDFLARE_LIVE is not set')
+}
+
+// Gate C: the live bundle must carry a real Supabase configuration. Gate B
+// checks dist/ before upload; this checks what production is actually serving,
+// so a bypassed or stale deployment cannot pass certification.
+if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
+  const base = process.env.APP_URL || 'https://app.avenize.com'
+  const run = spawnSync('bash', ['scripts/verify-production-artifact.sh', base], { encoding: 'utf8' })
+  const output = `${run.stdout ?? ''}${run.stderr ?? ''}`.trim()
+  if (run.status === 0) {
+    pass(`live artifact carries a real Supabase configuration (${base})`)
+  } else {
+    fail(`live artifact is not a usable build (${base})`)
+    for (const line of output.split('\n').filter((l) => l.startsWith('FAIL'))) note(line)
   }
 }
 

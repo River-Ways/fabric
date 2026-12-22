@@ -139,6 +139,9 @@ jobs:
       - name: Verify production is live (fails if unverified)
         run: VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
         env:
+          # Fails the gate if live artifact verification is somehow not enabled.
+          REQUIRE_LIVE_ARTIFACT_CHECK: '1'
+          APP_URL: https://app.avenize.com
           WORKERS_CI_COMMIT_SHA: ${{ steps.source.outputs.sha }}
 
       - name: Deployment summary

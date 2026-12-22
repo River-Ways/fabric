@@ -16,9 +16,17 @@ if (!isSupabaseConfigured) {
   )
 }
 
+// The placeholder strings are reachable only in a development build or an
+// explicit opt-in. In a correctly configured production build both constants
+// fold to '' and the literals disappear, which is what lets the artifact gate
+// distinguish a real build from a placeholder build.
+const allowPlaceholder = import.meta.env.DEV || import.meta.env.VITE_ALLOW_PLACEHOLDER_SUPABASE === '1'
+const fallbackUrl = allowPlaceholder ? 'https://placeholder.supabase.co' : ''
+const fallbackKey = allowPlaceholder ? 'placeholder-anon-key' : ''
+
 export const supabase: SupabaseClient = createClient(
-  supabaseUrl || 'https://placeholder.supabase.co',
-  supabaseAnonKey || 'placeholder-anon-key',
+  supabaseUrl || fallbackUrl,
+  supabaseAnonKey || fallbackKey,
   {
     auth: {
       flowType: 'pkce',

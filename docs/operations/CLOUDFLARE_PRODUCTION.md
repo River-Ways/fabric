@@ -26,6 +26,7 @@ The deployed Worker name is `avenize`. Keep this name aligned with `wrangler.jso
 ## Release process
 
 Production deployment is deliberately manual through `.github/workflows/cloudflare-production.yml`.
+The step-by-step procedure is `CLOUDFLARE_RELEASE.md`; the only supported command is `npm run deploy:cloudflare`, which runs `scripts/deploy-production.sh`.
 The operator must run it from `main` and type `PROMOTE` to start a deployment. This prevents ordinary branch activity from becoming production traffic.
 
 Cloudflare Workers Builds is **not** the current production trigger. Do not enable automatic Git-based production deploys unless the release-control policy is intentionally changed.
