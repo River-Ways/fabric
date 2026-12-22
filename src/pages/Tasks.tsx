@@ -32,6 +32,7 @@ type Task = {
   created_at: string
   business_id?: string
   created_by?: string | null
+  project_id?: string | null
 }
 
 type TaskComment = {
@@ -80,6 +81,8 @@ export default function Tasks() {
   const [newTitle, setNewTitle] = useState('')
   const [newDesc, setNewDesc] = useState('')
   const [newAssignee, setNewAssignee] = useState('')
+  const [newProject, setNewProject] = useState('')
+  const [projects, setProjects] = useState<{ id: string; name: string }[]>([])
   const [newDue, setNewDue] = useState('')
   const [newPriority, setNewPriority] = useState<Priority>('medium')
   const [newEstimate, setNewEstimate] = useState('')
@@ -114,7 +117,7 @@ export default function Tasks() {
     }
     setLoading(true)
     try {
-      const [tasksRes, membersRes] = await Promise.all([
+      const [tasksRes, membersRes, projectsRes] = await Promise.all([
         supabase
           .from('tasks')
           .select('*')
@@ -125,6 +128,11 @@ export default function Tasks() {
           .select('id, full_name, name, role, job_title')
           .eq('business_id', staff.business_id)
           .eq('active', true),
+        supabase
+          .from('projects')
+          .select('id, name')
+          .eq('business_id', staff.business_id)
+          .order('name'),
       ])
       if (tasksRes.error) throw tasksRes.error
       setTasks((tasksRes.data as Task[]) || [])
@@ -132,6 +140,9 @@ export default function Tasks() {
         console.warn('Could not load team members:', membersRes.error.message)
       }
       setTeamMembers((membersRes.data as Staff[]) || [])
+      if (!projectsRes.error) {
+        setProjects((projectsRes.data as { id: string; name: string }[]) || [])
+      }
     } catch (error) {
       console.warn('Tasks not available:', (error as any)?.message)
       setTasks([])
@@ -148,6 +159,7 @@ export default function Tasks() {
     setNewTitle('')
     setNewDesc('')
     setNewAssignee('')
+    setNewProject('')
     setNewDue('')
     setNewPriority('medium')
     setNewEstimate('')
@@ -165,6 +177,7 @@ export default function Tasks() {
       status: 'todo' as TaskStatus,
       priority: newPriority,
       assignee_id: newAssignee || null,
+      project_id: newProject || null,
       due_date: newDue || null,
       estimated_hours: est && !isNaN(est) ? est : null,
     }
@@ -354,6 +367,21 @@ export default function Tasks() {
               </select>
             </div>
             <div>
+              <label className="block text-xs text-black/60 mb-1">Project</label>
+              <select
+                value={newProject}
+                onChange={(e) => setNewProject(e.target.value)}
+                className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm bg-white"
+              >
+                <option value="">No project</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
               <label className="block text-xs text-black/60 mb-1">Est. hours</label>
               <input
                 type="number"
@@ -451,6 +479,11 @@ export default function Tasks() {
                         {assignee && (
                           <span className="text-xs text-black/50 flex items-center gap-0.5">
                             · <User size={10} /> {assignee}
+                          </span>
+                        )}
+                        {task.project_id && (
+                          <span className="text-xs text-black/50">
+                            · {projects.find((p) => p.id === task.project_id)?.name || 'Project'}
                           </span>
                         )}
                         {task.due_date && (

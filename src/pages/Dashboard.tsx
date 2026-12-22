@@ -219,7 +219,11 @@ export default function Dashboard() {
         ).length
       }
       if (projects?.data) {
-        activeProjects = projects.data.filter((x: any) => x.status !== 'completed' && x.status !== 'cancelled').length
+        // `projects.status` is active | done | on_hold | cancelled. 'completed'
+        // is accepted too so a legacy row cannot inflate the count.
+        activeProjects = projects.data.filter(
+          (x: any) => !['done', 'completed', 'cancelled'].includes(x.status)
+        ).length
       }
 
       if (hasCRM) {

@@ -33,6 +33,26 @@ export function walkJs(dir) {
 }
 
 /**
+ * Inspect JavaScript source text. Same observations as inspectBundle, for
+ * callers that hold the code rather than a directory — the live verifier
+ * downloads the published chunks, and a deployment can be published by a path
+ * that never ran the local artifact check (Cloudflare Workers Builds, for one).
+ */
+export function inspectSources(sources) {
+  const projectUrls = new Set()
+  let sawKey = false
+  let placeholderRefs = 0
+
+  for (const { code } of sources) {
+    for (const match of code.match(PROJECT_URL) ?? []) projectUrls.add(match)
+    if (PUBLISHABLE_KEY.test(code)) sawKey = true
+    placeholderRefs += code.split(PLACEHOLDER).length - 1
+  }
+
+  return { projectUrls: [...projectUrls], sawKey, placeholderRefs }
+}
+
+/**
  * Inspect the built bundle. Returns the raw observations; deciding whether they
  * are acceptable belongs to the caller, because the native and web paths embed
  * the same values but report the problem differently.
@@ -46,18 +66,11 @@ export function inspectBundle(assetsDir) {
   }
   if (files.length === 0) return { ok: false, reason: `empty:${assetsDir}` }
 
-  const projectUrls = new Set()
-  let sawKey = false
-  let placeholderRefs = 0
+  const observed = inspectSources(
+    files.map((file) => ({ name: file, code: readFileSync(file, 'utf8') }))
+  )
 
-  for (const file of files) {
-    const code = readFileSync(file, 'utf8')
-    for (const match of code.match(PROJECT_URL) ?? []) projectUrls.add(match)
-    if (PUBLISHABLE_KEY.test(code)) sawKey = true
-    placeholderRefs += code.split(PLACEHOLDER).length - 1
-  }
-
-  return { ok: true, files, projectUrls: [...projectUrls], sawKey, placeholderRefs }
+  return { ok: true, files, ...observed }
 }
 
 /**

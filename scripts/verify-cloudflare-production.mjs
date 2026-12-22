@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { bundleProblems, inspectSources } from './lib/bundle-env.mjs'
 
 const checks = []
 
@@ -199,6 +200,42 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
     } catch (error) {
       failCheck(check, `${check.label} (${error instanceof Error ? error.message : 'request failed'})`)
     }
+  }
+
+  // Reachability is not capability. A published bundle can answer 200 on every
+  // route and still be unable to reach a database, which is exactly what
+  // production served on 2026-12-22: the shell was healthy, the artifact
+  // embedded placeholder.supabase.co, and every sign-in failed. The local
+  // artifact check cannot catch that when a deployment path skips it, so the
+  // published JavaScript is inspected here.
+  try {
+    const shell = await fetch('https://app.avenize.com/login', { redirect: 'follow' })
+    const html = await shell.text()
+    const assets = [...new Set([...html.matchAll(/\/assets\/[A-Za-z0-9_.-]+\.js/g)].map((m) => m[0]))]
+    if (assets.length === 0) {
+      failCheck({}, 'Published bundle is configured (no JavaScript found in the served shell)')
+    } else {
+      const sources = await Promise.all(
+        assets.slice(0, 20).map(async (path) => ({
+          name: path,
+          code: await (await fetch(`https://app.avenize.com${path}`)).text(),
+        }))
+      )
+      const observed = inspectSources(sources)
+      const problems = bundleProblems(observed)
+      if (observed.placeholderRefs > 0) {
+        problems.push(
+          `the published bundle references ${'placeholder.supabase.co'} — this deployment cannot reach a database`
+        )
+      }
+      if (problems.length) {
+        failCheck({}, `Published bundle is configured (${problems.join('; ')})`)
+      } else {
+        pass('Published bundle is configured')
+      }
+    }
+  } catch (error) {
+    failCheck({}, `Published bundle is configured (${error instanceof Error ? error.message : 'probe failed'})`)
   }
 }
 

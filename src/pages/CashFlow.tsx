@@ -6,14 +6,39 @@ import { TrendingUp, TrendingDown, DollarSign } from 'lucide-react'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import AvenizeState from '../components/AvenizeState'
 
+// `direction` is the ledger vocabulary (`in` / `out`). The page used to read a
+// `type` column ('income' / 'expense') that the table never had, so every total
+// was zero even when rows existed.
 type CashFlowEntry = {
   id: string
   description: string
   amount: number
-  type: 'income' | 'expense'
+  direction: 'in' | 'out'
   category: string
   date: string
-  created_at: string
+  source?: string
+}
+
+type CashFlowRow = {
+  entry_id: string
+  entry_date: string
+  direction: string | null
+  amount: number | string | null
+  description: string | null
+  category: string | null
+  source: string | null
+}
+
+function normaliseRow(row: CashFlowRow): CashFlowEntry {
+  return {
+    id: row.entry_id,
+    description: row.description || 'Cash movement',
+    amount: Number(row.amount ?? 0),
+    direction: row.direction === 'out' ? 'out' : 'in',
+    category: row.category || row.source || 'uncategorised',
+    date: row.entry_date,
+    source: row.source || undefined,
+  }
 }
 
 export default function CashFlow() {
@@ -32,14 +57,16 @@ export default function CashFlow() {
       setLoading(true)
       setLoadError(null)
       try {
-        const { data, error } = await supabase
-          .from('cashflow')
-          .select('*')
-          .eq('business_id', staff.business_id)
-          .order('date', { ascending: false })
+        // Composed server-side from the canonical money records (payments in,
+        // approved expense claims out) plus manual cashflow entries. Reading the
+        // `cashflow` table alone showed nothing, because Finance records money in
+        // its own tables.
+        const { data, error } = await supabase.rpc('business_cashflow', {
+          p_business_id: staff.business_id,
+        })
 
         if (error) throw error
-        setEntries(data || [])
+        setEntries(((data || []) as CashFlowRow[]).map(normaliseRow))
       } catch (error) {
         console.error('Failed to load cashflow:', error)
         setLoadError(error instanceof Error ? error.message : 'Cash flow data could not be loaded.')
@@ -50,8 +77,8 @@ export default function CashFlow() {
     loadData()
   }, [staff?.business_id])
 
-  const totalIncome = entries.filter(e => e.type === 'income').reduce((sum, e) => sum + (e.amount || 0), 0)
-  const totalExpenses = entries.filter(e => e.type === 'expense').reduce((sum, e) => sum + (e.amount || 0), 0)
+  const totalIncome = entries.filter(e => e.direction === 'in').reduce((sum, e) => sum + (e.amount || 0), 0)
+  const totalExpenses = entries.filter(e => e.direction === 'out').reduce((sum, e) => sum + (e.amount || 0), 0)
   const netFlow = totalIncome - totalExpenses
 
   const formatCurrency = (value: number) => {
@@ -117,8 +144,8 @@ export default function CashFlow() {
                   <div className="font-medium text-sm">{entry.description}</div>
                   <div className="text-xs text-[var(--av-text)]">{entry.category} • {formatDate(entry.date)}</div>
                 </div>
-                <div className={`font-semibold ${entry.type === 'income' ? 'text-[var(--av-success)]' : 'text-[var(--av-danger)]'}`}>
-                  {entry.type === 'income' ? '+' : '-'}{formatCurrency(entry.amount)}
+                <div className={`font-semibold ${entry.direction === 'in' ? 'text-[var(--av-success)]' : 'text-[var(--av-danger)]'}`}>
+                  {entry.direction === 'in' ? '+' : '-'}{formatCurrency(entry.amount)}
                 </div>
               </div>
             ))}

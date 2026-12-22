@@ -6455,3 +6455,88 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+## Session 10 (2026-12-22): Core modules + cross-platform integration + independent QA
+
+Mission: prove Avenize behaves as ONE connected platform, not a set of modules
+that each look finished. Two things came out of it: six real integration
+defects (fixed, verified) and one release blocker nobody had measured.
+
+### The six integration defects (all reproduced before fixing)
+
+| Defect | Root cause | Effect |
+| --- | --- | --- |
+| Dashboard project count 0, Tasks could not attach a project | Projects wrote `jobs`; Dashboard/Tasks read `projects` | Projects was an island |
+| 5 of 9 board stages rejected | UI offered `new/approved/invoiced/paid/...`; schema CHECK allowed 4 | Moving a job to Approved/Invoiced/Paid failed |
+| Finished projects counted as active | Dashboard only excluded `completed`, not `done` | Inflated "Active Projects" forever |
+| 5 automation triggers fired nothing | `update_deal`/`notify`/`update_inventory`/`send_email`/`webhook` registered against a missing handler | Automations silently never ran |
+| 2 automation actions were no-ops with a green run | `add_to_cashflow` wrote a table nothing read; `create_task` omitted NOT NULL `title` | False success |
+| Cash Flow page permanently empty | read `cashflow` (nothing writes it) and filtered on `type`, a column that has never existed | Totals always 0 |
+
+Fixes: a `project` view over the canonical `jobs` table (chosen over renaming the
+frontend so *every* reader is fixed at once), stage CHECK widened (and the stage
+backfilled from `status`), Dashboard normalising status, `execute_automation_action`
+repaired + all five triggers registered, and Cash Flow moved to a composed
+`business_cashflow()` RPC over `transactions`/`cashflow`/`cashflow_entries`/
+`invoices`/`payments`/`recurring_expenses`.
+
+### The measurement that mattered
+
+`tests/database/45_module_integration_acceptance.sql` — 13 journeys over a real
+chain. **The negative control is the point**: the same suite fails immediately on
+a database built from the same commit without the fix. Run against the full
+471-migration chain: **13/13, on two separate databases.**
+
+LESSON (re-learned): a new SECURITY DEFINER function is REWRITTEN at apply time.
+`zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` prepends
+`assert_business_access(...)` to business-scoped functions, so `business_cashflow`
+raises `42501` for a non-member on the full chain but returns zero rows on a
+partial one. A test that asserted "returns 0 rows" would have passed locally and
+failed in production. Assert the invariant (no rows leak), not the mechanism.
+
+### The release blocker found by probing production (not by reading code)
+
+Production was serving a bundle with **no backend**: the deployed
+`assets/supabase-*.js` contained `placeholder.supabase.co`, and a real Chromium
+load of `app.avenize.com/login` logged `Missing VITE_SUPABASE_URL /
+VITE_SUPABASE_ANON_KEY`. Every route answered 200; every sign-in failed, and the
+failure surfaced to the user as a credentials error.
+
+`verify:cloudflare-build` rejects exactly that artifact, and
+`cloudflare-production.yml` runs `verify:deploy-env` first — so the publish came
+from a path that bypassed both (Cloudflare Workers Builds building from the repo
+without the `VITE_*` secrets is the likely one). Corroboration: the live chunk
+hashes are identical to a local build of the same commit with no env.
+
+Fixed the *gate*, which is the part that belongs in the repo:
+`scripts/verify-cloudflare-production.mjs` now downloads the published shell,
+follows its `/assets/*.js`, and runs the same detector as the artifact check
+(`inspectSources`/`bundleProblems`, extracted into `scripts/lib/bundle-env.mjs`).
+It reported 31/31 green before this change and now reports **38/39, exit 1**,
+naming the placeholder. Also added `DeploymentNotConfigured` on the sign-in and
+sign-up surfaces so a misconfigured deployment says so instead of implying the
+password is wrong.
+
+### Also
+- Rust/GPUI assessment: 0 `.rs`, 0 `Cargo.toml`, no `gpui` reference; Capacitor
+  platforms are `android`+`ios` only. There is no native desktop target, so
+  Windows acceptance is browser acceptance — recorded rather than invented.
+- `scripts/audit_module_integration.py` (the integration map) was reporting
+  column names (`staff_id`, `assigned_to`, `inner`) and views created with
+  `CREATE OR REPLACE` as unknown tables. Now schema-aware: names are classified
+  against the migrations, column-shaped identifiers are dropped, and anything
+  genuinely absent is listed in its own section instead of being hidden.
+- `tests/ux/error-messages.spec.ts` passed `RAW_DB_ERROR_PATTERNS` (an array) to
+  Playwright's `toMatch`, which takes one pattern. The assertion was dead until
+  an alert appeared, then threw. Fixed to iterate.
+
+### Verified
+tsc 0; vitest **1391/1391** (150 files); UX **84/84** in chromium AND Mobile
+Safari; migrations **471/471** on a fresh postgres:15; 12 pre-existing DB suites
+pass; design constitution, design intelligence, brand constitution, UI
+constitution, schema drift and the Cloudflare config gate all PASS.
+
+### Still blocked (owner, credentials)
+R1: set `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` wherever production is
+built and redeploy through `npm run deploy:cloudflare`. Until then the release is
+NOT CERTIFIED — see `docs/release/CUSTOMER_ONE_INDEPENDENT_ASSESSMENT.md`.

@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { AvenizeMark } from '../components/AvenizeMark'
+import DeploymentNotConfigured from '../components/DeploymentNotConfigured'
+import { isSupabaseConfigured } from '../lib/supabase'
 import GoogleMark from '../components/GoogleMark'
 import {
   getUserMfa, mfaRequired, verifyTotpCode, parseBackupCodeHashes,
@@ -125,6 +127,12 @@ export default function Login() {
 
   const handleSubmit = async (e: FormEvent | KeyboardEvent<HTMLInputElement>) => {
     e.preventDefault()
+    if (!isSupabaseConfigured) {
+      // Without a backend the request fails with a transport error, which reads
+      // as "wrong password". Say what is actually wrong instead.
+      setError('This deployment is not configured to reach its database. Contact the operator.')
+      return
+    }
     setLoading(true)
     setError(null)
     const identifier = email.trim().toLowerCase()
@@ -176,6 +184,7 @@ export default function Login() {
           <span className="text-xl font-semibold tracking-tight" style={{ color: BRAND.text }}>Avenize</span>
         </div>
         <p className="text-sm mb-6" style={{ color: BRAND.textSecondary }}>{mfaChallenge ? 'Enter your verification code' : 'Sign in to your workspace'}</p>
+        <DeploymentNotConfigured surface="Sign in" />
         {error && <div role="alert" className="av-state-error text-sm rounded-lg px-3 py-2 mb-4" style={{ color: BRAND.danger, backgroundColor: BRAND.dangerSoft }}>{error}</div>}
         {mfaChallenge ? (
           <form onSubmit={handleMfaVerify} className="space-y-4 mb-4">

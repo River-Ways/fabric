@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 544,
     "views": 6,
-    "functions": 644,
+    "functions": 653,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -965,7 +965,7 @@
       "defined_in": "046_missing_table_backfill.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -3481,6 +3481,14 @@
     },
     {
       "kind": "table",
+      "name": "sarah_daily_usage",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "sarah_specialist_runs",
       "defined_in": "20260914145841_sarah_specialist_runs_audit.sql",
       "repairable": true,
@@ -4755,6 +4763,17 @@
     },
     {
       "kind": "function",
+      "name": "automation_trigger_for_event",
+      "defined_in": "20261222170000_module_integration_closeout.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_event_type text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "autonomy_feed",
       "defined_in": "20260825160000_governance_engine.sql",
       "repairable": false,
@@ -5020,6 +5039,17 @@
     },
     {
       "kind": "function",
+      "name": "business_cashflow",
+      "defined_in": "20261222170000_module_integration_closeout.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid, p_from date, p_to date"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "business_relationships",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -5187,6 +5217,17 @@
       "kind": "function",
       "name": "cancel_payment_request",
       "defined_in": "20260822125000_manual_payment_flow.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "cancel_project_on_job_delete",
+      "defined_in": "20261222170000_module_integration_closeout.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5632,6 +5673,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_sarah_daily_quota",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
       ]
     },
     {
@@ -6412,6 +6464,28 @@
     },
     {
       "kind": "function",
+      "name": "detect_tasks_due_soon",
+      "defined_in": "20261222170000_module_integration_closeout.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_hours int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "detect_tasks_due_soon_all",
+      "defined_in": "20261222170000_module_integration_closeout.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "diagnose_business",
       "defined_in": "20260818230000_business_memory_recall.sql",
       "repairable": false,
@@ -6842,7 +6916,7 @@
     {
       "kind": "function",
       "name": "execute_automation_action",
-      "defined_in": "007_automations.sql",
+      "defined_in": "20261222170000_module_integration_closeout.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7795,6 +7869,17 @@
     },
     {
       "kind": "function",
+      "name": "handler_global_business_event",
+      "defined_in": "20261222170000_module_integration_closeout.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_event_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "handler_operational_intelligence_event",
       "defined_in": "20260914221000_operational_intelligence_desks.sql",
       "repairable": false,
@@ -8154,6 +8239,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid, p_rule_id text, p_severity text, p_subject_type text, p_subject_id uuid, p_statement text, p_evidence jsonb, p_expected_impact jsonb, p_confidence numeric"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "job_stage_to_project_status",
+      "defined_in": "20261222170000_module_integration_closeout.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_stage text"
       ]
     },
     {
@@ -10355,7 +10451,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10818,6 +10914,17 @@
       "kind": "function",
       "name": "sync_field_visit_point",
       "defined_in": "20260817110000_presence_field_schema.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "sync_job_project",
+      "defined_in": "20261222170000_module_integration_closeout.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11690,6 +11797,9 @@
     "automation_health_with_dlq": [
       "p_business_id uuid"
     ],
+    "automation_trigger_for_event": [
+      "p_event_type text"
+    ],
     "autonomy_feed": [
       "p_limit int4"
     ],
@@ -11763,6 +11873,9 @@
     "business_brain": [
       "p_business_id uuid"
     ],
+    "business_cashflow": [
+      "p_business_id uuid, p_from date, p_to date"
+    ],
     "business_relationships": [
       "p_business_id uuid, p_start_type text, p_start_id uuid, p_max_depth int4"
     ],
@@ -11809,6 +11922,9 @@
       ""
     ],
     "cancel_payment_request": [
+      ""
+    ],
+    "cancel_project_on_job_delete": [
       ""
     ],
     "cancel_registration": [
@@ -11930,6 +12046,9 @@
     ],
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+    ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
     ],
     "continuity_status": [
       "p_business_id uuid"
@@ -12146,6 +12265,12 @@
     ],
     "detect_payroll_due_all": [
       "p_window_days int4"
+    ],
+    "detect_tasks_due_soon": [
+      "p_business_id uuid, p_hours int4"
+    ],
+    "detect_tasks_due_soon_all": [
+      ""
     ],
     "diagnose_business": [
       "p_business_id uuid"
@@ -12530,6 +12655,9 @@
     "handler_derive_relationships": [
       "p_event_id uuid"
     ],
+    "handler_global_business_event": [
+      "p_event_id uuid"
+    ],
     "handler_operational_intelligence_event": [
       "p_event_id uuid"
     ],
@@ -12628,6 +12756,9 @@
     ],
     "issue_recommendation": [
       "p_business_id uuid, p_rule_id text, p_severity text, p_subject_type text, p_subject_id uuid, p_statement text, p_evidence jsonb, p_expected_impact jsonb, p_confidence numeric"
+    ],
+    "job_stage_to_project_status": [
+      "p_stage text"
     ],
     "join_channel": [
       "p_channel_id uuid"
@@ -13362,6 +13493,9 @@
     "sync_field_visit_point": [
       ""
     ],
+    "sync_job_project": [
+      ""
+    ],
     "sync_kr_from_metric": [
       "p_business_id uuid"
     ],
@@ -13644,7 +13778,6 @@
       "business_risks",
       "business_subscriptions",
       "businesses",
-      "cashflow",
       "channel_members",
       "channels",
       "chat_conversations",
@@ -13871,6 +14004,7 @@
       "book_appointment_by_slug",
       "builder_dashboard",
       "business_brain",
+      "business_cashflow",
       "business_relationships",
       "business_search",
       "business_value_ledger",

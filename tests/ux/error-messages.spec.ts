@@ -124,7 +124,11 @@ test.describe('Error Messages', () => {
       if (errorText) {
         // Should not expose raw network errors
         expect(errorText).not.toMatch(/fetch|network|ECONNREFUSED/i)
-        expect(errorText).not.toMatch(RAW_DB_ERROR_PATTERNS)
+        // Playwright's toMatch takes a single pattern, unlike vitest's; passing
+        // the array asserted nothing and threw as soon as an alert appeared.
+        for (const pattern of RAW_DB_ERROR_PATTERNS) {
+          expect(errorText).not.toMatch(pattern)
+        }
       }
     }
   })

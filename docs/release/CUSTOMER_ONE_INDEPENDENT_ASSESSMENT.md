@@ -1,0 +1,265 @@
+# Customer One — Independent Release Assessment
+
+Date: 2026-12-22
+Assessor role: Session 10 — Core modules, cross-platform integration and
+independent QA.
+Subject: the Customer One release (the first paying-customer milestone).
+
+---
+
+## 1. Independence statement (read this before the findings)
+
+This session wrote code. It therefore **cannot certify its own changes**, and it
+does not. Findings are separated into three classes, and only class A is offered
+as validation:
+
+| Class | What it is | Status in this document |
+| --- | --- | --- |
+| **A. Independently measured** | Behaviour observed by driving the running system (a real database, a real browser, a real production host) against a claim someone else made | **Admissible as evidence** |
+| **B. Self-implemented, verified** | A defect this session found and fixed, then re-measured | Verified by its author. **Not** independent validation |
+| **C. Imported** | Evidence produced by another session or another tool (CI runs, prior session logs) | Cited only where it is a measurement, and marked with its source |
+
+Nothing in this document is a green verdict for class B. Section 6 states what an
+independent validator must re-run, and section 7 states what this session
+deliberately did **not** claim.
+
+Two specific prohibitions were honoured:
+
+- No other session's implementation evidence was reused as proof. Where a prior
+  session's number appears, it appears as a *comparison target*, and this session
+  re-measured the current value.
+- No self-implemented fix is described as "independently validated".
+
+---
+
+## 2. Verdict
+
+**NOT CERTIFIED for the Customer One release.**
+
+One release-blocking defect (R1) makes the deployed product unusable for a
+customer: production is serving a build that is not connected to any database.
+Everything else measured here is healthy.
+
+| # | Severity | Finding | Owner action |
+| --- | --- | --- | --- |
+| R1 | **Blocker** | Production bundle has no backend configured (`placeholder.supabase.co`) — sign-in and every write fail | Set build-time `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` for the production build, redeploy through the guarded script |
+| R2 | Major | Cross-module connectivity defects: 6 fixed, verified, **awaiting independent validation** | Re-run the journey suite (§6) |
+| R3 | Major | Browser-level cross-module journeys not exercised (no seeded account in this environment) | Run the authenticated journey script against a seeded account |
+| R4 | Minor | CSP blocks Cloudflare's injected analytics beacon | Add `static.cloudflareinsights.com` to `script-src` / `connect-src`, or disable the injection |
+| R5 | Minor | PWA icons are SVG-only; raster-less install prompts may not appear in older Edge | Accepted design decision, recorded, not changed |
+| R6 | Observation | Two `cashflow`-family tables plus `transactions` remain as legacy shapes | Data-migration work, tracked |
+
+---
+
+## 3. R1 — Production cannot reach a database (class A, measured)
+
+### What was measured
+
+```
+curl -sSL https://app.avenize.com/ | grep -oE 'assets/[A-Za-z0-9_.-]+\.js'
+  -> assets/supabase-iBja0FpV.js
+
+curl -sSL https://app.avenize.com/assets/supabase-iBja0FpV.js | grep -oE 'https://[a-z0-9]+\.supabase\.co'
+  -> https://placeholder.supabase.co
+```
+
+A real Chromium session against `https://app.avenize.com/login`:
+
+```
+status: 200
+title: Avenize App | Business Operating System
+visible: Avenize · Sign in to your workspace · Continue with Google · …
+console: [Avenize] Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY.
+         The app will not connect. Copy .env.example to .env and fill it in.
+```
+
+The page renders correctly. It simply has no backend, so:
+
+- email/password sign-in cannot succeed;
+- OAuth cannot complete;
+- nothing a customer creates is stored;
+- the failure is reported to the user as an authentication error.
+
+### Why the release gate did not stop it
+
+The repository's own artifact guard rejects exactly this build:
+
+```
+$ npm run verify:cloudflare-build
+FAIL: no Supabase project URL found — VITE_SUPABASE_URL was not set at build time
+FAIL: no publishable/anon key found — VITE_SUPABASE_ANON_KEY was not set at build time
+FAIL: bundle references the placeholder.supabase.co fallback 1 time(s)
+The artifact is not deployable.
+```
+
+`npm run deploy:cloudflare` runs that guard between `build` and `wrangler
+deploy`, and `.github/workflows/cloudflare-production.yml` additionally runs
+`verify:deploy-env` with `REQUIRE_DEPLOY_ENV=1` before building. A publish
+through either path could not have produced this artifact.
+
+So the live bundle was published by a path that bypassed both guards — most
+plausibly a Cloudflare Workers Builds Git integration, which builds from the
+repository without the workflow's `VITE_*` secrets.
+
+**Corroboration:** the deployed chunk hashes (`vendor-supabase-Bl13M3oS.js`,
+`vendor-react-C9GTXQfR.js`) are identical to a local `npm run build` of the
+current commit performed without environment variables. The live artifact is
+that build.
+
+### Why this is a defect and not an outage
+
+The bundle is complete and the worker is serving it correctly; nothing errored.
+The product is simply pointing at a host that does not exist. It will not heal on
+its own, and no monitoring in the repository distinguishes "deployed" from
+"deployed and able to reach its database".
+
+### The gate that should have caught it, and now does (class B)
+
+`scripts/verify-cloudflare-production.mjs` verified that production *answered*:
+status codes, headers, the served robots.txt. It never looked at what the bundle
+was configured to talk to, so it reported 31/31 green while every sign-in failed.
+
+The live verifier now downloads the published shell, follows its `/assets/*.js`
+references, and runs the same detector the artifact check uses
+(`inspectSources` / `bundleProblems` in `scripts/lib/bundle-env.mjs`, refactored
+out so both callers share one implementation). Measured against production today:
+
+```
+FAIL: Published bundle is configured (no Supabase project URL found — VITE_SUPABASE_URL
+      was not set at build time; no publishable/anon key found — VITE_SUPABASE_ANON_KEY
+      was not set at build time; the published bundle references placeholder.supabase.co
+      — this deployment cannot reach a database)
+Cloudflare production configuration: 38/39 checks passing
+exit 1
+```
+
+Before this change the same run exited 0. Reachability is not capability, and the
+gate now says so.
+
+### What this session changed (class B)
+
+`src/components/DeploymentNotConfigured.tsx` renders a blocking notice on the
+sign-in and sign-up surfaces when `isSupabaseConfigured` is false, and both
+handlers refuse before issuing a request with the message *"This deployment is
+not configured to reach its database. Contact the operator."*
+
+That does not fix R1 — only a correctly configured build does. It converts an
+opaque "wrong password" into an actionable statement, so the next occurrence is
+diagnosed in seconds. Locked by
+`tests/frontend/lib/deploymentConfigSurface.test.tsx` (4 tests).
+
+### Remediation (owner, needs credentials)
+
+1. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` wherever production is
+   built (Cloudflare dashboard → Workers Builds → build variables, **or** the
+   `cloudflare-production.yml` secrets).
+2. Redeploy with `npm run deploy:cloudflare` so `verify:cloudflare-build`
+   enforces the artifact.
+3. Confirm with the probe in §6 — the console line must be absent and the bundle
+   must contain the real project URL.
+
+---
+
+## 4. R2 — Cross-module connectivity (class B, awaiting validation)
+
+Six defects made modules behave as islands. Full reproduction and fix detail:
+`docs/operations/MODULE_INTEGRATION_CLOSEOUT_2026-12-22.md`.
+
+| Defect | Customer-visible effect |
+| --- | --- |
+| Projects wrote `jobs`, which no other module read | Dashboard project count 0; tasks could not attach to a project |
+| 5 of 9 Projects board stages rejected by the schema | Moving a job to Approved/Invoiced/Paid failed |
+| Dashboard counted finished projects as active | Inflated "Active Projects" forever |
+| 5 automation triggers fired nothing; 17 event registrations pointed at a missing handler | Automations silently never ran |
+| 2 automation actions reported success and did nothing | "Update deal"/"Notify" automations were no-ops with a green run |
+| Cash Flow page read a table nothing wrote and a column that does not exist | The page was permanently empty; totals always 0 |
+
+Evidence that these are fixed (class B — author's own verification):
+
+- 13 journeys pass on a database built from the full 471-migration chain.
+- The same suite fails immediately on a database built from the same commit
+  without the fix.
+- 12 pre-existing database suites still pass (no regressions).
+- 10 frontend contract tests lock the vocabulary on both sides of each seam, and
+  one of them was negative-tested (removing `paid` from the stage constraint
+  fails it).
+
+**What independent validation must confirm:** that the journeys pass on a
+database this session did not build, and that the suite can still fail.
+
+---
+
+## 5. Class A measurements of the wider release
+
+These were measured now, by this session, against the running system.
+
+| Surface | Measurement | Result |
+| --- | --- | --- |
+| `https://app.avenize.com/` | HTTP status | 307 → 200 |
+| `https://avenize.com/pricing/` | HTTP status | 200 |
+| Cloudflare managed challenge on those paths | `cf-mitigated` header | **absent** (the blocker recorded in earlier sessions has cleared) |
+| `/login` in Chromium | render + console | renders; **one** console error, the R1 configuration line |
+| Accessibility (accessible name on every control) | `node scripts/check-accessible-button-names.mjs` | pass |
+| Dead UI (handler-less buttons, discarded mutations) | `python3 scripts/check_dead_ui.py` | pass |
+| Desktop + Mobile Safari UX suites | `npx playwright test tests/ux` | **84 passed**, both engines |
+| Unit suite | `npx vitest run` | **1391 passed** |
+| Production build | `npm run build` | success |
+| Live production verifier | `VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs` | **38/39, exit 1** — the one failure is R1 |
+| Migration chain, empty database | 471 files, `ON_ERROR_STOP=1` | 471 applied, 0 failed |
+
+---
+
+## 6. Procedure for an independent validator
+
+Run these against a checkout you did not produce, on a machine this session did
+not touch. Each has an unambiguous pass condition.
+
+```bash
+# 1. Code and unit behaviour
+npx tsc -b --force                       # exit 0
+npx vitest run                           # 1391 passed
+
+# 2. Database journeys (fresh PostgreSQL 15, empty database)
+psql -f tests/database/ci_shim.sql
+for f in $(ls supabase/migrations/*.sql | sort); do psql -v ON_ERROR_STOP=1 -f "$f"; done
+psql -v ON_ERROR_STOP=1 -f tests/database/45_module_integration_acceptance.sql
+# expect: ALL MODULE INTEGRATION ACCEPTANCE CHECKS PASSED
+
+# 3. Negative control — the suite must be able to fail
+#    rebuild the same database without
+#    supabase/migrations/20261222170000_module_integration_closeout.sql
+#    and re-run step 2. Expect a hard failure on the first journey.
+
+# 4. Browser
+npx playwright install chromium webkit
+npx playwright test tests/ux --project=chromium --project="Mobile Safari"   # 84 passed
+
+# 5. Production
+curl -sSL https://app.avenize.com/ | grep -oE 'assets/index-[A-Za-z0-9_-]+\.js'
+curl -sSL https://app.avenize.com/<that path> | grep -c 'placeholder.supabase.co'
+# expect 0 after R1 is remediated
+```
+
+Then, and only then, an authenticated journey (sign up → onboarding →
+create project → task on project → deal → automation fires → invoice paid →
+cash flow shows the money) against a seeded account. That is R3 and it is the
+last piece of acceptance this session could not run.
+
+---
+
+## 7. What this assessment does not claim
+
+- It does not claim the release is ready. R1 blocks it.
+- It does not claim the six integration fixes are correct because their author
+  says so. §6 exists for that reason.
+- It does not claim browser-level cross-module behaviour is proven; only the
+  database-level journeys are (R3).
+- It does not claim Windows-native acceptance: there is no native Windows
+  target, and the Rust/GPUI assessment found no Rust or GPUI code in the
+  repository (0 `.rs` files, 0 `Cargo.toml`, no `gpui` reference, Capacitor
+  platforms limited to `android` and `ios`).
+- It does not claim the Cloudflare CSP finding (R4) is fixed; it is recorded with
+  its remediation.
+- It does not treat "the page rendered" as evidence that a capability works.
+  Every claim above names the operation performed and the row or response
+  observed.
