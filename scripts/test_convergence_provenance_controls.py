@@ -6,7 +6,7 @@ control below mutates exactly one input in a throwaway copy of the tree and
 asserts the chain refuses. If a control ever passes, the corresponding guard is
 decorative.
 
-Seven controls, one per closure criterion:
+Eight controls, one per closure criterion:
 
   1. tampered finding        -> artifact self-hash mismatch
   2. absent artifact         -> planner refuses (no circular fallback)
@@ -15,6 +15,7 @@ Seven controls, one per closure criterion:
   5. dropped security repair -> approval refuses
   6. changed migration       -> approval hash binding refuses
   7. changed manifest        -> approval manifest binding refuses
+  8. plan -> report -> plan  -> the retired reconstruction entrypoint refuses
 
 Every mutation runs in a temporary copy. The real tree is never touched and no
 database or credential is used.
@@ -233,6 +234,45 @@ def control_7_changed_manifest() -> None:
     )
 
 
+def control_8_plan_to_report_to_plan() -> None:
+    """Criterion 5: attempting the plan -> report -> plan reconstruction must fail.
+
+    The retired entrypoint is the only thing between a caller and the circular
+    derivation, so its refusal is asserted instead of assumed: re-implementing
+    the reconstruction (exit 0, report written) has to break this control.
+    Neither the report nor the plan may be rewritten on the refusal path.
+    """
+    tmp = _fresh_tree()
+    env = _env_for(tmp)
+    report = tmp / "supabase/contract/verification_report.json"
+    plan = tmp / "supabase/contract/convergence_plan.json"
+    if not report.exists():
+        report.write_text(json.dumps({"sentinel": "hand-carried report"}) + "\n")
+    report_before = report.read_bytes()
+    plan_before = plan.read_bytes()
+
+    r = _run(
+        [
+            sys.executable,
+            str(ROOT / "scripts/reconstruct_convergence_reports.py"),
+            "--plan",
+            str(plan),
+            "--out",
+            str(report),
+        ],
+        tmp,
+        env,
+    )
+    refused = r.returncode == 20 and "retired" in (r.stdout + r.stderr).lower()
+    report_rewritten = report.read_bytes() != report_before
+    plan_rewritten = plan.read_bytes() != plan_before
+    _report(
+        "control 8: plan->report->plan reconstruction is refused and writes nothing",
+        refused and not report_rewritten and not plan_rewritten,
+        f"rc={r.returncode} (want 20) report_rewritten={report_rewritten} plan_rewritten={plan_rewritten}",
+    )
+
+
 def control_positive() -> None:
     """The unmutated chain must pass, or the controls above prove nothing."""
     tmp = _fresh_tree()
@@ -256,6 +296,7 @@ def main() -> int:
     control_5_dropped_repair()
     control_6_changed_migration()
     control_7_changed_manifest()
+    control_8_plan_to_report_to_plan()
     print("=" * 60)
     print(f"PASS={PASS} FAIL={FAIL}")
     return 0 if FAIL == 0 else 1
