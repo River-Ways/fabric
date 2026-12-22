@@ -1,23 +1,13 @@
 {
   "issue": 614,
-  "status": "completed",
-  "run_id": "automation-b-20261221T0631Z",
-  "claimed_at": "2026-12-21T06:35:00Z",
+  "status": "in_progress",
+  "run_id": "automation-b-20261222T0631Z",
+  "claimed_at": "2026-12-22T06:32:45Z",
   "mode": "DEDUP_VERIFY",
   "branch": "fix/issue-614-convergence-provenance",
   "base": "release/pre-ads-combined",
   "target_pr": 617,
-  "target_head": "d7b9c3feaafc28222b2a3958d4a1c54e8e5ec8cd",
+  "target_head": "e93ec138b9c543f139dec7e6bf9e6fb95f7ddacd",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
-  "note": "Verifying existing draft PR #617 for issue 614 on a clean clone at its unchanged head. No competing fix will be opened.",
-  "completed_at": "2026-12-21T06:45:00Z",
-  "head_after_this_run": "e93ec138b9c543f139dec7e6bf9e6fb95f7ddacd",
-  "pr_number": 617,
-  "pr_created": false,
-  "competing_fix_for_614": false,
-  "pushed_code": true,
-  "verdict": "PR_617_VERIFIED_AT_ITS_HEAD__ONE_GENUINE_GAP_FIXED_IN_PLACE__NO_SECOND_PR",
-  "evidence_path": ".artifacts/repair-runs/automation-b-20261221T0631Z-issue-614-dedup-verify.json",
-  "summary": "DEDUP_VERIFY of draft PR #617 for issue #614. At head d7b9c3fe every acceptance check reproduced locally (validate exit 0, verify_convergence_reproducible exit 0 REPRODUCIBLE, provenance controls 8/8, guards 52/0, reconstruct retired exit 20), and CI on that head had really executed convergence-plan-guards with a non-zero runner_id. One genuine gap: a depth-limited checkout (the standard clean checkout for criterion 6) was refused with 'not in this repository's history. Re-probe the candidate before approving', which accuses valid evidence and prescribes a live probe for a checkout limitation. Fixed minimally in provenance_artifacts.py (shallow detection; exit code stays 13, gate still fails closed) with a real shallow-clone regression test wired into the blocking job. Pushed as e93ec138 to the same branch; CI then executed the job green (65 tests OK).",
-  "unverified": "Criterion 7 (human post-integration review/rehearsal) BLOCKED (human-only). No database in sandbox, so check_migration_apply.py and tests/database/*.sql were not run (BLOCKED, not pass). No live probe re-run and no production credential read. dead-ui/governance failures in the same workflow run are pre-existing and unrelated; the governance edge.functions check cannot be reproduced here (deno absent)."
+  "note": "Taking over a completed claim (not in_progress, so not blocked). Open PR 617 already implements issue 614; per the dedup rule this run verifies it and will not open a competing fix."
 }
