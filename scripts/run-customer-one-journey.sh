@@ -30,6 +30,7 @@ set -euo pipefail
 export PGCONNECT_TIMEOUT="${PGCONNECT_TIMEOUT:-10}"
 
 SUITE="tests/database/45_customer_one_journey.sql"
+MIGRATIONS_DIR="${MIGRATIONS_DIR:-supabase/migrations}"
 DB_NAME="${DB_NAME:-avenize_journey}"
 NAME_RE='^avenize_journey(_[a-z0-9]+)?$'
 
@@ -117,7 +118,7 @@ fi
 
 echo "==> applying migration chain"
 ok=0; failed=0; total=0
-for f in $(ls supabase/migrations/*.sql | sort); do
+for f in $(ls "$MIGRATIONS_DIR"/*.sql | sort); do
   total=$((total+1))
   # A missing or empty file is a hard error, never a silent success: psql
   # accepts empty input and exits 0, which would inflate the applied count.
