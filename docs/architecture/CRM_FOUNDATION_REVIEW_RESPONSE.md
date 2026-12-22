@@ -175,7 +175,35 @@ reads the migration and asserts the two lists are the same set — so drift
 between UI and database fails a unit test instead of surfacing as an
 uninterpretable error for a user.
 
-## 5. What this does not fix
+## 5. Scope limit — this is four edges, not the class (measured)
+
+Before anyone reads the fix as "tenant isolation solved", the measurement:
+
+```
+207 single-column foreign keys from public tables carrying a business_id into a
+tenant-scoped parent (staff, contacts, leads, deals, quotes, lead_requests,
+projects, invoices, meetings), across 139 child tables.
+Guarded by a same-business trigger after this migration: 4.
+```
+
+So this migration closes the four CRM edges plus lead intake. The
+reference-integrity class itself is **open**. Two further edges were measured as
+exploitable **on this patched chain**, deliberately recorded rather than fixed
+here because the receipt of this work was a bounded CRM correction:
+
+| Probe | Attempt | Result |
+| --- | --- | --- |
+| **P1** | owner of business A sets `departments.head_id` to a business B staff row | **accepted, persisted** |
+| **P2** | member of business A sets `tasks.project_id` to a business B project | **accepted, persisted** |
+
+P2 is a cross-module edge in its own right — Tasks → Projects — so it belongs to
+the module-integration workstream, not only to CRM. Triage guidance (authority vs
+attribution vs service-role edges) is in
+`docs/release/CRM_INTEGRITY_INDEPENDENT_VALIDATION_BRIEF.md` §6. Do not close the
+class by adding 203 triggers blindly: some edges are deliberately loose, and a
+blanket guard is how a legitimate offboarding reassignment gets blocked.
+
+## 6. What this does not fix
 
 * **The reviewed patch.** It is not in this tree, so its own findings are not
   addressable here. If it is to be merged, it must be re-reviewed against this
@@ -188,7 +216,7 @@ uninterpretable error for a user.
   `docs/COMMUNICATION_COLLABORATION_GAP_LEDGER.md` remain as documented debt.
 * **The fourteen pre-existing suite failures** listed in §4 are untouched.
 
-## 6. Deployment state
+## 7. Deployment state
 
 Applied to the local chain and verified. **Not pushed, not merged, not
 deployed** — this workstream does not certify its own work. Production remains
@@ -197,7 +225,7 @@ uncertified for the separate, still-open reason in
 has no backend configured). Applying this migration to the live database needs
 `SUPABASE_DB_URL`, the same gate as the rest of the pending chain.
 
-## 7. Method notes worth keeping
+## 8. Method notes worth keeping
 
 * **A static review cannot be answered by agreement or disagreement.** The
   useful response is to test the named class against the code that is actually

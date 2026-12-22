@@ -299,3 +299,11 @@ chain without the fix (A1: a cross-tenant owner persisted) and passes with it,
 and a baseline-database diff shows **0 regressions** across all database suites.
 
 The verdict does not move: R1 is unchanged and still blocks certification.
+
+**This is not a clean bill for tenant isolation.** The correction closes four
+edges; the same defect class remains on **203 further** single-column foreign
+keys (measured: 207 edges into tenant-scoped parents across 139 tables, 4
+guarded), and two of them were measured exploitable on the patched chain — a
+department headed by another tenant's staff (P1) and a task pointed at another
+tenant's project (P2). Validation scope, the challenge matrix and the tiering are
+in `docs/release/CRM_INTEGRITY_INDEPENDENT_VALIDATION_BRIEF.md`.

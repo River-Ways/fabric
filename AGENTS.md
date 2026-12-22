@@ -6617,6 +6617,22 @@ Docs: `docs/architecture/CRM_FOUNDATION_REVIEW_RESPONSE.md` (new),
 `docs/release/CUSTOMER_ONE_INDEPENDENT_ASSESSMENT.md` (R7 + §8; verdict
 unchanged — R1 still blocks certification).
 
+### SCOPE LIMIT — measured, and deliberately NOT closed here
+The receipt for this work was a bounded CRM correction, so it closed four edges,
+not the class. Measured on the PATCHED chain: **207** single-column FKs from
+business-scoped tables into tenant-scoped parents (staff/contacts/leads/deals/
+quotes/lead_requests/projects/invoices/meetings) across **139** child tables;
+guarded by a same-business trigger: **4**. Two unguarded edges were measured
+EXPLOITABLE on `2d298be` and recorded rather than fixed:
+- **P1** business-A owner sets `departments.head_id` = business-B staff → ACCEPTED.
+- **P2** business-A member sets `tasks.project_id` = business-B project → ACCEPTED.
+P2 is a Session-10 cross-module edge (Tasks→Projects). Triage (authority vs
+attribution vs service-role) lives in
+`docs/release/CRM_INTEGRITY_INDEPENDENT_VALIDATION_BRIEF.md` §6. Do NOT close it
+with 203 blanket triggers — some edges are intentionally loose and a blanket
+guard blocks legitimate offboarding reassignment. Handed over for independent
+validation (Session 5), commit kept LOCAL and UNPUSHED by instruction.
+
 ### Verified
 tsc 0; vitest **1395/1395 (151 files)**; `npm run build` OK; design sweep,
 design intelligence, brand, UI constitution, ASAL-5 all PASS.

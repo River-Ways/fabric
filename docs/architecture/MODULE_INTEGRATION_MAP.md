@@ -529,6 +529,15 @@ protect: a deal shown on Finance, Projects or the Dashboard belongs to a person
 who is in the same business, so cross-module rollups cannot silently attribute
 one tenant's work to another's.
 
+**Scope limit, measured:** these three tables hold four of the **207** guarded
+candidate edges in the schema (139 tables reference a tenant-scoped parent with no
+same-business predicate). `tasks.project_id` — a cross-module edge in this very
+map — is one of the 203 still open: a member of business A can point a task at
+business B's project (measured, P2). Do not read this section as "the integration
+graph is tenant-safe".
+
 Verification: `tests/database/46_crm_tenant_ownership_acceptance.sql` (12
 assertions, fails on the pre-fix chain), and
 `docs/architecture/CRM_FOUNDATION_REVIEW_RESPONSE.md` for the full evidence.
+Open surface and challenge matrix:
+`docs/release/CRM_INTEGRITY_INDEPENDENT_VALIDATION_BRIEF.md`.
