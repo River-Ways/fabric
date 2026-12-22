@@ -3308,3 +3308,57 @@ button, a, input, select, textarea {
    ---------------------------------------------------------------------------- */
 .av-route-enter { transform: none !important; }
 
+
+
+/* ============================================================================
+   AVENIZE UNIFIED EXPERIENCE SYSTEM — runtime integration v1
+   The shell exposes a derived, non-authorizing experience profile. These
+   attributes let shared surfaces adapt presentation without duplicating role,
+   membership, business-complexity or permission logic inside individual pages.
+   ============================================================================ */
+
+.av-app-shell[data-avenize-experience-version="1"] {
+  --av-experience-nav-row-space: 8px;
+  --av-experience-nav-item-space: 7px;
+  --av-experience-content-rhythm: 24px;
+}
+
+.av-app-shell[data-avenize-density="comfortable"] {
+  --av-experience-nav-row-space: 10px;
+  --av-experience-nav-item-space: 9px;
+  --av-experience-content-rhythm: 28px;
+}
+
+.av-app-shell[data-avenize-density="balanced"] {
+  --av-experience-nav-row-space: 7px;
+  --av-experience-nav-item-space: 7px;
+  --av-experience-content-rhythm: 22px;
+}
+
+.av-app-shell[data-avenize-density="compact"] {
+  --av-experience-nav-row-space: 4px;
+  --av-experience-nav-item-space: 5px;
+  --av-experience-content-rhythm: 16px;
+}
+
+/* Complexity changes navigation density, not the amount of access granted. */
+.av-app-shell[data-avenize-experience-version="1"] .av-shell-sidebar nav > div {
+  margin-block-end: var(--av-experience-nav-row-space);
+}
+
+.av-app-shell[data-avenize-experience-version="1"] .av-shell-sidebar nav a,
+.av-app-shell[data-avenize-experience-version="1"] .av-shell-sidebar nav > div > button {
+  padding-block: var(--av-experience-nav-item-space);
+}
+
+/* A small, consistent interaction response. Existing component-specific
+   transitions remain authoritative; this is only the shared fallback. */
+.av-app-shell[data-avenize-experience-version="1"] :is(button, a[href], [role="button"]) {
+  transition-timing-function: var(--av-ease-standard, cubic-bezier(.2, 0, 0, 1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-app-shell[data-avenize-experience-version="1"] :is(button, a[href], [role="button"]) {
+    transition-duration: 1ms !important;
+  }
+}
