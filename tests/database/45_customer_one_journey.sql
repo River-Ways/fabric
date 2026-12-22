@@ -46,6 +46,7 @@ DECLARE
   v_token    text;
   v_token2   text;
   v_token3   text;
+  v_token4   text;
   v_n        integer;
   v_role     text;
 BEGIN
@@ -101,6 +102,37 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM LIKE 'TEST FAIL%' THEN RAISE; END IF;
     RAISE NOTICE 'ok: reused invitation rejected (%)', SQLERRM;
+  END;
+
+  -- 4b. An unauthenticated caller cannot accept.
+  PERFORM tests.set_claims(NULL);
+  BEGIN
+    PERFORM public.accept_invite(v_token, 'Nobody');
+    RAISE EXCEPTION 'TEST FAIL: unauthenticated caller accepted an invitation';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM LIKE 'TEST FAIL%' THEN RAISE; END IF;
+    RAISE NOTICE 'ok: unauthenticated acceptance rejected (%)', SQLERRM;
+  END;
+
+  -- 4c. A short token is rejected before any lookup.
+  BEGIN
+    PERFORM public.accept_invite('short', 'Nobody');
+    RAISE EXCEPTION 'TEST FAIL: a short token was accepted';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM LIKE 'TEST FAIL%' THEN RAISE; END IF;
+    RAISE NOTICE 'ok: short token rejected (%)', SQLERRM;
+  END;
+
+  -- 4d. An existing member cannot join the same business twice.
+  PERFORM tests.set_claims(v_owner);
+  SELECT p_token INTO v_token4 FROM public.create_invite('invitee@example.test', 'staff', 'staff', v_biz, 7);
+  PERFORM tests.set_claims(v_invitee);
+  BEGIN
+    PERFORM public.accept_invite(v_token4, 'Invitee One');
+    RAISE EXCEPTION 'TEST FAIL: an existing member joined the same business twice';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM LIKE 'TEST FAIL%' THEN RAISE; END IF;
+    RAISE NOTICE 'ok: duplicate membership rejected (%)', SQLERRM;
   END;
 
   -- 5. Expired invitation must be rejected.
