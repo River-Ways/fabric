@@ -541,3 +541,49 @@ assertions, fails on the pre-fix chain), and
 `docs/architecture/CRM_FOUNDATION_REVIEW_RESPONSE.md` for the full evidence.
 Open surface and challenge matrix:
 `docs/release/CRM_INTEGRITY_INDEPENDENT_VALIDATION_BRIEF.md`.
+
+## Demand → Revenue journey (the chain, hop by hop)
+
+CRM, Demand Capture, Finance and the public site meet in one journey: a visitor
+becomes a lead, the lead becomes a request, the request becomes a quote, and the
+customer accepts that quote without an account. Each hop is a real persisted
+row with a link to the hop before it — the chain is not reconstructed from
+timestamps or names.
+
+| Hop | Caller | Writes | Persisted link | Verified by |
+| --- | --- | --- | --- | --- |
+| Lead intake | anonymous visitor (`/leads`) | `leads` via `submit_public_lead` | `business_id` (server-chosen target) | journey **J14**, J14b |
+| Lead assignment | staff / manager | `leads.assigned_to` | `staff.id` in the same business | journey **J2a–J2d**, suite 46 |
+| Request | operator, on the lead row | `lead_requests` via `create_lead_request` | `lead_id`, and the lead advances to `contacted` | journey **J3** |
+| Quote | operator | `quotes` via `create_quote` | `lead_id`, `request_id`, `contact_id`; totals and `access_token` set server-side; request advances to `quoted` | journey **J4**, J4b |
+| Send | operator | `quotes.status` via `transition_demand` | — | journey **J6** |
+| Customer view | anonymous, token only | `quotes.status` → `viewed` | token IS the authorisation | journey **J5**, J7, J7b |
+| Customer decision | anonymous, token only | `quotes.status` → `accepted`, request → `accepted`, notification to the business | — | journey **J8**, J8b, J8c |
+| Order | operator | `sales_orders` via `create_sales_order` (requires an accepted quote) | `quote_id`, `request_id`, `contact_id`, `lead_id` | suite 46 / demand suite |
+
+What the map has to say about this chain, because it is the shape other modules
+should copy:
+
+1. **The public entry point is a definer-owned function, not a table grant.**
+   `anon` holds no INSERT on `leads`; a visitor submits through
+   `submit_public_lead`, which accepts contact details only and sets status,
+   assignment and timestamps itself. Granting the table instead would let any
+   caller write any business's pipeline with any lifecycle state.
+2. **The customer link is derived from the token, and only works after send.**
+   The portal returns nothing for a draft, so the product must say "send first"
+   rather than hand over a link that resolves to nothing.
+3. **Every hop reports its own failure.** A transition that returns false and a
+   portal response that returns false are both normal answers; neither is
+   allowed to look like success, and neither is allowed to be silent.
+
+## Cross-module acceptance coverage
+
+| Suite | Scope | Runs |
+| --- | --- | --- |
+| `tests/database/45_module_integration_acceptance.sql` | cross-module integrations (capture → entity, approvals, finance rollups) | CI + local |
+| `tests/database/46_crm_tenant_ownership_acceptance.sql` | CRM tenant and ownership edges | CI + local |
+| `tests/database/48_lead_to_quote_acceptance_journey.sql` | the revenue journey end to end, including both anonymous legs | CI + local |
+| `tests/ux/quote-portal.spec.ts` | the customer-facing legs in a browser (signed out) | CI (chromium + Mobile Safari) |
+
+Suites 46 and 48 are run back to back in CI, in that order, on one database:
+they share the CRM tables and must not depend on each other's fixtures.

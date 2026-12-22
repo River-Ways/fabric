@@ -6642,3 +6642,87 @@ Committed locally, NOT pushed, NOT merged, NOT deployed — this workstream does
 not certify its own work. Live apply needs `SUPABASE_DB_URL`, same gate as the
 rest of the pending chain. Release remains NOT CERTIFIED (R1: production build
 has no backend configured).
+
+## Session 10 (2026-12-22): Core workflows + independent QA — the revenue journey, driven
+
+Mission: prove the platform behaves as one connected system for the Customer One
+journey, and find the defects that only appear when a real caller drives the
+real chain. Two things were established: the CRM correction is verified in the
+path that actually uses it, and the journey had two holes that no static check
+could see.
+
+### The two holes (both only visible end to end)
+
+1. **The public lead form could never succeed.** `/leads` wrote to `public.leads`
+   as `anon`; `anon` holds no INSERT on that table (measured `42501`). The form
+   failed honestly but permanently — no visitor could ever become a lead.
+   Granting anon INSERT would reopen the hole `20261222190000` closed, so the
+   fix is a definer-owned `submit_public_lead(...)` that accepts contact details
+   only and sets status/assignment/timestamps itself (repeat submits return the
+   same lead rather than stacking duplicates).
+2. **Nothing could hand the customer their quote.** The portal keys off
+   `quotes.access_token`, the token was already in the client payload, and no
+   screen rendered it — so the acceptance hop of the journey was unreachable
+   from the product. The lead action centre now shows a copy-link control once a
+   quote is sent and explains why it is unavailable before that (a draft link
+   resolves to nothing by design).
+3. **Refusals were silent on both sides.** `transition_demand` returns false for
+   a disallowed move (operator saw an unchanged row, no message);
+   `respond_to_quote` returns false for an already-answered or expired quote
+   (the customer's Accept button did nothing). Both now state the outcome, and a
+   failed re-read after a successful accept no longer flips the portal to
+   "not found".
+
+### The suite, and why it is trustworthy
+
+`tests/database/48_lead_to_quote_acceptance_journey.sql` — 23 assertions,
+visitor intake → assignment → request → quote → send → anonymous view →
+anonymous acceptance, every state re-read from persisted rows, with negative
+legs (draft invisible, second response refused, cross-tenant read/transition/
+create refused, expired refused, bogus tokens reveal nothing, malformed intake
+refused, anon direct write still refused). Wired into `ci.yml` and
+`scripts/verify-local-ci.sh`, right after suite 46 (they share the CRM tables
+and are run back to back).
+
+**Negative-controlled, twice.** Dropping `crm_ownership_authority` on `leads`
+fails J2d with exactly its message; restoring it passes. And J2d itself had to
+be rewritten first: it originally targeted an `auth.users` id, which the
+*reference* guard rejects because it is not a staff row — so the authority rule
+was never exercised and the assertion passed for the wrong reason. **A test that
+cannot be made to fail is not a test**, and the wrong-UUID variant proved it.
+
+### Measured
+
+Full chain on a fresh `postgres:15`: **473/473 applied, 0 failed**. Suites
+46→48→46 on one database: all pass (no cross-suite coupling, re-runnable).
+tsc 0; vitest **1409/1409 (152 files, +14)**; build clean; contract manifest
+regenerated + deterministic (1216 objects); design/pricing constitutions hold;
+governance RELEASE APPROVED (P0=0; the two non-passing checks are the standing
+`edge.functions` UNKNOWN without local deno and `security.dependency` — no
+dependency was changed). Browser acceptance: `tests/ux/quote-portal.spec.ts`
+passes 3/3 in chromium and runs in CI under both projects.
+
+### Also fixed while there
+
+The public capture form's labels were not associated with its inputs (no
+`htmlFor`/`id`), so every field was unlabelled for a screen reader — and
+unaddressable by role, which is why the browser test could not fill it. Now
+labelled, with `name`/`autoComplete`, and addressed by `getByLabel` in the test.
+
+### Independence (state it, do not blur it)
+
+This is **author-side** verification. `2d298be` and this journey remain
+author-verified until someone else runs
+`docs/release/CRM_INTEGRITY_INDEPENDENT_VALIDATION_BRIEF.md` (§3, §3b, §4) on
+their own databases. The brief now includes the journey suite, its negative
+control, and the warning about assertions that pass for the wrong reason. The
+assessment addendum (`CUSTOMER_ONE_INDEPENDENT_ASSESSMENT.md` §7) labels the
+evidence as author-side and lists what it does not cover: no independent run,
+chromium-only locally, and both new migrations unapplied to production.
+
+### Still open (credential-gated, unchanged)
+
+Apply `20261222200000_public_lead_intake.sql` (+ the chain) to production;
+until then the public form and the customer quote link are fixed in the tree and
+not in the running product. `get_quote_by_token` has no rate limit and unsent
+tokens are never expired — acceptable at 48 random characters, not verified here.

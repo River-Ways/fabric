@@ -49,6 +49,9 @@ Everything else measured here is healthy.
 | R5 | Minor | PWA icons are SVG-only; raster-less install prompts may not appear in older Edge | Accepted design decision, recorded, not changed |
 | R6 | Observation | Two `cashflow`-family tables plus `transactions` remain as legacy shapes | Data-migration work, tracked |
 | R7 | Major | CRM tenant/ownership enforcement (external review finding **V-1**): the class was reproduced on the shipping schema and closed locally; the reviewed patch itself is **not in this tree** | Apply the migration chain, then re-review that patch against this tree |
+| R8 | Blocker (closed in the tree, unapplied) | The public lead capture form could never succeed: it wrote to `leads` as `anon`, and `anon` holds no INSERT on that table (measured `42501`). Every visitor submission failed, honestly but permanently | Apply `20261222200000_public_lead_intake.sql`, then submit the public form as a visitor (journey J14) |
+| R9 | Major (closed in the tree) | The operator could not hand the customer their quote. The portal keys off `quotes.access_token`, the token was already in the client payload, and no screen rendered it, so the acceptance hop was unreachable from the product | Send a quote on a lead, copy the customer link, accept it (journey J6 → J8) |
+| R10 | Minor (closed in the tree) | Refused transitions were silent on both sides: `transition_demand` returning false left the operator's row unchanged with no message, and `respond_to_quote` returning false left the customer's Accept button doing nothing | Send an already-sent quote; answer an already-answered link (journey J6/J9) |
 
 ---
 
@@ -307,3 +310,77 @@ guarded), and two of them were measured exploitable on the patched chain — a
 department headed by another tenant's staff (P1) and a task pointed at another
 tenant's project (P2). Validation scope, the challenge matrix and the tiering are
 in `docs/release/CRM_INTEGRITY_INDEPENDENT_VALIDATION_BRIEF.md`.
+
+## 7. Session 10 addendum — what was verified, by whom, and what is still not independent
+
+This addendum is **author-side evidence**. It extends the assessment; it does
+not replace the independence the assessment depends on. Nothing below should be
+read as the validator's verdict.
+
+### The revenue journey, driven rather than read
+
+`tests/database/48_lead_to_quote_acceptance_journey.sql` drives the whole chain
+against a real PostgreSQL 15: anonymous intake, assignment, request, quote,
+send, anonymous view, anonymous acceptance, and the order that follows. Every
+assertion re-reads persisted rows, so a returned value is never treated as
+proof. 23 assertions, including the negative legs that matter:
+
+| Leg | Expected | Assertion |
+| --- | --- | --- |
+| Draft quote through the portal | nothing | J5 |
+| Draft-then-sent quote | visible, total and items correct, no `access_token` / `client_email` / `lead_name` / `contact_id` | J7 |
+| Second response to the same token | refused, status unchanged | J9 |
+| Another tenant's session | cannot read, cannot transition, cannot create a quote on the lead | J10, J11 |
+| Expired quote | cannot be accepted | J12 |
+| Bogus / short token | reveals nothing | J13 |
+| Public intake of a malformed email or unknown business | refused, nothing persisted | J15 |
+| Anonymous direct write to `leads` | still refused | J16 |
+
+### The two assertions that were proven able to fail
+
+A green suite proves nothing until it has been shown to fail for the reason it
+exists. Both checks that carry the CRM correction `2d298be` into the revenue
+path were negative-controlled on the same database:
+
+| Assertion | Negative control | Result |
+| --- | --- | --- |
+| J2d — a staff member cannot hand a lead to another person | drop `crm_ownership_authority` on `leads` | **FAILED** with `staff transferred a lead to another person`; restored, passes |
+| J2b — a cross-tenant assignee is refused and the row is unchanged | `crm_same_business_refs` still present (correctly independent) | refused `42501`, row unchanged |
+| J14 — a visitor's submission is recorded | the chain before `20261222190000` has no intake RPC | not applicable; J14 asserts the new path directly |
+
+One assertion had to be rewritten because it passed for the wrong reason: J2d
+originally targeted an `auth.users` id, which the *reference* guard rejects
+because it is not a staff row at all — so the authority rule was never
+exercised. It now targets a real in-tenant staff id, and only then did the
+negative control above become meaningful. This is the same failure mode the
+brief warns about: a test that passes because something else failed first.
+
+### Measured this session
+
+| Measurement | Result |
+| --- | --- |
+| Full migration chain, fresh `postgres:15`, `ON_ERROR_STOP=1` | **473/473 applied, 0 failed** |
+| Suites 46 → 48 → 46 on one database | all pass (no cross-suite dependency, re-runnable) |
+| `tsc -b --noEmit` | 0 |
+| `vitest run` | 1409/1409 (152 files, +14) |
+| `npm run build` | clean |
+| Contract manifest | regenerated, deterministic (identical on re-run) |
+| Design / pricing constitution | hold |
+| Governance | RELEASE APPROVED, P0 = 0; `edge.functions` UNKNOWN (no local deno), `security.dependency` FAIL (npm audit, no dependency changed) |
+| Browser acceptance (chromium): quote portal + public capture | 3/3 |
+
+### What remains open, stated plainly
+
+1. **Nobody independent has run this.** The brief in
+   `CRM_INTEGRITY_INDEPENDENT_VALIDATION_BRIEF.md` is the mechanism; until
+   someone else runs it on their own database, `2d298be` and the journey are
+   author-verified only.
+2. **The browser leg covers chromium locally.** The spec also runs under Mobile
+   Safari in CI, which was not available in this environment.
+3. **The two new migrations are unapplied to production** (repo policy: commits
+   stay local). Until they are applied, the public capture form and the customer
+   quote link are fixed in the tree and not in the running product.
+4. **The quote portal remains unauthenticated by design** — the token is the
+   authorisation. There is no expiry sweep on tokens that were never sent, and
+   no rate limit on `get_quote_by_token`. Both are acceptable while tokens are
+   48 random characters, and neither is verified here.

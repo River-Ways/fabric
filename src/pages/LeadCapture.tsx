@@ -119,10 +119,13 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-[var(--av-text)] mb-1">Full Name *</label>
+            <label htmlFor="lead-full-name" className="block text-sm font-medium text-[var(--av-text)] mb-1">Full Name *</label>
             <div className="relative">
               <User size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text)]" />
               <input
+                id="lead-full-name"
+                name="full_name"
+                autoComplete="name"
                 type="text"
                 required
                 value={form.full_name}
@@ -134,10 +137,13 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[var(--av-text)] mb-1">Company Name *</label>
+            <label htmlFor="lead-company" className="block text-sm font-medium text-[var(--av-text)] mb-1">Company Name *</label>
             <div className="relative">
               <Building2 size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text)]" />
               <input
+                id="lead-company"
+                name="company_name"
+                autoComplete="organization"
                 type="text"
                 required
                 value={form.company_name}
@@ -149,10 +155,13 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[var(--av-text)] mb-1">Email *</label>
+            <label htmlFor="lead-email" className="block text-sm font-medium text-[var(--av-text)] mb-1">Email *</label>
             <div className="relative">
               <Mail size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text)]" />
               <input
+                id="lead-email"
+                name="email"
+                autoComplete="email"
                 type="email"
                 required
                 value={form.email}
@@ -164,10 +173,13 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[var(--av-text)] mb-1">Phone Number</label>
+            <label htmlFor="lead-phone" className="block text-sm font-medium text-[var(--av-text)] mb-1">Phone Number</label>
             <div className="relative">
               <Phone size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text)]" />
               <input
+                id="lead-phone"
+                name="phone"
+                autoComplete="tel"
                 type="tel"
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -178,8 +190,10 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[var(--av-text)] mb-1">Interested In</label>
+            <label htmlFor="lead-interest" className="block text-sm font-medium text-[var(--av-text)] mb-1">Interested In</label>
             <select
+              id="lead-interest"
+              name="interested_in"
               value={form.interested_in}
               onChange={(e) => setForm({ ...form, interested_in: e.target.value })}
               className="w-full px-4 py-3 rounded-xl border border-[var(--av-border-strong)] focus:ring-2 focus:ring-[#4285F4] focus:border-[#4285F4]"
@@ -191,10 +205,12 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[var(--av-text)] mb-1">Message</label>
+            <label htmlFor="lead-message" className="block text-sm font-medium text-[var(--av-text)] mb-1">Message</label>
             <div className="relative">
               <MessageSquare size={18} className="absolute left-3 top-3 text-[var(--av-text)]" />
               <textarea
+                id="lead-message"
+                name="message"
                 value={form.message}
                 onChange={(e) => setForm({ ...form, message: e.target.value })}
                 rows={3}

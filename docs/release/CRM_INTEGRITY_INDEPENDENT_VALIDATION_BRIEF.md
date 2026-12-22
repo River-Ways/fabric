@@ -67,6 +67,35 @@ Then run it twice on the patched database. It generates a unique fixture suffix
 per run and must pass both times; a suite that passes only once is hiding
 fixture coupling.
 
+### 3b. Also make the revenue journey prove itself
+
+`46_` covers the CRM edges in isolation. `48_` covers them **where they actually
+get exercised**: a visitor's lead, an operator's quote, a customer's acceptance.
+It is the suite that would have caught the two defects this session found, and
+it carries two assertions that depend directly on the correction:
+
+```bash
+# patched chain -> "ALL JOURNEY ASSERTIONS PASSED", exit 0
+psql "$DB" -v ON_ERROR_STOP=1 -f tests/database/48_lead_to_quote_acceptance_journey.sql
+
+# run 46 then 48 then 46 again on the same database: all three must pass.
+# They share the CRM tables and must not depend on each other's fixtures.
+```
+
+Then prove the journey suite can fail, on the same database:
+
+```sql
+-- drop the authority rule and the journey must break at J2d
+drop trigger crm_ownership_authority on public.leads;
+--   -> ERROR:  J2d FAILED: staff transferred a lead to another person
+-- restore it by re-applying 20261222190000_crm_tenant_ownership_integrity.sql
+```
+
+A note the author had to learn the hard way: an earlier version of J2d passed
+with the trigger removed, because it targeted an `auth.users` id rather than a
+`staff` id and the *reference* guard rejected it first. If you find an assertion
+in this suite that cannot be made to fail, treat it as untested and say so.
+
 ## 4. Challenge matrix
 
 Fill this in yourself, then compare with §5. Do not accept §5 as evidence.
