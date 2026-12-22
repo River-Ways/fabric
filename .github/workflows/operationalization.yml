@@ -52,5 +52,9 @@ jobs:
           fi
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm run build
+      - name: Build (compile check; artifact is not deployed)
+        run: npm run build
+        env:
+          # Compile-only build: the output is not deployed, packaged or signed.
+          VITE_ALLOW_PLACEHOLDER_SUPABASE: '1'
       - run: npm run test:unit

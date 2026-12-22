@@ -38,8 +38,11 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
-      - name: Production build
+      - name: Build (performance analysis only; artifact is not deployed)
         run: npm run build
+        env:
+          # Compile-only build: the output is not deployed, packaged or signed.
+          VITE_ALLOW_PLACEHOLDER_SUPABASE: '1'
       - name: Build flamegraph
         run: npx vite build --config vite.flamegraph.config.mjs
       - name: Start preview server

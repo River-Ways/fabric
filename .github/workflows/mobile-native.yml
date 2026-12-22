@@ -58,6 +58,10 @@ jobs:
 
       - name: Build web production artifact
         run: npm run build
+        env:
+          # Artifact producer: must build against real configuration or fail closed.
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
       - name: Generate Android native project
         run: if [ ! -d android ]; then npx cap add android; fi
@@ -127,6 +131,10 @@ jobs:
 
       - name: Build web production artifact
         run: npm run build
+        env:
+          # Artifact producer: must build against real configuration or fail closed.
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
       - name: Generate iOS native project if missing
         run: if [ ! -d ios ]; then npx cap add ios; fi

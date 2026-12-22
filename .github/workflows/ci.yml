@@ -35,6 +35,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Build invocation inventory (every build classified)
+        run: node scripts/verify-workflow-build-env.mjs
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version-file: '.nvmrc'
@@ -394,7 +396,11 @@ jobs:
           cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
-      - run: npm run build
+      - name: Build (compile check; artifact is not deployed)
+        run: npm run build
+        env:
+          # Compile-only build: the output is not deployed, packaged or signed.
+          VITE_ALLOW_PLACEHOLDER_SUPABASE: '1'
       - name: Bundle analysis (performance regression signal)
         run: node scripts/bundle_analysis.mjs
         continue-on-error: true

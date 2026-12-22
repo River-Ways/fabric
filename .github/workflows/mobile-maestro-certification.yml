@@ -27,6 +27,10 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # Artifact producer: this builds the APK that is installed and tested.
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         with:
           api-level: 35
           target: google_apis

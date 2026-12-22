@@ -23,3 +23,6 @@ jobs:
         run: |
           npm ci
           npm run build
+        env:
+          # Compile-only build: the output is not deployed, packaged or signed.
+          VITE_ALLOW_PLACEHOLDER_SUPABASE: '1'

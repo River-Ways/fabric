@@ -60,8 +60,11 @@ jobs:
       - name: Localization formatting gate
         run: npm run avenize:localization:format-gate
 
-      - name: Production build and build-time security gates
+      - name: Build (certification compile check; artifact is not deployed)
         run: npm run build
+        env:
+          # Compile-only build: the output is not deployed, packaged or signed.
+          VITE_ALLOW_PLACEHOLDER_SUPABASE: '1'
 
       - name: Certification evidence
         shell: pwsh

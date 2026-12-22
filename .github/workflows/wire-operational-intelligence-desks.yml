@@ -33,8 +33,11 @@ jobs:
       - name: Wire route
         run: node scripts/wire-operational-intelligence-desks.mjs
 
-      - name: Typecheck/build
+      - name: Typecheck/build (compile check; artifact is not deployed)
         run: npm run build
+        env:
+          # Compile-only build: the output is not deployed, packaged or signed.
+          VITE_ALLOW_PLACEHOLDER_SUPABASE: '1'
 
       - name: Commit route wiring
         run: |
