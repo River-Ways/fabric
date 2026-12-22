@@ -40,7 +40,14 @@ describe('deployment contract', () => {
     it('the deploy script targets Cloudflare, not Vercel', () => {
       const pkg = JSON.parse(read('package.json'))
       expect(pkg.scripts['deploy']).toBe('npm run deploy:cloudflare')
-      expect(pkg.scripts['deploy:cloudflare']).toContain('wrangler')
+      // The command is the single wrapper; the guarantee is that the wrapper
+      // reaches wrangler with the Worker config, not that the npm script spells
+      // it out inline. Asserting the inline string is what broke when the
+      // wrapper was introduced.
+      expect(pkg.scripts['deploy:cloudflare']).toBe('bash scripts/deploy-production.sh')
+      const wrapper = read('scripts/deploy-production.sh')
+      expect(wrapper).toContain('wrangler')
+      expect(wrapper).toContain('wrangler.jsonc')
       expect(JSON.stringify(pkg.scripts)).not.toMatch(/vercel\s+(deploy|--prod)/)
     })
   })
