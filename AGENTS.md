@@ -6540,3 +6540,89 @@ constitution, schema drift and the Cloudflare config gate all PASS.
 R1: set `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` wherever production is
 built and redeploy through `npm run deploy:cloudflare`. Until then the release is
 NOT CERTIFIED — see `docs/release/CUSTOMER_ONE_INDEPENDENT_ASSESSMENT.md`.
+
+## Session (2026-12-22, Session 10 continuation): external CRM review folded in — V-1 tenant/ownership enforcement
+
+Session 10 (`bd9a9d0`) shipped the module-integration closeout. A reviewer then
+supplied a **static** CRM-foundation review flagging tenant isolation and
+ownership enforcement (**V-1**) as blocking. It states plainly that it did not
+execute against PostgreSQL and did not reproduce its own steps, so it was
+treated as an INPUT, not evidence.
+
+### The reviewed patch is not in this repo (verified, not assumed)
+No `crm_companies` table, no migration creating one; the CRM branches
+(`feat/crm-sales-operating-system`, `feat/deskcomm-crm-sales-os*`) contain ZERO
+files referencing `crm_companies`. PR #1022 is a different, narrower change
+(atomic lead→deal conversion). So the review's line-level findings cannot be
+"resolved" — there is no such line here. What CAN be done, and was: test the
+defect CLASSES against the CRM that actually ships. They were all present.
+
+### Reproduced on a 471-migration chain, then closed
+- **V-1a same-business references.** `deals.owner_id→staff`, `deals.contact_id→
+  contacts`, `contacts.lead_id→leads`, `leads.assigned_to→staff` were plain FKs
+  with no tenant predicate and every CRM policy is membership-only. MEASURED: a
+  member of business A inserted a deal owned by business B's staff and the row
+  PERSISTED.
+- **V-1b ownership authority.** No rule for who may hand a record to another
+  person; any member could reassign any deal/lead.
+- **V-1c lead intake.** `leads_public_insert WITH CHECK (true)` for
+  `{anon, authenticated}`. anon held no INSERT grant (inert half); the
+  authenticated half was live — any signed-in user of any business could write a
+  lead into any other business with any `status`/`created_at`/`converted_at`
+  (which also poisons every response-time/conversion metric).
+- **Adjacent defect (mine, NOT the review's).** `create_lead_request` checks
+  membership, then updated the lead by `id` alone — safe only by accident of
+  the earlier check. Only V-1's heading reached this workstream, so no other
+  finding of the review could be enumerated or addressed.
+
+Fix: `supabase/migrations/20261222190000_crm_tenant_ownership_integrity.sql` —
+`crm_assert_same_business_refs` triggers on deals/contacts/leads,
+`crm_assert_ownership_authority` (transfer to ANOTHER person needs
+owner/admin/manager; self-assign and release stay open to any member),
+`leads_public_insert`→`leads_business_insert`, and the lead update scoped by
+business.
+
+### Why triggers, not only policies
+RLS does not apply inside a SECURITY DEFINER body, and these columns ARE written
+by definer functions (`offboard_staff` reassigns ownership). A policy-only fix
+guards the browser and leaves the server path open. Internal writers with no JWT
+stay authorized by design (the `zzzzzzzz_internal_writer_reachability_guards`
+precedent) — verified that `handler_propagate_capture` and
+`execute_automation_action` write deals but never an owner, so the event bus is
+unaffected.
+
+### Evidence discipline that made this trustworthy
+- `tests/database/46_crm_tenant_ownership_acceptance.sql`: 12 assertions, each
+  reading PERSISTED ROWS after the attempt, each negative paired with a positive
+  control (a trigger that blocks everything would otherwise pass).
+- NEGATIVE CONTROL: on the chain WITHOUT the migration the suite aborts with
+  `A1 FAILED: a deal persisted with an owner from another business (1 rows)`.
+- Chain: **472/472 apply clean** on fresh postgres:15 (471 baseline + 1);
+  new migration idempotent x2.
+- **0 regressions** proven by DIFFING FAILURE SETS against a baseline database
+  built without the change: 14 suites fail identically on both (pgTAP `plan()`
+  absent, tax seed, `audit_logs_business_id_fkey` fixture teardown, etc.).
+- A single suite (`05_capture_attachment_e2e`) failed only on a SECOND run and
+  was investigated rather than assumed: fixed UUID fixtures, and it fails the
+  same way on a second baseline run. A re-run artifact looks exactly like a
+  regression — check before believing it.
+- Client/database drift is now a unit test:
+  `tests/frontend/lib/crmOwnershipAuthority.test.ts` reads the migration and
+  asserts `canTransferOwnership()`'s role set equals the trigger's.
+
+### Also this pass
+`Leads.tsx` no longer offers an assignment control the database refuses
+(non-managers see the assignee + "Assign to me" when unassigned).
+Docs: `docs/architecture/CRM_FOUNDATION_REVIEW_RESPONSE.md` (new),
+`docs/release/CUSTOMER_ONE_INDEPENDENT_ASSESSMENT.md` (R7 + §8; verdict
+unchanged — R1 still blocks certification).
+
+### Verified
+tsc 0; vitest **1395/1395 (151 files)**; `npm run build` OK; design sweep,
+design intelligence, brand, UI constitution, ASAL-5 all PASS.
+
+### Deploy status
+Committed locally, NOT pushed, NOT merged, NOT deployed — this workstream does
+not certify its own work. Live apply needs `SUPABASE_DB_URL`, same gate as the
+rest of the pending chain. Release remains NOT CERTIFIED (R1: production build
+has no backend configured).

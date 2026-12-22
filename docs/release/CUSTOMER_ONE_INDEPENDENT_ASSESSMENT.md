@@ -48,6 +48,7 @@ Everything else measured here is healthy.
 | R4 | Minor | CSP blocks Cloudflare's injected analytics beacon | Add `static.cloudflareinsights.com` to `script-src` / `connect-src`, or disable the injection |
 | R5 | Minor | PWA icons are SVG-only; raster-less install prompts may not appear in older Edge | Accepted design decision, recorded, not changed |
 | R6 | Observation | Two `cashflow`-family tables plus `transactions` remain as legacy shapes | Data-migration work, tracked |
+| R7 | Major | CRM tenant/ownership enforcement (external review finding **V-1**): the class was reproduced on the shipping schema and closed locally; the reviewed patch itself is **not in this tree** | Apply the migration chain, then re-review that patch against this tree |
 
 ---
 
@@ -263,3 +264,38 @@ last piece of acceptance this session could not run.
 - It does not treat "the page rendered" as evidence that a capability works.
   Every claim above names the operation performed and the row or response
   observed.
+
+---
+
+## 8. External review folded in — CRM foundation (V-1)
+
+A reviewer supplied a **static** review of a candidate CRM foundation patch and
+flagged tenant isolation / ownership enforcement (V-1) as blocking. It is
+recorded here because this assessment must not ignore a blocking claim, and it
+is explicitly **not** counted as independent validation of anything: the review
+did not execute against PostgreSQL and did not reproduce its own steps, and the
+patch it describes is not in this repository.
+
+What was done instead of agreeing or disagreeing: the defect **classes** the
+review named were tested against the CRM that actually ships. They were present,
+and they are now closed.
+
+* A deal could be created owned by, or re-pointed to, **another tenant's**
+  staff; a deal/contact could link another tenant's contact/lead. Measured: the
+  row persisted on the unpatched chain.
+* Ownership could be handed to another person by **any** member, with no
+  authority rule.
+* `leads` carried `leads_public_insert WITH CHECK (true)` for
+  `{anon, authenticated}`, so any signed-in user of any business could write a
+  lead into any other business with any status or timestamp, which also makes
+  every response-time and conversion number computed from those columns
+  untrustworthy.
+
+Remediation, evidence and the negative control are in
+`docs/architecture/CRM_FOUNDATION_REVIEW_RESPONSE.md`. Summary of the measured
+result: `tests/database/46_crm_tenant_ownership_acceptance.sql` fails on the
+chain without the fix (A1: a cross-tenant owner persisted) and passes with it,
+472/472 migrations apply on a fresh database, the new migration is idempotent,
+and a baseline-database diff shows **0 regressions** across all database suites.
+
+The verdict does not move: R1 is unchanged and still blocks certification.

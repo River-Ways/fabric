@@ -179,6 +179,21 @@ export function canApprove(role: Role, module: Module) { return hasPermission(ro
 export function canExport(role: Role, module: Module) { return hasPermission(role, module, 'export') }
 export function canManage(role: Role, module: Module) { return hasPermission(role, module, 'manage') }
 
+/**
+ * Who may hand a CRM record (deal owner, lead assignee) to another person.
+ *
+ * Mirrors crm_assert_ownership_authority() in
+ * 20261222190000_crm_tenant_ownership_integrity.sql. Taking a record yourself,
+ * or releasing it, needs no authority beyond membership; giving it to someone
+ * else is a management action. Keep the two in step: the database is the
+ * boundary and this only stops the UI offering an action that will be refused.
+ */
+export const OWNERSHIP_TRANSFER_ROLES: readonly Role[] = ['owner', 'admin', 'manager']
+
+export function canTransferOwnership(role: Role | null | undefined): boolean {
+  return !!role && OWNERSHIP_TRANSFER_ROLES.includes(role)
+}
+
 export function isRoleAtLeast(userRole: Role, requiredRole: Role): boolean {
   return ROLE_HIERARCHY[userRole] >= ROLE_HIERARCHY[requiredRole]
 }

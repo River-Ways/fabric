@@ -320,6 +320,17 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_module_integration_acceptance.sql
 
+      # Ownership and tenant integrity: an external review found that a record
+      # could be pointed at another tenant's staff, contact or lead, and that a
+      # permissive lead-insert policy let any signed-in user write into any
+      # business. Each assertion reads persisted rows after the attempt, and
+      # positive controls prove the guard does not block legitimate work.
+      - name: CRM tenant and ownership acceptance
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_crm_tenant_ownership_acceptance.sql
+
       # Journey-level defect class: a SECURITY DEFINER RPC that writes a column
       # no migration creates type-checks and applies cleanly (plpgsql resolves
       # the field at execution time), then aborts for every caller. Reading the

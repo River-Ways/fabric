@@ -490,3 +490,45 @@ product does not use.
 | `upsert_organization_retention_policy` | other |
 | `upsert_platform_oncall` | other |
 
+
+---
+
+## CRM relationship integrity (cross-module ownership edges)
+
+The CRM is the module where other modules attach to a person: Finance attaches
+invoices to deals, Projects attach delivery to deals, Communications attach
+meetings to contacts. Those attachments are the integration edges, and an edge
+is only an integration if it cannot be pointed somewhere it has no authority to
+point.
+
+Measured on the chain before `20261222190000_crm_tenant_ownership_integrity.sql`
+(the external review's finding **V-1**, reproduced locally):
+
+| Edge | Column | Was | Now |
+| --- | --- | --- | --- |
+| Deal → owner | `deals.owner_id` | foreign key only; another business's staff accepted | refused (`crm_assert_same_business_refs`) |
+| Deal → contact | `deals.contact_id` | foreign key only; another business's contact accepted | refused |
+| Contact → lead | `contacts.lead_id` | foreign key only; another business's lead accepted | refused |
+| Lead → assignee | `leads.assigned_to` | foreign key only; another business's staff accepted | refused |
+| Lead intake | `leads` INSERT | `WITH CHECK (true)` for authenticated: write into **any** business | membership-scoped (`leads_business_insert`) |
+| Deal / lead ownership | `owner_id`, `assigned_to` | any member could hand a record to anyone | transfer to another person needs owner/admin/manager; self-assign and release stay open |
+
+Two properties of this design matter for the rest of the map:
+
+1. **The edge is guarded at the database, so every module inherits it.** A deal
+   created from the CRM page, from `handler_propagate_capture` on the event bus,
+   or from an automation all pass the same trigger. Guards implemented per page
+   would only cover the page.
+2. **Internal writers are exempted by JWT presence, not by table.** A cron or
+   event-bus write carries no JWT and stays authorized; a browser session must
+   prove membership and authority. This is the same rule as
+   `zzzzzzzz_internal_writer_reachability_guards.sql`.
+
+The customer-facing consequence is the one the integration map exists to
+protect: a deal shown on Finance, Projects or the Dashboard belongs to a person
+who is in the same business, so cross-module rollups cannot silently attribute
+one tenant's work to another's.
+
+Verification: `tests/database/46_crm_tenant_ownership_acceptance.sql` (12
+assertions, fails on the pre-fix chain), and
+`docs/architecture/CRM_FOUNDATION_REVIEW_RESPONSE.md` for the full evidence.

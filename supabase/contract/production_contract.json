@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 653,
+    "functions": 655,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -6155,6 +6155,28 @@
     },
     {
       "kind": "function",
+      "name": "crm_assert_ownership_authority",
+      "defined_in": "20261222190000_crm_tenant_ownership_integrity.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "crm_assert_same_business_refs",
+      "defined_in": "20261222190000_crm_tenant_ownership_integrity.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "current_business_health",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -12180,6 +12202,12 @@
     "create_subsidiary": [
       "p_name text, p_entity_type text, p_parent_business_id uuid, p_industry text",
       "p_name text, p_entity_type text, p_parent_business_id uuid, p_industry text, p_business_model text, p_description text"
+    ],
+    "crm_assert_ownership_authority": [
+      ""
+    ],
+    "crm_assert_same_business_refs": [
+      ""
     ],
     "current_business_health": [
       "p_business_id uuid"
