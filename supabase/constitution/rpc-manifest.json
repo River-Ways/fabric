@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 653
+    "functions": 658
   },
   "functions": [
     {
@@ -28,6 +28,13 @@
       "defined_in": "016_customer_portal.sql",
       "frontend_referenced": false,
       "name": "accept_portal_invitation",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql",
+      "frontend_referenced": false,
+      "name": "account_deletion_cron_authorized",
       "security_sensitive": true,
       "signature": ""
     },
@@ -263,7 +270,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql",
       "frontend_referenced": false,
       "name": "avenize_create_audit_event",
       "security_sensitive": true,
@@ -774,6 +781,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_confidentiality_posture.sql",
+      "frontend_referenced": false,
+      "name": "confidentiality_posture",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260822125000_manual_payment_flow.sql",
       "frontend_referenced": false,
       "name": "confirm_plan_payment",
@@ -1141,6 +1155,13 @@
       "defined_in": "108_schema_version_tracking.sql",
       "frontend_referenced": false,
       "name": "db_schema_version",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql",
+      "frontend_referenced": true,
+      "name": "deactivate_org_unit",
       "security_sensitive": true,
       "signature": ""
     },
@@ -1929,7 +1950,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzz_reconcile_broken_zero_arg_membership_guards.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_org_context_tolerate_absent_tables.sql",
       "frontend_referenced": true,
       "name": "get_org_chart",
       "security_sensitive": true,
@@ -1981,6 +2002,20 @@
       "defined_in": "20260924215000_align_usd_pricing_catalog_rpc.sql",
       "frontend_referenced": true,
       "name": "get_pricing_tiers",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+      "frontend_referenced": true,
+      "name": "get_public_booking_availability",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+      "frontend_referenced": true,
+      "name": "get_public_booking_context",
       "security_sensitive": true,
       "signature": ""
     },
@@ -2629,7 +2664,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260827000000_personal_experience_layer.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_org_context_tolerate_absent_tables.sql",
       "frontend_referenced": true,
       "name": "my_context",
       "security_sensitive": true,
@@ -3119,7 +3154,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
       "frontend_referenced": false,
       "name": "record_financial_audit",
       "security_sensitive": true,

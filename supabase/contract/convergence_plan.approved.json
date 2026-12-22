@@ -1,8 +1,7 @@
 {
-  "generated_from": {
-    "column_drift_report": "supabase/contract/column_drift_report.json",
-    "verification_report": "supabase/contract/verification_report.json"
-  },
+  "candidate_sha": "085570a8d912e8736571eb35b0db75b8cf51d274",
+  "candidate_tree_sha": "922a9ce454fe0a3fd0100b25a9f2ade0be675a7f",
+  "contract_manifest_sha256": "2c3bf359de5b5b8c76fae8ce9d7462e32100df993375da0d2ec0d16b1137e6fe",
   "migration_sha256": {
     "20260824200000_meeting_lifecycle_compliance.sql": "54a361fa2847f1696e52e8d97fec8a9aa63e0dc7ee5471abda9b662369cf12bc",
     "20260914190000_harden_mass_assignment_column_privileges.sql": "e8512d06ca63dfa1c3b2e6a564afcde9d1d7515bb0d2b7aa031927a637ab7010",
@@ -37,6 +36,9 @@
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql": "32c91cc2e5072dc98dea5857240e37afe77a68591e0b83d71ad29bec8c7cc4f9",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_internal_caller_guard_restoration.sql": "c1207d22bf445393c63ad70e1560a5e7966967786c3802d4de61dceee9c61c34"
   },
+  "probe_artifact_sha256": "917c104b738791844b511798b5058ae03205ffee916fcd308c7efb61fd36f75d",
+  "probe_captured_at": "2026-10-24T15:32:14Z",
+  "project_ref": "kgsgqvatyleetyquffya",
   "reviewed_apply_set": [
     "20260824200000_meeting_lifecycle_compliance.sql",
     "20260914190000_harden_mass_assignment_column_privileges.sql",
@@ -71,6 +73,7 @@
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_internal_caller_guard_restoration.sql"
   ],
+  "schema": "avenize.convergence.approval",
   "summary": {
     "boundary_closure_migrations": 1,
     "boundary_closure_set": [

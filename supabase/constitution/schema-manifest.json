@@ -156,7 +156,7 @@
     },
     {
       "defined_in": "043_signatures_appointments_schema.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "kind": "table",
       "name": "appointments"
     },
@@ -2633,7 +2633,7 @@
       "name": "search_indexes"
     },
     {
-      "defined_in": "zzz_auth_protocol_repair.sql",
+      "defined_in": "zzzb_security_audit_log_bootstrap.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "security_audit_log"

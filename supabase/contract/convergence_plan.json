@@ -73,8 +73,12 @@
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_internal_caller_guard_restoration.sql"
   ],
   "generated_from": {
-    "column_drift_report": "supabase/contract/column_drift_report.json",
-    "verification_report": "supabase/contract/verification_report.json"
+    "candidate_sha": "085570a8d912e8736571eb35b0db75b8cf51d274",
+    "candidate_tree_sha": "922a9ce454fe0a3fd0100b25a9f2ade0be675a7f",
+    "captured_at": "2026-10-24T15:32:14Z",
+    "probe_artifact": "supabase/contract/probe_artifact.json",
+    "probe_artifact_sha256": "917c104b738791844b511798b5058ae03205ffee916fcd308c7efb61fd36f75d",
+    "project_ref": "kgsgqvatyleetyquffya"
   },
   "items": [
     {
@@ -346,7 +350,8 @@
         "website"
       ],
       "defined_in": [
-        "012_custom_branding.sql"
+        "012_custom_branding.sql",
+        "022_business_branding.sql"
       ],
       "issue": "COLUMN_DRIFT",
       "kind": "table",
@@ -357,7 +362,8 @@
       "replay_safety": "TARGETED_REPAIR_REQUIRED",
       "security_sensitive": false,
       "sources": [
-        "012_custom_branding.sql"
+        "012_custom_branding.sql",
+        "022_business_branding.sql"
       ]
     },
     {
@@ -385,7 +391,8 @@
         "name"
       ],
       "defined_in": [
-        "031_business_infrastructure.sql"
+        "031_business_infrastructure.sql",
+        "039_operations_backbone.sql"
       ],
       "issue": "COLUMN_DRIFT",
       "kind": "table",
@@ -396,7 +403,8 @@
       "replay_safety": "TARGETED_REPAIR_REQUIRED",
       "security_sensitive": false,
       "sources": [
-        "031_business_infrastructure.sql"
+        "031_business_infrastructure.sql",
+        "039_operations_backbone.sql"
       ]
     },
     {

@@ -1,6 +1,6 @@
 {
   "counts": {
-    "indexes": 689
+    "indexes": 690
   },
   "indexes": [
     {
@@ -2274,6 +2274,11 @@
       "table": "payments"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql",
+      "index": "uq_payments_business_idempotency_key",
+      "table": "payments"
+    },
+    {
       "defined_in": "031_business_infrastructure.sql",
       "index": "idx_payroll_items_staff",
       "table": "payroll_items"
@@ -2739,17 +2744,17 @@
       "table": "search_indexes"
     },
     {
-      "defined_in": "zzz_auth_protocol_repair.sql",
+      "defined_in": "zzzb_security_audit_log_bootstrap.sql",
       "index": "idx_security_audit_created",
       "table": "security_audit_log"
     },
     {
-      "defined_in": "999_security_fixes.sql",
+      "defined_in": "zzzb_security_audit_log_bootstrap.sql",
       "index": "idx_security_audit_type",
       "table": "security_audit_log"
     },
     {
-      "defined_in": "999_security_fixes.sql",
+      "defined_in": "zzzb_security_audit_log_bootstrap.sql",
       "index": "idx_security_audit_user",
       "table": "security_audit_log"
     },

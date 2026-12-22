@@ -1,0 +1,560 @@
+{
+  "artifact_sha256": "917c104b738791844b511798b5058ae03205ffee916fcd308c7efb61fd36f75d",
+  "candidate_sha": "085570a8d912e8736571eb35b0db75b8cf51d274",
+  "candidate_tree_sha": "922a9ce454fe0a3fd0100b25a9f2ade0be675a7f",
+  "captured_at": "2026-10-24T15:32:14Z",
+  "column_drift": [
+    {
+      "column": "entity_type",
+      "defined_in": "038_critical_infrastructure.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "activity_timeline"
+    },
+    {
+      "column": "address",
+      "defined_in": "022_business_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "business_branding"
+    },
+    {
+      "column": "custom_name",
+      "defined_in": "012_custom_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "business_branding"
+    },
+    {
+      "column": "custom_tagline",
+      "defined_in": "012_custom_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "business_branding"
+    },
+    {
+      "column": "email",
+      "defined_in": "022_business_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "business_branding"
+    },
+    {
+      "column": "phone",
+      "defined_in": "022_business_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "business_branding"
+    },
+    {
+      "column": "website",
+      "defined_in": "022_business_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "business_branding"
+    },
+    {
+      "column": "entity_type",
+      "defined_in": "038_critical_infrastructure.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "comments"
+    },
+    {
+      "column": "code",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "cost_centers"
+    },
+    {
+      "column": "name",
+      "defined_in": "031_business_infrastructure.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "cost_centers"
+    },
+    {
+      "column": "action",
+      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "demand_activity"
+    },
+    {
+      "column": "details",
+      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "demand_activity"
+    },
+    {
+      "column": "entity_id",
+      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "demand_activity"
+    },
+    {
+      "column": "entity_type",
+      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "demand_activity"
+    },
+    {
+      "column": "lead_id",
+      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "demand_activity"
+    },
+    {
+      "column": "deleted_at",
+      "defined_in": "20260818500000_meeting_recording_capture_phase_b.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "meeting_captures"
+    }
+  ],
+  "column_probe_mode": "publishable_read_only",
+  "column_probe_summary": {
+    "drift": 16,
+    "ok": 0,
+    "probed": 600,
+    "unknown": 584
+  },
+  "edge_functions": [
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "api-gateway"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "ask-avenize"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "campaign-send"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "capture-process"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "discovery-source-ingest"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "dispatch-webhook-deliveries"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "dispatch-webhooks"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "email-service"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "execute-automation"
+    },
+    {
+      "browser_preflight": false,
+      "deployed": true,
+      "http": 405,
+      "name": "export-business-data"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": false,
+      "http": null,
+      "name": "maxkb-knowledge"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paddle-checkout"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paddle-verify"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paddle-webhook"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "parse-intent"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paystack-initialize"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paystack-plan-catalog-sync"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "paystack-reconcile"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paystack-reconcile-cron"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paystack-verify"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paystack-webhook"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "platform-health-check"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 204,
+      "name": "portal-invitation-send"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "process-account-deletions"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "resend-webhook"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "sarah-adjudicate"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "sarah-approval"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "sarah-decision"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "sarah-delegate"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "sarah-execute"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "sarah-plan"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "sarah-specialist-run"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "subscription-checkout"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "subscription-management"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 204,
+      "name": "transcribe-meeting"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "webauthn"
+    }
+  ],
+  "missing": [
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "kind": "table",
+      "name": "comment_attachments",
+      "security_sensitive": false
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql",
+      "kind": "function",
+      "name": "account_deletion_cron_authorized",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20261021003500_paddle_atomic_settlement.sql",
+      "kind": "function",
+      "name": "apply_verified_paddle_lifecycle",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "kind": "function",
+      "name": "can_export_business_data",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "kind": "function",
+      "name": "can_export_scoped_data",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql",
+      "kind": "function",
+      "name": "deactivate_org_unit",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzaaa_demand_capture.sql",
+      "kind": "function",
+      "name": "demand_funnel",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+      "kind": "function",
+      "name": "get_public_booking_availability",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+      "kind": "function",
+      "name": "get_public_booking_context",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzc_my_security_events.sql",
+      "kind": "function",
+      "name": "my_security_events",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20261020190000_atomic_goods_receipt_rpc.sql",
+      "kind": "function",
+      "name": "post_goods_receipt",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20261010100000_email_events_processing_claim.sql",
+      "kind": "function",
+      "name": "reconcile_email_campaign",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20260914190000_harden_mass_assignment_column_privileges.sql",
+      "kind": "function",
+      "name": "record_announcement_view",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzz_capture_emitter.sql",
+      "kind": "function",
+      "name": "record_business_capture",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20261020213000_atomic_purchase_order_save.sql",
+      "kind": "function",
+      "name": "save_draft_purchase_order",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20261021003500_paddle_atomic_settlement.sql",
+      "kind": "function",
+      "name": "settle_verified_paddle_subscription",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20261021001500_paystack_atomic_settlement.sql",
+      "kind": "function",
+      "name": "settle_verified_paystack_payment",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+      "kind": "function",
+      "name": "staff_hr_sensitive",
+      "security_sensitive": true
+    }
+  ],
+  "probe_version": "1",
+  "project_ref": "kgsgqvatyleetyquffya",
+  "schema": "avenize.convergence.probe_artifact",
+  "signature_drift": [
+    {
+      "classification": "SIGNATURE_DRIFT",
+      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
+      "drift": {
+        "live_params": "p_decision_text, p_meeting_id, p_rationale",
+        "manifest": [
+          "p_meeting_id uuid, p_decision_text text, p_rationale text, p_status text"
+        ]
+      },
+      "kind": "function",
+      "name": "save_meeting_decision",
+      "security_sensitive": true
+    }
+  ],
+  "summary": {
+    "column_drift_tables": 16,
+    "edge_functions_missing": [
+      "maxkb-knowledge"
+    ],
+    "edge_functions_preflight_failed": [
+      "export-business-data"
+    ],
+    "missing": 18,
+    "signature_drift": 1,
+    "unknown": 10
+  },
+  "target": "https://kgsgqvatyleetyquffya.supabase.co",
+  "unknown": [
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+      "kind": "function",
+      "name": "staff_visible_birthdays",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "046_missing_table_backfill.sql",
+      "kind": "bucket",
+      "name": "avatars",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260822135000_brand_assets_bucket.sql",
+      "kind": "bucket",
+      "name": "brand-assets",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260929080000_full_data_export_closeout.sql",
+      "kind": "bucket",
+      "name": "data-exports",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "1001_documents_storage_bucket.sql",
+      "kind": "bucket",
+      "name": "documents",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "kind": "bucket",
+      "name": "files",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260820210000_native_meetings.sql",
+      "kind": "bucket",
+      "name": "meeting-captures",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
+      "kind": "bucket",
+      "name": "meeting-recordings",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260819025000_receipt_ocr.sql",
+      "kind": "bucket",
+      "name": "receipts",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "082_schema_drift_repair.sql",
+      "kind": "bucket",
+      "name": "signatures",
+      "security_sensitive": false
+    }
+  ]
+}
