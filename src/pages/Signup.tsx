@@ -2,6 +2,7 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { getAuthErrorMessage } from '../lib/authErrors'
 import PasswordStrength from '../components/PasswordStrength'
 import GoogleMark from '../components/GoogleMark'
 import GitHubMark from '../components/GitHubMark'
@@ -108,8 +109,7 @@ export default function Signup() {
       },
     })
     if (signUpError) {
-      const message = signUpError.message || 'Could not create the account. Please try again.'
-      setError(message); setLoading(false); return
+      setError(getAuthErrorMessage(signUpError, 'Could not create the account. Please try again.')); setLoading(false); return
     }
     try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
     if (!authData.session) { setStep('success'); setLoading(false); return }
