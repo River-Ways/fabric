@@ -1,6 +1,6 @@
 {
- "updated_at": "2026-11-01T06:41:00Z",
- "updated_by": "automation-b-20261101T0630Z",
+ "updated_at": "2026-12-22T06:40:00Z",
+ "updated_by": "automation-b-20261222T0631Z",
  "blockers": [
   {
    "id": "issue-636-db-replay-verification",
@@ -31,6 +31,17 @@
    "pr": 643,
    "partial_fix": "scripts/test_convergence_guards.sh wired into a blocking ci.yml job (PR #643). The DB-backed second-apply replay step remains NOT added: it needs a Postgres service and would turn a currently-green job red until #636 is repaired.",
    "what_would_unblock_remaining": "Human scope decision on adding a second-apply idempotency replay step to ci.yml database-tests."
+  },
+  {
+   "id": "issue-1029-payroll-attention-visibility-decision",
+   "issue": 1029,
+   "severity": "P1-security",
+   "status": "BLOCKED (owner decision required)",
+   "detected_by": "automation-b-20261222T0631Z",
+   "reason": "Automation A's queue ranks 1029 first and recommends NEW_AUTHORING, but the issue itself lists four decisions it says must not be assumed: which roles may see payroll-related exception amounts, what the feed should expose (amount / status-only / role-filtered), whether the restriction belongs in the feed RLS, the producer, or both, and whether scan_exceptions/observer_snapshot/trust_health keep anon EXECUTE. The issue closes with 'No production change is proposed here until the product decision above is made.' Choosing a role policy for payroll amounts is a security-exception decision, which the charter reserves for explicit review, so this run did not assume one.",
+   "what_would_unblock": "An owner decision on the four questions in issue 1029 (at minimum: which roles may read payroll exception amounts, and whether the restriction is enforced in attention_viewable RLS, in scan_exceptions, or both). Then: branch fix/attention-exceptions-payroll-visibility from main, stop scan_exceptions writing total_net into the exception prose, gate the feed by role, and add the derived-path tests plus the negative control the issue lists.",
+   "safe_work_completed": "Dedup confirmed no open PR or branch implements 1029 (branch described in the issue comment returns 404; no open PR names it). The disclosed producer (scan_exceptions) and consumer (attention_viewable) paths are named in the issue from a live postgres:15 probe; nothing was changed.",
+   "note": "Database-dependent acceptance tests for this issue cannot run in this sandbox (no PostgreSQL); they are BLOCKED, not pass."
   }
  ],
  "note": "Issue #636 text confirmed SOURCE-CONFIRMED: it names public.intelligence_capacity(uuid) and the exact replay mechanism (zz_ file aborts at line 1520 on return-type change; line 122 re-runs and restores lanname=sql, prosecdef=t, has_guard=f, authenticated can execute=t). CI wiring (SOURCE-CONFIRMED): ci.yml:244 applies once; schema-drift.yml:272 audits final state after that single apply; no workflow replays the chain, so #636's second-pass mechanism is not gated. test_convergence_guards.sh is unwired."
