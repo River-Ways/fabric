@@ -331,6 +331,17 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_crm_tenant_ownership_acceptance.sql
 
+      # The revenue journey end to end, including the anonymous legs: a visitor
+      # submits the lead, an operator turns it into a request and a quote, the
+      # customer opens the share link and accepts, and every state is read back
+      # from persisted rows. Fails on the chain before 20261222190000 (ownership
+      # authority) and before 20261222200000 (public intake).
+      - name: Lead to quote acceptance journey
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_lead_to_quote_acceptance_journey.sql
+
       # Journey-level defect class: a SECURITY DEFINER RPC that writes a column
       # no migration creates type-checks and applies cleanly (plpgsql resolves
       # the field at execution time), then aborts for every caller. Reading the

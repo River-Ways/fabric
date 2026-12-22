@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   createLeadRequest, createDemandQuote, createSalesOrder, transitionDemand,
   fetchLeadChain, fetchDemandActivity, canOrder,
+  quoteShareUrl, quoteIsShareable, describeTransition,
   REQUEST_TYPES, REQUEST_STATUS, QUOTE_STATUS, ORDER_STATUS,
   type DemandChain, type DemandActivityItem, type RequestType, type LeadRequest,
   type DemandQuote, type Urgency,
@@ -76,13 +77,28 @@ export default function DemandActionCentre({ leadId, onToast }: Props) {
 
         {/* individual entities with transition controls */}
         {requests.length > 0 && (
-          <EntityList title="Requests" entities={requests.map((r) => ({ id: r.id, label: `Request #${r.request_number} — ${r.title}`, status: r.status, meta: `${REQUEST_TYPES[r.request_type]} · ${r.urgency}` }))} entity="request" onDone={() => void refresh()} />
+          <EntityList title="Requests" entity="request" onDone={() => void refresh()} onToast={onToast} entities={requests.map((r) => ({ id: r.id, label: `Request #${r.request_number} — ${r.title}`, status: r.status, meta: `${REQUEST_TYPES[r.request_type]} · ${r.urgency}` }))} />
         )}
         {quotes.length > 0 && (
-          <EntityList title="Quotes" entities={quotes.map((q) => ({ id: q.id, label: `Quote — ${formatCurrency(q.total)}`, status: q.status, meta: `valid until ${q.valid_until ? formatDate(q.valid_until) : '—'}` }))} entity="quote" onDone={() => void refresh()} />
+          <EntityList
+            title="Quotes"
+            entity="quote"
+            onDone={() => void refresh()}
+            onToast={onToast}
+            entities={quotes.map((q) => ({
+              id: q.id,
+              label: `Quote — ${formatCurrency(q.total)}`,
+              status: q.status,
+              meta: `valid until ${q.valid_until ? formatDate(q.valid_until) : '—'}`,
+              shareUrl: quoteIsShareable(q.status) ? quoteShareUrl(q.access_token) : null,
+              shareHint: quoteIsShareable(q.status)
+                ? 'Customer link unavailable — this quote has no share token.'
+                : 'Send the quote first: the customer link only works once it is sent.',
+            }))}
+          />
         )}
         {orders.length > 0 && (
-          <EntityList title="Orders" entities={orders.map((o) => ({ id: o.id, label: `Order #${o.order_number} — ${formatCurrency(o.total)}`, status: o.status, meta: '' }))} entity="order" onDone={() => void refresh()} />
+          <EntityList title="Orders" entity="order" onDone={() => void refresh()} onToast={onToast} entities={orders.map((o) => ({ id: o.id, label: `Order #${o.order_number} — ${formatCurrency(o.total)}`, status: o.status, meta: '' }))} />
         )}
 
         {activity.length > 0 && (
@@ -128,11 +144,12 @@ function ChainPill({ label, items, empty }: { label: string; items: { id: string
   )
 }
 
-function EntityList({ title, entities, entity, onDone }: {
+function EntityList({ title, entities, entity, onDone, onToast }: {
   title: string
-  entities: { id: string; label: string; status: string; meta: string }[]
+  entities: { id: string; label: string; status: string; meta: string; shareUrl?: string | null; shareHint?: string }[]
   entity: 'request' | 'quote' | 'order'
   onDone: () => void
+  onToast: Props['onToast']
 }) {
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
@@ -164,14 +181,35 @@ function EntityList({ title, entities, entity, onDone }: {
                     className="rounded-md bg-[var(--av-primary-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--av-primary)] disabled:opacity-50"
                     onClick={async () => {
                       setBusy(true)
-                      await transitionDemand(entity, e.id, o)
+                      const ok = await transitionDemand(entity, e.id, o)
                       setBusy(false)
+                      const feedback = describeTransition(entity, o, ok)
+                      onToast(feedback.message, feedback.ok ? 'success' : 'error')
                       onDone()
                     }}
                   >
                     → {o}
                   </button>
                 ))}
+                {entity === 'quote' && e.shareUrl && (
+                  <button
+                    type="button"
+                    className="rounded-md border border-[var(--av-primary)] px-2 py-0.5 text-[10px] font-medium text-[var(--av-primary)]"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(e.shareUrl as string)
+                        onToast('Customer link copied — send it to them to accept the quote.', 'success')
+                      } catch {
+                        onToast(`Could not copy automatically. The link is: ${e.shareUrl}`, 'error')
+                      }
+                    }}
+                  >
+                    Copy customer link
+                  </button>
+                )}
+                {entity === 'quote' && !e.shareUrl && e.shareHint && (
+                  <span className="py-0.5 text-[10px] text-[var(--av-text-muted)]">{e.shareHint}</span>
+                )}
                 {e.meta && <span className="py-0.5 text-[10px] text-[var(--av-text-disabled)]">{e.meta}</span>}
               </div>
             )}

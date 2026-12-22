@@ -14,6 +14,7 @@ export default function QuotePortal() {
   const [loading, setLoading] = useState(true)
   const [responded, setResponded] = useState<'accepted' | 'rejected' | null>(null)
   const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
 
   useEffect(() => {
     if (!token) return
@@ -24,13 +25,23 @@ export default function QuotePortal() {
   async function respond(accept: boolean) {
     if (!token) return
     setBusy(true)
+    setProblem(null)
     const ok = await respondToQuote(token, accept)
     setBusy(false)
-    if (ok) {
-      setResponded(accept ? 'accepted' : 'rejected')
-      const q = await getPublicQuote(token)
-      setQuote(q)
+    if (!ok) {
+      // Never leave the button doing nothing: the quote may have been answered
+      // on another device, withdrawn, or expired since this page loaded.
+      setProblem(
+        'We could not record your response. This quote may already have been answered, withdrawn or expired. ' +
+        'Refresh to see its current status, or contact the business for a new link.'
+      )
+      const fresh = await getPublicQuote(token)
+      if (fresh) setQuote(fresh)
+      return
     }
+    setResponded(accept ? 'accepted' : 'rejected')
+    const fresh = await getPublicQuote(token)
+    if (fresh) setQuote(fresh)   // a failed read must not turn a success into "not found"
   }
 
   if (loading) {
@@ -97,6 +108,12 @@ export default function QuotePortal() {
             </tr>
           </tfoot>
         </table>
+
+        {problem && (
+          <p role="alert" className="mt-6 rounded-xl border border-[var(--av-warning)] bg-[var(--av-surface-2)] p-3 text-center text-sm text-[var(--av-text)]">
+            {problem}
+          </p>
+        )}
 
         {responded ? (
           <div className="mt-6 rounded-xl border p-4 text-center" style={{ borderColor: responded === 'accepted' ? 'var(--av-success)' : 'var(--av-danger)' }}>

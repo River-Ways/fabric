@@ -35,26 +35,29 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
     setLoading(true)
     setError(null)
     
-    try {
-      // Save lead to Supabase
-      const { error: dbError } = await supabase
-        .from('leads')
-        .insert({
-          business_id: businessId || null,
-          full_name: form.full_name,
-          company_name: form.company_name,
-          email: form.email,
-          phone: form.phone || null,
-          message: form.message || null,
-          interested_in: form.interested_in,
-          source: source,
-          referrer: document.referrer || null,
-          metadata: {
-            user_agent: navigator.userAgent,
-          },
-        })
+    // A visitor is not signed in, and anon holds no INSERT grant on `leads`, so
+    // a direct insert can never succeed here. The intake RPC is the only path
+    // that works for a public visitor, and it is the only path that lets the
+    // server decide status and timestamps.
+    if (!businessId) {
+      setError('This form is not connected to a business yet. Please use the contact details on the site.')
+      setLoading(false)
+      return
+    }
 
-      if (dbError) {
+    try {
+      const { data: leadId, error: dbError } = await supabase.rpc('submit_public_lead', {
+        p_business_id: businessId,
+        p_full_name: form.full_name,
+        p_email: form.email,
+        p_phone: form.phone || null,
+        p_company_name: form.company_name || null,
+        p_message: form.message || null,
+        p_interested_in: form.interested_in || null,
+        p_source: source || 'website',
+      })
+
+      if (dbError || !leadId) {
         // Do NOT show the success screen. It promises a callback within 24
         // hours, and the lead was never recorded — the customer would wait for
         // a call that no one knows to make.

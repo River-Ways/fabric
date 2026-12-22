@@ -216,6 +216,7 @@ if [ "$WITH_DB" = "1" ]; then
         44_offboard_actor_business_scope
         45_module_integration_acceptance
         46_crm_tenant_ownership_acceptance
+        48_lead_to_quote_acceptance_journey
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)

@@ -341,3 +341,42 @@ export function nextStatuses(entity: 'request' | 'quote' | 'order', current: str
   }
   return (map[entity] as Record<string, string[]>)[current] ?? []
 }
+
+// ---- customer link + transition feedback -------------------------------
+// The public portal keys off quotes.access_token, so the operator has to be
+// able to hand that link to the customer. It only works once the quote has
+// left draft (the portal returns nothing for a draft), so both facts are
+// derived here rather than re-implemented per screen.
+
+export function quoteShareUrl(token: string | null, origin?: string): string | null {
+  if (!token || token.trim().length < 32) return null
+  const base = origin ?? (typeof window !== 'undefined' ? window.location.origin : '')
+  if (!base) return null
+  return `${base.replace(/\/+$/, '')}/quote/${token.trim()}`
+}
+
+export function quoteIsShareable(status: QuoteStatus): boolean {
+  return status === 'sent' || status === 'viewed'
+}
+
+export interface TransitionFeedback {
+  ok: boolean
+  message: string
+}
+
+// A transition that returns false is the normal way this API says "no": the
+// move is not permitted from the current state. Silence here reads as success,
+// so every caller states the outcome explicitly.
+export function describeTransition(entity: 'request' | 'quote' | 'order', toStatus: string, ok: boolean): TransitionFeedback {
+  const label = entity === 'quote' ? 'quote' : entity === 'request' ? 'request' : 'order'
+  if (ok) {
+    if (entity === 'quote' && toStatus === 'sent') {
+      return { ok, message: `Quote marked sent. Share the customer link so they can accept it.` }
+    }
+    return { ok, message: `The ${label} is now ${toStatus.replace(/_/g, ' ')}.` }
+  }
+  if (entity === 'quote' && toStatus === 'sent') {
+    return { ok, message: `Could not send the quote — it may already have moved on. Reload and check its current status.` }
+  }
+  return { ok, message: `Could not move the ${label} to ${toStatus.replace(/_/g, ' ')}. Reload to see its current status.` }
+}
