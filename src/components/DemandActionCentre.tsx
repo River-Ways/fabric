@@ -144,7 +144,7 @@ function ChainPill({ label, items, empty }: { label: string; items: { id: string
   )
 }
 
-function EntityList({ title, entities, entity, onDone, onToast }: {
+export function EntityList({ title, entities, entity, onDone, onToast }: {
   title: string
   entities: { id: string; label: string; status: string; meta: string; shareUrl?: string | null; shareHint?: string }[]
   entity: 'request' | 'quote' | 'order'
