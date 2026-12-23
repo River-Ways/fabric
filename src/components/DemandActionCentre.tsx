@@ -6,7 +6,7 @@ import { formatDate, formatDateTime, formatCurrency } from '../lib/format'
 
 import { useCallback, useEffect, useState } from 'react'
 import {
-  createLeadRequest, createDemandQuote, createSalesOrder, transitionDemand,
+  createLeadRequest, createDemandQuote, createSalesOrder, transitionDemand, allowedTransitions,
   fetchLeadChain, fetchDemandActivity, canOrder,
   quoteShareUrl, quoteIsShareable, describeTransition,
   REQUEST_TYPES, REQUEST_STATUS, QUOTE_STATUS, ORDER_STATUS,
@@ -153,12 +153,6 @@ function EntityList({ title, entities, entity, onDone, onToast }: {
 }) {
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
-  const transitions: Record<string, string[]> = {
-    request: ['reviewing', 'qualified', 'quoted', 'accepted', 'fulfilled', 'rejected', 'abandoned'],
-    quote: ['sent', 'accepted', 'rejected', 'expired'],
-    order: ['in_fulfilment', 'fulfilled', 'completed', 'cancelled'],
-  }
-  const opts = transitions[entity]
   return (
     <div>
       <p className="text-[11px] font-medium uppercase text-[var(--av-text-muted)]">{title}</p>
@@ -174,7 +168,7 @@ function EntityList({ title, entities, entity, onDone, onToast }: {
             </button>
             {open === e.id && (
               <div className="mt-1 flex flex-wrap gap-1.5 pl-2">
-                {opts.filter((o) => o !== e.status).map((o) => (
+                {allowedTransitions(entity, e.status).map((o) => (
                   <button
                     key={o}
                     disabled={busy}
@@ -191,6 +185,9 @@ function EntityList({ title, entities, entity, onDone, onToast }: {
                     → {o}
                   </button>
                 ))}
+                {allowedTransitions(entity, e.status).length === 0 && !(entity === 'quote' && e.shareUrl) && (
+                  <span className="text-[10px] text-[var(--av-text-muted)]">No further moves</span>
+                )}
                 {entity === 'quote' && e.shareUrl && (
                   <button
                     type="button"

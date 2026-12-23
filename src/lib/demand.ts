@@ -203,6 +203,49 @@ export async function createSalesOrder(params: {
   return (data as string | null) ?? null
 }
 
+// The moves an operator may make on a demand record. This mirrors the map in
+// zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_lead_to_quote_state_machine.sql
+// on purpose: the UI must not offer a button the database will refuse, and the
+// database must not accept a move the UI would never show. The customer's own
+// decision arrives through the share token (respond_to_quote), not from here.
+export const DEMAND_TRANSITIONS: Record<'request' | 'quote' | 'order', Record<string, string[]>> = {
+  request: {
+    new: ['reviewing', 'qualified', 'rejected', 'abandoned'],
+    reviewing: ['qualified', 'quoted', 'rejected', 'abandoned'],
+    qualified: ['quoted', 'accepted', 'rejected', 'abandoned'],
+    quoted: ['accepted', 'rejected', 'abandoned'],
+    accepted: ['fulfilled'],
+    rejected: ['reviewing'],
+    abandoned: ['reviewing'],
+    fulfilled: [],
+  },
+  quote: {
+    draft: ['sent', 'expired', 'rejected'],
+    sent: ['viewed', 'accepted', 'rejected', 'expired'],
+    viewed: ['accepted', 'rejected', 'expired'],
+    accepted: ['converted'],
+    expired: ['sent'],
+    rejected: [],
+    converted: [],
+  },
+  order: {
+    confirmed: ['in_fulfilment', 'cancelled'],
+    in_fulfilment: ['fulfilled', 'cancelled'],
+    fulfilled: ['completed'],
+    completed: [],
+    cancelled: [],
+  },
+}
+
+export function allowedTransitions(entity: 'request' | 'quote' | 'order', from: string | null | undefined): string[] {
+  if (!from) return []
+  return DEMAND_TRANSITIONS[entity]?.[from] ?? []
+}
+
+export function canTransition(entity: 'request' | 'quote' | 'order', from: string | null | undefined, to: string): boolean {
+  return allowedTransitions(entity, from).includes(to)
+}
+
 export async function transitionDemand(entity: 'request' | 'quote' | 'order', id: string, toStatus: string, lostReason?: string): Promise<boolean> {
   const { data, error } = await supabase.rpc('transition_demand', {
     p_entity: entity, p_entity_id: id, p_to_status: toStatus, p_lost_reason: lostReason ?? null,

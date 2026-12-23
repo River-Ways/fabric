@@ -6726,3 +6726,79 @@ Apply `20261222200000_public_lead_intake.sql` (+ the chain) to production;
 until then the public form and the customer quote link are fixed in the tree and
 not in the running product. `get_quote_by_token` has no rate limit and unsent
 tokens are never expired — acceptable at 48 random characters, not verified here.
+
+---
+
+## Session 10 (2026-12-23): Customer One journey — five defects found by driving it, not reading it
+
+Independently validated the visitor → lead → request → quote → public acceptance
+chain against a **fresh 474-migration chain** on postgres:15, then fixed what the
+driving found. Every defect below was **measured** first (a real call, a real
+readback); none was inferred from reading code.
+
+### The class: a rule applied to everything, including the thing it breaks
+`zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` injects
+`PERFORM public.assert_business_access(p_business_id)` into **every** security
+definer function whose body takes `p_business_id`. That is right for tenant data
+and wrong for a public intake. `submit_public_lead` therefore refused every
+signed-in visitor who is not a member of the business being enquired at:
+**an anonymous stranger could leave their details, a logged-in stranger could
+not.** Measured matrix: `anon/no-sub → OK`, `signed-in other tenant → 42501
+NOT_AUTHORIZED`, `member → OK`.
+
+Fix: re-declare the intake after every injector (a file with 55 `z`s, so it sorts
+last) with an explicit comment that the missing guard is deliberate, and a
+regression assertion (J14c) that fails if the guard returns. A blanket rule needs
+a named exception, or it will be re-applied by the next regeneration.
+
+### transition_demand validated vocabulary, not transitions
+Measured on the shipped chain: `draft → accepted` returned **true** (an operator
+could record a customer acceptance that never happened), and `accepted → sent`
+returned **true** (a real acceptance could be erased). Both persisted. The
+function was a status setter with a regex, not a state machine.
+
+Fix: an explicit allowed-transition map per entity, keeping operator agency (a
+phone decision is still a decision — the `demand_activity` row records **who**),
+returning `false` and touching nothing on a refused move. The client map
+(`DEMAND_TRANSITIONS`) is cross-checked **against the SQL** by a test that parses
+`v_allowed := case v_from …` — a literal copy would pass while the two drifted.
+
+### A second, weaker implementation of the same rule
+A 3-arg `transition_demand` overload survived, granted to **PUBLIC**, validating
+nothing, writing no activity, skipping timestamp side-effects. It now delegates
+to the validated signature and its PUBLIC grant is revoked. One rule, one
+implementation.
+
+### The customer's decision was nowhere in the append-only trail
+`respond_to_quote` set the status and notified, but wrote no `demand_activity`
+row — the only evidence was a **notification the user can delete**. J8c ("≥3
+activity events") passed for the wrong reason: it counted earlier hops. Fixed by
+recording the decision with a **NULL actor** (the customer, via the share token)
+and by asserting that specific row (J8d).
+
+### An assignment nobody is told about is not an assignment
+Assigning a lead wrote the column and created **0 notifications for the
+assignee**. Added a best-effort trigger (same contract `demand_notify` keeps),
+keyed to the change so a re-save does not re-notify (J2e).
+
+### Evidence discipline (the part that makes the rest trustworthy)
+- `tests/database/48_…`: 23 → **29 assertions**; 474/474 migrations apply clean.
+- **Five negative controls, each reverting one fix on an otherwise identical
+  database cloned from the fixed one**, all load-bearing:
+  `drop crm_ownership_authority` → J2d FAILED; pre-fix intake → J14c FAILED
+  (42501); pre-fix transition_demand → J17 FAILED; pre-fix respond_to_quote →
+  J8d FAILED; drop the assignment trigger → J2e FAILED.
+- Whole-suite comparison: **suite 48 fails on the pre-fix chain and passes on the
+  fixed one**; every other database suite has identical results in both
+  (13 pre-existing failures, unchanged).
+- Gates: tsc 0; vitest **1415/1415** (153 files); build clean; schema drift OK;
+  design PASS (hex 590 vs baseline 1175); pricing HOLDS; contract manifest
+  deterministic (1217 objects).
+
+### Standing, not fixed here
+- `security.dependency` P2 (non-blocking): `dompurify`, `react-router`,
+  `react-router-dom` carry production advisories. A dependency bump is its own
+  decision, not a journey fix.
+- The manifest still lists a `respond_to_quote(text,text)` signature that the
+  portal closure dropped; the live database has only the boolean overload.
+- Not applied to production: this migration needs the chain apply.

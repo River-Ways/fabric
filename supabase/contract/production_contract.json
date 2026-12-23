@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 656,
+    "functions": 657,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -8740,6 +8740,17 @@
     },
     {
       "kind": "function",
+      "name": "notify_lead_assignment",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_lead_to_quote_state_machine.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "objective_cascade_tree",
       "defined_in": "20260822120000_governance_layer.sql",
       "repairable": false,
@@ -9757,7 +9768,7 @@
     {
       "kind": "function",
       "name": "respond_to_quote",
-      "defined_in": "zzzzzzzzzzzzzz_quote_portal_contract_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_lead_to_quote_state_machine.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10858,7 +10869,7 @@
     {
       "kind": "function",
       "name": "submit_public_lead",
-      "defined_in": "20261222200000_public_lead_intake.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_lead_to_quote_state_machine.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11122,7 +11133,7 @@
     {
       "kind": "function",
       "name": "transition_demand",
-      "defined_in": "zzzaaa_demand_capture.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_lead_to_quote_state_machine.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -12925,6 +12936,9 @@
       ""
     ],
     "notify_email_channel": [
+      ""
+    ],
+    "notify_lead_assignment": [
       ""
     ],
     "objective_cascade_tree": [

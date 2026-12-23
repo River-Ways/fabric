@@ -25,6 +25,7 @@ DECLARE
   v_act         INT; v_lead_status TEXT; v_req_status TEXT;
   v_sha         TEXT; v_chk UUID; v_raised BOOLEAN;
   v_public_lead UUID; v_again UUID; v_ts1 TIMESTAMPTZ; v_ts2 TIMESTAMPTZ;
+  v_ok3 BOOLEAN; v_draft_lead UUID; v_draft_req UUID; v_draft UUID;
 BEGIN
   ------------------------------------------------------------------ fixtures
   INSERT INTO public.organizations(name) VALUES ('j48-a-'||run) RETURNING id INTO v_org;
@@ -83,6 +84,22 @@ BEGIN
   END;
   IF NOT v_raised THEN RAISE EXCEPTION 'J2d FAILED: staff transferred a lead to another person'; END IF;
   RAISE NOTICE 'OK  J2d staff cannot hand the lead to someone else';
+
+  ------------------------------------------- J2e the assignee is told
+  -- An assignment the assignee never learns about is not an assignment. The
+  -- re-save proves the notification is keyed to the change, not to the write.
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner)::text, true);
+  SET LOCAL ROLE authenticated;
+  UPDATE public.leads SET assigned_to = v_colleague WHERE id = v_lead;
+  UPDATE public.leads SET assigned_to = v_colleague WHERE id = v_lead;
+  RESET ROLE;
+
+  SELECT count(*) INTO v_cnt FROM public.notifications
+   WHERE user_id = v_col_uid AND entity_type = 'leads' AND entity_id = v_lead;
+  IF v_cnt <> 1 THEN
+    RAISE EXCEPTION 'J2e FAILED: the assignee received % notifications (expected exactly 1)', v_cnt;
+  END IF;
+  RAISE NOTICE 'OK  J2e the assignee is notified once, and a re-save does not notify again';
 
   RESET ROLE;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner)::text, true);
@@ -192,6 +209,16 @@ BEGIN
   SELECT count(*) INTO v_act FROM public.demand_activity WHERE lead_id = v_lead;
   IF v_act < 3 THEN RAISE EXCEPTION 'J8c FAILED: demand_activity trail too short (%)', v_act; END IF;
   RAISE NOTICE 'OK  J8c demand_activity records % events across the journey', v_act;
+
+  ------------------------------- J8d the decision itself is in the trail
+  -- J8c counts events from earlier hops, so it would still pass if the
+  -- acceptance itself were never recorded. This asserts the specific row.
+  SELECT count(*) INTO v_cnt FROM public.demand_activity
+   WHERE entity_id = v_quote AND action = 'quote.accepted' AND actor_staff_id IS NULL;
+  IF v_cnt <> 1 THEN
+    RAISE EXCEPTION 'J8d FAILED: the customer decision is not in the append-only trail (% rows)', v_cnt;
+  END IF;
+  RAISE NOTICE 'OK  J8d the acceptance is in demand_activity with a NULL actor (customer, not staff)';
 
   ------------------------------- J9 a quote can only be answered once
   SET LOCAL ROLE anon;
@@ -303,6 +330,28 @@ BEGIN
   IF v_cnt <> 1 THEN RAISE EXCEPTION 'J14b FAILED: % duplicate leads', v_cnt; END IF;
   RAISE NOTICE 'OK  J14b a repeat submit returns the same lead (no duplicate in the pipeline)';
 
+  ------------------------------- J14c identity does not gate a public form
+  -- A visitor who happens to be signed in to ANOTHER business is still a
+  -- visitor. The tenant-guard injector used to refuse them (42501), which made
+  -- the form work only for people with no account.
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_b_uid)::text, true);
+  SET LOCAL ROLE authenticated;
+  v_public_lead := NULL;
+  BEGIN
+    v_public_lead := public.submit_public_lead(
+      v_biz, 'Signed-in Sam', run || '-signedin@example.test', NULL, NULL, NULL, NULL, 'website');
+  EXCEPTION WHEN OTHERS THEN
+    RAISE EXCEPTION 'J14c FAILED: a signed-in visitor from another business was refused (% %)', SQLSTATE, SQLERRM;
+  END;
+  RESET ROLE;
+  IF v_public_lead IS NULL THEN
+    RAISE EXCEPTION 'J14c FAILED: a signed-in visitor from another business could not submit';
+  END IF;
+  SELECT business_id, status INTO STRICT v_chk, v_status FROM public.leads WHERE id = v_public_lead;
+  IF v_chk <> v_biz THEN RAISE EXCEPTION 'J14c FAILED: the lead landed in the wrong business'; END IF;
+  IF v_status <> 'new' THEN RAISE EXCEPTION 'J14c FAILED: the lead arrived as %', v_status; END IF;
+  RAISE NOTICE 'OK  J14c a signed-in visitor from another business can submit';
+
   ------------------------------- J15 the intake path refuses bad input
   SET LOCAL ROLE anon;
   PERFORM set_config('request.jwt.claims', '', true);
@@ -338,6 +387,64 @@ BEGIN
   SELECT count(*) INTO v_cnt FROM public.leads WHERE email = 'direct@example.test';
   IF v_cnt <> 0 THEN RAISE EXCEPTION 'J16 FAILED: direct anon write persisted'; END IF;
   RAISE NOTICE 'OK  J16 a visitor still cannot set status/timestamps by writing the table';
+
+  ------------------------- J17 a member cannot invent a customer decision
+  -- The operator may record a decision taken by phone, but a DRAFT quote has
+  -- not been sent, so "accepted" would be a record of something that never
+  -- happened. Measured on the pre-fix chain: this returned true.
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_sales_uid)::text, true);
+  SET LOCAL ROLE authenticated;
+  INSERT INTO public.leads(business_id,full_name,email,status,source)
+    VALUES (v_biz,'Draft Dana', run||'-draft@example.test','new','referral')
+    RETURNING id INTO v_draft_lead;
+  v_draft_req := public.create_lead_request(v_draft_lead,'product','Draft request','d',NULL,1,NULL,NULL,'normal','[]'::jsonb);
+  v_draft := public.create_quote(v_draft_lead,'Draft quote','[{"name":"W","quantity":1,"unit_price":1000}]'::jsonb,v_draft_req,NULL,0,NULL,NULL);
+
+  v_ok  := public.transition_demand('quote', v_draft, 'accepted', NULL);   -- validated signature
+  v_ok3 := public.transition_demand(v_draft, 'quote', 'accepted');         -- legacy signature
+  RESET ROLE;
+
+  SELECT status INTO STRICT v_status FROM public.quotes WHERE id = v_draft;
+  IF COALESCE(v_ok,true) THEN
+    RAISE EXCEPTION 'J17 FAILED: a draft quote was marked accepted by a member';
+  END IF;
+  IF COALESCE(v_ok3,true) THEN
+    RAISE EXCEPTION 'J17b FAILED: the legacy overload bypassed the state machine';
+  END IF;
+  IF v_status <> 'draft' THEN
+    RAISE EXCEPTION 'J17c FAILED: a refused transition still changed the row (status %)', v_status;
+  END IF;
+  RAISE NOTICE 'OK  J17 a member cannot mark an unsent quote accepted, through either overload';
+
+  ---------------------- J17d an acceptance cannot be walked backwards
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_sales_uid)::text, true);
+  SET LOCAL ROLE authenticated;
+  v_ok := public.transition_demand('quote', v_quote, 'sent', NULL);
+  RESET ROLE;
+  SELECT status INTO STRICT v_status FROM public.quotes WHERE id = v_quote;
+  IF COALESCE(v_ok,true) THEN
+    RAISE EXCEPTION 'J17d FAILED: an accepted quote was moved back to sent';
+  END IF;
+  IF v_status <> 'accepted' THEN
+    RAISE EXCEPTION 'J17d FAILED: the accepted quote is now %', v_status;
+  END IF;
+  RAISE NOTICE 'OK  J17d an accepted quote cannot be walked back to sent';
+
+  ---------------------- J17e the map is not a blanket refusal
+  -- A state machine that refuses everything would pass J17 and fail the
+  -- product. The legitimate operator move must still work.
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_sales_uid)::text, true);
+  SET LOCAL ROLE authenticated;
+  v_ok := public.transition_demand('quote', v_draft, 'sent', NULL);
+  RESET ROLE;
+  SELECT status INTO STRICT v_status FROM public.quotes WHERE id = v_draft;
+  IF NOT COALESCE(v_ok,false) THEN
+    RAISE EXCEPTION 'J17e FAILED: the legitimate draft -> sent was refused';
+  END IF;
+  IF v_status <> 'sent' THEN
+    RAISE EXCEPTION 'J17e FAILED: draft -> sent returned true but the row is %', v_status;
+  END IF;
+  RAISE NOTICE 'OK  J17e the legitimate draft -> sent still works';
 
   RAISE NOTICE '';
   RAISE NOTICE 'Lead -> Request -> Quote -> public acceptance: ALL JOURNEY ASSERTIONS PASSED';
