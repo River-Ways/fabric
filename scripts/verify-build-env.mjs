@@ -29,15 +29,14 @@ if (problems.length === 0) {
   process.exit(0)
 }
 
-const message = `Cannot build: ${problems.join('; ')}.`
 if (ALLOW) {
-  console.warn(`WARN: ${message}`)
+  console.warn(`WARN: building without Supabase configuration: ${problems.join('; ')}.`)
   console.warn('Continuing because VITE_ALLOW_PLACEHOLDER_SUPABASE=1 (local UI work only).')
   console.warn('This artifact carries placeholder configuration and must never be deployed.')
   process.exit(0)
 }
 
-console.error(message)
+console.error(`Cannot build: ${problems.join('; ')}.`)
 console.error('Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY for the build.')
 console.error('For local UI work only: VITE_ALLOW_PLACEHOLDER_SUPABASE=1')
 process.exit(1)
