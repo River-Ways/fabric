@@ -336,6 +336,14 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
+      # #1029: the SECURITY DEFINER scanner must not copy a management-only
+      # payroll amount into the member-readable feed.
+      - name: Derived payroll amount is not disclosed through attention_exceptions
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/51_attention_exceptions_payroll_redaction.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
