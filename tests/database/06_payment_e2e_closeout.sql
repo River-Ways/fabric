@@ -41,8 +41,20 @@ on conflict do nothing;
 insert into auth.users (id, email) values
   (:'admin_user'::uuid, 'closeout-admin@riverways.test')
 on conflict (id) do nothing;
-insert into public.riverways_admins (email) values ('closeout-admin@riverways.test')
-on conflict (email) do nothing;
+-- Platform authority now comes from a scoped grant, not the deprecated
+-- allowlist. A row in riverways_admins after the 2026-12-23 migration grants
+-- nothing, by design: there is exactly one source of authority.
+insert into public.platform_employees
+  (work_email, user_id, full_name, employment_status, onboarding_status)
+values
+  ('closeout-admin@riverways.test', :'admin_user'::uuid, 'Closeout Admin', 'active', 'complete')
+on conflict (work_email) do nothing;
+insert into public.platform_permission_grants
+  (employee_id, scope_key, granted_by_email, reason)
+select pe.id, 'platform.owner', 'system:closeout-fixture', 'Closeout fixture administrator'
+from public.platform_employees pe
+where pe.work_email = 'closeout-admin@riverways.test'
+on conflict do nothing;
 
 -- Production customer: fully reconciled (ledger = base+tax = requested, evidence present).
 insert into public.payment_transactions

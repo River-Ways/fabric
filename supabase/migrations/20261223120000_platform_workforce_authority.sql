@@ -248,6 +248,15 @@ begin
     where n.nspname = 'public' and p.proname = 'update_updated_at'
   ) then
     drop trigger if exists platform_departments_updated_at on public.platform_departments;
+
+-- The two historical allowlists are read only for the bootstrap above. Adding a
+-- row to either after this migration grants NOTHING: mark them so an operator
+-- cannot populate a table that looks authoritative and is not.
+comment on table public.riverways_admins is
+  'DEPRECATED 2026-12-23. Superseded by platform_employees + platform_permission_grants (scope platform.owner). Read once to bootstrap the owner; a new row here grants no access.';
+comment on table public.platform_admins is
+  'DEPRECATED 2026-12-23. Superseded by platform_employees + platform_permission_grants (scope platform.owner). Read once to bootstrap the owner; a new row here grants no access.';
+
     create trigger platform_departments_updated_at before update on public.platform_departments
       for each row execute function public.update_updated_at();
 
