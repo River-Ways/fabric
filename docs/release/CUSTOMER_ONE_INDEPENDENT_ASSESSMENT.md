@@ -384,3 +384,58 @@ brief warns about: a test that passes because something else failed first.
    authorisation. There is no expiry sweep on tokens that were never sent, and
    no rate limit on `get_quote_by_token`. Both are acceptable while tokens are
    48 random characters, and neither is verified here.
+
+## 8. Addendum 2 — five defects the first pass could not see (2026-12-23)
+
+Also **author-side evidence**. Section 7 remains the honest record of what was
+believed at the time; this section records what a second pass, driving the same
+journey against a fresh 474-migration chain, actually found.
+
+The first pass drove the journey as a *member* and as an *anonymous visitor*.
+It did not drive it as **a signed-in visitor who belongs to a different
+business**, and it did not try to move a record to a status that is impossible.
+Both omissions were load-bearing.
+
+| # | Defect | How it was measured | Status |
+| --- | --- | --- | --- |
+| D1 | `submit_public_lead` refused every signed-in visitor from another business (`42501`) — an anonymous stranger could enquire, a logged-in stranger could not | the same payload, three identities: anon OK, signed-in other-tenant refused, member OK | fixed |
+| D2 | `transition_demand` validated the status *vocabulary* but not the *transition*: `draft → accepted` returned true, recording a customer acceptance that never happened; `accepted → sent` returned true, erasing a real one | called both, then re-read `quotes.status` | fixed |
+| D3 | a 3-arg `transition_demand` overload, granted to PUBLIC, validated nothing and wrote no trail | called it, found the status changed with no `demand_activity` row | fixed |
+| D4 | `respond_to_quote` persisted the customer's decision but wrote **nothing** to `demand_activity`; the only evidence was a notification the user can delete | counted trail rows for the quote: 0 customer-attributed | fixed |
+| D5 | assigning a lead notified nobody | assigned, then counted the assignee's notifications: 0 | fixed |
+
+### The assertion count was not the coverage
+
+Section 7 reports 23 assertions. Six more were needed (J2e, J8d, J14c, J17,
+J17d, J17e → **29**), and one existing assertion passed for the wrong reason:
+"≥3 activity events" counted the earlier hops, so it was green while the
+acceptance itself was absent from the trail. A count of assertions is not a
+measure of what they can detect.
+
+### Negative controls, five of five load-bearing
+
+Each control reverts exactly one fix on a database cloned from the fixed one.
+
+| Control | Assertion | Result when reverted |
+| --- | --- | --- |
+| drop `crm_ownership_authority` | J2d | FAILED — staff transferred a lead |
+| restore the pre-fix intake | J14c | FAILED — refused `42501 NOT_AUTHORIZED` |
+| restore the pre-fix `transition_demand` | J17 | FAILED — a member marked a draft quote accepted |
+| restore the pre-fix `respond_to_quote` | J8d | FAILED — 0 rows in the trail |
+| drop the assignment trigger | J2e | FAILED — 0 notifications |
+
+Whole-suite check: `48_…` **fails on the pre-fix chain** and passes on the fixed
+one; every other database suite returns identical results on both chains
+(13 pre-existing failures, unchanged).
+
+### What this changes in the verdict
+
+Nothing in the release verdict. R1 still blocks certification, and the
+production database still does not carry this migration. What changes is the
+confidence in the journey's *rules*: the acceptance hop now has an enforced
+state machine, a recorded decision, and an assignment that reaches the assignee.
+
+### Still not independently validated
+
+This section is written by the session that made the fixes. It is evidence for
+a validator to check, not a validator's verdict.
