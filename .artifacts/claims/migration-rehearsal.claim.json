@@ -1,0 +1,37 @@
+{
+  "schema": "avenize.automation-claim.v1",
+  "automation": "C - Database and migration safety rehearsal",
+  "run_id": "automation-c-20261223T0702Z",
+  "claim_status": "blocked",
+  "status": "blocked",
+  "claimed_at": "2026-12-23T07:02:27Z",
+  "released_at": "2026-12-23T07:26:00Z",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "owner": "openhands-automation-C",
+  "result": "BLOCKED_PARTIAL",
+  "verdict": "NOT_CERTIFIED",
+  "evidence_path": ".artifacts/migration-rehearsal.json",
+  "report": "docs/operations/MIGRATION_REHEARSAL_2026-12-23.md",
+  "blockers": [
+    "B1",
+    "B2",
+    "B3"
+  ],
+  "completed": [
+    "disposable PostgreSQL 15.20 provisioned via docker run postgres:15; destroyed at end of run",
+    "shim + full 469-migration chain apply via check_migration_apply.py - 469/469, exit 0",
+    "idempotency replay - 376 pass / 93 fail (88 already-exists, 3 return-type, 1 not-unique, 1 closure self-check)",
+    "replay row delta over 550 public tables - commercial_prices 7->14, email_templates 3->6; no table lost rows",
+    "missing-object baseline - live CREATE TABLE IF NOT EXISTS silent no-op reproduced (comment_attachments kept only id)",
+    "prerequisites/privileges - shim roles resolve; pgcrypto+ltree installed; postgis/pg_cron/pg_net unavailable and silently skipped",
+    "scope match against approved snapshot - 13 entries, exact order + per-migration sha256, exit 0",
+    "convergence guard suite - 21 passed / 0 failed",
+    "independent negative controls - hash mutate 8, drop 5, reorder 5, phantom 7, bracketed by positive 0; two control gaps documented",
+    "deduplication - candidate unchanged since 2026-12-19; evidence pushed to existing PR #834 and appended to issue #819"
+  ],
+  "not_completed": [
+    "tests/database/*.sql suites (RLS attack, payment E2E, tenant guards)",
+    "identification of the RPC that fails the tenant closure after replay (container destroyed)",
+    "behaviour of pg_cron/postgis/pg_net dependent features on an image that has them"
+  ]
+}

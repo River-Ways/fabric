@@ -1,0 +1,8 @@
+
+===== shadowed_tables :: python3 scripts/check_shadowed_table_definitions.py
+Tables declared more than once: 74
+Tables with shadowed columns:   0
+Shadowed columns total:         0
+
+OK: no new shadowed table definitions.
+===== shadowed_tables exit=0

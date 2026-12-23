@@ -1,0 +1,8 @@
+CREATE TABLE
+CREATE TABLE
+NOTICE:  relation "comment_attachments" already exists, skipping
+ cols_after_redeclare 
+----------------------
+ id
+(1 row)
+
