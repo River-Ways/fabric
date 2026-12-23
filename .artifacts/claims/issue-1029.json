@@ -1,0 +1,11 @@
+{
+  "issue": 1029,
+  "run_id": "automation-b-20261223T0631Z",
+  "claimed_at": "2026-12-23T06:38:00Z",
+  "status": "in_progress",
+  "mode": "NEW_AUTHORING (queue rank 1; no open PR or branch implements it)",
+  "branch": "openhands/attention-exceptions-payroll-redaction",
+  "base": "main",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "note": "Issue 614 is covered by open PR 617 (verified green 2026-12-22); per dedup rule no competing fix is authored and no second PR is opened for it. This run authors issue 1029 instead."
+}
