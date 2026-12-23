@@ -1,0 +1,99 @@
+{
+  "schema": "avenize.repair-run.v1",
+  "run_id": "automation-b-20261223T0631Z",
+  "stage": "automation B autonomous repair loop",
+  "timestamp_utc": "2026-12-23T06:34:30Z",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "candidate_sha_source": "git clone --depth 1 https://x-access-token:***@github.com/akinsify00511-cpu/fabric.git then git rev-parse HEAD; repository redirects to River-Ways/fabric",
+  "issue": 1029,
+  "selection": {
+    "source": ".artifacts/engineering-queue.json (generated 2026-12-23T06:11:49Z), rank 1 recommended_repair_task",
+    "issue_614_disposition": "NOT re-authored. Open draft PR 617 implements issue 614 and was verified green by run automation-b-20261222T0631Z at head 7077b110; per the dedup rule this run opened no competing fix and no second PR for 614.",
+    "dedup_for_1029": "queue dedup (300 open PRs, 981 branches) reports no open PR or branch implements 1029; re-checked PR titles/branches for 1029 during this run and found none. Branch names verified unique before push."
+  },
+  "claim": {
+    "path": ".artifacts/claims/issue-1029.json",
+    "claimed_at": "2026-12-23T06:38:00Z",
+    "pushed_before_work": true,
+    "status_at_close": "completed"
+  },
+  "branch": "openhands/attention-exceptions-payroll-redaction",
+  "branch_head": "688fed9063fd098c1edda7ef1bf952bbce48626c",
+  "base": "main @ ee853666ec98fde08273db0f83dad35f6829b227",
+  "pr": {
+    "number": 1034,
+    "url": "https://github.com/River-Ways/fabric/pull/1034",
+    "state": "open",
+    "draft": true,
+    "second_pr_for_issue": false
+  },
+  "files": {
+    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_attention_exceptions_payroll_amount_redaction.sql": "1c192956cd50ff7f61ebc6ec00d8980907aa9181661c7343f7ef851339d9e9ee",
+    "tests/database/51_attention_exceptions_payroll_redaction.sql": "b3c38cb36eef2b06c6c65c536fe98573b0c4704c78f274d1829ef01e9a09b1ee",
+    ".github/workflows/ci.yml": "modified: suite 51 added to the blocking Migrations Apply Clean job"
+  },
+  "diagnosis": {
+    "root_cause": "public.scan_exceptions is SECURITY DEFINER; its payroll branch selected total_net and CONCATed the figure into attention_exceptions.detail, whose attention_viewable policy is business-wide (business_id IN (SELECT business_id FROM get_current_staff())), so any member could read a management-only amount.",
+    "effective_definition": "supabase/migrations/zzzzzzzzzzz_scheduler_context_intelligence_jobs.sql:696 (last-sorting definition; earlier ones at 061_observer_exceptions_indexes.sql:113 and zz_rpc_tenant_guards_closure.sql:3341 are superseded)",
+    "policy": "supabase/migrations/080_fix_cross_tenant_rls_subquery.sql:92",
+    "readers": "src/pages/ObserverView.tsx; no caller depends on the amount being in detail",
+    "scheduler": "supabase/migrations/20261008213000_observer_exception_scan_schedule.sql",
+    "evidence_class": "SOURCE-CONFIRMED"
+  },
+  "fix": {
+    "producer_only": true,
+    "change": "payroll branch selects id,status only; total_net stays as the WHERE filter; detail becomes 'Payroll run <status> is not yet paid'",
+    "redaction": "UPDATE attention_exceptions SET detail='Payroll run is not yet paid' WHERE domain='people' AND entity_type='payroll_run' AND detail LIKE '% totaling %'",
+    "not_assumed": [
+      "#1029 decision 1 (which roles may see payroll amounts)",
+      "#1029 decision 2 (feed exposes amount vs status-only vs role-filtered detail)",
+      "#1029 decision 3 (feed-level visibility column + RLS vs producer) - producer route chosen, feed route left to review",
+      "#1029 decision 4 (anon EXECUTE on scan_exceptions / observer_snapshot / trust_health)"
+    ],
+    "migration_set": "one new migration file on the branch; NOT added to convergence_plan.json, NOT in the approved reviewed set, NOT applied anywhere"
+  },
+  "commands": [
+    {"cmd": "git clone --depth 1 ... && git rev-parse HEAD", "exit": 0, "result": "ee853666ec98fde08273db0f83dad35f6829b227"},
+    {"cmd": "GET /repos/akinsify00511-cpu/fabric/pulls?state=open (dedup)", "exit": 0, "result": "100 open PRs on page 1; PR 617 covers issue 614"},
+    {"cmd": "GET /repos/River-Ways/fabric/issues/1029", "exit": 0, "result": "issue open, security/P1/privacy"},
+    {"cmd": "git push origin automation/state (claim)", "exit": 0, "result": "c31430dc..1d8feeef"},
+    {"cmd": "body diff TERM vs new migration (python3 difflib)", "exit": 0, "result": "only the payroll branch changed: total_net dropped from SELECT and from CONCAT"},
+    {"cmd": "bash scripts/test_convergence_guards.sh", "exit": 0, "result": "guards passed: 21 | failed: 0 (no database, no network)"},
+    {"cmd": "python3 dollar-quote / BEGIN-ROLLBACK balance check", "exit": 0, "result": "$function$ x2, $fixture$ x2, BEGIN; 1, ROLLBACK; 1, SET LOCAL ROLE 3, RESET ROLE 3"},
+    {"cmd": "which psql pg_isready", "exit": 1, "result": "pg_isready: command not found -> BLOCKED (no database in sandbox)"},
+    {"cmd": "git push -u origin openhands/attention-exceptions-payroll-redaction", "exit": 0, "result": "new branch at 688fed90"},
+    {"cmd": "POST /repos/River-Ways/fabric/pulls (draft)", "exit": 0, "result": "PR 1034"}
+  ],
+  "evidence_classes": {
+    "SOURCE-CONFIRMED": [
+      "the producer wrote total_net into attention_exceptions.detail",
+      "attention_viewable has no role restriction",
+      "the new migration sorts after every existing scan_exceptions definition",
+      "the only functional difference is the payroll branch"
+    ],
+    "TEST-CONFIRMED": [
+      "bash scripts/test_convergence_guards.sh -> 21 pass / 0 fail, exit 0 (does not exercise this fix; it is the no-DB executable control)"
+    ],
+    "BROWSER-CONFIRMED": [],
+    "SECURITY-CONFIRMED": [],
+    "INFERRED": [
+      "that suite 51 passes against a fresh postgres:15 chain"
+    ],
+    "UNRESOLVED": [
+      "tests/database/51_attention_exceptions_payroll_redaction.sql NOT executed (no PostgreSQL in sandbox) - UNVERIFIED, not a pass",
+      "the redaction UPDATE NOT executed against a live table - UNVERIFIED",
+      "no CI run yet on branch head 688fed90; do not describe CI as green",
+      "the #1029 role/visibility decisions remain human review"
+    ]
+  },
+  "tool_versions": {"node": "v24.22.3", "python3": "3.13.15", "git": "2.47.3"},
+  "safety": {
+    "production_writes": false,
+    "migrations_applied": false,
+    "deployment": false,
+    "payment_tests": false,
+    "merge": false,
+    "certification_declared": false,
+    "supabase_credentials_read": false
+  }
+}
