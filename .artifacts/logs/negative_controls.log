@@ -1,6 +1,0 @@
-positive (unchanged)     exit=0  
-reorder                  exit=5  ERROR: reviewed set differs from the approved snapshot — the plan chan
-drop last entry          exit=5  ERROR: reviewed set differs from the approved snapshot — the plan chan
-append unapproved        exit=5  ERROR: reviewed set differs from the approved snapshot — the plan chan
-mutate approved hash     exit=8  ERROR: sha256 mismatch for 20260824200000_meeting_lifecycle_compliance
-positive (restored)      exit=0  

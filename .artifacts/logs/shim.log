@@ -1,0 +1,23 @@
+CREATE EXTENSION
+CREATE EXTENSION
+psql:/workspace/fabric/tests/database/ci_shim.sql:29: WARNING:  wal_level is insufficient to publish logical changes
+HINT:  Set wal_level to "logical" before creating subscriptions.
+DO
+DO
+CREATE SCHEMA
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TABLE
+CREATE SCHEMA
+CREATE TABLE
+psql:/workspace/fabric/tests/database/ci_shim.sql:123: NOTICE:  column "file_size_limit" of relation "buckets" already exists, skipping
+ALTER TABLE
+psql:/workspace/fabric/tests/database/ci_shim.sql:124: NOTICE:  column "allowed_mime_types" of relation "buckets" already exists, skipping
+ALTER TABLE
+CREATE FUNCTION
+CREATE TABLE
+CREATE SCHEMA
+CREATE TABLE
+INSERT 0 1

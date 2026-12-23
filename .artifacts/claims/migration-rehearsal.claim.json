@@ -1,46 +1,37 @@
 {
   "schema": "avenize.automation-claim.v1",
   "automation": "C - Database and migration safety rehearsal",
-  "run_id": "automation-c-20261219T0702Z",
+  "run_id": "automation-c-20261223T0702Z",
   "claim_status": "blocked",
   "status": "blocked",
-  "claimed_at": "2026-12-19T07:02:15Z",
-  "released_at": "2026-12-19T07:14:00Z",
+  "claimed_at": "2026-12-23T07:02:27Z",
+  "released_at": "2026-12-23T07:26:00Z",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
   "owner": "openhands-automation-C",
   "result": "BLOCKED_PARTIAL",
   "verdict": "NOT_CERTIFIED",
   "evidence_path": ".artifacts/migration-rehearsal.json",
-  "logs": [
-    ".artifacts/logs/chain_apply.log",
-    ".artifacts/logs/replay_idempotency.log",
-    ".artifacts/logs/replay_summary.json",
-    ".artifacts/logs/replay_rowcount_diff.json",
-    ".artifacts/logs/negative_controls.log"
-  ],
+  "report": "docs/operations/MIGRATION_REHEARSAL_2026-12-23.md",
   "blockers": [
     "B1",
-    "B2"
+    "B2",
+    "B3"
   ],
   "completed": [
-    "disposable PostgreSQL 15.20 provisioned in a postgres:15 container (no production contact)",
+    "disposable PostgreSQL 15.20 provisioned via docker run postgres:15; destroyed at end of run",
     "shim + full 469-migration chain apply via check_migration_apply.py - 469/469, exit 0",
-    "idempotency replay - 376 pass / 93 fail (88 already-exists, 3 return-type, 1 closure self-check, 1 other)",
-    "fresh-DB row-count diff over 544 tables - replay duplicates commercial_prices 7->14 and email_templates 3->6; 0 tables lose rows",
-    "missing-object baseline - live CREATE TABLE IF NOT EXISTS silent no-op reproduced; shadowed-table checker 74 re-declared / 0 shadowed, exit 0",
-    "prerequisites/privileges - roles from shim (anon/authenticated/service_role/postgres); pgcrypto/ltree installed; pg_cron/postgis guarded and absent",
+    "idempotency replay - 376 pass / 93 fail (88 already-exists, 3 return-type, 1 not-unique, 1 closure self-check)",
+    "replay row delta over 550 public tables - commercial_prices 7->14, email_templates 3->6; no table lost rows",
+    "missing-object baseline - live CREATE TABLE IF NOT EXISTS silent no-op reproduced (comment_attachments kept only id)",
+    "prerequisites/privileges - shim roles resolve; pgcrypto+ltree installed; postgis/pg_cron/pg_net unavailable and silently skipped",
     "scope match against approved snapshot - 13 entries, exact order + per-migration sha256, exit 0",
-    "convergence guard suite - 21 passed / 0 failed (exit 0)",
-    "independent negative controls - reorder 5, drop 5, append 5, mutated hash 8, bracketed by positive 0",
-    "deduplication - candidate unchanged; evidence appended to existing PR #834 and issue #819, no duplicate PR/issue"
+    "convergence guard suite - 21 passed / 0 failed",
+    "independent negative controls - hash mutate 8, drop 5, reorder 5, phantom 7, bracketed by positive 0; two control gaps documented",
+    "deduplication - candidate unchanged since 2026-12-19; evidence pushed to existing PR #834 and appended to issue #819"
   ],
   "not_completed": [
-    "full tests/database/*.sql suites (RLS attack, payment E2E, tenant guards) - out of scope for this rehearsal",
-    "runtime behaviour of pg_cron/postgis-dependent features on a stock postgres:15 image"
-  ],
-  "why_blocked": "The chain applies cleanly from scratch (469/469) but replay is not idempotent: 93/469 migrations fail on a second pass and replay duplicates seed rows in commercial_prices and email_templates. This is a source defect in the migrations, which are the artifact under test and were not edited here.",
-  "next_run_guidance": "Fix the 93 replay failures (mostly non-guarded CREATE POLICY / CREATE TABLE and 3 function return-type changes) and add ON CONFLICT to the commercial_prices and email_templates seed inserts. Re-run on a host with PostgreSQL 15; the psql-in-container wrapper works where the host has no psql. B2 is covered by open PR #808.",
-  "production_contact": false,
-  "production_credential_read": false,
-  "note": "No migration or approved plan edited; no plan->report->plan reconstruction; disposable databases destroyed at end of run."
+    "tests/database/*.sql suites (RLS attack, payment E2E, tenant guards)",
+    "identification of the RPC that fails the tenant closure after replay (container destroyed)",
+    "behaviour of pg_cron/postgis/pg_net dependent features on an image that has them"
+  ]
 }
