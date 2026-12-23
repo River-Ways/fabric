@@ -6512,3 +6512,66 @@ Refund, suspend/block, restore, plan-off, entitlement grant, view-as and
 sign-out-user remain absent. The tables exist so those commands can be
 enforceable and attributable *when each is approved individually*; enabling
 them now would be the same mistake as a console that looks capable and is not.
+
+---
+
+## Session 65 (2026-12-23): Platform Workforce Panel + delegated console access (Stage 2)
+
+Stage 2 of the Platform Command Centre, approved by the owner with two
+distinctions that decided everything: **employment ≠ authority** and **delegated
+access ≠ impersonation**. Committed `31a5cf2`.
+
+### What shipped
+- `20261223140000_platform_workforce_panel.sql` (+ `zzzz…_closure.sql`):
+  `platform_work_assignments` (department/assignee/priority/due/required scope/
+  deliverable/completion criteria/approval-required/status lifecycle/evidence/
+  blocker), 4 scope-gated operational panels (operations, support, security,
+  analytics), `platform_my_workspace` (returns ONLY the panels live grants
+  permit), `platform_employee_detail` (own record, or anyone with
+  workforce.manage), `platform_reactivate_employee`, and department
+  key/head/active/provenance.
+- `src/components/platform/WorkforcePanel.tsx` in the owner console; the
+  `/platform-workspace` delegate surface; `src/lib/platformWorkforce.ts`.
+
+### The invariant worth remembering
+A department head sees their department's work and holds **zero** platform
+authority (G14). An assignment records the scope it needs and confers none — the
+assignee can progress the work item while the underlying operation keeps
+refusing them (G5/G15). Only a live grant (`revoked_at is null`, not expired, on
+an `active` employee) resolves to authority, and it is resolved on **every
+call**, so a revocation bites on the next request from the same untouched
+session (G12).
+
+### Evidence discipline
+`tests/database/66_platform_delegation_adversarial.sql` — 86 assertions covering
+the owner's 14 cases plus work transitions, audit readback and reinstatement.
+Every panel is called directly, bypassing the interface, because a UI test
+cannot prove a boundary. Five negative controls (headship → true, panel ignores
+scope, supervision → true, employee detail → anyone, workspace → a panel for
+everyone) each made the suite exit non-zero; restoring the migration made it
+exit 0. Fresh chain 473/473 clean; both migrations idempotent ×2.
+
+### Two gates caught real defects in this work (they are not noise)
+- **anti-slop** rejected `violet-*` status tones ("purple-identity").
+- **localization format** rejected `toLocaleDateString`/`toLocaleString`; the
+  canonical helpers are in `src/lib/format.ts`. Both fixed, then PASS.
+
+### Environment lessons
+- `verify-local-ci.sh` inherits `PGPORT`; starting a scratch container on that
+  port makes the DB suites report BLOCKED with "Bind … port is already
+  allocated". `unset PGPORT` before the run.
+- WebKit UX tests fail with "Host system is missing dependencies"
+  (`libgstreamer-1.0.so.0`, `libgtk-4.so.1`, …) until
+  `sudo npx playwright install-deps webkit` — 33 false failures, not code.
+- `oxlint` (not eslint) is the lint gate; `npx eslint` tries to download
+  eslint@10 and hangs.
+- `supabase.contract.deterministic` compares the manifest to **git HEAD**, so it
+  FAILs until the regenerated manifest is committed.
+
+### Honest gaps (documented, not faked)
+No invitation flow (registration records the intended identity and flags "no
+account yet"; the grant becomes usable when they sign in with that address);
+no quality scoring of delivered work; universal search, multi-entity and mobile
+surfaces are Stage 3. Customer-facing commands (refund, view-as, plan-off,
+sign-out-everywhere) remain absent; this stage built the authority model that
+makes them safe to add.
