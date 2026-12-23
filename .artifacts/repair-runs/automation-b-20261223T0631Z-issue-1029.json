@@ -53,16 +53,56 @@
     "migration_set": "one new migration file on the branch; NOT added to convergence_plan.json, NOT in the approved reviewed set, NOT applied anywhere"
   },
   "commands": [
-    {"cmd": "git clone --depth 1 ... && git rev-parse HEAD", "exit": 0, "result": "ee853666ec98fde08273db0f83dad35f6829b227"},
-    {"cmd": "GET /repos/akinsify00511-cpu/fabric/pulls?state=open (dedup)", "exit": 0, "result": "100 open PRs on page 1; PR 617 covers issue 614"},
-    {"cmd": "GET /repos/River-Ways/fabric/issues/1029", "exit": 0, "result": "issue open, security/P1/privacy"},
-    {"cmd": "git push origin automation/state (claim)", "exit": 0, "result": "c31430dc..1d8feeef"},
-    {"cmd": "body diff TERM vs new migration (python3 difflib)", "exit": 0, "result": "only the payroll branch changed: total_net dropped from SELECT and from CONCAT"},
-    {"cmd": "bash scripts/test_convergence_guards.sh", "exit": 0, "result": "guards passed: 21 | failed: 0 (no database, no network)"},
-    {"cmd": "python3 dollar-quote / BEGIN-ROLLBACK balance check", "exit": 0, "result": "$function$ x2, $fixture$ x2, BEGIN; 1, ROLLBACK; 1, SET LOCAL ROLE 3, RESET ROLE 3"},
-    {"cmd": "which psql pg_isready", "exit": 1, "result": "pg_isready: command not found -> BLOCKED (no database in sandbox)"},
-    {"cmd": "git push -u origin openhands/attention-exceptions-payroll-redaction", "exit": 0, "result": "new branch at 688fed90"},
-    {"cmd": "POST /repos/River-Ways/fabric/pulls (draft)", "exit": 0, "result": "PR 1034"}
+    {
+      "cmd": "git clone --depth 1 ... && git rev-parse HEAD",
+      "exit": 0,
+      "result": "ee853666ec98fde08273db0f83dad35f6829b227"
+    },
+    {
+      "cmd": "GET /repos/akinsify00511-cpu/fabric/pulls?state=open (dedup)",
+      "exit": 0,
+      "result": "100 open PRs on page 1; PR 617 covers issue 614"
+    },
+    {
+      "cmd": "GET /repos/River-Ways/fabric/issues/1029",
+      "exit": 0,
+      "result": "issue open, security/P1/privacy"
+    },
+    {
+      "cmd": "git push origin automation/state (claim)",
+      "exit": 0,
+      "result": "c31430dc..1d8feeef"
+    },
+    {
+      "cmd": "body diff TERM vs new migration (python3 difflib)",
+      "exit": 0,
+      "result": "only the payroll branch changed: total_net dropped from SELECT and from CONCAT"
+    },
+    {
+      "cmd": "bash scripts/test_convergence_guards.sh",
+      "exit": 0,
+      "result": "guards passed: 21 | failed: 0 (no database, no network)"
+    },
+    {
+      "cmd": "python3 dollar-quote / BEGIN-ROLLBACK balance check",
+      "exit": 0,
+      "result": "$function$ x2, $fixture$ x2, BEGIN; 1, ROLLBACK; 1, SET LOCAL ROLE 3, RESET ROLE 3"
+    },
+    {
+      "cmd": "which psql pg_isready",
+      "exit": 1,
+      "result": "pg_isready: command not found -> BLOCKED (no database in sandbox)"
+    },
+    {
+      "cmd": "git push -u origin openhands/attention-exceptions-payroll-redaction",
+      "exit": 0,
+      "result": "new branch at 688fed90"
+    },
+    {
+      "cmd": "POST /repos/River-Ways/fabric/pulls (draft)",
+      "exit": 0,
+      "result": "PR 1034"
+    }
   ],
   "evidence_classes": {
     "SOURCE-CONFIRMED": [
@@ -86,7 +126,11 @@
       "the #1029 role/visibility decisions remain human review"
     ]
   },
-  "tool_versions": {"node": "v24.22.3", "python3": "3.13.15", "git": "2.47.3"},
+  "tool_versions": {
+    "node": "v24.22.3",
+    "python3": "3.13.15",
+    "git": "2.47.3"
+  },
   "safety": {
     "production_writes": false,
     "migrations_applied": false,
@@ -95,5 +139,16 @@
     "merge": false,
     "certification_declared": false,
     "supabase_credentials_read": false
+  },
+  "blocked_task_followup_issue_614": {
+    "why": "Issue 614 (convergence-plan provenance) is the orchestrator's stated top candidate but is already implemented by open draft PR 617, verified green on 2026-12-22 at head 7077b110. The dedup rule forbids a competing fix, so this run did not re-author it; it checked the wiring question the charter asks when a primary task is blocked.",
+    "evidence_class": "SOURCE-CONFIRMED",
+    "findings": [
+      "scripts/verify_convergence_reproducible.py and scripts/test_convergence_provenance_controls.py EXIST on main.",
+      ".github/workflows/schema-drift.yml runs, on pull_request (blocking): bash scripts/test_convergence_guards.sh (line 291), python3 scripts/verify_convergence_reproducible.py, python3 scripts/test_convergence_provenance_controls.py (lines ~300-306), plus the provenance unit tests.",
+      "scripts/validate_convergence_plan.py is NOT executed by any workflow on main: the only references are the schema-drift.yml path filters (lines 35-36, 66-67). No run: step invokes it. Wiring the convergence-plan gate itself is the subject of open draft PR 995 ('ci(schema-drift): actually run the convergence-plan gate + migration rehearsal evidence'), which is not on main.",
+      "scripts/check_migration_apply.py IS executed in ci.yml Migrations Apply Clean (line 271) against a disposable postgres:15 - not runnable in this sandbox (no database)."
+    ],
+    "conclusion": "The refusal paths and the reproducibility controls are wired for pull_request. The plan validator itself is not; that gap is already carried by PR 995 and is reported here rather than fixed (out of this run's single-issue scope)."
   }
 }
