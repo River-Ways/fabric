@@ -304,6 +304,16 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/65_platform_workforce_authorization.sql
 
+      # Stage 2: the Workforce Panel and the delegated console enforce authority
+      # at the database boundary. Fourteen adversarial cases plus the two
+      # additions this stage needed (work transitions, audit readback). Every
+      # panel is called directly, as a client would after bypassing the UI.
+      - name: Platform delegation (adversarial, Stage 2)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/66_platform_delegation_adversarial.sql
+
       # Runtime-only defect class: plpgsql resolves a record field at execution
       # time, so a trigger naming a column absent from its own table type-checks
       # and applies cleanly, then aborts every write to that table. This suite

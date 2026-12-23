@@ -6,6 +6,7 @@ import {
   Sliders,
 } from 'lucide-react'
 import { getRiverwaysAdminOverview, isRiverwaysAdmin, type RiverwaysAdminOverview } from '../lib/riverwaysAdmin'
+import WorkforcePanel from '../components/platform/WorkforcePanel'
 import { globalSearch, type GlobalSearchResult } from '../lib/riverwaysActivity'
 import {
   ActivityPanel, UsersPanel, OrgsPanel, AiPanel, BillingPanel,
@@ -15,7 +16,7 @@ import RiverwaysAdminAccounts from './RiverwaysAdminAccounts'
 import PaymentInvestigationPanel from '../components/riverways/PaymentInvestigationPanel'
 import SystemGovernanceSection from '../components/riverways/SystemGovernanceSection'
 
-type TabKey = 'activity' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'security' | 'errors' | 'healing' | 'analytics' | 'governance'
+type TabKey = 'activity' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'security' | 'errors' | 'healing' | 'analytics' | 'workforce' | 'governance'
 type Section = 'operations' | 'governance'
 
 const TABS: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
@@ -30,6 +31,7 @@ const TABS: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
   { key: 'errors', label: 'Errors', icon: AlertTriangle },
   { key: 'healing', label: 'Self-Healing', icon: Wrench },
   { key: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { key: 'workforce', label: 'Workforce', icon: Users },
   { key: 'governance', label: 'System Governance', icon: Sliders },
 ]
 
@@ -173,6 +175,7 @@ export default function RiverwaysAdmin() {
             {tab === 'errors' && <ErrorsPanel />}
             {tab === 'healing' && <HealingPanel />}
             {tab === 'analytics' && <AnalyticsPanel />}
+            {tab === 'workforce' && <WorkforcePanel />}
 
             <section className="mt-10 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
               <h2 className="text-lg font-medium">Privacy boundary</h2>

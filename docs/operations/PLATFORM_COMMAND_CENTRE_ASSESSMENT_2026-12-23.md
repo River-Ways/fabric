@@ -332,3 +332,140 @@ bypass the audit trail, and none was added.
 
 Stage 2 (universal search and the owner command surface) is next, and it is
 blocked on nothing in Stage 1.
+
+---
+
+# Stage 2 — Workforce Panel and delegated console access
+
+Delivered in `20261223140000_platform_workforce_panel.sql` (+ its grant-order
+closure), `src/components/platform/WorkforcePanel.tsx`,
+`src/pages/PlatformWorkspace.tsx`, `src/lib/platformWorkforce.ts`, and
+`tests/database/66_platform_delegation_adversarial.sql`.
+
+The owner approved Stage 2 with two distinctions that drove every decision
+here: **employment ≠ authority**, and **delegated access ≠ impersonation**.
+Delegation is attributable, revocable, expiring and auditable; nobody ever acts
+as somebody else.
+
+## 11.1 What each of the 16 workstreams now has, and what it does not
+
+| # | Workstream | Status |
+|---|---|---|
+| 1 | Staff directory | **Done** — register/list/detail with department, position, manager, start date, status, last-known identity link, live scope chips, open/overdue work |
+| 2 | Departments | **Done** — keyed departments, provenance (`seeded`/`custom`), head, headcount, activate/deactivate |
+| 3 | Roles and permissions | **Done** — the catalog is server-owned; grants are scoped, optionally expiring, revocable, and owner-only scopes cannot be granted by anyone but an owner |
+| 4 | Work assignment | **Done** — title, department, assignee, priority, due, required scope, deliverable, completion criteria, approval-required flag |
+| 5 | Work monitoring | **Partial** — progress, blockers, overdue and workload are live; *quality* and reopen-rate scoring are not implemented (no honest proxy exists yet) |
+| 6 | Approval workflows | **Done for work** — submitted→approved/closed requires a supervisor; an assignee cannot approve their own item. Approval for customer-impacting commands belongs to a later stage because the commands themselves do not exist |
+| 7 | Staff activity and accountability | **Done** — every action writes `platform_admin_audit` with before/after, reason, actor, outcome |
+| 8 | Onboarding | **Partial** — invitation and identity establishment are **not** implemented; registration records the planned identity and flags "no account yet". The grant they hold becomes usable the moment they sign in with that address. Deliberately not faked |
+| 9 | Offboarding | **Done** — suspends, revokes every scope, ends the employment record, keeps history; reinstatement exists for suspension and is impossible after offboarding |
+| 10 | Delegation oversight | **Done** — who holds what, since when, why, who granted it, when it expires, next 30 days of expiries, grants with no expiry |
+| 11 | Delegated console access | **Done** — `/platform-workspace`, panels derived from live grants |
+| 12 | Universal search (delegated) | **Not started** — Stage 3 |
+| 13 | Employee-side controls | **N/A** — employees act on their own grants only |
+| 14 | Audit and reporting | **Done for delegation** — per-employee evidence, denied-action feed in the security panel |
+| 15 | Multi-account / multi-entity | **Not started** — River Ways is a single platform operator today |
+| 16 | Mobile / restricted surfaces | **Not started** |
+
+Nothing above is claimed as done because a screen exists. Each row was proven
+by the adversarial suite, which calls the database directly.
+
+## 11.2 The delegation model, stated precisely
+
+```
+auth.users ──1:1── platform_employees ──< platform_permission_grants >── scope catalog
+                          │
+                          ├──< platform_work_assignments   (work, not authority)
+                          └──  department_id / manager_id  (reporting, not authority)
+```
+
+* Authority is **only** a live grant: `revoked_at is null and (expires_at is
+  null or expires_at > now())`, on an employee whose `employment_status` is
+  `active`.
+* `platform.owner` **implies every scope** but is itself owner-only: only an
+  owner creates an owner, and the last owner cannot be removed.
+* Headship (`platform_departments.head_employee_id`) and being an assignee are
+  **relationships**, never scopes. G14 proves a department manager holds zero
+  platform authority while still seeing their department's work.
+* An assignment records `required_scope`. It does not confer it: the employee
+  who lacks the scope can see and progress the *work item* but the underlying
+  operation keeps refusing them (G5, G15).
+
+## 11.3 Why delegated access is not impersonation
+
+There is no "act as" mechanism anywhere in this stage. A delegated employee
+authenticates as themselves; `platform_admin_audit.actor_email` is their own
+work email; `platform_scope_denied` records their own identity. Impersonation
+would require a second identity and a second consent model, and it is not part
+of this stage.
+
+The owner's answer to "what did this person do" is the audit trail plus the
+per-employee detail view — not a shared account.
+
+## 11.4 The fourteen required cases, plus two additions
+
+The owner's list is covered group-by-group in
+`tests/database/66_platform_delegation_adversarial.sql` (86 assertions):
+
+| G | Case | Result |
+|---|---|---|
+| G1 | Employee with no grants | zero scopes, zero panels, own record readable, colleague's not |
+| G2 | Employee with one narrow scope | exactly one panel, no write capability, no other panel |
+| G3 | Finance attempting incident control | `42501` before any lookup |
+| G4 | Support attempting payment confirmation | denial payload, and *not* a not-found response |
+| G5 | Employee reaching another department | no work, no assignment mutation |
+| G6 | Employee changing another's grants | grant/revoke/reprofile/suspend all `42501` |
+| G7 | Expired grant | no scope, no panel, history shows `expired` |
+| G8 | Revoked grant | recorded as revoked, not deleted |
+| G9 | Suspended employee | no scope, no workspace, no panel |
+| G10 | Offboarded employee | no scope, history preserved |
+| G11 | Direct RPC access | internal helpers uncallable; `anon` cannot execute any panel |
+| G12 | Stale session after revocation | same identity refused on the very next call |
+| G13 | Cross-tenant | customer owner refused every surface; delegate cannot read a colleague |
+| G14 | Department manager, owner-only ops | headship confers nothing; report/incident/department/assignment all refused |
+| G15 | *(added)* work transitions | assignee cannot approve or close their own item; supervisor can; closed is terminal |
+| G16 | *(added)* audit readback | every grant/revoke/suspend/offboard/transition recorded; trail cannot be rewritten |
+| G17 | *(added)* reinstatement | restores the person, not revoked authority; offboarding is final |
+
+## 11.5 Negative controls (five, each reverted after running)
+
+| Sabotage | Caught by |
+|---|---|
+| `platform_heads_department` → always true | G5 (and G14's department boundary) |
+| operations panel ignores `ops.read` | G1 — an unscoped employee was served a panel |
+| `platform_supervises_department` → always true | G5 — a non-supervisor reached an assignment they do not own |
+| `platform_employee_detail` → any employee | G1 — a colleague's record became readable |
+| `platform_my_workspace` → a panel for everyone | G1 / G7 / G12 |
+
+Each sabotage made the suite exit non-zero; restoring the migration made it
+exit 0 with all 86 assertions passing.
+
+## 11.6 The grant-order closure, and why it was already necessary in Stage 1
+
+`998_create_all_missing_tables.sql:847` grants `EXECUTE ON ALL FUNCTIONS IN
+SCHEMA public TO authenticated` and sorts **after** every timestamped migration.
+A `REVOKE` in a `2026…` file therefore cannot hold. Stage 2 re-asserts its
+revokes in a `zzzz…`-prefixed closure that sorts last (G11 asserts the internal
+helpers are uncallable by a client).
+
+## 11.7 What is still not built, stated plainly
+
+* **Invitations.** The owner's workstream 8 asks for a secure invitation flow.
+  Registration records the intended identity; there is no email, no token, no
+  acceptance step. A person can only use a grant once they have signed in with
+  that work address by another route. Not faked.
+* **Refunds, view-as, sign-out-everywhere, plan-off, entitlement grants.** These
+  are customer-facing commands. They remain Stage 3+ and none was added.
+* **Quality scoring of delivered work.** Overdue/open counts are facts; "quality"
+  is not measurable yet without inventing a metric.
+* **Universal search across platform records.** Stage 3.
+
+## 11.8 Honest limits of the Stage 2 evidence
+
+* The adversarial suite runs against a bare `postgres:15` with the CI shim, not
+  against production. It proves the guards; it does not prove production data.
+* The frontend contract test is a source-shape test (`13` assertions): it locks
+  "the interface is never the boundary" but cannot prove rendering.
+* `verify:edge` remains BLOCKED locally because Deno is not installed in this
+  environment; nothing in Stage 2 changed an edge function.

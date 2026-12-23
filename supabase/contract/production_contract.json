@@ -2,7 +2,7 @@
   "counts": {
     "tables": 549,
     "views": 6,
-    "functions": 659,
+    "functions": 676,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -5655,7 +5655,7 @@
       "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_reference text"
       ]
@@ -8839,7 +8839,7 @@
       "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_days int4"
       ]
@@ -8883,7 +8883,7 @@
       "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         ""
       ]
@@ -8949,7 +8949,7 @@
       "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_employee_id uuid, p_reason text"
       ]
@@ -8978,6 +8978,50 @@
     },
     {
       "kind": "function",
+      "name": "platform_analytics_overview",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_assignment_create",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_title text, p_description text, p_assignee_id uuid, p_department_key text, p_priority text, p_due_at timestamptz, p_required_scope text, p_deliverable text, p_completion_criteria text, p_approval_required boolean, p_linked_type text, p_linked_id text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_assignment_reassign",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_assignment_id uuid, p_assignee_id uuid, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_assignment_update",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_assignment_id uuid, p_status text, p_evidence text, p_blocker_reason text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "platform_current_employee",
       "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
@@ -8989,13 +9033,79 @@
     },
     {
       "kind": "function",
-      "name": "platform_grant_scope",
-      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "name": "platform_department_upsert",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_key text, p_name text, p_description text, p_head_employee_id uuid, p_is_active boolean"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_department_work",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
+        "p_department_key text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_employee_detail",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_employee_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_employee_is_active",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_employee_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_grant_scope",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
         "p_employee_id uuid, p_scope_key text, p_reason text, p_expires_at timestamptz"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_heads_department",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_department_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_my_workspace",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -9004,9 +9114,20 @@
       "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_employee_id uuid, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_operations_overview",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -9022,11 +9143,22 @@
     },
     {
       "kind": "function",
+      "name": "platform_reactivate_employee",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_employee_id uuid, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "platform_register_employee",
       "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_work_email text, p_full_name text, p_department_key text, p_position text, p_manager_id uuid, p_start_date date, p_user_id uuid"
       ]
@@ -9037,7 +9169,7 @@
       "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_grant_id uuid, p_reason text"
       ]
@@ -9066,13 +9198,68 @@
     },
     {
       "kind": "function",
-      "name": "platform_suspend_employee",
-      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "name": "platform_security_overview",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_set_employee_profile",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_employee_id uuid, p_department_key text, p_position text, p_manager_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_supervises_department",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_department_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_support_overview",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_search text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_suspend_employee",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
         "p_employee_id uuid, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_workforce_directory",
+      "defined_in": "20261223140000_platform_workforce_panel.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -13054,17 +13241,53 @@
     "platform_admin_audit_read": [
       "p_limit int4"
     ],
+    "platform_analytics_overview": [
+      ""
+    ],
+    "platform_assignment_create": [
+      "p_title text, p_description text, p_assignee_id uuid, p_department_key text, p_priority text, p_due_at timestamptz, p_required_scope text, p_deliverable text, p_completion_criteria text, p_approval_required boolean, p_linked_type text, p_linked_id text"
+    ],
+    "platform_assignment_reassign": [
+      "p_assignment_id uuid, p_assignee_id uuid, p_reason text"
+    ],
+    "platform_assignment_update": [
+      "p_assignment_id uuid, p_status text, p_evidence text, p_blocker_reason text"
+    ],
     "platform_current_employee": [
       ""
+    ],
+    "platform_department_upsert": [
+      "p_key text, p_name text, p_description text, p_head_employee_id uuid, p_is_active boolean"
+    ],
+    "platform_department_work": [
+      "p_department_key text"
+    ],
+    "platform_employee_detail": [
+      "p_employee_id uuid"
+    ],
+    "platform_employee_is_active": [
+      "p_employee_id uuid"
     ],
     "platform_grant_scope": [
       "p_employee_id uuid, p_scope_key text, p_reason text, p_expires_at timestamptz"
     ],
+    "platform_heads_department": [
+      "p_department_id uuid"
+    ],
+    "platform_my_workspace": [
+      ""
+    ],
     "platform_offboard_employee": [
       "p_employee_id uuid, p_reason text"
     ],
+    "platform_operations_overview": [
+      ""
+    ],
     "platform_ops": [
       ""
+    ],
+    "platform_reactivate_employee": [
+      "p_employee_id uuid, p_reason text"
     ],
     "platform_register_employee": [
       "p_work_email text, p_full_name text, p_department_key text, p_position text, p_manager_id uuid, p_start_date date, p_user_id uuid"
@@ -13078,8 +13301,23 @@
     "platform_scope_denied": [
       "p_scope text, p_action text"
     ],
+    "platform_security_overview": [
+      ""
+    ],
+    "platform_set_employee_profile": [
+      "p_employee_id uuid, p_department_key text, p_position text, p_manager_id uuid"
+    ],
+    "platform_supervises_department": [
+      "p_department_id uuid"
+    ],
+    "platform_support_overview": [
+      "p_search text"
+    ],
     "platform_suspend_employee": [
       "p_employee_id uuid, p_reason text"
+    ],
+    "platform_workforce_directory": [
+      ""
     ],
     "platform_workforce_overview": [
       ""
@@ -14148,6 +14386,7 @@
       "compose_business_review",
       "compute_business_health",
       "compute_ebitda",
+      "confirm_plan_payment",
       "confirm_receipt",
       "continuity_status",
       "convenience_index",
@@ -14270,7 +14509,23 @@
       "offboard_staff",
       "open_recommendations",
       "owner_intelligence",
+      "payment_closeout_report",
+      "pending_payment_requests",
+      "platform_activate_employee",
+      "platform_assignment_create",
+      "platform_assignment_update",
+      "platform_department_upsert",
+      "platform_employee_detail",
+      "platform_grant_scope",
+      "platform_my_workspace",
+      "platform_offboard_employee",
       "platform_ops",
+      "platform_reactivate_employee",
+      "platform_register_employee",
+      "platform_revoke_scope",
+      "platform_set_employee_profile",
+      "platform_suspend_employee",
+      "platform_workforce_directory",
       "pricing_opportunities",
       "process_bottleneck_intelligence",
       "profitability_by_segment",
