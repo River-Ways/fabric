@@ -314,6 +314,14 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/66_platform_delegation_adversarial.sql
 
+      # Registered, invited, authenticated, active and authorised are five
+      # separate states. A live grant on a non-active employee confers nothing.
+      - name: Identity / employment / authority boundary
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/67_platform_identity_state_boundary.sql
+
       # Runtime-only defect class: plpgsql resolves a record field at execution
       # time, so a trigger naming a column absent from its own table type-checks
       # and applies cleanly, then aborts every write to that table. This suite
