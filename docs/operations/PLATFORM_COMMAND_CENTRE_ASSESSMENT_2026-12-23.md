@@ -244,3 +244,91 @@ The Command Centre is complete when, and only when, it can demonstrate end-to-en
 5. A consequential action is approved, executed, verified as having taken effect, and recoverable if it went wrong.
 
 Interface existence is not evidence of capability. The three facts in §2 — one customer mutation, zero admin audit rows, one boolean gate — are the current measure, and they must change before the word "complete" is used.
+
+---
+
+# 10. Stage 1 delivery (2026-12-23)
+
+Stage 1 is implemented. It changes authority and evidence, not customer-facing
+capability.
+
+## 10.1 What shipped
+
+| Artefact | Purpose |
+| --- | --- |
+| `supabase/migrations/20261223120000_platform_workforce_authority.sql` | Five authority tables, `has_platform_scope()`, the internal audit writer, the delegation RPC set, and the eight re-gated functions |
+| `supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_platform_workforce_authority_closure.sql` | Grant-order closure: internal writers and tables are not client-callable |
+| `tests/database/65_platform_workforce_authorization.sql` | 94 assertions over 14 groups, each with a named negative control |
+
+## 10.2 The five tables
+
+| Table | Meaning |
+| --- | --- |
+| `platform_departments` | Configurable River Ways departments — nine seeded, no redeploy needed to add one |
+| `platform_employees` | Employment identity, explicitly **not** authority |
+| `platform_permission_grants` | The only source of authority: `(employee, scope)`, with `reason`, `expires_at`, `revoked_at` |
+| `platform_work_assignments` | Delegated work; records the scope a task *needs*, never grants it |
+| `platform_admin_audit` | Append-only record of every privileged action and every refusing scope |
+
+All five are RLS deny-all and additionally have no client grant at all.
+
+## 10.3 The twelve scopes
+
+`platform.owner`, `workforce.manage`, `workforce.grants.write`, `payments.read`,
+`payments.write`, `support.accounts.read`, `support.accounts.write`,
+`ops.read`, `ops.incident.write`, `security.read`, `analytics.read`,
+`compliance.read`.
+
+`platform.owner` implies every scope. Every other scope grants exactly itself.
+
+## 10.4 What the eight re-gated functions prove
+
+`payment_closeout_report`, `riverways_payment_investigation`,
+`riverways_assign_account_type`, `pending_payment_requests`,
+`confirm_plan_payment`, `update_platform_incident`,
+`update_platform_threshold` and `upsert_platform_oncall` now check a scope
+instead of `is_riverways_admin()` / `is_platform_admin()`. A finance operator
+can reconcile payments and is refused incident control. A support operator can
+classify an account and is refused payment confirmation.
+
+`is_riverways_admin()` is retained and now resolves to *holds
+`platform.owner`*, so the 43 functions and the console that still call it keep
+working with narrowed semantics. The two historical allowlists are migrated in,
+so apply does not regress any existing operator.
+
+## 10.5 Verified
+
+- Fresh `postgres:15`, full chain: **471/471 migrations apply cleanly**.
+- Both new files re-apply with exit 0 (idempotent).
+- `tests/database/65_platform_workforce_authorization.sql`: **94 assertions
+  pass** on that pristine database.
+- Five negative controls each make the suite fail, and the clean run passes
+  again afterwards:
+
+| Control | Result |
+| --- | --- |
+| `has_platform_scope` reverted to the old boolean gate | suite fails (recursion — the old gate and the new one call each other) |
+| `has_platform_scope` made permissive (`true`) | fails at "a registered but inactive employee holds no scope" |
+| revocation ignored in the resolver | fails at "a revoked grant stops working immediately" |
+| expiry ignored in the resolver | fails at "an expired grant confers nothing" |
+| audit immutability triggers dropped | fails at "audit rows cannot be updated" |
+
+## 10.6 One limit stated rather than glossed over
+
+A refusal is persisted only when the function returns a denial payload. When it
+`RAISE`s (the three `ops.incident.write` functions), PostgreSQL rolls the
+statement back and the denial row goes with it — persisting it would need an
+autonomous transaction, which this database does not have. The evidence for a
+raising refusal is the `42501` itself. This is documented in the migration and
+in the test, and the test asserts the guarantee it can actually keep.
+
+## 10.7 Still not delivered — unchanged by this stage
+
+Every customer-facing command in §3 (refund, suspend, restore, plan-off,
+entitlement grant, view-as, sign-out-user) is still absent. The Stage 1 tables
+exist to make those commands *enforceable* and *attributable* when they are
+authorised individually. No need exists in the schema today for a command to
+bypass the audit trail, and none was added.
+
+Stage 2 (universal search and the owner command surface) is next, and it is
+blocked on nothing in Stage 1.

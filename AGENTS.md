@@ -6455,3 +6455,60 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+## Session (2026-12-23): Platform Command Centre Stage 1 — authority, not buttons
+
+The owner asked whether the admin surface is "critically comprehensive enough"
+and whether work can be delegated to River Ways staff. The answer to both was
+no, for one reason: **the surface could see but not act, recorded nothing, and
+had exactly one authority — a single boolean**.
+
+Stage 1 therefore built authority and evidence instead of features. No
+customer-facing command was added.
+
+### What shipped
+- `20261223120000_platform_workforce_authority.sql` — five tables
+  (`platform_departments`, `platform_employees`, `platform_permission_grants`,
+  `platform_work_assignments`, `platform_admin_audit`), twelve scopes,
+  `has_platform_scope()`, an internal audit writer, nine delegation RPCs, and
+  the eight privileged functions re-gated to scopes.
+- A `zzzz…` closure file re-asserting the client-denied grants last, because
+  998's blanket `GRANT … ON ALL FUNCTIONS` sorts after every dated migration.
+- `tests/database/65_platform_workforce_authorization.sql` — 94 assertions in
+  14 groups, wired into `ci.yml` and `verify-local-ci.sh`.
+
+### Two real defects found by testing, not by reading
+1. **A naive function extractor silently dropped `SECURITY DEFINER`.** These
+   migrations write `$$ language plpgsql security definer …;` — the attributes
+   come *after* the closing tag. Cutting at `$$` produced functions that were
+   invoker-rights (and unparseable). The extractor now runs to the statement
+   terminator and asserts `security definer` is present for every block.
+   A re-gating pass that quietly changes the security mode is worse than no
+   pass at all.
+2. **Registration never linked the auth identity.** `platform_register_employee`
+   accepted `p_user_id` but nothing resolved it from the work email, so an
+   activated employee could never resolve to a caller and would hold zero
+   authority while looking correctly set up. Now resolved at registration and
+   again at activation (covering the invite-before-signup order).
+
+### One limit stated instead of glossed over
+A denial row written before `RAISE EXCEPTION` is **rolled back** with the
+failed statement — PostgreSQL has no autonomous transaction here. So refusals
+persist only for the functions that return a denial payload (5 of 8); for the
+three that raise, the `42501` is the evidence. The test asserts the guarantee
+it can actually keep, and the limitation is in the migration comment too.
+
+### Verified
+Fresh `postgres:15` + `ci_shim`: **471/471 migrations apply cleanly** (no
+baseline failures at all); both new files idempotent on re-apply; **94
+assertions pass** on that pristine database; contract manifest regenerated
+(1224 objects, deterministic); schema drift, session lifecycle, design
+constitution, dead-UI all PASS. Five negative controls each fail the suite —
+old boolean gate, permissive resolver, revocation ignored, expiry ignored,
+immutability triggers dropped — and the clean run passes again after each.
+
+### Deliberately not done
+Refund, suspend/block, restore, plan-off, entitlement grant, view-as and
+sign-out-user remain absent. The tables exist so those commands can be
+enforceable and attributable *when each is approved individually*; enabling
+them now would be the same mistake as a console that looks capable and is not.

@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 549,
     "views": 6,
-    "functions": 644,
+    "functions": 659,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -2849,6 +2849,14 @@
     },
     {
       "kind": "table",
+      "name": "platform_admin_audit",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "platform_admins",
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
       "repairable": false,
@@ -2859,6 +2867,22 @@
       "kind": "table",
       "name": "platform_alert_thresholds",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "platform_departments",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "platform_employees",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -2931,6 +2955,22 @@
       "kind": "table",
       "name": "platform_payment_instructions",
       "defined_in": "20260822125000_manual_payment_flow.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "platform_permission_grants",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "platform_work_assignments",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -3478,6 +3518,14 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "sarah_daily_usage",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -5604,7 +5652,7 @@
     {
       "kind": "function",
       "name": "confirm_plan_payment",
-      "defined_in": "20260822125000_manual_payment_flow.sql",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5632,6 +5680,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_sarah_daily_quota",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
       ]
     },
     {
@@ -7861,6 +7920,17 @@
     },
     {
       "kind": "function",
+      "name": "has_platform_scope",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_scope text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "ignored_automations",
       "defined_in": "20260101000010_owner_intelligence.sql",
       "repairable": false,
@@ -8115,7 +8185,7 @@
     {
       "kind": "function",
       "name": "is_platform_admin",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8126,7 +8196,7 @@
     {
       "kind": "function",
       "name": "is_riverways_admin",
-      "defined_in": "20260821000000_riverways_admin.sql",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8766,7 +8836,7 @@
     {
       "kind": "function",
       "name": "payment_closeout_report",
-      "defined_in": "20260925160000_payment_e2e_test_classification.sql",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8810,7 +8880,7 @@
     {
       "kind": "function",
       "name": "pending_payment_requests",
-      "defined_in": "20260822125000_manual_payment_flow.sql",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8875,11 +8945,143 @@
     },
     {
       "kind": "function",
+      "name": "platform_activate_employee",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_employee_id uuid, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_admin_audit_immutable",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_admin_audit_read",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_limit int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_current_employee",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_grant_scope",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_employee_id uuid, p_scope_key text, p_reason text, p_expires_at timestamptz"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_offboard_employee",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_employee_id uuid, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "platform_ops",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_register_employee",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_work_email text, p_full_name text, p_department_key text, p_position text, p_manager_id uuid, p_start_date date, p_user_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_revoke_scope",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_grant_id uuid, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_scope_catalog",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_scope_denied",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_scope text, p_action text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_suspend_employee",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_employee_id uuid, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "platform_workforce_overview",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
       "signatures": [
         ""
       ]
@@ -9373,6 +9575,17 @@
     },
     {
       "kind": "function",
+      "name": "record_platform_admin_audit",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_action text, p_target_type text, p_target_id text, p_before jsonb, p_after jsonb, p_reason text, p_request_ref text, p_outcome text, p_error_detail text, p_scope text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "record_recommendation_outcome",
       "defined_in": "088_recommendation_outcome_loop.sql",
       "repairable": false,
@@ -9794,7 +10007,7 @@
     {
       "kind": "function",
       "name": "riverways_assign_account_type",
-      "defined_in": "20260821160000_riverways_account_management.sql",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9849,7 +10062,7 @@
     {
       "kind": "function",
       "name": "riverways_payment_investigation",
-      "defined_in": "20260824160000_payment_investigation.sql",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10355,7 +10568,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11181,7 +11394,7 @@
     {
       "kind": "function",
       "name": "update_platform_incident",
-      "defined_in": "20260818120000_platform_ops_dashboard.sql",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11192,7 +11405,7 @@
     {
       "kind": "function",
       "name": "update_platform_threshold",
-      "defined_in": "20260818120000_platform_ops_dashboard.sql",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11325,7 +11538,7 @@
     {
       "kind": "function",
       "name": "upsert_platform_oncall",
-      "defined_in": "20260818120000_platform_ops_dashboard.sql",
+      "defined_in": "20261223120000_platform_workforce_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11930,6 +12143,9 @@
     ],
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+    ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
     ],
     "continuity_status": [
       "p_business_id uuid"
@@ -12548,6 +12764,9 @@
     "has_open_recommendation": [
       "p_business_id uuid, p_rule_id text, p_subject_id uuid"
     ],
+    "has_platform_scope": [
+      "p_scope text"
+    ],
     "ignored_automations": [
       "p_business_id uuid"
     ],
@@ -12826,7 +13045,43 @@
     "plan_price_usd_cents": [
       "p_plan_code text, p_billing_cycle text"
     ],
+    "platform_activate_employee": [
+      "p_employee_id uuid, p_reason text"
+    ],
+    "platform_admin_audit_immutable": [
+      ""
+    ],
+    "platform_admin_audit_read": [
+      "p_limit int4"
+    ],
+    "platform_current_employee": [
+      ""
+    ],
+    "platform_grant_scope": [
+      "p_employee_id uuid, p_scope_key text, p_reason text, p_expires_at timestamptz"
+    ],
+    "platform_offboard_employee": [
+      "p_employee_id uuid, p_reason text"
+    ],
     "platform_ops": [
+      ""
+    ],
+    "platform_register_employee": [
+      "p_work_email text, p_full_name text, p_department_key text, p_position text, p_manager_id uuid, p_start_date date, p_user_id uuid"
+    ],
+    "platform_revoke_scope": [
+      "p_grant_id uuid, p_reason text"
+    ],
+    "platform_scope_catalog": [
+      ""
+    ],
+    "platform_scope_denied": [
+      "p_scope text, p_action text"
+    ],
+    "platform_suspend_employee": [
+      "p_employee_id uuid, p_reason text"
+    ],
+    "platform_workforce_overview": [
       ""
     ],
     "pricing_opportunities": [
@@ -12963,6 +13218,9 @@
     ],
     "record_outcome": [
       "p_claim_id uuid, p_actual jsonb"
+    ],
+    "record_platform_admin_audit": [
+      "p_action text, p_target_type text, p_target_id text, p_before jsonb, p_after jsonb, p_reason text, p_request_ref text, p_outcome text, p_error_detail text, p_scope text"
     ],
     "record_recommendation_outcome": [
       "p_claim_id uuid, p_actual_impact jsonb"

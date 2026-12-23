@@ -295,6 +295,15 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/08_security_event_isolation.sql
 
+      # Platform command-centre authority: employment grants nothing, scopes are
+      # least-privilege and expiring, nobody approves their own authority, the
+      # last owner is protected, and the admin audit trail is append-only.
+      - name: Platform workforce authority (scoped delegation)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/65_platform_workforce_authorization.sql
+
       # Runtime-only defect class: plpgsql resolves a record field at execution
       # time, so a trigger naming a column absent from its own table type-checks
       # and applies cleanly, then aborts every write to that table. This suite
