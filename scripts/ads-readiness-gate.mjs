@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
-import { spawn } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
 
 const checks = []
 
@@ -51,6 +51,64 @@ async function runCode(command, args, env) {
 const pkg = await read('package.json')
 const wrangler = await read('wrangler.jsonc')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
+// Check the real Supabase production database, never a disposable CI database.
+// A repository checkbox or environment variable claiming "ready" is not proof.
+async function verifyLiveDatabase() {
+  const host = process.env.ADS_PRODUCTION_PGHOST || ''
+  const user = process.env.ADS_PRODUCTION_PGUSER || ''
+  const password = process.env.ADS_PRODUCTION_PGPASSWORD || ''
+  const database = process.env.ADS_PRODUCTION_PGDATABASE || ''
+  if (!host || !user || !password || !database) {
+    block('Production DB readiness proof missing: read-only PG connection is required')
+    return
+  }
+  if (!(host.endsWith('.supabase.co') || host.endsWith('.pooler.supabase.com'))) {
+    fail('Production DB proof must target Supabase, never CI localhost')
+    return
+  }
+  const runReadOnlyProbe = async (filePath) => new Promise((resolve) => {
+    const child = spawn('psql', [
+      '-X', '-At', '-F', ',', '-v', 'ON_ERROR_STOP=1',
+      '-f', filePath,
+    ], {
+      timeout: 15000,
+      env: {
+        ...process.env,
+        PGHOST: host,
+        PGPORT: process.env.ADS_PRODUCTION_PGPORT || '5432',
+        PGUSER: user,
+        PGPASSWORD: password,
+        PGDATABASE: database,
+        PGOPTIONS: '-c default_transaction_read_only=on -c statement_timeout=10000',
+      },
+    })
+    let stdout = ''
+    child.stdout.on('data', (chunk) => { stdout += chunk.toString() })
+    child.on('error', () => resolve({ code: 127, stdout: '' }))
+    child.on('close', (code) => resolve({ code: code ?? 1, stdout }))
+  })
+  const query = await runReadOnlyProbe('tests/database/09_ads_live_readiness_readonly.sql')
+  const usdTargeted = String(process.env.ADS_TARGET_CURRENCIES || 'NGN,USD')
+    .split(',').map((value) => value.trim().toUpperCase()).includes('USD')
+  if (usdTargeted) {
+    const paddle = await runReadOnlyProbe('tests/database/43_ads_paddle_readiness_readonly.sql')
+    const paddleRows = paddle.stdout.trim().split(/\r?\n/).filter(Boolean)
+    const paddleValues = paddleRows.length === 1 ? paddleRows[0].split(',') : []
+    if (paddle.code === 0 && paddleValues.length === 10 && paddleValues.every((value) => value === 't')) {
+      pass('Live Paddle USD provider/settlement/index/role migrations verified')
+    } else {
+      block('Live Paddle USD schema, service role or idempotency protections are not deployed')
+    }
+  }
+  const rows = query.stdout.trim().split(/\r?\n/).filter(Boolean)
+  const fields = rows.length === 1 ? rows[0].split(',') : []
+  if (query.code === 0 && fields.length === 11 && fields.every((value) => value === 't')) {
+    pass('Live Supabase migrations, payment RPC privileges and frontend error ingest verified')
+  } else {
+    block('Production database still lacks required migrations, RPC permissions or error-ingest safeguards')
+  }
+}
+
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
 const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
@@ -99,7 +157,37 @@ if (process.env.ADS_SKIP_LIVE === '1') {
     fail('Live Cloudflare HTTP verification failed against production')
   }
 }
-block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
+await verifyLiveDatabase()
+
+// Ad certification must cover every checkout currency that will be targeted.
+// NGN uses Paystack; USD uses Paddle. A successful NGN checkout does NOT
+// certify the globally advertised USD checkout. For a regional-only launch,
+// explicitly scope ADS_TARGET_CURRENCIES=NGN and keep USD ads disabled.
+const targetCurrencies = [...new Set(
+  String(process.env.ADS_TARGET_CURRENCIES || 'NGN,USD')
+    .split(',').map((value) => value.trim().toUpperCase()).filter(Boolean),
+)]
+if (!targetCurrencies.length || targetCurrencies.some((value) => !['NGN', 'USD'].includes(value))) {
+  fail('Ads target currencies must be an explicit nonempty subset of NGN,USD')
+} else {
+  note('Certification is scoped only to ads targeting ' + targetCurrencies.join(', '))
+  for (const currency of targetCurrencies) {
+    const provider = currency === 'USD' ? 'Paddle' : 'Paystack'
+    const reference = String(process.env['PRODUCTION_E2E_REFERENCE_' + currency] || '').trim()
+    if (process.env.ADS_RUN_PAYMENT_PROOF !== '1' || !reference ||
+        process.env.PRODUCTION_E2E_INIT_ONLY === '1') {
+      block(provider + ' real production settlement + attribution proof is required for ' + currency + ' ads')
+      continue
+    }
+    const result = await runCode('node', ['scripts/payment-production-proof.mjs'], {
+      PRODUCTION_E2E_CURRENCY: currency,
+      PRODUCTION_E2E_REFERENCE: reference,
+      PRODUCTION_E2E_INIT_ONLY: '0',
+    })
+    if (result === 0) pass(provider + ' real production payment/entitlement/attribution evidence (' + currency + ')')
+    else fail(provider + ' payment production proof failed for ' + currency)
+  }
+}
 note('Android/iOS signed artifacts and real-device acceptance are explicitly deferred from the 2026-10-05 web paid-acquisition closeout gate')
 if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecurity?.includes('Only the first 5 characters') && passwordSecurityTest?.includes('fails closed')) {
   pass('Compensating compromised-password control is implemented with HIBP k-anonymity and fail-closed tests')
@@ -118,7 +206,37 @@ else fail('Release-critical CI runner wiring')
 if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+// Verify immutable CI evidence directly with GitHub; environment flags or a
+// manually typed "passed" claim never substitute for a successful workflow run.
+const ciRunId = String(process.env.ADS_SUCCESSFUL_CI_RUN_ID || '')
+const ciToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || ''
+if (/^[1-9][0-9]*$/.test(ciRunId) && ciToken) {
+  try {
+    const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+    const repo = process.env.GITHUB_REPOSITORY || 'akinsify00511-cpu/fabric'
+    if (repo !== 'akinsify00511-cpu/fabric') throw new Error('Unexpected repository')
+    const response = await fetch('https://api.github.com/repos/' + repo + '/actions/runs/' + ciRunId, {
+      headers: {
+        Authorization: 'Bearer ' + ciToken,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      signal: AbortSignal.timeout(10000),
+    })
+    if (!response.ok) throw new Error('GitHub CI evidence could not be fetched')
+    const run = await response.json()
+    if (run.status === 'completed' && run.conclusion === 'success' &&
+        run.name === 'CI' && run.head_sha === head) {
+      pass('A successful full CI run is verified for this exact Git commit')
+    } else {
+      fail('CI run was not a successful full CI execution on the current commit')
+    }
+  } catch (error) {
+    block('CI verification unavailable: ' + (error?.message || String(error)))
+  }
+} else {
+  block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+}
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],
@@ -134,7 +252,7 @@ const hardFails = checks.filter((c) => c.status === 'FAIL')
 const blockers = checks.filter((c) => c.status === 'BLOCKED')
 console.log(JSON.stringify({
   gate: 'AVENIZE_ADS_READINESS',
-  decision: hardFails.length ? 'NO-GO: SOURCE GATE FAILURE' : 'NO-GO: EXTERNAL EVIDENCE REQUIRED',
+  decision: hardFails.length ? 'NO-GO: SOURCE GATE FAILURE' : blockers.length ? 'NO-GO: EXTERNAL EVIDENCE REQUIRED' : 'AUTOMATED GATES PASSED: MANUAL PRODUCTION CERTIFICATION STILL REQUIRED',
   checks,
   summary: {
     passed: checks.filter((c) => c.status === 'PASS').length,
@@ -144,4 +262,4 @@ console.log(JSON.stringify({
   },
 }, null, 2))
 
-process.exitCode = hardFails.length ? 1 : 2
+process.exitCode = hardFails.length ? 1 : blockers.length ? 2 : 0
