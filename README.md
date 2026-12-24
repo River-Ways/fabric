@@ -53,10 +53,12 @@ Everything. Together. A unified platform for modern business management.
 
 See [DEPLOY.md](DEPLOY.md) for detailed instructions.
 
-Quick deploy:
+Normal production delivery uses the connected Vercel Git integration on `main`. The manual command below is only for an explicitly authorized production release:
 ```bash
 npm run deploy
 ```
+
+Cloudflare remains an explicit fallback: `npm run deploy:cloudflare`.
 
 ## Pages
 
