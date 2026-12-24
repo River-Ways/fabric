@@ -4,9 +4,9 @@
  */
 :root {
   color-scheme: light;
-  --av-font-display: "Newsreader", Georgia, serif;
-  --av-font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --av-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --av-font-display: "Newsreader Variable", "Newsreader", Georgia, serif;
+  --av-font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --av-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --av-font-product: var(--av-font-sans);
   --av-font-editorial: var(--av-font-display);
   --av-font-numeric: var(--av-font-mono);
