@@ -73,12 +73,13 @@ else fail('Cloudflare live gate fail-closed behavior')
 const csp = cloudflareWorker?.match(/Content-Security-Policy', "([^"]+)"/)?.[1] ?? ''
 const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src')) ?? ''
 const scriptSources = scriptSrc.split(/\s+/).slice(1)
-const requiredMeasurementHosts = ["'self'", 'https://www.googletagmanager.com', 'https://connect.facebook.net']
+const requiredMeasurementHosts = ["'self'", 'https://connect.facebook.net']
 if (
   requiredMeasurementHosts.every((host) => scriptSources.includes(host))
   && !scriptSources.some((source) => source === 'https:' || source === 'http:' || source.includes('*'))
   && !scriptSources.includes("'unsafe-inline'")
   && !scriptSources.includes("'unsafe-eval'")
+  && !scriptSources.includes('https://www.googletagmanager.com')
   && !scriptSources.includes('https://static.cloudflareinsights.com')
 ) pass('CSP permits only the approved GTM and consent-gated Meta Pixel script hosts')
 else fail('CSP script-src must permit only the approved GTM and Meta Pixel hosts')
