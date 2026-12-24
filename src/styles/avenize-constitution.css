@@ -39,6 +39,19 @@
   --av-accent: var(--av-color-solar-gold);
 
   /* Compatibility aliases for retained application components. */
+  /* Older design-system consumers remain mapped to the approved semantic tokens. */
+  --av-design-bg: var(--av-canvas);
+  --av-design-line: var(--av-border);
+  --av-design-radius-lg: var(--av-radius-lg);
+  --av-design-radius-md: var(--av-radius-md);
+  --av-design-shadow: var(--av-shadow-md);
+  --av-design-shadow-hover: var(--av-shadow-float);
+  --av-design-surface: var(--av-surface);
+  --av-design-surface-muted: var(--av-surface-raised);
+  --av-design-text: var(--av-text);
+  --av-design-text-muted: var(--av-text-secondary);
+  --av-elevation-1: var(--av-shadow-sm);
+  --av-elevation-2: var(--av-shadow-md);
   --av-home-bg: var(--av-color-parchment);
   --av-surface-2: var(--av-color-aged-paper);
   --av-surface-3: var(--av-color-parchment);
