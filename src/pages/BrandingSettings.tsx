@@ -106,7 +106,7 @@ export default function BrandingSettings() {
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition ${
                 activeTab === tab.id
-                  ? 'avenize-gradient text-white'
+                  ? 'bg-[var(--av-color-forest)] text-[var(--av-color-parchment)]'
                   : 'text-black hover:text-black'
               }`}
             >
@@ -280,6 +280,7 @@ export default function BrandingSettings() {
                 <div className="flex items-center gap-3 mb-4">
                   <div
                     className="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold"
+                    /* Tenant-owned brand preview only; this does not change Avenize's global identity. */
                     style={{ background: `linear-gradient(135deg, ${branding.primary_color}, ${branding.accent_color})` }}
                   >
                     A
@@ -340,7 +341,7 @@ export default function BrandingSettings() {
 
               {/* Upload */}
               <div className="flex-1">
-                <label className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl avenize-gradient text-white cursor-pointer hover:opacity-90 transition">
+                <label className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[var(--av-color-forest)] text-[var(--av-color-parchment)] cursor-pointer hover:opacity-90 transition">
                   <Upload size={16} />
                   {uploading ? 'Uploading...' : 'Upload Logo'}
                   <input
@@ -409,7 +410,7 @@ export default function BrandingSettings() {
                     onClick={() => updateBranding({ theme_mode: option.value as any })}
                     className={`p-4 rounded-xl border-2 transition flex flex-col items-center gap-2 ${
                       branding.theme_mode === option.value
-                        ? 'border-[var(--av-primary)] avenize-gradient bg-opacity-10'
+                        ? 'border-[var(--av-primary)] bg-[var(--av-primary-soft)]'
                         : 'border-transparent bg-black/[0.02]'
                     }`}
                   >
