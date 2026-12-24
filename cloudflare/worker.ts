@@ -103,6 +103,15 @@ const PAGE_LOCATION_PARAMS = new Set(['dl', 'dr', 'page_location', 'page_referre
 const CAMPAIGN_PARAMS = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'gbraid', 'wbraid', 'fbclid'])
 const DIRECT_IDENTITY_PARAM = /(^|[._-])(email|phone|first_name|last_name|full_name|name|user_id|uid|uuid|address|postal_code|zip|birthday|ssn)(?:$|[._-])/i
 
+function looksLikeDirectIdentifier(value: string): boolean {
+  const candidate = value.trim()
+  return candidate.length > 100 ||
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate) ||
+    /^\+?\d{7,15}$/.test(candidate) ||
+    /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(candidate) ||
+    /^[A-Za-z0-9_-]{24,}$/.test(candidate)
+}
+
 function sanitizePageLocation(value: string, keepCampaign: boolean): string | null {
   try {
     const parsed = new URL(value)
@@ -124,7 +133,10 @@ function sanitizePageLocation(value: string, keepCampaign: boolean): string | nu
     const clean = new URL(parsed.origin + pathname)
     if (keepCampaign) {
       for (const [key, entry] of parsed.searchParams.entries()) {
-        if (CAMPAIGN_PARAMS.has(key.toLowerCase())) clean.searchParams.append(key, entry)
+        const normalizedKey = key.toLowerCase()
+        if (CAMPAIGN_PARAMS.has(normalizedKey) && (!normalizedKey.startsWith('utm_') || !looksLikeDirectIdentifier(entry))) {
+          clean.searchParams.append(key, entry)
+        }
       }
     }
     return clean.toString()
