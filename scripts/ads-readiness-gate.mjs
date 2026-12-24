@@ -46,29 +46,43 @@ async function successfulCiRunEvidence() {
   const token = process.env.GITHUB_TOKEN
   if (!repository || !sha || !token) return null
 
-  try {
-    const apiBase = process.env.GITHUB_API_URL || 'https://api.github.com'
-    const endpoint = new URL(`${apiBase}/repos/${repository}/actions/runs`)
-    endpoint.searchParams.set('head_sha', sha)
-    endpoint.searchParams.set('per_page', '100')
-    const response = await fetch(endpoint, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-      },
-    })
-    if (!response.ok) return null
-    const payload = await response.json()
-    return payload.workflow_runs?.find((run) =>
-      run.name === 'CI' &&
-      run.head_sha === sha &&
-      run.status === 'completed' &&
-      run.conclusion === 'success'
-    ) ?? null
-  } catch {
-    return null
+  const apiBase = process.env.GITHUB_API_URL || 'https://api.github.com'
+  const endpoint = new URL(`${apiBase}/repos/${repository}/actions/runs`)
+  endpoint.searchParams.set('head_sha', sha)
+  endpoint.searchParams.set('per_page', '100')
+  const waitMs = Number(process.env.AVENIZE_CI_EVIDENCE_WAIT_MS || 12 * 60 * 1000)
+  const pollMs = Number(process.env.AVENIZE_CI_EVIDENCE_POLL_MS || 15000)
+  const deadline = Date.now() + waitMs
+
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(endpoint, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+      })
+      if (!response.ok) return null
+      const payload = await response.json()
+      const ciRuns = (payload.workflow_runs ?? []).filter((run) =>
+        run.name === 'CI' && run.head_sha === sha
+      )
+      const successful = ciRuns.find((run) =>
+        run.status === 'completed' && run.conclusion === 'success'
+      )
+      if (successful) return successful
+
+      const stillRunning = ciRuns.some((run) =>
+        run.status === 'queued' || run.status === 'in_progress' || run.status === 'pending'
+      )
+      if (ciRuns.length > 0 && !stillRunning) return null
+    } catch {
+      // Retry transient API/network failures until the bounded deadline.
+    }
+    await new Promise((resolve) => setTimeout(resolve, pollMs))
   }
+  return null
 }
 
 async function runCode(command, args, env) {
