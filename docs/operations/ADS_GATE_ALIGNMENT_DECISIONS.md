@@ -30,3 +30,15 @@
 - Include only changes whose purpose is directly required by these gates and whose source, tests and exact-SHA evidence are reviewable.
 - Hold any change with unresolved migration replay, provider evidence, GTM inventory, consent proof or broad unrelated scope.
 - Exclude obsolete branding, duplicate measurement paths, speculative CAPI work and unrelated factory features.
+
+
+## Preview environment contract
+
+The Cloudflare PR Preview workflow must use the GitHub `staging` environment, never the `Production` environment. Configure these environment secrets in `staging`:
+
+- `VITE_SUPABASE_URL`: URL of the dedicated staging Supabase project.
+- `VITE_SUPABASE_ANON_KEY`: publishable/anon key for that same staging project only.
+- `CLOUDFLARE_ACCOUNT_ID`: the account that owns the isolated preview Workers.
+- `CLOUDFLARE_API_TOKEN`: least-privilege token limited to the preview Workers deployment/cleanup needed by this workflow.
+
+Do not put service-role, secret, JWT-signing, database-password or production Supabase credentials into the Vite build. If any staging secret is absent, preview must fail its preflight rather than fall back to Production or a placeholder. Preview deployment must use the dedicated `wrangler.preview.jsonc` configuration and `avenize-pr-<number>` worker name.
