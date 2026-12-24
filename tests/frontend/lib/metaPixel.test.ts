@@ -17,6 +17,9 @@ function cleanup() {
   delete window.fbq
   // @ts-expect-error test cleanup
   delete window._fbq
+  const metaWindow = window as Window & { __avenizeMetaPixelConsentListener?: EventListener }
+  if (metaWindow.__avenizeMetaPixelConsentListener) window.removeEventListener('avenize:consent-updated', metaWindow.__avenizeMetaPixelConsentListener)
+  delete metaWindow.__avenizeMetaPixelConsentListener
   window.sessionStorage.clear()
   window.localStorage.clear()
   document.head.querySelectorAll('script[src*="fbevents"]').forEach((s) => s.remove())
@@ -43,6 +46,24 @@ describe('metaPixel gating', () => {
     mod.trackPageView()
     expect(window.fbq).toBeUndefined()
     expect(document.head.querySelector('script[src*="fbevents"]')).toBeNull()
+  })
+
+  it('resumes PageView when marketing consent is granted after the page has loaded', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+    mod.trackPageView()
+    expect(fbq).not.toHaveBeenCalled()
+
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: true, functional: false }))
+    window.dispatchEvent(new CustomEvent('avenize:consent-updated'))
+    expect(fbq).toHaveBeenCalledWith('init', 'px_123')
+    expect(fbq).toHaveBeenCalledWith('track', 'PageView', undefined)
+
+    window.dispatchEvent(new CustomEvent('avenize:consent-updated'))
+    expect(fbq.mock.calls.filter((call) => call[1] === 'PageView')).toHaveLength(1)
   })
 
   it('bootstraps fbq and fires PageView after marketing consent', async () => {
