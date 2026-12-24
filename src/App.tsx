@@ -189,7 +189,7 @@ const Budgets = lazy(() => import('./pages/Budgets'))
 // Loading fallback component
 function PageLoader() {
   return (
-    <div className="min-h-screen p-6 bg-[#F8F9FA]">
+    <div className="min-h-screen p-6 bg-[var(--av-color-parchment)]">
       <PageSkeleton />
     </div>
   )
@@ -232,7 +232,7 @@ function MfaGate({ children }: { children: React.ReactNode }) {
   if (checking) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
-        <div className="w-8 h-8 border-2 border-black border-t-blue-600 rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-[var(--av-border)] border-t-[var(--av-color-forest)] rounded-full animate-spin" />
       </div>
     )
   }
