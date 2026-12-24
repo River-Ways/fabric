@@ -1,5 +1,6 @@
 export interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> }
+  META_PIXEL_ID?: string
 }
 
 const APP_HOST = 'app.avenize.com'
@@ -128,7 +129,7 @@ async function proxyGoogleTagGateway(request: Request, url: URL): Promise<Respon
   return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders })
 }
 
-async function withSecurityHeaders(response: Response, host: string, pathname: string): Promise<Response> {
+async function withSecurityHeaders(response: Response, host: string, pathname: string, env: Env): Promise<Response> {
   const headers = new Headers(response.headers)
   headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
   headers.set('X-Content-Type-Options', 'nosniff')
@@ -171,7 +172,9 @@ async function withSecurityHeaders(response: Response, host: string, pathname: s
   if (MARKETING_HOSTS.has(host) && STATIC_MARKETING_PAGES.has(marketingPath) && response.status === 200 && contentType.includes('text/html')) {
     const html = await response.text()
     if (!html.includes('/marketing-consent.js')) {
-      const assets = '<link rel="stylesheet" href="/marketing-consent.css"><script src="/marketing-consent.js" defer></script>'
+      const pixelId = /^\\d+$/.test(env.META_PIXEL_ID ?? '') ? env.META_PIXEL_ID : ''
+      const pixelMeta = pixelId ? `<meta name="meta-pixel-id" content="${pixelId}">` : ''
+      const assets = `${pixelMeta}<link rel="stylesheet" href="/marketing-consent.css"><script src="/marketing-consent.js" defer></script>`
       const withHead = html.replace(/<\/head\s*>/i, assets + '</head>')
       body = withHead === html ? html.replace(/<\/body\s*>/i, assets + '</body>') : withHead
     } else {
@@ -223,7 +226,7 @@ export default {
     const staticPage = await fetchStaticMarketingPage(request, url, env)
     // A designated static route must never fall through to the SPA shell: a
     // missing SEO artifact should be a real 404, not an app index.html response.
-    if (staticPage) return await withSecurityHeaders(staticPage, host, url.pathname)
+    if (staticPage) return await withSecurityHeaders(staticPage, host, url.pathname, env)
 
     // An unknown marketing-host path must be a real 404, never a 200 SPA-shell
     // soft-404 (the asset fallback would answer index.html with `index, follow`
@@ -233,17 +236,17 @@ export default {
       const isKnownStaticPage = STATIC_MARKETING_PAGES.has(pathname)
       if (!isKnownStaticPage && !isKnownSpaRoute(pathname)) {
         const notFound = new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
-        return await withSecurityHeaders(notFound, host, url.pathname)
+        return await withSecurityHeaders(notFound, host, url.pathname, env)
       }
     }
 
     // App host: this is a SPA. Every non-asset path serves the shell so
     // client-side routes resolve; unknown paths are handled by the app router.
     if (host === APP_HOST && !isStaticAssetPath(url.pathname)) {
-      return await withSecurityHeaders(await env.ASSETS.fetch(spaShellRequest(request)), host, url.pathname)
+      return await withSecurityHeaders(await env.ASSETS.fetch(spaShellRequest(request)), host, url.pathname, env)
     }
 
     const response = await env.ASSETS.fetch(request)
-    return await withSecurityHeaders(response, host, url.pathname)
+    return await withSecurityHeaders(response, host, url.pathname, env)
   },
 } satisfies ExportedHandler<Env>
