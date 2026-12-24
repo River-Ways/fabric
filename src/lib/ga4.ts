@@ -13,7 +13,7 @@ declare global {
   }
 }
 
-const MEASUREMENT_ID = 'G-Y3Z19CEEP8'
+export const MEASUREMENT_ID = 'G-Y3Z19CEEP8'
 
 function hasAnalyticsConsent(): boolean {
   if (typeof window === 'undefined') return false
