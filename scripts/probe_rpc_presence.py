@@ -49,6 +49,8 @@ def load_signatures(name: str):
 
 def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
     try:
+# nosemgrep
+# safe_http.request_https rejects non-HTTPS schemes and non-allowlisted hosts.
         status, response_body, _ = request_https(
             f"{base}/rest/v1/rpc/{name}",
             data=json.dumps(payload).encode("utf-8"),
