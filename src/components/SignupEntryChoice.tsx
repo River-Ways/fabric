@@ -55,7 +55,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
         <button type="button" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-color-midnight-slate)] hover:text-[var(--av-color-obsidian)]">
           <ArrowLeft size={16} /> Back to choices
         </button>
-        <div className="mb-5"><AvenizeMark size={42} aria-label="Avenize" className="text-[var(--av-primary)]" /></div>
+        <div className="mb-5"><AvenizeMark size={42} aria-label="avenize" className="text-[var(--av-primary)]" /></div>
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Welcome back</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--av-color-obsidian)]">Your work is waiting.</h1>
         <p className="mt-3 text-sm leading-6 text-[var(--av-color-midnight-slate)]">Sign in and Avenize will open the workspace and tools your existing membership allows you to use.</p>
@@ -72,7 +72,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
         <button type="button" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-color-midnight-slate)] hover:text-[var(--av-color-obsidian)]">
           <ArrowLeft size={16} /> Back to choices
         </button>
-        <div className="mb-5"><AvenizeMark size={42} aria-label="Avenize" className="text-[var(--av-primary)]" /></div>
+        <div className="mb-5"><AvenizeMark size={42} aria-label="avenize" className="text-[var(--av-primary)]" /></div>
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Join your team</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--av-color-obsidian)]">Your organization sets your access.</h1>
         <p className="mt-3 text-sm leading-6 text-[var(--av-color-midnight-slate)]">Open the invitation link sent by your organization. It connects you to the right workspace and the role your administrator assigned—whether you work in finance, HR, sales, projects, operations or another team.</p>
@@ -94,7 +94,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
         <button type="button" onClick={() => setPath(null)} className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--av-color-midnight-slate)] hover:text-[var(--av-color-obsidian)]">
           <ArrowLeft size={16} /> Back to choices
         </button>
-        <div className="mb-5"><AvenizeMark size={42} aria-label="Avenize" className="text-[var(--av-primary)]" /></div>
+        <div className="mb-5"><AvenizeMark size={42} aria-label="avenize" className="text-[var(--av-primary)]" /></div>
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Find your starting point</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--av-color-obsidian)]">Start with the work you need to do.</h1>
         <p className="mt-3 text-sm leading-6 text-[var(--av-color-midnight-slate)]">Avenize brings people, customers, projects and money into one connected workspace. If your organization already uses Avenize, join through its invitation. If you’re setting up a new workspace, we’ll guide you through a few short questions.</p>
@@ -109,9 +109,8 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
   return <main className="min-h-screen bg-[var(--av-color-parchment)] px-4 py-10 sm:px-6 sm:py-14">
     <div className="mx-auto max-w-5xl">
       <header className="mb-10 flex items-center justify-between gap-4">
-        <Link to="/" aria-label="Avenize home" className="inline-flex items-center gap-3 text-[var(--av-color-obsidian)]">
-          <AvenizeMark size={40} className="text-[var(--av-primary)]" />
-          <span className="text-xl font-semibold tracking-tight">Avenize</span>
+        <Link to="/" aria-label="avenize home" className="inline-flex items-center text-[var(--av-color-obsidian)]">
+          <AvenizeMark size={42} aria-label="avenize" className="text-[var(--av-color-forest)]" />
         </Link>
         <Link to="/login" className="rounded-lg px-3 py-2 text-sm font-medium text-[var(--av-color-midnight-slate)] hover:bg-[var(--av-color-aged-paper)]">Already have an account? <span className="text-[var(--av-primary)]">Sign in</span></Link>
       </header>
