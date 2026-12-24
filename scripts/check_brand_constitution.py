@@ -80,6 +80,23 @@ def main() -> int:
         failures.append("onboarding must not offer alternate brand palettes")
     if 'AvenizeMark variant="mono"' not in onboarding_page or "var(--av-color-forest)" not in onboarding_page:
         failures.append("onboarding must preview the fixed Avenize wordmark and forest identity")
+    homepage_css = read("src/styles/avenize-homepage-excellence.css")
+    if re.search(r"#[0-9A-Fa-f]{3,8}\\b", homepage_css):
+        failures.append("public homepage CSS must use canonical tokens rather than raw hex colours")
+    for token in (
+        "--av-home-ink:var(--av-color-obsidian)",
+        "--av-home-muted:var(--av-color-midnight-slate)",
+        "--av-home-paper:var(--av-color-parchment)",
+        "--av-home-dark:var(--av-color-forest)",
+        "--av-home-gold:var(--av-color-solar-gold)",
+        ".av-home-nav__cta{display:inline-flex",
+        "background:var(--av-color-forest);color:var(--av-color-parchment)",
+    ):
+        if token not in homepage_css:
+            failures.append(f"public homepage must use approved brand token: {token}")
+    landing_page = read("src/pages/LandingCanonical.tsx")
+    if 'className="av-home-nav__brand-mark"' in landing_page or ">AVENIZE</span>" in landing_page:
+        failures.append("public homepage header must use the lowercase text-only Avenize wordmark")
 
     if "import './styles/avenize.css'" not in main_ts:
         failures.append("src/main.tsx must import the single canonical stylesheet entrypoint")
