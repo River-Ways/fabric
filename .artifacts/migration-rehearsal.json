@@ -1,0 +1,232 @@
+{
+  "automation": "C — Database and migration safety rehearsal",
+  "repository": "akinsify00511-cpu/fabric",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "candidate_ref": "main (depth-1 clone)",
+  "run_date_utc": "2026-12-24",
+  "verdict": "NOT CERTIFIED",
+  "verdict_reason": "The chain applies cleanly once on a disposable PostgreSQL 15, but replay is not idempotent (93/469 migrations fail) and the replay demonstrably regresses two security controls: anon regains INSERT/UPDATE/DELETE plus a permissive ALL policy on public.user_xp, and public.intelligence_capacity(uuid) is left SECURITY DEFINER, authenticated-callable and unguarded because zz_rpc_role_authorization_closure.sql aborts earlier on replay.",
+  "production_contact": "none",
+  "production_credentials_read": false,
+  "migrations_edited": false,
+  "approved_plan_edited": false,
+  "working_tree_clean_before": true,
+  "environment": {
+    "sandbox_psql_client": "absent (command -v psql -> not found)",
+    "sandbox_pg_isready": "absent",
+    "apt_install_postgresql_client": "FAILED — 'E: Unable to locate package postgresql-client' (exit 100), no retry",
+    "docker_cli": "29.10.2",
+    "docker_daemon": "started with sudo dockerd; unix socket /var/run/docker.sock is root:docker so plain `docker` fails, `sudo -n docker` works",
+    "postgres_image": "postgres:15",
+    "postgres_image_digest": "sha256:dc4093953f104054d485ef4829eb20b7e72d7aec8851de75408333d4002f9dcd",
+    "server_version": "PostgreSQL 15.20 (Debian 15.20-1.pgdg13+1)",
+    "server_version_num": 150020,
+    "python": "3.13.15",
+    "psql_invocation": "host `psql` shim -> `sudo -n docker exec -i rehearsal-pg psql -U postgres -d <db>`; scripts/check_migration_apply.py was run unmodified against this shim"
+  },
+  "disposable_database": {
+    "container": "rehearsal-pg",
+    "databases": ["rehearsal (chain applied twice)", "rehearsal_fresh (chain apply attempted, timed out)"],
+    "destroyed": true
+  },
+  "chain": {
+    "migration_count": 469,
+    "shim": {
+      "file": "tests/database/ci_shim.sql",
+      "sha256": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
+      "command": "psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql",
+      "exit_code": 0,
+      "notes": ["WARNING: wal_level is insufficient to publish logical changes (rehearsal-only)", "NOTICE: column file_size_limit/allowed_mime_types of relation buckets already exists, skipping"]
+    },
+    "apply": {
+      "command": "PATH=/tmp/pgshim:$PATH python3 scripts/check_migration_apply.py",
+      "exit_code": 0,
+      "result": "Applied 469/469 migrations cleanly. PASS: every migration applies cleanly.",
+      "duration_seconds": 75,
+      "epoch_window": [1798095814, 1798095889]
+    }
+  },
+  "idempotency": {
+    "method": "second application of all 469 files in filename order, each with psql -v ON_ERROR_STOP=1 (scripts/check_migration_apply.py refuses replay by design via assert_fresh_database)",
+    "result": "FAIL — chain is not idempotent",
+    "clean_replay": 376,
+    "failed_replay": 93,
+    "failure_categories": {
+      "already exists (relation/policy/type/index)": 88,
+      "cannot change return type of existing function": 3,
+      "function name \"profitability_leakage\" is not unique": 1,
+      "tenant rpc closure assertion tripped": 1
+    },
+    "destructive_reapply_observed": false,
+    "destructive_note": "every failing file aborts on its first error under ON_ERROR_STOP=1, so no file ran to completion twice; the failures are loud, not silent, but they leave the database in a partially-replayed state (see replay_regressions)",
+    "approved_set_members_failing_replay": [],
+    "approved_set_members_clean_replay": 13,
+    "non_approved_replay_failures_sample": {
+      "001_initial_schema.sql": "ERROR: relation \"businesses\" already exists",
+      "041_business_insert_policy.sql": "ERROR: relation \"idx_leads_status\" already exists (line 145)",
+      "074_critical_rls_fix.sql": "ERROR: policy \"businesses_own_select\" for table \"businesses\" already exists (line 34)",
+      "20260818260000_profitability_decomposition.sql": "ERROR: function name \"profitability_leakage\" is not unique",
+      "20260903150000_production_contract_reconciliation.sql": "ERROR: cannot change return type of existing function",
+      "998_create_all_missing_tables.sql": "ERROR: cannot change return type of existing function",
+      "zz_rpc_role_authorization_closure.sql": "ERROR: cannot change return type of existing function (line 1520)",
+      "zzzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql": "ERROR: tenant rpc closure failed: an authenticated-callable SECURITY DEFINER RPC still accepts p_business_id without a membership guard"
+    }
+  },
+  "replay_regressions": {
+    "method": "live queries against the twice-applied database (rehearsal), cross-read against the replay failure list and the source of the migrations that failed",
+    "confirmed": [
+      {
+        "control": "public.user_xp write lockdown",
+        "state_after_replay": "anon holds INSERT, UPDATE, DELETE; RLS enabled; permissive policy 'Allow all on user_xp' (polcmd '*', permissive=true) present",
+        "probe": "BEGIN; SET LOCAL ROLE anon; INSERT INTO public.user_xp (id,user_id,xp_total) VALUES (gen_random_uuid(),gen_random_uuid(),999); -> ERROR: violates foreign key constraint user_xp_user_id_fkey (Key is not present in table \"users\")",
+        "interpretation": "the write passed privilege and RLS checks and was rejected only by a referential constraint, i.e. privilege+RLS do not stop an anon write; with a valid user_id the row would land",
+        "cause": "041_business_insert_policy.sql re-ran and re-created 'Allow all on user_xp' + GRANT ALL to anon, while 074_critical_rls_fix.sql aborted at line 34 before reaching its user_xp repair (lines 118+)",
+        "class": "TEST-CONFIRMED"
+      },
+      {
+        "control": "tenant guard on SECURITY DEFINER RPCs accepting p_business_id",
+        "state_after_replay": "public.intelligence_capacity(uuid): prosecdef=true, EXECUTE granted to authenticated, body contains no membership guard (assert_business_access|is_business_member|auth.uid()|get_current_staff|has_business_role|export_authority_for_user)",
+        "probe": "same predicate as the assertion in zzzzzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql section D; it returns intelligence_capacity(uuid)",
+        "cause": "zz_rpc_role_authorization_closure.sql aborts on replay at line 1520 (cannot change return type), so its guarded redefinition of intelligence_capacity at line 1672 never applies; the earlier 20260101000006_applied_intelligence.sql definition (SECURITY DEFINER, GRANT EXECUTE to authenticated, no guard) remains",
+        "class": "TEST-CONFIRMED"
+      }
+    ],
+    "not_concluded": "A single-apply (fresh) comparison database was created but its chain apply timed out at 400s (exit 124, 0 tables created); no conclusion is drawn from it. The fresh-vs-replayed delta is therefore argued from the replay failure list and migration source, not measured directly."
+  },
+  "missing_object_baseline": {
+    "scenario": "an existing table re-declared with CREATE TABLE IF NOT EXISTS is a silent no-op and never adds missing columns",
+    "rehearsal": "CREATE TABLE rehearsal_missing_object (id int primary key, a text); then CREATE TABLE IF NOT EXISTS rehearsal_missing_object (id int primary key, a text, b text);",
+    "result": "CONFIRMED — NOTICE: relation \"rehearsal_missing_object\" already exists, skipping; column list after redeclare = [id, a]; column b present = false",
+    "guards_in_repo": [
+      {"script": "scripts/check_shadowed_table_definitions.py", "exit_code": 0, "output": "OK: no new shadowed table definitions."},
+      {"script": "scripts/check_shadowed_repair_coverage.py", "exit_code": 0, "output": "PASS: committed repair coverage is intact (330 committed repair columns, generator output 259 behind)"}
+    ],
+    "class": "TEST-CONFIRMED"
+  },
+  "prerequisites_and_privileges": {
+    "extensions_present": ["ltree", "pgcrypto", "plpgsql"],
+    "extensions_absent": ["pg_net", "pg_cron", "postgis"],
+    "absent_extension_consequence": "migrations wrap these in DO $$ EXCEPTION WHEN OTHERS $$ guards, so dependent objects (outbound HTTP, cron schedules, geofence functions) are silently not created; the 469/469 clean result does not cover them",
+    "roles_present": ["anon", "authenticated", "service_role", "postgres"],
+    "roles_source": "created by tests/database/ci_shim.sql, not by any migration",
+    "public_tables": 551,
+    "tables_with_rls": 544,
+    "policies": 1091,
+    "table_grants": 8045,
+    "secdef_authenticated_callable_functions": 441,
+    "class": "TEST-CONFIRMED (for this container's extension set)"
+  },
+  "scope_match": {
+    "command": "python3 scripts/validate_convergence_plan.py",
+    "exit_code": 0,
+    "approved_entries": 13,
+    "proposed_entries": 13,
+    "order_identical": true,
+    "sha256_verified": 13,
+    "drift": "none",
+    "input_hashes": {
+      "supabase/contract/convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+      "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+      "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+      "scripts/check_migration_apply.py": "a7dab1be1a693f1153017b090e67727aac1cefe59f13cc760b0e99c28f11fdb8",
+      "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be"
+    },
+    "class": "TEST-CONFIRMED"
+  },
+  "negative_controls": {
+    "note": "run on a throwaway REPO_ROOT holding copies of the 13 reviewed migrations plus plan and approved snapshot; the real tree was never mutated (git status clean afterwards)",
+    "controls": [
+      {"name": "untouched fixture (positive control)", "expected_exit": 0, "actual_exit": 0, "pass": true},
+      {"name": "migration file content mutated after review", "expected_exit": 8, "actual_exit": 8, "pass": true},
+      {"name": "entry dropped from reviewed set", "expected_exit": 5, "actual_exit": 5, "pass": true},
+      {"name": "same set reordered", "expected_exit": 5, "actual_exit": 5, "pass": true},
+      {"name": "unapproved entry appended", "expected_exit": 5, "actual_exit": 5, "pass": true},
+      {"name": "approved sha256 corrupted", "expected_exit": 8, "actual_exit": 8, "pass": true},
+      {"name": "approved sha256 entry removed", "expected_exit": 8, "actual_exit": 8, "pass": true},
+      {"name": "restored fixture (positive control)", "expected_exit": 0, "actual_exit": 0, "pass": true}
+    ],
+    "repo_guard_suite": {
+      "command": "bash scripts/test_convergence_guards.sh",
+      "exit_code": 0,
+      "passed": 21,
+      "failed": 0
+    },
+    "class": "TEST-CONFIRMED"
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "title": "Chain is not idempotent on replay",
+      "detail": "93/469 migrations fail a second application (88 already-exists, 3 return-type changes, 1 duplicate function name, 1 tenant-guard assertion). No migration was edited to make this pass; the chain is the artifact under test.",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "id": "B2",
+      "title": "Replay regresses the user_xp write lockdown",
+      "detail": "After replay anon holds INSERT/UPDATE/DELETE on public.user_xp and the permissive policy 'Allow all on user_xp' is back; 074_critical_rls_fix.sql aborts at line 34 before its repair. Not certified.",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "id": "B3",
+      "title": "Replay leaves an unguarded SECURITY DEFINER RPC callable by authenticated",
+      "detail": "public.intelligence_capacity(uuid) is prosecdef, EXECUTE to authenticated, and has no membership guard after replay, because zz_rpc_role_authorization_closure.sql aborts at line 1520 on replay.",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "id": "B4",
+      "title": "psql client absent; CI invocation not reproduced verbatim",
+      "detail": "scripts/check_migration_apply.py shells out to `psql`. The sandbox has no psql and `apt-get install postgresql-client` failed (package not found). It was run unmodified against a documented docker-exec psql shim, so the exact CI command line differs by the client only.",
+      "class": "UNRESOLVED"
+    },
+    {
+      "id": "B5",
+      "title": "Fresh-vs-replayed delta not measured",
+      "detail": "The single-apply comparison database's chain apply timed out (400s, exit 124, 0 tables). The replay-induced attribution rests on the replay failure list plus migration source, not a direct A/B measurement.",
+      "class": "UNRESOLVED"
+    },
+    {
+      "id": "B6",
+      "title": "pg_net / pg_cron / postgis objects never created",
+      "detail": "Those extensions are absent from the container and the migrations guard their use, so outbound-HTTP, scheduled-job and geofence objects are outside this rehearsal's coverage.",
+      "class": "UNRESOLVED"
+    },
+    {
+      "id": "B7",
+      "title": "tests/database/*.sql suites not run",
+      "detail": "The run environment contract forbids running them here; they are BLOCKED, not passed.",
+      "class": "BLOCKED"
+    },
+    {
+      "id": "B8",
+      "title": "No production verification and no CI execution",
+      "detail": "No production credential was read; SUPABASE_DB_URL was never used. GitHub Actions cannot allocate runners on this account (runner_id=0, zero steps = infrastructure BLOCKED), so no workflow result is claimed.",
+      "class": "BLOCKED"
+    }
+  ],
+  "limits_respected": {
+    "repair_attempts_per_failure": 0,
+    "note": "no repair was attempted; the chain is the artifact under test and no migration was edited"
+  },
+  "evidence_classes": {
+    "SOURCE-CONFIRMED": [
+      "041_business_insert_policy.sql grants ALL on user_xp to anon and creates the permissive 'Allow all on user_xp' policy (lines 80, 97)",
+      "074_critical_rls_fix.sql drops that policy (line 118) and enforces it after the grant",
+      "zz_rpc_role_authorization_closure.sql defines the guarded intelligence_capacity at line 1672, after the statement that aborts on replay at line 1520"
+    ],
+    "TEST-CONFIRMED": [
+      "shim + full chain apply: exit 0, 469/469 clean",
+      "replay: 376 clean / 93 failed",
+      "scope match: exit 0, 13/13 order + sha256",
+      "8 independent negative controls + 21 repo guards pass",
+      "missing-object silent no-op reproduced",
+      "live post-replay anon write surface and unguarded SECURITY DEFINER RPC"
+    ],
+    "BROWSER-CONFIRMED": [],
+    "SECURITY-CONFIRMED": [],
+    "INFERRED": [
+      "the fresh single-apply database would leave user_xp locked down (074 reaching line 118) — inferred from migration order, not measured this run"
+    ],
+    "UNRESOLVED": ["B4", "B5", "B6"],
+    "BLOCKED": ["B7", "B8"]
+  }
+}
