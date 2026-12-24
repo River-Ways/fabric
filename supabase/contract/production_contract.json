@@ -13995,6 +13995,8 @@
       "get_organization_consolidation_scope",
       "get_organization_operating_structure",
       "get_pricing_tiers",
+      "get_public_booking_availability",
+      "get_public_booking_page",
       "get_quote_by_token",
       "get_signature_request_by_token",
       "get_staff_roles",
