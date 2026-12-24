@@ -160,8 +160,10 @@ const publicBrandAligned =
   && staticFontsCss.includes('JetBrains Mono Variable')
   && staticFontsCss.includes('/fonts/')
   && cloudflareWorker?.includes('/marketing-fonts.css')
-  && !/(?:radial|linear)-gradient\\(/i.test(staticDiscoveryCss)
-  && !/Hanken Grotesk|font-family:\\s*Inter/i.test(staticDiscoveryCss)
+  && !staticDiscoveryCss.includes('radial-gradient(')
+  && !staticDiscoveryCss.includes('linear-gradient(')
+  && !staticDiscoveryCss.includes('Hanken Grotesk')
+  && !staticDiscoveryCss.includes('font-family:Inter')
 if (publicBrandAligned) pass('public landing pages use the approved lowercase wordmark, master line and self-hosted fonts')
 else fail('public marketing identity and typography must match the Avenize constitution')
 
