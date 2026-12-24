@@ -40,7 +40,10 @@ describe('deployment contract', () => {
     it('the deploy script targets Cloudflare, not Vercel', () => {
       const pkg = JSON.parse(read('package.json'))
       expect(pkg.scripts['deploy']).toBe('npm run deploy:cloudflare')
-      expect(pkg.scripts['deploy:cloudflare']).toContain('wrangler')
+      expect(pkg.scripts['deploy:cloudflare']).toContain('scripts/deploy-cloudflare.mjs')
+      const deployScript = read('scripts/deploy-cloudflare.mjs')
+      expect(deployScript).toContain('wrangler@4.133.0')
+      expect(deployScript).toContain("'deploy'")
       expect(JSON.stringify(pkg.scripts)).not.toMatch(/vercel\s+(deploy|--prod)/)
     })
   })
