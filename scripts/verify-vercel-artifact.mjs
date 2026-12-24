@@ -17,7 +17,7 @@ if (process.env.VERCEL !== '1') {
 const failures = []
 const requiredFiles = ['dist/index.html', 'dist/marketing/index.html', 'dist/pricing/index.html']
 const pixelId = (process.env.VITE_META_PIXEL_ID ?? '').trim()
-if (!/^\\d{6,20}$/.test(pixelId)) failures.push('VITE_META_PIXEL_ID is missing or malformed in the Vercel build environment')
+if (!/^\d{6,20}$/.test(pixelId)) failures.push('VITE_META_PIXEL_ID is missing or malformed in the Vercel build environment')
 
 for (const file of requiredFiles) {
   try {
