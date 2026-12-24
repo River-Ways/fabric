@@ -185,3 +185,10 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 commits = ["e8ef3235070eaa17f2b5f90b42c43d4f0dc283ea"]
 paths = ['''^\.github/workflows/pr-validation\.yml$''']
+
+[[allowlists]]
+description = "Reviewed public Supabase anon JWT fixture in PR validation workflow; role claim is anon, not a privileged service key."
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["e8ef3235070eaa17f2b5f90b42c43d4f0dc283ea"]
+paths = ['''^\.github/workflows/pr-validation\.yml$''']
