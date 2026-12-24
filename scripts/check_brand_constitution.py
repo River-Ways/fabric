@@ -140,10 +140,10 @@ def main() -> int:
     for source_path in (ROOT / "src").rglob("*"):
         if source_path.is_file() and source_path.suffix in {".tsx", ".ts", ".css"}:
             runtime_sources.append(source_path.read_text(encoding="utf-8"))
-    runtime_source = re.sub(r"/\\*.*?\\*/", "", "\\n".join(runtime_sources), flags=re.S)
-    declared_tokens = set(re.findall(r"--(av-[a-zA-Z0-9_-]+)\\s*:", runtime_source))
+    runtime_source = re.sub(r"/\*.*?\*/", "", "\n".join(runtime_sources), flags=re.S)
+    declared_tokens = set(re.findall(r"--(av-[a-zA-Z0-9_-]+)\s*:", runtime_source))
     referenced_tokens = set()
-    for match in re.finditer(r"var\\(\\s*--(av-[a-zA-Z0-9_-]+)\\s*([,)])", runtime_source):
+    for match in re.finditer(r"var\(\s*--(av-[a-zA-Z0-9_-]+)\s*([,)])", runtime_source):
         if match.group(2) != ",":
             referenced_tokens.add(match.group(1))
     missing_tokens = sorted(referenced_tokens - declared_tokens)
