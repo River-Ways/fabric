@@ -9,11 +9,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { acceptConfirmedInvite } from '../lib/inviteAcceptance'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
-import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { consumePendingPostLoginDestination, isValidInviteToken, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 type PreSignupContext = {
   industry?: string | null
@@ -25,7 +26,7 @@ type PreSignupContext = {
 function readPreSignupContext(): PreSignupContext | null {
   if (typeof window === 'undefined') return null
   try {
-    const raw = window.localStorage.getItem('avenize_pre_signup')
+    const raw = window.sessionStorage.getItem('avenize_pre_signup')
     if (!raw) return null
     const parsed = JSON.parse(raw) as PreSignupContext
     return parsed && typeof parsed === 'object' ? parsed : null
@@ -63,6 +64,8 @@ export default function AuthCallback() {
   const [exchangedSession, setExchangedSession] = useState<typeof session>(null)
   const exchangeStartedRef = useRef(false)
   const routeStartedRef = useRef(false)
+  // Capture the opaque invite token before URL cleanup or an MFA detour.
+  const inviteTokenRef = useRef(searchParams.get('token'))
 
   useEffect(() => {
     if (exchangeStartedRef.current) return
@@ -129,6 +132,8 @@ export default function AuthCallback() {
   const routeAfterCallback = async (activeSession: typeof session) => {
     const type = searchParams.get('type')
     const hadCode = !!searchParams.get('code') || !!exchangedSession
+    const inviteToken = inviteTokenRef.current
+    if (inviteToken) window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
 
     if (type === 'recovery') {
       if (activeSession) navigate('/update-password', { replace: true })
@@ -136,7 +141,55 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
+    if (inviteToken && !isValidInviteToken(inviteToken)) {
+      setError('This invitation link is invalid. Please ask your organization to send a new invitation.')
+      return
+    }
+
+    if (activeSession) {
+      try {
+        const mfa = await getUserMfa(activeSession)
+        if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
+          const mfaDestination = isValidInviteToken(inviteToken)
+            ? `/login?mfa=1&inviteToken=${encodeURIComponent(inviteToken)}`
+            : '/login?mfa=1'
+          navigate(mfaDestination, { replace: true })
+          return
+        }
+      } catch (mfaError) {
+        console.error('MFA status check failed during auth callback:', mfaError)
+        setError('We could not verify your account security status. Please refresh and try again.')
+        return
+      }
+    }
+
+    // Accept an email-confirmed invitation only after the auth code exchange
+    // and MFA gate. The token is carried in the URL, never browser storage.
+    if (inviteToken) {
+      if (!activeSession) {
+        setError('This invitation confirmation has expired. Ask the business owner to send a new invitation.')
+        return
+      }
+      const { error: inviteError } = await acceptConfirmedInvite(supabase, inviteToken, activeSession.user)
+      if (inviteError) {
+        setError(inviteError.message || 'We could not accept this invitation. Please ask the business owner to send a new link.')
+        return
+      }
+      inviteTokenRef.current = null
+      try { window.sessionStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
+      const { data: identityData, error: identityError } = await supabase.rpc('resolve_current_user_context')
+      const identity = Array.isArray(identityData) ? identityData[0] : identityData
+      if (identityError || !identity?.staff_id || !identity?.business_id) {
+        setError('Your invitation was accepted, but we could not verify your workspace membership. Please contact support before trying again.')
+        return
+      }
+      // Reload from the persisted Supabase session so AuthContext starts with
+      // the newly-created membership, even if its pre-callback state was stale.
+      window.location.replace('/app')
+      return
+    }
+
+    if (membership === 'anonymous' && !activeSession) {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
       return
@@ -145,14 +198,6 @@ export default function AuthCallback() {
     if (membership === 'error') {
       setError('We could not load your account. Check your connection and try again.')
       return
-    }
-
-    if (activeSession) {
-      const mfa = await getUserMfa(activeSession)
-      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
-        return
-      }
     }
 
     // Consume only after the MFA gate so the selected destination survives a
@@ -222,18 +267,18 @@ export default function AuthCallback() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--av-bg,#F8F9FA)] px-4">
-        <div className="w-full max-w-md bg-[var(--av-surface,#fff)] rounded-2xl border border-black/[0.06] p-8 text-center space-y-6">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)] px-4">
+        <div className="w-full max-w-md bg-[var(--av-color-aged-paper)] rounded-2xl border border-[var(--av-border)] p-8 text-center space-y-6">
           <div className="w-16 h-16 rounded-full bg-[var(--av-danger-soft)] flex items-center justify-center mx-auto"><svg className="w-8 h-8 text-[var(--av-danger)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></div>
           <div><h2 className="text-xl font-semibold text-[var(--av-text)]">Something went wrong</h2><p className="text-sm text-[var(--av-text-secondary)] mt-2">{error}</p></div>
-          <button onClick={() => window.location.assign('/login')} className="inline-block px-6 py-3 rounded-xl avenize-gradient text-white font-medium">Back to Sign In</button>
+          <button onClick={() => window.location.assign('/login')} className="inline-block px-6 py-3 rounded-xl bg-[var(--av-color-forest)] text-[var(--av-color-parchment)] font-medium">Back to Sign In</button>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--av-bg,#F8F9FA)]">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
       <div className="text-center">
         <div className="w-10 h-10 border-2 border-[var(--av-primary)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
         <p className="text-sm text-[var(--av-text-secondary)]">{message || 'Securing your session…'}</p>

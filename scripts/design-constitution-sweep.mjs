@@ -5,7 +5,7 @@ import path from 'node:path'
 const root = process.cwd()
 const pageRoot = path.join(root, 'src/pages')
 const shellPath = path.join(root, 'src/components/Shell.tsx')
-const constitutionPath = path.join(root, 'src/styles/avenize-design-constitution.css')
+const constitutionPath = path.join(root, 'src/styles/avenize-constitution.css')
 const constitution = fs.readFileSync(constitutionPath, 'utf8')
 const shell = fs.readFileSync(shellPath, 'utf8')
 
