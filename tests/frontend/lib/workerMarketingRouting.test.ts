@@ -131,6 +131,7 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     vi.stubGlobal('fetch', upstream)
     const pageLocation = 'https://app.avenize.com/auth/callback?token=invite-secret&utm_source=email&email=private%40example.com#fragment'
     const referrer = 'https://mail.example.com/?email=private%40example.com'
+    const tokenPathLocation = 'https://app.avenize.com/portal/invite/opaque-token?token=path-secret&utm_source=email'
     const query = new URLSearchParams({
       en: 'page_view',
       dl: pageLocation,
@@ -143,7 +144,7 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
       dr: referrer,
       'ep.phone': '+2348000000000',
       'ep.user_id': 'internal-user-uuid',
-      'ep.page_location': pageLocation,
+      'ep.page_location': tokenPathLocation,
     })
     const request = new Request(\`https://app.avenize.com/metrics/g/collect?\${query.toString()}\`, {
       method: 'POST',
@@ -163,7 +164,7 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     const bodyParams = new URLSearchParams(await upstreamRequest.text())
     expect(bodyParams.get('dl')).toBe('https://app.avenize.com/auth/callback?utm_source=email')
     expect(bodyParams.get('dr')).toBe('https://mail.example.com/')
-    expect(bodyParams.get('ep.page_location')).toBe('https://app.avenize.com/auth/callback?utm_source=email')
+    expect(bodyParams.get('ep.page_location')).toBe('https://app.avenize.com/portal/?utm_source=email')
     expect(bodyParams.has('ep.phone')).toBe(false)
     expect(bodyParams.has('ep.user_id')).toBe(false)
     expect(upstreamRequest.headers.has('cookie')).toBe(false)
