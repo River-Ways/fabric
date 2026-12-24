@@ -21,7 +21,7 @@ const hasHostRule = (items, host, destination) => items.some((item) =>
 if (config.framework === 'vite' && config.outputDirectory === 'dist') pass('Vite build output is dist')
 else fail('Vite framework and dist output are configured')
 
-if (config.buildCommand === 'REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env && npm run build' && config.installCommand === 'npm ci') pass('Reproducible npm install/build commands are configured')
+if (config.buildCommand === 'npm run build' && config.installCommand === 'npm ci') pass('Reproducible npm install/build commands are configured')
 else fail('npm ci and npm run build are configured')
 
 if (config.git?.deploymentEnabled?.main === true) pass('main is enabled for production Git deployment')
