@@ -40,7 +40,7 @@ Everything. Together. A unified platform for modern business management.
 - Vite + React + TypeScript
 - Tailwind CSS v4
 - Supabase (Postgres + Row-Level Security, Auth)
-- Cloudflare Workers + Static Assets production deployment
+- Vercel primary web deployment; Cloudflare Workers + Static Assets retained as a controlled fallback
 
 ## Setup
 
@@ -55,7 +55,7 @@ See [DEPLOY.md](DEPLOY.md) for detailed instructions.
 
 Quick deploy:
 ```bash
-npm run deploy:cloudflare
+npm run deploy
 ```
 
 ## Pages
