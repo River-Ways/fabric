@@ -10,7 +10,8 @@ describe('AvenizeMark', () => {
     expect(svg).toHaveAttribute('height', '48')
     expect(svg?.querySelector('text')).toHaveTextContent('avenize')
     expect(svg?.querySelectorAll('path')).toHaveLength(0)
-    expect(svg?.querySelector('linearGradient')).toBeTruthy()
+    expect(svg?.querySelector('linearGradient')).toBeNull()
+    expect(svg?.querySelector('text')).toHaveAttribute('fill', 'var(--av-color-forest, #12372A)')
     expect(svg?.querySelector('title')).toHaveTextContent('avenize')
   })
 
