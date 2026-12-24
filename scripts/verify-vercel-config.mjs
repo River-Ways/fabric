@@ -8,6 +8,8 @@ import { readFile } from 'node:fs/promises'
 import { cspAllowsOrigin } from './lib/csp.mjs'
 
 const config = JSON.parse(await readFile('vercel.json', 'utf8'))
+const gatewayHandler = await readFile('api/metrics.js', 'utf8')
+const gatewayPrivacy = await readFile('api/lib/measurementPrivacy.js', 'utf8')
 const checks = []
 const pass = (name) => checks.push({ name, ok: true })
 const fail = (name) => checks.push({ name, ok: false })
@@ -35,6 +37,18 @@ else fail('legacy hostname canonicalizes to apex')
 
 if (hasHostRule(config.rewrites ?? [], 'app.avenize.com', '/index.html')) pass('app host has SPA fallback')
 else fail('app host has SPA fallback')
+
+if ((config.redirects ?? []).some((item) => item.source === '/metrics' && item.destination === '/metrics/' && item.permanent === true)) pass('first-party metrics path canonicalizes to a trailing slash')
+else fail('first-party metrics path canonicalizes to a trailing slash')
+
+if ((config.rewrites ?? []).some((item) => item.source === '/metrics/(.*)' && item.destination === '/api/metrics?path=/metrics/$1')) pass('first-party metrics gateway routes to the Vercel function')
+else fail('first-party metrics gateway routes to the Vercel function')
+
+if (gatewayHandler.includes('buildGatewayTarget') && gatewayHandler.includes('sanitizeMeasurementBody')) pass('Vercel gateway validates and sanitizes forwarded measurement data')
+else fail('Vercel gateway validates and sanitizes forwarded measurement data')
+
+if (gatewayPrivacy.includes("new URL(targetPath, 'https://fps.goog')") && gatewayPrivacy.includes('DIRECT_IDENTITY_PARAM') && gatewayPrivacy.includes('sanitizePageLocation')) pass('measurement privacy helper pins the upstream and strips identity data')
+else fail('measurement privacy helper pins the upstream and strips identity data')
 
 if ((config.rewrites ?? []).some((item) => item.source === '/' && item.destination === '/marketing/index.html' && item.has?.some((condition) => condition.type === 'host' && condition.value === 'avenize.com'))) pass('apex homepage serves the marketing shell')
 else fail('apex homepage serves the marketing shell')
