@@ -1,6 +1,7 @@
 name: Temporary contract artifact refresh
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - tools/contract-artifact-refresh
