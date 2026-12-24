@@ -5423,6 +5423,32 @@
         "react-dom",
         "react-router"
       ]
+    },
+    "dompurify@3.4.14": {
+      "integrity": "sha512-dVoH9z+MY+C9IilgGCk3YfFqjLi3fChm2OiKJMzh6axrJ5qwxqWaZamgmHrpv22CN/KdbZJuGEGgfQoL00LTdg==",
+      "optionalDependencies": [
+        "@types/trusted-types"
+      ]
+    },
+    "react-router@7.18.2_react@19.2.8_react-dom@19.2.8": {
+      "integrity": "sha512-aUVMjFm3GAPTTZL7oYr5E7ETiqfQCHRLH+B+5afnICvf0r7kkK4eR6SMuwbSTJw/7t+12khT/Kahij49fqOCIg==",
+      "dependencies": [
+        "cookie@1.1.1",
+        "react",
+        "react-dom",
+        "set-cookie-parser@2.7.2"
+      ],
+      "optionalPeers": [
+        "react-dom"
+      ]
+    },
+    "react-router-dom@7.18.2_react@19.2.8_react-dom@19.2.8": {
+      "integrity": "sha512-AIKJ/jgGlFb3EbfCXk5Gzshiwt+l3mqbCrNjmEWMMjqQxNJ3svBa6bgzFyCC2Sw3RA0VWF1kg3uQf2OFhxb8hw==",
+      "dependencies": [
+        "react",
+        "react-dom",
+        "react-router"
+      ]
     }
   },
   "redirects": {
