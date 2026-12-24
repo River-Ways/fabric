@@ -36,24 +36,24 @@ The interface must feel ambitious and precise without becoming intimidating, dec
 
 ## 3. Colour constitution
 
-The canonical palette is a dark-field system. All runtime colour must resolve through the approved semantic tokens below. These values are the sole initial palette; any change requires an explicit constitution revision and design review.
+The canonical system is forest-led with parchment work surfaces. The six approved brand tokens below are fixed and may not be substituted. All runtime colour must resolve through semantic tokens; any change requires an explicit constitution revision and design review.
 
 ### Core palette
 
 | Token | Value | Purpose |
 |---|---|---|
-| Obsidian | `#101311` | Primary application canvas |
-| Midnight Slate | `#191F1C` | Main panel and command surfaces |
-| Basalt | `#242B27` | Elevated slabs and secondary surfaces |
-| Stone Line | `#39423C` | Hairline borders and dividers |
-| Parchment | `#F1EBDD` | Reading, document and focused work surfaces |
-| Aged Paper | `#E5DCC9` | Secondary parchment surface |
-| Ink | `#202720` | Text on parchment |
-| Soft Chalk | `#F5F3EC` | Primary text on dark surfaces |
-| Muted Chalk | `#B8C0B8` | Secondary text on dark surfaces |
-| Electric Emerald | `#19D889` | Verified progress, active success and live telemetry |
-| Deep Emerald | `#087A50` | Emerald emphasis on light surfaces |
-| Solar Gold | `#E6B957` | Important focal points, milestones and exceptional emphasis |
+| Forest | `#12372A` | Brand, headers, primary buttons and navigation anchors |
+| Parchment | `#F5F1E6` | Page background, reading surfaces and text on forest |
+| Obsidian | `#101614` | Primary body text and dark contrast surfaces |
+| Slate | `#55615C` | Secondary text and subdued interface information |
+| Emerald | `#0F7A55` | Success, verified progress and meaningful status |
+| Solar Gold | `#D9A21B` | Important emphasis and verified milestones |
+
+
+
+
+
+
 
 ### Semantic states
 
@@ -61,11 +61,12 @@ Success, warning, danger and information are semantic states, not decorative col
 
 ### Colour rules
 
-1. Use the semantic tokens, never raw palette values in product components.
-2. Obsidian and midnight slate establish the default operational environment.
-3. Parchment is a deliberate surface for reading, documents, forms and focused workflows—not a competing brand theme.
-4. Emerald indicates meaningful progress, verified status or active success. Do not pulse it continuously.
-5. Gold is scarce. Reserve it for high-value milestones, important emphasis and the verification seal.
+1. Use the six approved tokens, never raw palette values in product components.
+2. Forest is the brand anchor for headers, navigation and primary actions; primary button text is parchment.
+3. Parchment is the default page background and primary reading surface; body text is obsidian.
+4. Slate is reserved for secondary text and subdued information.
+5. Emerald indicates meaningful progress, verified status or active success. Use restrained motion; never pulse continuously.
+6. Gold is scarce. Reserve it for high-value milestones, important emphasis and the verification seal.
 6. Gradients, glassmorphism, neon glow, purple/blue AI gradients and arbitrary rainbow palettes are prohibited.
 7. Any future light presentation must use the same palette roles and token system; it must not introduce an independent brand.
 8. All text and controls must meet WCAG 2.2 AA contrast requirements, with non-text contrast and focus visibility tested.
