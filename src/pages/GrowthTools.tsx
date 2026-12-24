@@ -37,12 +37,12 @@ export default function GrowthTools() {
   return (
     <div>
       <main className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
-      <header className="border-b border-[var(--av-border)] bg-white/80 backdrop-blur-xl">
+      <header className="border-b border-[var(--av-border)] bg-[var(--av-color-parchment)]/80 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between gap-4">
-          <Link to="/" className="inline-flex items-center gap-2 font-semibold tracking-tight text-lg"><AvenizeMark size={28} aria-label="Avenize" /><span>Avenize</span></Link>
+          <Link to="/" className="inline-flex items-center gap-2 font-semibold tracking-tight text-lg"><AvenizeMark size={28} aria-label="avenize" /></Link>
           <div className="flex items-center gap-2">
             <Link to="/pricing" className="hidden sm:inline-flex min-h-10 items-center px-3 text-sm text-[var(--av-text-secondary)]">Pricing</Link>
-            <Link to="/signup" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold bg-[var(--av-primary)] text-white">
+            <Link to="/signup" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold bg-[var(--av-primary)] text-[var(--av-color-parchment)]">
               Get started <ArrowRight size={15} />
             </Link>
           </div>
@@ -87,7 +87,7 @@ export default function GrowthTools() {
         </div>
       </section>
 
-      <section className="border-t border-[var(--av-border)] bg-white">
+      <section className="border-t border-[var(--av-border)] bg-[var(--av-color-parchment)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 grid md:grid-cols-3 gap-5">
           {[
             [Gauge, 'See the state', 'Start with the numbers you already know.'],
@@ -110,7 +110,7 @@ export default function GrowthTools() {
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-3">Keep the result. Then bring the real work together.</h2>
             <p className="mt-3 text-[var(--av-text-secondary)] leading-7">The tools above use only the numbers you enter. Avenize can connect the underlying business records so future decisions can be grounded in the actual state of the business.</p>
           </div>
-          <Link to="/signup" className="shrink-0 inline-flex items-center justify-center gap-2 min-h-12 rounded-xl px-5 bg-[var(--av-primary)] text-white font-semibold">
+          <Link to="/signup" className="shrink-0 inline-flex items-center justify-center gap-2 min-h-12 rounded-xl px-5 bg-[var(--av-primary)] text-[var(--av-color-parchment)] font-semibold">
             Get started <ArrowRight size={17} />
           </Link>
         </div>
@@ -125,7 +125,7 @@ function Field({ label, value, onChange, suffix }: { label: string; value: strin
   return (
     <label className="block">
       <span className="text-sm font-medium">{label}</span>
-      <div className="mt-2 flex items-center rounded-xl border border-[var(--av-border)] bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[var(--av-primary-soft)]">
+      <div className="mt-2 flex items-center rounded-xl border border-[var(--av-border)] bg-[var(--av-color-parchment)] overflow-hidden focus-within:ring-2 focus-within:ring-[var(--av-primary-soft)]">
         <input value={value} onChange={(e) => onChange(e.target.value)} inputMode="decimal" className="w-full px-4 py-3 outline-none bg-transparent" />
         {suffix && <span className="px-3 text-sm text-[var(--av-text-secondary)]">{suffix}</span>}
       </div>
@@ -210,7 +210,7 @@ function HealthCheck() {
             <p className="font-medium">{question}</p>
             <div className="flex flex-wrap gap-2 mt-3">
               {[1, 2, 3, 4].map((value) => (
-                <button key={value} onClick={() => setAnswers((prev) => ({ ...prev, [key]: value }))} className={`min-w-11 min-h-10 rounded-lg border text-sm ${answers[key] === value ? 'bg-[var(--av-primary)] text-white border-transparent' : 'border-[var(--av-border)] hover:bg-black/[.03]'}`}>
+                <button key={value} onClick={() => setAnswers((prev) => ({ ...prev, [key]: value }))} className={`min-w-11 min-h-10 rounded-lg border text-sm ${answers[key] === value ? 'bg-[var(--av-primary)] text-[var(--av-color-parchment)] border-transparent' : 'border-[var(--av-border)] hover:bg-black/[.03]'}`}>
                   {value}
                 </button>
               ))}

@@ -189,7 +189,7 @@ const Budgets = lazy(() => import('./pages/Budgets'))
 // Loading fallback component
 function PageLoader() {
   return (
-    <div className="min-h-screen p-6 bg-[#F8F9FA]">
+    <div className="min-h-screen p-6 bg-[var(--av-color-parchment)]">
       <PageSkeleton />
     </div>
   )
@@ -231,8 +231,8 @@ function MfaGate({ children }: { children: React.ReactNode }) {
 
   if (checking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <div className="w-8 h-8 border-2 border-black border-t-blue-600 rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
+        <div className="w-8 h-8 border-2 border-[var(--av-border)] border-t-[var(--av-color-forest)] rounded-full animate-spin" />
       </div>
     )
   }
@@ -247,14 +247,14 @@ function MfaGate({ children }: { children: React.ReactNode }) {
 function AuthLoadingScreen({ stuck, onRetry }: { stuck: boolean; onRetry: () => void }) {
   if (stuck) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
         <div className="flex flex-col items-center gap-4 text-center px-4">
-          <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)]" />
+          <AvenizeMark size={48} aria-label="avenize" className="text-[var(--av-primary)]" />
           <p className="text-[var(--av-text)] font-medium">Taking a moment to load your workspace…</p>
           <p className="text-sm text-[var(--av-text-muted)]">This usually finishes in a second. If it doesn't, check your connection and retry.</p>
           <button
             onClick={onRetry}
-            className="px-5 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm hover:bg-[var(--av-primary-hover)]"
+            className="px-5 py-2 rounded-lg bg-[var(--av-primary)] text-[var(--av-color-parchment)] text-sm hover:bg-[var(--av-primary-hover)]"
           >
             Retry
           </button>
@@ -263,9 +263,9 @@ function AuthLoadingScreen({ stuck, onRetry }: { stuck: boolean; onRetry: () => 
     )
   }
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
       <div className="flex flex-col items-center gap-4">
-        <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)]" />
+        <AvenizeMark size={48} aria-label="avenize" className="text-[var(--av-primary)]" />
         <div className="w-8 h-8 border-2 border-[var(--av-border)] border-t-[var(--av-primary)] rounded-full animate-spin" />
       </div>
     </div>
@@ -311,14 +311,14 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   // The member record exists but was deactivated by the business.
   if (membership === 'deactivated') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
         <div className="flex flex-col items-center gap-4 text-center px-4 max-w-sm">
-          <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)]" />
+          <AvenizeMark size={48} aria-label="avenize" className="text-[var(--av-primary)]" />
           <p className="text-[var(--av-text)] font-medium">Your access to this workspace was deactivated</p>
           <p className="text-sm text-[var(--av-text-muted)]">Contact your business owner or admin if you think this is a mistake.</p>
           <button
             onClick={() => void signOut()}
-            className="px-5 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm hover:bg-[var(--av-primary-hover)]"
+            className="px-5 py-2 rounded-lg bg-[var(--av-primary)] text-[var(--av-color-parchment)] text-sm hover:bg-[var(--av-primary-hover)]"
           >
             Sign out
           </button>
@@ -662,7 +662,7 @@ function AppShell() {
             />
             {/* Offline indicator banner */}
             {isOffline && (
-              <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-80 z-50 px-4 py-3 bg-amber-500 text-white rounded-xl shadow-lg flex items-center gap-3">
+              <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-80 z-50 px-4 py-3 bg-amber-500 text-[var(--av-color-parchment)] rounded-xl shadow-lg flex items-center gap-3">
                 <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 5.636a9 9 0 010 12.728m0 0l-2.829-2.829m2.829 2.829L21 21M15.536 8.464a5 5 0 010 7.072m0 0l-2.829-2.829m-4.243 2.829a4.978 4.978 0 01-1.414-2.83m-1.414 5.658a9 9 0 01-2.167-9.238m7.824 2.167a1 1 0 111.414 1.414m-1.414-1.414L3 3m8.293 8.293l1.414 1.414" />
                 </svg>
