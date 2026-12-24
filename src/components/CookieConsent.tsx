@@ -161,15 +161,29 @@ export default function CookieConsent() {
   }
 
   const saveConsent = (prefs: CookiePreferences) => {
+    let previous: Partial<CookiePreferences> = {}
+    try {
+      previous = JSON.parse(localStorage.getItem('cookie_consent') || '{}') as Partial<CookiePreferences>
+    } catch {
+      // Malformed prior state is treated as no prior grant.
+    }
     localStorage.setItem('cookie_consent', JSON.stringify({
       ...prefs,
       timestamp: new Date().toISOString(),
     }))
     // Apply the full decision — grant AND revoke — so a changed or withdrawn
-    // preference is always reflected in Consent Mode.
+    // preference is always reflected in Consent Mode and event listeners.
     applyConsentToGtag(prefs)
     ensureGoogleTagLoaded(prefs)
     window.dispatchEvent(new CustomEvent('avenize:consent-updated'))
+
+    // Third-party tags cannot be reliably unloaded after execution. On
+    // withdrawal, reload so the next document starts with denied defaults
+    // and does not initialise an optional tag from the old page session.
+    const withdrewOptionalConsent =
+      (previous.analytics === true && !prefs.analytics) ||
+      (previous.marketing === true && !prefs.marketing)
+    if (withdrewOptionalConsent) window.location.reload()
   }
 
   if (!showBanner) return null
