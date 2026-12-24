@@ -278,7 +278,7 @@ export default function CookieConsent() {
               <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   onClick={handleSavePreferences}
-                  className="flex-1 px-6 py-3 bg-[var(--av-text)] text-[var(--av-color-parchment)] rounded-xl font-medium hover:bg-black/90 transition"
+                  className="flex-1 px-6 py-3 bg-[var(--av-color-forest)] text-[var(--av-color-parchment)] rounded-xl font-medium hover:bg-[var(--av-color-deep-emerald)] transition"
                 >
                   Save Preferences
                 </button>
