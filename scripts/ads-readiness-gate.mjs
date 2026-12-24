@@ -39,7 +39,7 @@ async function run(command, args, label) {
 
 // Returns the exit code WITHOUT recording a check. Used where the caller needs
 // to interpret the code itself (e.g. the live verifier's exit 2 = external
-// Cloudflare blocker, distinct from a repository defect).
+// external edge/DNS blocker, distinct from a repository defect).
 async function runCode(command, args, env) {
   return await new Promise((resolve) => {
     const child = spawn(command, args, { stdio: 'pipe', shell: false, env: { ...process.env, ...env } })
@@ -74,8 +74,8 @@ else fail('Cloudflare fallback deployment verification')
 
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
-if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare live gate is fail-closed and recognizes external challenge blockers')
-else fail('Cloudflare live gate fail-closed behavior')
+if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) note('Cloudflare fallback verifier remains fail-closed and recognizes external challenge blockers')
+else fail('Cloudflare fallback verifier fail-closed behavior')
 
 if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
 else fail('Localization catalog gate')
@@ -89,12 +89,11 @@ if (process.env.CI) {
   note('CI runner evidence is external; this gate does not substitute for CI')
 }
 
-// Live Cloudflare reachability is now VERIFIABLE rather than assumed. It used to
-// be an unconditional block from when a Managed Challenge shielded every probe.
-// Running the real verifier gives an honest three-way result: exit 0 = live and
-// correct (PASS), exit 2 = an external Cloudflare account blocker (BLOCKED), any
-// other failure = a repository/configuration defect (FAIL). Skip the live probe
-// only when the network is unavailable, and say so rather than guessing.
+// Live Vercel-primary reachability is VERIFIABLE rather than assumed. The
+// production domains may still be shielded by the existing Cloudflare edge while
+// DNS remains unchanged. Exit 0 = live and correct (PASS), exit 2 = an external
+// edge/DNS blocker (BLOCKED), any other failure = a source/configuration defect
+// (FAIL). Skip only explicitly, and report the resulting blocker.
 if (process.env.ADS_SKIP_LIVE === '1') {
   block('Live Vercel HTTP/authentication verification was skipped (ADS_SKIP_LIVE=1)')
 } else {
