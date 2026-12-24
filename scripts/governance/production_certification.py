@@ -12,7 +12,10 @@ operator allowlist for the governance probe, then removed before exit.
 from __future__ import annotations
 import json, os, subprocess, time
 from pathlib import Path
-from safe_http import request_https
+try:
+    from safe_http import request_https
+except ModuleNotFoundError:
+    from scripts.governance.safe_http import request_https
 ROOT = Path(__file__).resolve().parent.parent.parent
 ENV_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 ENV_KEY = os.environ.get("SUPABASE_KEY", "") or os.environ.get("SUPABASE_ANON_KEY", "")
