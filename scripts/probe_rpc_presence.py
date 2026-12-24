@@ -19,7 +19,10 @@ import json
 import pathlib
 import re
 import sys
-from governance.safe_http import request_https
+try:
+    from governance.safe_http import request_https
+except ModuleNotFoundError:
+    from scripts.governance.safe_http import request_https
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
