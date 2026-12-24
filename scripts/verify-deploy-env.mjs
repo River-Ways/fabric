@@ -36,7 +36,7 @@ const REQUIRED = {
 
 if (REQUIRE_ADS_TELEMETRY) {
   REQUIRED.VITE_META_PIXEL_ID = {
-    test: (v) => /^\\d{5,20}$/.test(v),
+    test: (v) => /^\d{5,20}$/.test(v),
     why: 'Ads Gate requires a configured Meta Pixel on the consent-gated app funnel',
   }
 }
