@@ -20,4 +20,6 @@ jobs:
       - uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
-          deny-licenses: GPL-2.0;GPL-3.0
+          # SPDX's current identifiers distinguish only/or-later variants.
+          # Comma-separated values are required by dependency-review-action.
+          deny-licenses: GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later
