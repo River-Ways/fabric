@@ -56,11 +56,25 @@ def main() -> int:
     index_html = read("index.html")
     manifest = json.loads(read("public/manifest.json"))
     wordmark_component = read("src/components/AvenizeMark.tsx")
+    favicon = read("public/favicon.svg")
+    static_home = read("public/marketing/index.html")
+    static_css = read("public/discovery.css")
+    static_fonts = read("public/marketing-fonts.css")
+    static_consent_js = read("public/marketing-consent.js")
+    bootstrap_css = read("public/avenize-bootstrap.css")
+    worker_source = read("cloudflare/worker.ts")
+    vite_config = read("vite.config.ts")
+    package_lock = json.loads(read("package-lock.json"))
+    deno_lock = json.loads(read("deno.lock"))
 
     if manifest.get("theme_color") != "#12372A":
         failures.append("PWA theme color must use the approved forest token")
     if manifest.get("background_color") != "#F5F1E6":
         failures.append("PWA background color must use the approved parchment token")
+    if manifest.get("name") != "avenize — The Home of Human Progress" or manifest.get("short_name") != "avenize":
+        failures.append("PWA name must use the lowercase wordmark and approved master line")
+    if "<text" not in favicon or "avenize</text>" not in favicon or "#12372A" not in favicon or "<path" in favicon or "linearGradient" in favicon:
+        failures.append("favicon must use the lowercase text-only forest wordmark, not a standalone A mark")
     for path in ("public/logo.svg", "public/brand/avenize-mark.svg"):
         asset = read(path)
         if "<text" not in asset or "avenize</text>" not in asset or "#12372A" not in asset:
@@ -106,6 +120,32 @@ def main() -> int:
         failures.append("static marketing consent UI must use the six approved Avenize colours")
     if any(colour in marketing_consent_css for colour in ("#C9FA00", "#08070C", "#101311", "#19D889", "#E6B957", "#D4AF37", "#4285F4")):
         failures.append("static marketing consent UI contains a retired brand colour")
+    if 'class="brand-wordmark">avenize</span>' not in static_home or "THE HOME OF HUMAN PROGRESS" not in static_home:
+        failures.append("public static homepage must show the lowercase wordmark and master brand line")
+    if "brand-symbol" in static_home or ">AVENIZE<" in static_home or ">A</span>" in static_home:
+        failures.append("public static homepage must not use a standalone A mark or uppercase wordmark")
+    if re.search(r"\bAvenize\b|\bAVENIZE\b", static_home):
+        failures.append("public static homepage must use lowercase avenize in all brand references")
+    for path in (ROOT / "public").rglob("*.html"):
+        source = path.read_text(encoding="utf-8", errors="ignore")
+        if re.search(r"\bAvenize\b|\bAVENIZE\b", source):
+            failures.append(f"public HTML must use lowercase avenize: {path.relative_to(ROOT)}")
+    if re.search(r"(?:radial|linear)-gradient\(", static_css) or "backdrop-filter" in static_css:
+        failures.append("public discovery pages must not use gradients or glassmorphism")
+    if any(value in static_css for value in ("#C9FA00", "#08070C", "#101311", "#19D889", "#E6B957", "#4285F4", "Hanken Grotesk", "Inter,")):
+        failures.append("public discovery CSS contains a retired palette or font")
+    if not all(value in static_fonts for value in ("Newsreader Variable", "Plus Jakarta Sans Variable", "JetBrains Mono Variable", "/fonts/")):
+        failures.append("static marketing pages must load all three self-hosted Avenize font families")
+    if "fonts.googleapis.com" in static_fonts or "fonts.gstatic.com" in static_fonts:
+        failures.append("static marketing typography must remain self-hosted")
+    if "/marketing-fonts.css" not in worker_source:
+        failures.append("Cloudflare Worker must inject self-hosted fonts into static marketing pages")
+    if "function loadMetaPixel()" not in static_consent_js or "if (p.marketing) loadMetaPixel()" not in static_consent_js:
+        failures.append("static marketing Pixel must load only after marketing consent")
+    if "ad_storage: 'denied'" not in static_consent_js or "ad_user_data: 'denied'" not in static_consent_js or "ad_personalization: 'denied'" not in static_consent_js:
+        failures.append("static marketing Google advertising signals must remain denied")
+    if "Plus Jakarta Sans Variable" not in bootstrap_css or "#F5F1E6" not in bootstrap_css or "#101614" not in bootstrap_css:
+        failures.append("pre-app bootstrap must use the approved font, parchment and obsidian")
     for path, source in (("homepage", homepage_css), ("marketing", marketing_css)):
         if re.search(r"#[0-9A-Fa-f]{3,8}\b", source):
             failures.append(f"{path} styles must use canonical tokens rather than raw hex colours")
@@ -162,6 +202,27 @@ def main() -> int:
         failures.append("src/main.tsx must import the single canonical stylesheet entrypoint")
     if "hanken-grotesk" in main_ts.lower():
         failures.append("retired Hanken Grotesk runtime font import remains")
+    font_imports = (
+        "@fontsource-variable/newsreader/wght.css",
+        "@fontsource-variable/plus-jakarta-sans/wght.css",
+        "@fontsource-variable/jetbrains-mono/wght.css",
+    )
+    for font_import in font_imports:
+        if font_import not in main_ts:
+            failures.append(f"self-hosted typography import missing: {font_import}")
+    font_dependencies = package.get("dependencies", {})
+    expected_fonts = {
+        "@fontsource-variable/newsreader": "5.3.1",
+        "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+        "@fontsource-variable/jetbrains-mono": "5.3.1",
+    }
+    for name, version in expected_fonts.items():
+        if font_dependencies.get(name) != version or package_lock.get("packages", {}).get("node_modules/" + name, {}).get("version") != version:
+            failures.append(f"self-hosted font dependency/lock mismatch: {name}@{version}")
+    if "@fontsource-variable/hanken-grotesk" in font_dependencies or "npm:@fontsource-variable/hanken-grotesk@5.3.0" in deno_lock.get("specifiers", {}):
+        failures.append("retired Hanken Grotesk dependency remains in package or Deno lock")
+    if not re.search(r"assetFileNames\(assetInfo\)[\s\S]*fonts/\[name\]\[extname\]", vite_config):
+        failures.append("Vite must emit self-hosted font assets at stable /fonts paths")
     if '@import "./avenize-constitution.css";' not in css_entry:
         failures.append("canonical constitution token stylesheet is not imported")
     if css_entry.rfind('@import "./avenize-constitution.css";') != css_entry.rfind("@import"):
@@ -195,9 +256,9 @@ def main() -> int:
         '--av-radius-full: 9999px',
         '--av-sales: var(--av-primary)',
         '--av-module-crm: var(--av-primary)',
-        '--av-font-display: "Newsreader"',
-        '--av-font-sans: "Plus Jakarta Sans"',
-        '--av-font-mono: "JetBrains Mono"',
+        '--av-font-display: "Newsreader Variable", "Newsreader"',
+        '--av-font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans"',
+        '--av-font-mono: "JetBrains Mono Variable", "JetBrains Mono"',
         'prefers-reduced-motion: reduce',
         ':focus-visible',
     ]
