@@ -136,12 +136,6 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
-      if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
-      else navigate('/login', { replace: true })
-      return
-    }
-
     if (membership === 'error') {
       setError('We could not load your account. Check your connection and try again.')
       return
@@ -153,6 +147,46 @@ export default function AuthCallback() {
         navigate('/login?mfa=1', { replace: true })
         return
       }
+    }
+
+    // Invitation email confirmation returns to this route with the invite
+    // token in the query string. Accept it server-side only after Supabase has
+    // restored the authenticated user; the RPC verifies the invited email and
+    // derives the user ID from auth.uid().
+    const inviteToken = searchParams.get('token')
+    if (inviteToken) {
+      window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
+      if (!activeSession?.user) {
+        setError('Your invitation could not be completed because your sign-in session is missing. Please open the invitation link again or contact your organization.')
+        return
+      }
+
+      const fullName = activeSession.user.user_metadata?.full_name
+        || activeSession.user.user_metadata?.name
+        || null
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: fullName,
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'We could not accept this invitation. Please contact your organization.')
+        return
+      }
+
+      try { window.sessionStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
+      const acceptedStaff = await refreshStaff()
+      if (!acceptedStaff?.business_id) {
+        setError('Your invitation was accepted, but we could not verify your workspace membership. Please contact support before trying again.')
+        return
+      }
+      navigate('/app', { replace: true })
+      return
+    }
+
+    if (membership === 'anonymous') {
+      if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
+      else navigate('/login', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
