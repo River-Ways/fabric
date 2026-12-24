@@ -299,7 +299,7 @@
 .av-home-excellence {
   background: var(--av-home-paper);
   color: var(--av-text, #111214);
-  font-family: var(--av-font-product, 'Hanken Grotesk Variable', system-ui, sans-serif);
+  font-family: var(--av-font-product, 'Plus Jakarta Sans Variable', system-ui, sans-serif);
 }
 .av-home-excellence .av-home-nav {
   position: absolute;
