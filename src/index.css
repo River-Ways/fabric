@@ -1,5 +1,4 @@
-/* Avenize Design System v7 — constitution-backed runtime */
-/* Canonical runtime font: Geist — loaded by main.tsx */
+/* Avenize runtime foundation — tokens are owned by AVENIZE-CONSTITUTION.md. */
 @import "tailwindcss";
 @import "./styles/avenize-brand.css";
 
@@ -18,7 +17,7 @@
 }
 
 body {
-  font-family: var(--av-font-product, 'Hanken Grotesk Variable', system-ui, sans-serif);
+  font-family: var(--av-font-sans);
   background-color: var(--av-surface);
   color: var(--av-text);
   font-size: 14px;
@@ -41,9 +40,7 @@ html {
   overflow-x: clip;
 }
 
-/* Dynamic viewport upgrade — see avenize-design-constitution.css. The duplicate declaration
-   cannot live in the rule above: the CSS minifier folds it to the last value and
-   the vh baseline would be lost on engines that need it. */
+/* Dynamic viewport upgrade: preserve the vh fallback while upgrading capable engines. */
 @supports (height: 100dvh) {
   #root { min-height: 100dvh; }
 }

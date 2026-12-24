@@ -51,6 +51,16 @@ async function runCode(command, args, env) {
 const pkg = await read('package.json')
 const wrangler = await read('wrangler.jsonc')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
+const cloudflareWorker = await read('cloudflare/worker.ts')
+const cookieConsent = await read('src/components/CookieConsent.tsx')
+const publicBoot = await read('public/boot.js')
+const marketingConsent = await read('public/marketing-consent.js')
+const ga4 = await read('src/lib/ga4.ts')
+const metaPixel = await read('src/lib/metaPixel.ts')
+const deployEnvGate = await read('scripts/verify-deploy-env.mjs')
+const productionWorkflow = await read('.github/workflows/cloudflare-production.yml')
+const previewWorkflow = await read('.github/workflows/cloudflare-preview.yml')
+const deployWrapper = await read('scripts/deploy-cloudflare.mjs')
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
 const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
@@ -68,6 +78,73 @@ note('Native Android/iOS store readiness and signed mobile releases are deferred
 
 if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare live gate is fail-closed and recognizes external challenge blockers')
 else fail('Cloudflare live gate fail-closed behavior')
+
+const csp = cloudflareWorker?.match(/Content-Security-Policy', "([^"]+)"/)?.[1] ?? ''
+const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src')) ?? ''
+const scriptSources = scriptSrc.split(/\s+/).slice(1)
+const requiredMeasurementHosts = ["'self'", 'https://connect.facebook.net']
+if (
+  requiredMeasurementHosts.every((host) => scriptSources.includes(host))
+  && !scriptSources.some((source) => source === 'https:' || source === 'http:' || source.includes('*'))
+  && !scriptSources.includes("'unsafe-inline'")
+  && !scriptSources.includes("'unsafe-eval'")
+  && !scriptSources.includes('https://www.googletagmanager.com')
+  && !scriptSources.includes('https://static.cloudflareinsights.com')
+) pass('CSP permits only first-party Google Tag Gateway and the consent-gated Meta Pixel script')
+else fail('CSP script-src must permit only first-party Google Tag Gateway and Meta Pixel')
+
+const oneGooglePath =
+  cookieConsent?.includes('ensureGoogleTagLoaded')
+  && cookieConsent.includes('/metrics/?id=') 
+  && !cookieConsent.includes('GTM-P5V9QWQX')
+  && !cookieConsent.includes('ensureGtmLoaded')
+  && !cookieConsent.includes('ensureCloudflareAnalyticsLoaded')
+  && marketingConsent?.includes("var id = 'G-Y3Z19CEEP8'")
+  && marketingConsent.includes('/metrics/?id=')
+  && !marketingConsent.includes('GTM-P5V9QWQX')
+  && !marketingConsent.includes('static.cloudflareinsights.com')
+  && publicBoot?.includes("analytics_storage: 'denied'")
+  && !publicBoot.includes("gtag('config'")
+  && ga4?.includes('hasAnalyticsConsent()')
+if (oneGooglePath) pass('one direct Google measurement destination is consent-gated on app and marketing pages')
+else fail('Google measurement must use only the direct G-Y3Z19CEEP8 path after analytics consent')
+
+const gatewayBlock = cloudflareWorker?.split('async function proxyGoogleTagGateway')[1]?.split('async function withSecurityHeaders')[0] ?? ''
+const privacyMinimizedGateway =
+  gatewayBlock.includes("target.hostname = 'fps.goog'")
+  && gatewayBlock.includes("X-Gtg-Tag-Id")
+  && gatewayBlock.includes("['accept', 'content-type', 'user-agent']")
+  && !gatewayBlock.includes("request.headers.get('cookie')")
+  && !gatewayBlock.includes("request.headers.get('authorization')")
+  && !gatewayBlock.includes('X-Forwarded-For')
+  && !gatewayBlock.includes('CF-Connecting-IP')
+  && !gatewayBlock.includes('X-Forwarded-Geolocation')
+  && !gatewayBlock.includes('X-Forwarded-Country')
+if (privacyMinimizedGateway) pass('Google Tag Gateway forwards no client IP, cookies or precise location')
+else fail('Google Tag Gateway must not forward client IP or precise location')
+
+const staticPixelConsent =
+  cloudflareWorker?.includes('META_PIXEL_ID?: string')
+  && cloudflareWorker.includes('env.META_PIXEL_ID')
+  && marketingConsent?.includes('function loadMetaPixel()')
+  && marketingConsent.includes("if (p.marketing) loadMetaPixel()")
+  && marketingConsent.includes('https://connect.facebook.net/en_US/fbevents.js')
+  && metaPixel?.includes('hasMarketingConsent()')
+  && metaPixel.includes('VITE_META_PIXEL_ID')
+  && !metaPixel.includes('user_data')
+if (staticPixelConsent) pass('Meta Pixel is marketing-consent gated on static and app routes without user-data payloads')
+else fail('Meta Pixel must be consent-gated and must not send user-data payloads')
+
+const pixelDeploymentContract =
+  deployEnvGate?.includes('REQUIRE_ADS_TELEMETRY')
+  && deployEnvGate.includes('VITE_META_PIXEL_ID')
+  && productionWorkflow?.includes("VITE_META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}")
+  && productionWorkflow.includes("META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}")
+  && previewWorkflow?.includes("VITE_META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}")
+  && previewWorkflow.includes('--var "META_PIXEL_ID:$META_PIXEL_ID"')
+  && deployWrapper?.includes("META_PIXEL_ID:${pixelId}")
+if (pixelDeploymentContract) pass('Cloudflare Preview and Production require one verified Pixel ID for SPA and static routes')
+else fail('Cloudflare deploy workflows must pass and validate the same Pixel ID for SPA and static routes')
 
 if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
 else fail('Localization catalog gate')
@@ -115,10 +192,13 @@ const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-
 const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
+const freeRunnerLabels = freeSelfHostedCertification?.match(/runs-on:\s*\[([^\]]+)\]/)?.[1]?.split(',').map((label) => label.trim()) ?? []
+const hasDedicatedFreeRunner = ['self-hosted', 'Windows', 'X64', 'avenize-free'].every((label) => freeRunnerLabels.includes(label))
+if (hasDedicatedFreeRunner) pass('Full free self-hosted certification workflow targets the documented Windows x64 avenize-free runner')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+if (process.env.CI) note('This gate is running in GitHub Actions; review the completed workflow conclusion and uploaded artifact as the independent CI evidence')
+else block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],

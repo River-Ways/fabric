@@ -12,23 +12,25 @@ page.on('pageerror', (error) => pageErrors.push(error.message))
 try {
   const response = await page.goto(baseUrl, { waitUntil: 'networkidle' })
   if (!response || !response.ok()) throw new Error(`Marketing page returned ${response?.status() ?? 'no response'}`)
-  await page.getByRole('heading', { name: /You built the business/i }).waitFor()
-  await page.locator('#stories').waitFor()
-  await page.locator('#capabilities').waitFor()
-  await page.locator('#pricing').waitFor()
-  if (await page.getByRole('link', { name: /see pricing/i }).count() < 1) throw new Error('Expected canonical /pricing CTA on the marketing page')
-  await page.getByRole('link', { name: /get started/i }).first().click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('heading', { name: /what kind of business are you running/i }).waitFor()
-  await dialog.getByRole('button', { name: /services & consulting/i }).click()
-  await dialog.getByRole('button', { name: /^Next$/i }).click()
-  await dialog.getByRole('button', { name: /1–5 people/i }).click()
-  await dialog.getByRole('button', { name: /^Next$/i }).click()
-  await dialog.getByRole('button', { name: /Know what is happening/i }).click()
-  await dialog.getByRole('button', { name: /Continue to free setup/i }).click()
-  await page.waitForURL(/\/signup\?from=marketing-onboarding/)
+  await page.getByRole('heading', { name: /Your business is connected/i }).waitFor()
+  await page.locator('#why').waitFor()
+  await page.locator('#business').waitFor()
+  await page.locator('#experience').waitFor()
+  if (await page.getByRole('link', { name: /Start with Avenize/i }).count() < 1) throw new Error('Expected canonical signup CTA on the marketing page')
+  if (await page.getByRole('link', { name: /Pricing/i }).count() < 1) throw new Error('Expected canonical /pricing navigation on the marketing page')
+  await page.getByRole('link', { name: /Start with Avenize/i }).first().click()
+  await page.waitForURL(/\/signup(?:\?|$)/)
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
-  const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
+  // This job intentionally exercises the public marketing funnel without
+  // staging credentials. Supabase configuration is a separate fail-closed
+  // deploy preflight (verify:deploy-env); do not treat its exact diagnostic as
+  // a marketing-page runtime defect or suppress any other browser error.
+  const expectedUnconfiguredSupabase = '[Avenize] Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. The app will not connect. Copy .env.example to .env and fill it in.'
+  const allBrowserErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
+  const blockingErrors = allBrowserErrors.filter((message) => message !== expectedUnconfiguredSupabase)
+  if (allBrowserErrors.includes(expectedUnconfiguredSupabase)) {
+    console.log('Supabase intentionally unconfigured in public marketing smoke; auth/deploy readiness remains fail-closed in verify:deploy-env.')
+  }
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
   console.log(`Marketing smoke passed for ${baseUrl}`)
 } finally { await browser.close() }
