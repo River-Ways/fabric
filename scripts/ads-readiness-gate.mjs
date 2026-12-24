@@ -72,7 +72,7 @@ else fail('Cloudflare live gate fail-closed behavior')
 
 const csp = cloudflareWorker?.match(/Content-Security-Policy', "([^"]+)"/)?.[1] ?? ''
 const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src')) ?? ''
-const scriptSources = scriptSrc.split(/\\s+/).slice(1)
+const scriptSources = scriptSrc.split(/\s+/).slice(1)
 const requiredMeasurementHosts = ["'self'", 'https://www.googletagmanager.com', 'https://connect.facebook.net']
 if (
   requiredMeasurementHosts.every((host) => scriptSources.includes(host))
