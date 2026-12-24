@@ -39,7 +39,7 @@ The Vite build inlines browser configuration. Vercel Production and Preview envi
 
 The Supabase anon/publishable key is designed for browser use and is not a service-role key. Privileged secrets (service-role, payment provider, email provider and other backend credentials) must remain in Supabase Edge Function secrets or protected server-only environments. Never print or commit environment values.
 
-Run `npm run verify:deploy-env` with `REQUIRE_DEPLOY_ENV=1` in the protected deployment environment. Verify the built bundle afterwards; a green variable-presence check alone is insufficient.
+The production build runs `verify:deploy-env` before Vite. Vercel sets `VERCEL=1`, which makes missing or malformed Supabase browser configuration a hard failure. The build then runs a Vercel-only post-build check that rejects placeholder endpoints and missing publishable keys. Never print the values.
 
 ## Vercel project settings (operator verification)
 
@@ -74,6 +74,8 @@ The existing Tesseract OCR runtime uses the Cloudflare-hosted asset origin. Keep
 8. Run authentication, signup, email confirmation and recovery against approved test accounts.
 9. Run payment/refund/entitlement journeys only with provider sandbox/test data and persisted test records.
 10. Independently rerun acceptance against the same exact SHA.
+
+For an explicitly authorized manual production deployment, `npm run deploy` invokes the Vercel CLI. The normal path remains the connected Git integration on `main`; the Cloudflare fallback is available only through `npm run deploy:cloudflare` and its separate manual promotion controls.
 
 Only after the exact candidate is certified may the owner authorize production release or DNS/domain cutover. This repository change does not perform either action.
 
