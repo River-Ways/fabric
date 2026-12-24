@@ -92,8 +92,9 @@
     "otpauth": "^9.5.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.2",
-    "tesseract.js": "^7.0.0"
+    "react-router-dom": "^7.18.7",
+    "tesseract.js": "^7.0.0",
+    "dompurify": "^3.5.2"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
