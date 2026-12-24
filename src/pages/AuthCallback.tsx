@@ -9,11 +9,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { acceptConfirmedInvite } from '../lib/inviteAcceptance'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
-import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { consumePendingPostLoginDestination, isValidInviteToken, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 type PreSignupContext = {
   industry?: string | null
@@ -63,6 +64,8 @@ export default function AuthCallback() {
   const [exchangedSession, setExchangedSession] = useState<typeof session>(null)
   const exchangeStartedRef = useRef(false)
   const routeStartedRef = useRef(false)
+  // Capture the opaque invite token before URL cleanup or an MFA detour.
+  const inviteTokenRef = useRef(searchParams.get('token'))
 
   useEffect(() => {
     if (exchangeStartedRef.current) return
@@ -129,6 +132,7 @@ export default function AuthCallback() {
   const routeAfterCallback = async (activeSession: typeof session) => {
     const type = searchParams.get('type')
     const hadCode = !!searchParams.get('code') || !!exchangedSession
+    const inviteToken = inviteTokenRef.current
 
     if (type === 'recovery') {
       if (activeSession) navigate('/update-password', { replace: true })
@@ -136,38 +140,42 @@ export default function AuthCallback() {
       return
     }
 
+    if (inviteToken && !isValidInviteToken(inviteToken)) {
+      setError('This invitation link is invalid. Please ask your organization to send a new invitation.')
+      return
+    }
+
     if (activeSession) {
-      const mfa = await getUserMfa(activeSession)
-      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
+      try {
+        const mfa = await getUserMfa(activeSession)
+        if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
+          const mfaDestination = isValidInviteToken(inviteToken)
+            ? `/login?mfa=1&inviteToken=${encodeURIComponent(inviteToken)}`
+            : '/login?mfa=1'
+          navigate(mfaDestination, { replace: true })
+          return
+        }
+      } catch (mfaError) {
+        console.error('MFA status check failed during auth callback:', mfaError)
+        setError('We could not verify your account security status. Please refresh and try again.')
         return
       }
     }
 
-    // Invitation email confirmation returns to this route with the invite
-    // token in the query string. Accept it server-side only after Supabase has
-    // restored the authenticated user; the RPC verifies the invited email and
-    // derives the user ID from auth.uid().
-    const inviteToken = searchParams.get('token')
+    // Accept an email-confirmed invitation only after the auth code exchange
+    // and MFA gate. The token is carried in the URL, never browser storage.
     if (inviteToken) {
+      if (!activeSession) {
+        setError('This invitation confirmation has expired. Ask the business owner to send a new invitation.')
+        return
+      }
       window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
-      if (!activeSession?.user) {
-        setError('Your invitation could not be completed because your sign-in session is missing. Please open the invitation link again or contact your organization.')
-        return
-      }
-
-      const fullName = activeSession.user.user_metadata?.full_name
-        || activeSession.user.user_metadata?.name
-        || null
-      const { error: inviteError } = await supabase.rpc('accept_invite', {
-        p_token: inviteToken,
-        p_staff_name: fullName,
-      })
+      const { error: inviteError } = await acceptConfirmedInvite(supabase, inviteToken, activeSession.user)
       if (inviteError) {
-        setError(inviteError.message || 'We could not accept this invitation. Please contact your organization.')
+        setError(inviteError.message || 'We could not accept this invitation. Please ask the business owner to send a new link.')
         return
       }
-
+      inviteTokenRef.current = null
       try { window.sessionStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
       const { data: identityData, error: identityError } = await supabase.rpc('resolve_current_user_context')
       const identity = Array.isArray(identityData) ? identityData[0] : identityData
@@ -181,7 +189,7 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
+    if (membership === 'anonymous' && !activeSession) {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
       return
