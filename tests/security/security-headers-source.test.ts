@@ -27,9 +27,9 @@ describe('production security headers are owned by the Cloudflare Worker', () =>
   it('allows only first-party Google Tag Gateway and the consent-gated Meta Pixel script', () => {
     const csp = worker.match(/Content-Security-Policy', "([^"]+)"/)?.[1] ?? ''
     const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src')) ?? ''
-    expect(scriptSrc).toContain("'self'")
-    expect(scriptSrc).toContain('https://connect.facebook.net')
-    expect(scriptSrc).not.toContain('https:')
+    const sources = scriptSrc.split(/\\s+/).slice(1)
+    expect(sources).toEqual(["'self'", 'https://connect.facebook.net'])
+    expect(sources).not.toContain('https:')
     expect(scriptSrc).not.toContain('*')
     expect(scriptSrc).not.toContain("'unsafe-inline'")
     expect(scriptSrc).not.toContain("'unsafe-eval'")
