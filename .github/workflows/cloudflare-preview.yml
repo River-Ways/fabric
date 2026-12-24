@@ -25,6 +25,9 @@ concurrency:
 jobs:
   preview:
     if: github.event.action != 'closed'
+    # Use the isolated Preview environment, never Production. It must contain
+    # preview-only Supabase public config and a preview-scoped Cloudflare token.
+    environment: Preview
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
