@@ -5,6 +5,7 @@
  * the Vercel project, environment variables, domains, or deployments.
  */
 import { readFile } from 'node:fs/promises'
+import { cspAllowsOrigin } from './lib/csp.mjs'
 
 const config = JSON.parse(await readFile('vercel.json', 'utf8'))
 const checks = []
@@ -42,7 +43,7 @@ if (hasHostRule(config.rewrites ?? [], 'avenize.com', '/index.html')) pass('mark
 else fail('marketing host public SPA routes have an index fallback')
 
 const csp = header('Content-Security-Policy') ?? ''
-if (csp.includes('https://connect.facebook.net') && csp.includes('https://www.googletagmanager.com')) pass('CSP permits consent-gated Meta Pixel and GTM scripts')
+if (cspAllowsOrigin(csp, 'script-src', 'https://connect.facebook.net') && cspAllowsOrigin(csp, 'script-src', 'https://www.googletagmanager.com')) pass('CSP permits consent-gated Meta Pixel and GTM scripts')
 else fail('CSP permits Meta Pixel and GTM scripts')
 
 if (header('Strict-Transport-Security')?.includes('max-age=63072000')) pass('HSTS is configured')
