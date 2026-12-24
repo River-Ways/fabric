@@ -58,6 +58,8 @@ ADVISOR_LINTERS = {
 
 def via_management_api(token: str) -> dict | None:
     try:
+# nosemgrep
+# The URL is a fixed api.supabase.com endpoint and the transport enforces its host allowlist.
         _, response_body, _ = request_https(
             f"https://api.supabase.com/v1/projects/{PROJECT_REF}/advisors/security/findings",
             headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
