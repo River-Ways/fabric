@@ -44,8 +44,8 @@ jobs:
     steps:
       - name: Verify operator confirmation
         shell: pwsh
-         env:
-           CONFIRM_INPUT: ${{ inputs.confirm }}
+        env:
+          CONFIRM_INPUT: ${{ inputs.confirm }}
         run: |
           if ($env:CONFIRM_INPUT -ne "PROMOTE") {
              Write-Error "Confirmation input must be exactly PROMOTE."
@@ -56,7 +56,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ inputs.ref }}
+          ref: $REF_INPUT
           fetch-depth: 1
 
       - name: Record source identity
@@ -70,8 +70,8 @@ jobs:
 
       - name: Enforce main-only production promotion
         shell: pwsh
-         env:
-           REF_INPUT: ${{ inputs.ref }}
+        env:
+          REF_INPUT: $REF_INPUT
         run: |
           $branch = git rev-parse --abbrev-ref HEAD
           if ($env:REF_INPUT -ne "main") {
@@ -133,7 +133,7 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_SITE_URL: https://avenize.com
-          VITE_GIT_SHA: ${{ steps.source.outputs.sha }}
+          VITE_GIT_SHA: $SOURCE_SHA
 
       # Intentionally fails the run when production cannot be verified. A red
       # result here after a successful deploy means "deployed but not verified",
@@ -143,20 +143,20 @@ jobs:
       - name: Verify production is live (fails if unverified)
         run: VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
         env:
-          WORKERS_CI_COMMIT_SHA: ${{ steps.source.outputs.sha }}
+          WORKERS_CI_COMMIT_SHA: $SOURCE_SHA
 
       - name: Deployment summary
         if: always()
         shell: bash
-         env:
-           SOURCE_SHA: ${{ steps.source.outputs.sha }}
-           REF_INPUT: ${{ inputs.ref }}
+        env:
+          SOURCE_SHA: $SOURCE_SHA
+          REF_INPUT: $REF_INPUT
         run: |
           {
             echo "## Cloudflare Production Promotion"
             echo ""
-            echo "- Source SHA: \`${{ steps.source.outputs.sha }}\`"
-            echo "- Ref: \`${{ inputs.ref }}\`"
+            echo "- Source SHA: \`$SOURCE_SHA\`"
+            echo "- Ref: \`$REF_INPUT\`"
             echo "- Worker: \`avenize\` (\`wrangler.jsonc\`)"
             echo "- Hosts: avenize.com, app.avenize.com"
           } >> "$GITHUB_STEP_SUMMARY"
