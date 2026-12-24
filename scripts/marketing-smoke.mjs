@@ -21,7 +21,16 @@ try {
   await page.getByRole('link', { name: /Start with Avenize/i }).first().click()
   await page.waitForURL(/\/signup(?:\?|$)/)
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
-  const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
+  // This job intentionally exercises the public marketing funnel without
+  // staging credentials. Supabase configuration is a separate fail-closed
+  // deploy preflight (verify:deploy-env); do not treat its exact diagnostic as
+  // a marketing-page runtime defect or suppress any other browser error.
+  const expectedUnconfiguredSupabase = '[Avenize] Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. The app will not connect. Copy .env.example to .env and fill it in.'
+  const allBrowserErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
+  const blockingErrors = allBrowserErrors.filter((message) => message !== expectedUnconfiguredSupabase)
+  if (allBrowserErrors.includes(expectedUnconfiguredSupabase)) {
+    console.log('Supabase intentionally unconfigured in public marketing smoke; auth/deploy readiness remains fail-closed in verify:deploy-env.')
+  }
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
   console.log(`Marketing smoke passed for ${baseUrl}`)
 } finally { await browser.close() }
