@@ -38,7 +38,7 @@ const problems = []
 
 if (REQUIRE_ADS) {
   const pixelId = (process.env.VITE_META_PIXEL_ID ?? '').trim()
-  if (!/^\\d{6,20}$/.test(pixelId)) {
+  if (!/^\d{6,20}$/.test(pixelId)) {
     problems.push('VITE_META_PIXEL_ID is missing or malformed — Ads Gate requires a numeric Meta Pixel ID in the consent-gated browser funnel')
   }
 }
