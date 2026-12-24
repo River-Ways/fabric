@@ -9,14 +9,14 @@ import json
 import re
 import sys
 import urllib.parse
-import urllib.request
+from safe_http import request_https
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 
 def _try(url: str, key: str):
     try:
-        return urllib.request.urlopen(url).status
+        return request_https(url, timeout=20)[0]
     except Exception as e:
         return getattr(e, "status", getattr(e, "code", -1))
 
@@ -53,10 +53,8 @@ def probe() -> dict:
     }
     for fn in universe:
         if base and key:
-            req = urllib.request.Request(f"{base}/functions/v1/{fn}", method="OPTIONS")
-            req.add_header("Authorization", f"Bearer {key}")
             try:
-                code = urllib.request.urlopen(req, timeout=20).status
+                code = request_https(f"{base}/functions/v1/{fn}", method="OPTIONS", headers={"Authorization": f"Bearer {key}"}, timeout=20)[0]
             except Exception as e:
                 code = getattr(e, "status", getattr(e, "code", -1))
         else:
@@ -79,12 +77,11 @@ LIVE_PLAN = ROOT / "governance" / "edge_inventory.json"
 
 def parse_deployed(url: str) -> tuple[str, str]:
     try:
-        html = urllib.request.urlopen(url, timeout=30).read().decode()
+        html = request_https(url, timeout=30)[1]
         assets = re.findall(r'src="([^"]+\.js)"', html)
         for n in assets[:50]:
-            data = urllib.request.urlopen(
-                url + n if n.startswith("/") else n, timeout=30
-            ).read().decode()
+            asset_url = urllib.parse.urljoin(url, n)
+            data = request_https(asset_url, timeout=30)[1]
             u = re.search(r"https://([a-z0-9]+)\.supabase\.co", data)
             k = re.search(r"sb_publishable_[A-Za-z0-9]+", data)
             if u and k:
