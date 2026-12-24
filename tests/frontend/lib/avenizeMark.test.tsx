@@ -16,6 +16,6 @@ describe('AvenizeMark', () => {
 
   it('supports a monochrome text wordmark', () => {
     const { getByText } = render(<AvenizeMark variant="mono">ignored</AvenizeMark>)
-    expect(getByText('avenize')).toHaveStyle({ color: 'currentColor' })
+    expect((getByText('avenize') as HTMLElement).style.color).toBe('currentcolor')
   })
 })
