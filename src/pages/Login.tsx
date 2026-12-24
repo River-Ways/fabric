@@ -12,25 +12,25 @@ import {
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
-import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { consumePendingPostLoginDestination, isValidInviteToken, persistPendingPostLoginDestination, resolveInviteCallbackDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 // Avenize auth surface tokens; OAuth provider marks retain their own official colours.
 const BRAND = {
-  primary: 'var(--av-primary)',
-  primaryHover: 'var(--av-primary-hover)',
-  primaryActive: '#2A5DB0',
-  primarySoft: 'rgba(66, 133, 244, 0.08)',
-  surface: '#F8F9FA',
-  surface2: '#F1F3F4',
-  surfaceElevated: '#FFFFFF',
-  text: '#202124',
-  textSecondary: '#5F6368',
-  textMuted: '#5F6368',
-  border: '#E8EAED',
-  borderMedium: '#DADCE0',
+  primary: 'var(--av-color-forest)',
+  primaryHover: 'var(--av-color-deep-emerald)',
+  primaryActive: 'var(--av-color-obsidian)',
+  primarySoft: 'var(--av-primary-soft)',
+  surface: 'var(--av-color-parchment)',
+  surface2: 'var(--av-color-aged-paper)',
+  surfaceElevated: 'var(--av-color-parchment)',
+  text: 'var(--av-color-obsidian)',
+  textSecondary: 'var(--av-color-midnight-slate)',
+  textMuted: 'var(--av-color-midnight-slate)',
+  border: 'var(--av-border)',
+  borderMedium: 'var(--av-color-stone-line)',
   success: 'var(--av-success)',
   danger: 'var(--av-danger)',
-  dangerSoft: 'rgba(234, 67, 53, 0.08)',
+  dangerSoft: 'var(--av-danger-soft)',
 }
 
 const MOBILE_TAP_TARGET = '44px'
@@ -49,6 +49,8 @@ export default function Login() {
   const [mfaCode, setMfaCode] = useState('')
   const [mfaVerifying, setMfaVerifying] = useState(false)
   const [useBackupCode, setUseBackupCode] = useState(false)
+  const [mfaCheckComplete, setMfaCheckComplete] = useState(false)
+  const [mfaCheckFailed, setMfaCheckFailed] = useState(false)
 
   const handleMfaVerify = async (e: FormEvent) => {
     e.preventDefault()
@@ -81,52 +83,76 @@ export default function Login() {
   }
 
   const resolveDestination = (state: MembershipState): string => {
+    const inviteDestination = resolveInviteCallbackDestination(searchParams.get('inviteToken'), state)
+    if (inviteDestination) return inviteDestination
     const explicitRedirect = searchParams.get('redirect')
     const pendingRedirect = consumePendingPostLoginDestination()
     return resolvePostLoginDestination(explicitRedirect ?? pendingRedirect, state)
   }
 
-  useEffect(() => {
-    const checkSession = async () => {
+  const verifyCurrentSessionMfa = async () => {
+    setMfaCheckComplete(false)
+    setMfaCheckFailed(false)
+    try {
       const { data: { session } } = await supabase.auth.getSession()
-      if (!session) return
-      const mfa = await getUserMfa(session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
-        setLoading(false)
+      if (session) {
+        const mfa = await getUserMfa(session)
+        if (mfaRequired(mfa)) {
+          setMfaChallenge(mfa)
+          setLoading(false)
+        }
       }
+    } catch (checkError) {
+      console.error('MFA status check failed:', checkError)
+      setMfaCheckFailed(true)
+      setError('We could not verify your account security status. Please refresh and try again.')
+    } finally {
+      setMfaCheckComplete(true)
     }
-    checkSession()
+  }
+
+  useEffect(() => {
+    void verifyCurrentSessionMfa()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, searchParams.get('mfa')])
 
   useEffect(() => {
-    if (postLoginNavigationStarted.current || mfaChallenge) return
+    const hasInviteResume = isValidInviteToken(searchParams.get('inviteToken'))
+    if (postLoginNavigationStarted.current || mfaChallenge || !mfaCheckComplete || mfaCheckFailed) return
     if (!ctxSession) return
-    if (membership === 'loading' || membership === 'anonymous') return
+    if (membership === 'loading' || membership === 'error' || (membership === 'anonymous' && !hasInviteResume)) return
     postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctxSession, membership, mfaChallenge])
+  }, [ctxSession, membership, mfaChallenge, mfaCheckComplete, mfaCheckFailed, searchParams.get('inviteToken')])
 
   const handlePasskeyLogin = async () => {
     setError(null)
     setLoading(true)
+    let ok = false
     try {
-      const ok = await loginWithPasskey(email || undefined)
-      if (!ok) setError('Passkey sign-in failed. Use your password instead.')
-    } catch (e) {
-      const msg = (e as Error)?.message || ''
-      if (!/cancel|abort|notallowed/i.test(msg)) setError(msg || 'Passkey sign-in failed. Use your password instead.')
-    } finally {
+      ok = await loginWithPasskey(email || undefined)
+    } catch (passkeyError) {
+      const msg = (passkeyError as Error)?.message || ''
+      if (!/cancel|abort|notallowed/i.test(msg)) {
+        setError(msg || 'Passkey sign-in failed. Use your password instead.')
+      }
+      await verifyCurrentSessionMfa()
       setLoading(false)
+      return
     }
+
+    if (!ok) setError('Passkey sign-in failed. Use your password instead.')
+    await verifyCurrentSessionMfa()
+    setLoading(false)
   }
 
   const handleSubmit = async (e: FormEvent | KeyboardEvent<HTMLInputElement>) => {
     e.preventDefault()
     setLoading(true)
     setError(null)
+    setMfaCheckComplete(false)
+    setMfaCheckFailed(false)
     const identifier = email.trim().toLowerCase()
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
@@ -136,13 +162,24 @@ export default function Login() {
       return
     }
     if (data.session) {
-      const mfa = await getUserMfa(data.session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
+      try {
+        const mfa = await getUserMfa(data.session)
+        if (mfaRequired(mfa)) {
+          setMfaChallenge(mfa)
+          setLoading(false)
+          setMfaCheckComplete(true)
+          return
+        }
+      } catch (checkError) {
+        console.error('MFA status check failed after sign-in:', checkError)
+        setMfaCheckFailed(true)
+        setError('We could not verify your account security status. Please try again.')
         setLoading(false)
+        setMfaCheckComplete(true)
         return
       }
     }
+    setMfaCheckComplete(true)
     setLoading(false)
   }
 
@@ -172,8 +209,7 @@ export default function Login() {
     <div data-avenize-surface="auth-login" data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-direct-manipulation av-auth-page min-h-screen flex items-center justify-center" style={{ backgroundColor: BRAND.surface }}>
       <div className="w-full max-w-sm p-8 rounded-2xl" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04), 0 8px 16px rgba(0,0,0,0.04)', border: 'none' }}>
         <div className="flex items-center gap-2 mb-6">
-          <AvenizeMark size={26} />
-          <span className="text-xl font-semibold tracking-tight" style={{ color: BRAND.text }}>Avenize</span>
+          <AvenizeMark size={32} aria-label="avenize" />
         </div>
         <p className="text-sm mb-6" style={{ color: BRAND.textSecondary }}>{mfaChallenge ? 'Enter your verification code' : 'Sign in to your workspace'}</p>
         {error && <div role="alert" className="av-state-error text-sm rounded-lg px-3 py-2 mb-4" style={{ color: BRAND.danger, backgroundColor: BRAND.dangerSoft }}>{error}</div>}
@@ -184,7 +220,7 @@ export default function Login() {
               <input type="text" value={mfaCode} onChange={(e) => setMfaCode(e.target.value.trim().slice(0, useBackupCode ? 20 : 6))} placeholder={useBackupCode ? 'XXXX-XXXX' : '000000'} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', textAlign: 'center', letterSpacing: useBackupCode ? '0.1em' : '0.4em', fontSize: useBackupCode ? '0.875rem' : '1.5rem' }} autoFocus autoComplete="one-time-code" inputMode={useBackupCode ? 'text' : 'numeric'} />
               <p className="text-xs mt-2 text-center" style={{ color: BRAND.textSecondary }}>{useBackupCode ? 'Enter one of your saved backup codes' : 'Enter the 6-digit code from your authenticator app'}</p>
             </div>
-            <button type="submit" disabled={mfaVerifying || !mfaCode} className="w-full rounded-lg text-white py-2 text-sm font-medium transition disabled:opacity-50" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{mfaVerifying ? 'Verifying…' : 'Verify'}</button>
+            <button type="submit" disabled={mfaVerifying || !mfaCode} className="w-full rounded-lg text-[var(--av-color-parchment)] py-2 text-sm font-medium transition disabled:opacity-50" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{mfaVerifying ? 'Verifying…' : 'Verify'}</button>
             <button type="button" onClick={() => { setUseBackupCode(v => !v); setMfaCode(''); setError(null) }} className="w-full text-center text-xs transition" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>{useBackupCode ? 'Use authentication code instead' : 'Use a backup code instead'}</button>
             <button type="button" onClick={async () => {
               // scope MUST be 'local'. supabase-js defaults signOut() to
@@ -214,7 +250,7 @@ export default function Login() {
             <form onSubmit={handleSubmit} className="space-y-3 mb-4">
               <input type="email" required aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
               <input type="password" required aria-label="Password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={handlePasswordKeyDown} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
-              <button type="submit" aria-busy={loading} disabled={loading} className="w-full rounded-lg text-white py-2 text-sm font-medium transition" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
+              <button type="submit" aria-busy={loading} disabled={loading} className="w-full rounded-lg text-[var(--av-color-parchment)] py-2 text-sm font-medium transition" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
             </form>
             <div className="flex items-center justify-between mb-4"><Link to="/forgot-password" className="text-xs transition inline-flex items-center justify-center" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Forgot password?</Link></div>
             {passkeysSupported && !mfaChallenge && <button type="button" onClick={handlePasskeyLogin} disabled={loading} className="w-full rounded-lg py-2 text-sm font-medium transition mt-2 flex items-center justify-center gap-2" style={{ backgroundColor: 'transparent', border: `1px solid ${BRAND.border}`, color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Sign in with a passkey</button>}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { AvenizeMark } from './AvenizeMark'
 
 type Identity = {
   staff_id: string
@@ -62,13 +63,11 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
 
   if (membership === 'loading' || (membership === 'onboarding_required' && !identityChecked)) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white" aria-busy="true">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]" aria-busy="true">
         <div className="flex flex-col items-center gap-3 text-center px-6">
-          <div className="w-10 h-10 rounded-xl bg-[var(--av-primary)] flex items-center justify-center">
-            <span className="text-white font-bold text-lg">A</span>
-          </div>
-          <div className="w-7 h-7 border-2 border-[var(--av-border)] border-t-[var(--av-primary)] rounded-full animate-spin" />
-          <p className="text-sm text-[var(--av-text-muted)]">Restoring your workspace…</p>
+          <AvenizeMark size={28} aria-label="avenize" className="mb-1" />
+          <div className="w-7 h-7 border-2 border-[var(--av-border)] border-t-[var(--av-color-forest)] rounded-full animate-spin" />
+          <p className="text-sm text-[var(--av-color-midnight-slate)]">Restoring your workspace…</p>
         </div>
       </div>
     )
@@ -80,16 +79,14 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
 
   if (membership === 'error' || identityError) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
         <div className="flex flex-col items-center gap-4 text-center px-4">
-          <div className="w-10 h-10 rounded-xl bg-[var(--av-primary)] flex items-center justify-center">
-            <span className="text-white font-bold text-lg">A</span>
-          </div>
-          <p className="text-[var(--av-text)] font-medium">We couldn't verify your account</p>
-          <p className="text-sm text-[var(--av-text-muted)]">Your workspace was not changed. Check your connection and try again.</p>
+          <AvenizeMark size={28} aria-label="avenize" className="mb-1" />
+          <p className="text-[var(--av-color-obsidian)] font-medium">We couldn't verify your account</p>
+          <p className="text-sm text-[var(--av-color-midnight-slate)]">Your workspace was not changed. Check your connection and try again.</p>
           <button
             onClick={() => { setIdentityError(false); void refreshStaff() }}
-            className="px-5 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm hover:bg-[var(--av-primary-hover)]"
+            className="px-5 py-2 rounded-lg bg-[var(--av-color-forest)] text-[var(--av-color-parchment)] text-sm hover:bg-[var(--av-color-deep-emerald)]"
           >
             Retry
           </button>

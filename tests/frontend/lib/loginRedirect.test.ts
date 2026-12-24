@@ -1,8 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../../../src/lib/loginRedirect'
+import { consumePendingPostLoginDestination, isValidInviteToken, persistPendingPostLoginDestination, resolveInviteCallbackDestination, resolvePostLoginDestination } from '../../../src/lib/loginRedirect'
 
 describe('post-login destination', () => {
+  it('resumes a valid invite callback after MFA without persisting the token', () => {
+    const token = 'a'.repeat(40)
+    expect(isValidInviteToken(token)).toBe(true)
+    expect(resolveInviteCallbackDestination(token, 'anonymous'))
+      .toBe(`/auth/callback?token=${token}`)
+    expect(resolveInviteCallbackDestination(token, 'onboarding_required'))
+      .toBe(`/auth/callback?token=${token}`)
+    expect(resolveInviteCallbackDestination(token, 'member')).toBeNull()
+    expect(isValidInviteToken('short')).toBe(false)
+    expect(isValidInviteToken('//attacker.example'.padEnd(40, 'x'))).toBe(false)
+
+    const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
+    const login = readFileSync('src/pages/Login.tsx', 'utf8')
+    expect(callback).toContain('inviteToken=${encodeURIComponent(inviteToken)}')
+    expect(callback).toContain('MFA status check failed during auth callback')
+    expect(login).toContain('!mfaCheckComplete || mfaCheckFailed')
+    expect(login).toContain("membership === 'anonymous' && !hasInviteResume")
+  })
+
   it('guards navigation against double effect execution after consuming a one-time redirect', () => {
     const login = readFileSync('src/pages/Login.tsx', 'utf8')
     expect(login).toContain('postLoginNavigationStarted.current')

@@ -1,9 +1,9 @@
 /**
  * Google Analytics 4 — acquisition and revenue funnel telemetry.
  *
- * The gtag bootstrap lives in index.html. This module only emits events when
- * that tag is present. Analytics is best-effort and never blocks product flows.
- * No PII is accepted or sent here.
+ * The gtag bootstrap lives in public/boot.js; the Google tag script is loaded
+ * through the first-party /metrics/ gateway only after analytics consent. This
+ * module never queues or emits events without that consent. No PII is accepted.
  */
 
 declare global {
@@ -13,10 +13,20 @@ declare global {
   }
 }
 
-const MEASUREMENT_ID = 'G-Y3Z19CEEP8'
+export const MEASUREMENT_ID = 'G-Y3Z19CEEP8'
+
+function hasAnalyticsConsent(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const stored = window.localStorage.getItem('cookie_consent')
+    return JSON.parse(stored ?? '{}').analytics === true
+  } catch {
+    return false
+  }
+}
 
 function emit(event: string, params?: Record<string, unknown>): void {
-  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return
+  if (!hasAnalyticsConsent() || typeof window.gtag !== 'function') return
   try {
     window.gtag('event', event, params ?? {})
   } catch {
@@ -25,7 +35,7 @@ function emit(event: string, params?: Record<string, unknown>): void {
 }
 
 export function isGa4Available(): boolean {
-  return typeof window !== 'undefined' && typeof window.gtag === 'function'
+  return hasAnalyticsConsent() && typeof window !== 'undefined' && typeof window.gtag === 'function'
 }
 
 export function trackSignupStarted(): void {
