@@ -129,7 +129,7 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
   it('redacts sensitive page URLs and direct-identity fields before forwarding measurement', async () => {
     const upstream = vi.fn(async (_request: Request) => new Response('ok', { status: 200 }))
     vi.stubGlobal('fetch', upstream)
-    const pageLocation = 'https://app.avenize.com/auth/callback?token=invite-secret&utm_source=email&email=private%40example.com#fragment'
+    const pageLocation = 'https://app.avenize.com/auth/callback?token=invite-secret&utm_source=email&utm_campaign=private%40example.com&email=private%40example.com#fragment'
     const referrer = 'https://mail.example.com/?email=private%40example.com'
     const tokenPathLocation = 'https://app.avenize.com/portal/invite/opaque-token?token=path-secret&utm_source=email'
     const query = new URLSearchParams({
