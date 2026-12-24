@@ -24,16 +24,16 @@ describe('production security headers are owned by the Cloudflare Worker', () =>
     for (const header of REQUIRED) expect(worker).toContain(header)
   })
 
-  it('allows only the explicit Google and Meta browser measurement script hosts', () => {
+  it('allows only first-party Google Tag Gateway and the consent-gated Meta Pixel script', () => {
     const csp = worker.match(/Content-Security-Policy', "([^"]+)"/)?.[1] ?? ''
     const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src')) ?? ''
     expect(scriptSrc).toContain("'self'")
-    expect(scriptSrc).toContain('https://www.googletagmanager.com')
     expect(scriptSrc).toContain('https://connect.facebook.net')
     expect(scriptSrc).not.toContain('https:')
     expect(scriptSrc).not.toContain('*')
     expect(scriptSrc).not.toContain("'unsafe-inline'")
     expect(scriptSrc).not.toContain("'unsafe-eval'")
+    expect(scriptSrc).not.toContain('www.googletagmanager.com')
     expect(scriptSrc).not.toContain('static.cloudflareinsights.com')
   })
 
