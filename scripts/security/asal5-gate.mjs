@@ -31,7 +31,6 @@ if (!/X-Content-Type-Options/.test(workerText)) failures.push('cloudflare/worker
 if (!/X-Frame-Options/.test(workerText)) failures.push('cloudflare/worker.ts: frame protection missing')
 
 const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'))
-const vercelText = JSON.stringify(vercel)
 if (vercel.git?.deploymentEnabled?.main !== true) failures.push('vercel.json: main Git deployment must be enabled')
 if (!Array.isArray(vercel.headers) || !vercel.headers.length) failures.push('vercel.json: production security headers missing')
 const vercelHeaders = vercel.headers?.flatMap(entry => entry.headers ?? []) ?? []
