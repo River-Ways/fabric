@@ -100,6 +100,42 @@ def main() -> int:
     if "The Home of Human Progress" not in landing_page:
         failures.append("public homepage must visibly use The Home of Human Progress master line")
 
+    marketing_css = read("src/styles/avenize-marketing-site-refinement.css")
+    for path, source in (("homepage", homepage_css), ("marketing", marketing_css)):
+        if re.search(r"#[0-9A-Fa-f]{3,8}\\b", source):
+            failures.append(f"{path} styles must use canonical tokens rather than raw hex colours")
+        for legacy in ("17,24,39", "72,101,185", "212,175,55", "53,169,108", "84,201,139"):
+            if legacy in source:
+                failures.append(f"{path} styles contain a retired off-palette RGB value: {legacy}")
+
+    funnel_paths = (
+        "src/pages/Pricing.tsx",
+        "src/pages/LeadCapture.tsx",
+        "src/pages/Signup.tsx",
+        "src/pages/Login.tsx",
+        "src/pages/Join.tsx",
+        "src/pages/AuthCallback.tsx",
+        "src/pages/Onboarding.tsx",
+        "src/pages/ForgotPassword.tsx",
+        "src/pages/UpdatePassword.tsx",
+        "src/components/SignupEntryChoice.tsx",
+        "src/components/OnboardingGate.tsx",
+        "src/components/Shell.tsx",
+        "src/components/MarketingFooter.tsx",
+        "src/App.tsx",
+        "src/pages/Contact.tsx",
+        "src/pages/IndustryPage.tsx",
+        "src/pages/PublicCompare.tsx",
+        "src/pages/PublicAnswers.tsx",
+        "src/pages/GrowthResources.tsx",
+        "src/pages/GrowthTools.tsx",
+    )
+    retired_brand_literals = ("#F8F9FA", "#4285F4", "#2A5DB0", "#101311", "#19D889", "#C9FA00", "#E6B957", "bg-white", "text-white", "text-black", "border-black")
+    for path in funnel_paths:
+        source = read(path)
+        if any(value in source for value in retired_brand_literals):
+            failures.append(f"{path} contains an unaligned legacy colour or text class")
+
     if "import './styles/avenize.css'" not in main_ts:
         failures.append("src/main.tsx must import the single canonical stylesheet entrypoint")
     if "hanken-grotesk" in main_ts.lower():
@@ -126,6 +162,17 @@ def main() -> int:
         '--av-surface-3: var(--av-color-parchment)',
         '--av-surface-elevated: var(--av-color-aged-paper)',
         '--av-text: var(--av-color-obsidian)',
+        '--av-primary-contrast: var(--av-color-parchment)',
+        '--av-on-primary: var(--av-color-parchment)',
+        '--av-primary-active: var(--av-color-obsidian)',
+        '--av-surface-muted: var(--av-color-aged-paper)',
+        '--av-text-disabled: var(--av-color-midnight-slate)',
+        '--av-border-strong: var(--av-color-stone-line)',
+        '--av-info-soft: rgba(85, 97, 92, 0.12)',
+        '--av-shadow-float:',
+        '--av-radius-full: 9999px',
+        '--av-sales: var(--av-primary)',
+        '--av-module-crm: var(--av-primary)',
         '--av-font-display: "Newsreader"',
         '--av-font-sans: "Plus Jakarta Sans"',
         '--av-font-mono: "JetBrains Mono"',
