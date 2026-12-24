@@ -1,4 +1,4 @@
-import { useId, type SVGProps } from 'react'
+import type { SVGProps } from 'react'
 
 interface AvenizeMarkProps extends SVGProps<SVGSVGElement> {
   size?: number
@@ -15,7 +15,6 @@ export function AvenizeMark({
   className = '',
   ...props
 }: AvenizeMarkProps) {
-  const gradientId = useId().replace(/:/g, '')
   const width = size * 4.0625
 
   return (
@@ -31,18 +30,10 @@ export function AvenizeMark({
       {...props}
     >
       {props['aria-label'] ? <title>{props['aria-label']}</title> : null}
-      {variant === 'brand' ? (
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="260" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="var(--av-color-deep-emerald, #087A50)" />
-            <stop offset="1" stopColor="var(--av-color-electric-emerald, #19D889)" />
-          </linearGradient>
-        </defs>
-      ) : null}
       <text
         x="6"
         y="49"
-        fill={variant === 'brand' ? `url(#${gradientId})` : 'currentColor'}
+        fill={variant === 'brand' ? 'var(--av-color-forest, #12372A)' : 'currentColor'}
         fontFamily="var(--av-font-sans), Arial, sans-serif"
         fontSize="52"
         fontWeight="700"
