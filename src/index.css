@@ -51,18 +51,18 @@ select:invalid { color: var(--av-text-muted); }
 .num { font-family: var(--av-font-numeric); font-variant-numeric: tabular-nums; }
 .display-tracking { letter-spacing: var(--av-tracking-display); }
 .display-tracking-tight { letter-spacing: var(--av-tracking-tight); }
-.avenize-gradient { background: var(--av-gradient); }
-.avenize-gradient-text { background: var(--av-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.avenize-gradient { background: var(--av-color-forest); }
+.avenize-gradient-text { background: none; -webkit-background-clip: initial; background-clip: initial; color: var(--av-color-forest); }
 
 /* ============================================
    GOOGLE-STYLE UTILITY CLASSES
    ============================================ */
 .card { background: var(--av-surface); border-radius: var(--av-radius-lg); box-shadow: var(--av-elevation-1); transition: transform var(--av-transition-normal), box-shadow var(--av-transition-normal); }
 .card-interactive:hover { transform: translateY(-2px); box-shadow: var(--av-elevation-2); }
-.card-hero { position: relative; background: var(--av-gradient); border-radius: var(--av-radius-xl); overflow: hidden; box-shadow: var(--av-elevation-2); }
-.card-hero::before { content: ""; position: absolute; top: -120px; right: -100px; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle, var(--av-primary) 0%, var(--av-primary-soft) 45%, transparent 72%); opacity: 0.35; filter: blur(2px); pointer-events: none; }
+.card-hero { position: relative; color: var(--av-color-parchment); background: var(--av-color-forest); border-radius: var(--av-radius-xl); overflow: hidden; box-shadow: var(--av-elevation-2); }
+.card-hero::before { display: none; }
 .card-hero > * { position: relative; z-index: 1; }
-.glass-card { background: var(--av-glass-bg); backdrop-filter: var(--av-glass-blur); -webkit-backdrop-filter: var(--av-glass-blur); border-radius: var(--av-radius-xl); box-shadow: var(--av-elevation-1); }
+.glass-card { background: var(--av-surface); border: 1px solid var(--av-border); border-radius: var(--av-radius-xl); box-shadow: var(--av-elevation-1); }
 .card-flat { background: var(--av-surface-2); border-radius: var(--av-radius-md); }
 .card-stat { background: var(--av-surface); border-radius: var(--av-radius-lg); padding: var(--av-space-5); box-shadow: var(--av-elevation-1); transition: box-shadow var(--av-transition-normal); }
 .card-stat:hover { box-shadow: var(--av-elevation-2); }
@@ -116,8 +116,8 @@ select:invalid { color: var(--av-text-muted); }
 .bg-accent-ai { background-color: var(--av-info-bg); }
 .bg-accent-automation { background-color: var(--av-accent-soft); }
 .bg-accent-analytics { background-color: var(--av-surface-2); }
-.btn-gradient { background: var(--av-gradient); color: white; }
-.btn-gradient:hover { opacity: 0.9; box-shadow: var(--av-elevation-2); }
+.btn-gradient { background: var(--av-color-forest); color: var(--av-color-parchment); }
+.btn-gradient:hover { background: var(--av-color-emerald); opacity: 1; box-shadow: var(--av-elevation-2); }
 
 /* ============================================
    GOOGLE-STYLE ANIMATIONS
