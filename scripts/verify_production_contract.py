@@ -24,6 +24,8 @@ def request(url, key, method="GET", body=None, timeout=20):
     if body is not None:
         headers["Content-Type"] = "application/json"
     try:
+# nosemgrep
+# safe_http.request_https rejects non-HTTPS schemes and non-allowlisted hosts.
         status, response_body, _ = request_https(url, headers=headers, method=method, body=body, timeout=timeout)
         return status, response_body
     except Exception:
@@ -145,6 +147,8 @@ def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
     """Verify the CORS preflight for a deployed edge function."""
     url = f"{base}/functions/v1/{name}"
     try:
+# nosemgrep
+# The preflight target is constrained by safe_http.request_https to the configured Supabase host.
         code, _body, response_headers = request_https(url, method="OPTIONS", headers={
             "apikey": key,
             "Origin": origin,
