@@ -13,6 +13,13 @@ describe('post-login destination', () => {
     expect(resolveInviteCallbackDestination(token, 'member')).toBeNull()
     expect(isValidInviteToken('short')).toBe(false)
     expect(isValidInviteToken('//attacker.example'.padEnd(40, 'x'))).toBe(false)
+
+    const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
+    const login = readFileSync('src/pages/Login.tsx', 'utf8')
+    expect(callback).toContain('inviteToken=${encodeURIComponent(inviteToken)}')
+    expect(callback).toContain('MFA status check failed during auth callback')
+    expect(login).toContain('!mfaCheckComplete || mfaCheckFailed')
+    expect(login).toContain("membership === 'anonymous' && !hasInviteResume")
   })
 
   it('guards navigation against double effect execution after consuming a one-time redirect', () => {
