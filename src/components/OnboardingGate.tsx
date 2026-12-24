@@ -65,9 +65,7 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]" aria-busy="true">
         <div className="flex flex-col items-center gap-3 text-center px-6">
-          <div className="w-10 h-10 rounded-xl bg-[var(--av-color-forest)] flex items-center justify-center">
-            <AvenizeMark size={28} aria-label="avenize" />
-          </div>
+          <AvenizeMark size={28} aria-label="avenize" className="mb-1" />
           <div className="w-7 h-7 border-2 border-[var(--av-border)] border-t-[var(--av-color-forest)] rounded-full animate-spin" />
           <p className="text-sm text-[var(--av-color-midnight-slate)]">Restoring your workspace…</p>
         </div>
@@ -83,9 +81,7 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
         <div className="flex flex-col items-center gap-4 text-center px-4">
-          <div className="w-10 h-10 rounded-xl bg-[var(--av-color-forest)] flex items-center justify-center">
-            <AvenizeMark size={28} aria-label="avenize" />
-          </div>
+          <AvenizeMark size={28} aria-label="avenize" className="mb-1" />
           <p className="text-[var(--av-color-obsidian)] font-medium">We couldn't verify your account</p>
           <p className="text-sm text-[var(--av-color-midnight-slate)]">Your workspace was not changed. Check your connection and try again.</p>
           <button
