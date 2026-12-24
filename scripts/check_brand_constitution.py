@@ -18,6 +18,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -37,6 +38,27 @@ def read_if_exists(path: str) -> str:
         return read(path)
     except OSError:
         return ""
+
+
+def csp_allows_origin(policy: str, directive: str, expected_origin: str) -> bool:
+    expected = urlsplit(expected_origin)
+    for entry in policy.split(";"):
+        parts = entry.strip().split()
+        if not parts or parts[0] != directive:
+            continue
+        for source in parts[1:]:
+            parsed = urlsplit(source)
+            if (
+                parsed.scheme == expected.scheme == "https"
+                and parsed.netloc == expected.netloc
+                and parsed.path in ("", "/")
+                and not parsed.query
+                and not parsed.fragment
+                and not parsed.username
+                and not parsed.password
+            ):
+                return True
+    return False
 
 
 def fail(message: str, failures: list[str]) -> None:
@@ -132,8 +154,10 @@ def main() -> int:
         fail("vercel.json must use reproducible npm build/install commands", failures)
     vercel_headers = [header for entry in vercel.get("headers", []) for header in entry.get("headers", [])]
     csp = next((header.get("value", "") for header in vercel_headers if header.get("key", "").lower() == "content-security-policy"), "")
-    if "https://connect.facebook.net" not in csp:
-        fail("Vercel CSP must permit the consent-gated Meta Pixel script", failures)
+    if not csp_allows_origin(csp, "script-src", "https://connect.facebook.net"):
+        fail("Vercel CSP must permit the exact consent-gated Meta Pixel origin", failures)
+    if not csp_allows_origin(csp, "script-src", "https://www.googletagmanager.com"):
+        fail("Vercel CSP must permit the exact consent-gated Google tag origin", failures)
     if package.get("scripts", {}).get("deploy") != "vercel deploy --prod":
         fail("package.json deploy script must target Vercel", failures)
     cloudflare_deploy = package.get("scripts", {}).get("deploy:cloudflare", "")
