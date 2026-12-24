@@ -97,6 +97,8 @@ def main() -> int:
     landing_page = read("src/pages/LandingCanonical.tsx")
     if 'className="av-home-nav__brand-mark"' in landing_page or ">AVENIZE</span>" in landing_page:
         failures.append("public homepage header must use the lowercase text-only Avenize wordmark")
+    if "The Home of Human Progress" not in landing_page:
+        failures.append("public homepage must visibly use The Home of Human Progress master line")
 
     if "import './styles/avenize.css'" not in main_ts:
         failures.append("src/main.tsx must import the single canonical stylesheet entrypoint")
