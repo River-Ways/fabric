@@ -52,7 +52,8 @@ export default async function handler(request, response) {
       }
       return sendError(response, 400, 'Bad Request')
     }
-    body = sanitizeMeasurementBody(raw, request.headers['content-type'])
+    const contentType = request.headers['content-type']
+    body = sanitizeMeasurementBody(raw, typeof contentType === 'string' ? contentType : '')
     if (body === null) return sendError(response, 415, 'Unsupported Measurement Payload')
   }
 
