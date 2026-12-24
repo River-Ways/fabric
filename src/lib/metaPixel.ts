@@ -18,6 +18,7 @@ declare global {
   interface Window {
     fbq?: ((...args: unknown[]) => void) & { queue?: unknown[]; loaded?: boolean; version?: string }
     _fbq?: Window['fbq']
+    __avenizeMetaPixelConfigured?: boolean
   }
 }
 
@@ -45,6 +46,11 @@ function pixelId(): string | undefined {
 }
 
 export function isMetaPixelEnabled(): boolean { return pixelId() !== undefined }
+
+if (typeof window !== 'undefined') {
+  // Expose configuration presence only (never the Pixel ID) for release probes.
+  window.__avenizeMetaPixelConfigured = isMetaPixelEnabled()
+}
 
 function flush(): void {
   if (typeof window === 'undefined' || typeof window.fbq !== 'function') return
