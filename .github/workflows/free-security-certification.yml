@@ -79,6 +79,7 @@ jobs:
           persist-credentials: false
       - name: Scan Git history
         run: |
+          set +e
           docker run --rm \
             -v "$PWD:/repo:ro" \
             -v "$RUNNER_TEMP:/reports" \
