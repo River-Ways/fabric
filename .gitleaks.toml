@@ -178,3 +178,10 @@ targetRules = ["curl-auth-header"]
 condition = "AND"
 commits = ["82caaf805562faaedd98d79aa1491826a4f34398"]
 paths = ['''^supabase/functions/send-sms/README\.md$''']
+
+[[allowlists]]
+description = "Reviewed example Supabase anon client key in PR validation workflow; not a privileged service-role credential"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["e8ef3235070eaa17f2b5f90b42c43d4f0dc283ea"]
+paths = ['''^\.github/workflows/pr-validation\.yml$''']
