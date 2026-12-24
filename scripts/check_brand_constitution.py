@@ -187,7 +187,15 @@ def main() -> int:
     runtime_sources = []
     for source_path in (ROOT / "src").rglob("*"):
         if source_path.is_file() and source_path.suffix in {".tsx", ".ts", ".css"}:
-            runtime_sources.append(source_path.read_text(encoding="utf-8"))
+            source = source_path.read_text(encoding="utf-8")
+            runtime_sources.append(source)
+            if source_path.name == "BrandingSettings.tsx":
+                if "linear-gradient(" in source and "Tenant-owned brand preview only" not in source:
+                    failures.append("customer brand previews must be explicitly separated from Avenize's global identity")
+                if "avenize-gradient" in source:
+                    failures.append("tenant branding controls must use solid Avenize controls, not the retired gradient")
+            elif "linear-gradient(" in source or "radial-gradient(" in source or "backdrop-filter" in source:
+                failures.append(f"runtime gradients/glass effects are prohibited by the Avenize constitution: {source_path.relative_to(ROOT)}")
     runtime_source = re.sub(r"/\*.*?\*/", "", "\n".join(runtime_sources), flags=re.S)
     declared_tokens = set(re.findall(r"--(av-[a-zA-Z0-9_-]+)\s*:", runtime_source))
     referenced_tokens = set()
