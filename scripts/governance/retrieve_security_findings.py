@@ -16,7 +16,10 @@ from __future__ import annotations
 
 import json
 import os
-from safe_http import request_https
+try:
+    from safe_http import request_https
+except ModuleNotFoundError:
+    from scripts.governance.safe_http import request_https
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
