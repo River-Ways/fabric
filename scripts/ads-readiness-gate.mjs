@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
-import { cspAllowsOrigin } from './lib/csp.mjs'
+import { cspAllowsOrigin, cspContainsOrigin } from './lib/csp.mjs'
 
 const checks = []
 function pass(label) { checks.push({ status: 'PASS', label }) }
