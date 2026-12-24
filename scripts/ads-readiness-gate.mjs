@@ -40,6 +40,37 @@ async function run(command, args, label) {
 // Returns the exit code WITHOUT recording a check. Used where the caller needs
 // to interpret the code itself (e.g. the live verifier's exit 2 = external
 // Cloudflare blocker, distinct from a repository defect).
+async function successfulCiRunEvidence() {
+  const repository = process.env.GITHUB_REPOSITORY
+  const sha = process.env.GITHUB_SHA
+  const token = process.env.GITHUB_TOKEN
+  if (!repository || !sha || !token) return null
+
+  try {
+    const apiBase = process.env.GITHUB_API_URL || 'https://api.github.com'
+    const endpoint = new URL(`${apiBase}/repos/${repository}/actions/runs`)
+    endpoint.searchParams.set('head_sha', sha)
+    endpoint.searchParams.set('per_page', '100')
+    const response = await fetch(endpoint, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+    })
+    if (!response.ok) return null
+    const payload = await response.json()
+    return payload.workflow_runs?.find((run) =>
+      run.name === 'CI' &&
+      run.head_sha === sha &&
+      run.status === 'completed' &&
+      run.conclusion === 'success'
+    ) ?? null
+  } catch {
+    return null
+  }
+}
+
 async function runCode(command, args, env) {
   return await new Promise((resolve) => {
     const child = spawn(command, args, { stdio: 'pipe', shell: false, env: { ...process.env, ...env } })
@@ -126,7 +157,12 @@ const fullFreeRunnerWired = freeSelfHostedCertification?.includes('workflow_disp
 if (fullFreeRunnerWired) pass('Full free self-hosted certification workflow targets the documented Windows x64 avenize-free runner')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+const successfulCiRun = await successfulCiRunEvidence()
+if (successfulCiRun) {
+  pass(`Successful CI run ${successfulCiRun.id} observed for current SHA ${process.env.GITHUB_SHA?.slice(0, 12)}`)
+} else {
+  block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+}
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],
