@@ -49,6 +49,7 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     const res = await (worker as any).fetch(new Request('https://avenize.com/'), makeEnv('1234567890'))
     const body = await res.text()
     expect(body).toContain('<meta name="meta-pixel-id" content="1234567890">')
+    expect(body).toContain('/marketing-fonts.css')
     expect(body).toContain('/marketing-consent.css')
     expect(body).toContain('/marketing-consent.js')
     expect(body).not.toContain('GTM-P5V9QWQX')
