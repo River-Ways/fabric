@@ -84,7 +84,7 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
       <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
         <div className="flex flex-col items-center gap-4 text-center px-4">
           <div className="w-10 h-10 rounded-xl bg-[var(--av-color-forest)] flex items-center justify-center">
-            <span className="text-[var(--av-color-parchment)] font-bold text-lg">A</span>
+            <AvenizeMark size={28} aria-label="avenize" />
           </div>
           <p className="text-[var(--av-color-obsidian)] font-medium">We couldn't verify your account</p>
           <p className="text-sm text-[var(--av-color-midnight-slate)]">Your workspace was not changed. Check your connection and try again.</p>
