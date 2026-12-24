@@ -34,6 +34,7 @@ describe('metaPixel gating', () => {
     expect(mod.isMetaPixelEnabled()).toBe(false)
     mod.trackPageView()
     mod.trackViewContent('pricing')
+    window.history.replaceState({}, '', '/upgrade?plan=starter&billing=monthly&currency=NGN')
     mod.trackInitiateCheckout(15000, 'NGN')
     mod.trackPurchase(15000, 'NGN', 'avz_x')
     expect(window.fbq).toBeUndefined()
@@ -49,6 +50,7 @@ describe('metaPixel gating', () => {
   })
 
   it('resumes PageView when marketing consent is granted after the page has loaded', async () => {
+    window.history.replaceState({}, '', '/signup')
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     const fbq = vi.fn()
     // @ts-expect-error test stub
@@ -67,6 +69,7 @@ describe('metaPixel gating', () => {
   })
 
   it('bootstraps fbq and fires PageView after marketing consent', async () => {
+    window.history.replaceState({}, '', '/pricing')
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     const fbq = vi.fn()
@@ -122,6 +125,7 @@ describe('metaPixel gating', () => {
   })
 
   it('ViewContent and InitiateCheckout carry the funnel payload', async () => {
+    window.history.replaceState({}, '', '/pricing')
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     const fbq = vi.fn()
