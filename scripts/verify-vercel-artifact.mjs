@@ -6,7 +6,7 @@
  * can still run without production browser credentials, while every Vercel
  * artifact must prove that Vite embedded a real Supabase project and key.
  */
-import { access } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
 import { inspectBundle, bundleProblems, PLACEHOLDER } from './lib/bundle-env.mjs'
 
 if (process.env.VERCEL !== '1') {
@@ -15,6 +15,8 @@ if (process.env.VERCEL !== '1') {
 }
 
 const requiredFiles = ['dist/index.html', 'dist/marketing/index.html', 'dist/pricing/index.html']
+const pixelId = (process.env.VITE_META_PIXEL_ID ?? '').trim()
+if (!/^\\d{6,20}$/.test(pixelId)) failures.push('VITE_META_PIXEL_ID is missing or malformed in the Vercel build environment')
 const failures = []
 
 for (const file of requiredFiles) {
@@ -38,6 +40,9 @@ if (!bundle.ok) {
   }
   if (!bundle.sawKey) {
     failures.push('bundle does not contain a Supabase anon/publishable key')
+  }
+  if (pixelId && !await Promise.any(bundle.files.map(async (file) => (await readFile(file, 'utf8')).includes(pixelId) ? true : Promise.reject(new Error('not found')))).catch(() => false)) {
+    failures.push('built JavaScript does not contain the configured Meta Pixel ID')
   }
 }
 
