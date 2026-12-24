@@ -1,23 +1,23 @@
 {
-  "name": "Avenize - The Business Operating System",
-  "short_name": "Avenize",
+  "name": "avenize — The Home of Human Progress",
+  "short_name": "avenize",
   "id": "https://app.avenize.com/app",
-  "description": "Everything. Together. The Business Operating System for modern teams.",
+  "description": "The Home of Human Progress. Make More Possible.",
   "start_url": "https://app.avenize.com/app",
   "scope": "https://app.avenize.com/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#0B1F44",
+  "background_color": "#F5F1E6",
+  "theme_color": "#12372A",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/logo.svg",
+      "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/logo.svg",
+      "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable any"

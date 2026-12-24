@@ -11,7 +11,7 @@
     "lint": "oxlint",
     "typecheck": "tsc -b --force",
     "deploy": "npm run deploy:cloudflare",
-    "deploy:cloudflare": "npm run build && npm run verify:cloudflare-build && npm run verify:cloudflare-config && npx --yes wrangler@4.133.0 deploy --config wrangler.jsonc",
+    "deploy:cloudflare": "npm run build && npm run verify:cloudflare-build && npm run verify:cloudflare-config && node scripts/deploy-cloudflare.mjs",
     "deploy:preview": "npm run build && npx --yes wrangler@4.133.0 versions upload",
     "test": "playwright test",
     "test:unit": "vitest run",
@@ -29,7 +29,7 @@
     "mobile:doctor": "npx cap doctor",
     "avenize:control-plane": "python3 scripts/avenize_control_plane.py",
     "avenize:security-audit": "python3 scripts/security_launch_audit.py",
-    "avenize:brand:check": "python3 scripts/check_brand_constitution.py",
+    "avenize:brand:check": "python3 scripts/check_brand_constitution.py && python3 scripts/test_brand_constitution_negative_controls.py",
     "avenize:ui:constitution": "python3 scripts/check_ui_constitution.py",
     "avenize:governance": "python3 scripts/governance/avenize_governance.py",
     "avenize:governance:check": "python3 scripts/governance/avenize_governance.py check",
@@ -69,7 +69,8 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
-    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
+    "preview": "vite preview --strictPort"
   },
   "homepage": "https://avenize.com",
   "overrides": {
@@ -80,7 +81,9 @@
     "@capacitor/app": "^8.1.1",
     "@capacitor/core": "^8.5.1",
     "@capacitor/ios": "^8.5.1",
-    "@fontsource-variable/hanken-grotesk": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@fontsource-variable/newsreader": "5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "5.3.1",
     "@sentry/react": "^10.70.0",
     "@simplewebauthn/browser": "^13.3.0",
     "@supabase/supabase-js": "^2.111.0",

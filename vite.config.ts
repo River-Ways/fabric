@@ -14,6 +14,11 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       output: {
+        assetFileNames(assetInfo) {
+          const name = assetInfo.name ?? ''
+          if (/\.(woff2?|ttf|otf)$/i.test(name)) return 'fonts/[name][extname]'
+          return 'assets/[name]-[hash][extname]'
+        },
         manualChunks(id) {
           if (id.includes('node_modules')) {
             if (id.includes('@sentry')) return 'vendor-sentry'

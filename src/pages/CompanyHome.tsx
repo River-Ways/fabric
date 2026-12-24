@@ -26,7 +26,7 @@ import {
 const BRAND = {
   primary: 'var(--av-primary)',
   primarySoft: 'var(--av-primary-soft)',
-  gradient: 'linear-gradient(135deg, var(--av-primary) 0%, var(--av-primary) 50%, var(--av-success) 100%)',
+  primary: 'var(--av-primary)',
   surface: 'var(--av-surface-2)',
   surface2: 'var(--av-surface-3)',
   surfaceElevated: 'var(--av-surface-elevated)',
@@ -549,7 +549,7 @@ function CultureTab({ birthdays, awards, month }: { birthdays: { name: string; d
         <div className="p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
           {birthdays.length > 0 ? birthdays.map((b, i) => (
             <div key={i} className="flex items-center gap-3 p-3 rounded-lg" style={{ backgroundColor: BRAND.surface }}>
-              <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: BRAND.gradient }}>
+              <div className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--av-color-parchment)] text-xs font-bold" style={{ background: BRAND.primary }}>
                 {b.avatar}
               </div>
               <div className="flex-1 min-w-0">

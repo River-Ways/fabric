@@ -18,6 +18,7 @@ declare global {
   interface Window {
     fbq?: ((...args: unknown[]) => void) & { queue?: unknown[]; loaded?: boolean; version?: string }
     _fbq?: Window['fbq']
+    __avenizeMetaPixelConfigured?: boolean
   }
 }
 
@@ -25,6 +26,7 @@ interface QueuedCall { args: unknown[] }
 let queue: QueuedCall[] = []
 let injected = false
 let initDone = false
+let lastPageViewKey = ''
 
 function hasMarketingConsent(): boolean {
   if (typeof window === 'undefined') return false
@@ -44,6 +46,11 @@ function pixelId(): string | undefined {
 }
 
 export function isMetaPixelEnabled(): boolean { return pixelId() !== undefined }
+
+if (typeof window !== 'undefined') {
+  // Expose configuration presence only (never the Pixel ID) for release probes.
+  window.__avenizeMetaPixelConfigured = isMetaPixelEnabled()
+}
 
 function flush(): void {
   if (typeof window === 'undefined' || typeof window.fbq !== 'function') return
@@ -83,7 +90,26 @@ function track(event: string, params?: Record<string, unknown>): void {
   window.fbq!('track', event, params)
 }
 
-export function trackPageView(): void { track('PageView') }
+export function trackPageView(): void {
+  if (!hasMarketingConsent() || !isMetaPixelEnabled() || typeof window === 'undefined') return
+  const pageKey = window.location.pathname + window.location.search
+  if (lastPageViewKey === pageKey) return
+  lastPageViewKey = pageKey
+  track('PageView')
+}
+
+if (typeof window !== 'undefined') {
+  const metaWindow = window as Window & { __avenizeMetaPixelConsentListener?: EventListener }
+  if (metaWindow.__avenizeMetaPixelConsentListener) {
+    window.removeEventListener('avenize:consent-updated', metaWindow.__avenizeMetaPixelConsentListener)
+  }
+  const consentListener: EventListener = () => {
+    if (hasMarketingConsent()) trackPageView()
+    else lastPageViewKey = ''
+  }
+  metaWindow.__avenizeMetaPixelConsentListener = consentListener
+  window.addEventListener('avenize:consent-updated', consentListener)
+}
 export function trackViewContent(contentName: string): void { track('ViewContent', { content_name: contentName }) }
 export function trackStartOnboarding(): void { track('StartOnboarding') }
 export function trackPreSignupComplete(industry?: string | null, teamSize?: string | null, firstWin?: string | null): void {

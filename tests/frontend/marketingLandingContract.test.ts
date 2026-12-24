@@ -15,11 +15,11 @@ describe('marketing landing excellence contract', () => {
     expect(landing).toContain('Start with Avenize')
   })
 
-  it('owns the Business Operating System category above the fold', () => {
-    expect(landing).toContain('The Business Operating System')
+  it('leads with the approved brand line and a clear business outcome above the fold', () => {
+    expect(landing).toContain('The Home of Human Progress')
     expect(landing).toContain('Your business is connected.')
     expect(landing).toContain('One operating picture.')
-    expect(landing).toContain('The business in motion')
+    expect(landing).toContain('See the business in motion')
   })
 
   it('implements the perspective loop as an interactive surface', () => {

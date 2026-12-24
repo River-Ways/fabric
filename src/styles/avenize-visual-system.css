@@ -1,12 +1,9 @@
-/* Avenize Visual System v1
- * Foundation layer. Keep semantic values centralized here.
- * This layer intentionally does not replace the existing brand runtime yet.
- */
+/* Avenize layout and motion primitives. Brand tokens are owned by avenize-constitution.css. */
 
 :root {
-  --av-font-product: 'Hanken Grotesk Variable', var(--av-font-sans);
-  --av-font-editorial: Georgia, "Times New Roman", serif;
-  --av-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --av-font-product: var(--av-font-sans);
+  --av-font-editorial: var(--av-font-display);
+  --av-font-data: var(--av-font-mono);
 
   --av-type-display-size: clamp(2.25rem, 5vw, 4.75rem);
   --av-type-display-leading: 0.98;
@@ -219,7 +216,7 @@
 .av-relationship-flow__stage--current .av-relationship-flow__node {
   border-color: var(--av-primary);
   background: var(--av-primary);
-  color: var(--av-primary-contrast, #fff);
+  color: var(--av-primary-contrast, var(--av-color-parchment));
   transform: scale(1.06);
 }
 .av-relationship-flow__stage--complete .av-relationship-flow__node {
