@@ -51,6 +51,79 @@
   --av-danger-soft: rgba(255, 117, 109, 0.12);
   --av-warning-soft: rgba(217, 162, 27, 0.12);
 
+  /* Compatibility contract for retained application components. All aliases
+     resolve to the approved Avenize palette; they do not create new themes. */
+  --av-primary-active: var(--av-color-obsidian);
+  --av-primary-contrast: var(--av-color-parchment);
+  --av-on-primary: var(--av-color-parchment);
+  --av-primary-soft-hover: rgba(18, 55, 42, 0.14);
+  --av-surface-muted: var(--av-color-aged-paper);
+  --av-text-disabled: var(--av-color-midnight-slate);
+  --av-border-strong: var(--av-color-stone-line);
+  --av-info-soft: rgba(85, 97, 92, 0.12);
+  --av-accent-soft: rgba(217, 162, 27, 0.12);
+  --av-border-subtle: var(--av-border);
+  --av-surface-1: var(--av-surface);
+  --av-bg: var(--av-canvas);
+  --av-text-tertiary: var(--av-text-secondary);
+  --av-text-faint: var(--av-text-muted);
+  --av-error: var(--av-danger);
+  --av-radius-full: 9999px;
+  --av-radius-pill: var(--av-radius-full);
+  --av-elevation-4: var(--av-shadow-lg);
+  --av-info-bg: var(--av-info-soft);
+  --av-shadow-sm: 0 1px 2px rgba(16, 22, 20, 0.08), 0 1px 3px rgba(16, 22, 20, 0.04);
+  --av-shadow-md: 0 2px 4px rgba(16, 22, 20, 0.08), 0 4px 8px rgba(16, 22, 20, 0.05);
+  --av-shadow-lg: 0 4px 8px rgba(16, 22, 20, 0.08), 0 8px 16px rgba(16, 22, 20, 0.05);
+  --av-shadow-float: 0 8px 30px rgba(16, 22, 20, 0.07), 0 2px 8px rgba(16, 22, 20, 0.04);
+  --av-tracking-display: -0.02em;
+  --av-tracking-tight: -0.015em;
+  --av-tracking-body: 0;
+  --av-transition-fast: 100ms cubic-bezier(.2, 0, 0, 1);
+  --av-transition-normal: 180ms cubic-bezier(.2, 0, 0, 1);
+  --av-ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --av-ease-enter: cubic-bezier(.16, 1, .3, 1);
+  --av-ease-exit: cubic-bezier(.7, 0, .84, 0);
+  --av-glass-bg: rgba(245, 241, 230, 0.92);
+  --av-glass-bg-strong: rgba(245, 241, 230, 0.97);
+  --av-glass-border: rgba(16, 22, 20, 0.10);
+  --av-glass-blur: 0px;
+  --av-chrome-bg: var(--av-color-forest);
+  --av-chrome-surface: var(--av-color-obsidian);
+  --av-chrome-surface-hover: var(--av-color-midnight-slate);
+  --av-chrome-text: var(--av-color-parchment);
+  --av-chrome-text-secondary: var(--av-color-parchment);
+  --av-chrome-border: rgba(245, 241, 230, 0.16);
+  --av-google-blue: #4285F4;
+  --av-google-green: #34A853;
+  --av-google-yellow: #FBBC05;
+  --av-google-red: #EA4335;
+  --av-sales: var(--av-primary);
+  --av-finance: var(--av-success);
+  --av-projects: var(--av-warning);
+  --av-hr: var(--av-accent);
+  --av-sales-bg: var(--av-primary-soft);
+  --av-finance-bg: var(--av-success-soft);
+  --av-projects-bg: var(--av-warning-soft);
+  --av-hr-bg: var(--av-accent-soft);
+  --av-accent-sales: var(--av-primary);
+  --av-accent-finance: var(--av-success);
+  --av-accent-projects: var(--av-warning);
+  --av-accent-hr: var(--av-accent);
+  --av-accent-comms: var(--av-info);
+  --av-module-crm: var(--av-primary);
+  --av-module-finance: var(--av-success);
+  --av-module-hr: var(--av-accent);
+  --av-module-projects: var(--av-warning);
+  --av-grad-health: linear-gradient(135deg, rgba(18, 55, 42, 0.06), rgba(85, 97, 92, 0.05));
+  --av-grad-revenue: linear-gradient(135deg, rgba(18, 55, 42, 0.07), rgba(217, 162, 27, 0.05));
+  --av-grad-cash: linear-gradient(135deg, rgba(16, 22, 20, 0.07), rgba(85, 97, 92, 0.04));
+  --av-grad-risk: linear-gradient(135deg, rgba(255, 117, 109, 0.08), rgba(217, 162, 27, 0.04));
+  --av-grad-opportunity: linear-gradient(135deg, rgba(217, 162, 27, 0.07), rgba(15, 122, 85, 0.05));
+  --av-grad-operations: linear-gradient(135deg, rgba(15, 122, 85, 0.07), rgba(85, 97, 92, 0.04));
+  --av-grad-people: linear-gradient(135deg, rgba(217, 162, 27, 0.07), rgba(85, 97, 92, 0.04));
+  --av-grad-intelligence: linear-gradient(135deg, rgba(16, 22, 20, 0.07), rgba(85, 97, 92, 0.05));
+
   --av-success: #0F7A55;
   --av-warning: #D9A21B;
   --av-danger: #FF756D;
@@ -63,8 +136,8 @@
   --av-radius-xl: 16px;
   --av-radius-architectural: 20px;
 
-  --av-shadow-slab: 0 8px 28px rgba(0, 0, 0, 0.28);
-  --av-gradient: none;
+  --av-shadow-slab: 0 8px 28px rgba(16, 22, 20, 0.18);
+  --av-gradient: linear-gradient(135deg, var(--av-color-forest) 0%, var(--av-color-electric-emerald) 100%);
   --av-atmosphere: none;
 }
 
