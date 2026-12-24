@@ -2,7 +2,7 @@
   'use strict';
   var id = 'G-Y3Z19CEEP8', key = 'cookie_consent';
   var pixelMeta = document.querySelector('meta[name="meta-pixel-id"]');
-  var pixelId = pixelMeta && /^\\d+$/.test(pixelMeta.content || '') ? pixelMeta.content : '';
+  var pixelId = pixelMeta && /^\d+$/.test(pixelMeta.content || '') ? pixelMeta.content : '';
   window.dataLayer = window.dataLayer || [];
   if (typeof window.gtag !== 'function') window.gtag = function () { window.dataLayer.push(arguments); };
   window.gtag('consent', 'default', { analytics_storage: 'denied', functionality_storage: 'denied', personalization_storage: 'denied', security_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', wait_for_update: 500 });
