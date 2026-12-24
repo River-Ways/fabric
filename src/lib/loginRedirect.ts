@@ -72,3 +72,22 @@ export function consumePendingPostLoginDestination(
     ? value.destination as string
     : null
 }
+
+/**
+ * Validate an invitation token before carrying it through the MFA screen.
+ * The token stays in the URL only; it is never persisted to browser storage.
+ */
+export function isValidInviteToken(token: string | null | undefined): token is string {
+  return typeof token === 'string'
+    && token.length >= 32
+    && token.length <= 512
+    && !/[\\/?#]/.test(token)
+}
+
+export function resolveInviteCallbackDestination(
+  token: string | null | undefined,
+  state: MembershipState,
+): string | null {
+  if ((state !== 'anonymous' && state !== 'onboarding_required') || !isValidInviteToken(token)) return null
+  return `/auth/callback?token=${encodeURIComponent(token)}`
+}
