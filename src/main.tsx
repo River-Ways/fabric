@@ -54,6 +54,7 @@ if (Capacitor.isNativePlatform()) {
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
+  // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- helper constructs a fixed com.avenize.app://checkout/return URL and URI-encodes the opaque reference.
   if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
 }
 
