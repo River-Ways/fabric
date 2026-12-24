@@ -69,6 +69,7 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
+    "verify:vercel-config": "node scripts/verify-vercel-config.mjs",
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
   },
   "homepage": "https://avenize.com",
