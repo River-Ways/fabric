@@ -53,10 +53,10 @@ requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'
 requireText('Marketing auth routing', worker, /isAppPath\(url\.pathname\)/)
 requireText('Legacy host redirect', worker, /LEGACY_HOST = 'avenize\.riverwayse\.com'/)
 requireText('App noindex policy', worker, /X-Robots-Tag/)
-requireText('Vercel main deployment is enabled', vercel, /"main":\\s*true/)
-requireText('Vercel production output is dist', vercel, /"outputDirectory":\\s*"dist"/)
-requireText('Vercel CSP permits Meta Pixel', vercel, /connect\\.facebook\\.net/)
-requireText('Deploy script targets Cloudflare fallback', pkg, /"deploy":\\s*"npm run deploy:cloudflare"/)
+requireText('Vercel main deployment is enabled', vercel, /"main":\s*true/)
+requireText('Vercel production output is dist', vercel, /"outputDirectory":\s*"dist"/)
+requireText('Vercel CSP permits Meta Pixel', vercel, /connect\.facebook\.net/)
+requireText('Deploy script targets Cloudflare fallback', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
 
 // Cloudflare remains a controlled fallback. Vercel is now the intended
 // serving platform, so its config must independently carry critical delivery
