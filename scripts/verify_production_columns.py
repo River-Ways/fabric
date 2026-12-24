@@ -23,8 +23,7 @@ import json
 import os
 import re
 import sys
-import urllib.error
-import urllib.request
+from governance.safe_http import request_https
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -88,15 +87,13 @@ def extract_frontend_columns() -> dict[str, set[str]]:
 
 
 def request(url: str, key: str, timeout: int = 20):
-    req = urllib.request.Request(url, headers={"apikey": key, "Authorization": f"Bearer {key}"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.status, r.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        return e.code, e.read().decode("utf-8", "replace")
+        status, body, _ = request_https(
+            url, headers={"apikey": key, "Authorization": f"Bearer {key}"}, timeout=timeout
+        )
+        return status, body
     except Exception:
         return 0, ""
-
 
 def column_defined_in_chain(table: str, column: str) -> str | None:
     """Return the migration that defines `table.column`, or None.
