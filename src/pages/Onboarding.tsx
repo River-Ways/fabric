@@ -16,13 +16,6 @@ import {
   Building2, Users, Wrench, TrendingUp, ArrowRight, Check, Loader2, Palette
 } from 'lucide-react'
 
-// Professional brand colors - hardcoded for reliability
-const BRAND_COLORS = [
-  { id: 'midnight', name: 'Midnight', hex: '#111827', previewBg: '#1F2937', previewText: '#FFFFFF' },
-  { id: 'slate', name: 'Slate', hex: '#0f172a', previewBg: '#1e293b', previewText: '#FFFFFF' },
-  { id: 'cloud', name: 'Cloud', hex: '#FFFFFF', previewBg: '#F3F4F6', previewText: '#111827' },
-]
-
 // Shared brand tokens — routed through the --av-* design system so the public
 // site → onboarding → app share ONE palette that also passes the design
 // constitution gate.
@@ -183,7 +176,6 @@ export default function Onboarding() {
   const [industry, setIndustry] = useState(initialIndustry)
   const [teamSize] = useState(initialTeamSize)
   const [firstWin] = useState(initialFirstWin)
-  const [selectedColor, setSelectedColor] = useState<typeof BRAND_COLORS[0] | null>(null)
   // Tools the user chose to surface in their workspace. Seeded with sensible
   // industry defaults once they pick an industry (step 4); the user can toggle
   // on the tools step (step 3). Persisted after business creation succeeds.
@@ -196,10 +188,6 @@ export default function Onboarding() {
     }
     if (step === 1 && !fullName.trim()) {
       setError('Please enter your name')
-      return
-    }
-    if (step === 2 && !selectedColor) {
-      setError('Please select a color theme')
       return
     }
     if (step === 3 && !industry) {
@@ -290,10 +278,6 @@ export default function Onboarding() {
         payload: { industry, teamSize, firstWin },
       })
 
-      if (selectedColor) {
-        localStorage.setItem('avenize_theme_bg', selectedColor.hex)
-        localStorage.setItem('avenize_theme_text', selectedColor.previewText)
-      }
       // Persist the workspace tool selection (best-effort — if the table is
       // missing on this deployment, the cache + show-all default keep things
       // working). Done before redirect so the app mounts with the curation.
@@ -500,50 +484,23 @@ export default function Onboarding() {
             </div>
           )}
 
-          {/* Step 2: Theme Color Picker */}
+          {/* Step 2: Avenize identity — fixed brand tokens, no alternate palettes */}
           {step === 2 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[var(--av-text)]">Choose your theme</h2>
-                <p className="text-[var(--av-text-secondary)] mt-2">Pick a background color for your workspace.</p>
+                <h2 className="text-2xl font-bold text-[var(--av-text)]">Your workspace, connected.</h2>
+                <p className="text-[var(--av-text-secondary)] mt-2">Avenize keeps one clear identity across your business. Your industry, people and chosen tools shape the workspace — the brand palette stays consistent.</p>
               </div>
-              <div className="grid grid-cols-3 gap-4">
-                {BRAND_COLORS.map((color) => (
-                  <button
-                    key={color.id}
-                    onClick={() => setSelectedColor(color)}
-                    className={`relative p-4 rounded-xl border-2 transition-all hover:scale-105 ${
-                      selectedColor?.id === color.id
-                        ? 'shadow-lg ring-2 ring-[var(--av-primary)] ring-offset-2'
-                        : 'hover:shadow-md'
-                    }`}
-                    style={{ backgroundColor: color.hex }}
-                  >
-                    <div 
-                      className="w-full h-12 rounded-lg mb-2 flex items-center justify-center text-lg font-bold shadow-sm"
-                      style={{ 
-                        backgroundColor: color.previewBg,
-                        color: color.previewText,
-                        borderColor: color.id === 'cloud' ? '#cbd5e1' : '#1e293b'
-                      }}
-                    >
-                      A
-                    </div>
-                    <span className="block text-sm font-semibold text-center text-[var(--av-text)]">
-                      {color.name}
-                    </span>
-                    {selectedColor?.id === color.id && (
-                      <div className="absolute -top-2 -right-2 w-6 h-6 bg-[var(--av-primary)] rounded-full flex items-center justify-center shadow-md">
-                        <Check size={14} className="text-white" />
-                      </div>
-                    )}
-                  </button>
-                ))}
-              </div>
-              <div className="bg-[var(--av-primary)]/8 border border-[var(--av-primary)]/30 rounded-lg px-4 py-3">
-                <p className="text-xs text-[var(--av-primary)] text-center">
-                  Text color auto-adjusts for optimal readability
-                </p>
+              <div className="rounded-2xl border p-5" style={{ borderColor: BRAND.border, background: BRAND.surface }}>
+                <div className="rounded-xl p-8 flex items-center justify-center" style={{ background: 'var(--av-color-forest)' }}>
+                  <AvenizeMark variant="mono" size={48} aria-label="avenize" className="text-[var(--av-color-parchment)]" />
+                </div>
+                <div className="mt-4 grid grid-cols-3 gap-2">
+                  <div className="rounded-lg p-3 text-center" style={{ background: 'var(--av-color-forest)', color: 'var(--av-color-parchment)' }}>Forest</div>
+                  <div className="rounded-lg p-3 text-center" style={{ background: 'var(--av-color-parchment)', color: 'var(--av-color-obsidian)', border: '1px solid var(--av-border)' }}>Parchment</div>
+                  <div className="rounded-lg p-3 text-center" style={{ background: 'var(--av-color-aged-paper)', color: 'var(--av-color-obsidian)' }}>Clarity</div>
+                </div>
+                <p className="mt-4 text-xs text-[var(--av-text-secondary)]">Forest · Parchment · Obsidian · Slate · Emerald · Solar Gold</p>
               </div>
             </div>
           )}
