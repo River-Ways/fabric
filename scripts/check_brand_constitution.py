@@ -56,8 +56,8 @@ def check_runtime_identity() -> list[str]:
             for token in prohibited:
                 if token.lower() in text.lower():
                     failures.append(f"retired runtime identity token {token} found in {path.relative_to(ROOT)}")
-            if re.search(r"Google Sans|Geist(?: Sans| Mono)?", text, re.IGNORECASE):
-                failures.append(f"retired Google Sans/Geist runtime reference found in {path.relative_to(ROOT)}")
+            if re.search(r"Hanken Grotesk|Google Sans|Geist(?: Sans| Mono)?", text, re.IGNORECASE):
+                failures.append(f"retired Hanken/Google Sans/Geist runtime reference found in {path.relative_to(ROOT)}")
     return sorted(set(failures))
 
 
@@ -85,12 +85,12 @@ def main() -> int:
     wrangler = read("wrangler.jsonc")
 
     deps = package.get("dependencies", {})
-    if deps.get("@fontsource-variable/hanken-grotesk") != "5.3.0":
-        fail("package.json must pin @fontsource-variable/hanken-grotesk to 5.3.0", failures)
-    if "@fontsource-variable/hanken-grotesk/wght.css" not in main_ts:
-        fail("src/main.tsx must load the self-hosted Hanken Grotesk Variable font", failures)
-    if "--av-font-sans:" not in brand_css or "Hanken Grotesk Variable" not in brand_css:
-        fail("the canonical brand CSS must define Hanken Grotesk Variable as --av-font-sans", failures)
+    if deps.get("@fontsource-variable/fraunces") != "5.3.2" or deps.get("@fontsource-variable/plus-jakarta-sans") != "5.3.1" or deps.get("@fontsource-variable/jetbrains-mono") != "5.3.1":
+        fail("package.json must pin the approved Fraunces, Plus Jakarta Sans and JetBrains Mono variable fonts", failures)
+    if any(path not in main_ts for path in ("@fontsource-variable/fraunces/wght.css", "@fontsource-variable/plus-jakarta-sans/wght.css", "@fontsource-variable/jetbrains-mono/wght.css")):
+        fail("src/main.tsx must load the three approved self-hosted variable fonts", failures)
+    if "--av-font-sans:" not in brand_css or "Plus Jakarta Sans Variable" not in brand_css or "--av-font-display:" not in brand_css or "Fraunces Variable" not in brand_css or "--av-font-mono:" not in brand_css or "JetBrains Mono Variable" not in brand_css:
+        fail("the canonical brand CSS must define Plus Jakarta Sans, Fraunces and JetBrains Mono font tokens", failures)
     for path, text in {
         "src/main.tsx": main_ts,
         "src/styles/avenize-brand-final.css": brand_css,
@@ -98,17 +98,17 @@ def main() -> int:
         "index.html": index_html,
     }.items():
         if re.search(r"Google Sans", text, re.IGNORECASE):
-            fail(f"retired Google Sans runtime reference found in {path}", failures)
+            fail(f"retired Hanken/Google Sans/Geist runtime reference found in {path}", failures)
 
-    if "The Avenue for Business" not in index_html:
-        fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
+    if "The Home of Human Progress" not in index_html:
+        fail("index.html must expose the canonical brand line: The Home of Human Progress", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
     required_css_fragments = [
-        "--av-primary: #111111",
-        "--av-surface: #FFFFFF",
-        "--av-surface-2: #F5F5F5",
+        "--av-primary: #12372A",
+        "--av-surface: #F5F1E6",
+        "--av-surface-2: #E7EBE2",
         "--av-gradient: none",
         "--av-atmosphere: none",
         "--av-glass-blur: 0px",
@@ -141,9 +141,9 @@ def main() -> int:
             fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
 
     print("=== Avenize Brand Constitution gate ===")
-    print("brand: The Avenue for Business")
-    print("typeface: Hanken Grotesk Variable (self-hosted)")
-    print("visual identity: neutral-first, human, non-AI")
+    print("brand: The Home of Human Progress")
+    print("typeface: Fraunces + Plus Jakarta Sans + JetBrains Mono (self-hosted)")
+    print("visual identity: forest green-led, human, connected progress")
     print("production route: Cloudflare; Vercel Git deployments disabled")
 
     failures.extend(check_runtime_identity())
