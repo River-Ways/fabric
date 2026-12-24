@@ -16,10 +16,10 @@
  *
  * Usage:
  *   node scripts/verify-deploy-env.mjs            # warn-only (local dev)
- *   REQUIRE_DEPLOY_ENV=1 node scripts/verify-deploy-env.mjs   # fail on problems
+ *   REQUIRE_DEPLOY_ENV=1 node scripts/verify-deploy-env.mjs   # fail on problems (also automatic on Vercel)
  */
 
-const REQUIRE = process.env.REQUIRE_DEPLOY_ENV === '1'
+const REQUIRE = process.env.REQUIRE_DEPLOY_ENV === '1' || process.env.VERCEL === '1'
 
 // name -> { test, why }
 const REQUIRED = {
