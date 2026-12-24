@@ -14,6 +14,11 @@
   },
   "redirects": [
     {
+      "source": "/metrics",
+      "destination": "/metrics/",
+      "permanent": true
+    },
+    {
       "source": "/(.*)",
       "has": [
         {
@@ -59,6 +64,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/metrics/(.*)",
+      "destination": "/api/metrics?path=/metrics/$1"
+    },
     {
       "source": "/",
       "has": [
