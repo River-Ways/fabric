@@ -140,5 +140,6 @@
     "no second PR authored",
     "no secret read or printed"
   ],
-  "elapsed_seconds": 196
+  "elapsed_seconds": 196,
+  "pr_comment": "https://github.com/River-Ways/fabric/pull/992#issuecomment-8023665086 (posted 2026-12-24T06:36Z, AI-agent disclosure included, no code pushed, not marked ready for review)"
 }
