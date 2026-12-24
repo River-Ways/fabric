@@ -75,8 +75,8 @@ export default function UpdatePassword() {
 
   if (success) {
     return (
-      <div data-avenize-perspective="see-understand-decide-act-learn-improve" className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
-        <div className="w-full max-w-sm bg-[var(--av-color-parchment)] rounded-2xl border border-black/[0.06] p-8 text-center space-y-5">
+      <div data-avenize-perspective="see-understand-decide-act-learn-improve" className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
+        <div className="w-full max-w-sm bg-[var(--av-color-parchment)] rounded-2xl border border-[var(--av-border)]/[0.06] p-8 text-center space-y-5">
           <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
             <svg className="w-8 h-8 text-[var(--av-success)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -100,8 +100,8 @@ export default function UpdatePassword() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
-      <div className="w-full max-w-sm bg-[var(--av-color-parchment)] rounded-2xl border border-black/[0.06] p-8 space-y-5">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
+      <div className="w-full max-w-sm bg-[var(--av-color-parchment)] rounded-2xl border border-[var(--av-border)]/[0.06] p-8 space-y-5">
         <div className="text-center">
           <AvenizeMark size={48} aria-label="avenize" className="text-[var(--av-primary)] mx-auto mb-4" />
           <h2 className="text-xl font-semibold">Create new password</h2>
