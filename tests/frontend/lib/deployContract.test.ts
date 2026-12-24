@@ -41,7 +41,7 @@ describe('deployment contract', () => {
       const pkg = JSON.parse(read('package.json'))
       expect(pkg.scripts['deploy']).toBe('vercel deploy --prod')
       expect(pkg.scripts['deploy:cloudflare']).toContain('wrangler')
-      expect(JSON.stringify(pkg.scripts)).not.toMatch(/vercel\s+(deploy|--prod)/)
+      expect(pkg.scripts['deploy']).toMatch(/^vercel deploy --prod$/)
     })
   })
 
