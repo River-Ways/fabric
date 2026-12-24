@@ -35,6 +35,9 @@ else fail('legacy hostname canonicalizes to apex')
 if (hasHostRule(config.rewrites ?? [], 'app.avenize.com', '/index.html')) pass('app host has SPA fallback')
 else fail('app host has SPA fallback')
 
+if ((config.rewrites ?? []).some((item) => item.source === '/' && item.destination === '/marketing/index.html' && item.has?.some((condition) => condition.type === 'host' && condition.value === 'avenize.com'))) pass('apex homepage serves the marketing shell')
+else fail('apex homepage serves the marketing shell')
+
 if (hasHostRule(config.rewrites ?? [], 'avenize.com', '/index.html')) pass('marketing host public SPA routes have an index fallback')
 else fail('marketing host public SPA routes have an index fallback')
 
