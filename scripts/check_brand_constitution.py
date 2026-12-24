@@ -2,7 +2,7 @@
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
 This gate protects the v3 Avenize identity:
-- The Avenue for Business
+- Avenize business operating system identity
 - Hanken Grotesk Variable typography
 - neutral-first brand treatment
 - no purple/violet AI identity treatment in the canonical layer
