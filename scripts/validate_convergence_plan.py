@@ -119,6 +119,8 @@ def _live_converged() -> tuple[bool, str]:
     import subprocess
 
     try:
+# nosemgrep
+# Fixed executable and repository-relative script path; no shell and no user-controlled arguments.
         proc = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
             capture_output=True,
