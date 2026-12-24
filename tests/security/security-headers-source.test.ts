@@ -3,14 +3,9 @@ import fs from 'node:fs'
 
 const read = (p: string) => fs.readFileSync(p, 'utf8')
 
-// The Cloudflare Worker is the production header source. vercel.json is a
-// fail-closed legacy stub with no header block. A launch-audit that read only
-// vercel.json therefore reported a false FAIL for "Add security headers" and
-// "Force HTTPS". These assertions pin the real source of truth so the audit
-// cannot silently drift back to the retired host.
-describe('production security headers are owned by the Cloudflare Worker', () => {
+describe('production security headers are enforced by both deployment targets', () => {
   const worker = read('cloudflare/worker.ts')
-
+  const vercel = JSON.parse(read('vercel.json'))
   const REQUIRED = [
     'Strict-Transport-Security',
     'X-Content-Type-Options',
@@ -20,14 +15,16 @@ describe('production security headers are owned by the Cloudflare Worker', () =>
     'Permissions-Policy',
   ]
 
-  it('declares every required production security header', () => {
+  it('retains the Cloudflare fallback security header contract', () => {
     for (const header of REQUIRED) expect(worker).toContain(header)
+    expect(worker).toContain('https://connect.facebook.net')
   })
 
-  it('keeps vercel.json fail-closed with no competing header policy', () => {
-    const vercel = read('vercel.json')
-    expect(vercel).toContain('"deploymentEnabled": false')
-    // A second, contradictory header block is what this guard exists to prevent.
-    expect(vercel).not.toContain('Strict-Transport-Security')
+  it('defines independent Vercel production headers and Meta Pixel CSP allowance', () => {
+    const headers = vercel.headers.flatMap((entry: { headers: Array<{key:string;value:string}> }) => entry.headers)
+    for (const name of REQUIRED) expect(headers.some((header: {key:string}) => header.key === name)).toBe(true)
+    const csp = headers.find((header: {key:string}) => header.key === 'Content-Security-Policy')?.value ?? ''
+    expect(csp).toContain('https://connect.facebook.net')
+    expect(vercel.git.deploymentEnabled.main).toBe(true)
   })
 })
