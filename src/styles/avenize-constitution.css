@@ -14,7 +14,7 @@
   --av-color-forest: #12372A;
   --av-color-obsidian: #101614;
   --av-color-midnight-slate: #55615C;
-  --av-color-basalt: #12372A;
+  --av-color-basalt: #ECE7DB;
   --av-color-stone-line: #D8D3C7;
   --av-color-parchment: #F5F1E6;
   --av-color-aged-paper: #ECE7DB;
@@ -26,8 +26,8 @@
   --av-color-solar-gold: #D9A21B;
 
   --av-canvas: var(--av-color-parchment);
-  --av-surface: var(--av-color-forest);
-  --av-surface-raised: var(--av-color-obsidian);
+  --av-surface: var(--av-color-parchment);
+  --av-surface-raised: var(--av-color-aged-paper);
   --av-surface-reading: var(--av-color-parchment);
   --av-surface-reading-muted: var(--av-color-aged-paper);
   --av-text: var(--av-color-obsidian);
@@ -40,10 +40,10 @@
 
   /* Compatibility aliases for retained application components. */
   --av-home-bg: var(--av-color-parchment);
-  --av-surface-2: var(--av-color-basalt);
-  --av-surface-3: var(--av-color-forest);
-  --av-surface-elevated: var(--av-color-basalt);
-  --av-text-muted: var(--av-color-muted-chalk);
+  --av-surface-2: var(--av-color-aged-paper);
+  --av-surface-3: var(--av-color-parchment);
+  --av-surface-elevated: var(--av-color-aged-paper);
+  --av-text-muted: var(--av-color-midnight-slate);
   --av-primary-hover: var(--av-color-deep-emerald);
   --av-primary-soft: rgba(18, 55, 42, 0.10);
   --av-primary-subtle: rgba(18, 55, 42, 0.06);
@@ -54,7 +54,7 @@
   --av-success: #0F7A55;
   --av-warning: #D9A21B;
   --av-danger: #FF756D;
-  --av-info: #8FC7E8;
+  --av-info: var(--av-color-midnight-slate);
 
   --av-space-unit: 4px;
   --av-radius-sm: 4px;
@@ -88,7 +88,7 @@ button, input, textarea, select, [role="button"] {
 }
 
 .av-architectural-slab {
-  background: var(--av-surface);
+  background: var(--av-color-forest);
   color: var(--av-color-parchment);
   border: 1px solid var(--av-border);
   border-radius: var(--av-radius-lg);
