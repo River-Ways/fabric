@@ -15,43 +15,88 @@
   "redirects": [
     {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "www.avenize.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "www.avenize.com"
+        }
+      ],
       "destination": "https://avenize.com/$1",
       "permanent": true
     },
     {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "avenize.riverwayse.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "avenize.riverwayse.com"
+        }
+      ],
       "destination": "https://avenize.com/$1",
       "permanent": true
     },
     {
       "source": "/",
-      "has": [{ "type": "host", "value": "app.avenize.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "app.avenize.com"
+        }
+      ],
       "destination": "/app",
       "permanent": false
     },
     {
       "source": "/(app|login|signup|forgot-password|update-password|onboarding|auth/callback)(.*)",
-      "has": [{ "type": "host", "value": "avenize.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "avenize.com"
+        }
+      ],
       "destination": "https://app.avenize.com/$1$2",
       "permanent": true
     }
   ],
   "rewrites": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "avenize.com"
+        }
+      ],
+      "destination": "/marketing/index.html"
+    },
+    {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "app.avenize.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "app.avenize.com"
+        }
+      ],
       "destination": "/index.html"
     },
     {
       "source": "/(book|leads|lead|growth|resources|knowledge|contact|privacy|terms|cookies|download)(.*)",
-      "has": [{ "type": "host", "value": "avenize.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "avenize.com"
+        }
+      ],
       "destination": "/index.html"
     },
     {
       "source": "/(book|lead|industry|resources|knowledge|sign|join|portal|quote)/(.*)",
-      "has": [{ "type": "host", "value": "avenize.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "avenize.com"
+        }
+      ],
       "destination": "/index.html"
     }
   ],
@@ -59,44 +104,98 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-DNS-Prefetch-Control", "value": "off" },
-        { "key": "Origin-Agent-Cluster", "value": "?1" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin-allow-popups" },
-        { "key": "X-Permitted-Cross-Domain-Policies", "value": "none" },
-        { "key": "Permissions-Policy", "value": "camera=(self), microphone=(self), geolocation=(self), payment=(self)" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:" },
-        { "key": "Cross-Origin-Resource-Policy", "value": "same-site" }
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-DNS-Prefetch-Control",
+          "value": "off"
+        },
+        {
+          "key": "Origin-Agent-Cluster",
+          "value": "?1"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        },
+        {
+          "key": "X-Permitted-Cross-Domain-Policies",
+          "value": "none"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(self), geolocation=(self), payment=(self)"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:"
+        },
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "same-site"
+        }
       ]
     },
     {
       "source": "/assets/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     },
     {
       "source": "/sw.js",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" },
-        { "key": "Service-Worker-Allowed", "value": "/" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
       ]
     },
     {
       "source": "/app(.*)",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-        { "key": "Cache-Control", "value": "private, no-cache, no-store, must-revalidate" }
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-cache, no-store, must-revalidate"
+        }
       ]
     },
     {
       "source": "/(login|signup|forgot-password|update-password|onboarding|auth/callback)(.*)",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-        { "key": "Cache-Control", "value": "private, no-cache, no-store, must-revalidate" }
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-cache, no-store, must-revalidate"
+        }
       ]
     }
   ]
