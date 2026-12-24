@@ -6,8 +6,8 @@ This gate protects the v3 Avenize identity:
 - Hanken Grotesk Variable typography
 - neutral-first brand treatment
 - no purple/violet AI identity treatment in the canonical layer
-- Cloudflare as the production serving path
-- Vercel Git deployments disabled
+- Vercel as the primary web deployment path
+- Cloudflare retained as a controlled fallback
 
 It deliberately checks effective brand files instead of historical design notes
 or agent skills, which may contain retired references for provenance.
@@ -126,12 +126,18 @@ def main() -> int:
     if 'import "../index.css"' not in css_entry or 'import "./avenize-brand-final.css"' not in css_entry or css_entry.find('import "../index.css"') > css_entry.find('import "./avenize-brand-final.css"'):
         fail("the canonical stylesheet entrypoint must load index.css before runtime overrides", failures)
 
-    if vercel.get("git", {}).get("deploymentEnabled") is not False:
-        fail("vercel.json must set git.deploymentEnabled=false", failures)
-    if vercel.get("github", {}).get("autoAlias") is not False:
-        fail("vercel.json must set github.autoAlias=false", failures)
+    if vercel.get("git", {}).get("deploymentEnabled", {}).get("main") is not True:
+        fail("vercel.json must enable the main production branch", failures)
+    if vercel.get("framework") != "vite" or vercel.get("outputDirectory") != "dist":
+        fail("vercel.json must configure the Vite dist build output", failures)
+    if vercel.get("buildCommand") != "npm run build" or vercel.get("installCommand") != "npm ci":
+        fail("vercel.json must use reproducible npm build/install commands", failures)
+    vercel_headers = [header for entry in vercel.get("headers", []) for header in entry.get("headers", [])]
+    csp = next((header.get("value", "") for header in vercel_headers if header.get("key", "").lower() == "content-security-policy"), "")
+    if "https://connect.facebook.net" not in csp:
+        fail("Vercel CSP must permit the consent-gated Meta Pixel script", failures)
     if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
-        fail("package.json deploy script must target Cloudflare", failures)
+        fail("Cloudflare fallback deploy script must remain explicitly named", failures)
     if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
         fail("wrangler.jsonc must keep the canonical Avenize Worker entrypoint", failures)
     if cloudflare_workflow:
@@ -144,7 +150,7 @@ def main() -> int:
     print("brand: The Avenue for Business")
     print("typeface: Hanken Grotesk Variable (self-hosted)")
     print("visual identity: neutral-first, human, non-AI")
-    print("production route: Cloudflare; Vercel Git deployments disabled")
+    print("production route: Vercel primary; Cloudflare controlled fallback")
 
     failures.extend(check_runtime_identity())
 
