@@ -136,11 +136,6 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'error') {
-      setError('We could not load your account. Check your connection and try again.')
-      return
-    }
-
     if (activeSession) {
       const mfa = await getUserMfa(activeSession)
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
@@ -174,18 +169,26 @@ export default function AuthCallback() {
       }
 
       try { window.sessionStorage.removeItem('avenize_pending_invite') } catch { /* best effort */ }
-      const acceptedStaff = await refreshStaff()
-      if (!acceptedStaff?.business_id) {
+      const { data: identityData, error: identityError } = await supabase.rpc('resolve_current_user_context')
+      const identity = Array.isArray(identityData) ? identityData[0] : identityData
+      if (identityError || !identity?.staff_id || !identity?.business_id) {
         setError('Your invitation was accepted, but we could not verify your workspace membership. Please contact support before trying again.')
         return
       }
-      navigate('/app', { replace: true })
+      // Reload from the persisted Supabase session so AuthContext starts with
+      // the newly-created membership, even if its pre-callback state was stale.
+      window.location.replace('/app')
       return
     }
 
     if (membership === 'anonymous') {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
+      return
+    }
+
+    if (membership === 'error') {
+      setError('We could not load your account. Check your connection and try again.')
       return
     }
 
