@@ -54,6 +54,27 @@ def main() -> int:
     vercel = json.loads(read("vercel.json"))
     wrangler = read("wrangler.jsonc")
     index_html = read("index.html")
+    manifest = json.loads(read("public/manifest.json"))
+    wordmark_component = read("src/components/AvenizeMark.tsx")
+
+    if manifest.get("theme_color") != "#12372A":
+        failures.append("PWA theme color must use the approved forest token")
+    if manifest.get("background_color") != "#F5F1E6":
+        failures.append("PWA background color must use the approved parchment token")
+    for path in ("public/logo.svg", "public/brand/avenize-mark.svg"):
+        asset = read(path)
+        if "<text" not in asset or "avenize</text>" not in asset or "#12372A" not in asset:
+            failures.append(f"{path} must render the lowercase forest wordmark")
+        if "linearGradient" in asset or "<path" in asset:
+            failures.append(f"{path} must remain a text-only wordmark without a separate symbol or gradient")
+    if "var(--av-color-forest, #12372A)" not in wordmark_component or "linearGradient" in wordmark_component or "<path" in wordmark_component:
+        failures.append("AvenizeMark must render the lowercase text-only wordmark in forest")
+    signup_entry = read("src/components/SignupEntryChoice.tsx")
+    if "bg-[var(--av-color-parchment)]" not in signup_entry or "bg-[var(--av-color-aged-paper)]" not in signup_entry:
+        failures.append("signup entry surfaces must use parchment and aged-paper tokens")
+    onboarding_gate = read("src/components/OnboardingGate.tsx")
+    if "AvenizeMark" not in onboarding_gate or 'font-bold text-lg">A</span>' in onboarding_gate:
+        failures.append("onboarding gate must use the text-only Avenize wordmark")
 
     if "import './styles/avenize.css'" not in main_ts:
         failures.append("src/main.tsx must import the single canonical stylesheet entrypoint")
