@@ -62,7 +62,8 @@ Success, warning, danger and information are semantic states, not decorative col
 5. Emerald indicates meaningful progress, verified status or active success. Use restrained motion; never pulse continuously.
 6. Gold is scarce. Reserve it for high-value milestones, important emphasis and the verification seal.
 6. Gradients, glassmorphism, neon glow, purple/blue AI gradients and arbitrary rainbow palettes are prohibited.
-7. Any future light presentation must use the same palette roles and token system; it must not introduce an independent brand.
+7. Customer-owned brand previews may display tenant-supplied colours in isolated business-brand surfaces; they must never alter the Avenize wordmark, global shell, system tokens or consent UI.
+8. Any future light presentation must use the same palette roles and token system; it must not introduce an independent brand.
 8. All text and controls must meet WCAG 2.2 AA contrast requirements, with non-text contrast and focus visibility tested.
 
 ## 4. Typography constitution
