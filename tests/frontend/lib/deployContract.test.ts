@@ -12,7 +12,7 @@ const read = (p: string) => readFileSync(resolve(p), 'utf8')
  * regression fails here rather than in production.
  */
 describe('deployment contract', () => {
-  describe('Cloudflare is the production path', () => {
+  describe('Cloudflare is the controlled fallback path', () => {
     it('wrangler routes both production custom domains', () => {
       const wrangler = read('wrangler.jsonc')
       expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
@@ -45,27 +45,47 @@ describe('deployment contract', () => {
     })
   })
 
-  describe('Vercel is disabled and cannot contradict the Worker', () => {
+  describe('Vercel is the primary production path', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
-    it('git deployments stay disabled and the ignore hook skips', () => {
-      expect(vercel.git.deploymentEnabled).toBe(false)
-      expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
+    it('enables Git deployment from main with the Vite build contract', () => {
+      expect(vercel.git.deploymentEnabled.main).toBe(true)
+      expect(vercel.framework).toBe('vite')
+      expect(vercel.installCommand).toBe('npm ci')
+      expect(vercel.buildCommand).toBe('npm run build')
+      expect(vercel.outputDirectory).toBe('dist')
+      expect(vercel.ignoreCommand).toBeUndefined()
     })
 
-    it('the ignore hook always exits 0 (fail-closed to skip)', () => {
-      expect(read('scripts/vercel-ignore-command.mjs')).toMatch(/process\.exit\(0\)/)
+    it('routes apex homepage to the marketing shell and app host to the SPA', () => {
+      expect(vercel.rewrites).toContainEqual(expect.objectContaining({
+        source: '/', destination: '/marketing/index.html',
+        has: [expect.objectContaining({ type: 'host', value: 'avenize.com' })],
+      }))
+      expect(vercel.rewrites).toContainEqual(expect.objectContaining({
+        source: '/(.*)', destination: '/index.html',
+        has: [expect.objectContaining({ type: 'host', value: 'app.avenize.com' })],
+      }))
     })
 
-    // The old file declared `Cache-Control: no-store` on every route, which
-    // contradicted the Worker's immutable caching for content-hashed assets.
-    // The Worker owns headers; a second policy here is a false lead.
-    it('declares no caching or security-header policy of its own', () => {
-      const raw = read('vercel.json')
-      expect(raw).not.toMatch(/"Cache-Control"/i)
-      expect(raw).not.toMatch(/"Content-Security-Policy"/i)
-      expect(raw).not.toMatch(/"Strict-Transport-Security"/i)
-      expect(vercel.headers).toBeUndefined()
+    it('sets independent security headers and permits the consent-gated Meta script', () => {
+      const headers = vercel.headers.flatMap((entry: { headers: Array<{key:string;value:string}> }) => entry.headers)
+      const values = new Map(headers.map((header: {key:string;value:string}) => [header.key, header.value]))
+      expect(values.get('Strict-Transport-Security')).toContain('max-age=63072000')
+      expect(values.get('X-Content-Type-Options')).toBe('nosniff')
+      expect(values.get('X-Frame-Options')).toBe('DENY')
+      expect(values.get('Content-Security-Policy')).toContain('https://connect.facebook.net')
+    })
+
+    it('keeps hashed assets immutable and app routes private and noindex', () => {
+      expect(vercel.headers).toContainEqual(expect.objectContaining({
+        source: '/assets/(.*)',
+        headers: expect.arrayContaining([expect.objectContaining({ key: 'Cache-Control', value: expect.stringContaining('immutable') })]),
+      }))
+      expect(vercel.headers).toContainEqual(expect.objectContaining({
+        source: '/app(.*)',
+        headers: expect.arrayContaining([expect.objectContaining({ key: 'X-Robots-Tag', value: 'noindex, nofollow' })]),
+      }))
     })
   })
 
