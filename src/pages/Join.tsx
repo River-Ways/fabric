@@ -81,7 +81,7 @@ export default function Join() {
       password,
       options: {
         data: { full_name: fullName },
-        emailRedirectTo: `${window.location.origin}/auth/callback?token=${inviteId}`
+        emailRedirectTo: `${window.location.origin}/auth/callback?token=${encodeURIComponent(inviteId)}`
       },
     })
 
@@ -92,12 +92,9 @@ export default function Join() {
     }
 
     if (!authData.session) {
-      // Email confirmation required - store invite token
-      sessionStorage.setItem('avenize_pending_invite', JSON.stringify({
-        token: inviteId,
-        businessName: info.business_name,
-        role: info.role,
-      }))
+      // The confirmation redirect carries the invite token to AuthCallback,
+      // where the authenticated accept_invite RPC consumes it. Do not persist
+      // this bearer token in browser storage.
       setStep('success')
       setSubmitting(false)
       return
