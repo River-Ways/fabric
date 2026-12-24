@@ -1,0 +1,14 @@
+{
+  "issue": null,
+  "work_item": "queue rank 1: brand line missing from index.html + invalid deny-licenses value (no issue exists; repo-wide blocking gates)",
+  "status": "in_progress",
+  "run_id": "automation-b-20261224T0631Z",
+  "claimed_at": "2026-12-24T06:33:00Z",
+  "mode": "DEDUP_VERIFY",
+  "branch": "fix/pre-existing-gate-defects",
+  "base": "main",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "pr_under_verification": 992,
+  "pr992_head_at_claim": "4f3656404f9b4c3b6e0d6e8b8f0d1b0d6a3f5f47",
+  "note": "Issue 614 (queue rank 16) already has open PR 617, head 7077b110 unchanged since 2026-12-22; queue says head-check only, so no work is taken there and no competing fix is written."
+}
