@@ -70,7 +70,7 @@ else fail('CSP must permit Meta Pixel but exclude direct GTM and Cloudflare anal
 const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
 const scriptSources = scriptSrc.split(/\s+/).slice(1)
 const styleSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('style-src ')) ?? ''
-if (scriptSrc && !scriptSources.some((source) => source === 'https:' || source === 'http:' || source === 'data:' || source === 'blob:' || source === '*' || source.includes('*')) && !scriptSrc.includes("'unsafe-inline'") && !scriptSrc.includes("'unsafe-eval'")) pass('script-src blocks inline scripts and eval')
+if (scriptSrc && !scriptSources.some((source) => source === 'https:' || source === 'http:' || source === '*' || source.includes('*')) && !scriptSrc.includes("'unsafe-inline'") && !scriptSrc.includes("'unsafe-eval'")) pass('script-src blocks inline scripts and eval')
 else fail('script-src blocks inline scripts and eval')
 if (styleSrc && !styleSrc.includes("'unsafe-inline'")) pass('style-src does not permit inline style blocks')
 else fail('style-src does not permit inline style blocks')

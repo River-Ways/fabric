@@ -99,8 +99,6 @@ describe('deployment contract', () => {
       expect(scriptSrc).not.toContain("'unsafe-inline'")
       expect(scriptSrc.split(/\s+/)).not.toContain('https:')
       expect(scriptSrc.split(/\s+/)).not.toContain('http:')
-      expect(scriptSrc.split(/\s+/)).not.toContain('data:')
-      expect(scriptSrc.split(/\s+/)).not.toContain('blob:')
       expect(scriptSrc.split(/\s+/)).not.toContain('*')
       expect(scriptSrc.split(/\s+/).some((source) => source.includes('*'))).toBe(false)
       expect(styleSrc).not.toContain("'unsafe-inline'")

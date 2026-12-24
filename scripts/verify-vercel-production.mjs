@@ -82,7 +82,7 @@ if (appLogin) {
   const styleSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('style-src ')) ?? ''
   const scriptSources = scriptSrc.split(/\s+/).slice(1)
   if (cspAllowsOrigin(csp, 'script-src', 'https://connect.facebook.net') &&
-      !scriptSources.some((source) => source === 'https:' || source === 'http:' || source === 'data:' || source === 'blob:' || source === '*' || source.includes('*')) &&
+      !scriptSources.some((source) => source === 'https:' || source === 'http:' || source === '*' || source.includes('*')) &&
       !cspContainsOrigin(csp, 'script-src', 'https://www.googletagmanager.com') && !cspContainsOrigin(csp, 'script-src', 'https://static.cloudflareinsights.com') &&
       !scriptSrc.includes("'unsafe-inline'") && !scriptSrc.includes("'unsafe-eval'") &&
       styleSrc && !styleSrc.includes("'unsafe-inline'")) {

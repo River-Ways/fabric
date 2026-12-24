@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
-import { cspAllowsOrigin, cspContainsOrigin } from './lib/csp.mjs'
+import { cspAllowsOrigin } from './lib/csp.mjs'
 
 const checks = []
 function pass(label) { checks.push({ status: 'PASS', label }) }
@@ -61,7 +61,7 @@ else fail('Cloudflare fallback deploy wrapper and Pixel binding')
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
 const csp = vercel?.headers?.flatMap((entry) => entry.headers ?? []).find((item) => item.key.toLowerCase() === 'content-security-policy')?.value ?? ''
-const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
+const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src')) ?? ''
 const scriptSources = scriptSrc.split(/\s+/).slice(1)
 if (scriptSources.includes("'self'") && cspAllowsOrigin(csp, 'script-src', 'https://connect.facebook.net') &&
     !scriptSources.includes('https://www.googletagmanager.com') && !scriptSources.includes('https://static.cloudflareinsights.com') &&
@@ -72,9 +72,9 @@ else fail('Vercel CSP script-src must permit Meta Pixel only, not direct GTM or 
 if (styleSrc && !styleSrc.includes("'unsafe-inline'")) pass('Vercel CSP blocks inline style blocks')
 else fail('Vercel CSP style-src must not permit inline style blocks')
 
-const workerCsp = cloudflareWorker?.match(/headers\\.set\\('Content-Security-Policy',\\s*"([^"]+)"/)?.[1] ?? ''
+const workerCsp = cloudflareWorker?.match(/headers\.set\('Content-Security-Policy',\s*"([^"]+)"/)?.[1] ?? ''
 const workerScriptSrc = workerCsp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
-const workerScriptSources = workerScriptSrc.split(/\\s+/).slice(1)
+const workerScriptSources = workerScriptSrc.split(/\s+/).slice(1)
 const workerStyleSrc = workerCsp.split(';').map((part) => part.trim()).find((part) => part.startsWith('style-src ')) ?? ''
 if (cspAllowsOrigin(workerCsp, 'script-src', 'https://connect.facebook.net') &&
     !cspContainsOrigin(workerCsp, 'script-src', 'https://www.googletagmanager.com') &&
