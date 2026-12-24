@@ -278,7 +278,7 @@ export default function AuthCallback() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--av-bg,#F8F9FA)]">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
       <div className="text-center">
         <div className="w-10 h-10 border-2 border-[var(--av-primary)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
         <p className="text-sm text-[var(--av-text-secondary)]">{message || 'Securing your session…'}</p>
