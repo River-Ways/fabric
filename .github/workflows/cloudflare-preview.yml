@@ -20,7 +20,8 @@ permissions:
 
 concurrency:
   group: avenize-cloudflare-pr-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  # Serialize close-cleanup and reopen-preview for the same PR; cancelling either can leave a stale or missing preview.
+  cancel-in-progress: false
 
 jobs:
   preview:
