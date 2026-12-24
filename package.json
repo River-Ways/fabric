@@ -70,7 +70,7 @@
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview --strictPort"
   },
   "homepage": "https://avenize.com",
   "overrides": {
