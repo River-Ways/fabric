@@ -39,6 +39,8 @@ def request_https(
         raise ValueError(f"Outbound host is not allowlisted: {host}")
 
     path = urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
+    # nosemgrep
+    # Explicit TLS context, port 443, host allowlist, and no redirect handling.
     connection = http.client.HTTPSConnection(
         host,
         port=443,
