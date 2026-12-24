@@ -19,7 +19,7 @@ const read = (p: string) => readFileSync(resolve(__dirname, '../../../', p), 'ut
  */
 describe('modal action visibility contract', () => {
   it('never puts a transform on the route-enter container', () => {
-    const css = read('src/styles/avenize-design-constitution.css')
+    const css = read('src/styles/avenize-constitution.css')
     expect(css).toMatch(/\.av-route-enter\s*\{\s*transform:\s*none\s*!important;\s*\}/)
   })
 
@@ -40,7 +40,7 @@ describe('modal action visibility contract', () => {
     expect(footer).toContain('aria-busy')
     expect(footer).toContain('aria-disabled')
     // Narrow screens stack the actions rather than clipping the primary.
-    const css = read('src/styles/avenize-design-constitution.css')
+    const css = read('src/styles/avenize-constitution.css')
     expect(css).toMatch(/\.av-action-footer-actions\s*\{[^}]*flex-direction:\s*column-reverse/)
   })
 

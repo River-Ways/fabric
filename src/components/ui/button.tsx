@@ -6,11 +6,11 @@ type Variant = 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive' | '
 type Size = 'sm' | 'default' | 'lg' | 'icon'
 
 const variants: Record<Variant, string> = {
-  default: 'bg-[var(--av-primary)] text-white shadow-sm hover:bg-[var(--av-primary-hover)] active:bg-[var(--av-primary-active)]',
+  default: 'bg-[var(--av-primary)] text-[var(--av-color-parchment)] shadow-sm hover:bg-[var(--av-primary-hover)] active:bg-[var(--av-primary-active)]',
   secondary: 'bg-[var(--av-surface-2)] text-[var(--av-text)] shadow-none hover:bg-[var(--av-surface-3)]',
   outline: 'border border-[var(--av-border)] bg-[var(--av-surface)] text-[var(--av-text)] shadow-none hover:bg-[var(--av-surface-2)] hover:border-[var(--av-border-strong)]',
   ghost: 'bg-transparent text-[var(--av-text-secondary)] shadow-none hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]',
-  destructive: 'bg-[var(--av-danger)] text-white shadow-sm hover:opacity-90 active:opacity-95',
+  destructive: 'bg-[var(--av-danger)] text-[var(--av-color-parchment)] shadow-sm hover:opacity-90 active:opacity-95',
   link: 'bg-transparent text-[var(--av-primary)] shadow-none underline-offset-4 hover:underline',
 }
 
