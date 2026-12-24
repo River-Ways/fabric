@@ -11,7 +11,7 @@ migration and is not to be promoted or removed as part of this change.
 
 - Framework: Vite
 - Install: `npm ci`
-- Build: `npm run build`
+- Build: `REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env && npm run build` (fails before building if Supabase browser configuration is missing or malformed)
 - Output: `dist`
 - Supabase browser configuration is inlined by Vite at build time. The Vercel
   Production and Preview environments must each contain
