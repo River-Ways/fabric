@@ -163,4 +163,3 @@ export function trackRetainedUsage(input: { module: string; dayIndex: number }):
   emit('retained_usage', { module: input.module, day_index: input.dayIndex })
 }
 
-export { MEASUREMENT_ID }
