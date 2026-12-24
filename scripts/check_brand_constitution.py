@@ -29,9 +29,9 @@ def read(path: str) -> str:
 def read_if_exists(path: str) -> str:
     """Read an optional file.
 
-    Production promotion moved to Cloudflare Workers Builds, so the manual
-    PROMOTE workflow may legitimately be absent. When it is present it is still
-    validated, but its absence must not crash the gate.
+    Vercel is the primary web host. Cloudflare remains a controlled fallback, so
+    its manual PROMOTE workflow may legitimately be absent. When present, it is
+    still validated, but its absence must not crash the gate.
     """
     try:
         return read(path)
@@ -134,7 +134,10 @@ def main() -> int:
     csp = next((header.get("value", "") for header in vercel_headers if header.get("key", "").lower() == "content-security-policy"), "")
     if "https://connect.facebook.net" not in csp:
         fail("Vercel CSP must permit the consent-gated Meta Pixel script", failures)
-    if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
+    if package.get("scripts", {}).get("deploy") != "vercel deploy --prod":
+        fail("package.json deploy script must target Vercel", failures)
+    cloudflare_deploy = package.get("scripts", {}).get("deploy:cloudflare", "")
+    if "wrangler" not in cloudflare_deploy:
         fail("Cloudflare fallback deploy script must remain explicitly named", failures)
     if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
         fail("wrangler.jsonc must keep the canonical Avenize Worker entrypoint", failures)
