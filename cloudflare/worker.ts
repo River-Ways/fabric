@@ -172,7 +172,7 @@ async function withSecurityHeaders(response: Response, host: string, pathname: s
   if (MARKETING_HOSTS.has(host) && STATIC_MARKETING_PAGES.has(marketingPath) && response.status === 200 && contentType.includes('text/html')) {
     const html = await response.text()
     if (!html.includes('/marketing-consent.js')) {
-      const pixelId = /^\\d+$/.test(env.META_PIXEL_ID ?? '') ? env.META_PIXEL_ID : ''
+      const pixelId = /^\d+$/.test(env.META_PIXEL_ID ?? '') ? env.META_PIXEL_ID : ''
       const pixelMeta = pixelId ? `<meta name="meta-pixel-id" content="${pixelId}">` : ''
       const assets = `${pixelMeta}<link rel="stylesheet" href="/marketing-consent.css"><script src="/marketing-consent.js" defer></script>`
       const withHead = html.replace(/<\/head\s*>/i, assets + '</head>')
