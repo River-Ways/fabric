@@ -52,6 +52,28 @@ The CSP must be validated in a real browser. In particular,
 Without that script origin, the pixel cannot load even when the ID and consent
 are present. Denied and withdrawn consent must produce no Meta requests.
 
+## First-party measurement gateway
+
+The consent-approved Google tag is served through the first-party `/metrics/`
+path. Vercel rewrites that path to the `api/metrics.js` function, which proxies
+only to the fixed `https://fps.goog` origin.
+
+The function must preserve the gateway's privacy contract:
+
+- Allow only GET, POST and HEAD.
+- Validate the internal rewritten path and fixed upstream origin.
+- Strip direct-identity query parameters and sanitize page-location values.
+- Sanitize form, text and JSON measurement bodies; reject unknown encodings.
+- Forward only Accept, Content-Type and User-Agent plus the required Google
+  Tag Gateway headers.
+- Never forward cookies, authorization, referrer, caller IP or forwarding
+  headers.
+- Reject upstream redirects and return no-store responses.
+
+The Vercel deployment contract and unit tests enforce this route and sanitizer.
+A successful static build is not proof of live Google measurement; Preview
+network tests must still prove analytics-consent gating and withdrawal.
+
 ## External project settings that code cannot change
 
 Before enabling customer traffic, an operator must verify in the Vercel project:
