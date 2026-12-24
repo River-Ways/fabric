@@ -99,14 +99,96 @@ async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): P
   return env.ASSETS.fetch(new Request(assetUrl.toString(), request))
 }
 
+const PAGE_LOCATION_PARAMS = new Set(['dl', 'dr', 'page_location', 'page_referrer', 'ep.page_location', 'ep.page_referrer'])
+const CAMPAIGN_PARAMS = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'gbraid', 'wbraid', 'fbclid'])
+const DIRECT_IDENTITY_PARAM = /(^|[._-])(email|phone|first_name|last_name|full_name|name|user_id|uid|uuid|address|postal_code|zip|birthday|ssn)(?:$|[._-])/i
+
+function sanitizePageLocation(value: string, keepCampaign: boolean): string | null {
+  try {
+    const parsed = new URL(value)
+    if (parsed.protocol !== 'https:') return null
+    const clean = new URL(parsed.origin + parsed.pathname)
+    if (keepCampaign) {
+      for (const [key, entry] of parsed.searchParams.entries()) {
+        if (CAMPAIGN_PARAMS.has(key.toLowerCase())) clean.searchParams.append(key, entry)
+      }
+    }
+    return clean.toString()
+  } catch {
+    return null
+  }
+}
+
+function sanitizeMeasurementParams(params: URLSearchParams): void {
+  for (const [key, value] of Array.from(params.entries())) {
+    const normalized = key.toLowerCase()
+    if (PAGE_LOCATION_PARAMS.has(normalized)) {
+      const clean = sanitizePageLocation(value, normalized === 'dl' || normalized === 'page_location' || normalized === 'ep.page_location')
+      if (clean) params.set(key, clean)
+      else params.delete(key)
+    } else if (DIRECT_IDENTITY_PARAM.test(normalized)) {
+      params.delete(key)
+    }
+  }
+}
+
+function sanitizeMeasurementJson(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sanitizeMeasurementJson)
+  if (!value || typeof value !== 'object') return value
+  const output: Record<string, unknown> = {}
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    const normalized = key.toLowerCase()
+    if (DIRECT_IDENTITY_PARAM.test(normalized)) continue
+    if (PAGE_LOCATION_PARAMS.has(normalized)) {
+      const clean = typeof entry === 'string'
+        ? sanitizePageLocation(entry, normalized === 'dl' || normalized === 'page_location' || normalized === 'ep.page_location')
+        : null
+      if (clean) output[key] = clean
+      continue
+    }
+    output[key] = sanitizeMeasurementJson(entry)
+  }
+  return output
+}
+
+async function sanitizeMeasurementBody(request: Request): Promise<string | null> {
+  const raw = await request.clone().text()
+  if (!raw) return ''
+  const contentType = (request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+  if (contentType === 'application/x-www-form-urlencoded' || contentType === 'text/plain') {
+    if (!raw.includes('=')) return null
+    const params = new URLSearchParams(raw)
+    sanitizeMeasurementParams(params)
+    return params.toString()
+  }
+  if (contentType === 'application/json') {
+    try {
+      return JSON.stringify(sanitizeMeasurementJson(JSON.parse(raw)))
+    } catch {
+      return null
+    }
+  }
+  // Unknown encodings are rejected rather than forwarded without inspection.
+  return null
+}
+
 async function proxyGoogleTagGateway(request: Request, url: URL): Promise<Response> {
   if (!['GET', 'POST', 'HEAD'].includes(request.method)) return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, POST, HEAD' } })
   if (url.pathname === '/metrics/' && url.searchParams.get('id') !== GOOGLE_TAG_ID) return new Response('Not Found', { status: 404 })
   const target = new URL(url.toString())
   target.hostname = 'fps.goog'
+  sanitizeMeasurementParams(target.searchParams)
+
+  let body: string | undefined
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    const sanitized = await sanitizeMeasurementBody(request)
+    if (sanitized === null) return new Response('Unsupported Measurement Payload', { status: 415 })
+    body = sanitized
+  }
+
   // Forward only the small set of request headers the tag gateway needs.
-  // Never relay first-party cookies, bearer credentials, or caller-supplied
-  // forwarding headers from the authenticated application origin.
+  // Never relay first-party cookies, bearer credentials, caller-supplied
+  // forwarding headers, or direct identity fields from the authenticated app.
   const headers = new Headers()
   for (const name of ['accept', 'content-type', 'user-agent']) {
     const value = request.headers.get(name)
@@ -116,7 +198,7 @@ async function proxyGoogleTagGateway(request: Request, url: URL): Promise<Respon
   headers.set('X-Gtg-Tag-Id', GOOGLE_TAG_ID)
 
   const init: RequestInit = { method: request.method, headers, redirect: 'manual' }
-  if (request.method !== 'GET' && request.method !== 'HEAD') init.body = request.body
+  if (body !== undefined) init.body = body
   const upstream = await fetch(new Request(target.toString(), init))
   const responseHeaders = new Headers(upstream.headers)
   responseHeaders.set('Cache-Control', 'no-store')
