@@ -104,7 +104,7 @@ export default function LandingCanonical() {
         </div>
         {open && (
           <div className="av-home-nav__mobile">
-            <div className="av-home-nav__mobile-intro"><span>AVENIZE</span><small>Business Operating System</small></div>
+            <div className="av-home-nav__mobile-intro"><AvenizeMark size={28} aria-label="avenize" /><small>Business Operating System</small></div>
             {[
               ['#why', '01', 'Why Avenize'],
               ['#business', '02', 'Business in motion'],
