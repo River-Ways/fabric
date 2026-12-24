@@ -42,3 +42,8 @@ The Cloudflare PR Preview workflow must use the GitHub `staging` environment, ne
 - `CLOUDFLARE_API_TOKEN`: least-privilege token limited to the preview Workers deployment/cleanup needed by this workflow.
 
 Do not put service-role, secret, JWT-signing, database-password or production Supabase credentials into the Vite build. If any staging secret is absent, preview must fail its preflight rather than fall back to Production or a placeholder. Preview deployment must use the dedicated `wrangler.preview.jsonc` configuration and `avenize-pr-<number>` worker name.
+
+
+## Browser measurement CSP
+
+The candidate Cloudflare Worker policy allows only the two selected third-party script hosts: Google Tag Manager (`www.googletagmanager.com`) and Meta Pixel (`connect.facebook.net`), alongside `'self'`. It does not add a bare `https:` source, wildcard, `unsafe-inline`, `unsafe-eval`, or Cloudflare Web Analytics host to `script-src`. The existing broad HTTPS `connect-src` rule is unchanged. The Meta script remains inert until marketing consent; CSP permission is not consent and is not proof that an event fired. Network tests must prove zero requests before consent and after withdrawal.
