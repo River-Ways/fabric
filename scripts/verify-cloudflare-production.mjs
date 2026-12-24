@@ -71,7 +71,7 @@ if (cspAllowsOrigin(vercelCsp, 'script-src', 'https://connect.facebook.net') && 
 else fail('Vercel CSP permits Meta Pixel and excludes direct GTM/Cloudflare analytics')
 const vercelScriptSrc = vercelCsp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
 const vercelScriptSources = vercelScriptSrc.split(/\s+/).slice(1)
-if (vercelScriptSrc && !vercelScriptSources.some((source) => source === 'https:' || source === 'http:' || source === '*' || source.includes('*')) && !vercelScriptSrc.includes("'unsafe-inline'") && !vercelScriptSrc.includes("'unsafe-eval'")) pass('Vercel CSP blocks broad and inline script sources')
+if (vercelScriptSrc && !vercelScriptSources.some((source) => source === 'https:' || source === 'http:' || source === 'data:' || source === 'blob:' || source === '*' || source.includes('*')) && !vercelScriptSrc.includes("'unsafe-inline'") && !vercelScriptSrc.includes("'unsafe-eval'")) pass('Vercel CSP blocks broad and inline script sources')
 else fail('Vercel CSP blocks broad and inline script sources')
 const workerCsp = worker.match(/headers\.set\('Content-Security-Policy',\s*"([^"]+)"/)?.[1] ?? ''
 const workerScriptSrc = workerCsp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
@@ -91,6 +91,8 @@ else fail('Vercel CSP blocks inline style blocks')
 requireText('Deploy script targets Vercel primary', pkg, /"deploy":\s*"vercel deploy --prod"/)
 requireText('Cloudflare remains an explicit fallback', pkg, /"deploy:cloudflare":\s*"[^\"]*deploy-cloudflare\.mjs"/)
 requireText('Cloudflare fallback wrapper invokes Wrangler', deployWrapper, /wrangler/)
+requireText('Cloudflare fallback requires explicit promotion confirmation', deployWrapper, /PROMOTE/)
+requireText('Cloudflare fallback binds the configured Pixel ID', deployWrapper, /--var.*META_PIXEL_ID/)
 
 // Cloudflare remains a controlled fallback. Vercel is now the intended
 // serving platform, so its config must independently carry critical delivery

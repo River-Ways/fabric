@@ -56,16 +56,17 @@ if (vercel?.git?.deploymentEnabled?.main === true && vercelContract?.includes('m
 else fail('Vercel main-branch production Git deployment contract')
 if (vercelLiveGate?.includes('VERIFY_VERCEL_LIVE') && vercelLiveGate.includes('fps.goog') && vercelArtifact?.includes('placeholderRefs')) pass('Vercel has live-host and post-build artifact verification')
 else fail('Vercel live-host and artifact verification')
-if (pkg?.scripts?.['deploy:cloudflare']?.includes('deploy-cloudflare.mjs') && deployWrapper?.includes('META_PIXEL_ID')) note('Cloudflare remains an explicit, Pixel-configured fallback; it is not the primary deploy target')
+if (pkg?.scripts?.['deploy:cloudflare']?.includes('deploy-cloudflare.mjs') && deployWrapper?.includes('META_PIXEL_ID') && deployWrapper.includes('PROMOTE') && deployWrapper.includes('--var')) note('Cloudflare remains an explicit, Pixel-configured fallback; it is not the primary deploy target')
 else fail('Cloudflare fallback deploy wrapper and Pixel binding')
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
 const csp = vercel?.headers?.flatMap((entry) => entry.headers ?? []).find((item) => item.key.toLowerCase() === 'content-security-policy')?.value ?? ''
-const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src')) ?? ''
+const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
 const scriptSources = scriptSrc.split(/\s+/).slice(1)
+const styleSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('style-src ')) ?? ''
 if (scriptSources.includes("'self'") && cspAllowsOrigin(csp, 'script-src', 'https://connect.facebook.net') &&
-    !scriptSources.includes('https://www.googletagmanager.com') && !scriptSources.includes('https://static.cloudflareinsights.com') &&
-    !scriptSources.some((source) => source === 'https:' || source === 'http:' || source.includes('*')) &&
+    !cspContainsOrigin(csp, 'script-src', 'https://www.googletagmanager.com') && !cspContainsOrigin(csp, 'script-src', 'https://static.cloudflareinsights.com') &&
+    !scriptSources.some((source) => source === 'https:' || source === 'http:' || source === 'data:' || source === 'blob:' || source === '*' || source.includes('*')) &&
     !scriptSources.includes("'unsafe-inline'") && !scriptSources.includes("'unsafe-eval'"))
   pass('Vercel CSP permits consent-gated Meta Pixel and excludes direct GTM/Cloudflare analytics')
 else fail('Vercel CSP script-src must permit Meta Pixel only, not direct GTM or broad script sources')

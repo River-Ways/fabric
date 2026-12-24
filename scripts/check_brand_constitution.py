@@ -212,7 +212,7 @@ def main() -> int:
         failures.append("vercel.json must enable Vercel Git deployment from main")
     if package.get("scripts", {}).get("deploy") != "vercel deploy --prod":
         failures.append("manual deploy command must target Vercel primary")
-    if "deploy-cloudflare.mjs" not in package.get("scripts", {}).get("deploy:cloudflare", "") or "wrangler" not in deploy_wrapper:
+    if "deploy-cloudflare.mjs" not in package.get("scripts", {}).get("deploy:cloudflare", "") or "wrangler" not in deploy_wrapper or "PROMOTE" not in deploy_wrapper or "--var" not in deploy_wrapper:
         failures.append("Cloudflare fallback deploy script must remain explicitly available")
     if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
         failures.append("canonical Cloudflare Worker identity/entrypoint changed unexpectedly")

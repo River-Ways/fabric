@@ -105,6 +105,15 @@ describe('deployment contract', () => {
     })
 
 
+
+    it('requires explicit confirmation and binds the Pixel ID for Cloudflare fallback deploys', () => {
+      const wrapper = read('scripts/deploy-cloudflare.mjs')
+      expect(wrapper).toContain("process.env.PROMOTE !== 'PROMOTE'")
+      expect(wrapper).toContain('--var')
+      expect(wrapper).toContain('META_PIXEL_ID')
+      expect(read('package.json')).toContain('node scripts/deploy-cloudflare.mjs')
+    })
+
     it('ships consent controls on every standalone public page without inline script/style blocks', () => {
       const normalizer = read('scripts/normalize-marketing-shells.mjs')
       expect(normalizer).toContain('normalizeStandaloneConsent')
