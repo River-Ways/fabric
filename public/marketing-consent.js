@@ -24,8 +24,24 @@
     s.onerror = function () { window.__avenizeGoogleTagLoading = false; s.remove(); };
     window.__avenizeGoogleTagLoading = true; document.head.appendChild(s);
   }
+  function isSafeMetaPageView() {
+    var host = window.location.hostname;
+    if (host !== 'avenize.com' && host !== 'www.avenize.com') return false;
+    if (window.location.search || window.location.hash) return false;
+    var path = window.location.pathname;
+    if (/^\/(sign|join|portal|quote|lead|auth|app)(\/|$)/i.test(path)) return false;
+    var segments = path.split('/').filter(Boolean);
+    return !segments.some(function (segment) {
+      return segment.indexOf('@') !== -1 ||
+        /^\+?\d{7,15}$/.test(segment) ||
+        /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(segment) ||
+        /^[A-Za-z0-9_-]{24,}$/.test(segment);
+    });
+  }
   function loadMetaPixel() {
-    if (!pixelId || window.__avenizeMetaPixelLoaded || window.__avenizeMetaPixelLoading) return;
+    // Meta automatically collects the current page URL. Suppress its PageView
+    // entirely on query-bearing, token-bearing, auth and internal routes.
+    if (!pixelId || !isSafeMetaPageView() || window.__avenizeMetaPixelLoaded || window.__avenizeMetaPixelLoading) return;
     if (!window.fbq) {
       var n = window.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
       if (!window._fbq) window._fbq = n;
