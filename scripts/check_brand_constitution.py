@@ -67,11 +67,15 @@ def main() -> int:
         failures.append("retired neutral-first brand stylesheet remains in the runtime stack")
 
     required_tokens = [
-        '--av-color-obsidian: #101311',
-        '--av-color-midnight-slate: #191F1C',
-        '--av-color-parchment: #F1EBDD',
-        '--av-color-electric-emerald: #19D889',
-        '--av-color-solar-gold: #E6B957',
+        '--av-color-forest: #12372A',
+        '--av-color-obsidian: #101614',
+        '--av-color-midnight-slate: #55615C',
+        '--av-color-parchment: #F5F1E6',
+        '--av-color-electric-emerald: #0F7A55',
+        '--av-color-solar-gold: #D9A21B',
+        '--av-primary: var(--av-color-forest)',
+        '--av-canvas: var(--av-color-parchment)',
+        '--av-text: var(--av-color-obsidian)',
         '--av-font-display: "Newsreader"',
         '--av-font-sans: "Plus Jakarta Sans"',
         '--av-font-mono: "JetBrains Mono"',
@@ -111,7 +115,7 @@ def main() -> int:
     # Semantic aliases are allowed; redefining the canonical brand tokens elsewhere is not.
     canonical_token_file = (ROOT / "src/styles/avenize-constitution.css").resolve()
     owned_tokens = re.compile(
-        r"(--av-color-(?:obsidian|midnight-slate|basalt|stone-line|parchment|aged-paper|ink|soft-chalk|muted-chalk|electric-emerald|deep-emerald|solar-gold)|--av-font-(?:display|sans|mono))\s*:"
+        r"(--av-color-(?:forest|obsidian|midnight-slate|basalt|stone-line|parchment|aged-paper|ink|soft-chalk|muted-chalk|electric-emerald|deep-emerald|solar-gold)|--av-font-(?:display|sans|mono))\s*:"
     )
     for base in runtime_dirs:
         if not base.exists():
@@ -129,7 +133,7 @@ def main() -> int:
     print("=== Avenize Constitution gate ===")
     print("authority: AVENIZE-CONSTITUTION.md")
     print("visual direction: Lagos Kinetic Engine — Archival Sahelian Synthesis")
-    print("runtime palette: obsidian / slate / parchment / emerald / solar gold")
+    print("runtime palette: forest / parchment / obsidian / slate / emerald / solar gold")
     print("typography roles: Newsreader / Plus Jakarta Sans / JetBrains Mono")
     if failures:
         print("\nCONSTITUTION VIOLATIONS:")
