@@ -4,7 +4,7 @@ import { cn } from '../../lib/utils'
 type Variant = 'default' | 'secondary' | 'outline' | 'destructive'
 
 const variants: Record<Variant, string> = {
-  default: 'border-transparent bg-[var(--av-primary)] text-white',
+  default: 'border-transparent bg-[var(--av-primary)] text-[var(--av-color-parchment)]',
   secondary: 'border-transparent bg-[var(--av-surface-muted)] text-[var(--av-text)]',
   outline: 'border-[var(--av-border)] text-[var(--av-text-muted)]',
   destructive: 'border-transparent bg-red-100 text-red-700',

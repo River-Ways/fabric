@@ -20,6 +20,7 @@
  */
 
 const REQUIRE = process.env.REQUIRE_DEPLOY_ENV === '1'
+const REQUIRE_ADS_TELEMETRY = process.env.REQUIRE_ADS_TELEMETRY === '1'
 
 // name -> { test, why }
 const REQUIRED = {
@@ -31,6 +32,13 @@ const REQUIRED = {
     test: (v) => /^sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}$/.test(v) || /^eyJ[A-Za-z0-9_-]{20,}\./.test(v),
     why: 'no request can be authorized without it',
   },
+}
+
+if (REQUIRE_ADS_TELEMETRY) {
+  REQUIRED.VITE_META_PIXEL_ID = {
+    test: (v) => /^\d{5,20}$/.test(v),
+    why: 'Ads Gate requires a configured Meta Pixel on the consent-gated app funnel',
+  }
 }
 
 const problems = []
@@ -58,7 +66,7 @@ if (url && /localhost|127\.0\.0\.1|example\.supabase\.co/.test(url)) {
 }
 
 if (problems.length === 0) {
-  console.log('Deploy environment preflight passed (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).')
+  console.log(`Deploy environment preflight passed (${Object.keys(REQUIRED).join(', ')}).`)
   process.exit(0)
 }
 
@@ -67,7 +75,7 @@ for (const problem of problems) console.error(`${level}: ${problem}`)
 if (REQUIRE) {
   console.error(
     '\nThe deploy environment is incomplete. Set the variables above on the deploy job, ' +
-      'or the published application will connect to placeholder.supabase.co.'
+      'or the published application will connect to placeholder.supabase.co or omit required Ads Gate telemetry.'
   )
   process.exit(1)
 }
