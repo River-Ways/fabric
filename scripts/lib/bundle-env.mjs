@@ -19,7 +19,7 @@ import { join } from 'node:path'
 
 export const PLACEHOLDER = 'placeholder.supabase.co'
 export const PROJECT_URL = /https:\/\/[a-z0-9]{15,}\.supabase\.co/g
-export const PUBLISHABLE_KEY = /sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}/
+export const PUBLISHABLE_KEY = /(?:sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9_-]{20,}\\.)/
 
 /** Every JavaScript file under a directory, recursively. */
 export function walkJs(dir) {
