@@ -44,10 +44,10 @@ export default function GrowthResources() {
   }, [])
   return <div>
     <main className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
-    <header className="border-b border-[var(--av-border)] bg-white/85 backdrop-blur-xl">
+    <header className="border-b border-[var(--av-border)] bg-[var(--av-color-parchment)]/85 backdrop-blur-xl">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between">
-        <Link to="/" className="inline-flex items-center gap-2 font-semibold text-lg tracking-tight"><AvenizeMark size={28} aria-label="Avenize" /><span>Avenize</span></Link>
-        <Link to="/signup" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold bg-[var(--av-primary)] text-white">Get started <ArrowRight size={15}/></Link>
+        <Link to="/" className="inline-flex items-center gap-2 font-semibold text-lg tracking-tight"><AvenizeMark size={28} aria-label="avenize" /><span>Avenize</span></Link>
+        <Link to="/signup" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold bg-[var(--av-primary)] text-[var(--av-color-parchment)]">Get started <ArrowRight size={15}/></Link>
       </div>
     </header>
 
@@ -62,7 +62,7 @@ export default function GrowthResources() {
         <label className="relative flex-1 max-w-xl">
           <span className="sr-only">Search resources</span>
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-muted)]" aria-hidden="true"/>
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search guides, tools and worksheets" className="w-full min-h-11 rounded-xl border border-[var(--av-border)] bg-white px-10 pr-4 text-sm outline-none focus:border-[var(--av-primary)] focus:ring-2 focus:ring-[var(--av-primary)]/15"/>
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search guides, tools and worksheets" className="w-full min-h-11 rounded-xl border border-[var(--av-border)] bg-[var(--av-color-parchment)] px-10 pr-4 text-sm outline-none focus:border-[var(--av-primary)] focus:ring-2 focus:ring-[var(--av-primary)]/15"/>
         </label>
         <span className="text-xs text-[var(--av-text-muted)]" aria-live="polite">{filteredResources.length} resource{filteredResources.length === 1 ? '' : 's'}</span>
       </div>
@@ -74,7 +74,7 @@ export default function GrowthResources() {
             type="button"
             onClick={() => setCategory(option)}
             aria-pressed={category === option}
-            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${category === option ? 'border-[var(--av-primary)] bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'border-[var(--av-border)] bg-white/70 text-[var(--av-text-secondary)] hover:border-[var(--av-primary)]/40'}`}
+            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${category === option ? 'border-[var(--av-primary)] bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'border-[var(--av-border)] bg-[var(--av-color-parchment)]/70 text-[var(--av-text-secondary)] hover:border-[var(--av-primary)]/40'}`}
           >
             {option}
           </button>
@@ -105,7 +105,7 @@ export default function GrowthResources() {
         <p className="text-sm font-semibold uppercase tracking-[.12em] text-[var(--av-primary)]">Evidence first</p>
         <h2 className="mt-2 text-2xl font-semibold">Resources should make the next decision clearer.</h2>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-[var(--av-text-secondary)]">Avenize keeps observed business activity, source-backed market observations and calculated metrics distinct. A resource can guide a decision; it should never manufacture evidence that the business does not have.</p>
-        <Link to="/signup" className="mt-5 inline-flex items-center gap-2 rounded-xl px-4 min-h-10 text-sm font-semibold bg-[var(--av-primary)] text-white">Bring your business data into Avenize <ArrowRight size={15}/></Link>
+        <Link to="/signup" className="mt-5 inline-flex items-center gap-2 rounded-xl px-4 min-h-10 text-sm font-semibold bg-[var(--av-primary)] text-[var(--av-color-parchment)]">Bring your business data into Avenize <ArrowRight size={15}/></Link>
       </div>
     </section>
   </main>
