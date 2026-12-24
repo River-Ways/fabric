@@ -85,13 +85,37 @@ function ensureInit(): boolean {
   inject(); window.fbq('init', id); initDone = true; return true
 }
 
-function track(event: string, params?: Record<string, unknown>): void {
-  if (!ensureInit()) return
+function isSafeMarketingPageContext(): boolean {
+  if (typeof window === 'undefined') return false
+  const host = window.location.hostname
+  if (!['avenize.com', 'www.avenize.com', 'app.avenize.com', 'localhost', '127.0.0.1'].includes(host)) return false
+  const path = window.location.pathname
+  const allowedQuery = path === '/pricing'
+    ? new Set(['currency'])
+    : path === '/upgrade'
+      ? new Set(['plan', 'billing', 'currency'])
+      : new Set<string>()
+  if (!['/pricing', '/signup', '/upgrade'].includes(path)) return false
+  const params = new URLSearchParams(window.location.search)
+  for (const [key, value] of params.entries()) {
+    if (!allowedQuery.has(key) || !/^[A-Za-z0-9_-]{1,40}$/.test(value)) return false
+  }
+  return true
+}
+
+function isVerifiedPurchaseContext(): boolean {
+  if (typeof window === 'undefined') return false
+  return ['app.avenize.com', 'localhost', '127.0.0.1'].includes(window.location.hostname) &&
+    window.location.pathname === '/app/subscription'
+}
+
+function track(event: string, params?: Record<string, unknown>, verifiedPurchase = false): void {
+  if (!hasMarketingConsent() || (!verifiedPurchase && !isSafeMarketingPageContext()) || !ensureInit()) return
   window.fbq!('track', event, params)
 }
 
 export function trackPageView(): void {
-  if (!hasMarketingConsent() || !isMetaPixelEnabled() || typeof window === 'undefined') return
+  if (!hasMarketingConsent() || !isMetaPixelEnabled() || !isSafeMarketingPageContext()) return
   const pageKey = window.location.pathname + window.location.search
   if (lastPageViewKey === pageKey) return
   lastPageViewKey = pageKey
@@ -119,16 +143,20 @@ export function trackInitiateCheckout(value: number, currency: string): void { t
 
 /** Purchase — only with a server-verified successful payment verdict. */
 export function trackPurchase(value: number, currency: string, dedupeKey: string): void {
-  // Do not consume the purchase dedupe key before consent. A payment can be
-  // verified before the visitor grants marketing consent; recording the key
-  // then would suppress the first permitted Purchase event.
-  if (!hasMarketingConsent()) return
+  // Purchase is emitted only from the verified payment-return route. That URL
+  // contains the provider reference; remove the entire query and fragment
+  // before Meta's automatic event context can observe or transmit them.
+  if (!hasMarketingConsent() || !isVerifiedPurchaseContext()) return
   if (typeof window !== 'undefined') {
     try {
       const key = `avz_px_purchase_${dedupeKey}`
       if (window.sessionStorage.getItem(key)) return
       window.sessionStorage.setItem(key, '1')
-    } catch { /* storage unavailable — fire anyway */ }
+      window.history.replaceState(window.history.state, '', window.location.pathname)
+    } catch {
+      // If the URL cannot be scrubbed, fail closed rather than transmit it.
+      return
+    }
   }
-  track('Purchase', { value, currency })
+  track('Purchase', { value, currency }, true)
 }
