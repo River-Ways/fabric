@@ -177,6 +177,18 @@ describe('deployment contract', () => {
     })
   })
 
+  describe('Vercel artifact acceptance', () => {
+    it('the build runs a Vercel-only post-build Supabase artifact verifier', () => {
+      const pkg = JSON.parse(read('package.json'))
+      expect(pkg.scripts.build).toContain('verify-vercel-artifact.mjs')
+      const verifier = read('scripts/verify-vercel-artifact.mjs')
+      expect(verifier).toContain("process.env.VERCEL !== '1'")
+      expect(verifier).toContain('placeholderRefs')
+      expect(verifier).toContain('bundleProblems')
+      expect(verifier).toContain('dist/marketing/index.html')
+    })
+  })
+
   describe('no duplicate production writers', () => {
     it('only one workflow materializes the native projects', () => {
       expect(existsSync(resolve('.github/workflows/mobile-native.yml'))).toBe(true)
