@@ -52,9 +52,7 @@ describe('deployment contract', () => {
       expect(vercel.git.deploymentEnabled.main).toBe(true)
       expect(vercel.framework).toBe('vite')
       expect(vercel.installCommand).toBe('npm ci')
-      expect(vercel.buildCommand).toContain('REQUIRE_DEPLOY_ENV=1')
-      expect(vercel.buildCommand).toContain('npm run verify:deploy-env')
-      expect(vercel.buildCommand).toBe('REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env && npm run build')
+      expect(vercel.buildCommand).toBe('npm run build')
       expect(vercel.outputDirectory).toBe('dist')
       expect(vercel.ignoreCommand).toBeUndefined()
     })
@@ -160,6 +158,7 @@ describe('deployment contract', () => {
     it('the env preflight fails on missing and on placeholder values', () => {
       const script = read('scripts/verify-deploy-env.mjs')
       expect(script).toContain('REQUIRE_DEPLOY_ENV')
+      expect(script).toContain("process.env.VERCEL === '1'")
       expect(script).toMatch(/placeholder\.supabase\.co/)
       expect(script).toMatch(/YOUR_|REPLACE_/)
     })
