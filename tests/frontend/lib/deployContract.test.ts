@@ -204,6 +204,10 @@ describe('deployment contract', () => {
       expect(verifier).toContain('placeholderRefs')
       expect(verifier).toContain('bundleProblems')
       expect(verifier).toContain('dist/marketing/index.html')
+      const deployEnv = read('scripts/verify-deploy-env.mjs')
+      expect(deployEnv).toContain('REQUIRE_ADS')
+      expect(deployEnv).toContain('VITE_META_PIXEL_ID')
+      expect(verifier).toContain('includes(pixelId)')
     })
   })
 
