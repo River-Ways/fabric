@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { cspAllowsOrigin } from './lib/csp.mjs'
 
 const checks = []
 
@@ -55,7 +56,18 @@ requireText('Legacy host redirect', worker, /LEGACY_HOST = 'avenize\.riverwayse\
 requireText('App noindex policy', worker, /X-Robots-Tag/)
 requireText('Vercel main deployment is enabled', vercel, /"main":\s*true/)
 requireText('Vercel production output is dist', vercel, /"outputDirectory":\s*"dist"/)
-requireText('Vercel CSP permits Meta Pixel', vercel, /connect\.facebook\.net/)
+let vercelCsp = ''
+try {
+  const vercelConfig = JSON.parse(vercel ?? '{}')
+  vercelCsp = vercelConfig.headers
+    ?.flatMap((entry) => entry.headers ?? [])
+    .find((item) => item.key.toLowerCase() === 'content-security-policy')
+    ?.value ?? ''
+} catch {
+  // The later configuration checks report malformed/missing Vercel config.
+}
+if (cspAllowsOrigin(vercelCsp, 'script-src', 'https://connect.facebook.net')) pass('Vercel CSP permits Meta Pixel')
+else fail('Vercel CSP permits Meta Pixel')
 requireText('Deploy script targets Cloudflare fallback', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
 
 // Cloudflare remains a controlled fallback. Vercel is now the intended
