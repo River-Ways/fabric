@@ -175,6 +175,11 @@ describe('consent — withdrawal must be reachable (D3)', () => {
   beforeEach(() => {
     localStorage.clear()
     delete (window as unknown as { gtag?: unknown }).gtag
+    const consentWindow = window as Window & { __avenizeGoogleTagLoaded?: boolean; __avenizeGoogleTagLoading?: boolean; __avenizeGoogleTagConfigured?: boolean }
+    delete consentWindow.__avenizeGoogleTagLoaded
+    delete consentWindow.__avenizeGoogleTagLoading
+    delete consentWindow.__avenizeGoogleTagConfigured
+    document.querySelectorAll('script[data-avenize-google-tag], script[data-avenize-gtm]').forEach((script) => script.remove())
   })
 
   afterEach(() => {
