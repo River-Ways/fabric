@@ -146,7 +146,7 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
       'ep.user_id': 'internal-user-uuid',
       'ep.page_location': tokenPathLocation,
     })
-    const request = new Request(\`https://app.avenize.com/metrics/g/collect?\${query.toString()}\`, {
+    const request = new Request(`https://app.avenize.com/metrics/g/collect?${query.toString()}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Cookie: 'session=private' },
       body: body.toString(),
