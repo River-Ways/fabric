@@ -101,6 +101,7 @@ export default function CookieConsent() {
       setPreferences(restored)
       applyConsentToGtag(restored)
       ensureGoogleTagLoaded(restored)
+      window.dispatchEvent(new CustomEvent('avenize:consent-updated'))
     } catch {
       // Malformed stored value: fall back to ASKING. Consent Mode stays at its
       // denied default, but suppressing the banner here would strand the
@@ -168,6 +169,7 @@ export default function CookieConsent() {
     // preference is always reflected in Consent Mode.
     applyConsentToGtag(prefs)
     ensureGoogleTagLoaded(prefs)
+    window.dispatchEvent(new CustomEvent('avenize:consent-updated'))
   }
 
   if (!showBanner) return null
