@@ -16,21 +16,21 @@ import { consumePendingPostLoginDestination, isValidInviteToken, persistPendingP
 
 // Avenize auth surface tokens; OAuth provider marks retain their own official colours.
 const BRAND = {
-  primary: 'var(--av-primary)',
-  primaryHover: 'var(--av-primary-hover)',
-  primaryActive: '#2A5DB0',
-  primarySoft: 'rgba(66, 133, 244, 0.08)',
-  surface: '#F8F9FA',
-  surface2: '#F1F3F4',
-  surfaceElevated: '#FFFFFF',
-  text: '#202124',
-  textSecondary: '#5F6368',
-  textMuted: '#5F6368',
-  border: '#E8EAED',
-  borderMedium: '#DADCE0',
+  primary: 'var(--av-color-forest)',
+  primaryHover: 'var(--av-color-deep-emerald)',
+  primaryActive: 'var(--av-color-obsidian)',
+  primarySoft: 'var(--av-primary-soft)',
+  surface: 'var(--av-color-parchment)',
+  surface2: 'var(--av-color-aged-paper)',
+  surfaceElevated: 'var(--av-color-parchment)',
+  text: 'var(--av-color-obsidian)',
+  textSecondary: 'var(--av-color-midnight-slate)',
+  textMuted: 'var(--av-color-midnight-slate)',
+  border: 'var(--av-border)',
+  borderMedium: 'var(--av-color-stone-line)',
   success: 'var(--av-success)',
   danger: 'var(--av-danger)',
-  dangerSoft: 'rgba(234, 67, 53, 0.08)',
+  dangerSoft: 'var(--av-danger-soft)',
 }
 
 const MOBILE_TAP_TARGET = '44px'
