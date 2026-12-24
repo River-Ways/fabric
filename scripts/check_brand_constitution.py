@@ -136,6 +136,20 @@ def main() -> int:
         if any(value in source for value in retired_brand_literals):
             failures.append(f"{path} contains an unaligned legacy colour or text class")
 
+    runtime_sources = []
+    for source_path in (ROOT / "src").rglob("*"):
+        if source_path.is_file() and source_path.suffix in {".tsx", ".ts", ".css"}:
+            runtime_sources.append(source_path.read_text(encoding="utf-8"))
+    runtime_source = re.sub(r"/\\*.*?\\*/", "", "\\n".join(runtime_sources), flags=re.S)
+    declared_tokens = set(re.findall(r"--(av-[a-zA-Z0-9_-]+)\\s*:", runtime_source))
+    referenced_tokens = set()
+    for match in re.finditer(r"var\\(\\s*--(av-[a-zA-Z0-9_-]+)\\s*([,)])", runtime_source):
+        if match.group(2) != ",":
+            referenced_tokens.add(match.group(1))
+    missing_tokens = sorted(referenced_tokens - declared_tokens)
+    if missing_tokens:
+        failures.append("unresolved Avenize CSS tokens: " + ", ".join(missing_tokens))
+
     if "import './styles/avenize.css'" not in main_ts:
         failures.append("src/main.tsx must import the single canonical stylesheet entrypoint")
     if "hanken-grotesk" in main_ts.lower():
