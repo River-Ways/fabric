@@ -56,7 +56,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: $REF_INPUT
+          ref: ${{ inputs.ref }}
           fetch-depth: 1
 
       - name: Record source identity
@@ -71,7 +71,7 @@ jobs:
       - name: Enforce main-only production promotion
         shell: pwsh
         env:
-          REF_INPUT: $REF_INPUT
+          REF_INPUT: ${{ inputs.ref }}
         run: |
           $branch = git rev-parse --abbrev-ref HEAD
           if ($env:REF_INPUT -ne "main") {
@@ -133,7 +133,7 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_SITE_URL: https://avenize.com
-          VITE_GIT_SHA: $SOURCE_SHA
+          VITE_GIT_SHA: ${{ steps.source.outputs.sha }}
 
       # Intentionally fails the run when production cannot be verified. A red
       # result here after a successful deploy means "deployed but not verified",
@@ -143,14 +143,14 @@ jobs:
       - name: Verify production is live (fails if unverified)
         run: VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
         env:
-          WORKERS_CI_COMMIT_SHA: $SOURCE_SHA
+          WORKERS_CI_COMMIT_SHA: ${{ steps.source.outputs.sha }}
 
       - name: Deployment summary
         if: always()
         shell: bash
         env:
-          SOURCE_SHA: $SOURCE_SHA
-          REF_INPUT: $REF_INPUT
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          REF_INPUT: ${{ inputs.ref }}
         run: |
           {
             echo "## Cloudflare Production Promotion"
