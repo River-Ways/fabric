@@ -15,10 +15,10 @@ This document is the single source of truth for the Avenize brand identity. It g
 Avenize is derived from **avenue**: a clear route, a place where things connect, and a way forward.
 
 ### Brand line
-**The Avenue for Business.**
+**The Home of Human Progress.**
 
 ### Brand essence
-**Clarity in motion.**
+**Connected progress.**
 
 ### Brand promise
 **A clearer way to run your business.**
@@ -30,7 +30,7 @@ Avenize is derived from **avenue**: a clear route, a place where things connect,
 
 Businesses contain many moving parts: people, customers, sales, quotes, orders, money, work, and decisions.
 
-Avenize brings those parts together and gives the business a clearer way through them.
+Avenize brings those parts together so people can understand what matters and move forward together.
 
 The brand idea is:
 
@@ -103,13 +103,14 @@ In motion, the mark may express separation → connection → direction, but log
 
 ### Primary identity
 
-**Avenize Black** — `#111111`
-**Avenize White** — `#FFFFFF`
-**Avenize Mist** — `#F5F5F5`
-**Avenize Stone** — `#E7E7E7`
-**Avenize Slate** — `#71717A`
+**Forest** — `#12372A` (brand, headers and primary actions)
+**Parchment** — `#F5F1E6` (page background and contrast text on Forest)
+**Obsidian** — `#101614` (primary text)
+**Slate** — `#55615C` (secondary text)
+**Emerald** — `#0F7A55` (success and progress)
+**Solar Gold** — `#D9A21B` (meaningful accent)
 
-The visual identity is neutral-first.
+The visual identity is dark green-led, grounded, warm and human.
 
 ### Semantic colour
 
@@ -132,9 +133,9 @@ Purple must not be used as an AI identity colour.
 
 ### Primary typeface
 
-**Hanken Grotesk Variable**
+**Fraunces Variable, Plus Jakarta Sans Variable and JetBrains Mono Variable**
 
-Hanken Grotesk Variable is the single Avenize brand typeface for marketing, product UI, onboarding, Sarah, documentation, and campaign creative.
+Fraunces Variable is used for editorial display; Plus Jakarta Sans Variable is used for product and marketing UI; JetBrains Mono Variable is reserved for technical and numeric contexts. All fonts are self-hosted.
 
 System fallbacks are allowed for resilience, but no secondary display family is part of the Avenize identity.
 
@@ -254,9 +255,9 @@ Real people, real business situations, and real product interfaces are preferred
 
 ## 14. Non-negotiable rules
 
-1. **Avenize means The Avenue for Business.**
-2. **Hanken Grotesk Variable is the single brand typeface.**
-3. **Neutral-first colour is the identity.**
+1. **Avenize is The Home of Human Progress.**
+2. **Fraunces, Plus Jakarta Sans and JetBrains Mono form the approved type system.**
+3. **Forest, Parchment, Obsidian, Slate, Emerald and Solar Gold define the identity.**
 4. **AI is not the visual identity.**
 5. **Real people are preferred over synthetic people.**
 6. **Motion communicates direction or state.**
