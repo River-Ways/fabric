@@ -2,8 +2,8 @@
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
 This gate protects the v3 Avenize identity:
-- The Avenue for Business
-- Hanken Grotesk Variable typography
+- The Home of Human Progress
+- Fraunces / Plus Jakarta Sans / JetBrains Mono typography
 - neutral-first brand treatment
 - no purple/violet AI identity treatment in the canonical layer
 - Cloudflare as the production serving path
