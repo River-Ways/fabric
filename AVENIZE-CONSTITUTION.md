@@ -32,7 +32,7 @@ Its character combines:
 - the composure of architectural massing and generous breathing room;
 - the energy of meaningful, live progress.
 
-The interface must feel ambitious and precise without becoming intimidating, decorative, noisy or difficult to use.
+The interface must feel ambitious and precise without becoming intimidating, decorative, noisy or difficult to use. Forest anchors the identity; parchment keeps the experience welcoming and readable; obsidian and slate establish clear information hierarchy.
 
 ## 3. Colour constitution
 
@@ -42,18 +42,12 @@ The canonical system is forest-led with parchment work surfaces. The six approve
 
 | Token | Value | Purpose |
 |---|---|---|
-| Forest | `#12372A` | Brand, headers, primary buttons and navigation anchors |
-| Parchment | `#F5F1E6` | Page background, reading surfaces and text on forest |
+| Forest | `#12372A` | Brand, headers, navigation and primary buttons |
+| Parchment | `#F5F1E6` | Default page background, reading surfaces and text on forest |
 | Obsidian | `#101614` | Primary body text and dark contrast surfaces |
 | Slate | `#55615C` | Secondary text and subdued interface information |
 | Emerald | `#0F7A55` | Success, verified progress and meaningful status |
 | Solar Gold | `#D9A21B` | Important emphasis and verified milestones |
-
-
-
-
-
-
 
 ### Semantic states
 
