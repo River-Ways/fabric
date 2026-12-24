@@ -24,6 +24,19 @@ describe('production security headers are owned by the Cloudflare Worker', () =>
     for (const header of REQUIRED) expect(worker).toContain(header)
   })
 
+  it('allows only the explicit Google and Meta browser measurement script hosts', () => {
+    const csp = worker.match(/Content-Security-Policy', "([^"]+)"/)?.[1] ?? ''
+    const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src')) ?? ''
+    expect(scriptSrc).toContain("'self'")
+    expect(scriptSrc).toContain('https://www.googletagmanager.com')
+    expect(scriptSrc).toContain('https://connect.facebook.net')
+    expect(scriptSrc).not.toContain('https:')
+    expect(scriptSrc).not.toContain('*')
+    expect(scriptSrc).not.toContain("'unsafe-inline'")
+    expect(scriptSrc).not.toContain("'unsafe-eval'")
+    expect(scriptSrc).not.toContain('static.cloudflareinsights.com')
+  })
+
   it('keeps vercel.json fail-closed with no competing header policy', () => {
     const vercel = read('vercel.json')
     expect(vercel).toContain('"deploymentEnabled": false')
