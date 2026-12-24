@@ -68,6 +68,22 @@ describe('deployment contract', () => {
       }))
     })
 
+    it('routes the first-party Google Tag Gateway through a sanitizing Vercel function', () => {
+      expect(vercel.redirects).toContainEqual(expect.objectContaining({
+        source: '/metrics', destination: '/metrics/', permanent: true,
+      }))
+      expect(vercel.rewrites).toContainEqual(expect.objectContaining({
+        source: '/metrics/(.*)', destination: '/api/metrics?path=/metrics/$1',
+      }))
+      const handler = read('api/metrics.js')
+      const privacy = read('api/lib/measurementPrivacy.js')
+      expect(handler).toContain('sanitizeMeasurementBody')
+      expect(handler).toContain('buildGatewayTarget')
+      expect(handler).toContain("['accept', 'content-type', 'user-agent']")
+      expect(privacy).toContain("new URL(targetPath, 'https://fps.goog')")
+      expect(privacy).toContain('DIRECT_IDENTITY_PARAM')
+    })
+
     it('sets independent security headers and permits the consent-gated Meta script', () => {
       const headers = vercel.headers.flatMap((entry: { headers: Array<{key:string;value:string}> }) => entry.headers)
       const values = new Map(headers.map((header: {key:string;value:string}) => [header.key, header.value]))
