@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { promises as dns } from 'node:dns'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
+import { cspAllowsOrigin } from '../lib/csp.mjs'
 const failures=[],warnings=[]
 const tracked=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean).filter(p=>!p.startsWith('node_modules/')&&!p.startsWith('dist/')&&!p.endsWith('.lock'))
 const privateIpv4=/\b(?:10\.(?:\d{1,3}\.){2}\d{1,3}|192\.168\.(?:\d{1,3}\.)\d{1,3}|172\.(?:1[6-9]|2\d|3[0-1])\.(?:\d{1,3}\.)\d{1,3})\b/g
@@ -20,11 +21,15 @@ for(const host of hosts){if(!allowedHosts.has(host)){failures.push(`${host}: pub
 const worker=await readFile('cloudflare/worker.ts','utf8').catch(()=>'')
 const wrangler=await readFile('wrangler.jsonc','utf8').catch(()=>'')
 const vercel=await readFile('vercel.json','utf8').catch(()=>'')
+const vercelMetrics=await readFile('api/metrics.js','utf8').catch(()=>'')
+const measurementPrivacy=await readFile('api/lib/measurementPrivacy.js','utf8').catch(()=>'')
 const headers=['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Cross-Origin-Opener-Policy','Cross-Origin-Resource-Policy','Permissions-Policy','X-Permitted-Cross-Domain-Policies','Content-Security-Policy']
 for(const header of headers)if(!worker.includes(`headers.set('${header}'`))failures.push(`cloudflare/worker.ts: required production security header missing: ${header}`)
 if(!worker.includes('Cache-Control'))failures.push('cloudflare/worker.ts: cache policy missing')
 if(!worker.includes("if (url.protocol !== 'https:')"))failures.push('cloudflare/worker.ts: HTTPS redirect guard missing')
 if(!worker.includes('https://${host}${url.pathname}'))failures.push('cloudflare/worker.ts: HTTP requests must redirect to the HTTPS origin')
 if(!wrangler.includes('avenize.com')||!wrangler.includes('app.avenize.com'))failures.push('wrangler.jsonc: both production custom domains must be configured')
-try{const config=JSON.parse(vercel);if(config.git?.deploymentEnabled?.main!==true)failures.push('vercel.json: main Vercel Git deployment must be enabled');if(config.framework!=='vite'||config.outputDirectory!=='dist')failures.push('vercel.json: Vite dist output contract missing');const headers=config.headers?.flatMap(entry=>entry.headers??[])??[];const csp=headers.find(h=>h.key.toLowerCase()==='content-security-policy')?.value??'';if(!csp.includes('https://connect.facebook.net'))failures.push('vercel.json: Meta Pixel CSP origin missing');for(const key of ['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options'])if(!headers.some(h=>h.key===key))failures.push('vercel.json: required security header missing: '+key)}catch{failures.push('vercel.json: invalid JSON or missing Vercel configuration')}
+try{const config=JSON.parse(vercel);if(config.git?.deploymentEnabled?.main!==true)failures.push('vercel.json: main Vercel Git deployment must be enabled');if(config.framework!=='vite'||config.outputDirectory!=='dist')failures.push('vercel.json: Vite dist output contract missing');const headers=config.headers?.flatMap(entry=>entry.headers??[])??[];const csp=headers.find(h=>h.key.toLowerCase()==='content-security-policy')?.value??'';if(!cspAllowsOrigin(csp,'script-src','https://connect.facebook.net'))failures.push('vercel.json: exact Meta Pixel CSP origin missing');if(!cspAllowsOrigin(csp,'script-src','https://www.googletagmanager.com'))failures.push('vercel.json: exact Google tag CSP origin missing');for(const key of ['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options'])if(!headers.some(h=>h.key===key))failures.push('vercel.json: required security header missing: '+key)}catch{failures.push('vercel.json: invalid JSON or missing Vercel configuration')}
+if(!vercelMetrics.includes("['accept', 'content-type', 'user-agent']"))failures.push('api/metrics.js: Google gateway must use an explicit request-header allowlist')
+if(!measurementPrivacy.includes("new URL(targetPath, 'https://fps.goog')")||!measurementPrivacy.includes('DIRECT_IDENTITY_PARAM'))failures.push('api/lib/measurementPrivacy.js: fixed upstream and identity sanitization contract missing')
 console.log(`Infrastructure audit: ${tracked.length} tracked text files inspected; ${hosts.length} reviewed public hosts checked.`);for(const warning of warnings)console.warn(`WARN: ${warning}`);if(failures.length){console.error(`FAILED: ${failures.length} infrastructure security finding(s)`);for(const failure of failures)console.error(`FAIL: ${failure}`);process.exit(1)}console.log('PASS: infrastructure security audit completed.')
