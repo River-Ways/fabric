@@ -52,3 +52,12 @@ The candidate Cloudflare Worker policy allows only `'self'` and the Meta Pixel s
 ## Published GTM audit evidence
 
 On 2026-12-24 the public `https://www.googletagmanager.com/gtm.js?id=GTM-P5V9QWQX` response was fetched and its `resource.tags` configuration inspected. It contains 18 Google tag functions, all using destination `G-2P8RL1T60E`; no non-Google vendor script was identified in the published resource. The first-party data tag enables automatic email, phone and address collection with the auto-PII flag enabled. The auto-redaction tag explicitly enables email redaction only. Conversion marking includes `close_convert_lead`, `qualify_lead`, and `purchase`. This public configuration evidence is sufficient to reject loading the container as-is; it is not proof of account ownership or a complete GTM workspace export. No GTM account settings were changed.
+
+
+## Required deployment configuration — owner action
+
+The active production workflow in this repository deploys the Cloudflare Worker, not the Vercel project. Vercel's `META_PIXEL_ID` and `VITE_META_PIXEL_ID` variables are not automatically available to the GitHub Actions Cloudflare build.
+
+Before Preview can complete its Ads Gate checks, add a verified numeric Pixel ID as `META_PIXEL_ID` to the GitHub `staging` environment. Before a production promotion, add the verified production Pixel ID as `META_PIXEL_ID` to the GitHub `Production` environment. The workflows map that one value to both Vite's `VITE_META_PIXEL_ID` (SPA) and the Cloudflare Worker `META_PIXEL_ID` binding (static marketing pages). The deploy preflight rejects missing or malformed IDs; the Worker deploy wrapper refuses to deploy without the binding.
+
+Use a dedicated test Pixel for staging if available. Do not paste the ID into chat. No production deploy is authorized by this configuration change.
