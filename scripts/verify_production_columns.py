@@ -88,6 +88,8 @@ def extract_frontend_columns() -> dict[str, set[str]]:
 
 def request(url: str, key: str, timeout: int = 20):
     try:
+# nosemgrep
+# safe_http.request_https rejects non-HTTPS schemes and non-allowlisted hosts.
         status, body, _ = request_https(
             url, headers={"apikey": key, "Authorization": f"Bearer {key}"}, timeout=timeout
         )
