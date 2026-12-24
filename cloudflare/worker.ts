@@ -174,7 +174,7 @@ async function withSecurityHeaders(response: Response, host: string, pathname: s
     if (!html.includes('/marketing-consent.js')) {
       const pixelId = /^\d+$/.test(env.META_PIXEL_ID ?? '') ? env.META_PIXEL_ID : ''
       const pixelMeta = pixelId ? `<meta name="meta-pixel-id" content="${pixelId}">` : ''
-      const assets = `${pixelMeta}<link rel="stylesheet" href="/marketing-consent.css"><script src="/marketing-consent.js" defer></script>`
+      const assets = `${pixelMeta}<link rel="stylesheet" href="/marketing-fonts.css"><link rel="stylesheet" href="/marketing-consent.css"><script src="/marketing-consent.js" defer></script>`
       const withHead = html.replace(/<\/head\s*>/i, assets + '</head>')
       body = withHead === html ? html.replace(/<\/body\s*>/i, assets + '</body>') : withHead
     } else {
