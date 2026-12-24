@@ -28,7 +28,7 @@ describe('deployment contract', () => {
       expect(worker).toContain("'/alternatives/salesforce'")
       expect(worker).toContain("'/answers/replace-multiple-business-apps'")
       expect(worker).toContain("'/compare/avenize-vs-salesforce'")
-      expect(worker).toContain('if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)')
+      expect(worker).toContain('if (staticPage) return await withSecurityHeaders(staticPage, host, url.pathname, env)')
       expect(worker).not.toContain('if (staticPage?.ok)')
       for (const path of [
         'public/alternatives/zoho/index.html',
@@ -40,7 +40,10 @@ describe('deployment contract', () => {
     it('the deploy script targets Cloudflare, not Vercel', () => {
       const pkg = JSON.parse(read('package.json'))
       expect(pkg.scripts['deploy']).toBe('npm run deploy:cloudflare')
-      expect(pkg.scripts['deploy:cloudflare']).toContain('wrangler')
+      expect(pkg.scripts['deploy:cloudflare']).toContain('scripts/deploy-cloudflare.mjs')
+      const deployScript = read('scripts/deploy-cloudflare.mjs')
+      expect(deployScript).toContain('wrangler@4.133.0')
+      expect(deployScript).toContain("'deploy'")
       expect(JSON.stringify(pkg.scripts)).not.toMatch(/vercel\s+(deploy|--prod)/)
     })
   })

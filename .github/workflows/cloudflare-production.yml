@@ -104,6 +104,8 @@ jobs:
         run: npm run verify:deploy-env
         env:
           REQUIRE_DEPLOY_ENV: '1'
+          REQUIRE_ADS_TELEMETRY: '1'
+          VITE_META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
@@ -128,6 +130,8 @@ jobs:
           # and fails the promotion when they are empty or unresolved.
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}
+          META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ steps.source.outputs.sha }}
 
