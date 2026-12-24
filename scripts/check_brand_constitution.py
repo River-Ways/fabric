@@ -101,6 +101,11 @@ def main() -> int:
         failures.append("public homepage must visibly use The Home of Human Progress master line")
 
     marketing_css = read("src/styles/avenize-marketing-site-refinement.css")
+    marketing_consent_css = read("public/marketing-consent.css")
+    if not all(colour in marketing_consent_css for colour in ("#12372A", "#F5F1E6", "#101614", "#55615C", "#0F7A55", "#D9A21B")):
+        failures.append("static marketing consent UI must use the six approved Avenize colours")
+    if any(colour in marketing_consent_css for colour in ("#C9FA00", "#08070C", "#101311", "#19D889", "#E6B957", "#D4AF37", "#4285F4")):
+        failures.append("static marketing consent UI contains a retired brand colour")
     for path, source in (("homepage", homepage_css), ("marketing", marketing_css)):
         if re.search(r"#[0-9A-Fa-f]{3,8}\b", source):
             failures.append(f"{path} styles must use canonical tokens rather than raw hex colours")
@@ -122,6 +127,9 @@ def main() -> int:
         "src/components/OnboardingGate.tsx",
         "src/components/Shell.tsx",
         "src/components/MarketingFooter.tsx",
+        "src/components/CookieConsent.tsx",
+        "src/components/ui/button.tsx",
+        "src/components/ui/badge.tsx",
         "src/App.tsx",
         "src/pages/Contact.tsx",
         "src/pages/IndustryPage.tsx",
