@@ -58,6 +58,8 @@ jobs:
         run: npm run verify:deploy-env
         env:
           REQUIRE_DEPLOY_ENV: '1'
+          REQUIRE_ADS_TELEMETRY: '1'
+          VITE_META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
@@ -68,6 +70,7 @@ jobs:
           # is a dead artifact, so fail here rather than publishing one.
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
 
@@ -76,10 +79,11 @@ jobs:
 
       - name: Deploy Cloudflare preview
         id: deploy
-        run: npx --yes wrangler@4.133.0 deploy --config wrangler.preview.jsonc --name "avenize-pr-${{ github.event.pull_request.number }}"
+        run: npx --yes wrangler@4.133.0 deploy --config wrangler.preview.jsonc --name "avenize-pr-${{ github.event.pull_request.number }}" --var "META_PIXEL_ID:$META_PIXEL_ID"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}
 
       - name: Publish preview URL
         run: |
