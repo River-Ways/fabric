@@ -49,6 +49,18 @@ Do not put service-role, secret, JWT-signing, database-password or production Su
 The candidate Cloudflare Worker policy allows only `'self'` and the Meta Pixel script host (`connect.facebook.net`) in `script-src`. Google Tag Gateway is first-party at `/metrics/` and does not require `www.googletagmanager.com` in browser CSP. The policy does not add a bare `https:` source, wildcard, `unsafe-inline`, `unsafe-eval`, or Cloudflare Web Analytics host. The existing broad HTTPS `connect-src` rule is unchanged. The Meta script remains inert until marketing consent; CSP permission is not consent and is not proof that an event fired. Network tests must prove zero requests before consent and after withdrawal.
 
 
+## Meta browser page-URL privacy boundary
+
+Meta Pixel automatically collects the current page URL with browser events. Therefore consent alone is not sufficient to permit a PageView on every route.
+
+- Static marketing PageView is suppressed when the URL has any query string or fragment, on auth/internal/token routes, or when a path segment resembles an email, phone number, UUID or opaque token.
+- SPA Meta PageView and non-purchase events are limited to the approved public funnel routes (`/pricing`, `/signup`, `/upgrade`) and a small allowlist of non-sensitive query keys (`currency`, `plan`, `billing` as applicable).
+- A verified Purchase may be emitted only from `/app/subscription`. Before calling Meta, the browser removes the provider reference query and URL fragment from history. If the route or URL cannot be safely scrubbed, the Meta Purchase is suppressed.
+- Google gateway URL sanitization does not substitute for Meta Pixel URL controls; both paths require their own tests.
+
+These controls are fail-closed. Suppressed PageViews may reduce Meta landing-page attribution on URLs carrying campaign parameters; campaign capture remains handled by the first-party attribution flow and Google gateway. Do not weaken this boundary to increase event volume without a separate privacy review and owner decision.
+
+
 ## Published GTM audit evidence
 
 On 2026-12-24 the public `https://www.googletagmanager.com/gtm.js?id=GTM-P5V9QWQX` response was fetched and its `resource.tags` configuration inspected. It contains 18 Google tag functions, all using destination `G-2P8RL1T60E`; no non-Google vendor script was identified in the published resource. The first-party data tag enables automatic email, phone and address collection with the auto-PII flag enabled. The auto-redaction tag explicitly enables email redaction only. Conversion marking includes `close_convert_lead`, `qualify_lead`, and `purchase`. This public configuration evidence is sufficient to reject loading the container as-is; it is not proof of account ownership or a complete GTM workspace export. No GTM account settings were changed.
