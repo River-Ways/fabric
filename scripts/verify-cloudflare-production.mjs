@@ -68,7 +68,8 @@ try {
 }
 if (cspAllowsOrigin(vercelCsp, 'script-src', 'https://connect.facebook.net')) pass('Vercel CSP permits Meta Pixel')
 else fail('Vercel CSP permits Meta Pixel')
-requireText('Deploy script targets Cloudflare fallback', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
+requireText('Deploy script targets Vercel primary', pkg, /"deploy":\s*"vercel deploy --prod"/)
+requireText('Cloudflare remains an explicit Wrangler fallback', pkg, /"deploy:cloudflare":\s*"[^\"]*wrangler/)
 
 // Cloudflare remains a controlled fallback. Vercel is now the intended
 // serving platform, so its config must independently carry critical delivery
