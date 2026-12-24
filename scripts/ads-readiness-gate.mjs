@@ -49,7 +49,9 @@ async function runCode(command, args, env) {
 }
 
 const pkg = await read('package.json')
-const wrangler = await read('wrangler.jsonc')
+const vercelConfig = await read('vercel.json')
+const vercelGate = await read('scripts/verify-vercel-production.mjs')
+const vercelContract = await read('scripts/verify-vercel-config.mjs')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
@@ -58,11 +60,17 @@ const paymentProof = await read('scripts/payment-production-proof.mjs')
 const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
 const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 
-if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
-else fail('Authoritative deploy path is Cloudflare')
+if (pkg?.includes('"deploy": "vercel deploy --prod"')) pass('Authoritative deploy path is Vercel')
+else fail('Authoritative deploy path is Vercel')
 
-if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler?.includes('"custom_domain": true')) pass('app.avenize.com is declared as a Cloudflare custom domain')
-else fail('app.avenize.com Cloudflare route declaration')
+if (vercelConfig?.includes('"main": true') && vercelContract?.includes('main is enabled for production Git deployment')) pass('Vercel main-branch production deployment contract is installed')
+else fail('Vercel main-branch production deployment contract')
+
+if (vercelGate?.includes('VERIFY_VERCEL_LIVE') && vercelGate.includes('fps.goog')) pass('Vercel live gate verifies the production host and first-party measurement gateway')
+else fail('Vercel live gate and measurement gateway verification')
+
+if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && pkg?.includes('"deploy:cloudflare"')) note('Cloudflare remains an explicit, separately verified fallback; it is not the authoritative deploy target')
+else fail('Cloudflare fallback deployment verification')
 
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
@@ -88,15 +96,15 @@ if (process.env.CI) {
 // other failure = a repository/configuration defect (FAIL). Skip the live probe
 // only when the network is unavailable, and say so rather than guessing.
 if (process.env.ADS_SKIP_LIVE === '1') {
-  block('Live Cloudflare HTTP/authentication verification was skipped (ADS_SKIP_LIVE=1)')
+  block('Live Vercel HTTP/authentication verification was skipped (ADS_SKIP_LIVE=1)')
 } else {
-  const liveCode = await runCode('node', ['scripts/verify-cloudflare-production.mjs'], { VERIFY_CLOUDFLARE_LIVE: '1' })
+  const liveCode = await runCode('node', ['scripts/verify-vercel-production.mjs'], { VERIFY_VERCEL_LIVE: '1' })
   if (liveCode === 0) {
-    pass('Live Cloudflare HTTP verification passes against production')
+    pass('Live Vercel HTTP, security headers, routes and measurement gateway pass against production')
   } else if (liveCode === 2) {
-    block('Live Cloudflare HTTP verification is externally blocked by Cloudflare account settings')
+    block('Live Vercel production verification is externally blocked by the current edge/DNS path')
   } else {
-    fail('Live Cloudflare HTTP verification failed against production')
+    fail('Live Vercel production verification failed against the configured production hosts')
   }
 }
 block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
