@@ -104,13 +104,17 @@ const oneGooglePath =
 if (oneGooglePath) pass('one direct Google measurement destination is consent-gated on app and marketing pages')
 else fail('Google measurement must use only the direct G-Y3Z19CEEP8 path after analytics consent')
 
+const gatewayBlock = cloudflareWorker?.split('async function proxyGoogleTagGateway')[1]?.split('async function withSecurityHeaders')[0] ?? ''
 const privacyMinimizedGateway =
-  cloudflareWorker?.includes("target.hostname = 'fps.goog'")
-  && cloudflareWorker.includes("X-Gtg-Tag-Id")
-  && !cloudflareWorker.includes('X-Forwarded-For')
-  && !cloudflareWorker.includes('CF-Connecting-IP')
-  && !cloudflareWorker.includes('X-Forwarded-Geolocation')
-  && !cloudflareWorker.includes('X-Forwarded-Country')
+  gatewayBlock.includes("target.hostname = 'fps.goog'")
+  && gatewayBlock.includes("X-Gtg-Tag-Id")
+  && gatewayBlock.includes("['accept', 'content-type', 'user-agent']")
+  && !gatewayBlock.includes("request.headers.get('cookie')")
+  && !gatewayBlock.includes("request.headers.get('authorization')")
+  && !gatewayBlock.includes('X-Forwarded-For')
+  && !gatewayBlock.includes('CF-Connecting-IP')
+  && !gatewayBlock.includes('X-Forwarded-Geolocation')
+  && !gatewayBlock.includes('X-Forwarded-Country')
 if (privacyMinimizedGateway) pass('Google Tag Gateway forwards no client IP, cookies or precise location')
 else fail('Google Tag Gateway must not forward client IP or precise location')
 
