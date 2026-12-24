@@ -30,6 +30,8 @@ def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: by
     headers = {"apikey": key, "Authorization": f"Bearer {bearer or key}"}
     if body is not None: headers["Content-Type"] = "application/json"
     try:
+# nosemgrep
+# safe_http.request_https enforces HTTPS, port 443 and an Avenize/Supabase host allowlist.
         status, response_body, _ = request_https(
             base + endpoint, headers=headers, method=method, body=body, timeout=20
         )
