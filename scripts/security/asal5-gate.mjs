@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { cspAllowsOrigin } from '../lib/csp.mjs'
 
 const required = [
   'package-lock.json',
@@ -43,7 +44,7 @@ for (const [name, value] of [
 ]) {
   if (!getVercelHeader(name).includes(value)) failures.push(`vercel.json: ${name} policy missing or incorrect`)
 }
-if (!vercelCsp.includes('https://connect.facebook.net')) failures.push('vercel.json: CSP does not permit the consent-gated Meta Pixel script')
+if (!cspAllowsOrigin(vercelCsp, 'script-src', 'https://connect.facebook.net')) failures.push('vercel.json: CSP does not permit the consent-gated Meta Pixel script')
 if (/script-src[^;]*unsafe-inline/.test(vercelCsp)) failures.push('vercel.json: script-src still permits unsafe-inline')
 
 const index = fs.readFileSync('index.html','utf8')
