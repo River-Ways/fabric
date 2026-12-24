@@ -133,6 +133,7 @@ export default function AuthCallback() {
     const type = searchParams.get('type')
     const hadCode = !!searchParams.get('code') || !!exchangedSession
     const inviteToken = inviteTokenRef.current
+    if (inviteToken) window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
 
     if (type === 'recovery') {
       if (activeSession) navigate('/update-password', { replace: true })
@@ -169,7 +170,6 @@ export default function AuthCallback() {
         setError('This invitation confirmation has expired. Ask the business owner to send a new invitation.')
         return
       }
-      window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
       const { error: inviteError } = await acceptConfirmedInvite(supabase, inviteToken, activeSession.user)
       if (inviteError) {
         setError(inviteError.message || 'We could not accept this invitation. Please ask the business owner to send a new link.')
@@ -267,11 +267,11 @@ export default function AuthCallback() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--av-bg,#F8F9FA)] px-4">
-        <div className="w-full max-w-md bg-[var(--av-surface,#fff)] rounded-2xl border border-black/[0.06] p-8 text-center space-y-6">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)] px-4">
+        <div className="w-full max-w-md bg-[var(--av-color-aged-paper)] rounded-2xl border border-[var(--av-border)] p-8 text-center space-y-6">
           <div className="w-16 h-16 rounded-full bg-[var(--av-danger-soft)] flex items-center justify-center mx-auto"><svg className="w-8 h-8 text-[var(--av-danger)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></div>
           <div><h2 className="text-xl font-semibold text-[var(--av-text)]">Something went wrong</h2><p className="text-sm text-[var(--av-text-secondary)] mt-2">{error}</p></div>
-          <button onClick={() => window.location.assign('/login')} className="inline-block px-6 py-3 rounded-xl avenize-gradient text-white font-medium">Back to Sign In</button>
+          <button onClick={() => window.location.assign('/login')} className="inline-block px-6 py-3 rounded-xl bg-[var(--av-color-forest)] text-[var(--av-color-parchment)] font-medium">Back to Sign In</button>
         </div>
       </div>
     )
