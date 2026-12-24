@@ -81,7 +81,7 @@ def main() -> int:
     if 'AvenizeMark variant="mono"' not in onboarding_page or "var(--av-color-forest)" not in onboarding_page:
         failures.append("onboarding must preview the fixed Avenize wordmark and forest identity")
     homepage_css = read("src/styles/avenize-homepage-excellence.css")
-    if re.search(r"#[0-9A-Fa-f]{3,8}\\b", homepage_css):
+    if re.search(r"#[0-9A-Fa-f]{3,8}\b", homepage_css):
         failures.append("public homepage CSS must use canonical tokens rather than raw hex colours")
     for token in (
         "--av-home-ink:var(--av-color-obsidian)",
