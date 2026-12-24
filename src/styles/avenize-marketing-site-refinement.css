@@ -17,10 +17,11 @@
 .av-marketing-nav__cta {
   min-height: 42px; display: inline-flex; align-items: center; gap: 8px;
   padding: 0 16px; border-radius: 10px; font-size: 12px; font-weight: 700;
+  background: var(--av-color-forest); color: var(--av-color-parchment);
   box-shadow: none !important;
   transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
 }
-.av-marketing-nav__cta:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(16,22,20,.12) !important; }
+.av-marketing-nav__cta:hover { background: var(--av-color-deep-emerald); color: var(--av-color-parchment); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(16,22,20,.12) !important; }
 .av-marketing-mobile-menu { margin-top: 8px; padding: 8px; border: 1px solid rgba(16,22,20,.10); border-radius: 14px; background: var(--av-color-parchment); box-shadow: 0 12px 32px rgba(16,22,20,.10); }
 .av-marketing-mobile-menu > * { min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; transition: background .18s ease; }
 .av-marketing-mobile-menu > *:hover { background: var(--av-color-aged-paper); }
