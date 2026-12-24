@@ -59,5 +59,5 @@ else fail('authenticated app routes are excluded from indexing')
 
 for (const item of checks) console.log(`${item.ok ? 'PASS' : 'FAIL'}: ${item.name}`)
 const failed = checks.filter((item) => !item.ok)
-console.log(`\\nVercel deployment contract: ${checks.length - failed.length}/${checks.length} checks passing.`)
+console.log(`\nVercel deployment contract: ${checks.length - failed.length}/${checks.length} checks passing.`)
 if (failed.length) process.exit(1)
