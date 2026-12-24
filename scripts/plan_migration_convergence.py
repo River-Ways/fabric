@@ -20,9 +20,12 @@ anything.
 Usage:
   python3 scripts/plan_migration_convergence.py
   python3 scripts/plan_migration_convergence.py --json
+  # Read-only replay of older evidence (requires external CONV_OUT):
+  python3 scripts/plan_migration_convergence.py --json --allow-older-artifact
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -417,13 +420,44 @@ def build_plan(artifact: dict) -> dict:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Build a convergence plan from the committed probe artifact."
+    )
+    parser.add_argument("--json", action="store_true", help="print the generated plan as JSON")
+    parser.add_argument(
+        "--allow-older-artifact",
+        action="store_true",
+        help=(
+            "allow a read-only replay of older committed evidence; requires --json "
+            "and an explicit CONV_OUT outside the repository"
+        ),
+    )
+    args = parser.parse_args()
+
+    # This escape hatch exists only for the read-only reproducibility verifier.
+    # Requiring JSON output and an external scratch path prevents it from
+    # overwriting the reviewed plan. Approval and apply keep strict ancestry.
+    if args.allow_older_artifact:
+        if not args.json:
+            parser.error("--allow-older-artifact requires --json")
+        if not os.environ.get("CONV_OUT"):
+            parser.error(
+                "--allow-older-artifact requires an explicit CONV_OUT outside the repository"
+            )
+        try:
+            OUT.resolve().relative_to(ROOT.resolve())
+        except ValueError:
+            pass
+        else:
+            parser.error("--allow-older-artifact requires CONV_OUT outside the repository")
+
     # Provenance gate (issue #614): the plan is derived ONLY from the committed,
     # self-hashed, candidate-bound probe artifact. If it is absent, stale or
     # tampered with, refuse with a distinct exit - never fall back to
     # reconstructing evidence from the plan itself.
     try:
         artifact = load_artifact()
-        assert_candidate_in_history(artifact)
+        assert_candidate_in_history(artifact, allow_older=args.allow_older_artifact)
     except ProvenanceError as exc:
         print(f"REFUSED (provenance): {exc}", file=sys.stderr)
         return exc.code
@@ -443,7 +477,7 @@ def main() -> int:
 
     OUT.write_text(json.dumps(plan, indent=2, sort_keys=True) + "\n")
 
-    if "--json" in sys.argv:
+    if args.json:
         print(json.dumps(plan, indent=2, sort_keys=True))
         return 0
 

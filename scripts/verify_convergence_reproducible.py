@@ -64,7 +64,12 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as td:
         out = Path(td) / "regenerated.json"
         proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "plan_migration_convergence.py")],
+            [
+                sys.executable,
+                str(ROOT / "scripts" / "plan_migration_convergence.py"),
+                "--json",
+                "--allow-older-artifact",
+            ],
             capture_output=True,
             text=True,
             env={
