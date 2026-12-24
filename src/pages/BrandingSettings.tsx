@@ -278,9 +278,9 @@ export default function BrandingSettings() {
                 style={{ backgroundColor: branding.surface_color }}
               >
                 <div className="flex items-center gap-3 mb-4">
+                  {/* Tenant-owned brand preview only; this does not change Avenize's global identity. */}
                   <div
                     className="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold"
-                    /* Tenant-owned brand preview only; this does not change Avenize's global identity. */
                     style={{ background: `linear-gradient(135deg, ${branding.primary_color}, ${branding.accent_color})` }}
                   >
                     A
