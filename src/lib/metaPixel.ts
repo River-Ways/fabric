@@ -25,6 +25,7 @@ interface QueuedCall { args: unknown[] }
 let queue: QueuedCall[] = []
 let injected = false
 let initDone = false
+let lastPageViewKey = ''
 
 function hasMarketingConsent(): boolean {
   if (typeof window === 'undefined') return false
@@ -83,7 +84,20 @@ function track(event: string, params?: Record<string, unknown>): void {
   window.fbq!('track', event, params)
 }
 
-export function trackPageView(): void { track('PageView') }
+export function trackPageView(): void {
+  if (!hasMarketingConsent() || !isMetaPixelEnabled() || typeof window === 'undefined') return
+  const pageKey = window.location.pathname + window.location.search
+  if (lastPageViewKey === pageKey) return
+  lastPageViewKey = pageKey
+  track('PageView')
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('avenize:consent-updated', () => {
+    if (hasMarketingConsent()) trackPageView()
+    else lastPageViewKey = ''
+  })
+}
 export function trackViewContent(contentName: string): void { track('ViewContent', { content_name: contentName }) }
 export function trackStartOnboarding(): void { track('StartOnboarding') }
 export function trackPreSignupComplete(industry?: string | null, teamSize?: string | null, firstWin?: string | null): void {
