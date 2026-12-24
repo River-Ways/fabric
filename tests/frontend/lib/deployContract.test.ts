@@ -175,6 +175,8 @@ describe('deployment contract', () => {
       const script = read('scripts/verify-deploy-env.mjs')
       expect(script).toContain('REQUIRE_DEPLOY_ENV')
       expect(script).toContain("process.env.VERCEL === '1'")
+      expect(script).toContain("process.env.VITE_META_PIXEL_ID")
+      expect(script).toContain('numeric Meta Pixel ID')
       expect(script).toMatch(/placeholder\.supabase\.co/)
       expect(script).toMatch(/YOUR_|REPLACE_/)
     })
