@@ -93,10 +93,16 @@ export function trackPageView(): void {
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('avenize:consent-updated', () => {
+  const metaWindow = window as Window & { __avenizeMetaPixelConsentListener?: EventListener }
+  if (metaWindow.__avenizeMetaPixelConsentListener) {
+    window.removeEventListener('avenize:consent-updated', metaWindow.__avenizeMetaPixelConsentListener)
+  }
+  const consentListener: EventListener = () => {
     if (hasMarketingConsent()) trackPageView()
     else lastPageViewKey = ''
-  })
+  }
+  metaWindow.__avenizeMetaPixelConsentListener = consentListener
+  window.addEventListener('avenize:consent-updated', consentListener)
 }
 export function trackViewContent(contentName: string): void { track('ViewContent', { content_name: contentName }) }
 export function trackStartOnboarding(): void { track('StartOnboarding') }
