@@ -55,6 +55,7 @@ jobs:
       - name: Install Nuclei
         run: |
           go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.6.2
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
           nuclei -version
       - name: Run Nuclei against authorized Avenize target
         env:
