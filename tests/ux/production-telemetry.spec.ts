@@ -57,6 +57,8 @@ test.describe('Production acquisition telemetry gate', () => {
     await page.addInitScript(() => localStorage.clear())
     await page.goto('https://avenize.com/')
 
+    await expect(page.locator('.brand-wordmark')).toHaveText('avenize')
+    await expect(page.getByText('THE HOME OF HUMAN PROGRESS')).toBeVisible()
     const accept = page.getByRole('button', { name: /^accept all$/i })
     await expect(accept).toBeVisible()
     const pixelId = await page.locator('meta[name="meta-pixel-id"]').getAttribute('content')
