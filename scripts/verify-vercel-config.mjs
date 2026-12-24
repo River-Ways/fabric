@@ -5,7 +5,7 @@
  * the Vercel project, environment variables, domains, or deployments.
  */
 import { readFile } from 'node:fs/promises'
-import { cspAllowsOrigin } from './lib/csp.mjs'
+import { cspAllowsOrigin, cspContainsOrigin } from './lib/csp.mjs'
 
 const config = JSON.parse(await readFile('vercel.json', 'utf8'))
 const gatewayHandler = await readFile('api/metrics.js', 'utf8')
@@ -64,12 +64,13 @@ if (hasHostRule(config.rewrites ?? [], 'avenize.com', '/index.html')) pass('mark
 else fail('marketing host public SPA routes have an index fallback')
 
 const csp = header('Content-Security-Policy') ?? ''
-if (cspAllowsOrigin(csp, 'script-src', 'https://connect.facebook.net') && !csp.includes('https://www.googletagmanager.com') && !csp.includes('static.cloudflareinsights.com')) pass('CSP permits consent-gated Meta Pixel and excludes direct GTM/Cloudflare analytics')
+if (cspAllowsOrigin(csp, 'script-src', 'https://connect.facebook.net') && !cspContainsOrigin(csp, 'script-src', 'https://www.googletagmanager.com') && !cspContainsOrigin(csp, 'script-src', 'https://static.cloudflareinsights.com')) pass('CSP permits consent-gated Meta Pixel and excludes direct GTM/Cloudflare analytics')
 else fail('CSP must permit Meta Pixel but exclude direct GTM and Cloudflare analytics')
 
 const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
+const scriptSources = scriptSrc.split(/\s+/).slice(1)
 const styleSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('style-src ')) ?? ''
-if (scriptSrc && !scriptSrc.includes("'unsafe-inline'") && !scriptSrc.includes("'unsafe-eval'")) pass('script-src blocks inline scripts and eval')
+if (scriptSrc && !scriptSources.some((source) => source === 'https:' || source === 'http:' || source === 'data:' || source === 'blob:' || source === '*' || source.includes('*')) && !scriptSrc.includes("'unsafe-inline'") && !scriptSrc.includes("'unsafe-eval'")) pass('script-src blocks inline scripts and eval')
 else fail('script-src blocks inline scripts and eval')
 if (styleSrc && !styleSrc.includes("'unsafe-inline'")) pass('style-src does not permit inline style blocks')
 else fail('style-src does not permit inline style blocks')

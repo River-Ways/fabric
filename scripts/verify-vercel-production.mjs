@@ -5,7 +5,7 @@
  * This is read-only. It never signs in, sends a measurement event, changes
  * DNS, promotes a deployment, or writes to Supabase/payment providers.
  */
-import { cspAllowsOrigin } from './lib/csp.mjs'
+import { cspAllowsOrigin, cspContainsOrigin } from './lib/csp.mjs'
 
 const MARKETING = process.env.ADS_VERCEL_BASE_URL ?? 'https://avenize.com'
 const APP = process.env.ADS_VERCEL_APP_URL ?? 'https://app.avenize.com'
@@ -80,8 +80,10 @@ if (appLogin) {
   const csp = appLogin.headers.get('content-security-policy') ?? ''
   const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
   const styleSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('style-src ')) ?? ''
+  const scriptSources = scriptSrc.split(/\s+/).slice(1)
   if (cspAllowsOrigin(csp, 'script-src', 'https://connect.facebook.net') &&
-      !csp.includes('https://www.googletagmanager.com') && !csp.includes('static.cloudflareinsights.com') &&
+      !scriptSources.some((source) => source === 'https:' || source === 'http:' || source === 'data:' || source === 'blob:' || source === '*' || source.includes('*')) &&
+      !cspContainsOrigin(csp, 'script-src', 'https://www.googletagmanager.com') && !cspContainsOrigin(csp, 'script-src', 'https://static.cloudflareinsights.com') &&
       !scriptSrc.includes("'unsafe-inline'") && !scriptSrc.includes("'unsafe-eval'") &&
       styleSrc && !styleSrc.includes("'unsafe-inline'")) {
     pass('Vercel CSP permits consent-gated Meta Pixel and blocks direct GTM and inline scripts/styles')

@@ -92,11 +92,17 @@ describe('deployment contract', () => {
       expect(values.get('X-Content-Type-Options')).toBe('nosniff')
       expect(values.get('X-Frame-Options')).toBe('DENY')
       expect(values.get('Content-Security-Policy')).toContain('https://connect.facebook.net')
-      expect(values.get('Content-Security-Policy')).not.toContain('https://www.googletagmanager.com')
       const csp = String(values.get('Content-Security-Policy') ?? '')
       const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
+      expect(scriptSrc.split(/\s+/)).not.toContain('https://www.googletagmanager.com')
       const styleSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('style-src ')) ?? ''
       expect(scriptSrc).not.toContain("'unsafe-inline'")
+      expect(scriptSrc.split(/\s+/)).not.toContain('https:')
+      expect(scriptSrc.split(/\s+/)).not.toContain('http:')
+      expect(scriptSrc.split(/\s+/)).not.toContain('data:')
+      expect(scriptSrc.split(/\s+/)).not.toContain('blob:')
+      expect(scriptSrc.split(/\s+/)).not.toContain('*')
+      expect(scriptSrc.split(/\s+/).some((source) => source.includes('*'))).toBe(false)
       expect(styleSrc).not.toContain("'unsafe-inline'")
     })
 
