@@ -126,6 +126,62 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     }
   })
 
+  it('redacts sensitive page URLs and direct-identity fields before forwarding measurement', async () => {
+    const upstream = vi.fn(async (_request: Request) => new Response('ok', { status: 200 }))
+    vi.stubGlobal('fetch', upstream)
+    const pageLocation = 'https://app.avenize.com/auth/callback?token=invite-secret&utm_source=email&email=private%40example.com#fragment'
+    const referrer = 'https://mail.example.com/?email=private%40example.com'
+    const query = new URLSearchParams({
+      en: 'page_view',
+      dl: pageLocation,
+      dr: referrer,
+      'ep.email': 'private@example.com',
+    })
+    const body = new URLSearchParams({
+      en: 'page_view',
+      dl: pageLocation,
+      dr: referrer,
+      'ep.phone': '+2348000000000',
+      'ep.user_id': 'internal-user-uuid',
+      'ep.page_location': pageLocation,
+    })
+    const request = new Request(\`https://app.avenize.com/metrics/g/collect?\${query.toString()}\`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Cookie: 'session=private' },
+      body: body.toString(),
+    })
+
+    const response = await (worker as any).fetch(request, makeEnv())
+    expect(response.status).toBe(200)
+    expect(upstream).toHaveBeenCalledTimes(1)
+    const upstreamRequest = upstream.mock.calls[0][0] as Request
+    const queryParams = new URL(upstreamRequest.url).searchParams
+    expect(queryParams.get('dl')).toBe('https://app.avenize.com/auth/callback?utm_source=email')
+    expect(queryParams.get('dr')).toBe('https://mail.example.com/')
+    expect(queryParams.has('ep.email')).toBe(false)
+
+    const bodyParams = new URLSearchParams(await upstreamRequest.text())
+    expect(bodyParams.get('dl')).toBe('https://app.avenize.com/auth/callback?utm_source=email')
+    expect(bodyParams.get('dr')).toBe('https://mail.example.com/')
+    expect(bodyParams.get('ep.page_location')).toBe('https://app.avenize.com/auth/callback?utm_source=email')
+    expect(bodyParams.has('ep.phone')).toBe(false)
+    expect(bodyParams.has('ep.user_id')).toBe(false)
+    expect(upstreamRequest.headers.has('cookie')).toBe(false)
+  })
+
+  it('fails closed on unknown measurement body encodings', async () => {
+    const upstream = vi.fn(async (_request: Request) => new Response('ok'))
+    vi.stubGlobal('fetch', upstream)
+    const request = new Request('https://app.avenize.com/metrics/g/collect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: 'uninspectable-private-payload',
+    })
+    const response = await (worker as any).fetch(request, makeEnv())
+    expect(response.status).toBe(415)
+    expect(upstream).not.toHaveBeenCalled()
+  })
+
   it('rejects an unexpected measurement ID and unsupported proxy methods', async () => {
     const upstream = vi.fn(async (_request: Request) => new Response('ok'))
     vi.stubGlobal('fetch', upstream)
