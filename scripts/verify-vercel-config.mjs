@@ -10,6 +10,13 @@ import { cspAllowsOrigin } from './lib/csp.mjs'
 const config = JSON.parse(await readFile('vercel.json', 'utf8'))
 const gatewayHandler = await readFile('api/metrics.js', 'utf8')
 const gatewayPrivacy = await readFile('api/lib/measurementPrivacy.js', 'utf8')
+const marketingShell = await readFile('scripts/normalize-marketing-shells.mjs', 'utf8')
+const cookieConsent = await readFile('src/components/CookieConsent.tsx', 'utf8')
+const notificationBell = await readFile('src/components/NotificationBell.tsx', 'utf8')
+const governanceExport = await readFile('src/lib/governance.ts', 'utf8')
+const publicMarketing = await readFile('public/marketing/index.html', 'utf8')
+const publicDownload = await readFile('public/download/index.html', 'utf8')
+const publicDeleteAccount = await readFile('public/delete-account.html', 'utf8')
 const checks = []
 const pass = (name) => checks.push({ name, ok: true })
 const fail = (name) => checks.push({ name, ok: false })
@@ -57,8 +64,15 @@ if (hasHostRule(config.rewrites ?? [], 'avenize.com', '/index.html')) pass('mark
 else fail('marketing host public SPA routes have an index fallback')
 
 const csp = header('Content-Security-Policy') ?? ''
-if (cspAllowsOrigin(csp, 'script-src', 'https://connect.facebook.net') && cspAllowsOrigin(csp, 'script-src', 'https://www.googletagmanager.com')) pass('CSP permits consent-gated Meta Pixel and GTM scripts')
-else fail('CSP permits Meta Pixel and GTM scripts')
+if (cspAllowsOrigin(csp, 'script-src', 'https://connect.facebook.net') && !csp.includes('https://www.googletagmanager.com') && !csp.includes('static.cloudflareinsights.com')) pass('CSP permits consent-gated Meta Pixel and excludes direct GTM/Cloudflare analytics')
+else fail('CSP must permit Meta Pixel but exclude direct GTM and Cloudflare analytics')
+
+const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
+const styleSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('style-src ')) ?? ''
+if (scriptSrc && !scriptSrc.includes("'unsafe-inline'") && !scriptSrc.includes("'unsafe-eval'")) pass('script-src blocks inline scripts and eval')
+else fail('script-src blocks inline scripts and eval')
+if (styleSrc && !styleSrc.includes("'unsafe-inline'")) pass('style-src does not permit inline style blocks')
+else fail('style-src does not permit inline style blocks')
 
 if (header('Strict-Transport-Security')?.includes('max-age=63072000')) pass('HSTS is configured')
 else fail('HSTS is configured')
@@ -75,6 +89,11 @@ else fail('service worker scope and revalidation are configured')
 if ((config.headers ?? []).some((entry) => entry.source === '/app(.*)' && entry.headers?.some((item) => item.key === 'X-Robots-Tag' && item.value.includes('noindex')))) pass('authenticated app routes are excluded from indexing')
 else fail('authenticated app routes are excluded from indexing')
 
+if (marketingShell.includes('normalizeStandaloneConsent') && marketingShell.includes('dist/download/index.html') && marketingShell.includes('dist/delete-account.html')) pass('standalone public pages receive consent metadata and controls')
+else fail('standalone public pages receive consent metadata and controls')
+
+if (!cookieConsent.includes('<style>') && !notificationBell.includes('<style>') && !governanceExport.includes('<style>') && !publicMarketing.includes('<script>') && !publicMarketing.includes('<style>') && publicMarketing.includes('/marketing-home.js') && !publicDownload.includes('<script>') && !publicDownload.includes('<style>') && publicDownload.includes('/download.js') && publicDownload.includes('/download.css') && !publicDeleteAccount.includes('<style>') && !publicDeleteAccount.includes('<script>') && publicDeleteAccount.includes('/delete-account.css')) pass('app and public HTML use external scripts/styles compatible with strict CSP')
+else fail('app and public HTML must not contain inline script/style blocks under strict CSP')
 for (const item of checks) console.log(`${item.ok ? 'PASS' : 'FAIL'}: ${item.name}`)
 const failed = checks.filter((item) => !item.ok)
 console.log(`\nVercel deployment contract: ${checks.length - failed.length}/${checks.length} checks passing.`)

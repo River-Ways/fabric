@@ -57,6 +57,11 @@ describe('consent — observed gtag behaviour', () => {
   beforeEach(() => {
     localStorage.clear()
     delete (window as unknown as { gtag?: unknown }).gtag
+    const consentWindow = window as Window & { __avenizeGoogleTagLoaded?: boolean; __avenizeGoogleTagLoading?: boolean; __avenizeGoogleTagConfigured?: boolean }
+    delete consentWindow.__avenizeGoogleTagLoaded
+    delete consentWindow.__avenizeGoogleTagLoading
+    delete consentWindow.__avenizeGoogleTagConfigured
+    document.querySelectorAll('script[data-avenize-google-tag], script[data-avenize-gtm]').forEach((script) => script.remove())
   })
 
   afterEach(() => {
@@ -98,6 +103,30 @@ describe('consent — observed gtag behaviour', () => {
     expect(granted, 'A denied preference must never be replayed as granted.').toBe(false)
   })
 
+  it('loads only the first-party Google tag after analytics consent; never loads GTM or Cloudflare Analytics', () => {
+    installGtagSpy()
+    renderConsentAndShowBanner()
+    expect(document.querySelector('script[data-avenize-google-tag]')).toBeNull()
+    expect(document.querySelector('script[src*="gtm.js"]')).toBeNull()
+    expect(document.querySelector('script[src*="static.cloudflareinsights.com"]')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /^accept all$/i }))
+    const script = document.querySelector('script[data-avenize-google-tag]') as HTMLScriptElement | null
+    expect(script).toBeTruthy()
+    expect(script?.getAttribute('src')).toBe('/metrics/?id=G-Y3Z19CEEP8')
+    expect(document.querySelector('script[src*="gtm.js"]')).toBeNull()
+    expect(document.querySelector('script[src*="static.cloudflareinsights.com"]')).toBeNull()
+  })
+
+  it('does not load Google measurement when only marketing consent is granted', () => {
+    installGtagSpy()
+    renderConsentAndShowBanner()
+    fireEvent.click(screen.getByRole('button', { name: /customize/i }))
+    fireEvent.click(screen.getByRole('switch', { name: /marketing cookies/i }))
+    fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
+    expect(document.querySelector('script[data-avenize-google-tag]')).toBeNull()
+  })
+
   it('D1: rejecting sends an explicit analytics_storage=denied (revocation)', () => {
     // Fresh visitor: the banner is only rendered when no choice is stored.
     const calls = installGtagSpy()
@@ -113,14 +142,20 @@ describe('consent — observed gtag behaviour', () => {
     ).toBe(true)
   })
 
-  it('accepting sends granted for analytics and marketing', () => {
+  it('accepting grants analytics but keeps Google advertising signals denied', () => {
     const calls = installGtagSpy()
     renderConsentAndShowBanner()
     calls.length = 0
     fireEvent.click(screen.getByRole('button', { name: /accept all/i }))
 
     expect(calls.some(c => c.kind === 'update' && c.payload.analytics_storage === 'granted')).toBe(true)
-    expect(calls.some(c => c.kind === 'update' && c.payload.ad_storage === 'granted')).toBe(true)
+    const update = calls.filter(c => c.kind === 'update').pop()
+    expect(update?.payload.ad_storage).toBe('denied')
+    expect(update?.payload.ad_user_data).toBe('denied')
+    expect(update?.payload.ad_personalization).toBe('denied')
+    expect(update?.payload.functionality_storage).toBe('granted')
+    expect(update?.payload.personalization_storage).toBe('granted')
+    expect(update?.payload.security_storage).toBe('granted')
   })
 })
 
@@ -140,6 +175,11 @@ describe('consent — withdrawal must be reachable (D3)', () => {
   beforeEach(() => {
     localStorage.clear()
     delete (window as unknown as { gtag?: unknown }).gtag
+    const consentWindow = window as Window & { __avenizeGoogleTagLoaded?: boolean; __avenizeGoogleTagLoading?: boolean; __avenizeGoogleTagConfigured?: boolean }
+    delete consentWindow.__avenizeGoogleTagLoaded
+    delete consentWindow.__avenizeGoogleTagLoading
+    delete consentWindow.__avenizeGoogleTagConfigured
+    document.querySelectorAll('script[data-avenize-google-tag], script[data-avenize-gtm]').forEach((script) => script.remove())
   })
 
   afterEach(() => {
@@ -205,7 +245,7 @@ describe('consent — withdrawal must be reachable (D3)', () => {
     ).toBe(0)
   })
 
-  it('D3: revoking through the reopened panel denies all four consent signals', () => {
+  it('D3: revoking through the reopened panel denies analytics, functional and advertising signals', () => {
     const calls = renderStored({ analytics: true, marketing: true, functional: true })
     openPreferences()
     calls.length = 0
@@ -213,12 +253,16 @@ describe('consent — withdrawal must be reachable (D3)', () => {
     // Withdraw analytics and marketing, then save — the withdrawal journey.
     fireEvent.click(screen.getByRole('switch', { name: /analytics cookies/i }))
     fireEvent.click(screen.getByRole('switch', { name: /marketing cookies/i }))
+    fireEvent.click(screen.getByRole('switch', { name: /functional cookies/i }))
     fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
 
     const update = calls.filter(c => c.kind === 'update').pop()
     expect(update, 'Saving must push a consent update.').toBeTruthy()
     expect(update!.payload).toEqual({
       analytics_storage: 'denied',
+      functionality_storage: 'denied',
+      personalization_storage: 'denied',
+      security_storage: 'granted',
       ad_storage: 'denied',
       ad_user_data: 'denied',
       ad_personalization: 'denied',

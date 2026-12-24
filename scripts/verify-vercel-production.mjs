@@ -36,7 +36,8 @@ async function probe({ label, url, method = 'GET', status, headers = {}, bodyInc
     }
     if (bodyIncludes) {
       const body = await response.text()
-      if (!body.includes(bodyIncludes)) {
+      const required = Array.isArray(bodyIncludes) ? bodyIncludes : [bodyIncludes]
+      if (required.some((value) => !body.includes(value))) {
         fail(`${label} (served content did not contain the expected directive)`, challenge)
         return response
       }
@@ -54,7 +55,9 @@ if (process.env.VERIFY_VERCEL_LIVE !== '1') {
   process.exit(2)
 }
 
-await probe({ label: 'Vercel marketing homepage returns 200', url: `${MARKETING}/`, status: 200 })
+await probe({ label: 'Vercel marketing homepage returns 200 with consent controller and Pixel metadata', url: `${MARKETING}/`, status: 200, bodyIncludes: ['meta-pixel-id', '/marketing-consent.js', '/marketing-consent.css'] })
+await probe({ label: 'Vercel download page returns 200 with consent controls', url: `${MARKETING}/download/`, status: 200, bodyIncludes: ['meta-pixel-id', '/marketing-consent.js', '/marketing-consent.css', '/download.js', '/download.css'] })
+await probe({ label: 'Vercel account deletion page returns 200 with consent controls', url: `${MARKETING}/delete-account.html`, status: 200, bodyIncludes: ['meta-pixel-id', '/marketing-consent.js', '/marketing-consent.css', '/delete-account.css'] })
 await probe({
   label: 'app root redirects to /app',
   url: `${APP}/`,
@@ -75,11 +78,15 @@ const appLogin = await probe({
 })
 if (appLogin) {
   const csp = appLogin.headers.get('content-security-policy') ?? ''
+  const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
+  const styleSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('style-src ')) ?? ''
   if (cspAllowsOrigin(csp, 'script-src', 'https://connect.facebook.net') &&
-      cspAllowsOrigin(csp, 'script-src', 'https://www.googletagmanager.com')) {
-    pass('Vercel CSP permits only the exact consent-gated Meta and Google script origins')
+      !csp.includes('https://www.googletagmanager.com') && !csp.includes('static.cloudflareinsights.com') &&
+      !scriptSrc.includes("'unsafe-inline'") && !scriptSrc.includes("'unsafe-eval'") &&
+      styleSrc && !styleSrc.includes("'unsafe-inline'")) {
+    pass('Vercel CSP permits consent-gated Meta Pixel and blocks direct GTM and inline scripts/styles')
   } else {
-    fail('Vercel CSP is missing an exact consent-gated Meta or Google script origin')
+    fail('Vercel CSP must permit Meta Pixel, exclude direct GTM, and block inline scripts/styles')
   }
 }
 await probe({

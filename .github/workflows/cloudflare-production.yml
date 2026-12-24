@@ -1,11 +1,11 @@
-name: Avenize Cloudflare Production
+name: Avenize Cloudflare Fallback Production
 
-# Production promotion for avenize.com / app.avenize.com.
+# Fallback-only promotion for avenize.com / app.avenize.com. Vercel is the primary web host.
 #
 # Deliberately manual: docs/operations/CLOUDFLARE_PRODUCTION.md requires an
 # operator to run this from main and type PROMOTE, so ordinary branch activity
-# can never become production traffic. Cloudflare Workers Builds (automatic
-# Git-based production deploys) stays disabled by policy.
+# can never become production traffic. Vercel Git integration is the primary production deployment path. This workflow
+# remains a manual fallback and must not be triggered by ordinary branch activity.
 #
 # This workflow is the production path that CLOUDFLARE_PRODUCTION.md documents.
 # Do not add a push trigger without intentionally changing that release policy.
@@ -44,11 +44,9 @@ jobs:
     steps:
       - name: Verify operator confirmation
         shell: pwsh
-        env:
-          CONFIRM_INPUT: ${{ inputs.confirm }}
         run: |
-          if ($env:CONFIRM_INPUT -ne "PROMOTE") {
-             Write-Error "Confirmation input must be exactly PROMOTE."
+          if ("${{ inputs.confirm }}" -ne "PROMOTE") {
+            Write-Error "Confirmation input must be exactly PROMOTE. Received: '${{ inputs.confirm }}'"
             exit 1
           }
           Write-Host "Production promotion confirmed."
@@ -70,12 +68,10 @@ jobs:
 
       - name: Enforce main-only production promotion
         shell: pwsh
-        env:
-          REF_INPUT: ${{ inputs.ref }}
         run: |
           $branch = git rev-parse --abbrev-ref HEAD
-          if ($env:REF_INPUT -ne "main") {
-             Write-Error "Production may only be promoted from 'main'."
+          if ("${{ inputs.ref }}" -ne "main") {
+            Write-Error "Production may only be promoted from 'main'. Received ref: '${{ inputs.ref }}'."
             exit 1
           }
           if ($branch -ne "main") {
@@ -108,6 +104,8 @@ jobs:
         run: npm run verify:deploy-env
         env:
           REQUIRE_DEPLOY_ENV: '1'
+          REQUIRE_ADS_TELEMETRY: '1'
+          VITE_META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
@@ -123,7 +121,8 @@ jobs:
             ForEach-Object { $_.Line } |
             Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+           REQUIRE_ADS_TELEMETRY: '1'
+         CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # Build-time configuration. Vite inlines these into the bundle, so
           # without them the deploy would publish an app pointed at
@@ -132,6 +131,8 @@ jobs:
           # and fails the promotion when they are empty or unresolved.
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}
+          META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ steps.source.outputs.sha }}
 
@@ -148,15 +149,12 @@ jobs:
       - name: Deployment summary
         if: always()
         shell: bash
-        env:
-          SOURCE_SHA: ${{ steps.source.outputs.sha }}
-          REF_INPUT: ${{ inputs.ref }}
         run: |
           {
             echo "## Cloudflare Production Promotion"
             echo ""
-            echo "- Source SHA: \`$SOURCE_SHA\`"
-            echo "- Ref: \`$REF_INPUT\`"
+            echo "- Source SHA: \`${{ steps.source.outputs.sha }}\`"
+            echo "- Ref: \`${{ inputs.ref }}\`"
             echo "- Worker: \`avenize\` (\`wrangler.jsonc\`)"
             echo "- Hosts: avenize.com, app.avenize.com"
           } >> "$GITHUB_STEP_SUMMARY"

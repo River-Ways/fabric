@@ -1,0 +1,282 @@
+/* Avenize Constitution v1.0 — canonical runtime token layer.
+ * This file is intentionally imported last by avenize.css.
+ * Runtime components must consume these semantic tokens, never raw palette values.
+ */
+:root {
+  color-scheme: light;
+  --av-font-display: "Newsreader", Georgia, serif;
+  --av-font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --av-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --av-font-product: var(--av-font-sans);
+  --av-font-editorial: var(--av-font-display);
+  --av-font-numeric: var(--av-font-mono);
+
+  --av-color-forest: #12372A;
+  --av-color-obsidian: #101614;
+  --av-color-midnight-slate: #55615C;
+  --av-color-basalt: #ECE7DB;
+  --av-color-stone-line: #D8D3C7;
+  --av-color-parchment: #F5F1E6;
+  --av-color-aged-paper: #ECE7DB;
+  --av-color-ink: #101614;
+  --av-color-soft-chalk: #F5F1E6;
+  --av-color-muted-chalk: #55615C;
+  --av-color-electric-emerald: #0F7A55;
+  --av-color-deep-emerald: #0F7A55;
+  --av-color-solar-gold: #D9A21B;
+
+  --av-canvas: var(--av-color-parchment);
+  --av-surface: var(--av-color-parchment);
+  --av-surface-raised: var(--av-color-aged-paper);
+  --av-surface-reading: var(--av-color-parchment);
+  --av-surface-reading-muted: var(--av-color-aged-paper);
+  --av-text: var(--av-color-obsidian);
+  --av-text-secondary: var(--av-color-midnight-slate);
+  --av-text-on-reading: var(--av-color-ink);
+  --av-border: var(--av-color-stone-line);
+  --av-primary: var(--av-color-forest);
+  --av-primary-strong: var(--av-color-forest);
+  --av-accent: var(--av-color-solar-gold);
+
+  /* Compatibility aliases for retained application components. */
+  /* Older design-system consumers remain mapped to the approved semantic tokens. */
+  --av-design-bg: var(--av-canvas);
+  --av-design-line: var(--av-border);
+  --av-design-radius-lg: var(--av-radius-lg);
+  --av-design-radius-md: var(--av-radius-md);
+  --av-design-shadow: var(--av-shadow-md);
+  --av-design-shadow-hover: var(--av-shadow-float);
+  --av-design-surface: var(--av-surface);
+  --av-design-surface-muted: var(--av-surface-raised);
+  --av-design-text: var(--av-text);
+  --av-design-text-muted: var(--av-text-secondary);
+  --av-elevation-1: var(--av-shadow-sm);
+  --av-elevation-2: var(--av-shadow-md);
+  --av-home-bg: var(--av-color-parchment);
+  --av-surface-2: var(--av-color-aged-paper);
+  --av-surface-3: var(--av-color-parchment);
+  --av-surface-elevated: var(--av-color-aged-paper);
+  --av-text-muted: var(--av-color-midnight-slate);
+  --av-primary-hover: var(--av-color-deep-emerald);
+  --av-primary-soft: rgba(18, 55, 42, 0.10);
+  --av-primary-subtle: rgba(18, 55, 42, 0.06);
+  --av-success-soft: rgba(15, 122, 85, 0.12);
+  --av-danger-soft: rgba(255, 117, 109, 0.12);
+  --av-warning-soft: rgba(217, 162, 27, 0.12);
+
+  /* Compatibility contract for retained application components. All aliases
+     resolve to the approved Avenize palette; they do not create new themes. */
+  --av-primary-active: var(--av-color-obsidian);
+  --av-primary-contrast: var(--av-color-parchment);
+  --av-on-primary: var(--av-color-parchment);
+  --av-primary-soft-hover: rgba(18, 55, 42, 0.14);
+  --av-surface-muted: var(--av-color-aged-paper);
+  --av-text-disabled: var(--av-color-midnight-slate);
+  --av-border-strong: var(--av-color-stone-line);
+  --av-info-soft: rgba(85, 97, 92, 0.12);
+  --av-accent-soft: rgba(217, 162, 27, 0.12);
+  --av-border-subtle: var(--av-border);
+  --av-surface-1: var(--av-surface);
+  --av-bg: var(--av-canvas);
+  --av-text-tertiary: var(--av-text-secondary);
+  --av-text-faint: var(--av-text-muted);
+  --av-error: var(--av-danger);
+  --av-radius-full: 9999px;
+  --av-radius-pill: var(--av-radius-full);
+  --av-elevation-4: var(--av-shadow-lg);
+  --av-info-bg: var(--av-info-soft);
+  --av-shadow-sm: 0 1px 2px rgba(16, 22, 20, 0.08), 0 1px 3px rgba(16, 22, 20, 0.04);
+  --av-shadow-md: 0 2px 4px rgba(16, 22, 20, 0.08), 0 4px 8px rgba(16, 22, 20, 0.05);
+  --av-shadow-lg: 0 4px 8px rgba(16, 22, 20, 0.08), 0 8px 16px rgba(16, 22, 20, 0.05);
+  --av-shadow-float: 0 8px 30px rgba(16, 22, 20, 0.07), 0 2px 8px rgba(16, 22, 20, 0.04);
+  --av-tracking-display: -0.02em;
+  --av-tracking-tight: -0.015em;
+  --av-tracking-body: 0;
+  --av-transition-fast: 100ms cubic-bezier(.2, 0, 0, 1);
+  --av-transition-normal: 180ms cubic-bezier(.2, 0, 0, 1);
+  --av-ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --av-ease-enter: cubic-bezier(.16, 1, .3, 1);
+  --av-ease-exit: cubic-bezier(.7, 0, .84, 0);
+  --av-glass-bg: rgba(245, 241, 230, 0.92);
+  --av-glass-bg-strong: rgba(245, 241, 230, 0.97);
+  --av-glass-border: rgba(16, 22, 20, 0.10);
+  --av-glass-blur: 0px;
+  --av-chrome-bg: var(--av-color-forest);
+  --av-chrome-surface: var(--av-color-obsidian);
+  --av-chrome-surface-hover: var(--av-color-midnight-slate);
+  --av-chrome-text: var(--av-color-parchment);
+  --av-chrome-text-secondary: var(--av-color-parchment);
+  --av-chrome-border: rgba(245, 241, 230, 0.16);
+  --av-google-blue: #4285F4;
+  --av-google-green: #34A853;
+  --av-google-yellow: #FBBC05;
+  --av-google-red: #EA4335;
+  --av-sales: var(--av-primary);
+  --av-finance: var(--av-success);
+  --av-projects: var(--av-warning);
+  --av-hr: var(--av-accent);
+  --av-sales-bg: var(--av-primary-soft);
+  --av-finance-bg: var(--av-success-soft);
+  --av-projects-bg: var(--av-warning-soft);
+  --av-hr-bg: var(--av-accent-soft);
+  --av-accent-sales: var(--av-primary);
+  --av-accent-finance: var(--av-success);
+  --av-accent-projects: var(--av-warning);
+  --av-accent-hr: var(--av-accent);
+  --av-accent-comms: var(--av-info);
+  --av-module-crm: var(--av-primary);
+  --av-module-finance: var(--av-success);
+  --av-module-hr: var(--av-accent);
+  --av-module-projects: var(--av-warning);
+  --av-grad-health: linear-gradient(135deg, rgba(18, 55, 42, 0.06), rgba(85, 97, 92, 0.05));
+  --av-grad-revenue: linear-gradient(135deg, rgba(18, 55, 42, 0.07), rgba(217, 162, 27, 0.05));
+  --av-grad-cash: linear-gradient(135deg, rgba(16, 22, 20, 0.07), rgba(85, 97, 92, 0.04));
+  --av-grad-risk: linear-gradient(135deg, rgba(255, 117, 109, 0.08), rgba(217, 162, 27, 0.04));
+  --av-grad-opportunity: linear-gradient(135deg, rgba(217, 162, 27, 0.07), rgba(15, 122, 85, 0.05));
+  --av-grad-operations: linear-gradient(135deg, rgba(15, 122, 85, 0.07), rgba(85, 97, 92, 0.04));
+  --av-grad-people: linear-gradient(135deg, rgba(217, 162, 27, 0.07), rgba(85, 97, 92, 0.04));
+  --av-grad-intelligence: linear-gradient(135deg, rgba(16, 22, 20, 0.07), rgba(85, 97, 92, 0.05));
+
+  --av-success: #0F7A55;
+  --av-warning: #D9A21B;
+  --av-danger: #FF756D;
+  --av-info: var(--av-color-midnight-slate);
+
+  --av-space-unit: 4px;
+  --av-radius-sm: 4px;
+  --av-radius-md: 8px;
+  --av-radius-lg: 12px;
+  --av-radius-xl: 16px;
+  --av-radius-architectural: 20px;
+
+  --av-shadow-slab: 0 8px 28px rgba(16, 22, 20, 0.18);
+  --av-gradient: linear-gradient(135deg, var(--av-color-forest) 0%, var(--av-color-electric-emerald) 100%);
+  --av-atmosphere: none;
+}
+
+html, body {
+  background: var(--av-canvas);
+  color: var(--av-text);
+  font-family: var(--av-font-sans);
+}
+
+h1, h2, h3, .av-editorial-display {
+  font-family: var(--av-font-display);
+}
+
+code, pre, .av-mono, .num, [data-telemetry], [data-financial-stream] {
+  font-family: var(--av-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+button, input, textarea, select, [role="button"] {
+  font-family: var(--av-font-sans);
+}
+
+.av-architectural-slab {
+  background: var(--av-color-forest);
+  color: var(--av-color-parchment);
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-lg);
+  box-shadow: var(--av-shadow-slab);
+}
+
+.av-parchment-surface {
+  background: var(--av-surface-reading);
+  color: var(--av-text-on-reading);
+  border: 1px solid var(--av-color-aged-paper);
+}
+
+.av-verified, [data-status="verified"], [data-status="success"] {
+  --av-status-color: var(--av-success);
+}
+
+.av-milestone, [data-emphasis="milestone"] {
+  --av-emphasis-color: var(--av-accent);
+}
+
+::selection {
+  background: rgba(15, 122, 85, 0.18);
+  color: var(--av-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--av-color-electric-emerald);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Shared operational state primitives required by the cross-product sweep. */
+.av-loading-structure {
+  background: linear-gradient(90deg, var(--av-surface) 0%, var(--av-surface-raised) 50%, var(--av-surface) 100%);
+  background-size: 200% 100%;
+  animation: av-ledger-loading 1.35s ease-in-out infinite;
+}
+@keyframes av-ledger-loading { to { background-position: -200% 0; } }
+.av-state-error { border-inline-start: 3px solid var(--av-danger); }
+.av-state-success { border-inline-start: 3px solid var(--av-success); }
+.av-state-warning { border-inline-start: 3px solid var(--av-warning); }
+.av-security-state { border: 1px solid var(--av-border); background: var(--av-surface-raised); }
+@media (prefers-reduced-motion: reduce) {
+  .av-loading-structure { animation: none; }
+}
+
+
+/* Structural primitives retained from the retired stylesheet; brand tokens
+   remain exclusively defined above in this constitution. */
+.av-route-enter { transform: none !important; }
+
+.av-modal-panel { max-height: 85vh; }
+@supports (height: 100dvh) {
+  .av-modal-panel { max-height: 85dvh; }
+}
+
+.av-action-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--av-border);
+}
+.av-action-footer-notice { font-size: 13px; line-height: 1.5; color: var(--av-text-secondary); }
+.av-action-footer-actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  width: 100%;
+}
+.av-action-footer-spacer { display: none; }
+.av-action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--av-radius-sm);
+  font: 600 14px/1.2 var(--av-font-sans);
+  cursor: pointer;
+}
+.av-action-label { min-width: 0; overflow-wrap: anywhere; }
+.av-action-button[data-variant='primary'] { background: var(--av-color-forest); color: var(--av-color-parchment); }
+.av-action-button[data-variant='secondary'] { background: var(--av-color-parchment); border-color: var(--av-border); color: var(--av-color-obsidian); }
+.av-action-button[data-variant='quiet'] { background: transparent; color: var(--av-danger); }
+.av-action-button[disabled], .av-action-button[aria-disabled='true'] { cursor: not-allowed; opacity: .65; }
+.av-action-button[aria-busy='true'] { opacity: .85; cursor: progress; }
+@media (min-width: 48rem) {
+  .av-action-footer-actions { flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .av-action-footer-actions[data-align='end'] { justify-content: flex-end; }
+  .av-action-footer-actions[data-align='between'] { justify-content: space-between; }
+  .av-action-footer-spacer { display: block; flex: 1 1 auto; }
+  .av-action-button { width: auto; min-width: 120px; }
+}
