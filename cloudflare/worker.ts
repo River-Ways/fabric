@@ -117,7 +117,7 @@ function sanitizePageLocation(value: string, keepCampaign: boolean): string | nu
     } else {
       pathname = pathname.split('/').map((segment) => {
         if (/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(segment)) return '[redacted]'
-        if (/^[A-Za-z0-9_-]{24,}$/.test(segment) || /^\\+?\\d{7,15}$/.test(segment) || segment.includes('@')) return '[redacted]'
+        if (/^[A-Za-z0-9_-]{24,}$/.test(segment) || /^\+?\d{7,15}$/.test(segment) || segment.includes('@')) return '[redacted]'
         return segment
       }).join('/')
     }
