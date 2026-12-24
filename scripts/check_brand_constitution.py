@@ -75,6 +75,11 @@ def main() -> int:
     onboarding_gate = read("src/components/OnboardingGate.tsx")
     if "AvenizeMark" not in onboarding_gate or 'font-bold text-lg">A</span>' in onboarding_gate:
         failures.append("onboarding gate must use the text-only Avenize wordmark")
+    onboarding_page = read("src/pages/Onboarding.tsx")
+    if "BRAND_COLORS" in onboarding_page or "setSelectedColor" in onboarding_page or "Choose your theme" in onboarding_page:
+        failures.append("onboarding must not offer alternate brand palettes")
+    if 'AvenizeMark variant="mono"' not in onboarding_page or "var(--av-color-forest)" not in onboarding_page:
+        failures.append("onboarding must preview the fixed Avenize wordmark and forest identity")
 
     if "import './styles/avenize.css'" not in main_ts:
         failures.append("src/main.tsx must import the single canonical stylesheet entrypoint")
