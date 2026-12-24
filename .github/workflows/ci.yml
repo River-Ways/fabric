@@ -395,6 +395,8 @@ jobs:
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - run: npm run build
+      - name: Verify Vercel production configuration
+        run: npm run verify:vercel-config
       - name: Bundle analysis (performance regression signal)
         run: node scripts/bundle_analysis.mjs
         continue-on-error: true
