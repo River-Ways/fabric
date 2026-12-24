@@ -51,6 +51,7 @@ async function runCode(command, args, env) {
 const pkg = await read('package.json')
 const wrangler = await read('wrangler.jsonc')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
+const cloudflareWorker = await read('cloudflare/worker.ts')
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
 const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
@@ -68,6 +69,19 @@ note('Native Android/iOS store readiness and signed mobile releases are deferred
 
 if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare live gate is fail-closed and recognizes external challenge blockers')
 else fail('Cloudflare live gate fail-closed behavior')
+
+const csp = cloudflareWorker?.match(/Content-Security-Policy', "([^"]+)"/)?.[1] ?? ''
+const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src')) ?? ''
+const scriptSources = scriptSrc.split(/\\s+/).slice(1)
+const requiredMeasurementHosts = ["'self'", 'https://www.googletagmanager.com', 'https://connect.facebook.net']
+if (
+  requiredMeasurementHosts.every((host) => scriptSources.includes(host))
+  && !scriptSources.some((source) => source === 'https:' || source === 'http:' || source.includes('*'))
+  && !scriptSources.includes("'unsafe-inline'")
+  && !scriptSources.includes("'unsafe-eval'")
+  && !scriptSources.includes('https://static.cloudflareinsights.com')
+) pass('CSP permits only the approved GTM and consent-gated Meta Pixel script hosts')
+else fail('CSP script-src must permit only the approved GTM and Meta Pixel hosts')
 
 if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
 else fail('Localization catalog gate')
