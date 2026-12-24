@@ -1,14 +1,22 @@
 {
   "issue": null,
   "work_item": "queue rank 1: brand line missing from index.html + invalid deny-licenses value (no issue exists; repo-wide blocking gates)",
-  "status": "in_progress",
+  "status": "completed",
   "run_id": "automation-b-20261224T0631Z",
   "claimed_at": "2026-12-24T06:33:00Z",
+  "completed_at": "2026-12-24T06:35:00Z",
   "mode": "DEDUP_VERIFY",
   "branch": "fix/pre-existing-gate-defects",
   "base": "main",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
   "pr_under_verification": 992,
-  "pr992_head_at_claim": "4f3656404f9b4c3b6e0d6e8b8f0d1b0d6a3f5f47",
-  "note": "Issue 614 (queue rank 16) already has open PR 617, head 7077b110 unchanged since 2026-12-22; queue says head-check only, so no work is taken there and no competing fix is written."
+  "pr_head_at_claim": "4f3656404f9bd9853ddeae133c7bfb09ae3f7f4f",
+  "pr_head_verified": "4f3656404f9bd9853ddeae133c7bfb09ae3f7f4f",
+  "pr_created": false,
+  "pushed_code": false,
+  "competing_fix_for_this_item": false,
+  "verdict": "PR_992_VERIFIED_CORRECT_AND_SUFFICIENT__BOTH_GATES_GREEN_AT_HEAD_WITH_EXECUTED_JOBS__RECOMMEND_MERGE_BY_A_HUMAN__NO_COMPETING_PR",
+  "evidence_path": ".artifacts/repair-runs/automation-b-20261224T0631Z-pr-992-brand-license-gate.json",
+  "summary": "Brand Constitution job 156071284067 succeeded at head 4f365640 (runner 1000057739, step 4 executed); Dependency Review job 156071284187 succeeded (runner 1000057733, deny-licenses now a valid 4-expression list) versus the pre-existing '##[error]Invalid license(s) in deny-licenses: GPL-2.0;GPL-3.0' at unrelated head 688fed9063. brand gate FAIL->PASS reproduced locally with a negative control. 2 files changed, gate untouched. Merge #992, not #904/#1001/#1010 (brand-constitution scope changes) or #655 (Dependency Review stays red).",
+  "unverified": "PR #655 diff (shallow clone, no merge base). #1010's comma-separated deprecated SPDX ids (would need a run). No database touched; none needed. Issue 614 not taken: open PR 617 head unchanged, queue says head-check only."
 }

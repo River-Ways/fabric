@@ -1,0 +1,35 @@
+{
+  "schema": "avenize.merge-candidates.v1",
+  "updated_utc": "2026-12-24T06:35:00Z",
+  "updated_by": "automation-b-20261224T0631Z",
+  "rule": "Human-only merge. This file records verification status and evidence pointers; it authorizes nothing and carries no previous GO forward.",
+  "candidates": [
+    {
+      "pr": 992,
+      "branch": "fix/pre-existing-gate-defects",
+      "base": "main",
+      "head_verified": "4f3656404f9bd9853ddeae133c7bfb09ae3f7f4f",
+      "status": "VERIFIED_THIS_RUN",
+      "gates": { "Brand Constitution": "success (job 156071284067, executed)", "Dependency Review": "success (job 156071284187, executed)" },
+      "local_checks": "brand gate 0, negative control 1, ui constitution 0, discovery contract 0, JSON-LD 4/4 valid",
+      "evidence": ".artifacts/repair-runs/automation-b-20261224T0631Z-pr-992-brand-license-gate.json",
+      "unresolved": "none for these two gates"
+    },
+    {
+      "pr": 617,
+      "branch": "fix/issue-614-convergence-provenance",
+      "base": "release/pre-ads-combined",
+      "head_verified": "7077b110fdf01ef342f53f614656b999eaca76db",
+      "status": "HEAD_UNCHANGED_NOT_REVERIFIED_THIS_RUN",
+      "note": "Last full verification 2026-12-22 (all acceptance checks reproduced, control 8 added). Queue rank 16 says head-check only; head is unchanged.",
+      "evidence": ".artifacts/repair-runs/automation-b-20261222T0631Z-issue-614-dedup-verify.json",
+      "unresolved": "criterion 7 (post-integration live re-review + rehearsal) is human-only"
+    }
+  ],
+  "do_not_merge_as_gate_repair": {
+    "904": "changes the canonical brand line and rewrites the gate (owner scope decision)",
+    "1001": "same, and leaves Dependency Review red",
+    "1010": "rewrites the constitution gate wholesale",
+    "655": "leaves the invalid deny-licenses value in place"
+  }
+}

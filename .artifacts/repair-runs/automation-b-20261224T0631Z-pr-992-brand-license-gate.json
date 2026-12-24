@@ -1,0 +1,144 @@
+{
+  "run_id": "automation-b-20261224T0631Z",
+  "stage": "automation B — autonomous repair loop",
+  "mode": "DEDUP_VERIFY (queue rank 1)",
+  "started_utc": "2026-12-24T06:31:19Z",
+  "started_epoch": 1798093879,
+  "finished_utc": "2026-12-24T06:34:35Z",
+  "work_item": "Two blocking gates red on every PR for configuration reasons: index.html missing the canonical brand line, and dependency-review.yml passing an invalid deny-licenses value",
+  "issue": null,
+  "issue_note": "No issue exists for either defect; queue rank 1 id 'gate-brand-and-license'.",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "candidate_sha_source": "git clone --depth 1 of the default branch (akinsify00511-cpu/fabric redirects to River-Ways/fabric) + git rev-parse HEAD",
+  "pr_under_verification": 992,
+  "pr_head": "4f3656404f9bd9853ddeae133c7bfb09ae3f7f4f",
+  "pr_head_unchanged_since": "2026-12-20T04:24:56Z",
+  "pr_base": "main",
+  "pr_files": [
+    ".github/workflows/dependency-review.yml",
+    "index.html"
+  ],
+  "pr_diff_stat": "2 files changed, 5 insertions(+), 2 deletions(-)",
+  "environment": {
+    "github_token_env": "EMPTY in this sandbox (len=0); the charter's lowercase variable is not populated, so API calls used the present GITHUB_TOKEN. Recorded as an environment deviation, not a secret.",
+    "repository_redirect": "akinsify00511-cpu/fabric -> River-Ways/fabric (301 Moved Permanently on the REST API); all API paths used River-Ways/fabric.",
+    "database": "none (pg not probed - no check in this task needs one)",
+    "clone_depth": "1; PR branches fetched individually. Consequence: refs/remotes/origin/main...origin/openhands/brand-index-canonical-line has no merge base, so PR #655's diff could not be computed here."
+  },
+  "tool_versions": {
+    "python": "3.13.15",
+    "node": "v24.22.3",
+    "git": "2.47.3"
+  },
+  "commands": [
+    {
+      "cmd": "python3 scripts/check_brand_constitution.py",
+      "where": "candidate ee853666 (main)",
+      "exit_code": 1,
+      "output": "BRAND CONSTITUTION VIOLATIONS:\n  x index.html must expose the canonical brand line: The Avenue for Business",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "python3 scripts/check_brand_constitution.py",
+      "where": "PR 992 head 4f365640",
+      "exit_code": 0,
+      "output": "PASS: Avenize Brand Constitution is enforced.",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "cp index.html head-version; git show refs/remotes/origin/main:index.html > index.html; python3 scripts/check_brand_constitution.py",
+      "where": "PR 992 head with the PR's index.html edit reverted (negative control)",
+      "exit_code": 1,
+      "output": "x index.html must expose the canonical brand line: The Avenue for Business",
+      "note": "So the green at the head is attributable to the PR's own change, not to ambient tree state. index.html restored afterwards; re-run exit 0.",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "python3 scripts/check_ui_constitution.py",
+      "where": "PR 992 head",
+      "exit_code": 0,
+      "output": "PASS: one token layer, one primitive per purpose, no undefined surfaces.",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "python3 scripts/verify_discovery_contract.py",
+      "where": "PR 992 head",
+      "exit_code": 0,
+      "output": "DISCOVERY CONTRACT PASS: 50 sitemap URLs; inclusive audience and crawler boundary verified",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "python3 -c 'json.loads each <script type=application/ld+json> block in index.html'",
+      "where": "PR 992 head",
+      "exit_code": 0,
+      "output": "4 blocks (FAQPage, Organization, SoftwareApplication, WebSite) all parse as JSON",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "GET /repos/River-Ways/fabric/actions/jobs/158362479657/logs  (Dependency Review at unrelated PR head 688fed9063, run 51267019327)",
+      "exit_code": 0,
+      "output": "deny-licenses: GPL-2.0;GPL-3.0\n##[error]Invalid license(s) in deny-licenses: GPL-2.0;GPL-3.0\njob conclusion=failure runner_id=1000063687 runner_name='GitHub Actions 1000063687', executed steps 1,2,3,6,7 (step 3 = actions/dependency-review-action@v5 -> failure)",
+      "note": "Proves (a) the failure mode is the invalid input, not a code change under test, (b) it is pre-existing on a PR that does not touch this workflow, (c) a runner WAS allocated and steps executed, so it is not infrastructure-blocked.",
+      "class": "SOURCE-CONFIRMED"
+    },
+    {
+      "cmd": "GET /actions/runs/50580149306/jobs + job log (Dependency Review at PR 992 head 4f365640)",
+      "exit_code": 0,
+      "output": "job 156071284187 conclusion=success runner_id=1000057733; steps 1,2,3,6,7 all success; log shows 'deny-licenses: GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later' and the action proceeding to its 'Licenses' inspection group",
+      "class": "SOURCE-CONFIRMED"
+    },
+    {
+      "cmd": "GET /actions/runs/51267019418/jobs (Brand Constitution at PR head 688fed9063, 2026-12-23)",
+      "exit_code": 0,
+      "output": "job 158362480843 conclusion=failure runner_id=1000063690; step 4 'Enforce Avenize Brand Constitution' -> failure",
+      "note": "Pre-existing brand-gate failure on an unrelated PR head, the same day. Not caused by #992.",
+      "class": "SOURCE-CONFIRMED"
+    },
+    {
+      "cmd": "GET /actions/runs/50580149339/jobs (Brand Constitution at PR 992 head 4f365640)",
+      "exit_code": 0,
+      "output": "job 156071284067 conclusion=success runner_id=1000057739; step 4 'Enforce Avenize Brand Constitution' -> success",
+      "class": "SOURCE-CONFIRMED"
+    }
+  ],
+  "no_weakening_check": {
+    "brand_assertion": "scripts/check_brand_constitution.py is byte-identical to main in PR 992 (the diff touches only index.html and dependency-review.yml). The assertion 'index.html must expose the canonical brand line: The Avenue for Business' and the companion 'The Business Operating System' category assertion are unchanged.",
+    "deny_license_semantics": "main: 'GPL-2.0;GPL-3.0' (one invalid SPDX expression -> the action rejects the input before inspecting anything, denying nothing). head: 'GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later' (four valid expressions covering the GPL-2.0/GPL-3.0 family, which is what the deprecated ids denoted). Coverage is strengthened, not reduced.",
+    "files_touched_by_this_run": "none — nothing was pushed to the PR branch",
+    "class": "TEST-CONFIRMED (checker unchanged) / INFERRED (deprecated-id equivalence: the SPDX deprecated ids GPL-2.0 and GPL-3.0 denote GPL-2.0-only|or-later and GPL-3.0-only|or-later; verified from the SPDX identifier semantics, not by running the action)"
+  },
+  "verdict": "PR_992_IS_CORRECT_AND_SUFFICIENT_FOR_BOTH_GATES__NO_NEW_CODE_NEEDED__NO_COMPETING_PR__HUMAN_MERGE_DECISION",
+  "competing_fix_for_this_item": false,
+  "pushed_code": false,
+  "merge_recommendation": {
+    "merge": 992,
+    "why": "Only open PR that turns both gates green without editing the gate itself: it changes the two files under test and nothing else, and both jobs executed green at its unchanged head.",
+    "do_not_merge_as_a_gate_repair": {
+      "904": "Also rewrites scripts/check_brand_constitution.py AND the constitution/guidelines to change the canonical line from 'The Avenue for Business' to 'The Home of Human Progress'. That is a brand-constitution scope change (owner authority), not a repair of a failing check; its dependency-review fix is equivalent in effect to #992's.",
+      "1001": "Same brand-line change plus a rewritten assertion, and it does not touch .github/workflows/dependency-review.yml, so the Dependency Review gate would stay red.",
+      "1010": "Rewrites the constitution gate wholesale (41 files, +880/-5406, most checks deleted) and sets deny-licenses to 'GPL-2.0, GPL-3.0'. Never a gate repair; also a scope decision for the owner.",
+      "655": "Adds the brand line to index.html's meta description only and leaves the invalid deny-licenses value in place, so Dependency Review stays red. Its diff could not be recomputed here (shallow clone, no merge base) — UNRESOLVED beyond that."
+    }
+  },
+  "evidence_classes": {
+    "SOURCE-CONFIRMED": "CI job ids, runner ids, executed steps and log lines quoted above; the main-tree failure mode of the brand gate quoted from local execution.",
+    "TEST-CONFIRMED": "Local gate runs at the candidate and at the PR head, with a negative control on the reverted index.html.",
+    "BROWSER-CONFIRMED": "none — no browser check was performed or needed",
+    "SECURITY-CONFIRMED": "none — no security control was evaluated; note that #904/#1001/#1010 modify a release gate, which needs explicit review before merge",
+    "INFERRED": "SPDX deprecated-identifier equivalence; and the reading that a JSON-LD slogan satisfies 'index.html must expose the canonical brand line' only in structured data, not visible copy.",
+    "UNRESOLVED": "PR #655's diff vs main (shallow clone, no merge base); whether #1010's comma-separated deprecated ids are accepted by dependency-review-action@v5 (would need a run); the queue's PRODUCTION_DB_CONVERGENCE_RUNBOOK.md hash discrepancy (not this item)."
+  },
+  "gaps_reported_not_fixed": [
+    "#992 satisfies the brand gate by putting 'The Avenue for Business' in the Organization JSON-LD slogan. The literal assertion is met and the checker is untouched, but a human visitor does not see the line. Whether the constitution intends visible copy is an owner decision; changing either the gate or the page copy to require it would be a scope change this stage may not make.",
+    "No local test covers the dependency-review workflow's inputs, so the deny-licenses fix is only provable through CI. That is why the executed job logs above are the primary evidence."
+  ],
+  "prohibitions_observed": [
+    "no merge",
+    "no production access",
+    "no database installed",
+    "no check weakened or deleted",
+    "no second PR authored",
+    "no secret read or printed"
+  ],
+  "elapsed_seconds": 196
+}
