@@ -107,7 +107,21 @@ function sanitizePageLocation(value: string, keepCampaign: boolean): string | nu
   try {
     const parsed = new URL(value)
     if (parsed.protocol !== 'https:') return null
-    const clean = new URL(parsed.origin + parsed.pathname)
+    let pathname = parsed.pathname
+    // Signing, invitation, portal, quote and lead routes carry opaque tokens
+    // in path segments. Never forward those segments to the measurement vendor.
+    const tokenRoutePrefixes = ['/sign/', '/join/', '/portal/', '/quote/', '/lead/']
+    const tokenPrefix = tokenRoutePrefixes.find((prefix) => pathname.startsWith(prefix))
+    if (tokenPrefix) {
+      pathname = tokenPrefix.slice(0, -1) + '/'
+    } else {
+      pathname = pathname.split('/').map((segment) => {
+        if (/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(segment)) return '[redacted]'
+        if (/^[A-Za-z0-9_-]{24,}$/.test(segment) || /^\\+?\\d{7,15}$/.test(segment) || segment.includes('@')) return '[redacted]'
+        return segment
+      }).join('/')
+    }
+    const clean = new URL(parsed.origin + pathname)
     if (keepCampaign) {
       for (const [key, entry] of parsed.searchParams.entries()) {
         if (CAMPAIGN_PARAMS.has(key.toLowerCase())) clean.searchParams.append(key, entry)
