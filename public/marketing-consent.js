@@ -1,6 +1,8 @@
 (function () {
   'use strict';
   var id = 'G-Y3Z19CEEP8', key = 'cookie_consent';
+  var pixelMeta = document.querySelector('meta[name="meta-pixel-id"]');
+  var pixelId = pixelMeta && /^\\d+$/.test(pixelMeta.content || '') ? pixelMeta.content : '';
   window.dataLayer = window.dataLayer || [];
   if (typeof window.gtag !== 'function') window.gtag = function () { window.dataLayer.push(arguments); };
   window.gtag('consent', 'default', { analytics_storage: 'denied', functionality_storage: 'denied', personalization_storage: 'denied', security_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', wait_for_update: 500 });
@@ -22,6 +24,23 @@
     s.onerror = function () { window.__avenizeGoogleTagLoading = false; s.remove(); };
     window.__avenizeGoogleTagLoading = true; document.head.appendChild(s);
   }
+  function loadMetaPixel() {
+    if (!pixelId || window.__avenizeMetaPixelLoaded || window.__avenizeMetaPixelLoading) return;
+    if (!window.fbq) {
+      var n = window.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+      if (!window._fbq) window._fbq = n;
+      n.push = n; n.loaded = true; n.version = '2.0'; n.queue = [];
+    }
+    window.fbq('init', pixelId);
+    window.fbq('track', 'PageView');
+    var script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+    script.onload = function () { window.__avenizeMetaPixelLoaded = true; window.__avenizeMetaPixelLoading = false; };
+    script.onerror = function () { window.__avenizeMetaPixelLoading = false; script.remove(); };
+    window.__avenizeMetaPixelLoading = true;
+    document.head.appendChild(script);
+  }
   function apply(p) {
     window.gtag('consent', 'update', {
       analytics_storage: p.analytics ? 'granted' : 'denied',
@@ -33,6 +52,7 @@
       ad_personalization: 'denied'
     });
     if (p.analytics) loadTag();
+    if (p.marketing) loadMetaPixel();
   }
   var banner = null, settings = null;
   function removeBanner() { if (banner) banner.remove(); banner = null; }
