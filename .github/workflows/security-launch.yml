@@ -31,6 +31,27 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
+      - name: Full-history Gitleaks scan
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -v "$RUNNER_TEMP:/reports" \
+            zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            detect --config=/repo/.gitleaks.toml --source=/repo --no-banner --redact --report-format=json --report-path=/reports/gitleaks.json --exit-code 1
+      - name: Full-history TruffleHog scan
+        shell: bash
+        run: |
+          set +e
+          docker run --rm -v "$PWD:/repo:ro" -v "$RUNNER_TEMP:/reports" \
+            trufflesecurity/trufflehog@sha256:690ced359cf0dbb746e191ec3e418e0624aeb7af919944128137ce5220e0bdbf \
+            git file:///repo --exclude-paths /repo/.trufflehog-exclude-paths.txt --results=verified,unknown --fail --json | \
+            jq -c '{DetectorName, DetectorType, Verified, SourceMetadata: {Data: {Git: .SourceMetadata.Data.Git}}}' > "$RUNNER_TEMP/trufflehog-findings.json"
+          statuses=("${PIPESTATUS[@]}")
+          docker_status="${statuses[0]}"
+          jq_status="${statuses[1]}"
+          set -e
+          if [[ "$docker_status" -ne 0 ]]; then exit "$docker_status"; fi
+          if [[ "$jq_status" -ne 0 ]]; then exit "$jq_status"; fi
+      - name: Mark full-history secret scans verified
+        run: echo "AVENIZE_GIT_HISTORY_SECRET_SCAN_VERIFIED=1" >> "$GITHUB_ENV"
       - name: Static 20-point audit
         run: npm run avenize:security-audit
       - name: Dependency vulnerability audit
