@@ -18,7 +18,7 @@ for (const file of migrations) {
     for (const verb of ['SELECT','INSERT','UPDATE','DELETE']) {
       // REVOKE ALL is stronger than four individual revokes and must satisfy
       // the same explicit anonymous-privilege contract.
-      const pattern = new RegExp(`REVOKE\\\\s+(?:ALL(?:\\\\s+PRIVILEGES)?|${verb})\\\\s+ON\\\\s+TABLE\\\\s+public\\\\.${table}\\\\s+FROM\\\\s+([^;]+)`, 'i')
+      const pattern = new RegExp(`REVOKE\\s+(?:ALL(?:\\s+PRIVILEGES)?|${verb})\\s+ON\\s+TABLE\\s+public\\.${table}\\s+FROM\\s+([^;]+)`, 'i')
       const match = text.match(pattern)
       if (match && match[1].toLowerCase().split(/[ ,]+/).includes('anon')) revoked.add(`${table}:${verb}`)
     }
