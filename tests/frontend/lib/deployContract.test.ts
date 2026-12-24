@@ -37,9 +37,9 @@ describe('deployment contract', () => {
       ]) expect(existsSync(resolve(path)), path).toBe(true)
     })
 
-    it('the deploy script targets Cloudflare, not Vercel', () => {
+    it('the deploy script targets Vercel, with Cloudflare retained as an explicit fallback', () => {
       const pkg = JSON.parse(read('package.json'))
-      expect(pkg.scripts['deploy']).toBe('npm run deploy:cloudflare')
+      expect(pkg.scripts['deploy']).toBe('vercel deploy --prod')
       expect(pkg.scripts['deploy:cloudflare']).toContain('wrangler')
       expect(JSON.stringify(pkg.scripts)).not.toMatch(/vercel\s+(deploy|--prod)/)
     })
