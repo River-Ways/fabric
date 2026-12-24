@@ -41,7 +41,7 @@ def request_https(
     path = urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
     # nosemgrep
     # Explicit TLS context, port 443, host allowlist, and no redirect handling.
-    connection = http.client.HTTPSConnection(
+    connection = http.client.HTTPSConnection(  # nosemgrep: python.lang.security.audit.httpsconnection-detected.httpsconnection-detected
         host,
         port=443,
         timeout=timeout,
