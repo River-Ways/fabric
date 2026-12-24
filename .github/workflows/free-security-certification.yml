@@ -81,8 +81,20 @@ jobs:
         run: |
           docker run --rm \
             -v "$PWD:/repo:ro" \
-            trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            -v "$RUNNER_TEMP:/reports" \
+            trufflesecurity/trufflehog@sha256:690ced359cf0dbb746e191ec3e418e0624aeb7af919944128137ce5220e0bdbf \
+            git file:///repo --results=verified,unknown --fail --json | \
+            jq -c '{DetectorName, DetectorType, Verified, SourceMetadata: {Data: {Git: .SourceMetadata.Data.Git}}}' > "$RUNNER_TEMP/trufflehog-findings.json"
+          status=${PIPESTATUS[0]}
+          exit "$status"
+      - name: Upload redacted TruffleHog findings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: redacted-trufflehog-findings-${{ github.run_id }}
+          path: ${{ runner.temp }}/trufflehog-findings.json
+          if-no-files-found: warn
+          retention-days: 3
 
   dependency-review:
     name: Dependency Review
