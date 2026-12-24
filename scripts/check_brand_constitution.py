@@ -102,7 +102,7 @@ def main() -> int:
 
     marketing_css = read("src/styles/avenize-marketing-site-refinement.css")
     for path, source in (("homepage", homepage_css), ("marketing", marketing_css)):
-        if re.search(r"#[0-9A-Fa-f]{3,8}\\b", source):
+        if re.search(r"#[0-9A-Fa-f]{3,8}\b", source):
             failures.append(f"{path} styles must use canonical tokens rather than raw hex colours")
         for legacy in ("17,24,39", "72,101,185", "212,175,55", "53,169,108", "84,201,139"):
             if legacy in source:
