@@ -16,7 +16,7 @@ export default defineConfig({
       output: {
         assetFileNames(assetInfo) {
           const name = assetInfo.name ?? ''
-          if (/\\.(woff2?|ttf|otf)$/i.test(name)) return 'fonts/[name][extname]'
+          if (/\.(woff2?|ttf|otf)$/i.test(name)) return 'fonts/[name][extname]'
           return 'assets/[name]-[hash][extname]'
         },
         manualChunks(id) {
