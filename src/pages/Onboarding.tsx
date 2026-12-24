@@ -13,7 +13,7 @@ import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from
 import { getStoredAttribution, clearStoredAttribution } from '../lib/attribution'
 import { TOOLS, type ToolKey } from '../lib/useToolAccess'
 import {
-  Building2, Users, Wrench, TrendingUp, ArrowRight, Check, Loader2, Palette
+  Building2, Users, Wrench, TrendingUp, ArrowRight, Check, Loader2, Compass
 } from 'lucide-react'
 
 // Shared brand tokens — routed through the --av-* design system so the public
@@ -45,9 +45,9 @@ const STEPS = [
     description: 'Tell us about yourself',
   },
   {
-    icon: Palette,
-    title: 'Your Theme',
-    description: 'Choose your look',
+    icon: Compass,
+    title: 'Your Workspace',
+    description: 'A clear, consistent starting point',
   },
   {
     icon: TrendingUp,
