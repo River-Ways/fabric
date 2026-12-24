@@ -19,8 +19,7 @@ import json
 import pathlib
 import re
 import sys
-import urllib.error
-import urllib.request
+from governance.safe_http import request_https
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
@@ -49,24 +48,17 @@ def load_signatures(name: str):
 
 
 def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
-    req = urllib.request.Request(
-        f"{base}/rest/v1/rpc/{name}",
-        data=json.dumps(payload).encode("utf-8"),
-        method="POST",
-        headers={
-            "apikey": key,
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-        },
-    )
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
-            return res.status, res.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as exc:
-        return exc.code, exc.read().decode("utf-8", errors="replace")
+        status, response_body, _ = request_https(
+            f"{base}/rest/v1/rpc/{name}",
+            data=json.dumps(payload).encode("utf-8"),
+            method="POST",
+            headers={"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+            timeout=20,
+        )
+        return status, response_body
     except Exception:
         return 0, ""
-
 
 def main() -> int:
     if len(sys.argv) < 2:
