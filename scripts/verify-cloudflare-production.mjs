@@ -53,25 +53,17 @@ requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'
 requireText('Marketing auth routing', worker, /isAppPath\(url\.pathname\)/)
 requireText('Legacy host redirect', worker, /LEGACY_HOST = 'avenize\.riverwayse\.com'/)
 requireText('App noindex policy', worker, /X-Robots-Tag/)
-requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
-requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
-requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
+requireText('Vercel main deployment is enabled', vercel, /"main":\\s*true/)
+requireText('Vercel production output is dist', vercel, /"outputDirectory":\\s*"dist"/)
+requireText('Vercel CSP permits Meta Pixel', vercel, /connect\\.facebook\\.net/)
+requireText('Deploy script targets Cloudflare fallback', pkg, /"deploy":\\s*"npm run deploy:cloudflare"/)
 
-// The Worker owns security headers and caching. Vercel is disabled and must not
-// carry a second, contradictory policy: its old header block declared
-// `Cache-Control: no-store` on every route, which directly contradicted the
-// Worker's `max-age=31536000, immutable` for content-hashed assets. Assert the
-// contradiction cannot return.
-requireAbsent(
-  'Vercel config declares no caching policy (the Worker owns Cache-Control)',
-  vercel,
-  /"Cache-Control"/i
-)
-requireAbsent(
-  'Vercel config redeclares no security headers (the Worker owns them)',
-  vercel,
-  /"Content-Security-Policy"|"Strict-Transport-Security"/i
-)
+// Cloudflare remains a controlled fallback. Vercel is now the intended
+// serving platform, so its config must independently carry critical delivery
+// and browser-security contracts.
+requireText('Vercel immutable asset caching', vercel, /max-age=31536000, immutable/)
+requireText('Vercel noindex policy for app routes', vercel, /noindex, nofollow/)
+requireText('Vercel HSTS policy', vercel, /Strict-Transport-Security/)
 
 // Vite inlines the Supabase configuration at build time. A deploy workflow that
 // does not supply it publishes an app pointed at placeholder.supabase.co while
