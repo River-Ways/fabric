@@ -216,7 +216,7 @@
 .av-relationship-flow__stage--current .av-relationship-flow__node {
   border-color: var(--av-primary);
   background: var(--av-primary);
-  color: var(--av-primary-contrast, #fff);
+  color: var(--av-primary-contrast, var(--av-color-parchment));
   transform: scale(1.06);
 }
 .av-relationship-flow__stage--complete .av-relationship-flow__node {
