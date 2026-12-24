@@ -349,7 +349,7 @@ export default function Join() {
         {/* Header */}
         <div className="text-center">
           <div className="mb-4 flex justify-center"><AvenizeMark size={48} aria-label="avenize" /></div>
-          <h1 className="text-2xl font-bold">Avenize</h1>
+          <h1 className="text-2xl font-bold text-[var(--av-color-obsidian)]">Your invitation</h1>
           <p className="text-sm text-[var(--av-color-obsidian)] mt-1">You're invited!</p>
         </div>
 
