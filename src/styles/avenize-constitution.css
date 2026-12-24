@@ -3,7 +3,7 @@
  * Runtime components must consume these semantic tokens, never raw palette values.
  */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   --av-font-display: "Newsreader", Georgia, serif;
   --av-font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --av-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -11,47 +11,48 @@
   --av-font-editorial: var(--av-font-display);
   --av-font-numeric: var(--av-font-mono);
 
-  --av-color-obsidian: #101311;
-  --av-color-midnight-slate: #191F1C;
-  --av-color-basalt: #242B27;
-  --av-color-stone-line: #39423C;
-  --av-color-parchment: #F1EBDD;
-  --av-color-aged-paper: #E5DCC9;
-  --av-color-ink: #202720;
-  --av-color-soft-chalk: #F5F3EC;
-  --av-color-muted-chalk: #B8C0B8;
-  --av-color-electric-emerald: #19D889;
-  --av-color-deep-emerald: #087A50;
-  --av-color-solar-gold: #E6B957;
+  --av-color-forest: #12372A;
+  --av-color-obsidian: #101614;
+  --av-color-midnight-slate: #55615C;
+  --av-color-basalt: #12372A;
+  --av-color-stone-line: #D8D3C7;
+  --av-color-parchment: #F5F1E6;
+  --av-color-aged-paper: #ECE7DB;
+  --av-color-ink: #101614;
+  --av-color-soft-chalk: #F5F1E6;
+  --av-color-muted-chalk: #55615C;
+  --av-color-electric-emerald: #0F7A55;
+  --av-color-deep-emerald: #0F7A55;
+  --av-color-solar-gold: #D9A21B;
 
-  --av-canvas: var(--av-color-obsidian);
+  --av-canvas: var(--av-color-parchment);
   --av-surface: var(--av-color-midnight-slate);
   --av-surface-raised: var(--av-color-basalt);
   --av-surface-reading: var(--av-color-parchment);
   --av-surface-reading-muted: var(--av-color-aged-paper);
-  --av-text: var(--av-color-soft-chalk);
-  --av-text-secondary: var(--av-color-muted-chalk);
+  --av-text: var(--av-color-obsidian);
+  --av-text-secondary: var(--av-color-midnight-slate);
   --av-text-on-reading: var(--av-color-ink);
   --av-border: var(--av-color-stone-line);
-  --av-primary: var(--av-color-electric-emerald);
-  --av-primary-strong: var(--av-color-deep-emerald);
+  --av-primary: var(--av-color-forest);
+  --av-primary-strong: var(--av-color-forest);
   --av-accent: var(--av-color-solar-gold);
 
   /* Compatibility aliases for retained application components. */
-  --av-home-bg: var(--av-color-obsidian);
+  --av-home-bg: var(--av-color-parchment);
   --av-surface-2: var(--av-color-basalt);
   --av-surface-3: var(--av-color-midnight-slate);
   --av-surface-elevated: var(--av-color-basalt);
   --av-text-muted: var(--av-color-muted-chalk);
   --av-primary-hover: var(--av-color-deep-emerald);
-  --av-primary-soft: rgba(25, 216, 137, 0.12);
-  --av-primary-subtle: rgba(25, 216, 137, 0.08);
-  --av-success-soft: rgba(25, 216, 137, 0.12);
+  --av-primary-soft: rgba(18, 55, 42, 0.10);
+  --av-primary-subtle: rgba(18, 55, 42, 0.06);
+  --av-success-soft: rgba(15, 122, 85, 0.12);
   --av-danger-soft: rgba(255, 117, 109, 0.12);
-  --av-warning-soft: rgba(230, 185, 87, 0.12);
+  --av-warning-soft: rgba(217, 162, 27, 0.12);
 
-  --av-success: #19D889;
-  --av-warning: #E6B957;
+  --av-success: #0F7A55;
+  --av-warning: #D9A21B;
   --av-danger: #FF756D;
   --av-info: #8FC7E8;
 
@@ -108,7 +109,7 @@ button, input, textarea, select, [role="button"] {
 }
 
 ::selection {
-  background: rgba(25, 216, 137, 0.28);
+  background: rgba(15, 122, 85, 0.18);
   color: var(--av-text);
 }
 
@@ -180,7 +181,7 @@ button, input, textarea, select, [role="button"] {
   cursor: pointer;
 }
 .av-action-label { min-width: 0; overflow-wrap: anywhere; }
-.av-action-button[data-variant='primary'] { background: var(--av-primary); color: var(--av-color-obsidian); }
+.av-action-button[data-variant='primary'] { background: var(--av-color-forest); color: var(--av-color-parchment); }
 .av-action-button[data-variant='secondary'] { background: var(--av-surface); border-color: var(--av-border); color: var(--av-text); }
 .av-action-button[data-variant='quiet'] { background: transparent; color: var(--av-danger); }
 .av-action-button[disabled], .av-action-button[aria-disabled='true'] { cursor: not-allowed; opacity: .65; }
