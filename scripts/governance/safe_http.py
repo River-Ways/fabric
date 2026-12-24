@@ -22,7 +22,7 @@ def request_https(
     timeout: int = 20,
 ) -> tuple[int, str, dict[str, str]]:
     """Make one HTTPS request to an allowlisted Avenize/Supabase host."""
-    if not isinstance(url, str) or any(ch in url for ch in "\r\n\\x00"):
+    if not isinstance(url, str) or any(ch in url for ch in "\r\n\x00"):
         raise ValueError("URL must be a plain HTTPS URL")
     parsed = urlsplit(url)
     host = (parsed.hostname or "").lower()
