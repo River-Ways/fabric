@@ -4,8 +4,8 @@
   background: rgba(245,241,230,.92) !important;
   border-bottom: 1px solid rgba(16,22,20,.10);
   box-shadow: 0 4px 20px rgba(16,22,20,.05);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  
+  
 }
 .av-marketing-nav__inner { min-height: 58px; }
 .av-marketing-nav__link {
@@ -28,7 +28,7 @@
 .av-pricing-page { background: var(--av-color-parchment) !important; }
 .av-pricing-page main > section:first-child {
   border-bottom-color: rgba(16,22,20,.10) !important;
-  background: linear-gradient(180deg,var(--av-color-parchment) 0%,var(--av-color-aged-paper) 100%) !important;
+  background: var(--av-color-parchment) !important;
 }
 .av-pricing-page main > section:first-child > div[aria-hidden="true"] { display: none; }
 .av-pricing-page main > section:first-child h1 {
@@ -109,3 +109,6 @@
   }
   .av-pricing-page main > section:nth-child(2) article { animation: none !important; }
 }
+
+/* Public marketing refinement must use solid Avenize surfaces, never glass. */
+.av-marketing-nav,.av-marketing-card,.av-marketing-panel { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
