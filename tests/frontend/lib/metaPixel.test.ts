@@ -80,6 +80,47 @@ describe('metaPixel gating', () => {
     expect(document.head.querySelector('script[src*="fbevents"]')).not.toBeNull()
   })
 
+  it('does not send PageView from token-bearing or query-bearing URLs', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.history.replaceState({}, '', '/join/invite-token-which-must-not-leak')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: true, functional: false }))
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+    mod.trackPageView()
+    expect(fbq).not.toHaveBeenCalled()
+    expect(document.head.querySelector('script[src*="fbevents"]')).toBeNull()
+
+    window.history.replaceState({}, '', '/pricing?email=private%40example.com')
+    mod.trackPageView()
+    expect(fbq).not.toHaveBeenCalled()
+  })
+
+  it('allows only the approved pricing and checkout query parameters', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.history.replaceState({}, '', '/pricing?currency=USD')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: true, functional: false }))
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+    mod.trackPageView()
+    expect(fbq).toHaveBeenCalledWith('init', 'px_123')
+    expect(fbq).toHaveBeenCalledWith('track', 'PageView', undefined)
+
+    cleanup()
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.history.replaceState({}, '', '/upgrade?plan=starter&billing=yearly&currency=NGN')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: true, functional: false }))
+    const checkoutFbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = checkoutFbq
+    const checkoutMod = await loadModule()
+    checkoutMod.trackInitiateCheckout(15000, 'NGN')
+    expect(checkoutFbq).toHaveBeenCalledWith('track', 'InitiateCheckout', { value: 15000, currency: 'NGN' })
+  })
+
   it('ViewContent and InitiateCheckout carry the funnel payload', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
@@ -101,6 +142,7 @@ describe('Purchase consent boundary', () => {
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
+    window.history.replaceState({}, '', '/app/subscription?reference=avz_ref_consent&provider=paystack')
     const mod = await loadModule()
 
     mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
@@ -121,8 +163,10 @@ describe('Purchase dedupe (fires once per verified payment)', () => {
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
+    window.history.replaceState({}, '', '/app/subscription?reference=avz_ref_1&provider=paystack')
     const mod = await loadModule()
     mod.trackPurchase(15000, 'NGN', 'avz_ref_1')
+    expect(window.location.search).toBe('')
     mod.trackPurchase(15000, 'NGN', 'avz_ref_1')
     mod.trackPurchase(15000, 'NGN', 'avz_ref_1')
     const purchases = fbq.mock.calls.filter((c) => c[1] === 'Purchase')
@@ -136,6 +180,7 @@ describe('Purchase dedupe (fires once per verified payment)', () => {
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
+    window.history.replaceState({}, '', '/app/subscription?reference=avz_ref_1&provider=paystack')
     const mod = await loadModule()
     mod.trackPurchase(15000, 'NGN', 'avz_ref_1')
     mod.trackPurchase(48000, 'NGN', 'avz_ref_2')
