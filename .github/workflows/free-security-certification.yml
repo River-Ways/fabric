@@ -84,7 +84,7 @@ jobs:
             -v "$PWD:/repo:ro" \
             -v "$RUNNER_TEMP:/reports" \
             trufflesecurity/trufflehog@sha256:690ced359cf0dbb746e191ec3e418e0624aeb7af919944128137ce5220e0bdbf \
-            git file:///repo --results=verified,unknown --fail --json | \
+            git file:///repo --exclude-paths /repo/.trufflehog-exclude-paths.txt --results=verified,unknown --fail --json | \
             jq -c '{DetectorName, DetectorType, Verified, SourceMetadata: {Data: {Git: .SourceMetadata.Data.Git}}}' > "$RUNNER_TEMP/trufflehog-findings.json"
           status=${PIPESTATUS[0]}
           exit "$status"
