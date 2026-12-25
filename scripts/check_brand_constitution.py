@@ -108,6 +108,8 @@ def main() -> int:
     index_html = read("index.html")
     wordmark_component = read("src/components/AvenizeMark.tsx")
     logo_svg = read("public/logo.svg")
+    brand_mark_svg = read("public/brand/avenize-mark.svg")
+    brand_mark_mono_svg = read("public/brand/avenize-mark-mono.svg")
     favicon_svg = read("public/favicon.svg")
     manifest = read("public/manifest.json")
     public_css = read("public/discovery.css")
@@ -121,8 +123,8 @@ def main() -> int:
     for token in ("The Home of Human Progress", "#12372A", "#F5F1E6", "#101614", "#55615C", "#0F7A55", "#D9A21B", "lowercase text-only", "Fraunces Variable", "Plus Jakarta Sans Variable", "JetBrains Mono Variable"):
         if token.lower() not in brand_doc.lower():
             fail(f"active Brand Constitution v4 is missing {token}", failures)
-    if "the avenue for business" in brand_doc.lower():
-        fail("active Brand Constitution must not retain the rejected Avenue for Business line", failures)
+    if "do not use" not in brand_doc.lower() or "the avenue for business" not in brand_doc.lower():
+        fail("active Brand Constitution must explicitly reject the legacy Avenue for Business positioning", failures)
     for retired_path in ("AVENIZE-BRAND-CONSTITUTION.md", "Avenize-Brand-Guidelines.md", "docs/constitution/AVENIZE_VISUAL_SYSTEM_V1.md"):
         if (ROOT / retired_path).exists():
             fail(f"superseded legacy brand authority must be deleted: {retired_path}", failures)
@@ -229,6 +231,7 @@ def main() -> int:
         "src/styles/avenize-brand-final.css": brand_css,
         "src/styles/app-brand-overrides.css": app_css,
         "src/styles/avenize-homepage-excellence.css": homepage_css,
+        "src/styles/avenize-visual-system.css": read("src/styles/avenize-visual-system.css"),
         "src/styles/avenize-design-constitution.css": read("src/styles/avenize-design-constitution.css"),
         "public/discovery.css": public_css,
         "public/marketing/index.html": marketing_html,
@@ -264,7 +267,12 @@ def main() -> int:
 
     if 'content="#12372A"' not in index_html or '"theme_color": "#12372A"' not in manifest:
         fail("browser and PWA theme colours must use forest green", failures)
-    for path, asset in (("public/logo.svg", logo_svg), ("public/favicon.svg", favicon_svg)):
+    for path, asset in (
+        ("public/logo.svg", logo_svg),
+        ("public/favicon.svg", favicon_svg),
+        ("public/brand/avenize-mark.svg", brand_mark_svg),
+        ("public/brand/avenize-mark-mono.svg", brand_mark_mono_svg),
+    ):
         if "<text" not in asset or ">avenize</text>" not in asset or "<path" in asset:
             fail(f"{path} must be a lowercase text-only wordmark asset", failures)
     if "AVENIZE" in marketing_html:
