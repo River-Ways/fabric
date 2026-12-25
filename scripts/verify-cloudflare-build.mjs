@@ -89,7 +89,7 @@ for (const page of STATIC_MARKETING_PAGES) await requireFile(page)
 await requireFile('dist/answers/library.css')
 await requireFile('dist/answers/library.js')
 const answersHub = await readFile('dist/answers/index.html', 'utf8')
-for (const token of ['/answers/library.css', '/answers/library.js', 'data-filter="buying"', 'data-filter="operations"', 'data-filter="product"']) {
+for (const token of ['/answers/library.css', '/answers/library.js', 'data-filter="buying"', 'data-filter="operations"', 'data-filter="product"', 'data-intent-filter="ready-to-buy"', 'data-audience-filter="business-owners"', 'data-query="best business management software"']) {
   if (!answersHub.includes(token)) fail(`dist/answers/index.html is missing library feature: ${token}`)
 }
 
