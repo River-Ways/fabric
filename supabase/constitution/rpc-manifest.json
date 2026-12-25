@@ -2335,7 +2335,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "frontend_referenced": false,
       "name": "link_entities",
       "security_sensitive": true,
