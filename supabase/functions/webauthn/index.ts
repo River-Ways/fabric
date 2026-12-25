@@ -185,7 +185,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const verification = await verifyRegistrationResponse({
-        response: body.response,
+        response: body.response as Parameters<typeof verifyRegistrationResponse>[0]['response'],
         expectedChallenge: challenge.challenge,
         expectedOrigin: expectedOrigins(),
         expectedRPID: rpID(),
@@ -203,7 +203,7 @@ Deno.serve(async (req: Request) => {
         public_key: Buffer.from(credential.publicKey).toString('base64url'),
         counter: credential.counter,
         transports: credential.transports || [],
-        device_name: body.deviceName || null,
+        device_name: typeof body.deviceName === 'string' ? body.deviceName : null,
         backed_up: credentialBackedUp,
         aaguid: aaguid || null,
       })
@@ -221,7 +221,7 @@ Deno.serve(async (req: Request) => {
     // a session. Rate-limited like a password login.
     // ------------------------------------------------------------------
     if (action === 'generate-authentication-options') {
-      const email = (body.email || '').toLowerCase().trim()
+      const email = typeof body.email === 'string' ? body.email.toLowerCase().trim() : ''
       const limit = await consumePasskeyRateLimit(req.headers, sb, 'passkey_challenge', {
         maxAttempts: 30, windowSeconds: 60, lockoutSeconds: 60,
       })
@@ -260,7 +260,10 @@ Deno.serve(async (req: Request) => {
         return json({ error: 'Challenge expired or already used. Try again.' }, 400)
       }
 
-      const credentialID = body.response?.id
+      const credentialID = (body.response as { id?: unknown }).id
+      if (typeof credentialID !== 'string' || !credentialID) {
+        return json({ error: 'Credential identifier is required' }, 400)
+      }
       const { data: cred } = await sb
         .from('webauthn_credentials')
         .select('*')
@@ -275,7 +278,7 @@ Deno.serve(async (req: Request) => {
       let verification
       try {
         verification = await verifyAuthenticationResponse({
-          response: body.response,
+          response: body.response as Parameters<typeof verifyAuthenticationResponse>[0]['response'],
           expectedChallenge: challenge.challenge,
           expectedOrigin: expectedOrigins(),
           expectedRPID: rpID(),
