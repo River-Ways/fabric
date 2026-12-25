@@ -1,26 +1,24 @@
-# Avenize Typography v1
+# Avenize Typography Constitution
 
-## Product type
-Hanken Grotesk Variable is the Avenize Latin product font.
+## Canonical roles
 
-Runtime package: @fontsource-variable/hanken-grotesk 5.3.0.
+- **Display / wordmark:** Fraunces, with Newsreader and Georgia fallbacks.
+- **Product interface:** Plus Jakarta Sans, with Inter and system UI fallbacks.
+- **Numeric / technical metadata:** JetBrains Mono, with system monospace fallbacks.
 
-The font is self-hosted through the application bundle. It is licensed under SIL OFL 1.1. Its published subsets include Latin, Latin Extended, Vietnamese and Cyrillic Extended; other scripts require explicit companion-font selection and visual QA.
+## Implementation status
 
-## Roles
-- Display: 700–800, restrained tracking.
+The role-based font stacks are declared in `src/styles/avenize-brand-final.css`. The font families are not yet installed as self-hosted runtime assets. The previous Hanken Grotesk dependency and import have been removed from active application imports, but package and lockfile cleanup plus bundled font installation still need a verified dependency update.
+
+Do not claim the named fonts render in production until packages are added, lockfiles are regenerated, font CSS is imported, browser tests confirm the faces load, and numeral, NGN, USD, EUR, GBP, multilingual and mobile wrapping checks pass.
+
+## Roles and hierarchy
+
+- Display: 600–700, restrained tracking.
 - Heading: 600–700.
 - Body: 400–500.
 - UI labels: 500–600.
-- Numeric/financial data: use tabular figures where alignment matters.
-- Technical: mono only where code/IDs/technical values benefit from it.
+- Numeric/financial data: tabular and lining figures where alignment matters.
+- Technical metadata: monospace only where it improves scanning.
 
-## Rules
-- Hanken is the default product font, not a mandate for every script.
-- Do not introduce another Latin UI font without documenting its role.
-- Never use a font that has not been bundled and verified.
-- Test NGN, USD, EUR, GBP, percentages, dates and large numbers.
-- Test long translated labels and mobile wrapping before declaring a typography change complete.
-
-## Editorial accent
-California remains pending exact family/foundry identification and licensing. Until then, no California dependency is introduced and no generic serif is presented as California.
+Use sentence case. Never force a Latin font to cover unsupported scripts; use script-appropriate fallbacks and visual QA.
