@@ -20,10 +20,10 @@
   --av-glass-bg-strong: #FFFEFA;
   --av-glass-blur: 0px;
   --av-atmosphere: none;
-  --av-font-display: "Fraunces", "Newsreader", Georgia, serif;
-  --av-font-sans: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, sans-serif;
+  --av-font-display: "Fraunces Variable", "Newsreader", Georgia, serif;
+  --av-font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, sans-serif;
   --av-font-product: var(--av-font-sans);
-  --av-font-numeric: "JetBrains Mono", ui-monospace, monospace;
+  --av-font-numeric: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
 }
 [data-avenize-surface="app"] body,
 [data-avenize-surface="app"] #root { color: var(--av-text); background: var(--av-home-bg); }
