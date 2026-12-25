@@ -103,6 +103,7 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   headers.set('X-Content-Type-Options', 'nosniff')
   headers.set('X-DNS-Prefetch-Control', 'off')
   headers.set('Origin-Agent-Cluster', '?1')
+  // nosemgrep: javascript.express.security.x-frame-options-misconfiguration -- Fixed DENY policy; CSP frame-ancestors 'none' below independently blocks framing.
   headers.set('X-Frame-Options', 'DENY')
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
