@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 546,
     "views": 6,
-    "functions": 646,
+    "functions": 650,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -213,7 +213,7 @@
       "defined_in": "043_signatures_appointments_schema.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -1171,6 +1171,14 @@
       "kind": "table",
       "name": "control_plane_objects",
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "conversion_claims",
+      "defined_in": "20261225190000_conversion_identity.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -2713,6 +2721,14 @@
     },
     {
       "kind": "table",
+      "name": "payment_refund_events",
+      "defined_in": "20261225210000_refund_integrity.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "payment_refunds",
       "defined_in": "040_payments_email_whatsapp.sql",
       "repairable": true,
@@ -3478,6 +3494,14 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "sarah_daily_usage",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -4448,7 +4472,7 @@
     {
       "kind": "function",
       "name": "account_deletion_retention_check",
-      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "defined_in": "20261225231935_account_deletion_multibusiness_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4564,6 +4588,17 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "apply_payment_refund",
+      "defined_in": "20261225210000_refund_integrity.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_provider text, p_reference text, p_refund_id text, p_amount_cents int8, p_event_type text, p_metadata jsonb"
       ]
     },
     {
@@ -4943,7 +4978,7 @@
     {
       "kind": "function",
       "name": "book_appointment_by_slug",
-      "defined_in": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_read_isolation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_read_isolation.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5384,7 +5419,7 @@
     {
       "kind": "function",
       "name": "claim_account_deletion_requests",
-      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "defined_in": "20261225231935_account_deletion_multibusiness_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5394,13 +5429,25 @@
     },
     {
       "kind": "function",
-      "name": "claim_sarah_action",
-      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "name": "claim_purchase_conversion",
+      "defined_in": "20261225190000_conversion_identity.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
-        "p_run_id uuid, p_action_payload jsonb"
+        "p_business_id uuid, p_provider text, p_reference text, p_plan_code text, p_value_cents int8, p_currency text, p_claimed_by text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "claim_sarah_action",
+      "defined_in": "20261225231933_sarah_action_service_role_lifecycle.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_run_id uuid, p_action_payload jsonb",
+        "p_run_id uuid, p_actor_user_id uuid, p_action_payload jsonb"
       ]
     },
     {
@@ -5527,12 +5574,13 @@
     {
       "kind": "function",
       "name": "complete_sarah_action",
-      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "defined_in": "20261225231933_sarah_action_service_role_lifecycle.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
-        "p_run_id uuid, p_status text, p_evidence jsonb, p_error text"
+        "p_run_id uuid, p_status text, p_evidence jsonb, p_error text",
+        "p_run_id uuid, p_actor_user_id uuid, p_status text, p_evidence jsonb, p_error text"
       ]
     },
     {
@@ -5632,6 +5680,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_sarah_daily_quota",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
       ]
     },
     {
@@ -6081,12 +6140,13 @@
     {
       "kind": "function",
       "name": "create_sarah_action_run",
-      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "defined_in": "20261225231933_sarah_action_service_role_lifecycle.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
-        "p_business_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean"
+        "p_business_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean",
+        "p_business_id uuid, p_requester_user_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean"
       ]
     },
     {
@@ -6710,7 +6770,7 @@
     {
       "kind": "function",
       "name": "enforce_payment_transaction_transition",
-      "defined_in": "20260822150000_payment_provider_ledger.sql",
+      "defined_in": "20261225210000_refund_integrity.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6942,7 +7002,7 @@
     {
       "kind": "function",
       "name": "finalize_account_deletion",
-      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "defined_in": "20261225231935_account_deletion_multibusiness_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7519,7 +7579,7 @@
     {
       "kind": "function",
       "name": "get_public_booking_availability",
-      "defined_in": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_read_isolation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_read_isolation.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7530,7 +7590,7 @@
     {
       "kind": "function",
       "name": "get_public_booking_page",
-      "defined_in": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_read_isolation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_read_isolation.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9518,7 +9578,7 @@
     {
       "kind": "function",
       "name": "request_account_deletion",
-      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "defined_in": "20261225231935_account_deletion_multibusiness_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10377,7 +10437,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10614,6 +10674,17 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "settle_payment",
+      "defined_in": "20261225200000_settle_payment_atomic.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_provider text, p_reference text, p_paid_at timestamptz, p_provider_metadata jsonb"
       ]
     },
     {
@@ -11661,6 +11732,9 @@
     "apply_goods_receipt": [
       ""
     ],
+    "apply_payment_refund": [
+      "p_provider text, p_reference text, p_refund_id text, p_amount_cents int8, p_event_type text, p_metadata jsonb"
+    ],
     "approval_requests_update": [
       ""
     ],
@@ -11887,8 +11961,12 @@
     "claim_account_deletion_requests": [
       "p_limit int4"
     ],
+    "claim_purchase_conversion": [
+      "p_business_id uuid, p_provider text, p_reference text, p_plan_code text, p_value_cents int8, p_currency text, p_claimed_by text"
+    ],
     "claim_sarah_action": [
-      "p_run_id uuid, p_action_payload jsonb"
+      "p_run_id uuid, p_action_payload jsonb",
+      "p_run_id uuid, p_actor_user_id uuid, p_action_payload jsonb"
     ],
     "classify_business_state": [
       "p_business_id uuid"
@@ -11924,7 +12002,8 @@
       "p_visit_id uuid, p_outcome text, p_notes text, p_lat numeric, p_lng numeric, p_accuracy_meters numeric, p_device text, p_network_state text, p_client_event_id uuid"
     ],
     "complete_sarah_action": [
-      "p_run_id uuid, p_status text, p_evidence jsonb, p_error text"
+      "p_run_id uuid, p_status text, p_evidence jsonb, p_error text",
+      "p_run_id uuid, p_actor_user_id uuid, p_status text, p_evidence jsonb, p_error text"
     ],
     "compose_board_report": [
       "p_business_id uuid, p_period_start date, p_period_end date"
@@ -11952,6 +12031,9 @@
     ],
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+    ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
     ],
     "continuity_status": [
       "p_business_id uuid"
@@ -12078,7 +12160,8 @@
       "p_lead_id uuid, p_request_id uuid, p_quote_id uuid, p_contact_id uuid, p_items jsonb, p_total numeric, p_title text, p_assigned_to uuid"
     ],
     "create_sarah_action_run": [
-      "p_business_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean"
+      "p_business_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean",
+      "p_business_id uuid, p_requester_user_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean"
     ],
     "create_subsidiary": [
       "p_name text, p_entity_type text, p_parent_business_id uuid, p_industry text",
@@ -13327,6 +13410,9 @@
     "set_updated_at": [
       ""
     ],
+    "settle_payment": [
+      "p_provider text, p_reference text, p_paid_at timestamptz, p_provider_metadata jsonb"
+    ],
     "similar_decisions": [
       "p_business_id uuid, p_query text, p_tags text[]"
     ],
@@ -13631,7 +13717,6 @@
       "announcements",
       "anomaly_events",
       "api_keys",
-      "appointments",
       "approval_actions",
       "approval_decisions",
       "approval_requests",
