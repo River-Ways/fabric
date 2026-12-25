@@ -29,7 +29,7 @@ export default function ForgotPassword() {
 
   if (success) {
     return (
-      <div data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-auth-page min-h-screen flex items-center justify-center bg-[#F8F9FA]">
+      <div data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-auth-page min-h-screen flex items-center justify-center bg-[#F5F1E6]">
         <div className="w-full max-w-sm bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-5">
           <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
             <svg className="w-8 h-8 text-[var(--av-success)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -37,10 +37,10 @@ export default function ForgotPassword() {
             </svg>
           </div>
           <h2 className="text-xl font-semibold">Check your email</h2>
-          <p className="text-sm text-black/60">
+          <p className="text-sm text-[#101614]/60">
             We sent a password reset link to <span className="font-medium">{email}</span>
           </p>
-          <p className="text-xs text-black">
+          <p className="text-xs text-[#101614]">
             Didn't receive it? Check your spam folder or{' '}
             <button onClick={() => setSuccess(false)} className="text-[var(--av-primary)] hover:underline">
               try again
@@ -58,12 +58,12 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
+    <div className="min-h-screen flex items-center justify-center bg-[#F5F1E6]">
       <div className="w-full max-w-sm bg-white rounded-2xl border border-black/[0.06] p-8 space-y-5">
         <div className="text-center">
           <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)] mx-auto mb-4" />
           <h2 className="text-xl font-semibold">Reset password</h2>
-          <p className="text-sm text-black mt-1">
+          <p className="text-sm text-[#101614] mt-1">
             Enter your email and we'll send you a reset link
           </p>
         </div>
