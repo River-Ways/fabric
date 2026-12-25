@@ -6,8 +6,8 @@ This gate protects the approved Avenize identity:
 - Forest / parchment / obsidian / slate / emerald / solar-gold palette
 - Fraunces / Plus Jakarta Sans / JetBrains Mono typography
 - lowercase text-only avenize wordmark; no standalone icon
-- Vercel as the primary web deployment path
-- Cloudflare retained as a controlled fallback
+- Cloudflare Worker as the primary production serving path
+- Vercel retained only for non-authoritative build/preview
 
 It deliberately checks effective brand files instead of historical design notes
 or agent skills, which may contain retired references for provenance.
@@ -30,9 +30,9 @@ def read(path: str) -> str:
 def read_if_exists(path: str) -> str:
     """Read an optional file.
 
-    Vercel is the primary web host. Cloudflare remains a controlled fallback, so
-    its manual PROMOTE workflow may legitimately be absent. When present, it is
-    still validated, but its absence must not crash the gate.
+    Cloudflare Worker is the primary production host. Its manual main + PROMOTE
+    workflow is required for release. Vercel is a non-authoritative build/preview
+    project only.
     """
     try:
         return read(path)
@@ -205,8 +205,13 @@ def main() -> int:
     if 'import "../index.css"' not in css_entry or 'import "./avenize-brand-final.css"' not in css_entry or css_entry.find('import "../index.css"') > css_entry.find('import "./avenize-brand-final.css"'):
         fail("the canonical stylesheet entrypoint must load index.css before runtime overrides", failures)
 
-    if vercel.get("git", {}).get("deploymentEnabled", {}).get("main") is not True:
-        fail("vercel.json must enable the main production branch", failures)
+    deployment_enabled = vercel.get("git", {}).get("deploymentEnabled", {})
+    if deployment_enabled.get("main") is not False:
+        fail("vercel.json must disable Vercel production deployment from main", failures)
+    if deployment_enabled.get("release/*") is not False or deployment_enabled.get("hotfix/*") is not False:
+        fail("Vercel release/hotfix branches must not be production deployment paths", failures)
+    if deployment_enabled.get("*") is not True:
+        fail("Vercel preview deployments must remain available for ordinary feature branches", failures)
     if vercel.get("framework") != "vite" or vercel.get("outputDirectory") != "dist":
         fail("vercel.json must configure the Vite dist build output", failures)
     if vercel.get("buildCommand") != "npm run build" or vercel.get("installCommand") != "npm ci":
@@ -217,14 +222,23 @@ def main() -> int:
         fail("Vercel CSP must permit the exact consent-gated Meta Pixel origin", failures)
     if not csp_allows_origin(csp, "script-src", "https://www.googletagmanager.com"):
         fail("Vercel CSP must permit the exact consent-gated Google tag origin", failures)
-    if package.get("scripts", {}).get("deploy") != "vercel deploy --prod":
-        fail("package.json deploy script must target Vercel", failures)
+    if package.get("scripts", {}).get("deploy") != "node scripts/deploy-guard.mjs":
+        fail("the generic deploy command must block unreviewed direct production deployment", failures)
+    deploy_guard = read_if_exists("scripts/deploy-guard.mjs")
+    if "cloudflare-production.yml" not in deploy_guard or "PROMOTE" not in deploy_guard:
+        fail("the generic deploy guard must direct operators to the main + PROMOTE Cloudflare workflow", failures)
     cloudflare_deploy = package.get("scripts", {}).get("deploy:cloudflare", "")
     if "wrangler" not in cloudflare_deploy:
         fail("Cloudflare fallback deploy script must remain explicitly named", failures)
     if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
         fail("wrangler.jsonc must keep the canonical Avenize Worker entrypoint", failures)
-    if cloudflare_workflow:
+    if '"workers_dev": false' not in wrangler or 'avenize.com/*' not in wrangler or 'app.avenize.com/*' not in wrangler:
+        fail("wrangler.jsonc must keep the production Worker routes attached to apex and app hosts", failures)
+    if '"binding": "ASSETS"' not in wrangler or '"directory": "./dist"' not in wrangler:
+        fail("wrangler.jsonc must bind the built dist directory as Worker assets", failures)
+    if not cloudflare_workflow:
+        fail("Cloudflare production promotion workflow must exist", failures)
+    else:
         if "workflow_dispatch:" not in cloudflare_workflow or "inputs.confirm" not in cloudflare_workflow:
             fail("Cloudflare production promotion must remain explicit/manual", failures)
         if "github.ref == 'refs/heads/main'" not in cloudflare_workflow or "inputs.confirm == 'PROMOTE'" not in cloudflare_workflow:
@@ -287,7 +301,7 @@ def main() -> int:
     print("brand: The Home of Human Progress")
     print("typeface: Fraunces + Plus Jakarta Sans + JetBrains Mono (self-hosted)")
     print("visual identity: forest-led, human, connected progress")
-    print("production route: Vercel primary; Cloudflare controlled fallback")
+    print("production route: Cloudflare Worker primary; Vercel build/preview only")
 
     failures.extend(check_runtime_identity())
 
