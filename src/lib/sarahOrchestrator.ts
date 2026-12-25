@@ -29,7 +29,7 @@ export type SarahPlan = {
 export type SarahExecutionAction =
   | { type: 'create_task'; title: string; description?: string; assigned_to?: string; due_date?: string; priority?: 'low' | 'medium' | 'high' | 'urgent' }
   | { type: 'send_notification'; user_id: string; title: string; message: string }
-  | { type: 'update_deal'; deal_id: string; stage?: 'prospect' | 'qualified' | 'proposal' | 'negotiation' | 'won' | 'lost'; notes?: string }
+  | { type: 'update_deal'; deal_id: string; stage?: 'prospect' | 'qualified' | 'proposal' | 'negotiation' | 'won' | 'lost' | 'hot' | 'active'; notes?: string }
 export type SarahApprovalResult = { runId: string; status: string; approverId?: string; intent?: SarahActionIntent; expiresAt?: string }
 export type SarahExecutionEvidence = { kind: string; action: string; record_id: string | null; summary: string }
 export type SarahExecutionResult = { nodeId: string; status: string; actionType?: string; evidence: SarahExecutionEvidence[]; error?: string; runId?: string }
