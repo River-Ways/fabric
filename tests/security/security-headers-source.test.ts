@@ -3,7 +3,7 @@ import fs from 'node:fs'
 
 const read = (p: string) => fs.readFileSync(p, 'utf8')
 
-describe('Cloudflare production and Vercel preview security headers remain enforced', () => {
+describe('Cloudflare production and dormant Vercel security headers remain enforced', () => {
   const worker = read('cloudflare/worker.ts')
   const vercel = JSON.parse(read('vercel.json'))
   const REQUIRED = [
@@ -20,7 +20,7 @@ describe('Cloudflare production and Vercel preview security headers remain enfor
     expect(worker).toContain('https://connect.facebook.net')
   })
 
-  it('defines independent Vercel preview headers and Meta Pixel CSP allowance', () => {
+  it('defines dormant Vercel headers and Meta Pixel CSP allowance', () => {
     const headers = vercel.headers.flatMap((entry: { headers: Array<{key:string;value:string}> }) => entry.headers)
     for (const name of REQUIRED) expect(headers.some((header: {key:string}) => header.key === name)).toBe(true)
     const csp = headers.find((header: {key:string}) => header.key === 'Content-Security-Policy')?.value ?? ''
