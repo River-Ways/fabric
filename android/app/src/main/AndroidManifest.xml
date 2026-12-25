@@ -13,13 +13,13 @@
         android:theme="@style/AppTheme">
 
         <!-- Required Android entry point: launcher and app callbacks only; FileProvider remains non-exported. -->
-        <activity
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity --><activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
-            android:exported="true"> <!-- nosemgrep: java.android.security.exported_activity.exported_activity -->
+            android:exported="true">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
