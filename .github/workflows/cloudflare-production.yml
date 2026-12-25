@@ -123,6 +123,7 @@ jobs:
             ForEach-Object { $_.Line } |
             Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
         env:
+          CLOUDFLARE_PRODUCTION_CONFIRM: ${{ inputs.confirm }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # Build-time configuration. Vite inlines these into the bundle, so
