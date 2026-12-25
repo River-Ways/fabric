@@ -318,6 +318,48 @@ export function evaluateConversionEligibility(evidence: ConversionEvidence): Con
 }
 
 /**
+ * Refund outcome (F-03).
+ *
+ * `apply_payment_refund` returns what it actually did. The four cases are kept
+ * distinct on purpose: a partial refund and a full refund are not the same
+ * business event, and collapsing them would either cut off a customer who was
+ * given a goodwill credit or leave access open after the money was returned.
+ */
+export type RefundOutcome =
+  | 'revoked'
+  | 'partial_retained'
+  | 'already_applied'
+  | 'deferred_pre_settlement'
+  | 'unknown_reference'
+  | 'unavailable'
+
+export interface RefundResult {
+  applied?: boolean
+  already_applied?: boolean
+  reason?: string
+  refund_scope?: string
+  status?: string | null
+  business_id?: string | null
+  refunded_cents?: number | null
+  ledger_status?: string | null
+  entitlement_plan?: string | null
+}
+
+export function classifyRefundOutcome(result: RefundResult | null | undefined): RefundOutcome {
+  if (!result || typeof result !== 'object') return 'unavailable'
+  if (result.already_applied === true) return 'already_applied'
+  if (result.reason === 'unknown_reference') return 'unknown_reference'
+  if (result.reason === 'not_settled') return 'deferred_pre_settlement'
+
+  if (result.applied === true) {
+    if (result.refund_scope === 'partial') return 'partial_retained'
+    if (result.refund_scope === 'full' || result.refund_scope === 'reversal') return 'revoked'
+  }
+
+  return 'unavailable'
+}
+
+/**
  * Settlement outcome (F-04).
  *
  * `settle_payment` returns the state it reached inside one transaction. The

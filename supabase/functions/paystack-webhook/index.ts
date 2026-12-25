@@ -1,6 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { classifySettlementResult } from '../_shared/paymentsCore.ts'
+import { classifyRefundOutcome, classifySettlementResult } from '../_shared/paymentsCore.ts'
 
 const cors = {
   'Content-Type': 'application/json',
@@ -56,14 +56,21 @@ serve(async (req) => {
   }
 
   const eventType = String(event?.event || '')
-  if (eventType !== 'charge.success' && eventType !== 'charge.failed') return json({ status: 'ignored' })
+  const isRefund = eventType === 'refund.processed'
+  const isDispute = eventType.startsWith('charge.dispute')
+  const isCharge = eventType === 'charge.success' || eventType === 'charge.failed'
+  if (!isCharge && !isRefund && !isDispute) return json({ status: 'ignored' })
 
   const data = event?.data ?? {}
-  const reference = String(data.reference || '')
+  // Refund and dispute payloads nest the original transaction; the charge
+  // payload carries the reference at the top level.
+  const reference = String(
+    data.reference || data.transaction_reference || data.transaction?.reference || '',
+  )
   if (!reference) return json({ error: 'missing reference' }, 400)
 
   const admin = createClient(url, key)
-  const eventId = `${eventType}:${String(data.id ?? reference)}`
+  const eventId = `${eventType}:${String(data.id ?? data.refund_reference ?? reference)}`
 
   // Provider-event idempotency, separate from payment idempotency: one row per
   // delivered event, so a retried delivery is recognised even when the payment
@@ -105,6 +112,42 @@ serve(async (req) => {
   if (!ledger) {
     await finish('ignored', 'unknown reference')
     return json({ status: 'ignored' })
+  }
+
+  // Refunds and reversals are decided by apply_payment_refund, which keeps the
+  // original payment intact and only moves its status. They are never modelled
+  // by rewriting the charge as failed.
+  if (isRefund || isDispute) {
+    const refundId = String(data.id ?? data.refund_reference ?? `${eventType}:${reference}`)
+    const refundAmount = Number(data.amount ?? data.refund_amount ?? 0)
+
+    const { data: refundData, error: refundError } = await admin.rpc('apply_payment_refund', {
+      p_provider: 'paystack',
+      p_reference: reference,
+      p_refund_id: refundId,
+      p_amount_cents: refundAmount > 0 ? Math.round(refundAmount) : Number(ledger.amount_cents),
+      p_event_type: eventType,
+      p_metadata: {
+        paystack_status: data.status ?? null,
+        currency: data.currency ?? null,
+        dispute_stage: isDispute ? data.status ?? null : null,
+        refund_event: eventType,
+      },
+    })
+
+    if (refundError) {
+      await finish('failed', refundError.message)
+      return json({ status: 'failed' }, 500)
+    }
+
+    const refundOutcome = classifyRefundOutcome(refundData)
+    if (refundOutcome === 'unavailable') {
+      await finish('failed', 'unrecognised refund response')
+      return json({ status: 'failed' }, 500)
+    }
+
+    await finish('processed')
+    return json({ status: refundOutcome })
   }
 
   const verify = await fetch(
