@@ -97,3 +97,28 @@ jobs:
           persist-credentials: false
       - name: Node dependency audit
         run: npm audit --audit-level=high --omit=dev
+      - name: Report full dependency tree advisories for triage
+        shell: bash
+        run: |
+          set +e
+          npm audit --json > "$RUNNER_TEMP/npm-audit-full.json"
+          audit_status=$?
+          set -e
+          node - "$RUNNER_TEMP/npm-audit-full.json" <<'NODE'
+          const fs = require('node:fs')
+          const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))
+          const entries = Object.entries(report.vulnerabilities || {})
+          const counts = entries.reduce((acc, [, item]) => {
+            acc[item.severity] = (acc[item.severity] || 0) + 1
+            return acc
+          }, {})
+          console.log(`Full dependency tree: ${entries.length} affected packages; ${JSON.stringify(counts)}`)
+          for (const [name, item] of entries) {
+            const fix = typeof item.fixAvailable === 'object'
+              ? `${item.fixAvailable.name || name}@${item.fixAvailable.version}`
+              : String(item.fixAvailable)
+            const via = (item.via || []).map((entry) => typeof entry === 'string' ? entry : entry.title).join('; ')
+            console.log(`${String(item.severity).toUpperCase()} ${name} direct=${item.isDirect} range=${item.range} fix=${fix} via=${via}`)
+          }
+          NODE
+          echo "Full-tree audit exit code: $audit_status (report-only; production dependency audit above remains enforced)"
