@@ -62,6 +62,8 @@ export default function AuthCallback() {
   const [callbackReady, setCallbackReady] = useState(false)
   const [exchangedSession, setExchangedSession] = useState<typeof session>(null)
   const exchangeStartedRef = useRef(false)
+  const inviteTokenRef = useRef<string | null>(null)
+  const callbackTypeRef = useRef<string | null>(null)
   const routeStartedRef = useRef(false)
 
   useEffect(() => {
@@ -73,6 +75,10 @@ export default function AuthCallback() {
       const errorDescription = searchParams.get('error_description')
       const code = searchParams.get('code')
       const flowId = searchParams.get('sb_flow_id')
+      // Preserve the invitation token in memory before removing it from the
+      // address bar. The token is single-use and must not be copied to storage.
+      inviteTokenRef.current = searchParams.get('token')
+      callbackTypeRef.current = searchParams.get('type')
 
       if (errorParam) {
         setError(errorDescription || errorParam)
@@ -112,6 +118,10 @@ export default function AuthCallback() {
         if (data.session) setExchangedSession(data.session)
       }
 
+      if (inviteTokenRef.current) {
+        const cleanUrl = `${window.location.origin}${window.location.pathname}`
+        window.history.replaceState({}, document.title, cleanUrl)
+      }
       setCallbackReady(true)
     }
 
@@ -127,7 +137,7 @@ export default function AuthCallback() {
   }, [callbackReady, membership, exchangedSession])
 
   const routeAfterCallback = async (activeSession: typeof session) => {
-    const type = searchParams.get('type')
+    const type = callbackTypeRef.current || searchParams.get('type')
     const hadCode = !!searchParams.get('code') || !!exchangedSession
 
     if (type === 'recovery') {
@@ -153,6 +163,33 @@ export default function AuthCallback() {
         navigate('/login?mfa=1', { replace: true })
         return
       }
+    }
+
+    // Complete a pending staff invitation only after the verified auth
+    // session (and any required MFA challenge) is available.
+    const inviteToken = inviteTokenRef.current
+    if (inviteToken) {
+      if (!activeSession) {
+        setError('Your email was confirmed, but we could not restore your session. Sign in and reopen the invitation link.')
+        return
+      }
+      const staffName = String(
+        activeSession.user.user_metadata?.full_name ||
+        activeSession.user.user_metadata?.name ||
+        ''
+      )
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName,
+      })
+      inviteTokenRef.current = null
+      if (inviteError) {
+        setError(inviteError.message || 'Your account was confirmed, but the invitation could not be accepted. Contact the workspace owner.')
+        return
+      }
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
