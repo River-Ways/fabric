@@ -79,6 +79,7 @@ Deno.serve(async req => {
     })
     const node = plan.nodes.find(item => item.id === nodeId)
     if (!node) return reply({ error: 'Sarah plan node not found.' }, 400, cors)
+    if (!node.action) return reply({ error: 'This Sarah plan node is not executable.' }, 400, cors)
 
     const policy = deriveSarahActionPolicy({
       question,
