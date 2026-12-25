@@ -5,7 +5,7 @@
 .avenize-home a{transition:background .18s ease,color .18s ease,transform .18s ease,border-color .18s ease}
 .avenize-home .wrap{width:min(1200px,calc(100% - 48px))}
 .home-nav{position:relative;background:rgba(250,250,247,.92);border:0;z-index:2}.home-nav .navin{min-height:82px;padding:12px 0;border-bottom:1px solid var(--line);gap:24px}
-.home-brand{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.15em;line-height:1.1}.home-brand>span:last-child{display:flex;flex-direction:column;gap:5px}.home-brand small{font-size:8px;letter-spacing:.13em;font-weight:600;color:#818680}.brand-symbol{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#202923;color:white;font-size:19px;font-weight:700;letter-spacing:-.08em}
+.home-brand{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.15em;line-height:1.1}.home-brand>span:last-child{display:flex;flex-direction:column;gap:5px}.home-brand small{font-size:8px;letter-spacing:.13em;font-weight:600;color:#818680}.brand-symbol{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;overflow:hidden;background:#12372A;color:white;font-size:19px;font-weight:700;letter-spacing:-.08em}.brand-symbol img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .avenize-home .navlinks{gap:clamp(12px,2vw,28px);font-size:12px;font-weight:600;color:#555c57}.avenize-home .navlinks a:hover{color:#111}.avenize-home .navlinks .button{color:white!important}.nav-signin{margin-left:8px}
 .avenize-home .button{border-radius:10px;padding:13px 18px;font-size:13px;font-weight:650}.home-nav-cta{white-space:nowrap}.home-hero{padding:74px 0 26px;background:radial-gradient(ellipse at 78% 24%,rgba(218,224,212,.58),transparent 38%),linear-gradient(180deg,#fafaf7,#f4f5f0)}
 .home-hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,.96fr);align-items:center;gap:clamp(36px,6vw,84px);min-height:550px}
@@ -104,10 +104,10 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 .home-brand { gap: 11px; letter-spacing: .09em; }
 .home-brand small { color: #7c867c; font-size: 8px; letter-spacing: .12em; }
 .brand-symbol {
-  width: 36px; height: 36px; border-radius: 11px;
-  background: var(--av-public-accent); color: #fff;
-  box-shadow: none;
+  width: 36px; height: 36px; border-radius: 11px; overflow: hidden;
+  background: #12372A; color: #fff; box-shadow: none;
 }
+.brand-symbol img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .navlinks { gap: clamp(12px, 2vw, 25px); font-size: 13px; font-weight: 600; }
 .navlinks a:not(.button) { color: #566158; transition: color .18s ease; }
 .navlinks a:not(.button):hover { color: var(--av-public-ink); }
