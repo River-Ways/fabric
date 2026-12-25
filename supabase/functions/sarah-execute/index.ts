@@ -1,4 +1,4 @@
-import { createClient } from npm:@supabase/supabase-js@^2.111.0
+import { createClient } from "npm:@supabase/supabase-js@^2.111.0"
 import { getCorsHeaders } from '../_shared/security.ts'
 import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
 import { executeSarahNode, type SarahExecutionAction } from '../_shared/sarah-execution.ts'
