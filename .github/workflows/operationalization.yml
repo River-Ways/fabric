@@ -64,6 +64,19 @@ jobs:
           path: artifacts/operationalization/
           if-no-files-found: error
           retention-days: 7
+      - name: Emit generated files for reviewed source-branch repair
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t changed_files < <({ git diff --name-only; git ls-files --others --exclude-standard; } | sort -u)
+          for file in "${changed_files[@]}"; do
+            [[ -f "$file" ]] || continue
+            echo "BEGIN_GENERATED_FILE:$file"
+            cat "$file"
+            echo
+            echo "END_GENERATED_FILE:$file"
+          done
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
