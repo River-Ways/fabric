@@ -56,7 +56,8 @@ CREATE TRIGGER appointments_prevent_time_overlap
   FOR EACH ROW
   EXECUTE FUNCTION public.enforce_appointment_no_overlap();
 
-REVOKE ALL ON FUNCTION public.enforce_appointment_no_overlap() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.enforce_appointment_no_overlap() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.enforce_appointment_no_overlap() TO anon, authenticated, service_role;
 
 DO $assert$
 DECLARE
@@ -73,6 +74,11 @@ BEGIN
       AND NOT t.tgisinternal
   ) THEN
     RAISE EXCEPTION 'appointment overlap trigger was not installed';
+  END IF;
+
+  IF NOT has_function_privilege('anon', 'public.enforce_appointment_no_overlap()', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.enforce_appointment_no_overlap()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'appointment overlap trigger execution grants are incomplete';
   END IF;
 
   SELECT pg_get_functiondef('public.enforce_appointment_no_overlap()'::regprocedure)
