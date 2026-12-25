@@ -11,6 +11,8 @@
   --av-font-product: var(--av-font-sans);
   --av-font-numeric: "JetBrains Mono", "SFMono-Regular", Consolas, ui-monospace, monospace;
   --av-font-mono: var(--av-font-numeric);
+  --av-tracking-display: -0.045em;
+  --av-tracking-tight: -0.025em;
 
   --av-primary: #15382c;
   --av-primary-hover: #1e4d3d;
@@ -54,6 +56,9 @@
   --av-error: var(--av-danger);
   --av-info: #526a78;
   --av-info-soft: #edf2f4;
+  --av-info-bg: var(--av-info-soft);
+
+  --av-grad-intelligence: linear-gradient(135deg, rgba(21, 56, 44, 0.075), rgba(27, 127, 92, 0.075));
 
   --av-accent: #c9972c;
   --av-accent-soft: #faf2df;
