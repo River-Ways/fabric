@@ -200,6 +200,7 @@ if [ "$WITH_DB" = "1" ]; then
         28_channel_messaging_authorization
         30_export_authorization
         31_account_deletion_scope
+        32_account_deletion_operator_review
         29_live_chat_read
         30_export_authorization
         31_staff_directory_privacy
