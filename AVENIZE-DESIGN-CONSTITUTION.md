@@ -287,7 +287,7 @@ All product UI uses the Avenize design system.
 
 Canonical foundations:
 - Avenize tokens;
-- Hanken Grotesk Variable typography;
+- the Fraunces / Newsreader, Plus Jakarta Sans / Inter and JetBrains Mono preferred typography stacks;
 - semantic color;
 - 4px spacing grid;
 - controlled radius scale;
@@ -310,7 +310,7 @@ Design corrections must be centrally enforceable.
 
 ## 16 — SURFACE AND VISUAL LANGUAGE
 
-Avenize is neutral-first and human.
+Avenize is forest-led, connected and human.
 
 Prefer:
 - restrained neutral surfaces;
@@ -333,7 +333,7 @@ Avoid:
 
 ## 17 — TYPOGRAPHY
 
-Hanken Grotesk Variable is the canonical Avenize product typeface.
+Fraunces Variable, Plus Jakarta Sans Variable and JetBrains Mono Variable are bundled locally through Fontsource 6.0.0 packages (OFL-1.1) and imported at application startup.
 
 Typography must establish hierarchy through:
 - size;

@@ -80,7 +80,7 @@ export default function Join() {
       password,
       options: {
         data: { full_name: fullName },
-        emailRedirectTo: `${window.location.origin}/auth/callback?token=${inviteId}`
+        emailRedirectTo: `${window.location.origin}/auth/callback?token=${encodeURIComponent(inviteId)}`
       },
     })
 
@@ -91,12 +91,9 @@ export default function Join() {
     }
 
     if (!authData.session) {
-      // Email confirmation required - store invite token
-      localStorage.setItem('avenize_pending_invite', JSON.stringify({
-        token: inviteId,
-        businessName: info.business_name,
-        role: info.role,
-      }))
+      // The invite token is already bound to the email confirmation redirect.
+      // Keep it in the one-time callback URL; never persist invite tokens in
+      // localStorage or another long-lived browser store.
       setStep('success')
       setSubmitting(false)
       return

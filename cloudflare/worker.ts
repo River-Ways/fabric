@@ -17,7 +17,7 @@ const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/']
 // otherwise serve index.html with `index, follow` for any misspelled URL.
 const SPA_PUBLIC_PAGES = new Set([
   '/book', '/leads', '/lead', '/growth', '/resources', '/knowledge',
-  '/contact', '/privacy', '/terms', '/cookies', '/download',
+  '/contact', '/privacy', '/terms', '/cookies',
 ])
 // Token-bearing links (signing, invitations, quotes, client portal) are built
 // from the caller's origin and the configured APP_URL, so they must resolve on
@@ -27,7 +27,7 @@ const SPA_PUBLIC_PREFIXES = [
   '/sign/', '/join/', '/portal/', '/quote/',
 ]
 const STATIC_MARKETING_PAGES = new Set([
-  '/', '/pricing', '/security',
+  '/', '/pricing', '/security', '/download',
   '/features/crm', '/features/finance', '/features/inventory',
   '/features/accounting', '/features/people', '/features/projects',
   '/features/tasks', '/features/automations',

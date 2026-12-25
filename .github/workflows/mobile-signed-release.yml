@@ -2,15 +2,36 @@ name: Avenize Mobile Signed Release
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version tag for the direct Android APK release (for example v1.0.0)"
+        required: true
+        type: string
+      publish_android:
+        description: "Publish the verified signed Android APK publicly (leave false for QA builds)"
+        required: true
+        default: false
+        type: boolean
+      publish_ios:
+        description: "Build and sign an iOS IPA (requires Apple signing secrets)"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
 
 jobs:
   android-release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_SIGNING_CERT_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -23,6 +44,10 @@ jobs:
           java-version: '21'
       - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
       - run: npm ci --no-audit --no-fund
+      - name: Install Chromium for branded mobile asset generation
+        run: npx playwright install chromium --with-deps
+      - name: Generate current Avenize launcher and splash assets
+        run: npm run mobile:assets
       - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
@@ -36,6 +61,27 @@ jobs:
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEY_PASSWORD"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/avenize-release.keystore"
+      - name: Set Android version from dispatch input
+        env:
+          RELEASE_VERSION_INPUT: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_VERSION_INPUT" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)([-.][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Version must be vMAJOR.MINOR.PATCH with an optional QA suffix." >&2
+            exit 1
+          fi
+          MAJOR="${BASH_REMATCH[1]}"
+          MINOR="${BASH_REMATCH[2]}"
+          PATCH="${BASH_REMATCH[3]}"
+          if (( 10#$MAJOR > 2000 || 10#$MINOR > 999 || 10#$PATCH > 999 )); then
+            echo "Version components exceed the supported Android versionCode range." >&2
+            exit 1
+          fi
+          VERSION_CODE=$((10#$MAJOR * 1000000 + 10#$MINOR * 1000 + 10#$PATCH))
+          if (( VERSION_CODE < 1 )); then echo "Android versionCode must be positive." >&2; exit 1; fi
+          VERSION_NAME="${RELEASE_VERSION_INPUT#v}"
+          echo "AVENIZE_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "AVENIZE_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
       - name: Build signed Android release
         working-directory: android
         env:
@@ -44,11 +90,79 @@ jobs:
           AVENIZE_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           AVENIZE_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease bundleRelease --no-daemon
+      - name: Enforce main-only public Android release
+        if: ${{ inputs.publish_android }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Public Android releases may only be published from main." >&2
+            exit 1
+          fi
+
       - name: Verify signed Android artifacts
         run: |
-          test -s android/app/build/outputs/apk/release/app-release.apk
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          AAPT="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$AAPT"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          grep -F "name='com.avenize.app'" <<< "$BADGING"
+          grep -F "versionCode='$AVENIZE_VERSION_CODE'" <<< "$BADGING"
+          grep -F "versionName='$AVENIZE_VERSION_NAME'" <<< "$BADGING"
           test -s android/app/build/outputs/bundle/release/app-release.aab
           jarsigner -verify -verbose -certs android/app/build/outputs/apk/release/app-release.apk >/dev/null
+          APKSIGNER="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose android/app/build/outputs/apk/release/app-release.apk
+      - name: Publish verified Android APK for direct download
+        if: ${{ inputs.publish_android }}
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          EXPECTED_SIGNER_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Public Android releases require a stable vMAJOR.MINOR.PATCH version (for example v1.0.0)." >&2
+            exit 1
+          fi
+          test -n "$EXPECTED_SIGNER_SHA256" || {
+            echo "ANDROID_SIGNING_CERT_SHA256 is required before public APK distribution." >&2
+            exit 1
+          }
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          ACTUAL_SIGNER="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}' | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          EXPECTED_SIGNER="$(printf '%s' "$EXPECTED_SIGNER_SHA256" | tr -d ': ' | tr '[:lower:]' '[:upper:]')"
+          test -n "$ACTUAL_SIGNER"
+          test "$ACTUAL_SIGNER" = "$EXPECTED_SIGNER" || {
+            echo "APK signing certificate does not match the pinned release certificate." >&2
+            exit 1
+          }
+          mkdir -p "$RUNNER_TEMP/avenize-direct-release"
+          cp "$APK" "$RUNNER_TEMP/avenize-direct-release/avenize-android.apk"
+          cd "$RUNNER_TEMP/avenize-direct-release"
+          sha256sum avenize-android.apk > avenize-android.apk.sha256
+          APK_SHA256="$(cut -d ' ' -f1 avenize-android.apk.sha256)"
+          cat > release-notes.md <<EOF
+          # Avenize Android direct download
+
+          - Version: $RELEASE_VERSION
+          - Package: com.avenize.app
+          - Source commit: $GITHUB_SHA
+          - APK SHA-256: $APK_SHA256
+          - Signer certificate SHA-256: $ACTUAL_SIGNER
+
+          Download the APK and verify it with:
+          Verify the downloaded APK using sha256sum -c avenize-android.apk.sha256.
+
+          This is the official Avenize signed Android package. Install only if the package name and signing certificate match your existing Avenize installation.
+          EOF
+          gh release create "$RELEASE_VERSION" avenize-android.apk avenize-android.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Avenize $RELEASE_VERSION" \
+            --notes-file release-notes.md \
+            --target "$GITHUB_SHA"
       - name: Scan signed Android APK with MobSFscan
         run: |
           python3 -m pip install --upgrade mobsfscan
@@ -72,6 +186,7 @@ jobs:
           retention-days: 30
 
   ios-release:
+    if: ${{ inputs.publish_ios }}
     runs-on: macos-latest
     env:
       IOS_CERT_B64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }}
@@ -87,6 +202,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: Install Chromium for branded mobile asset generation
+        run: npx playwright install chromium
+      - name: Generate current Avenize launcher and splash assets
+        run: npm run mobile:assets
       - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
@@ -162,8 +281,8 @@ jobs:
         with:
           name: avenize-ios-release
           path: |
-            $RUNNER_TEMP/export/*.ipa
-            $RUNNER_TEMP/Avenize.xcarchive
+            ${{ runner.temp }}/export/*.ipa
+            ${{ runner.temp }}/Avenize.xcarchive
           if-no-files-found: error
           retention-days: 30
       - if: always()

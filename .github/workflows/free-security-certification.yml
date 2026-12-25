@@ -58,7 +58,7 @@ jobs:
           docker run --rm \
             -v "$PWD:/repo:ro" \
             zricethezav/gitleaks:latest \
-            detect --source=/repo --no-banner --redact --exit-code 1
+            detect --source=/repo --config=/repo/.gitleaks.toml --no-banner --redact --exit-code 1
 
   trufflehog:
     name: TruffleHog verified/unknown secret scan
@@ -73,7 +73,7 @@ jobs:
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            git file:///repo --exclude-paths=/repo/security/secret-scan-exclusions.txt --results=verified,unknown --fail
 
   dependency-review:
     name: Dependency Review

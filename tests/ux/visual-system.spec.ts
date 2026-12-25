@@ -1,24 +1,38 @@
 import { expect, test } from '@playwright/test'
 
 test.describe('Avenize visual-system foundation', () => {
-  test('loads the bundled Hanken product font', async ({ page }) => {
+  test('declares the current typography stacks and forest-led identity', async ({ page }) => {
     await page.goto('/')
-    // The font face is declared by the app stylesheet; wait for the CSS + font
-    // files to settle rather than checking on domcontentloaded, where the face
-    // may not be registered yet.
-    await page.waitForLoadState('networkidle')
-    const result = await page.evaluate(async () => {
-      // Force the face to resolve so we assert it actually can load, then
-      // confirm it is the font the document body really renders with.
-      await document.fonts.load('16px "Hanken Grotesk Variable"')
-      await document.fonts.ready
+    await page.waitForLoadState('domcontentloaded')
+    const result = await page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement)
+      const body = getComputedStyle(document.body)
       return {
-        available: document.fonts.check('16px "Hanken Grotesk Variable"'),
-        bodyFamily: getComputedStyle(document.body).fontFamily,
+        display: root.getPropertyValue('--av-font-display').trim(),
+        sans: root.getPropertyValue('--av-font-sans').trim(),
+        mono: root.getPropertyValue('--av-font-numeric').trim(),
+        primary: root.getPropertyValue('--av-primary').trim(),
+        surface: root.getPropertyValue('--av-surface').trim(),
+        bodyFamily: body.fontFamily,
       }
     })
-    expect(result.available).toBe(true)
-    expect(result.bodyFamily).toContain('Hanken Grotesk Variable')
+    expect(result.display).toContain('Fraunces Variable')
+    expect(result.display).toContain('Newsreader')
+    expect(result.sans).toContain('Plus Jakarta Sans Variable')
+    expect(result.sans).toContain('Inter')
+    expect(result.mono).toContain('JetBrains Mono Variable')
+    expect(result.primary).toBe('#12372A')
+    expect(result.surface).toBe('#F5F1E6')
+    expect(result.bodyFamily).toContain('Plus Jakarta Sans Variable')
+    const loadedFonts = await page.evaluate(async () => {
+      const faces = await Promise.all([
+        document.fonts.load('700 24px "Fraunces Variable"'),
+        document.fonts.load('500 14px "Plus Jakarta Sans Variable"'),
+        document.fonts.load('500 14px "JetBrains Mono Variable"'),
+      ])
+      return faces.map((familyFaces) => familyFaces.length > 0)
+    })
+    expect(loadedFonts).toEqual([true, true, true])
   })
 
   test('does not introduce horizontal overflow on a narrow viewport', async ({ page }) => {

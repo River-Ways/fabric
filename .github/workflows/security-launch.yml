@@ -18,7 +18,9 @@ jobs:
   security:
     name: 20-point launch security gate
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+    env:
+      AVENIZE_SECRET_HISTORY_SCAN_VERIFIED: 'true'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -31,6 +33,13 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
+      - name: Verify full Git history for secrets
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:latest \
+            detect --source=/repo --config=/repo/.gitleaks.toml --no-banner --redact --exit-code 1
+          docker run --rm -v "$PWD:/repo:ro" trufflesecurity/trufflehog:latest \
+            git file:///repo --exclude-paths=/repo/security/secret-scan-exclusions.txt --results=verified,unknown --fail
       - name: Static 20-point audit
         run: npm run avenize:security-audit
       - name: Dependency vulnerability audit
