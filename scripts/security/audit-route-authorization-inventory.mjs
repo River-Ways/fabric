@@ -120,8 +120,19 @@ const summary = inventory.reduce((counts, route) => {
 }, {})
 const requiredPaths = ['/app', '/login', '/signup', '/quote/:token', '/sign/:token']
 const missingRequiredPaths = requiredPaths.filter((path) => !inventory.some((route) => route.path === path))
-if (!inventory.length || missingRequiredPaths.length) {
-  console.error(JSON.stringify({ error: 'Route inventory incomplete', routeCount: inventory.length, missingRequiredPaths }, null, 2))
+const requiredGuardedPaths = ['/owner-insights', '/field-location', '/builder', '/platform-ops', '/riverways-admin']
+const guardedBoundaries = new Set(['inherited_require_auth', 'explicit_require_auth', 'component_session_redirect'])
+const unguardedSensitiveRoutes = requiredGuardedPaths.filter((path) => {
+  const route = inventory.find((item) => item.path === path)
+  return !route || !guardedBoundaries.has(route.boundary)
+})
+if (!inventory.length || missingRequiredPaths.length || unguardedSensitiveRoutes.length) {
+  console.error(JSON.stringify({
+    error: 'Route inventory incomplete or sensitive route lacks an authentication boundary',
+    routeCount: inventory.length,
+    missingRequiredPaths,
+    unguardedSensitiveRoutes,
+  }, null, 2))
   process.exit(1)
 }
 console.log(JSON.stringify({
@@ -130,6 +141,8 @@ console.log(JSON.stringify({
   routes: inventory.length,
   summary,
   missingRequiredPaths,
+  requiredGuardedPaths,
+  unguardedSensitiveRoutes,
   interpretation: 'Discovery only. REVIEW_REQUIRED is intentional until each route is linked to server-side checks and adversarial tests.',
   inventory,
 }, null, 2))
