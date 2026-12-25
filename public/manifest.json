@@ -6,21 +6,21 @@
   "start_url": "https://app.avenize.com/app",
   "scope": "https://app.avenize.com/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#0B1F44",
+  "background_color": "#F5F1E6",
+  "theme_color": "#12372A",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/brand/avenize-mark-dark.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
       "purpose": "any"
     },
     {
-      "src": "/logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable any"
+      "src": "/brand/avenize-mark-light.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "maskable"
     }
   ],
   "categories": [
