@@ -310,6 +310,8 @@ jobs:
       - name: Commit refreshed generated artifacts
         id: commit
         shell: bash
+        env:
+          HEAD_REF: ${{ github.head_ref }}
         run: |
           git add package-lock.json governance/ supabase/constitution/ supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql
           if git diff --cached --quiet; then
@@ -320,9 +322,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore(governance): refresh audited lockfile and generated contracts"
-        env:
-          HEAD_REF: ${{ github.head_ref }}
-        run: |
           git push origin "HEAD:$HEAD_REF"
           echo "changed=true" >> "$GITHUB_OUTPUT"
       - name: Dispatch verification on refreshed candidate
