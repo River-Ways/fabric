@@ -69,7 +69,7 @@ BEGIN
   ON CONFLICT (business_id, source_type, source_id, relationship, target_type, target_id)
   DO UPDATE SET
     metadata = EXCLUDED.metadata,
-    confidence = COALESCE(EXCLUDED.confidence, public.entity_relationships.confidence);
+    confidence = COALESCE(EXCLUDED.confidence, entity_relationships.confidence);
 END;
 $fn$;
 
