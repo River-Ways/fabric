@@ -1,5 +1,5 @@
 /* Avenize Design System v7 — constitution-backed runtime */
-/* Canonical runtime font: Geist — loaded by main.tsx */
+/* Canonical runtime font: Plus Jakarta Sans Variable — loaded by main.tsx */
 @import "tailwindcss";
 @import "./styles/avenize-brand.css";
 
@@ -18,7 +18,7 @@
 }
 
 body {
-  font-family: var(--av-font-product, 'Hanken Grotesk Variable', system-ui, sans-serif);
+  font-family: var(--av-font-sans, 'Plus Jakarta Sans Variable', system-ui, sans-serif);
   background-color: var(--av-surface);
   color: var(--av-text);
   font-size: 14px;
