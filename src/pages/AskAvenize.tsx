@@ -263,7 +263,7 @@ export default function AskAvenize() {
     if (!action || executingIndex !== null) return
     setExecutingIndex(index)
     try {
-      const result = await executeSarahPlanNode(plan.objective, 'act', action)
+      const result = await executeSarahPlanNode(plan.objective, 'act', action, staff.business_id)
       setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, execution: result } : msg)))
       if (result.status === 'verified') showToast('Sarah completed the action and verified it.', 'success')
       else showToast(result.error || 'Sarah could not complete that action.', 'error')
@@ -280,8 +280,8 @@ export default function AskAvenize() {
     setExecutingIndex(index)
     try {
       const intent = getSarahActionIntent(plan.objective, action)
-      const result = await requestSarahApproval(plan.objective, 'act', action, intent)
-      setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, approval: { status: result.status, runId: result.runId, intent } } : msg)))
+      const result = await requestSarahApproval(plan.objective, 'act', action, staff.business_id)
+      setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, approval: { status: result.status, runId: result.runId, intent: result.intent ?? intent } } : msg)))
       showToast('Sarah submitted the action for authorized approval.', 'success')
       await loadApprovals()
     } catch (e) {
@@ -340,7 +340,7 @@ export default function AskAvenize() {
 
       let plan: SarahPlan | undefined
       try {
-        plan = await createSarahPlan(q)
+        plan = await createSarahPlan(q, staff.business_id)
       } catch (e) {
         console.warn('[sarah-plan]', e)
       }
