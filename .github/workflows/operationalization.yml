@@ -53,6 +53,12 @@ jobs:
           path: /tmp/operationalization-generated.patch
           if-no-files-found: warn
           retention-days: 7
+      - name: Emit generated operationalization patch for reconciliation
+        if: always()
+        run: |
+          echo "BEGIN_OPERATIONALIZATION_PATCH"
+          cat /tmp/operationalization-generated.patch
+          echo "END_OPERATIONALIZATION_PATCH"
       - name: Reject uncommitted automated changes
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
