@@ -77,7 +77,7 @@ export default function CRMIntelligenceSurface({ compact = false }: { compact?: 
       const [callResult, briefingResult, forecastResult] = await Promise.all([
         supabase.from('smart_call_list').select('*').eq('business_id', businessId).order('call_score', { ascending: false }).limit(compact ? 3 : 6),
         supabase.from('pre_call_briefing').select('*').eq('business_id', businessId).order('last_activity_at', { ascending: false, nullsFirst: true }).limit(compact ? 3 : 6),
-        supabase.from('forecast_integrity').select('*').eq('business_id', activeBusinessId).not('discrepancy_type', 'is', null).limit(compact ? 3 : 6),
+        supabase.from('forecast_integrity').select('*').eq('business_id', businessId).not('discrepancy_type', 'is', null).limit(compact ? 3 : 6),
       ])
       const failed = [callResult.error, briefingResult.error, forecastResult.error].filter(Boolean)
       if (failed.length) throw new Error(failed.map(error => error?.message).join('; '))
@@ -144,7 +144,7 @@ function SignalCard({ icon, title, value, detail, tone }: { icon: React.ReactNod
 }
 
 function CallRow({ item }: { item: CallItem }) {
-  return <div className="group flex items-center gap-3 rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 transition hover:border-[var(--av-primary)]/30"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--av-danger-soft)] text-[var(--av-danger)]"><Phone size={16} /></div><div className="min-w-0 flex-1"><div className="truncate text-sm font-medium text-[var(--av-text)]">{item.contact_name || 'Unknown contact'}</div><div className="truncate text-xs text-[var(--av-text-secondary)]">{item.deal_title} · {item.stage || 'Open'} · {daysAgo(item.last_activity_at)}</div>{item.cold_reason && <div className="mt-1 truncate text-[11px] text-[var(--av-warning)]">{item.cold_reason}</div>}</div><div className="text-right"><div className="text-sm font-bold text-[var(--av-text)]">{item.call_score ?? 0}</div><div className="text-[10px] text-[var(--av-text-secondary)]">priority</div></div><ChevronRight size={16} className="text-[var(--av-text-tertiary)] transition group-hover:translate-x-0.5" /></div>
+  return <div className="group flex items-center gap-3 rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 transition hover:border-[var(--av-primary)]/30"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--av-danger-soft)] text-[var(--av-danger)]"><Phone size={16} /></div><div className="min-w-0 flex-1"><div className="truncate text-sm font-medium text-[var(--av-text)]">{item.contact_name || 'Unknown contact'}</div><div className="truncate text-xs text-[var(--av-text-secondary)]">{item.deal_title} · {item.stage || 'Open'} · record updated {daysAgo(item.last_activity_at)}</div>{item.cold_reason && <div className="mt-1 truncate text-[11px] text-[var(--av-warning)]">{item.cold_reason}</div>}</div><div className="text-right"><div className="text-sm font-bold text-[var(--av-text)]">{item.call_score ?? 0}</div><div className="text-[10px] text-[var(--av-text-secondary)]">priority</div></div><ChevronRight size={16} className="text-[var(--av-text-tertiary)] transition group-hover:translate-x-0.5" /></div>
 }
 
 function BriefingRow({ briefing }: { briefing: Briefing }) {
