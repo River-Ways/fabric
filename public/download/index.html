@@ -3,92 +3,128 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#155BB4">
+  <meta name="theme-color" content="#12372A">
   <meta name="robots" content="index,follow">
-  <title>Get the Avenize app</title>
-  <meta name="description" content="Install Avenize on your phone or open your Avenize workspace on the web.">
+  <title>Download Avenize — Connected progress</title>
+  <meta name="description" content="Install Avenize on Android without the Play Store, or use the Avenize web app on your phone.">
   <style>
-    :root { color-scheme: light; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    :root {
+      color-scheme: light;
+      font-family: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, sans-serif;
+      background: #F5F1E6;
+      color: #101614;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: #f7f9fc; color: #122033; }
-    main { width: min(720px, calc(100% - 32px)); margin: 0 auto; padding: 56px 0 48px; }
-    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; margin-bottom: 56px; }
-    .mark { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: #155BB4; color: #fff; font-weight: 800; }
-    h1 { font-size: clamp(36px, 7vw, 58px); line-height: 1.02; letter-spacing: -0.045em; margin: 0 0 18px; }
-    .lead { font-size: 19px; line-height: 1.55; color: #536174; max-width: 600px; margin: 0 0 34px; }
-    .panel { background: #fff; border: 1px solid #e4e9f0; border-radius: 24px; padding: 26px; box-shadow: 0 14px 40px rgba(18,32,51,.06); }
-    .option { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 20px 0; border-bottom: 1px solid #edf0f4; }
-    .option:last-child { border-bottom: 0; }
-    .option h2 { font-size: 18px; margin: 0 0 5px; }
-    .option p { margin: 0; color: #667386; font-size: 14px; line-height: 1.45; }
-    a.button, button.button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 17px; border-radius: 11px; background: #155BB4; color: #fff; text-decoration: none; font-weight: 650; white-space: nowrap; border: 0; font: inherit; font-weight: 650; cursor: pointer; }
-    a.secondary { background: #eef4fb; color: #155BB4; }
-    .note { margin-top: 22px; font-size: 13px; color: #718096; line-height: 1.55; }
-    @media (max-width: 560px) { main { padding-top: 32px; } .brand { margin-bottom: 38px; } .panel { padding: 18px; border-radius: 18px; } .option { align-items: flex-start; flex-direction: column; } a.button, button.button { width: 100%; } }
+    body { margin: 0; min-height: 100vh; background: #F5F1E6; color: #101614; }
+    main { width: min(760px, calc(100% - 32px)); margin: 0 auto; padding: 42px 0 56px; }
+    .brand { display: flex; align-items: baseline; gap: 14px; margin-bottom: 54px; }
+    .wordmark { color: #12372A; font-size: 25px; font-weight: 800; letter-spacing: -1.5px; }
+    .brandline { color: #55615C; font-size: 13px; }
+    h1 { max-width: 650px; margin: 0 0 18px; color: #101614; font-family: Fraunces, Newsreader, Georgia, serif; font-size: clamp(38px, 7vw, 62px); line-height: 1.02; letter-spacing: -0.04em; }
+    .lead { max-width: 640px; margin: 0 0 34px; color: #55615C; font-size: 17px; line-height: 1.65; }
+    .panel { margin: 18px 0; padding: 26px; border: 1px solid #D9D8CE; border-radius: 20px; background: #FFFEFA; box-shadow: 0 10px 28px rgba(16,22,20,.06); }
+    .panel h2 { margin: 0 0 8px; color: #12372A; font-size: 20px; letter-spacing: -.02em; }
+    .panel p { color: #55615C; line-height: 1.6; }
+    .button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 18px; border: 0; border-radius: 10px; background: #12372A; color: #F5F1E6; font: inherit; font-weight: 700; text-decoration: none; }
+    .button:hover { background: #0D2B20; }
+    .secondary { background: #EDE8DC; color: #12372A; }
+    .secondary:hover { background: #E3DDCF; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
+    .status { margin: 12px 0 0; padding: 12px 14px; border-radius: 10px; background: #EDE8DC; color: #34413B; font-size: 14px; }
+    .details { display: grid; grid-template-columns: minmax(130px, 180px) 1fr; gap: 8px 16px; margin: 18px 0; font-size: 14px; }
+    .details dt { color: #55615C; }
+    .details dd { margin: 0; color: #101614; font-weight: 650; overflow-wrap: anywhere; }
+    code { padding: 2px 5px; border-radius: 5px; background: #EDE8DC; color: #12372A; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .92em; }
+    .small { font-size: 13px; }
+    .text-link { color: #0F7A55; font-weight: 650; }
+    .note { margin-top: 24px; color: #718078; font-size: 13px; line-height: 1.6; }
+    @media (max-width: 560px) {
+      main { padding-top: 30px; }
+      .brand { margin-bottom: 38px; }
+      .panel { padding: 19px; border-radius: 16px; }
+      .details { grid-template-columns: 1fr; gap: 3px; }
+      .details dd { margin-bottom: 9px; }
+      .actions .button { width: 100%; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <div class="brand"><span class="mark">A</span><span>Avenize</span></div>
-    <h1>Run your business wherever you are.</h1>
-    <p class="lead">Use Avenize on the web today. Native mobile builds are being prepared through the same Avenize workspace, account and business data.</p>
+    <header class="brand">
+      <span class="wordmark">avenize</span>
+      <span class="brandline">Connected progress.</span>
+    </header>
 
-    <section class="panel" aria-label="Avenize access options">
-      <div class="option">
-        <div><h2>Open Avenize</h2><p>Continue in the full Avenize web app.</p></div>
-        <a class="button" href="https://app.avenize.com/app">Open app</a>
+    <h1>Your business, wherever work takes you.</h1>
+    <p class="lead">Install Avenize on Android without visiting the Play Store. We publish a direct APK only after it has been signed, verified and released. You can also install the Avenize web app on your phone today.</p>
+
+    <section class="panel" aria-labelledby="android-title">
+      <h2 id="android-title">Android direct download</h2>
+      <p id="android-status" class="status" role="status" aria-live="polite">Checking for the latest official signed APK…</p>
+
+      <div id="android-ready" hidden>
+        <dl class="details">
+          <dt>Release</dt><dd id="release-version">—</dd>
+          <dt>Android package</dt><dd><code>com.avenize.app</code></dd>
+          <dt>APK SHA-256</dt><dd id="apk-sha">—</dd>
+          <dt>Signing certificate</dt><dd id="signer-sha">—</dd>
+        </dl>
+        <div class="actions">
+          <a id="apk-download" class="button" href="#" rel="nofollow">Download signed APK</a>
+          <a id="apk-checksum" class="text-link" href="#" rel="nofollow">Download checksum</a>
+        </div>
+        <p class="small">After downloading, open the APK to install. Android may ask you to allow installs from your browser. Only install Avenize packages with the package name shown above and the official signing certificate. Android will verify the signing identity when updating an existing installation.</p>
       </div>
-      <div class="option" id="install">
-        <div><h2>Install on your phone</h2><p>On supported mobile browsers, use the browser's Add to Home Screen / Install option for an app-like Avenize experience.</p></div>
-        <button class="button secondary" type="button" id="install-btn">Add to Home Screen</button>
-        <p class="note" id="install-hint" hidden style="margin:8px 0 0"></p>
+
+      <div id="android-unavailable" hidden>
+        <p>No public signed Android APK is available yet. We will not link to temporary, unsigned or unverified builds.</p>
+        <p><a class="text-link" href="https://github.com/River-Ways/fabric/releases" rel="noopener">View Avenize releases</a></p>
       </div>
     </section>
 
-    <p class="note">Native Android and iPhone distribution will be enabled here once the release builds pass the production mobile gates. We will never point customers at an unverified or temporary build.</p>
+    <section class="panel" aria-labelledby="web-title">
+      <h2 id="web-title">Install without an app store</h2>
+      <p>Open Avenize in Chrome on Android, then use the browser menu (⋮) and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>. On iPhone, open Avenize in Safari, tap Share, then choose <strong>Add to Home Screen</strong>.</p>
+      <div class="actions">
+        <a class="button secondary" href="https://app.avenize.com/app">Open Avenize</a>
+      </div>
+      <p class="small">The web app uses the same Avenize account and workspace. No Play Store account is required.</p>
+    </section>
+
+    <p class="note">Direct APK publishing is a separate, manual release step. A release appears here only after the Android signing certificate is checked against the pinned release fingerprint and the APK checksum is generated.</p>
   </main>
+
   <script>
-    // Previously this control linked to the web app while being labelled
-    // "Install Avenize", which promised an install flow it did not start.
-    // It now drives the real install prompt when the browser offers one and
-    // otherwise tells the user exactly which browser menu to use.
-    (function () {
-      var btn = document.getElementById('install-btn')
-      var hint = document.getElementById('install-hint')
-      var promptEvent = null
+    (async function () {
+      const status = document.getElementById('android-status')
+      const ready = document.getElementById('android-ready')
+      const unavailable = document.getElementById('android-unavailable')
+      try {
+        const response = await fetch('https://api.github.com/repos/River-Ways/fabric/releases/latest', {
+          headers: { Accept: 'application/vnd.github+json' },
+          cache: 'no-store',
+        })
+        if (!response.ok) throw new Error('No public release metadata')
+        const release = await response.json()
+        const assets = Array.isArray(release.assets) ? release.assets : []
+        const apk = assets.find((asset) => asset.name === 'avenize-android.apk' && asset.size > 0)
+        const checksum = assets.find((asset) => asset.name === 'avenize-android.apk.sha256' && asset.size > 0)
+        const notes = release.body || ''
+        const apkHash = notes.match(/APK SHA-256:\s*([a-f0-9]{64})/i)
+        const signerHash = notes.match(/Signer certificate SHA-256:\s*([a-f0-9]{64})/i)
+        if (!apk || !checksum || !apkHash || !signerHash) throw new Error('Release is missing verified APK metadata')
 
-      function show(text) {
-        hint.textContent = text
-        hint.hidden = false
+        document.getElementById('release-version').textContent = release.tag_name || 'Latest'
+        document.getElementById('apk-sha').textContent = apkHash[1].toUpperCase()
+        document.getElementById('signer-sha').textContent = signerHash[1].toUpperCase()
+        document.getElementById('apk-download').href = apk.browser_download_url
+        document.getElementById('apk-checksum').href = checksum.browser_download_url
+        status.textContent = 'Official signed Android release found.'
+        ready.hidden = false
+      } catch (_) {
+        status.textContent = 'Direct APK download is not available yet.'
+        unavailable.hidden = false
       }
-
-      window.addEventListener('beforeinstallprompt', function (e) {
-        e.preventDefault()
-        promptEvent = e
-      })
-
-      window.addEventListener('appinstalled', function () {
-        show('Avenize is installed. Open it from your home screen.')
-        btn.disabled = true
-      })
-
-      btn.addEventListener('click', function () {
-        if (promptEvent) {
-          promptEvent.prompt()
-          promptEvent.userChoice.then(function () { promptEvent = null })
-          return
-        }
-        var ua = navigator.userAgent || ''
-        var isIos = /iPad|iPhone|iPod/.test(ua)
-        var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
-        if (standalone) {
-          show('Avenize is already installed on this device.')
-          return
-        }
-        show(isIos
-          ? 'In Safari, tap the Share button, then choose Add to Home Screen.'
-          : 'Open your browser menu (⋮) and choose Install app or Add to Home screen.')
-      })
     })()
   </script>
 </body>
