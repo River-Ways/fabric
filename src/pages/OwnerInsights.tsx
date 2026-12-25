@@ -1,6 +1,6 @@
 import { formatTime, formatDateTime } from '../lib/format'
 import { formatCurrency } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { BarChart3, Users, DollarSign, Target, Bot, Clock, ArrowUp, ArrowDown, ChevronRight } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -36,9 +36,61 @@ export default function OwnerInsights() {
   })
   const [loading, setLoading] = useState(true)
 
+  const fetchRealData = useCallback(async () => {
+    if (!staff?.business_id) return
+    const biz = staff.business_id
+
+    const now = new Date()
+    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
+    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString()
+    const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59).toISOString()
+
+    const [dealsRes, staffRes, propsRes, invThisMonth, invLastMonth, auditRes] = await Promise.all([
+      supabase.from('deals').select('id', { count: 'exact', head: true })
+        .eq('business_id', biz).in('stage', ['prospect', 'qualified', 'proposal', 'negotiation']),
+      supabase.from('staff').select('id', { count: 'exact', head: true }).eq('business_id', biz),
+      supabase.from('properties').select('id', { count: 'exact', head: true }).eq('business_id', biz),
+      supabase.from('invoices').select('total').eq('business_id', biz).gte('created_at', thisMonthStart),
+      supabase.from('invoices').select('total').eq('business_id', biz).gte('created_at', lastMonthStart).lte('created_at', lastMonthEnd),
+      supabase.from('audit_logs')
+        .select('id, action, entity_type, created_at, user_id')
+        .eq('business_id', biz)
+        .order('created_at', { ascending: false })
+        .limit(8),
+    ])
+
+    const thisMonthRevenue = (invThisMonth.data || []).reduce((s: number, i: any) => s + Number(i.total || 0), 0)
+    const lastMonthRevenue = (invLastMonth.data || []).reduce((s: number, i: any) => s + Number(i.total || 0), 0)
+    const change = lastMonthRevenue > 0 ? ((thisMonthRevenue - lastMonthRevenue) / lastMonthRevenue) * 100 : null
+
+    setMetrics({
+      revenueThisMonth: thisMonthRevenue,
+      activeDeals: dealsRes.count || 0,
+      teamMembers: staffRes.count || 0,
+      propertyCount: propsRes.count || 0,
+      revenueChange: change,
+    })
+
+    // Enrich activity with the actor's email when we can.
+    const userIds = [...new Set((auditRes.data || []).map((a: any) => a.user_id).filter(Boolean))]
+    let userEmailMap: Record<string, string> = {}
+    if (userIds.length > 0) {
+      const { data: users } = await supabase.from('staff').select('user_id, full_name').in('user_id', userIds)
+      userEmailMap = Object.fromEntries((users || []).map((u: any) => [u.user_id, u.full_name]))
+    }
+    setActivity((auditRes.data || []).map((a: any) => ({
+      id: a.id,
+      action: `${a.action} ${a.entity_type}`,
+      entity_type: a.entity_type,
+      created_at: a.created_at,
+      user_email: a.user_id ? (userEmailMap[a.user_id] || 'Staff') : 'System',
+    })))
+    setLoading(false)
+  }, [staff?.business_id])
+
   useEffect(() => {
-    if (canView && staff?.business_id) fetchRealData()
-  }, [canView, staff])
+    if (canView && staff?.business_id) void fetchRealData()
+  }, [canView, staff?.business_id, fetchRealData])
 
   if (!staff || !canView) return <Navigate to="/app" replace />
 
