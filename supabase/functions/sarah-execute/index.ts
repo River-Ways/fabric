@@ -70,6 +70,7 @@ Deno.serve(async req => {
     })
     const node = plan.nodes.find(n => n.id === nodeId)
     if (!node) return reply({ error: 'Sarah plan node not found.' }, 400, cors)
+    if (!node.action) return reply({ error: 'This Sarah plan node is not executable.' }, 400, cors)
 
     const policy = deriveSarahActionPolicy({
       question,
@@ -147,19 +148,22 @@ Deno.serve(async req => {
       approvalVerified,
       skill.allowedTools,
     )
-    const evidence = result.status === 'completed'
+    const dbEvidence = result.status === 'completed'
       ? [{ kind: 'database_record', action: result.action, record_id: result.recordId ?? null, summary: result.summary }]
       : []
     const finalStatus = result.status === 'completed' ? 'verified' : 'failed'
+    const responseEvidence = result.status === 'completed'
+      ? [result.summary, ...(result.recordId ? [`Record: ${result.recordId}`] : [])]
+      : []
     const { error: completeError } = await db.rpc('complete_sarah_action', {
       p_run_id: activeRunId,
       p_status: finalStatus,
-      p_evidence: evidence,
+      p_evidence: dbEvidence,
       p_error: result.status === 'completed' ? null : (result.error || result.summary),
     })
     if (completeError) throw completeError
 
-    return reply({ assistant: 'Sarah', planner: 'avenize-native', plan, result: { ...result, runId: activeRunId, evidence } }, 200, cors)
+    return reply({ assistant: 'Sarah', planner: 'avenize-native', plan, result: { ...result, status: finalStatus, runId: activeRunId, evidence: responseEvidence } }, 200, cors)
   } catch (error) {
     if (claimedRunId) {
       await db.rpc('complete_sarah_action', {
