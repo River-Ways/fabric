@@ -83,6 +83,49 @@ BEGIN
 END;
 $stale$;
 
+-- Manual-review requests remain idempotent when the account holder retries.
+DO $manual_review$
+DECLARE
+  v_user_id UUID := '00000000-0000-4000-8000-000000000043';
+  v_request_id UUID;
+  v_status TEXT;
+BEGIN
+  INSERT INTO public.account_deletion_requests (user_id, email, status, requested_at)
+  VALUES (v_user_id, 'manual-review@example.invalid', 'requested', now() - interval '60 days')
+  RETURNING id INTO v_request_id;
+
+  PERFORM * FROM public.claim_account_deletion_requests(25);
+
+  SELECT status INTO v_status
+  FROM public.account_deletion_requests
+  WHERE id = v_request_id;
+
+  IF v_status <> 'manual_review' THEN
+    RAISE EXCEPTION 'manual-review fixture was not routed correctly; got %', v_status;
+  END IF;
+END;
+$manual_review$;
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims',
+  '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000043"}', true);
+DO $idempotency$
+DECLARE
+  v_result JSONB;
+BEGIN
+  v_result := public.request_account_deletion('repeat request test');
+  IF v_result ->> 'status' <> 'manual_review'
+     OR v_result ->> 'already_pending' <> 'true' THEN
+    RAISE EXCEPTION 'manual-review retry must return the existing pending request; got %', v_result;
+  END IF;
+END;
+$idempotency$;
+
+RESET ROLE;
+SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
 -- A service_role database session with a non-service JWT claim must be denied.
 SELECT set_config('request.jwt.claims', '{"role":"authenticated"}', true);
 DO $denial$
