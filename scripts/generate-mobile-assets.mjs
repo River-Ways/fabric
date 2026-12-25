@@ -38,6 +38,24 @@ for (const [dpi, size] of Object.entries(SIZES)) {
   await render(wordmarkPage(fg, fg, { transparent: true }), `${dir}/ic_launcher_foreground.png`, fg, fg, true)
 }
 
+console.log('Generating iOS app icon wordmark')
+await render(
+  wordmarkPage(1024, 1024),
+  'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png',
+  1024,
+  1024,
+)
+
+console.log('Generating iOS parchment splash wordmark variants')
+for (const filename of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']) {
+  await render(
+    wordmarkPage(2732, 2732),
+    `ios/App/App/Assets.xcassets/Splash.imageset/${filename}`,
+    2732,
+    2732,
+  )
+}
+
 console.log('Generating parchment splash screens with the same wordmark')
 const SPLASH = {
   'drawable': [480, 320],
