@@ -1,0 +1,47 @@
+name: Avenize encrypted Supabase backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_backup:
+        description: "I approve exporting production database data to the configured private R2 bucket"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  encrypted-production-backup:
+    name: Encrypted production backup to private R2
+    if: inputs.confirm_production_backup == true
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Validate backup configuration without printing secrets
+        run: |
+          set -euo pipefail
+          for name in SUPABASE_DB_URL R2_ENDPOINT R2_BUCKET AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AGE_RECIPIENT; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::$name is not configured. No backup was taken."
+              exit 1
+            fi
+          done
+      - name: Install age and AWS CLI
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends age awscli
+      - name: Encrypted backup, upload and object verification
+        run: bash scripts/backup/backup_supabase_to_r2.sh
+
+# Deliberately manual until the private bucket, lifecycle retention, encryption
+# recipient and protected repository secrets have been configured and tested.
