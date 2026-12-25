@@ -281,6 +281,24 @@
       "fingerprint": "d9cb5e3a6bbc13f6d8f726cba0cabb3bd1b4076a:scripts/security_launch_audit.py:aws-access-token:60",
       "file": "scripts/security_launch_audit.py",
       "rule_id": "aws-access-token"
+    },
+    {
+      "fingerprint": "7685b88c05df6e2013663b1188ea346de8416d2f:.github/workflows/launch-performance.yml:generic-api-key:32",
+      "file": ".github/workflows/launch-performance.yml",
+      "rule_id": "generic-api-key",
+      "reason": "Historical CI-only Vite configuration uses a synthetic sb_publishable test key paired with the non-production avenize-ci-test-project Supabase hostname; it is a public client key, not a privileged secret."
+    },
+    {
+      "fingerprint": "f0c6a19c27fa54957ad0d92ae1319c30d9bbfca5:scripts/security_launch_audit.py:aws-access-token:64",
+      "file": "scripts/security_launch_audit.py",
+      "rule_id": "aws-access-token",
+      "reason": "Historical security-audit comment documents exact AWS-shaped byte strings embedded in generated Tesseract WASM glue; these are synthetic false-positive examples, not credentials."
+    },
+    {
+      "fingerprint": "f0c6a19c27fa54957ad0d92ae1319c30d9bbfca5:scripts/security_launch_audit.py:aws-access-token:65",
+      "file": "scripts/security_launch_audit.py",
+      "rule_id": "aws-access-token",
+      "reason": "Historical security-audit comment documents exact AWS-shaped byte strings embedded in generated Tesseract WASM glue; these are synthetic false-positive examples, not credentials."
     }
   ]
 }
