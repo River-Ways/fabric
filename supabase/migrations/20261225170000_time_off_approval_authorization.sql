@@ -120,8 +120,6 @@ BEGIN
   UPDATE public.time_off_requests
   SET status = 'denied',
       denial_reason = NULLIF(BTRIM(p_reason), ''),
-      approved_by = CASE WHEN v_service_role THEN NULL ELSE v_actor.id END,
-      approved_at = NOW(),
       updated_at = NOW()
   WHERE id = p_request_id
     AND business_id = v_request.business_id
