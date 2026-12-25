@@ -32,7 +32,7 @@ create index idx_payment_refund_events_reference
 
 alter table public.payment_refund_events enable row level security;
 revoke all on table public.payment_refund_events from public, anon, authenticated;
-grant all on table public.payment_refund_events to service_role;
+grant select, insert, update on table public.payment_refund_events to service_role;
 
 CREATE OR REPLACE FUNCTION public.enforce_payment_transaction_transition()
  RETURNS trigger
