@@ -41,6 +41,13 @@ def main() -> int:
     visual_css = read("src/styles/avenize-visual-system.css")
     index_html = read("index.html")
     app_css = read("src/styles/app-brand-overrides.css")
+    brand_entry = read("src/styles/avenize-brand.css")
+    design_css = read("src/styles/avenize-design-constitution.css")
+    homepage_css = read("src/styles/avenize-homepage-excellence.css")
+    refinement_css = read("src/styles/avenize-design-refinement.css")
+    index_css = read("src/index.css")
+    login_tsx = read("src/pages/Login.tsx")
+    shell_tsx = read("src/components/Shell.tsx")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
 
@@ -62,8 +69,31 @@ def main() -> int:
         if token not in brand_css:
             failures.append(f"authoritative brand CSS is missing token: {token}")
 
-    if "Hanken Grotesk" in main_ts or "Hanken Grotesk" in brand_css or "Hanken Grotesk" in visual_css:
-        failures.append("retired Hanken Grotesk font remains in the active runtime typography")
+    active_style_sources = {
+        "src/styles/avenize-brand-final.css": brand_css,
+        "src/styles/avenize-visual-system.css": visual_css,
+        "src/styles/avenize-brand.css": brand_entry,
+        "src/styles/avenize-design-constitution.css": design_css,
+        "src/styles/avenize-homepage-excellence.css": homepage_css,
+        "src/styles/avenize-design-refinement.css": refinement_css,
+        "src/styles/app-brand-overrides.css": app_css,
+        "src/index.css": index_css,
+    }
+    for path, source in active_style_sources.items():
+        if "Hanken Grotesk" in source:
+            failures.append(f"retired Hanken Grotesk reference remains in active stylesheet {path}")
+        if re.search(r"#0b1f44|#155bb4|#104b95|#d4af37|#3659e8|#8a43c7", source, re.IGNORECASE):
+            failures.append(f"retired navy/blue/gold/violet palette remains in active stylesheet {path}")
+    if re.search(r"--av-(?:primary|font-sans|home-bg)\\s*:", app_css):
+        failures.append("app-brand-overrides.css must not redefine canonical brand tokens")
+    if re.search(r"--av-(?:primary|font-sans|home-bg)\\s*:", brand_entry):
+        failures.append("avenize-brand.css must not redefine canonical brand tokens")
+    if "AvenizeMark" in login_tsx or "AvenizeMark" in shell_tsx:
+        failures.append("auth and application shell must use the text-only lowercase Avenize wordmark")
+    if ">avenize</span>" not in login_tsx or ">avenize</span>" not in shell_tsx:
+        failures.append("auth and application shell must render the lowercase text-only Avenize wordmark")
+    if "Ctrl+K" not in shell_tsx or "⌘K" not in shell_tsx:
+        failures.append("global search shortcut must label both Apple and Windows/Linux keyboards")
     if "The Avenue for Business" in index_html or "the avenue for business" in index_html.lower():
         failures.append("retired 'The Avenue for Business' positioning remains in shipped metadata")
     if "#0B1F44" in index_html or "#0b1f44" in index_html.lower():
