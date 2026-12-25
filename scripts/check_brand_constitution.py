@@ -162,6 +162,16 @@ def main() -> int:
         "public/download/index.html": read("public/download/index.html"),
         "public/delete-account.html": read("public/delete-account.html"),
     }
+    for page in ("public/marketing/index.html", "public/download/index.html", "public/delete-account.html"):
+        if 'href="/brand-fonts.css"' not in public_sources[page]:
+            failures.append(f"static public page does not load self-hosted brand fonts: {page}")
+    font_css = public_sources["public/brand-fonts.css"]
+    for family in ("Fraunces Variable", "Plus Jakarta Sans Variable", "JetBrains Mono Variable"):
+        if family not in font_css:
+            failures.append(f"static public font stylesheet is missing family: {family}")
+    if "copy-brand-fonts.mjs" not in read("package.json"):
+        failures.append("build scripts must copy self-hosted font assets into public and dist outputs")
+
     for path, source in public_sources.items():
         for value in retired_runtime_values:
             if value.lower() in source.lower():
