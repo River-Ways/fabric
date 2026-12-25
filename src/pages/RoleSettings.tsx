@@ -336,7 +336,7 @@ export default function RoleSettings() {
               type="checkbox"
               checked={approvalCfg.bypass_all_approvals}
               onChange={e => setApprovalCfg(c => ({ ...c, bypass_all_approvals: e.target.checked }))}
-              className="mt-1 h-4 w-4 rounded border-[var(--av-border-strong)] text-[var(--av-primary)] focus:ring-[#155BB4]"
+              className="mt-1 h-4 w-4 rounded border-[var(--av-border-strong)] text-[var(--av-primary)] focus:ring-[var(--av-success)]"
             />
             <div>
               <span className="text-sm font-medium text-[var(--av-text)]">Bypass all approvals</span>
@@ -368,7 +368,7 @@ export default function RoleSettings() {
               }
             }}
             disabled={savingApproval}
-            className="rounded-lg bg-[#155BB4] px-4 py-2 text-sm font-medium text-white hover:bg-[#1247A0] disabled:opacity-50"
+            className="rounded-lg bg-[var(--av-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--av-primary-hover)] disabled:opacity-50"
           >
             {savingApproval ? 'Saving…' : 'Save approval settings'}
           </button>
