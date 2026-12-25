@@ -24,11 +24,12 @@ CREATE POLICY leads_authenticated_business_insert
     AND business_id IN (SELECT business_id FROM public.get_current_staff())
   );
 
--- Preserve the public marketing form while removing every other anonymous
--- table capability. RLS above limits that INSERT to platform-level leads.
-REVOKE ALL ON TABLE public.leads FROM anon;
+-- Reassert the intended table privileges as well as the row policies:
+-- authenticated CRM members retain CRUD (RLS scopes rows); anon gets INSERT
+-- only, and the INSERT policy above limits it to platform-level leads.
+REVOKE ALL ON TABLE public.leads FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.leads TO authenticated;
 GRANT INSERT ON TABLE public.leads TO anon;
-GRANT INSERT ON TABLE public.leads TO authenticated;
 
 DO $assert$
 BEGIN
