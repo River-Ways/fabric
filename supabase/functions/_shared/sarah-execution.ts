@@ -4,7 +4,7 @@ import type { SarahPlan, SarahPlanNode } from './sarah-orchestrator.ts'
 export type SarahExecutionAction =
   | { type: 'create_task'; title: string; description?: string; assigned_to?: string; due_date?: string; priority?: 'low' | 'medium' | 'high' | 'urgent' }
   | { type: 'send_notification'; user_id: string; title: string; message: string }
-  | { type: 'update_deal'; deal_id: string; stage?: 'prospect' | 'qualified' | 'proposal' | 'negotiation' | 'won' | 'lost'; notes?: string }
+  | { type: 'update_deal'; deal_id: string; stage?: 'prospect' | 'qualified' | 'proposal' | 'negotiation' | 'won' | 'lost' | 'hot' | 'active'; notes?: string }
 
 export type SarahExecutionResult = {
   status: 'completed' | 'failed' | 'blocked'
@@ -15,7 +15,7 @@ export type SarahExecutionResult = {
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-const DEAL_STAGES = new Set(['prospect', 'qualified', 'proposal', 'negotiation', 'won', 'lost'])
+const DEAL_STAGES = new Set(['prospect', 'qualified', 'proposal', 'negotiation', 'won', 'lost', 'hot', 'active'])
 const TASK_PRIORITIES = new Set(['low', 'medium', 'high', 'urgent'])
 
 export function validateSarahActionPayload(action: SarahExecutionAction): string | null {
