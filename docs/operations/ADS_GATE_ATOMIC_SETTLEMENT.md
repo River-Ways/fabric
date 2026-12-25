@@ -5,6 +5,7 @@
 **Privilege closure:** `supabase/migrations_pending/zzzzzzzzzzzzzzzzzzzzzzzzz_settle_payment_grants.sql`
 **Database suite:** `tests/database/46_settlement_atomicity.sql` (written, not run, not wired)
 **Controls:** `tests/frontend/lib/settlementAtomicity.test.ts`
+**F-04 change set:** `1d5a374e3e77fd48a3804dd825ceb4373a7678d1`
 **Decision:** Ads Gate remains **NO-GO**. This is *implemented and locally
 verified*, not certified. Transactional and concurrency evidence is explicitly
 open until executed.
