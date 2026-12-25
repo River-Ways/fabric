@@ -43,6 +43,11 @@ on:
         required: false
         default: ""
         type: string
+      acknowledge_live_checkout:
+        description: "Explicitly authorize creating a real production checkout session; a charge occurs only if you complete provider checkout"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -109,7 +114,6 @@ jobs:
           APP_URL: https://app.avenize.com
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
           PRODUCTION_E2E_CURRENCY: ${{ inputs.production_e2e_currency }}
@@ -117,6 +121,7 @@ jobs:
           PRODUCTION_E2E_BILLING: ${{ inputs.production_e2e_billing }}
           PRODUCTION_E2E_REFERENCE: ${{ inputs.production_e2e_reference }}
           PRODUCTION_E2E_INIT_ONLY: ${{ inputs.production_e2e_reference == '' && '1' || '0' }}
+          PRODUCTION_PAYMENT_ACKNOWLEDGED: ${{ inputs.acknowledge_live_checkout && '1' || '0' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
