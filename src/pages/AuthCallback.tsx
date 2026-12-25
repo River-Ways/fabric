@@ -14,6 +14,7 @@ import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { acceptInviteFromCallback } from '../lib/inviteCallback'
 
 type PreSignupContext = {
   industry?: string | null
@@ -165,11 +166,12 @@ export default function AuthCallback() {
         return
       }
       const inviteName = String(activeSession.user.user_metadata?.full_name || activeSession.user.user_metadata?.name || '')
-      const { error: inviteError } = await supabase.rpc('accept_invite', {
-        p_token: inviteToken,
-        p_staff_name: inviteName,
-      })
-      if (inviteError) {
+      const inviteResult = await acceptInviteFromCallback(
+        inviteToken,
+        inviteName,
+        (args) => supabase.rpc('accept_invite', args),
+      )
+      if (!inviteResult.ok) {
         setError('Your account was confirmed, but the invitation could not be accepted. It may have expired or already been used. Ask the business owner to resend it.')
         return
       }
