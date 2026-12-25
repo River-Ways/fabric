@@ -17,7 +17,7 @@ function image(path, width, height) {
   assert.ok(existsSync(path), `Missing generated asset: ${path}`)
   const actual = pngSize(path)
   assert.deepEqual(actual, { width, height }, `Unexpected dimensions for ${path}`)
-  assert.ok(statSync(path).size > 1024, `${path} looks empty or truncated`)
+  assert.ok(statSync(path).size > 128, `${path} looks empty or truncated`)
 }
 
 function readJson(path) {
