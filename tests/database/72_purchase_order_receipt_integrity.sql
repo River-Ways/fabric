@@ -53,11 +53,24 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',
   '{"sub":"af100000-0000-0000-0000-000000000002","role":"authenticated"}', false);
 
-INSERT INTO public.purchase_orders (business_id, vendor_id, po_number, status, created_by)
-VALUES ('af300000-0000-0000-0000-000000000001', 'af500000-0000-0000-0000-000000000001', 'PO-TEST-A-MGR', 'draft', 'af400000-0000-0000-0000-000000000002');
+INSERT INTO public.purchase_orders (id, business_id, vendor_id, po_number, status, created_by)
+VALUES ('af600000-0000-0000-0000-000000000003', 'af300000-0000-0000-0000-000000000001', 'af500000-0000-0000-0000-000000000001', 'PO-TEST-A-MGR', 'draft', 'af400000-0000-0000-0000-000000000002');
 
 INSERT INTO public.purchase_order_items (po_id, description, quantity, unit_price)
-VALUES ('af600000-0000-0000-0000-000000000001', 'Manager line', 1, 5);
+VALUES ('af600000-0000-0000-0000-000000000003', 'Manager line', 1, 5);
+
+DO $manager_line_scope$
+BEGIN
+  BEGIN
+    INSERT INTO public.purchase_order_items (po_id, description, quantity, unit_price)
+    VALUES ('af600000-0000-0000-0000-000000000001', 'Unauthorized line', 1, 5);
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: manager cannot edit another owner\'s PO lines';
+    RETURN;
+  END;
+  RAISE EXCEPTION 'FAIL: manager inserted a line into another owner\'s PO';
+END
+$manager_line_scope$;
 
 DO $manager_denial$
 DECLARE affected integer;
