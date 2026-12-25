@@ -2,7 +2,7 @@ name: Avenize Free Adversarial Security Battery
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'feat/vercel-production-compliance']
   workflow_dispatch:
     inputs:
       live_target:
