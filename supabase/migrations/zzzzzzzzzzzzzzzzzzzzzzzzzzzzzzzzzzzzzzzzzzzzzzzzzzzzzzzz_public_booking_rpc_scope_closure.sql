@@ -192,7 +192,7 @@ BEGIN
      OR p_day_end <= p_day_start
      OR p_day_end > p_day_start + interval '25 hours'
      OR p_day_start < now() - interval '1 day'
-     OR p_day_start > now() + interval '90 days' THEN
+     OR p_day_start > now() + interval '91 days' THEN
     RAISE EXCEPTION 'invalid availability window' USING ERRCODE = '22023';
   END IF;
 
@@ -276,8 +276,8 @@ BEGIN
 
   IF p_start_time IS NULL
      OR p_start_time < now() + interval '5 minutes'
-     OR p_start_time > now() + interval '90 days' THEN
-    RAISE EXCEPTION 'booking time must be between five minutes and 90 days from now' USING ERRCODE = '22023';
+     OR p_start_time > now() + interval '91 days' THEN
+    RAISE EXCEPTION 'booking time must be between five minutes and 91 days from now' USING ERRCODE = '22023';
   END IF;
 
   IF p_business_slug IS NULL
