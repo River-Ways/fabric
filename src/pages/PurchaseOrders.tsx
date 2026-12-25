@@ -2,6 +2,7 @@ import { formatCurrency, formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2, Package, Truck, FileText, CheckCircle2, X, ChevronDown, ChevronRight } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { hasPermission } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
@@ -47,6 +48,8 @@ const fmtMoney = (n: number, currency = 'NGN') => formatCurrency(n,currency,{ ma
 
 export default function PurchaseOrders() {
   const { staff } = useAuth()
+  const canCreatePurchases = staff ? hasPermission(staff.role || 'staff', 'purchases', 'create') : false
+  const canManagePurchases = staff ? hasPermission(staff.role || 'staff', 'purchases', 'manage') : false
   const [orders, setOrders] = useState<PurchaseOrder[]>([])
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [products, setProducts] = useState<Product[]>([])
@@ -113,6 +116,7 @@ export default function PurchaseOrders() {
   }
 
   function openCreate() {
+    if (!canCreatePurchases) return
     setEditing(null)
     setForm({
       vendor_id: '',
@@ -124,6 +128,7 @@ export default function PurchaseOrders() {
   }
 
   function openEdit(po: PurchaseOrder) {
+    if (!canManagePurchases) return
     setEditing(po)
     setForm({
       vendor_id: po.vendor_id,
@@ -163,6 +168,7 @@ export default function PurchaseOrders() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!staff?.business_id || !form.vendor_id) return
+    if (editing ? !canManagePurchases : !canCreatePurchases) return
     const validLines = form.lines.filter(l => l.description && Number(l.quantity) > 0)
     if (validLines.length === 0) { alert('Add at least one line item.'); return }
 
@@ -226,7 +232,7 @@ export default function PurchaseOrders() {
   }
 
   async function advanceStatus(po: PurchaseOrder, newStatus: string) {
-    if (!staff?.business_id) return
+    if (!staff?.business_id || !canManagePurchases || !['sent','closed'].includes(newStatus)) return
     const { error } = await supabase.from('purchase_orders')
       .update({ status: newStatus })
       .eq('id', po.id)
@@ -252,7 +258,7 @@ export default function PurchaseOrders() {
   // status, and increments products.stock automatically.
   async function handleReceiveSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !receivingPO) return
+    if (!staff?.business_id || !canCreatePurchases || !receivingPO) return
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
     if (lines.length === 0) { alert('Enter a received quantity for at least one line.'); return }
     try {
@@ -280,6 +286,7 @@ export default function PurchaseOrders() {
   }
 
   async function remove(po: PurchaseOrder) {
+    if (!canManagePurchases) return
     if (po.status !== 'draft') { alert('Only draft POs can be deleted.'); return }
     if (!confirm(`Delete PO ${po.po_number}?`)) return
     if (!staff?.business_id) return
@@ -312,13 +319,13 @@ export default function PurchaseOrders() {
           <h1 className="text-2xl font-bold text-black">Purchase Orders</h1>
           <p className="text-sm text-black/60 mt-1">Create POs, send to vendors, and record goods received</p>
         </div>
-        <button
+        {canCreatePurchases && <button
           onClick={openCreate}
           className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
         >
           <Plus size={18} />
           New PO
-        </button>
+        </button>}
       </div>
 
       {orders.length === 0 ? (
@@ -326,7 +333,7 @@ export default function PurchaseOrders() {
           icon={FileText}
           title="No purchase orders yet"
           description="Create a PO to order goods from a vendor — status and stock update automatically"
-          action={{ label: 'New PO', onClick: openCreate }}
+          action={canCreatePurchases ? { label: 'New PO', onClick: openCreate } : undefined}
           gamified
           hint="A purchase order is how you control what you buy. Your first PO kick-starts the receive → stock → pay loop."
           tip="Pick a vendor, add line items from your product catalog, and Avenize tracks the rest."
@@ -414,22 +421,22 @@ export default function PurchaseOrders() {
                       )}
                       {po.notes && <p className="text-sm text-black/60 mb-3">Notes: {po.notes}</p>}
                       <div className="flex gap-2">
-                        {po.status === 'draft' && (
+                        {po.status === 'draft' && canManagePurchases && (
                           <button onClick={() => advanceStatus(po, 'sent')} className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] transition">
                             <Truck size={14} /> Send to Vendor
                           </button>
                         )}
-                        {canReceive && (
+                        {canReceive && canCreatePurchases && (
                           <button onClick={() => openReceive(po)} className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-success)] text-white rounded-lg text-sm font-medium hover:opacity-90 transition">
                             <Package size={14} /> Record Receipt
                           </button>
                         )}
-                        {po.status === 'received' && (
+                        {po.status === 'received' && canManagePurchases && (
                           <button onClick={() => advanceStatus(po, 'closed')} className="flex items-center gap-1 px-3 py-1.5 border border-black/10 rounded-lg text-sm font-medium hover:bg-black/5 transition">
                             Close PO
                           </button>
                         )}
-                        {po.status === 'draft' && (
+                        {po.status === 'draft' && canManagePurchases && (
                           <>
                             <button onClick={() => openEdit(po)} className="flex items-center gap-1 px-3 py-1.5 border border-black/10 rounded-lg text-sm font-medium hover:bg-black/5 transition">
                               <Edit size={14} /> Edit
