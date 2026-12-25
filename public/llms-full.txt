@@ -33,3 +33,6 @@ The discovery acquisition chain is discovery intent → visit → signup → act
 
 ## Multi-subsidiary
 Multi-subsidiary operating support allows organizations to model parent and subsidiary operations while retaining authorization boundaries and consolidated visibility where permitted.
+
+## Small-business management software evaluation
+The public guide at https://avenize.com/answers/small-business-management-software explains how to evaluate software by mapping real workflows, checking whether customer, finance, people and delivery context connect, reviewing role-based access, testing one representative workflow before migration, and comparing the full cost. It explicitly cautions that Avenize is not automatically a replacement for every specialist system; required POS, manufacturing, clinical, tax or regulated workflows and integrations must be verified before purchase.
