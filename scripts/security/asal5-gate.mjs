@@ -34,7 +34,7 @@ if (!/X-Frame-Options/.test(workerText)) failures.push('cloudflare/worker.ts: fr
 const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'))
 if (vercel.git?.deploymentEnabled?.main !== false) failures.push('vercel.json: Vercel main production deployment must be disabled')
 if (vercel.git?.deploymentEnabled?.['release/*'] !== false || vercel.git?.deploymentEnabled?.['hotfix/*'] !== false) failures.push('vercel.json: Vercel release and hotfix production deployment must be disabled')
-if (vercel.git?.deploymentEnabled?.['*'] !== true) failures.push('vercel.json: ordinary feature branch previews must remain available')
+if (vercel.git?.deploymentEnabled?.['*'] !== false) failures.push('vercel.json: Vercel deployments must remain disabled until an isolated preview backend exists')
 
 const wrangler = fs.readFileSync('wrangler.jsonc', 'utf8')
 if (!wrangler.includes('"name": "avenize"') || !wrangler.includes('"main": "./cloudflare/worker.ts"')) failures.push('wrangler.jsonc: authoritative Avenize Worker entrypoint missing')
