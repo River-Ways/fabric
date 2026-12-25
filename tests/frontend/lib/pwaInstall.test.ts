@@ -31,6 +31,7 @@ describe('Avenize installable web app contract', () => {
     expect(boot).toContain("host === 'app.avenize.com'")
     expect(boot).toContain("manifest.href = '/manifest.json'")
     expect(boot).toContain("navigator.serviceWorker.register('/sw.js')")
+    expect(boot).toContain("link.href = '/download/index.html'")
   })
 
   it('exposes a public install route and a website entry point', () => {
