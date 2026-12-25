@@ -449,3 +449,50 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
 @media (prefers-reduced-motion: reduce) {
   body:has(> .site-header) *, .site-header *, .site-footer * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Current Avenize brand constitution — final public-site tokens and controls. */
+:root {
+  --av-public-ink: #101614;
+  --av-public-muted: #55615C;
+  --av-public-line: #DDDCD1;
+  --av-public-paper: #F5F1E6;
+  --av-public-surface: #FBF8EF;
+  --av-public-soft: #EDE8DB;
+  --av-public-accent: #12372A;
+}
+body,
+.avenize-home { color: var(--av-public-ink); background: var(--av-public-paper); }
+.button,
+.avenize-home .home-primary,
+.avenize-home .home-nav-cta {
+  background: #12372A !important;
+  border-color: #12372A !important;
+  color: #F5F1E6 !important;
+}
+.button:hover,
+.avenize-home .home-primary:hover,
+.avenize-home .home-nav-cta:hover {
+  background: #0D2A20 !important;
+  border-color: #0D2A20 !important;
+}
+.button.secondary,
+.avenize-home .home-secondary {
+  background: #F5F1E6 !important;
+  border-color: #DDDCD1 !important;
+  color: #12372A !important;
+}
+a:focus-visible, button:focus-visible, summary:focus-visible {
+  outline-color: #0F7A55;
+}
+.avenize-home .home-hero {
+  background: linear-gradient(180deg, #F5F1E6 0%, #EDE8DB 100%);
+}
+.avenize-home .home-connection,
+.avenize-home .home-roles,
+.avenize-home .home-footer {
+  background: #EDE8DB;
+}
+.avenize-home .home-final,
+.avenize-home .home-modules { background: #F5F1E6; }
+.avenize-home .home-hero h1 span { color: #55615C; }
