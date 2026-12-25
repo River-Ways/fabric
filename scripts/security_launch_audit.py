@@ -55,6 +55,37 @@ def source_files(files: list[Path]) -> list[Path]:
 
 
 
+def is_known_synthetic_history_example(path: str, label: str, line: str) -> bool:
+    """Ignore only documented synthetic scanner fixtures and false-positive examples."""
+    text = line.strip()
+    if path == 'scripts/critical-excellence/redact-evidence.test.mjs':
+        return label == 'GitHub-token' and ('token=' in text or 'assert.doesNotMatch' in text)
+    if label == 'Stripe-live-key':
+        return path in {
+            'AGENTS.md',
+            'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md',
+        } and ('Negative control' in text or 'file containing' in text)
+    if label == 'AWS-access-key':
+        allowed_paths = {
+            'AGENTS.md',
+            'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md',
+            'scripts/security/audit-infrastructure.mjs',
+            'docs/operations/AVZ-29_REVIEWER_PACKAGE.md',
+            'docs/operations/AVZ-29_RELEASE_EVIDENCE.md',
+            'docs/operations/CLOSURE_LEDGER_2026-10-16.md',
+        }
+        known_markers = (
+            'vendored Tesseract',
+            'knownBenignTokens',
+            'flagged string',
+            'reported match',
+            '**The match.**',
+            '**Negative-tested.**',
+        )
+        return path in allowed_paths and any(marker in text for marker in known_markers)
+    return False
+
+
 def historical_secret_audit() -> tuple[str, str]:
     """Scan full reachable Git history for high-confidence secret patterns.
 
@@ -91,9 +122,10 @@ def historical_secret_audit() -> tuple[str, str]:
             for diff in re.split(r'(?m)^diff --git a/', commit_block)[1:]:
                 path_match = re.match(r'(.+?) b/', diff)
                 path = path_match.group(1) if path_match else 'path unavailable'
-                for label, pattern in HISTORY_SECRET_PATTERNS:
-                    if pattern.search(diff):
-                        redacted_hits.append(f'{label} at {header.group(1)[:12]} ({path})')
+                for line in diff.splitlines():
+                    for label, pattern in HISTORY_SECRET_PATTERNS:
+                        if pattern.search(line) and not is_known_synthetic_history_example(path, label, line):
+                            redacted_hits.append(f'{label} at {header.group(1)[:12]} ({path})')
         if redacted_hits:
             # Report only credential class, commit and path. Never print matched content.
             unique_hits = list(dict.fromkeys(redacted_hits))
