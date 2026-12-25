@@ -468,7 +468,7 @@ body { color: var(--av-public-ink); background: var(--av-public-paper); font-fam
 .avenize-home h1, .avenize-home h2, .avenize-home h3, .site-header h1, .site-header h2 { font-family: Fraunces, Newsreader, Georgia, serif; }
 .home-brand { display: inline-flex; align-items: center; gap: 0; color: #15382c; font-family: Fraunces, Newsreader, Georgia, serif; font-size: 25px; font-weight: 700; letter-spacing: -.045em; line-height: 1; text-transform: lowercase; }
 .home-brand>span:last-child { display: block; }
-.brand-symbol { display: none !important; }
+
 .center-mark { width: auto; height: auto; border: 0; background: transparent; color: #15382c; box-shadow: none; font-family: Fraunces, Newsreader, Georgia, serif; font-size: 15px; font-weight: 700; letter-spacing: -.045em; text-transform: lowercase; }
 .avenize-home .home-nav, .avenize-home .home-footer { background: #fcfbf8; border-color: var(--av-public-line); }
 .avenize-home .home-hero { background: #f6f3ec; }
