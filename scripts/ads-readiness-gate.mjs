@@ -21,6 +21,12 @@ async function runCode(command, args, env) {
 
 const pkgText = await read('package.json')
 const pkg = pkgText ? JSON.parse(pkgText) : null
+if (pkg?.scripts?.['verify:dependency-audit']?.includes('npm audit --omit=dev --audit-level=high') &&
+    pkg?.scripts?.build?.includes('npm run verify:dependency-audit')) {
+  pass('Production dependency audit blocks high and critical npm advisories in deployment builds')
+} else {
+  fail('Deployment builds must audit production dependencies for high and critical advisories')
+}
 const vercelText = await read('vercel.json')
 const vercel = vercelText ? JSON.parse(vercelText) : null
 const vercelContract = await read('scripts/verify-vercel-config.mjs')
