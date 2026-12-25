@@ -29,7 +29,7 @@ let initDone = false
 function hasMarketingConsent(): boolean {
   if (typeof window === 'undefined') return false
   try {
-    const raw = window.localStorage.getItem('cookie_consent')
+    const raw = window.localStorage.getItem('avenize_consent_preferences')
     if (!raw) return false
     const parsed = JSON.parse(raw) as { marketing?: unknown }
     return parsed.marketing === true
