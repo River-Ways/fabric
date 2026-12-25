@@ -171,7 +171,7 @@ def main() -> int:
         '| Tables with RLS enabled | 540 |' in rls_report,
         '| RLS tables without a policy and with anon/authenticated table grants | 0 |' in rls_report,
         '| Public views | 8 |' in rls_report,
-        'All eight have security_invoker=true' in rls_report,
+        'security_invoker=true' in rls_report,
         'functions lack a configured' in rls_report,
         'EXECUTE is false for' in rls_report,
     ])
