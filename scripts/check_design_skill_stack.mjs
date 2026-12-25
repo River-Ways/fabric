@@ -17,8 +17,7 @@ const requiredFiles = [
   'src/components/AvenizeState.tsx',
   'src/pages/Login.tsx',
   'public/logo.svg',
-  'public/brand/avenize-mark.svg',
-  'public/brand/avenize-mark-mono.svg',
+  'public/brand/avenize-wordmark.svg',
 ]
 
 for (const file of requiredFiles) {
@@ -50,14 +49,15 @@ for (const rule of ['Legacy-zero rule','Mandatory normalization','Browser verifi
 }
 
 const brandMark = read('src/components/AvenizeMark.tsx')
-const brandConstitution = read('src/styles/avenize-design-constitution.css')
+const brandConstitution = read('docs/constitution/AVENIZE_BRAND_CONSTITUTION.md')
 const brandAsset = read('public/logo.svg')
-const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
+const faviconAsset = read('public/favicon.svg')
 const brandChecks = [
-  ['canonical brand tokens', brandConstitution.includes('--av-mark-navy: #0B1F44') && brandConstitution.includes('--av-mark-blue: #086CFF') && brandConstitution.includes('--av-mark-cyan: #0ED7FF')],
-  ['web mark supports brand/mono variants', brandMark.includes("variant?: 'brand' | 'mono'")],
-  ['canonical SVG uses approved geometry', brandAsset.includes('M7 18 32 4') && brandAsset.includes('#0B1F44') && brandAsset.includes('#086CFF') && brandAsset.includes('#0ED7FF')],
-  ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
+  ['v4 forest identity tokens', ['#12372A','#F5F1E6','#101614','#55615C','#0F7A55','#D9A21B'].every(token => brandConstitution.includes(token))],
+  ['lowercase text-only wordmark component', brandMark.includes('avenize') && !brandMark.includes('<svg')],
+  ['root logo is a text-only wordmark', brandAsset.includes('<text') && brandAsset.includes('avenize') && !brandAsset.includes('<path')],
+  ['favicon is a text-only wordmark', faviconAsset.includes('<text') && faviconAsset.includes('avenize') && !faviconAsset.includes('<path')],
+  ['brand directory uses canonical wordmark asset', read('public/brand/avenize-wordmark.svg').includes('avenize') && !read('public/brand/avenize-wordmark.svg').includes('<path')],
 ]
 for (const [name, ok] of brandChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' brand: ' + name)
@@ -104,9 +104,9 @@ if (!loginSemantics) failures.push('login-semantics')
 const indexHtml = read('index.html')
 const manifestJson = read('public/manifest.json')
 const metadataChecks = [
-  ['Apple touch icon uses canonical mark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
+  ['Apple touch icon uses canonical mark', indexHtml.includes('<link rel="apple-touch-icon" href="/favicon.svg" />')],
   ['Organization schema uses canonical mark', indexHtml.includes('"logo":"https://avenize.com/logo.svg"')],
-  ['PWA theme uses Avenize navy', manifestJson.includes('"theme_color": "#0B1F44"')],
+  ['PWA theme uses Avenize forest green', manifestJson.includes('"theme_color": "#12372A"')],
   ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
 ]
 for (const [name, ok] of metadataChecks) {

@@ -37,13 +37,13 @@ Primary design qualities:
 ## 3. Visual language
 
 ### Surfaces
-- Neutral-first.
+- Use the forest-green-led Avenize brand tokens defined in Brand Constitution v4.
 - Use hierarchy through contrast, spacing and elevation rather than decoration.
 - Avoid excessive glass, glow, gradients, nested cards and ornamental effects.
 - A surface exists to group meaningful information or action.
 
 ### Typography
-- Hanken Grotesk Variable is canonical for product UI.
+- Product/UI typography follows the current brand constitution: Plus Jakarta Sans or Inter, with an editorial display face and JetBrains Mono for technical data.
 - Use sentence case.
 - Establish hierarchy through size, weight, line-height, tracking and measure.
 - Numeric business data may use tabular figures where useful.

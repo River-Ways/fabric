@@ -93,8 +93,8 @@ A record may change operational ownership without losing historical authorship.
 ## 5. UI/UX closure rules
 
 Apply the design constitution globally:
-- Hanken Grotesk Variable + Avenize tokens only.
-- Neutral-first visual language.
+- Inter product typography + Avenize Brand Constitution v4 tokens only.
+- Forest-green-led visual language; customer branding remains scoped and separate.
 - No AI-themed visual treatment.
 - Object-first cards and detail views.
 - Purposeful motion only.
