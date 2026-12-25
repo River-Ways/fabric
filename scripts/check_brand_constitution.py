@@ -157,6 +157,7 @@ def main() -> int:
 
     public_sources = {
         "public/discovery.css": read("public/discovery.css"),
+        "public/brand-fonts.css": read("public/brand-fonts.css"),
         "public/marketing/index.html": read("public/marketing/index.html"),
         "public/download/index.html": read("public/download/index.html"),
         "public/delete-account.html": read("public/delete-account.html"),
