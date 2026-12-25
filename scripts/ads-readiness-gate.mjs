@@ -60,7 +60,7 @@ if (pkg?.scripts?.deploy === 'vercel deploy --prod') pass('Vercel is the authori
 else fail('Vercel must be the authoritative deployment command')
 if (vercel?.git?.deploymentEnabled?.main === true && vercelContract?.includes('main is enabled for production Git deployment')) pass('Vercel main-branch Git deployment is enabled and statically verified')
 else fail('Vercel main-branch production Git deployment contract')
-if (vercelLiveGate?.includes('VERIFY_VERCEL_LIVE') && vercelLiveGate.includes('fps.goog') && vercelArtifact?.includes('placeholderRefs')) pass('Vercel has live-host and post-build artifact verification')
+if (vercelLiveGate?.includes('VERIFY_VERCEL_LIVE') && vercelLiveGate.includes('GOOGLE_TAG_ID') && vercelArtifact?.includes('placeholderRefs')) pass('Vercel has live-host and post-build artifact verification')
 else fail('Vercel live-host and artifact verification')
 if (pkg?.scripts?.['deploy:cloudflare']?.includes('deploy-cloudflare.mjs') && deployWrapper?.includes('META_PIXEL_ID') && deployWrapper.includes('PROMOTE') && deployWrapper.includes('--var')) note('Cloudflare remains an explicit, Pixel-configured fallback; it is not the primary deploy target')
 else fail('Cloudflare fallback deploy wrapper and Pixel binding')
