@@ -6,7 +6,8 @@ BEGIN;
 
 INSERT INTO auth.users (id, email) VALUES
   ('ac100000-0000-0000-0000-000000000001', 'req-owner-a@example.test'),
-  ('ac100000-0000-0000-0000-000000000002', 'req-owner-b@example.test')
+  ('ac100000-0000-0000-0000-000000000002', 'req-owner-b@example.test'),
+  ('ac100000-0000-0000-0000-000000000003', 'req-staff-a@example.test')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.organizations (id, name) VALUES
@@ -22,7 +23,8 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.staff (id, business_id, user_id, email, name, full_name, role, member_kind, is_active, active)
 VALUES
   ('ac400000-0000-0000-0000-000000000001', 'ac300000-0000-0000-0000-000000000001', 'ac100000-0000-0000-0000-000000000001', 'req-owner-a@example.test', 'Requester A', 'Requester A', 'owner', 'owner', true, true),
-  ('ac400000-0000-0000-0000-000000000002', 'ac300000-0000-0000-0000-000000000002', 'ac100000-0000-0000-0000-000000000002', 'req-owner-b@example.test', 'Requester B', 'Requester B', 'owner', 'owner', true, true)
+  ('ac400000-0000-0000-0000-000000000002', 'ac300000-0000-0000-0000-000000000002', 'ac100000-0000-0000-0000-000000000002', 'req-owner-b@example.test', 'Requester B', 'Requester B', 'owner', 'owner', true, true),
+  ('ac400000-0000-0000-0000-000000000003', 'ac300000-0000-0000-0000-000000000001', 'ac100000-0000-0000-0000-000000000003', 'req-staff-a@example.test', 'Staff A', 'Staff A', 'staff', 'staff', true, true)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.requisitions (id, business_id, requester_id, title, amount, status)
@@ -67,6 +69,24 @@ BEGIN
   RAISE EXCEPTION 'FAIL: resubmit accepted mass-assignment fields';
 END
 $mass_assignment$;
+
+-- A different member of the same business cannot resubmit another requester's record.
+SELECT set_config('request.jwt.claims',
+  '{"sub":"ac100000-0000-0000-0000-000000000003","role":"authenticated"}', false);
+DO $wrong_requester$
+BEGIN
+  BEGIN
+    PERFORM public.resubmit_requisition('ac500000-0000-0000-0000-000000000003', NULL);
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: same-business non-requester denied';
+    RETURN;
+  END;
+  RAISE EXCEPTION 'FAIL: same-business non-requester resubmitted another member''s request';
+END
+$wrong_requester$;
+
+SELECT set_config('request.jwt.claims',
+  '{"sub":"ac100000-0000-0000-0000-000000000001","role":"authenticated"}', false);
 
 -- The requester can resubmit their own denied requisition with allowlisted edits.
 SELECT public.resubmit_requisition(
