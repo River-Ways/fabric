@@ -28,4 +28,4 @@
 
 ## Current library coverage
 
-The initial library contains seven index entries, including two new buyer-intent guides. Several comparison and product-evaluation destinations are existing pages; planned industry and developer clusters must not be shown as published until their destination pages are built and verified.
+The initial library contains ten index entries, including five newly added buyer-intent guides. Several comparison and product-evaluation destinations are existing pages; planned industry and developer clusters must not be shown as published until their destination pages are built and verified.
