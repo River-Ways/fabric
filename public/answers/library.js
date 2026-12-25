@@ -1,22 +1,40 @@
 (() => {
   const input = document.getElementById('library-search');
-  const filters = [...document.querySelectorAll('[data-filter]')];
   const cards = [...document.querySelectorAll('.library-card')];
   const count = document.getElementById('library-count');
   const empty = document.getElementById('library-empty');
+  const categoryButtons = [...document.querySelectorAll('[data-filter]')];
+  const intentButtons = [...document.querySelectorAll('[data-intent-filter]')];
+  const audienceButtons = [...document.querySelectorAll('[data-audience-filter]')];
+  const queryButtons = [...document.querySelectorAll('[data-query]')];
   if (!input || !count || !empty || cards.length === 0) return;
 
-  let activeFilter = 'all';
+  let activeCategory = 'all';
+  let activeIntent = 'all';
+  let activeAudience = 'all';
   const normalize = (value) => value.toLocaleLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').trim();
+  const includesFilter = (value, filter) => filter === 'all' || (value || '').split(',').includes(filter);
+
+  function setActive(buttons, selected) {
+    for (const button of buttons) {
+      const active = button === selected;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
+  }
 
   function render() {
     const query = normalize(input.value);
     let visible = 0;
     for (const card of cards) {
-      const categoryMatch = activeFilter === 'all' || card.dataset.category === activeFilter;
-      const haystack = normalize([card.textContent || '', card.dataset.keywords || ''].join(' '));
-      const queryMatch = !query || haystack.includes(query);
-      const show = categoryMatch && queryMatch;
+      const categoryMatch = includesFilter(card.dataset.category, activeCategory);
+      const intentMatch = includesFilter(card.dataset.intent, activeIntent);
+      const audienceMatch = includesFilter(card.dataset.audience, activeAudience);
+      const haystack = normalize([
+        card.textContent || '', card.dataset.keywords || '',
+        card.dataset.intent || '', card.dataset.audience || ''
+      ].join(' '));
+      const show = categoryMatch && intentMatch && audienceMatch && (!query || haystack.includes(query));
       card.hidden = !show;
       if (show) visible += 1;
     }
@@ -25,16 +43,25 @@
   }
 
   input.addEventListener('input', render);
-  for (const button of filters) {
-    button.addEventListener('click', () => {
-      activeFilter = button.dataset.filter || 'all';
-      for (const filter of filters) {
-        const selected = filter === button;
-        filter.classList.toggle('is-active', selected);
-        filter.setAttribute('aria-pressed', String(selected));
-      }
-      render();
-    });
-  }
+  for (const button of categoryButtons) button.addEventListener('click', () => {
+    activeCategory = button.dataset.filter || 'all';
+    setActive(categoryButtons, button);
+    render();
+  });
+  for (const button of intentButtons) button.addEventListener('click', () => {
+    activeIntent = button.dataset.intentFilter || 'all';
+    setActive(intentButtons, button);
+    render();
+  });
+  for (const button of audienceButtons) button.addEventListener('click', () => {
+    activeAudience = button.dataset.audienceFilter || 'all';
+    setActive(audienceButtons, button);
+    render();
+  });
+  for (const button of queryButtons) button.addEventListener('click', () => {
+    input.value = button.dataset.query || '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+  });
   render();
 })();
