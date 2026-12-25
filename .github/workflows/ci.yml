@@ -342,6 +342,12 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/43_account_deletion_processor_authorization.sql
 
+      - name: Account-deletion lifecycle recovery and ownership safety
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/44_account_deletion_lifecycle_recovery.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
