@@ -1,11 +1,12 @@
-# Avenize Vercel Production
+# Avenize Vercel Build and Preview Project (Non-Authoritative)
 
-## Platform target
+## Platform status
 
-Vercel is the intended primary web deployment platform for the Vite application.
-The existing Vercel project is `fabric`, connected to `River-Ways/fabric`,
-with production branch `main`. Cloudflare remains a controlled fallback during
-migration and is not to be promoted or removed as part of this change.
+Cloudflare Worker `avenize` is the verified production serving path for `avenize.com` and `app.avenize.com`. Cloudflare's active routes intercept the proxied hostnames and serve the Worker `ASSETS` binding. Vercel project `fabric` is retained for build/preview workflows and is not authoritative for customer production traffic.
+
+The Vercel project is connected to `River-Ways/fabric` with production branch `main`, and its own control plane may show domain aliases. That does not override the active Cloudflare Worker routes. Do not cut over DNS or promote Vercel as production without a separately approved migration and verified traffic plan.
+
+The Hobby build-rate limit currently blocks some preview builds. The growth implementation branch has preview deployment disabled in `vercel.json` to avoid exhausting free build capacity. No paid Vercel upgrade is authorized or required for the Cloudflare production path.
 
 ## Build contract
 
@@ -94,19 +95,14 @@ Resolve the correct access policy with an owner-approved configuration.
 
 ## Release and acceptance sequence
 
-1. A reviewed branch/PR passes `npm ci`, `npm run build`,
-   `npm run verify:vercel-config`, unit tests and the repository's blocking CI.
-2. Vercel creates a Preview for the exact PR SHA.
-3. Verify the preview's served bundle contains the real Supabase project URL
-   and publishable key fingerprint, without printing either value.
-4. Verify marketing pages, 404 behaviour, app SPA routes, redirects, canonical
-   URLs, headers, CSP, service worker, OCR asset loading, and mobile layouts.
-5. Run browser auth/signup/recovery and Ads Gate consent cases against Preview.
-6. Verify payment and entitlement journeys with provider sandbox/test data and
-   persisted test records; no production payment writes.
-7. Independently rerun acceptance checks against the same exact SHA.
-8. Only after certification may the owner authorize production deployment or
-   DNS/domain cutover. This repository change does not perform either action.
+1. A reviewed branch/PR passes repository CI, typecheck, unit tests, brand gate, SEO/discovery contract and Cloudflare artifact checks.
+2. Vercel Preview may be used when available and within free build limits, but it is supplemental evidence only.
+3. Verify the exact Cloudflare build artifact includes the current Supabase public configuration without printing values.
+4. Verify static marketing pages, 404 behaviour, app SPA routes, redirects, canonical URLs, headers, CSP, service worker and OCR asset loading.
+5. Run browser auth/signup/recovery and Ads Gate consent cases against the live Worker after promotion.
+6. Verify payment and entitlement journeys with provider sandbox/test data and persisted test records; no production payment writes.
+7. Independently rerun acceptance checks against the same exact source SHA.
+8. Production release is performed only through `.github/workflows/cloudflare-production.yml` from `main` with explicit `PROMOTE` confirmation. Do not use Vercel deployment as a substitute.
 
 ## Known non-code dependencies
 
