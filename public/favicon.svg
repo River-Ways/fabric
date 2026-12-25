@@ -1,12 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#FFFFFF"/>
-  <path d="M7 18 32 4l25 14v7L32 11 7 25v-7Z" fill="#0B1F44"/>
-  <defs>
-    <linearGradient id="avenize-favicon-accent" x1="7" y1="29" x2="57" y2="36" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#086CFF"/>
-      <stop offset="1" stop-color="#0ED7FF"/>
-    </linearGradient>
-  </defs>
-  <path d="M7 29 32 15l25 14v7L32 22 7 36v-7Z" fill="url(#avenize-favicon-accent)"/>
-  <path d="M7 40 32 26l25 14v7L32 61 7 47v-7Z" fill="#0B1F44"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">avenize</title>
+  <rect width="64" height="64" rx="12" fill="#12372A"/>
+  <text x="32" y="38" text-anchor="middle" fill="#F5F1E6" font-family="Georgia, serif" font-size="13" font-weight="600" letter-spacing="-0.5">avenize</text>
 </svg>
