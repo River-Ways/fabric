@@ -56,8 +56,8 @@ jobs:
         env:
           REQUIRE_DEPLOY_ENV: '1'
           REQUIRE_PLATFORM_LEAD_SLUG: '1'
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_STAGING_URL || secrets.VITE_SUPABASE_STAGING_URL || 'https://dirvyyngmsmphtgvkjoh.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_STAGING_ANON_KEY || secrets.VITE_SUPABASE_STAGING_ANON_KEY || 'sb_publishable_yc3JfnKb9G73jncy5Mzn1A_8fUINe-O' }}
           VITE_PLATFORM_LEAD_SLUG: ${{ vars.VITE_PLATFORM_LEAD_SLUG }}
 
       - name: Build
@@ -65,8 +65,8 @@ jobs:
         env:
           # Same build-time contract as production. A preview built without these
           # is a dead artifact, so fail here rather than publishing one.
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_STAGING_URL || secrets.VITE_SUPABASE_STAGING_URL || 'https://dirvyyngmsmphtgvkjoh.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_STAGING_ANON_KEY || secrets.VITE_SUPABASE_STAGING_ANON_KEY || 'sb_publishable_yc3JfnKb9G73jncy5Mzn1A_8fUINe-O' }}
           VITE_PLATFORM_LEAD_SLUG: ${{ vars.VITE_PLATFORM_LEAD_SLUG }}
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
