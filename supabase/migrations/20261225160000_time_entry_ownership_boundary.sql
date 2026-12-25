@@ -23,9 +23,7 @@ CREATE POLICY time_entries_update_own_or_manager
   ON public.time_entries FOR UPDATE TO authenticated
   USING (EXISTS (
     SELECT 1
-    FROM public.staff actor
-    WHERE actor.user_id = (SELECT auth.uid())
-      AND actor.is_active = true
+    FROM public.get_current_staff() actor
       AND (
         (actor.id = time_entries.staff_id AND actor.business_id = time_entries.business_id)
         OR (actor.business_id = time_entries.business_id AND actor.role IN ('owner','admin','manager'))
@@ -37,7 +35,8 @@ CREATE POLICY time_entries_update_own_or_manager
       FROM public.staff target
       WHERE target.id = time_entries.staff_id
         AND target.business_id = time_entries.business_id
-        AND target.is_active = true
+        AND COALESCE(target.is_active, true) = true
+        AND COALESCE(target.active, true) = true
     )
     AND EXISTS (
       SELECT 1
