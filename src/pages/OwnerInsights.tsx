@@ -1,7 +1,7 @@
 import { formatTime, formatDateTime } from '../lib/format'
 import { formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { BarChart3, Users, DollarSign, Target, Bot, Clock, ArrowUp, ArrowDown, ChevronRight } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -24,6 +24,7 @@ interface Metrics {
 
 export default function OwnerInsights() {
   const { staff } = useAuth()
+  const canView = ['owner', 'admin', 'manager'].includes(staff?.role || '')
   const [activeTab, setActiveTab] = useState<'overview' | 'sarah' | 'modules'>('overview')
   const [activity, setActivity] = useState<ActivityItem[]>([])
   const [metrics, setMetrics] = useState<Metrics>({
@@ -38,6 +39,8 @@ export default function OwnerInsights() {
   useEffect(() => {
     if (staff?.business_id) fetchRealData()
   }, [staff])
+
+  if (staff && !canView) return <Navigate to="/app" replace />
 
   // Pull real business metrics + recent audit-log activity so the owner sees
   // their actual numbers, not placeholders.
