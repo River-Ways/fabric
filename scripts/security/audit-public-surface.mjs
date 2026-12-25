@@ -16,7 +16,18 @@ for (const file of migrations) {
   if (/CREATE POLICY\s+["']appointments_public_insert["']\s+ON\s+public\.appointments[\s\S]{0,500}?FOR\s+INSERT/i.test(text)) appointmentsPublicInsert = true
   for (const table of ['appointments','businesses','clients','services','staff']) for (const verb of ['SELECT','INSERT','UPDATE','DELETE']) if (new RegExp(`REVOKE\\s+${verb}\\s+ON\\s+TABLE\\s+public\\.${table}\\s+FROM\\s+anon`, 'i').test(text)) revoked.add(`${table}:${verb}`)
 }
+const publicBookingPage = readFileSync('src/pages/PublicAppointments.tsx', 'utf8')
+const allMigrationSql = migrations.map(file => readFileSync(file, 'utf8')).join('\\n')
+const hasPublicBookingPageRpc = /CREATE OR REPLACE FUNCTION public\\.get_public_booking_page\\s*\\(/i.test(allMigrationSql)
+const hasPublicAvailabilityRpc = /CREATE OR REPLACE FUNCTION public\\.get_public_booking_availability\\s*\\(/i.test(allMigrationSql)
+const publicBookingUsesRpc = /supabase\\.rpc\\(['"]get_public_booking_page['"]/.test(publicBookingPage)
+  && /supabase\\.rpc\\(['"]get_public_booking_availability['"]/.test(publicBookingPage)
+const publicBookingUsesDirectTables = /supabase\\s*\\.from\\(\\s*['"](?:businesses|clients|appointments|services|staff)['"]\\s*\\)/.test(publicBookingPage)
+const businessesTenantScoped = /CREATE POLICY businesses_member_select[\\s\\S]{0,800}?get_current_accessible_businesses/i.test(allMigrationSql)
 const failures = []
+if (!hasPublicBookingPageRpc || !hasPublicAvailabilityRpc) failures.push('public booking read projections are missing')
+if (!publicBookingUsesRpc || publicBookingUsesDirectTables) failures.push('public booking frontend is not RPC-only')
+if (!businessesTenantScoped) failures.push('businesses table lacks hierarchy-aware member SELECT policy')
 if (clientsPublicUpdate) failures.push('clients: anonymous UPDATE policy remains active')
 if (clientsPublicInsert) failures.push('clients: anonymous INSERT policy remains active')
 if (appointmentsPublicSelect) failures.push('appointments: broad anonymous SELECT policy remains active')
