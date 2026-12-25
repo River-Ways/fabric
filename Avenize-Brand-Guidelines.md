@@ -30,7 +30,7 @@ Red is reserved for errors. Colour never carries meaning alone. Customer brandin
 - Product UI: Plus Jakarta Sans → Inter → system sans.
 - Technical values: JetBrains Mono → system monospace.
 
-These are preferred CSS stacks, not a claim that external fonts are bundled. Only describe a font as bundled after shipping and testing licensed font files. Do not load third-party font services at runtime.
+Fraunces Variable, Plus Jakarta Sans Variable and JetBrains Mono Variable are bundled locally through Fontsource 6.0.0 packages under OFL-1.1. Fallback families remain available. No third-party font service is loaded at runtime.
 
 ## Product experience
 Avenize should feel human, clear, calm, capable, connected and alive. Business objects should show identity, status, relationship, context and next action. Motion communicates state and progress and always respects reduced-motion preferences.
