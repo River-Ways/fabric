@@ -3,11 +3,11 @@ import { Home, ArrowLeft, Search } from 'lucide-react'
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#F5F1E6] flex items-center justify-center p-4">
       <main className="text-center max-w-md">
         {/* 404 Graphic */}
         <div className="mb-8">
-          <div className="text-[120px] font-bold text-transparent bg-clip-text leading-none" style={{ WebkitTextStroke: '2px #E0E7FF' }}>
+          <div className="text-[120px] font-bold text-transparent bg-clip-text leading-none" style={{ WebkitTextStroke: '2px #DCE8DF' }}>
             404
           </div>
           <div className="flex justify-center gap-2 -mt-4">
@@ -46,7 +46,7 @@ export default function NotFound() {
           <p className="text-sm text-black mb-2">Need help finding something?</p>
           <a
             href="/app"
-            className="inline-flex items-center gap-2 text-sm text-[#155BB4] hover:text-[var(--av-primary)] font-medium"
+            className="inline-flex items-center gap-2 text-sm text-[#12372A] hover:text-[var(--av-primary)] font-medium"
           >
             <Search size={14} />
             Browse all features
