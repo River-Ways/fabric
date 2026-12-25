@@ -114,7 +114,7 @@ Cloudflare Custom Domains are the production origin for the Avenize Worker. The 
 - `app.avenize.com` application traffic
 - root-to-`/app` application redirect
 - application-route redirects from the marketing hostname
-- legacy `www.avenize.com` and `avenize.riverwayse.com` redirects
+- legacy `www.avenize.com` redirect
 
 Do not recreate these routes in Vercel.
 
