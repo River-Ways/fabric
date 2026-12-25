@@ -50,6 +50,10 @@ def main() -> int:
         if fragment not in brand_css:
             failures.append(f"canonical brand layer is missing {label}: {fragment}")
 
+    for retired_token in ("--av-brand-navy", "--av-mark-blue", "--av-mark-cyan"):
+        if retired_token in brand_css + app_css + token_css:
+            failures.append(f"retired brand token remains in canonical CSS: {retired_token}")
+
     for path, content in {
         "src/styles/avenize-brand-final.css": brand_css,
         "src/styles/app-brand-overrides.css": app_css,
