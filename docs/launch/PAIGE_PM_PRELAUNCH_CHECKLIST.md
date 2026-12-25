@@ -69,7 +69,7 @@ This is an evidence ledger, not a declaration that Avenize is launch-certified. 
 - **CodeQL:** PASS on the preceding completed run.
 - **Semgrep:** PASS on the preceding completed run (0 findings across 1,554 files / 124 rules).
 - **Dependency audit:** production 0 vulnerabilities; supported installed platform 0 affected packages; optional cross-platform lockfile findings remain documented above.
-- **CI:** current run is in progress; previous run had 1,385 passing and 1 failing unit test. The failure was traced to Node-version pinning in workflows and corrected; a new complete result is required.
+- **CI:** current run is queued behind the runner; previous run had 1,385 passing and 1 failing unit test. The failure was traced to Node-version pinning in workflows and corrected; a new complete result is required.
 - **Security battery:** NO-GO. Deterministic audit still reports WARNs for effective RLS/grants, endpoint authorization, two-tenant object/export/storage isolation, request schema allowlists, production auth throttling and CAPTCHA configuration. ZAP/Nuclei are skipped while this gate fails.
 - **Acquisition readiness:** NO-GO due to two external blockers: live production edge/DNS path and live Vercel production verification.
 
