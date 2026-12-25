@@ -50,6 +50,20 @@ jobs:
             git diff --stat
             exit 1
           fi
+      - name: Preserve generated operationalization diff for source-branch repair
+        if: always()
+        run: |
+          mkdir -p .artifacts
+          git diff --binary > .artifacts/operationalization.patch
+          git status --short > .artifacts/operationalization-status.txt
+      - name: Upload operationalization diff
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a
+        with:
+          name: operationalization-diff-${{ github.run_id }}
+          path: .artifacts/
+          if-no-files-found: warn
+          retention-days: 7
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
