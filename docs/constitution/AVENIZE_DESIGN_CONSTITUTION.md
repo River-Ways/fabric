@@ -1,151 +1,88 @@
-# AVENIZE DESIGN CONSTITUTION
+# AVENIZE BRAND & DESIGN CONSTITUTION
 
-**Status:** Governing design law. **Version:** 3.0 (2026-09-17)
+**Status:** Sole authoritative visual and brand constitution  
+**Version:** 4.0 — 2026-12-25  
+**Supersedes:** All prior neutral-first, navy/blue, Hanken-only, Inter, Geist and Google Sans brand/typography rules.
 
-The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document governs its product implementation. If an implementation conflicts with the brand constitution, the brand constitution wins.
+This document is the single source of truth for Avenize's visual identity across marketing, public pages, app, onboarding, Sarah, mobile, documents and campaigns. If code, older documents, agent skills or design artifacts conflict with this constitution, this constitution wins. Do not preserve a legacy rule for compatibility; migrate its consumers and remove the obsolete rule.
 
----
+## 1. Brand idea
 
-## D1 — Human-first brand expression
+Avenize is **The Avenue for Business**: a clear, connected way for people to understand their business and move work forward.
 
-1. Avenize is **The Avenue for Business**.
-2. The product should feel human, clear, calm, capable, thoughtful, confident, warm and precise.
-3. AI is capability, not visual identity. Avoid AI-themed visual language, terminology and effects.
-4. The desired user feeling is: **I understand my business.**
+The product should feel human, calm, capable, inviting, thoughtful, confident, warm and precise. AI is a capability, never the visual identity. The desired user feeling is: **“This is my app for me and my business.”**
 
-## D2 — Neutral-first visual system (HARD RULE)
+The wordmark is lowercase text-only: `avenize`. Do not add a symbol or icon to the canonical wordmark.
 
-1. Core identity uses Avenize Black `#111111`, White `#FFFFFF`, Mist `#F5F5F5`, Stone `#E7E7E7`, and Slate `#71717A` through `--av-*` tokens.
-2. Semantic colours are reserved for meaningful state: success, attention, error and information.
-3. Purple/violet is not the Avenize brand identity or AI treatment.
-4. Cards use subtle elevation; borders are reserved for controls, tables and dividers.
-5. Radius uses the 8 / 12 / 16 / 24px scale.
-6. Spacing uses the 4px grid.
+## 2. Canonical colour system
 
-## D3 — Typography (HARD RULE)
+| Token | Value | Role |
+|---|---|---|
+| Forest | `#12372A` | Primary brand, navigation, key actions |
+| Parchment | `#F5F1E6` | Warm light canvas |
+| Obsidian | `#101614` | Dark surfaces and high-contrast text |
+| Slate | `#55615C` | Secondary text and quiet UI |
+| Emerald | `#0F7A55` | Positive state and active progress |
+| Solar Gold | `#D9A21B` | Selective emphasis and meaningful highlights |
 
-1. **Hanken Grotesk Variable is the single Avenize typeface.**
-2. System fallbacks are permitted for resilience.
-3. A second display family is not part of the Avenize identity.
-4. Google Sans is not an Avenize runtime font.
-5. Weight guidance: 400 body, 500 controls/emphasis, 600 headings, 700 only for rare high-priority display metrics.
+Use these as semantic design tokens, not scattered literals. Green is the brand foundation; gold is an accent, not a competing primary. White may be used for legibility and surfaces. Red and amber remain semantic warning/error states only.
 
-## D4 — Object-first design
+Retired identity treatments: black/white neutral-first as the primary brand, navy/blue primary identity, electric-lime accents, blue-violet gradients, purple AI treatments, excessive glass and decorative glow.
 
-1. The primary visual unit is the business object, not a generic dashboard widget.
-2. Important objects make identity, status, relationship, context and next action understandable.
-3. Business relationships should be visible through natural sequencing and continuity.
-4. Example: **Lead → Request → Quote → Accepted → Order → Revenue**.
+## 3. Typography — approved families and roles
 
-## D5 — Human language
+- **Display and editorial headings:** Fraunces Variable. Use with restraint for expressive page titles, campaign/editorial moments and selected high-level headings.
+- **Product UI, body, navigation and forms:** Plus Jakarta Sans Variable. This is the default interface family.
+- **Technical values, code, identifiers and tabular technical data:** JetBrains Mono Variable. Use only where a monospaced distinction improves comprehension.
 
-Use plain language before technical language.
+Do not use Hanken Grotesk, Inter, Geist, Google Sans, system-font stacks as a deliberate design choice, or any other unapproved Latin UI family. System fonts may remain only as last-resort rendering fallbacks after the approved self-hosted face.
 
-Prefer:
+All approved fonts must be self-hosted, version-pinned, licensed, bundled and verified. No runtime Google Fonts or third-party font CDN requests. Include the applicable SIL Open Font License files with distributed font assets.
 
-- Know what changed.
-- See what's happening.
-- What needs your attention?
-- Let work move forward.
-- Ask Avenize.
+Weight guidance: display 500–700; UI/body 400–600; technical 400–500. Use tabular numerals for aligned financial data. Test NGN, USD, EUR, GBP, percentages, dates, long translated labels and mobile wrapping.
 
-Avoid generic AI-SaaS phrases and technology-forward copy when an outcome can be stated plainly.
+## 4. Layout and surfaces
 
-## D6 — Four-state experience contract
+Use an intentional hierarchy, generous but purposeful spacing, clear relationships and readable density. The product is a connected business operating system, not a generic dashboard template.
 
-Every asynchronous journey distinguishes:
+- Parchment and warm neutral surfaces are the default light environment.
+- Obsidian/forest surfaces provide deliberate depth and dark contexts.
+- Forest anchors navigation and primary actions.
+- Emerald communicates active progress, health and completion.
+- Solar gold is reserved for selected emphasis.
+- Borders clarify grouping and controls; shadows are subtle and purposeful.
+- Avoid decorative gradients, glassmorphism, neon and visual noise.
 
-**Loading → Success → Error → Empty**
+## 5. Motion and interaction
 
-- Loading uses skeletons for content, small spinners only for immediate actions, progress bars for measurable multi-step work, and progressive construction for complex views.
-- Success confirms the completed action and exposes the resulting object or next step.
-- Error explains the problem and gives a recovery action.
-- Empty explains the state and provides a useful first action.
+Motion communicates arrival, connection, direction, progress, continuity, completion or change. It should make the product feel alive and inviting without slowing work.
 
-These states must not collapse into a single generic “loading” or “no data” treatment.
+- Immediate feedback: about 100ms.
+- Normal interaction: about 200ms.
+- Structural transitions: about 280ms.
+- Emphasis: about 360ms.
+- Standard easing: `cubic-bezier(.2, 0, 0, 1)`.
 
-## D7 — Motion
+No bounce, flashing, ornamental particles or gratuitous movement. `prefers-reduced-motion` is mandatory.
 
-Motion communicates direction, continuity, state, progress or completion.
+## 6. One identity across every surface
 
-- 100ms immediate feedback
-- 200ms normal interaction
-- 280ms structural transition
-- 360ms emphasis
-- Default easing: `cubic-bezier(0.2, 0, 0, 1)`
+Marketing, public discovery pages, pricing, legal pages, signup, onboarding, app, Sarah, mobile and documents must share the same brand foundation and approved font assets. Public static HTML is part of the product surface and is not exempt.
 
-No bounce, flashing, ornamental particle systems or decorative motion.
+## 7. Human language and business objects
 
-`prefers-reduced-motion` is mandatory.
+Use plain daily language before technical language. Make business objects and their relationships understandable: customer → request → quote → order → payment → revenue. Each important object should show identity, status, context, owner and next action.
 
-## D8 — One visual language across surfaces
+## 8. Accessibility and responsive release gate
 
-Marketing, pre-signup onboarding, app, Sarah, mobile and documents share the same brand foundation.
+WCAG 2.2 AA minimum: 4.5:1 contrast for normal text, visible focus, accessible icon-only controls, associated labels, keyboard navigation, one main landmark per page and reduced-motion support. Design mobile-first across phone, tablet and desktop. Critical accessibility defects block release.
 
-The marketing website may be more expressive, but it must still look like the product it introduces.
+## 9. Enforcement and migration law
 
-## D9 — Photography and generated assets
+`scripts/check_brand_constitution.py` is mandatory CI. It must scan shipped `src/`, `public/`, HTML, CSS, package font imports and font asset presence. It must reject retired font families and legacy brand tokens in runtime surfaces, and verify approved local font files and license files. Historical migration notes may mention retired names only when explicitly marked historical; they must never be imported or shipped.
 
-Prefer real people, real businesses and natural working environments.
+When a conflict is found: migrate the consumer, remove the obsolete token/file/reference, add a regression check, and verify the actual build. Do not keep two active constitutions.
 
-Generated imagery may support production but must not make the finished product feel synthetic or AI-themed.
+## 10. Definition of done
 
-## D10 — Canonical component law
-
-Reuse the canonical Avenize components before creating new visual primitives.
-
-Existing canonical systems include Shell, Modal/Dialog, EmptyState, Skeleton, ErrorBoundary/Toast, RepresentationEngine, BusinessHomeCards, Evidence/ClaimTag, ApprovalRouter/Reversal, MeetingComponents/VideoRoom, CommandPalette, AskAvenize and AICapture.
-
-New canonical components require a documented reason and an inventory update.
-
-## D11 — Accessibility release gate
-
-WCAG 2.2 AA minimum:
-
-- 4.5:1 small-text contrast against the actual rendered background;
-- visible focus states;
-- accessible icon-only controls;
-- associated form labels;
-- keyboard navigation;
-- one main landmark per page;
-- reduced-motion support.
-
-Critical accessibility defects in auth, onboarding, checkout, meetings or core business workflows block release.
-
-## D12 — Responsive design
-
-Every surface is designed mobile-first and remains usable on mobile, tablet and desktop. Desktop complexity must not simply be squeezed into a smaller viewport.
-
-## D13 — Token-only styling (HARD RULE, CI-ENFORCED)
-
-Every runtime colour must resolve through `--av-*` tokens. Hardcoded colours in product UI are design drift.
-
-The existing drift gate remains active, but enforcement now also verifies the brand typeface and core brand identity.
-
-## D14 — Brand constitution enforcement
-
-`scripts/check_brand_constitution.py` is a mandatory CI gate alongside `scripts/check_design_constitution.py`.
-
-The gate verifies:
-
-- the canonical font is Hanken Grotesk Variable;
-- Google Sans is not used in runtime brand styles;
-- the canonical line **The Avenue for Business** is present in public metadata;
-- core identity styles remain neutral-first;
-- prohibited purple/violet AI treatments are not reintroduced into the core brand layer;
-- the Cloudflare-controlled release path keeps Vercel Git deployments disabled.
-
-## D15 — Final acceptance test
-
-A new screen must answer yes to all of the following:
-
-1. Does it feel like **The Avenue for Business**?
-2. Does it feel human rather than AI-styled?
-3. Is its purpose immediately clear?
-4. Are business objects and relationships understandable?
-5. Is the next action obvious?
-6. Are all four journey states handled?
-7. Is motion purposeful?
-8. Does it use canonical components and tokens?
-9. Does it work across breakpoints?
-10. Is it accessible?
+A brand migration is complete only when all app and public surfaces use this constitution, approved fonts are self-hosted and loaded, retired font assets and runtime references are removed, the checker covers public and app surfaces, build and tests pass, and an independent scan finds no active legacy constitution. A source edit alone is not certification.
