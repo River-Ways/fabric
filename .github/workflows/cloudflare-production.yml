@@ -109,8 +109,8 @@ jobs:
         env:
           REQUIRE_DEPLOY_ENV: '1'
           REQUIRE_PLATFORM_LEAD_SLUG: '1'
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_PRODUCTION_URL || secrets.VITE_SUPABASE_PRODUCTION_URL || secrets.VITE_SUPABASE_URL || 'https://kgsgqvatyleetyquffya.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_PRODUCTION_ANON_KEY || secrets.VITE_SUPABASE_PRODUCTION_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_wHJngzsKSXZkgRnsEC7mzg_ovZ5GKtS' }}
           VITE_PLATFORM_LEAD_SLUG: ${{ vars.VITE_PLATFORM_LEAD_SLUG }}
       - name: Verify Cloudflare production routing target
         run: npm run verify:cloudflare-target
@@ -137,8 +137,8 @@ jobs:
           # placeholder.supabase.co and still report success. `npm run
           # deploy:cloudflare` runs verify-cloudflare-build.mjs after the build
           # and fails the promotion when they are empty or unresolved.
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_PRODUCTION_URL || secrets.VITE_SUPABASE_PRODUCTION_URL || secrets.VITE_SUPABASE_URL || 'https://kgsgqvatyleetyquffya.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_PRODUCTION_ANON_KEY || secrets.VITE_SUPABASE_PRODUCTION_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_wHJngzsKSXZkgRnsEC7mzg_ovZ5GKtS' }}
           VITE_PLATFORM_LEAD_SLUG: ${{ vars.VITE_PLATFORM_LEAD_SLUG }}
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ steps.source.outputs.sha }}
