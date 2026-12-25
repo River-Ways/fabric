@@ -1,0 +1,519 @@
+{
+ "schema": "avenize.engineering-queue.v1",
+ "repository": "akinsify00511-cpu/fabric (GitHub API resolves to River-Ways/fabric, repo id 1317623194)",
+ "stage": "automation-A daily engineering queue",
+ "generated_utc": "2026-12-25T06:14:14Z",
+ "run_started_epoch": 1798178702,
+ "elapsed_seconds_at_write": 552,
+ "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+ "candidate_sha_source": "git clone --depth 1 of the default branch, then git rev-parse HEAD; all file analysis and the guard run were performed at this commit",
+ "candidate_commit_date": "2026-11-26T21:55:49Z",
+ "candidate_commit_subject": "revert: remove unintended staging helper from main",
+ "candidate_age_days": 28,
+ "authority": {
+  "mode": "read + investigate only (Automation A)",
+  "files_written": [
+   ".artifacts/engineering-queue.json",
+   ".artifacts/engineering-queue-20261225.json"
+  ],
+  "no_branch": true,
+  "no_code_push": true,
+  "no_pr": true,
+  "note": "The only push is the .artifacts commit to automation/state, which is the documented handoff channel for this stage. No source file was modified."
+ },
+ "tool_versions": {
+  "python": "3.13.15",
+  "node": "v24.22.3",
+  "npm": "12.2.2",
+  "git": "2.47.3",
+  "jq": "1.7"
+ },
+ "input_hashes_sha256": {
+  "LAUNCH_GATE.md": "e021617105b028e9e5b0e55e67737a1f2d786c01a9884a96b03f16853b91d8d3",
+  "docs/operations/LIVE_PRODUCTION_CONVERGENCE.md": "721f44ff035b41f2ca6d2fd6f6b950b7a8614a74f2d57201799fe61f4290973b",
+  "docs/operations/PRODUCTION_DB_CONVERGENCE_RUNBOOK.md": "ef6bb66d49d8e5712c3ffa2d15fff97a3ea7a04366144138cde00c877287a4f3",
+  "package-lock.json": "75a961a3f3c952b58fd2ef0bf3ed45f163153260ab8a761e6987c76f8b939c0f",
+  "deno.lock": "7a92974d004850fb40cbed74a9d0c3af3ad83cdb85010d9ec18cb01c3718f348",
+  ".github/workflows/ci.yml": "c2452a1c25033380f59d303f42b7f0a4dce998b43afe1b9fecd8ab844878d0e2",
+  ".github/workflows/schema-drift.yml": "4fd9b265de2938211399ef24234c8cad77ca7fd3b9808fd278d7056f61cd1ec2",
+  ".github/workflows/cloudflare-production.yml": "32ed4b1738a5047ffd6d2d34dec228efe2f0cdbc7c30796a98d31897566c1b25",
+  "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be",
+  "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+  "scripts/apply_convergence_plan.sh": "f50aad2e7036aa21a5ff3ac536031674029f813ead3f425d3b6c098fbe13b362"
+ },
+ "input_hash_discrepancy": {
+  "observed": "Hashing the same files from the automation/state branch head c92ed0e0 yields different digests than the candidate commit for PRODUCTION_DB_CONVERGENCE_RUNBOOK.md, package-lock.json, ci.yml, schema-drift.yml and test_convergence_guards.sh.",
+  "meaning": "automation/state is NOT based on the current default-branch head. It carries an older tree for those files.",
+  "hazard": "Any stage that checks out automation/state to read .artifacts and then reads repository files without first checking out the candidate commit will analyse the wrong tree and cite wrong hashes. This run hashed every input from ee853666 explicitly.",
+  "resolution": "Always derive repository-input hashes from the candidate commit, e.g. git show <sha>:<path> | sha256sum."
+ },
+ "counts": {
+  "open_issues_non_pr": 56,
+  "open_pull_requests": 357,
+  "prs_inspected_pages": "4 pages x 100 (357 total, last page 57)",
+  "draft_prs_first_100": 81,
+  "non_draft_prs_first_100": 19,
+  "prs_not_updated_in_over_7_days": 31,
+  "branches_at_least": 400,
+  "failed_workflow_runs_total": 2500,
+  "failed_runs_sampled": 60,
+  "npm_audit_omit_dev": {
+   "high": 3,
+   "critical": 0,
+   "moderate": 0,
+   "low": 0,
+   "total": 3,
+   "packages": [
+    "dompurify",
+    "react-router",
+    "react-router-dom"
+   ]
+  }
+ },
+ "infrastructure_truth": {
+  "verdict": "NO infrastructure-blocked run in this sample. GitHub-hosted runners were allocated and executed steps for 56 of 60 sampled failed runs. The charter's standing note that GitHub Actions cannot allocate runners on this account is FALSE for December 2026 and must not be used to excuse any failure below.",
+  "method": "GET /repos/River-Ways/fabric/actions/runs?per_page=60&status=failure, then GET /actions/runs/{id}/jobs for all 60 runs; inspected runner_id, runner_name, job count and executed (non-skipped) step counts.",
+  "sampled": 60,
+  "runs_with_runner_allocated": 56,
+  "runs_with_runner_id_zero": 0,
+  "runs_with_zero_jobs": 4,
+  "runs_with_zero_jobs_detail": [
+   51685703371,
+   51685294257,
+   51684557017,
+   51682247353
+  ],
+  "zero_jobs_characterisation": "All four are .github/workflows/cloudflare-production.yml triggered by push. They are workflow-definition failures (no job was ever created), which is a code-defect class, not runner starvation. Ranked as queue item 6.",
+  "runners_observed": "GitHub-hosted runner ids in the 1000063xxx-1000068xxx range, 3-144 executed steps per job",
+  "positive_controls": "Runs that genuinely execute and pass were observed at this candidate: Standalone Feature Completeness Gate 51527944258 (success, 7/7 steps) and the CI run 51682368595 whose Migrations Apply Clean job applied the whole migration chain on a disposable postgres:15 container and passed its RLS attack suite (24/24 steps).",
+  "candidate_commit_ci": "The CI workflow has not run on main at ee853666 in this window; scheduled workflows do run and fail (Platform Ops Cron 51576387701, Avenize Control Plane 51566185519, Contract Sentinel 51526690518). No statement of the form 'CI is green on main' is supported by evidence."
+ },
+ "repo_wide_gate_failures": [
+  {
+   "check": "npm audit --omit=dev",
+   "result": "3 high, exit 1",
+   "class": "code-defect",
+   "evidence": "TEST-CONFIRMED"
+  },
+  {
+   "check": "bash scripts/test_convergence_guards.sh",
+   "result": "21 passed, 0 failed, exit 0",
+   "class": "passing",
+   "evidence": "TEST-CONFIRMED",
+   "note": "Passes locally but is not wired into any workflow; see queue rank 2."
+  },
+  {
+   "check": "Platform Ops Cron (main, schedule)",
+   "result": "failure at 'Validate production health-check configuration'",
+   "class": "code-defect",
+   "evidence": "SOURCE-CONFIRMED",
+   "run": 51576387701
+  },
+  {
+   "check": "Contract Sentinel (main, schedule)",
+   "result": "failure at 'Production Contract verification (verify-production.sh)' and 'Critical journeys E2E'",
+   "class": "external-evidence-required",
+   "evidence": "SOURCE-CONFIRMED",
+   "run": 51526690518
+  },
+  {
+   "check": "Avenize Control Plane (main, schedule)",
+   "result": "failure at 'Run Avenize Control Plane'",
+   "class": "code-defect",
+   "evidence": "SOURCE-CONFIRMED",
+   "run": 51566185519
+  },
+  {
+   "check": "cloudflare-production.yml (push)",
+   "result": "failure with zero jobs created",
+   "class": "code-defect",
+   "evidence": "SOURCE-CONFIRMED"
+  }
+ ],
+ "evidence_requirements_outstanding": [
+  {
+   "source": "LAUNCH_GATE.md",
+   "requirement": "One real Paystack transaction end-to-end (P0 Money row 11)",
+   "class": "external-evidence-required",
+   "authority": "owner authorization required"
+  },
+  {
+   "source": "LAUNCH_GATE.md",
+   "requirement": "7-leg auth matrix against production (P0 Auth row 10)",
+   "class": "external-evidence-required",
+   "authority": "production access required"
+  },
+  {
+   "source": "LAUNCH_GATE.md",
+   "requirement": "Reachable authoritative production delivery path for app.avenize.com",
+   "class": "external-evidence-required",
+   "authority": "Cloudflare account access required (issue 693)"
+  },
+  {
+   "source": "LAUNCH_GATE.md",
+   "requirement": "Auth abuse throttling verified in Supabase project settings (P0 Auth row 8, marked warn)",
+   "class": "external-evidence-required",
+   "authority": "project settings access required"
+  },
+  {
+   "source": "docs/operations/LIVE_PRODUCTION_CONVERGENCE.md",
+   "requirement": "Reviewed production convergence apply with live proof",
+   "class": "external-evidence-required",
+   "authority": "production DB write, explicitly prohibited for agents"
+  },
+  {
+   "source": "docs/operations/PRODUCTION_DB_CONVERGENCE_RUNBOOK.md",
+   "requirement": "Live apply rehearsal with backup acknowledgement",
+   "class": "external-evidence-required",
+   "authority": "production DB write, explicitly prohibited for agents"
+  }
+ ],
+ "queue": [
+  {
+   "rank": 1,
+   "id": 730,
+   "title": "P0 (dead control): a security migration is committed at the repository root, outside supabase/migrations/, so no tooling applies it",
+   "severity": "P0",
+   "class": "security",
+   "why_it_matters": "SOURCE-CONFIRMED on the candidate commit: zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql (232 lines) exists at the repository root at ee853666. It is a SECURITY DEFINER replacement for approve_leave_request and approve_expense_claim that resolves approval authority per target business. Because it sits outside supabase/migrations/, the migration chain never applies it, no drift check sees it, and no guard fails closed on its presence (grep of scripts/ and .github/ for a migration-location guard returns nothing at this SHA). A control the team believes is shipped is not shipped. This is the highest-value verifiable item because it needs no database, no credentials and no production access, and its truth is directly inspectable on main.",
+   "dedup": {
+    "open_prs_referencing_issue": [
+     {
+      "pr": 731,
+      "draft": true,
+      "head": "openhands/730-migration-location-guard",
+      "title": "fix(ci): fail closed on migrations outside supabase/migrations/ (#730)"
+     },
+     {
+      "pr": 743,
+      "draft": true,
+      "head": "fix/approval-business-scope-and-migration-ci",
+      "title": "fix(security): activate business-scoped approval controls"
+     }
+    ],
+    "verdict": "DO NOT AUTHOR A NEW FIX. Two draft PRs already target this issue."
+   },
+   "next_permitted_action": "DEDUP_VERIFY PR #731 at its head: confirm the guard fails closed on the exact root file present at ee853666, confirm it does not weaken any existing check, and confirm the guard is wired into a blocking workflow. Then report which of #731/#743 a human should merge. Verify only; do not open a competing PR.",
+   "evidence_class": [
+    "SOURCE-CONFIRMED"
+   ],
+   "commands_run": [
+    "git ls-tree --name-only ee853666 | grep -Ei '\\.sql$'  -> zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql (exit 0)",
+    "grep -rln 'outside supabase/migrations|migration-location|misplaced migration' scripts/ .github/  -> no matches (exit 1)"
+   ]
+  },
+  {
+   "rank": 2,
+   "id": "622/643/656/770",
+   "title": "The fail-closed convergence guard harness exists and passes, but no workflow executes it, so the guards protect nothing",
+   "severity": "P0",
+   "class": "security",
+   "why_it_matters": "TEST-CONFIRMED by this run: bash scripts/test_convergence_guards.sh at ee853666 prints 'guards passed: 21 | failed: 0' and exits 0, proving the fail-closed fixtures (unparseable plan, missing reviewed set, empty set without live proof, duplicate entries, path traversal, unapproved entry, changed hash) all behave correctly. SOURCE-CONFIRMED: grep -rn test_convergence_guards .github/ returns nothing, and scripts/validate_convergence_plan.py appears in schema-drift.yml only inside the paths: filters (lines 35 and 66) and never in a run: step. The only other caller is scripts/apply_convergence_plan.sh, which needs a database. So the guards pass locally and gate nothing in CI. This is the difference between 'we have a control' and 'we enforce a control'.",
+   "dedup": {
+    "open_prs_referencing_issue": [
+     {
+      "pr": 656,
+      "draft": false,
+      "head": "ci/wire-convergence-guards",
+      "title": "ci: wire fail-closed convergence guards into the schema-drift gate (#622)"
+     },
+     {
+      "pr": 643,
+      "draft": true,
+      "head": "openhands/wire-convergence-guards-ci",
+      "title": "ci(convergence): run the fail-closed guard harness as a blocking check"
+     },
+     {
+      "pr": 770,
+      "draft": true,
+      "head": "fix/ci-run-convergence-guards-20261117",
+      "title": "ci(security): make convergence fail-closed guards blocking"
+     }
+    ],
+    "verdict": "Three competing PRs. Pick ONE (#656 is the only non-draft) and verify it; the other two should be closed by a human to stop the split."
+   },
+   "next_permitted_action": "DEDUP_VERIFY PR #656: confirm its diff adds a run: step that invokes scripts/test_convergence_guards.sh (or scripts/validate_convergence_plan.py) to a blocking job, confirm it does not shrink the required test set, and confirm the harness still passes 21/21 at that head. Report one merge recommendation and name the two duplicates to close.",
+   "evidence_class": [
+    "TEST-CONFIRMED",
+    "SOURCE-CONFIRMED"
+   ],
+   "commands_run": [
+    "bash scripts/test_convergence_guards.sh -> 'guards passed: 21 | failed: 0' (exit 0)",
+    "grep -rn test_convergence_guards .github/ -> no matches (exit 1)",
+    "grep -rn validate_convergence_plan .github/ -> schema-drift.yml:35 and :66 only, both under paths: (exit 0)"
+   ]
+  },
+  {
+   "rank": 3,
+   "id": "npm-prod-advisories",
+   "title": "Three high-severity production dependency advisories remain (dompurify, react-router, react-router-dom)",
+   "severity": "P0",
+   "class": "security",
+   "why_it_matters": "TEST-CONFIRMED by this run: npm audit --omit=dev --json at ee853666 exits 1 with {high: 3, critical: 0, moderate: 0, low: 0, total: 3}. Packages: dompurify (two DOMPurify bypass advisories), react-router and react-router-dom (unauthenticated DoS via route-manifest expansion; prototype pollution via the vendored turbo-stream deserializer). These are runtime dependencies of a shipped web app, and a fix is reported available. Issue #626 tracks the dompurify line. This is a dependency-hygiene fix with no database and no credentials.",
+   "dedup": {
+    "open_prs_referencing_issue": [
+     {
+      "pr": 1044,
+      "draft": false,
+      "head": "fix/production-dependency-advisories",
+      "title": "fix: patch high-severity production dependency advisories"
+     },
+     {
+      "pr": 993,
+      "draft": true,
+      "head": "fix/dependency-advisories",
+      "title": "fix(deps): clear the production advisory and the dev-server RCE"
+     },
+     {
+      "pr": 627,
+      "draft": true,
+      "head": "openhands/dompurify-critical-upgrade",
+      "title": "fix(security): lift dompurify override to ^3.4.17 (GHSA-cg2g-xh64-v4q7)"
+     },
+     {
+      "pr": 759,
+      "draft": true,
+      "head": "fix/security-dompurify-3.4.17-20261117",
+      "title": "fix(security): upgrade transitive DOMPurify to 3.4.18"
+     }
+    ],
+    "verdict": "Four competing PRs. #1044 is the newest, non-draft and targets main."
+   },
+   "next_permitted_action": "DEDUP_VERIFY PR #1044: run npm audit --omit=dev at its head and require total 0 high before recommending merge; confirm the lockfile change does not drop any dependency the app imports. Do not author a fifth dependency PR.",
+   "evidence_class": [
+    "TEST-CONFIRMED"
+   ],
+   "commands_run": [
+    "npm audit --omit=dev --json -> metadata.vulnerabilities {high:3, critical:0, total:3} (exit 1)"
+   ]
+  },
+  {
+   "rank": 4,
+   "id": 1029,
+   "title": "privacy: staff can read payroll amounts via attention_exceptions (derived path around the payroll_runs guard)",
+   "severity": "P1",
+   "class": "security",
+   "why_it_matters": "A tenant-scoped privacy leak: a derived read path returns payroll amounts that the payroll_runs guard was meant to withhold. It is a live security finding with an existing implementation and a prior repair-run record. It ranks below the three above only because those three are verifiable without any database, while this one's proof needs the database-backed RLS suites that CI runs but this sandbox cannot.",
+   "dedup": {
+    "open_prs_referencing_issue": [
+     {
+      "pr": 1034,
+      "draft": true,
+      "head": "openhands/attention-exceptions-payroll-redaction",
+      "title": "fix(privacy): stop the derived payroll-amount disclosure through attention_exceptions (#1029)"
+     }
+    ],
+    "verdict": "PR #1034 was authored by the repair loop on 2026-12-23 (.artifacts/repair-runs/automation-b-20261223T0631Z-issue-1029.json). No competing fix is permitted."
+   },
+   "next_permitted_action": "DEDUP_VERIFY PR #1034: re-read its claim/evidence, confirm the adversarial control it adds still fails without the patch and passes with it, and record honestly that the database-backed proof is BLOCKED (no database in the sandbox) unless it cites an executed CI run at that head.",
+   "evidence_class": [
+    "SOURCE-CONFIRMED",
+    "UNRESOLVED"
+   ],
+   "commands_run": []
+  },
+  {
+   "rank": 5,
+   "id": 816,
+   "title": "P0 gate integrity: ci.yml runs only on pull requests into main, so the CI suite is absent on pre-ads release branches",
+   "severity": "P0",
+   "class": "security",
+   "why_it_matters": "SOURCE-CONFIRMED on main at this SHA: .github/workflows/ci.yml declares pull_request: branches: [main] only. Meanwhile 16 open PRs base onto reconcile/pre-ads-final-certification and 6 onto fix/ci-release-gates-20261209, and the release candidates for the ads gate are those branches. Work can reach a release branch with no canonical typecheck/lint/build/unit-test signal. This is a gate-integrity defect, not a failing test.",
+   "dedup": {
+    "open_prs_referencing_issue": [
+     {
+      "pr": 817,
+      "draft": true,
+      "head": "openhands/ci-pull-request-trigger-release-branches",
+      "title": "fix(ci): run the canonical suite on the pre-ads release branches (#816)"
+     }
+    ],
+    "verdict": "Existing draft PR covers it."
+   },
+   "next_permitted_action": "DEDUP_VERIFY PR #817: confirm the added branch patterns actually match the live release/reconcile branch names, and that no existing job's assertions were weakened to accommodate the extra triggers.",
+   "evidence_class": [
+    "SOURCE-CONFIRMED"
+   ],
+   "commands_run": [
+    "sed -n '1,40p' .github/workflows/ci.yml -> 'pull_request: branches: [main]' (exit 0)"
+   ]
+  },
+  {
+   "rank": 6,
+   "id": "cloudflare-production-zero-jobs",
+   "title": "cloudflare-production.yml completes as 'failure' with zero jobs on every push, on the branch proposed as the new production target",
+   "severity": "P1",
+   "class": "code-defect",
+   "why_it_matters": "SOURCE-CONFIRMED, new this run. Of 60 sampled failed runs, 4 had no jobs at all; all 4 are .github/workflows/cloudflare-production.yml triggered by push (runs 51685703371, 51685294257, 51684557017, 51682247353, all on feat/vercel-ads-gate-integration or feat/vercel-production-compliance, 2026-12-24). A run that fails with zero jobs is a workflow-level defect (invalid definition, unmet expression, or no job that can match), not a test failure and not runner starvation. It matters because PR #1048 proposes making the production delivery path the primary target while that delivery workflow cannot even schedule a job. LAUNCH_GATE.md already records that browser certification is blocked on the delivery layer.",
+   "dedup": {
+    "open_prs_referencing_issue": [
+     {
+      "pr": 1048,
+      "draft": false,
+      "head": "feat/vercel-production-compliance",
+      "title": "feat(deploy): make Vercel the primary production target"
+     }
+    ],
+    "verdict": "No PR addresses the zero-job failure itself."
+   },
+   "next_permitted_action": "Investigate locally (allowed, no credentials): validate .github/workflows/cloudflare-production.yml syntax and its job-level if/needs conditions to find why no job is created, then report the cause. Do not deploy anything.",
+   "evidence_class": [
+    "SOURCE-CONFIRMED"
+   ],
+   "commands_run": [
+    "GET /actions/runs/{51685703371,51685294257,51684557017,51682247353} -> conclusion=failure, event=push",
+    "GET /actions/runs/{id}/jobs -> jobs=[] (zero jobs) for all four"
+   ]
+  },
+  {
+   "rank": 7,
+   "id": 864,
+   "title": "P1 gate integrity: generated supabase/constitution manifests have no freshness check",
+   "severity": "P1",
+   "class": "security",
+   "why_it_matters": "SOURCE-CONFIRMED and likely already fixed on main, which is why it ranks here rather than higher. schema-drift.yml's governance job runs python3 scripts/generate_supabase_manifests.py and then git diff --exit-code -- governance/ supabase/constitution/, which IS a freshness assertion over the generated manifests. The issue text and the draft PR #994 therefore need re-checking against main before anyone authors more code. Recording this prevents a duplicate fix.",
+   "dedup": {
+    "open_prs_referencing_issue": [
+     {
+      "pr": 994,
+      "draft": true,
+      "head": "openhands/supabase-manifest-freshness-gate",
+      "title": "fix(gates): assert the supabase constitution manifests are generator output (#864)"
+     }
+    ],
+    "verdict": "Verify against main first; PR #994 may be redundant or may add the missing part."
+   },
+   "next_permitted_action": "DEDUP_VERIFY: run python3 scripts/generate_supabase_manifests.py on a clean candidate checkout and check whether git diff --exit-code -- governance/ supabase/constitution/ is already clean and already wired (it is, per schema-drift governance job). If clean and wired, recommend closing #864 and #994 with the evidence rather than merging a duplicate.",
+   "evidence_class": [
+    "SOURCE-CONFIRMED"
+   ],
+   "commands_run": [
+    "sed -n '149,170p' .github/workflows/schema-drift.yml -> governance job runs generate_supabase_manifests.py then git diff --exit-code -- governance/ supabase/constitution/ (exit 0)"
+   ]
+  },
+  {
+   "rank": 8,
+   "id": "618/709",
+   "title": "P1 gate integrity: convergence checkers that previously failed open on an empty/unapproved plan",
+   "severity": "P1",
+   "class": "security",
+   "why_it_matters": "TEST-CONFIRMED in part. The guard harness fixtures prove the current validator fails closed on the empty-set and unapproved-entry paths ('empty set without live proof (exit 10)', 'unapproved entry (exit 5)', 'no reviewed_apply_set (exit 3)'), so the specific fail-open behaviours named in #618/#709 look repaired in validate_convergence_plan.py. UNRESOLVED: check_reviewed_set_table_coverage and check_convergence_order_dependencies are named as separate checkers in the issues but do not exist as scripts/ entry points at this SHA, so their current state is not yet established. Ranked low because the residual risk is now 'issue may be stale', not 'control is open'.",
+   "dedup": {
+    "open_prs_referencing_issue": [
+     {
+      "pr": 619,
+      "draft": true,
+      "head": "fix/618-coverage-checker-integrity",
+      "title": "fix(gate): coverage check must inspect the APPROVED set and fail closed"
+     },
+     {
+      "pr": 712,
+      "draft": true,
+      "head": "openhands/709-order-dependency-fail-closed",
+      "title": "fix(convergence): order-dependency preflight fails closed on an empty/unbuilt plan"
+     }
+    ],
+    "verdict": "Both issues have draft PRs; both may already be superseded by the validator rewrite on main."
+   },
+   "next_permitted_action": "DEDUP_VERIFY: locate the code each issue names (function or CI job name, not a script filename), test the empty-plan path directly, and recommend close-or-merge with the executed evidence.",
+   "evidence_class": [
+    "TEST-CONFIRMED",
+    "UNRESOLVED"
+   ],
+   "commands_run": [
+    "bash scripts/test_convergence_guards.sh -> fail-closed fixtures exit 10/5/3 as expected (exit 0)"
+   ]
+  },
+  {
+   "rank": 9,
+   "id": "automation-c-duplicates",
+   "title": "Sixteen near-duplicate 'Automation C: migration-safety rehearsal ... NOT CERTIFIED' issues carry the same blocker",
+   "severity": "P2",
+   "class": "scope-change",
+   "why_it_matters": "SOURCE-CONFIRMED: issues 662, 674, 681, 691, 707, 711, 714, 740, 758, 775, 780, 803, 809, 812, 819 and 1036 are the same daily rehearsal record, each restating 'NOT CERTIFIED' with the same underlying cause (chain not idempotent / grant surface mutates / anon user_xp write). They inflate the open-issue count, split the discussion, and make the real blocker hard to see. Consolidating them is issue hygiene, which the authority table permits, but it changes the shape of the tracked work, so it is flagged as scope-change for a human to confirm.",
+   "dedup": {
+    "open_prs_referencing_issue": [],
+    "verdict": "No PR should be opened for this; it is a tracker consolidation."
+   },
+   "next_permitted_action": "Propose (do not unilaterally perform) consolidating the 16 records into one tracker that names the single root cause and links the open remediation PRs, then close the superseded daily records.",
+   "evidence_class": [
+    "SOURCE-CONFIRMED"
+   ],
+   "commands_run": [
+    "GET /search/issues?q=repo:River-Ways/fabric+is:issue+is:open -> 56 items, 16 matching the rehearsal title pattern"
+   ]
+  },
+  {
+   "rank": 10,
+   "id": "695/694/693",
+   "title": "Owner-authority decisions: release authorization, independent human review, Cloudflare account assurance",
+   "severity": "P0",
+   "class": "external-evidence-required",
+   "why_it_matters": "These three gate the ads release and none can be satisfied by an agent: #695 is the owner's release authorization (Ads Gate stays NO-GO until then), #694 requires an independent human reviewer because blind LLM review is explicitly not a substitute, and #693 is blocked on Cloudflare account access. LAUNCH_GATE.md's remaining closure sequence also needs one real Paystack transaction and a 7-leg production auth matrix, both of which require explicit authorization. They are ranked below the agent-actionable items on purpose: an agent must not spin on them.",
+   "dedup": {
+    "open_prs_referencing_issue": [],
+    "verdict": "No PR can close these."
+   },
+   "next_permitted_action": "Report as BLOCKED on human authority. Do not retry. Name them in the handoff so the owner sees exactly what is owed.",
+   "evidence_class": [
+    "SOURCE-CONFIRMED"
+   ],
+   "commands_run": []
+  },
+  {
+   "rank": 11,
+   "id": "backlog-scale",
+   "title": "Main has not moved since 2026-11-26 while 357 PRs and 400+ branches accumulate",
+   "severity": "P1",
+   "class": "scope-change",
+   "why_it_matters": "SOURCE-CONFIRMED: the default branch head is ee853666 dated 2026-11-26T21:55:49Z, 28 days old at this run. There are 357 open PRs (81 drafts on the first 100 alone; 322 drafts reported by the previous queue) and at least 400 branches. Every P0/P1 issue in this queue already has at least one open PR, so the binding constraint is review and merge throughput, which is human-only. Agents that keep authoring new branches make this worse. The correct agent posture is DEDUP_VERIFY, which is why every rank above is a verification task rather than an authoring task.",
+   "dedup": {
+    "open_prs_referencing_issue": [],
+    "verdict": "Structural; not fixable by a PR."
+   },
+   "next_permitted_action": "Escalate to a human as a merge-throughput decision. Agents should not open new branches for issues that already have a PR.",
+   "evidence_class": [
+    "SOURCE-CONFIRMED"
+   ],
+   "commands_run": [
+    "git rev-parse HEAD -> ee853666... (commit date 2026-11-26T21:55:49Z)",
+    "GET /search/issues?q=repo:River-Ways/fabric+is:pr+is:open -> total_count 357",
+    "GET /search/issues?q=repo:River-Ways/fabric+is:issue+is:open -> total_count 56"
+   ]
+  }
+ ],
+ "recommended_for_repair_loop": {
+  "rank": 1,
+  "id": 730,
+  "mode": "DEDUP_VERIFY",
+  "pr": 731,
+  "reason": "It is the only P0 in this queue whose defect is directly provable on the candidate tree without a database, a credential or a production call, and whose remedy already has a draft PR. A 232-line SECURITY DEFINER approval-authority migration sits at the repository root where no migration runner will ever apply it, and no guard fails closed on that. Verifying PR #731 converts a believed-shipped control into a stated truth and gives a human a one-line merge decision. Ranks 2 and 3 are close seconds and are also verification tasks; none of the three requires authoring new code.",
+  "acceptance": [
+   "PR #731's guard fails closed on zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql exactly as it exists at ee853666",
+   "the guard is wired into a blocking workflow (a run: step), not merely added as a script",
+   "no existing check was deleted, weakened or shrunk to make the guard pass",
+   "the claim in the PR body is distinguished into SOURCE-CONFIRMED / TEST-CONFIRMED / UNRESOLVED, and no database-dependent claim is reported as a pass",
+   "a human is told plainly whether to merge #731 or #743, and which one to close"
+  ]
+ },
+ "corrections_to_standing_notes": [
+  "The charter's standing claim 'GitHub Actions currently cannot allocate runners on this account (runner_id=0, zero steps)' is FALSE in December 2026. 56 of 60 sampled failed runs had an allocated runner and executed steps; zero had runner_id=0. Judge each failure by runner_id and executed step count, never by the charter note.",
+  "Four runs in the sample did fail with zero jobs, but they are cloudflare-production.yml push runs whose workflow definition creates no job. That is a code-defect class, not infrastructure starvation. Do not conflate the two.",
+  "The 2026-12-24 queue's rank 1 (DEDUP_VERIFY PR #992) has been performed: PR #992 carries an independent verification comment dated 2026-12-24T06:34:49Z recommending a human merge. It is not re-ranked here; the outstanding action on it is a human merge, which agents may not do.",
+  "The automation/state branch is not based on the current default-branch head. Reading repository files from it yields a different tree than the candidate commit. Hash and read repository inputs from the candidate SHA explicitly.",
+  "Issue 864 (manifest freshness) looks already satisfied on main by the schema-drift governance job, which regenerates the manifests and runs git diff --exit-code over governance/ and supabase/constitution/. Verify before authoring a duplicate fix in PR #994."
+ ],
+ "evidence_classes_used": [
+  "SOURCE-CONFIRMED",
+  "TEST-CONFIRMED",
+  "INFERRED",
+  "UNRESOLVED"
+ ],
+ "prohibitions_observed": [
+  "No production database write, migration apply, deployment, or real payment was attempted.",
+  "No SUPABASE_DB_URL, service-role key or production credential was read or used.",
+  "No file outside .artifacts/ was modified; no feature branch, code commit or pull request was created.",
+  "No unexecuted check is reported as a pass. Database-dependent proofs are recorded as BLOCKED, not green.",
+  "No previous run's GO was carried forward."
+ ]
+}
