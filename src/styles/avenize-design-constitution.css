@@ -6,12 +6,12 @@
 
 /* ===== src/styles/avenize-surfaces.css ===== */
 :root {
-  --av-brand-navy: #0B1F44;
-  --av-brand-gold: #D4AF37;
+  --av-brand-forest: #12372A;
+  --av-brand-gold: #D9A21B;
   /* Temporary canonical Avenize mark palette; intentionally isolated from module accents. */
-  --av-mark-navy: #0B1F44;
-  --av-mark-blue: #086CFF;
-  --av-mark-cyan: #0ED7FF;
+  --av-mark-forest: #0B1F44;
+  --av-mark-forest: #12372A;
+  --av-mark-emerald: #0F7A55;
   --av-space-1: 4px; --av-space-2: 8px; --av-space-3: 12px; --av-space-4: 16px; --av-space-5: 20px; --av-space-6: 24px; --av-space-8: 32px; --av-space-12: 48px;
   --av-surface-radius-control: var(--av-radius-sm); --av-surface-radius-card: var(--av-radius-md); --av-surface-radius-panel: var(--av-radius-lg); --av-surface-radius-sheet: var(--av-radius-xl);
   --av-layer-base: 0; --av-layer-sticky: 10; --av-layer-taskbar: 20; --av-layer-popover: 30; --av-layer-menu: 35; --av-layer-panel: 40; --av-layer-sheet: 50; --av-layer-modal: 60; --av-layer-critical: 70;
@@ -960,7 +960,7 @@ button:focus-visible,a[role="button"]:focus-visible,[role="button"]:focus-visibl
 #product .feature-row:nth-of-type(even) .feature-visual{order:1}
 
 #product .feature-copy{padding:clamp(30px,5vw,68px)!important;display:flex;flex-direction:column;justify-content:center}
-#product .feature-copy>div:first-child{align-self:flex-start;background:#111!important;color:#fff!important;border-color:#111!important;border-radius:999px!important;padding:9px 13px!important;font:900 9px/1.2 system-ui!important;letter-spacing:.15em!important}
+#product .feature-copy>div:first-child{align-self:flex-start;background:#111!important;color:#fff!important;border-color:#111!important;border-radius:999px!important;padding:9px 13px!important;font:900 9px/1.2 'Plus Jakarta Sans Variable',system-ui,sans-serif!important;letter-spacing:.15em!important}
 #product .feature-copy>div:nth-child(2){margin:0 0 22px!important;padding:0!important;border:0!important;background:transparent!important}
 #product .feature-copy>div:nth-child(2):before{content:"THE BUSINESS SIGNAL";display:block;margin:27px 0 12px;font:900 9px/1 system-ui;color:#71717a;letter-spacing:.18em}
 #product .feature-copy>div:nth-child(2) p{font:800 clamp(1.55rem,2.8vw,2.45rem)/1.02 system-ui!important;letter-spacing:-.045em;color:#111!important}
@@ -1701,10 +1701,10 @@ textarea {
   --av-paper-warm: #f7f9fc;
   --av-line: #e4e8ef;
   --av-primary: #155bb4;
-  --av-primary-hover: #104b95;
-  --av-primary-soft: rgba(21,91,180,.08);
-  --av-primary-subtle: rgba(21,91,180,.045);
-  --av-success: #157342;
+  --av-primary-hover: #0F7A55;
+  --av-primary-soft: rgba(18,55,42,.08);
+  --av-primary-subtle: rgba(18,55,42,.045);
+  --av-success: #0F7A55;
   --av-warm: #a85a18;
   --av-display-max: 1180px;
   --av-public-radius: 28px;
