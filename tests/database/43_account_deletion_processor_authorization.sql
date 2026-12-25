@@ -1,7 +1,6 @@
 -- Account-deletion processor authorization regression.
--- The RPCs are SECURITY DEFINER, so current_user inside their bodies is the
--- function owner (normally postgres), not the invoking service_role. The
--- trusted Supabase JWT role claim must be used for caller authorization.
+-- SECURITY DEFINER changes current_user to the function owner. Authorization
+-- must therefore use the trusted Supabase JWT role claim, not current_user.
 
 BEGIN;
 
@@ -26,14 +25,32 @@ BEGIN
 END;
 $test$;
 
--- Simulate the role claim PostgREST supplies for a service-role JWT.
+-- Simulate a valid service_role JWT. The isolated CI queue is expected empty.
 SET LOCAL ROLE service_role;
 SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
-
--- Must execute successfully even though SECURITY DEFINER changes current_user
--- to the function owner. An empty queue is valid in this isolated test DB.
 SELECT count(*) AS claimed_rows
 FROM public.claim_account_deletion_requests(1);
+
+-- The finalize RPC must also accept service_role. A random request ID makes
+-- this a harmless no-op while still exercising its authorization guard.
+SELECT public.finalize_account_deletion(
+  gen_random_uuid(), false, 'CI authorization regression: no matching request'
+);
+
+-- A service_role database session with a non-service JWT claim must be denied.
+SELECT set_config('request.jwt.claims', '{"role":"authenticated"}', true);
+DO $denial$
+BEGIN
+  BEGIN
+    PERFORM public.finalize_account_deletion(
+      gen_random_uuid(), false, 'CI negative authorization test'
+    );
+    RAISE EXCEPTION 'non-service JWT role unexpectedly executed finalize RPC';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END;
+$denial$;
 
 RESET ROLE;
 ROLLBACK;
