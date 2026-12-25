@@ -30,7 +30,8 @@ window.addEventListener('unhandledrejection', function (event) {
 
 function bootAvenizeShell() {
   var host = window.location.hostname;
-  var isAppHost = host === 'app.avenize.com' || host === 'localhost' || host === '127.0.0.1';
+  var isVercelAppHost = /^fabric-[a-z0-9-]+\\.vercel\\.app$/i.test(host);
+  var isAppHost = host === 'app.avenize.com' || isVercelAppHost || host === 'localhost' || host === '127.0.0.1';
   if (!isAppHost) {
     var link = document.createElement('a');
     link.id = 'avenize-download-link';
