@@ -11,8 +11,8 @@ jobs:
     name: Android emulator smoke
     runs-on: ubuntu-latest
     env:
-      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_STAGING_URL || secrets.VITE_SUPABASE_STAGING_URL || 'https://dirvyyngmsmphtgvkjoh.supabase.co' }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_STAGING_ANON_KEY || secrets.VITE_SUPABASE_STAGING_ANON_KEY || 'sb_publishable_yc3JfnKb9G73jncy5Mzn1A_8fUINe-O' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
