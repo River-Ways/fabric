@@ -47,7 +47,7 @@ jobs:
       - name: Apply safe source lint fixes in verification workspace
         run: npx oxlint --fix src supabase mobile scripts tests
       - name: Scaffold account-deletion eligibility migration with Supabase CLI
-        if: github.ref == 'refs/heads/fix/privacy-deletion-processor-authorization'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/privacy-deletion-processor-authorization'
         run: |
           if ! compgen -G 'supabase/migrations/*_account_deletion_queue_eligibility.sql' > /dev/null; then
             npx --yes supabase@latest migration new account_deletion_queue_eligibility
