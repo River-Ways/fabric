@@ -31,7 +31,7 @@
     {
       "name": "account_deletion_retention_check",
       "signature": "",
-      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "defined_in": "20261225231935_account_deletion_multibusiness_guard.sql",
       "frontend_referenced": false,
       "security_sensitive": true
     },
@@ -626,7 +626,7 @@
     {
       "name": "claim_account_deletion_requests",
       "signature": "",
-      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "defined_in": "20261225231935_account_deletion_multibusiness_guard.sql",
       "frontend_referenced": false,
       "security_sensitive": true
     },
@@ -1613,7 +1613,7 @@
     {
       "name": "finalize_account_deletion",
       "signature": "",
-      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "defined_in": "20261225231935_account_deletion_multibusiness_guard.sql",
       "frontend_referenced": false,
       "security_sensitive": true
     },
@@ -3244,7 +3244,7 @@
     {
       "name": "request_account_deletion",
       "signature": "",
-      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "defined_in": "20261225231935_account_deletion_multibusiness_guard.sql",
       "frontend_referenced": true,
       "security_sensitive": true
     },
