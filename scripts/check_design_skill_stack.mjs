@@ -54,7 +54,7 @@ const brandConstitution = read('src/styles/avenize-design-constitution.css')
 const brandAsset = read('public/logo.svg')
 const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
 const brandChecks = [
-  ['canonical forest and gold tokens', brandConstitution.includes('--av-brand-navy: #12372A') && brandConstitution.includes('--av-brand-gold: #D9A21B')],
+  ['canonical forest and gold tokens', brandConstitution.includes('--av-brand-forest: #12372A') && brandConstitution.includes('--av-brand-gold: #D9A21B')],
   ['web mark supports brand/mono variants', brandMark.includes("variant?: 'brand' | 'mono'")],
   ['canonical SVG is a lowercase text-only wordmark', brandAsset.includes('<text') && brandAsset.includes('>avenize</text>') && !brandAsset.includes('<path')],
   ['monochrome SVG is a lowercase text-only wordmark', brandAssetMono.includes('<text') && brandAssetMono.includes('>avenize</text>') && !brandAssetMono.includes('<path')],
