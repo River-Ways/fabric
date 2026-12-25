@@ -268,7 +268,6 @@ export default function PurchaseOrders() {
           business_id: staff.business_id,
           po_id: receivingPO.id,
           received_by: staff.id,
-          status: 'completed',
         })
         .select('id')
         .single()
