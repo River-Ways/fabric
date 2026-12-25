@@ -73,6 +73,8 @@ WRITE_RE = re.compile(
 # auth.uid() reported as guarded.
 GUARD_PATTERNS = [
     r"get_current_staff\s*\(",          # canonical membership helper
+    # Pre-auth portal writes require a high-entropy bearer token and a live expiry.
+    r"char_length\s*\(\s*p_token\s*\)\s*=\s*64[\s\S]{0,500}expires_at\s*>\s*(?:now\(\)|clock_timestamp\(\))",
     r"get_current_accessible_businesses\s*\(",
     r"is_business_member\s*\(",
     r"is_channel_member\s*\(",
@@ -146,6 +148,7 @@ PREAUTH_ALLOWED = {
     "provision_sso_user",
     "verify_portal_session",
     "get_portal_invitation_by_token",
+    "accept_portal_invitation",
 }
 
 # The header (everything between RETURNS and the body's opening dollar quote)
