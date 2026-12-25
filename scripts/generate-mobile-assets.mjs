@@ -12,7 +12,7 @@ function iconSvg(size, background, rounded, foreground) {
   </svg>`
 }
 
-const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })
+const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
 async function render(svg, output, width, height, transparent = false) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 })
   const page = await context.newPage()
