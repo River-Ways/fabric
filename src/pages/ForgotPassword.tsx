@@ -86,7 +86,7 @@ export default function ForgotPassword() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg avenize-gradient text-white py-3 text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
+            className="w-full rounded-lg avenize-gradient text-[var(--av-surface)] py-3 text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
           >
             {loading ? 'Sending...' : 'Send reset link'}
           </button>

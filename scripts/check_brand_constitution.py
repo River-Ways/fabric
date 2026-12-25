@@ -64,6 +64,7 @@ def main() -> int:
     forgot_html = read("src/pages/ForgotPassword.tsx")
     update_password_html = read("src/pages/UpdatePassword.tsx")
     signup_entry_html = read("src/components/SignupEntryChoice.tsx")
+    cookie_consent_html = read("src/components/CookieConsent.tsx")
     brand_constitution = read("AVENIZE-BRAND-CONSTITUTION.md")
     typography_constitution = read("docs/constitution/AVENIZE_TYPOGRAPHY.md")
     public_css = read("public/discovery.css")
@@ -106,6 +107,12 @@ def main() -> int:
         failures.append("login, signup and recovery lockups must use the lowercase text-only avenize wordmark")
     if not signup_entry_header or "<AvenizeMark" in signup_entry_header.group(0) or ">avenize<" not in signup_entry_header.group(0):
         failures.append("signup entry header must use the lowercase text-only avenize wordmark")
+    if "images.pexels.com" in signup_html or "bg-black/45" in signup_html:
+        failures.append("signup hero must use the approved forest surface, not blue-tinted external photography")
+    if any(token in cookie_consent_html for token in ("#155BB4", "#1247A0", "text-[#155BB4]", "bg-[#155BB4]")):
+        failures.append("cookie consent must use the approved forest/parchment palette, not retired blue actions")
+    if "bg-[var(--av-primary)]" not in cookie_consent_html or "text-[var(--av-surface)]" not in cookie_consent_html:
+        failures.append("cookie consent primary actions must use forest with parchment contrast text")
     if "/brand/avenize-mark-dark.jpg" not in mark_component or "/brand/avenize-mark-light.jpg" not in mark_component:
         failures.append("AvenizeMark must support both approved uploaded artwork treatments")
     if "import './styles/avenize.css'" not in main_ts:

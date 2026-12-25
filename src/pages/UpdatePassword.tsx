@@ -89,7 +89,7 @@ export default function UpdatePassword() {
           </div>
           <button
             onClick={() => navigate('/login')}
-            className="w-full rounded-lg avenize-gradient text-white py-3 text-sm font-medium hover:opacity-90 transition"
+            className="w-full rounded-lg avenize-gradient text-[var(--av-surface)] py-3 text-sm font-medium hover:opacity-90 transition"
           >
             Go to sign in
           </button>
@@ -200,7 +200,7 @@ export default function UpdatePassword() {
           <button
             type="submit"
             disabled={loading || !sessionReady || !!error || !password || !confirmPassword}
-            className="w-full rounded-lg avenize-gradient text-white py-3 text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
+            className="w-full rounded-lg avenize-gradient text-[var(--av-surface)] py-3 text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
           >
             {loading ? 'Updating...' : 'Update password'}
           </button>
