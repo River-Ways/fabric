@@ -74,7 +74,13 @@ def main():
     if '"operatingSystem":"Web, Android, iOS"' in marketing: fail('SoftwareApplication schema claims unverified mobile platforms')
     if 'Platforms: Web, Android, iOS' in llms: fail('llms platform claim includes unverified mobile apps')
     if 'Disallow: /sign\n' in robots: fail('robots broad /sign rule also blocks the public /signup route; use /sign/')
+    if 'User-agent: GPTBot' not in robots: fail('robots missing explicit GPTBot policy')
+    gpt_group=robots.split('User-agent: GPTBot',1)[1].split('User-agent:',1)[0]
+    if 'Disallow: /' not in gpt_group.splitlines(): fail('GPTBot must be disallowed from all paths per the training-crawler policy')
+    if 'Allow: /' in gpt_group.splitlines(): fail('GPTBot must not be globally allowed')
     if 'User-agent: OAI-SearchBot' not in robots: fail('robots missing explicit OAI-SearchBot policy')
+    oai_group=robots.split('User-agent: OAI-SearchBot',1)[1].split('User-agent:',1)[0]
+    if 'Allow: /' not in oai_group.splitlines(): fail('OAI-SearchBot must be allowed to discover public pages')
     oai_group=robots.split('User-agent: OAI-SearchBot',1)[1].split('User-agent:',1)[0]
     for private_path in ('Disallow: /app','Disallow: /onboarding','Disallow: /join','Disallow: /sign','Disallow: /platform-ops','Disallow: /builder','Disallow: /riverways-admin','Disallow: /api/'):
         if private_path not in oai_group: fail(f'OAI-SearchBot group missing private boundary: {private_path}')

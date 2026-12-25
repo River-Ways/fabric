@@ -1,0 +1,50 @@
+name: Avenize Discovery Contract
+
+on:
+  pull_request:
+    paths:
+      - 'public/robots.txt'
+      - 'public/sitemap.xml'
+      - 'public/llms.txt'
+      - 'public/llms-full.txt'
+      - 'public/**/*.html'
+      - 'cloudflare/worker.ts'
+      - 'wrangler.jsonc'
+      - 'src/components/RouteMeta.tsx'
+      - 'scripts/verify_discovery_contract.py'
+      - '.github/workflows/discovery-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'public/robots.txt'
+      - 'public/sitemap.xml'
+      - 'public/llms.txt'
+      - 'public/llms-full.txt'
+      - 'public/**/*.html'
+      - 'cloudflare/worker.ts'
+      - 'wrangler.jsonc'
+      - 'src/components/RouteMeta.tsx'
+      - 'scripts/verify_discovery_contract.py'
+      - '.github/workflows/discovery-contract.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avenize-discovery-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  discovery-contract:
+    name: Verify public discovery and private crawler boundaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify SEO, AEO, AI crawler and private-route contracts
+        run: python3 scripts/verify_discovery_contract.py
