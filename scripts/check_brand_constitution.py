@@ -64,6 +64,8 @@ def main() -> int:
     favicon_asset = read("public/favicon.svg")
     manifest = json.loads(read("public/manifest.json"))
     android_colors = read("android/app/src/main/res/values/colors.xml")
+    android_strings = read("android/app/src/main/res/values/strings.xml")
+    ios_info = read("ios/App/App/Info.plist")
     mobile_assets = read("scripts/generate-mobile-assets.mjs")
     mobile_workflow = read(".github/workflows/mobile-native-build.yml")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
@@ -108,6 +110,10 @@ def main() -> int:
         fail("PWA manifest must use lowercase avenize and the forest theme", failures)
     if "#12372A" not in android_colors or "#D9A21B" not in android_colors:
         fail("Android theme colors must use the forest and solar-gold identity", failures)
+    if '<string name="app_name">avenize</string>' not in android_strings:
+        fail("Android launcher name must use lowercase avenize", failures)
+    if "<key>CFBundleDisplayName</key>\\n  <string>avenize</string>" not in ios_info:
+        fail("iOS display name must use lowercase avenize", failures)
     if "AppIcon-512@2x.png" not in mobile_assets or "splash-2732x2732.png" not in mobile_assets:
         fail("mobile asset generator must emit the iOS wordmark app icon and splash assets", failures)
     if mobile_workflow.count("node scripts/generate-mobile-assets.mjs") < 2:
