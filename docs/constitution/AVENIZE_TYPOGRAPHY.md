@@ -1,16 +1,16 @@
 # Avenize Typography v2
 
-**Status:** Current preferred family stacks, not a bundled-font certification.
+**Status:** Current bundled typography — Fontsource 6.0.0, SIL Open Font License (OFL-1.1).
 
 ## Family stacks
-- Display/editorial: Fraunces, Newsreader, Georgia, serif.
-- Product/body: Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif.
-- Technical/numeric: JetBrains Mono, ui-monospace, SFMono-Regular, Consolas, monospace.
+- Display/editorial: Fraunces Variable, Fraunces, Newsreader, Georgia, serif.
+- Product/body: Plus Jakarta Sans Variable, Plus Jakarta Sans, Inter, ui-sans-serif, system-ui, sans-serif.
+- Technical/numeric: JetBrains Mono Variable, JetBrains Mono, ui-monospace, SFMono-Regular, Consolas, monospace.
 
-The canonical CSS tokens declare these stacks. The first available local family is used. No third-party font host is loaded by the app.
+The canonical CSS tokens declare these stacks. Variable font files are bundled from the three Fontsource packages and loaded locally. No third-party font host is loaded by the app.
 
 ## Bundling and verification
-A font is bundled only when its licensed font files are included in the application and a browser test confirms the face loads. Do not claim that a preferred family is bundled merely because it appears in a CSS stack.
+The three preferred variable families are bundled with OFL-1.1 licensing. Browser font-load assertions remain part of CI acceptance.
 
 Before any font package is added, verify its exact family, version, license, script coverage, lockfile integrity and rendered behavior. Test NGN, USD, EUR, GBP, percentages, dates, long translated labels, dense tables, mobile wrapping and supported scripts.
 
