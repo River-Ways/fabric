@@ -14,7 +14,7 @@ async function render(out, width, height, markup) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 })
   const page = await context.newPage()
   await page.setContent(markup)
-  await page.screenshot({ path: out, omitBackground: false })
+  await page.screenshot({ path: out, omitBackground: false, ...(out.endsWith('.jpg') ? { type: 'jpeg', quality: 92 } : {}) })
   await context.close()
   console.log('wrote', out)
 }
@@ -43,13 +43,11 @@ const androidSplash = {
   'drawable-port-xxhdpi': [960, 1600], 'drawable-port-xxxhdpi': [1280, 1920],
 }
 for (const [dir, [width, height]] of Object.entries(androidSplash)) {
-  await render(`android/app/src/main/res/${dir}/splash.png`, width, height, pageSvg(width, height))
+  await render(`android/app/src/main/res/${dir}/avenize_splash.jpg`, width, height, pageSvg(width, height))
 }
 
 // Xcode's universal app icon and launch-screen image set.
-await render('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 1024, iconSvg(1024))
-for (const name of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']) {
-  await render(`ios/App/App/Assets.xcassets/Splash.imageset/${name}`, 2732, 2732, pageSvg(2732, 2732))
-}
+await render('ios/App/App/Assets.xcassets/AppIcon.appiconset/avenize-app-icon.jpg', 1024, 1024, iconSvg(1024))
+await render('ios/App/App/Assets.xcassets/Splash.imageset/avenize-splash.jpg', 2732, 2732, pageSvg(2732, 2732))
 await browser.close()
 console.log('Native Avenize branding assets generated successfully.')
