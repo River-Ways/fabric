@@ -214,10 +214,13 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
     if (next === null) return
     const content = next.trim()
     if (!content || content === comment.content) return
+    if (!staff?.business_id || !staff.user_id || !isOwnComment(comment)) return
     const { error } = await supabase
       .from('comments')
       .update({ content, is_edited: true })
       .eq('id', comment.id)
+      .eq('business_id', staff.business_id)
+      .eq('user_id', staff.user_id)
     if (error) {
       console.error('Comment edit failed:', error)
       showToast('Could not update the comment. Please try again.', 'error')
@@ -227,8 +230,12 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
   }
 
   const deleteComment = async (comment: Comment) => {
+    if (!staff?.business_id || !staff.user_id || !isOwnComment(comment)) return
     if (!window.confirm('Delete this comment? Replies to it are removed as well.')) return
-    const { error } = await supabase.from('comments').delete().eq('id', comment.id)
+    const { error } = await supabase.from('comments').delete()
+      .eq('id', comment.id)
+      .eq('business_id', staff.business_id)
+      .eq('user_id', staff.user_id)
     if (error) {
       console.error('Comment delete failed:', error)
       showToast('Could not delete the comment. Please try again.', 'error')
@@ -263,6 +270,12 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
 
   async function loadData() {
     setLoading(true)
+    if (!staff?.business_id) {
+      setComments([])
+      setTimeline([])
+      setLoading(false)
+      return
+    }
     try {
       // Load comments
       const { data: commentsData } = await supabase
@@ -270,6 +283,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
         .select('*')
         .eq('entity_type', entityType)
         .eq('entity_id', entityId)
+        .eq('business_id', staff.business_id)
         .is('parent_id', null)
         .order('created_at', { ascending: true })
 
@@ -279,6 +293,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
         .select('*')
         .eq('entity_type', entityType)
         .eq('entity_id', entityId)
+        .eq('business_id', staff.business_id)
         .order('created_at', { ascending: false })
 
       const rootComments = (commentsData || []) as Comment[]
@@ -289,6 +304,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
           .from('comment_attachments')
           .select('id, comment_id, file:file_id(id, filename, storage_path, mime_type, file_size)')
           .in('comment_id', commentIds)
+          .eq('business_id', staff.business_id)
         attachments = (attachmentRows || []).flatMap((row: any) => row.file ? [{
           id: row.id, comment_id: row.comment_id, file_id: row.file.id,
           filename: row.file.filename, storage_path: row.file.storage_path,
@@ -311,7 +327,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
   }
 
   async function handleSubmitComment() {
-    if ((!newComment.trim() && selectedFiles.length === 0) || !staff) return
+    if ((!newComment.trim() && selectedFiles.length === 0) || !staff?.business_id || !staff.user_id) return
 
     try {
       // Extract mentions from content
@@ -435,14 +451,16 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
       if (emojiReactions.includes(staff.user_id)) {
         // Remove reaction
         const updated = emojiReactions.filter(id => id !== staff.user_id)
-        await supabase.from('comments').update({
+        const { error } = await supabase.from('comments').update({
           reactions: { ...currentReactions, [emoji]: updated }
-        }).eq('id', commentId)
+        }).eq('id', commentId).eq('business_id', staff.business_id)
+        if (error) throw error
       } else {
         // Add reaction
-        await supabase.from('comments').update({
+        const { error } = await supabase.from('comments').update({
           reactions: { ...currentReactions, [emoji]: [...emojiReactions, staff.user_id] }
-        }).eq('id', commentId)
+        }).eq('id', commentId).eq('business_id', staff.business_id)
+        if (error) throw error
       }
 
       loadData()
