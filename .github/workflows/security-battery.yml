@@ -102,19 +102,23 @@ jobs:
         shell: bash
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit
+          npm update glob minimatch --package-lock-only --ignore-scripts --no-audit
           npm audit fix --package-lock-only --ignore-scripts || true
           mkdir -p "$RUNNER_TEMP/dependency-remediation"
           cp package-lock.json "$RUNNER_TEMP/dependency-remediation/package-lock.json"
-          npm audit --json > "$RUNNER_TEMP/dependency-remediation/audit-after.json" || true
-          node - "$RUNNER_TEMP/dependency-remediation/audit-after.json" <<'NODE'
+          npm audit --json > "$RUNNER_TEMP/dependency-remediation/audit-after-full.json" || true
+          npm audit --omit=optional --json > "$RUNNER_TEMP/dependency-remediation/audit-after-platform.json" || true
+          node - "$RUNNER_TEMP/dependency-remediation/audit-after-full.json" "$RUNNER_TEMP/dependency-remediation/audit-after-platform.json" <<'NODE'
           const fs = require('node:fs')
-          const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))
-          const entries = Object.entries(report.vulnerabilities || {})
-          const counts = entries.reduce((acc, [, item]) => {
-            acc[item.severity] = (acc[item.severity] || 0) + 1
-            return acc
-          }, {})
-          console.log(`Remediated lockfile preview: ${entries.length} affected packages; ${JSON.stringify(counts)}`)
+          for (const [label, path] of [['all lockfile platforms', process.argv[2]], ['installed platform (optional omitted)', process.argv[3]]]) {
+            const report = JSON.parse(fs.readFileSync(path, 'utf8'))
+            const entries = Object.entries(report.vulnerabilities || {})
+            const counts = entries.reduce((acc, [, item]) => {
+              acc[item.severity] = (acc[item.severity] || 0) + 1
+              return acc
+            }, {})
+            console.log(`${label}: ${entries.length} affected packages; ${JSON.stringify(counts)}`)
+          }
           NODE
       - name: Upload dependency remediation lockfile
         uses: actions/upload-artifact@v7
