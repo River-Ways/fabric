@@ -17,8 +17,8 @@ async function render(html, out, width, height, transparent = false) {
   console.log('  wrote', out)
 }
 
-function wordmarkPage(width, height, { background = PARCHMENT, rounded = false, transparent = false } = {}) {
-  const fontSize = Math.round(Math.min(width, height) * 0.19)
+function wordmarkPage(width, height, { background = PARCHMENT, rounded = false, transparent = false, fontScale = 0.19 } = {}) {
+  const fontSize = Math.round(Math.min(width, height) * fontScale)
   const bg = transparent ? '' : `background:${background};`
   const radius = rounded ? 'border-radius:24%;' : ''
   return `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -35,7 +35,7 @@ for (const [dpi, size] of Object.entries(SIZES)) {
   await render(wordmarkPage(size, size), `${dir}/ic_launcher.png`, size, size)
   await render(wordmarkPage(size, size, { rounded: true }), `${dir}/ic_launcher_round.png`, size, size)
   const fg = FG_SIZES[dpi]
-  await render(wordmarkPage(fg, fg, { transparent: true }), `${dir}/ic_launcher_foreground.png`, fg, fg, true)
+  await render(wordmarkPage(fg, fg, { transparent: true, fontScale: 0.14 }), `${dir}/ic_launcher_foreground.png`, fg, fg, true)
 }
 
 console.log('Generating iOS app icon wordmark')
