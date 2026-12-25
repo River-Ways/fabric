@@ -298,7 +298,7 @@ export default function CookieConsent() {
                   <p className="text-sm text-black mb-3 sm:mb-4">
                     <span className="sm:hidden">We use cookies to improve your experience and analyze traffic. </span>
                     <span className="hidden sm:inline">We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic. By clicking "Accept All", you consent to our use of cookies. </span>
-                    <Link to="/cookies" className="text-[#155BB4] underline hover:no-underline">
+                    <Link to="/cookies" className="text-[var(--av-primary)] underline hover:no-underline">
                       Learn more
                     </Link>
                   </p>
