@@ -6,9 +6,9 @@
   "installCommand": "npm ci",
   "git": {
     "deploymentEnabled": {
-      "main": true,
-      "release/*": true,
-      "hotfix/*": true,
+      "main": false,
+      "release/*": false,
+      "hotfix/*": false,
       "*": true,
       "feat/avenize-growth-referral-implementation-20261225": false
     }
