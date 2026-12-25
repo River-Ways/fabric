@@ -34,6 +34,19 @@ CREATE POLICY businesses_member_select
     )
   );
 
+-- Active service rows are public only through get_public_booking_page().
+-- Direct authenticated reads remain limited to the caller's accessible businesses.
+ALTER TABLE public.services ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "services_business_select" ON public.services;
+CREATE POLICY services_business_select
+  ON public.services FOR SELECT TO authenticated
+  USING (
+    business_id IN (
+      SELECT accessible.business_id
+      FROM public.get_current_accessible_businesses() accessible
+    )
+  );
+
 DROP POLICY IF EXISTS businesses_owner_admin_update ON public.businesses;
 CREATE POLICY businesses_owner_admin_update
   ON public.businesses FOR UPDATE TO authenticated
