@@ -40,7 +40,7 @@ export default function OwnerInsights() {
     if (staff?.business_id) fetchRealData()
   }, [staff])
 
-  if (staff && !canView) return <Navigate to="/app" replace />
+  if (!staff || !canView) return <Navigate to="/app" replace />
 
   // Pull real business metrics + recent audit-log activity so the owner sees
   // their actual numbers, not placeholders.
