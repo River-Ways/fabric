@@ -5384,7 +5384,7 @@
     {
       "kind": "function",
       "name": "claim_account_deletion_requests",
-      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privacy_deletion_lifecycle_recovery.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6942,7 +6942,7 @@
     {
       "kind": "function",
       "name": "finalize_account_deletion",
-      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privacy_deletion_lifecycle_recovery.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
