@@ -18,5 +18,8 @@ describe('Owner insights authorization boundary', () => {
     expect(ownerInsights).toMatch(
       /if \(!staff \|\| !canView\) return <Navigate to="\/app" replace \/>/,
     )
+    expect(ownerInsights).toMatch(
+      /if \(canView && staff\?\.business_id\) fetchRealData\(\)/,
+    )
   })
 })
