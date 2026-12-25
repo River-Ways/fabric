@@ -27,8 +27,8 @@ jobs:
           sleep 2
           supabase migration new account_deletion_multibusiness_guard
           declare -A source_files=(
-            [sarah_action_service_role_lifecycle]="supabase/migrations/20261225190000_sarah_action_service_role_lifecycle.sql"
-            [account_deletion_multibusiness_guard]="supabase/migrations/20261225200000_account_deletion_multibusiness_guard.sql"
+            [sarah_action_service_role_lifecycle]="supabase/migrations/20261225231933_sarah_action_service_role_lifecycle.sql"
+            [account_deletion_multibusiness_guard]="supabase/migrations/20261225231935_account_deletion_multibusiness_guard.sql"
           )
 
           mkdir -p migration-reconciliation-artifact
