@@ -8,7 +8,7 @@
 :root {
   --av-brand-navy: #12372A;
   --av-brand-gold: #D9A21B;
-  /* Temporary canonical Avenize mark palette; intentionally isolated from module accents. */
+  /* Approved Avenize mark palette; intentionally isolated from module accents. */
   --av-mark-navy: #12372A;
   --av-mark-blue: #0F7A55;
   --av-mark-cyan: #D9A21B;
@@ -1071,7 +1071,7 @@ nav.fixed.top-0 {
 }
 
 
-/* CRO REDESIGN OVERRIDES — canonical neutral-first marketing surface. */
+/* CRO REDESIGN OVERRIDES — canonical forest-led Avenize marketing surface. */
 .av-marketing-nav { padding-top: max(8px, env(safe-area-inset-top)); pointer-events:none; }
 .av-marketing-nav__inner {
   min-height:64px; padding:0 12px; margin-top:8px; border:1px solid rgba(17,17,17,.09);
@@ -3127,7 +3127,7 @@ button, a, input, select, textarea {
 
 
 /* ===== AGGRESSIVE CANONICAL MARKETING SURFACES =====
-   Root homepage primitives. Neutral-first, token-only, no competing visual language.
+   Root homepage primitives. Forest-led, token-only, no competing visual language.
 */
 .av-surface-card,
 .av-perspective-panel {
