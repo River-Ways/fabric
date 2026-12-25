@@ -7,12 +7,14 @@ the network, production credentials, or the real repository tree.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GUARD = os.path.join(REPO, "scripts", "check_migration_locations.py")
@@ -23,6 +25,9 @@ assert spec.loader is not None
 spec.loader.exec_module(guard)
 
 APPROVED = "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql"
+
+# Captured before any test patches the pin dict.
+REVIEWED_PINS = dict(guard.APPROVED_KNOWN_STRAY_SHA256)
 
 
 def write(path: str, value: str = "-- migration\n") -> None:
@@ -42,6 +47,16 @@ def write_baseline(root: str, entries: list[str] | None = None) -> str:
 
 
 class MigrationLocationGuardTests(unittest.TestCase):
+    def setUp(self):
+        # Fixtures write the pinned path with the default body; pin that body so
+        # the content check is exercised without reading the real repository tree.
+        self._pin = mock.patch.dict(
+            guard.APPROVED_KNOWN_STRAY_SHA256,
+            {APPROVED: hashlib.sha256(b"-- migration\n").hexdigest()},
+        )
+        self._pin.start()
+        self.addCleanup(self._pin.stop)
+
     def test_stray_sql_at_repo_root_is_flagged(self):
         with tempfile.TemporaryDirectory() as root:
             write(os.path.join(root, "new.sql"))
@@ -153,6 +168,32 @@ class MigrationLocationGuardTests(unittest.TestCase):
 
     def test_code_allowlist_contains_only_exact_approved_path(self):
         self.assertEqual(guard.APPROVED_KNOWN_STRAY_MIGRATIONS, (APPROVED,))
+
+    def test_pinned_content_change_fails(self):
+        with tempfile.TemporaryDirectory() as root:
+            baseline = write_baseline(root)
+            write(os.path.join(root, APPROVED))
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 0)
+            write(os.path.join(root, APPROVED), "-- migration\nGRANT ALL TO anon;\n")
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 1)
+
+    def test_pinned_path_without_content_pin_fails(self):
+        with tempfile.TemporaryDirectory() as root:
+            baseline = write_baseline(root)
+            write(os.path.join(root, APPROVED))
+            with mock.patch.dict(guard.APPROVED_KNOWN_STRAY_SHA256, {}, clear=True):
+                with contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 1)
+
+    def test_reviewed_content_pin_matches_shipped_file(self):
+        shipped = os.path.join(REPO, APPROVED)
+        with open(shipped, "rb") as fh:
+            self.assertEqual(
+                hashlib.sha256(fh.read()).hexdigest(),
+                REVIEWED_PINS[APPROVED],
+            )
 
     def test_canonical_migration_directory_is_explicit(self):
         self.assertIn(os.path.join("supabase", "migrations"), guard.ALLOWED_DIRS)

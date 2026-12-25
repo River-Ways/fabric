@@ -8,6 +8,7 @@ source: changing it cannot approve another stray SQL file.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -25,6 +26,15 @@ DEFAULT_BASELINE = os.path.join("scripts", "migration_location_baseline.json")
 APPROVED_KNOWN_STRAY_MIGRATIONS = (
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql",
 )
+
+# Content pin for each reviewed exception. Pinning only the path would let the
+# file's bytes change freely, which is the same dead control this guard exists
+# to catch. An exception without a pin here is refused, not trusted.
+APPROVED_KNOWN_STRAY_SHA256 = {
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql": (
+        "9d589c53943c83f3a98e5d20ca1d2d250c299f984ff442f585086d4d8b53a742"
+    ),
+}
 
 # Directories that never contain repository migrations: dependency trees and
 # generated output. Skipped so the scan stays cheap and deterministic.
@@ -121,6 +131,32 @@ def main(argv: list[str] | None = None) -> int:
 
     stale_baseline = [path for path in baseline if path not in stray]
     new_stray = [path for path in stray if path not in baseline]
+
+    for path in baseline:
+        if path not in stray:
+            continue
+        expected = APPROVED_KNOWN_STRAY_SHA256.get(path)
+        if expected is None:
+            print(
+                f"FAIL: pinned exception {path} has no reviewed content hash in code.",
+                file=sys.stderr,
+            )
+            return 1
+        with open(os.path.join(scan_root, path), "rb") as fh:
+            actual = hashlib.sha256(fh.read()).hexdigest()
+        if actual != expected:
+            print(
+                f"FAIL: pinned exception {path} content changed "
+                f"(sha256 {actual} != reviewed {expected}).",
+                file=sys.stderr,
+            )
+            print(
+                "A pinned stray file is tolerated only at its reviewed content. "
+                "Re-review the change and update the pin in code deliberately, "
+                "or move the file into supabase/migrations/.",
+                file=sys.stderr,
+            )
+            return 1
 
     if stray:
         print("NOTE: known stray *.sql file(s) outside an allowed directory:", file=sys.stderr)
