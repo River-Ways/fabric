@@ -64,6 +64,14 @@ jobs:
           AVENIZE_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           AVENIZE_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease bundleRelease --no-daemon
+      - name: Enforce main-only public Android release
+        if: ${{ inputs.publish_android }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Public Android releases may only be published from main." >&2
+            exit 1
+          fi
+
       - name: Verify signed Android artifacts
         run: |
           test -s android/app/build/outputs/apk/release/app-release.apk
