@@ -35,6 +35,7 @@ export default function InstallPage() {
 
     setPromptEvent(window.__avenizeInstallPrompt ?? null)
     const handleInstallAvailable = () => setPromptEvent(window.__avenizeInstallPrompt ?? null)
+    const handlePromptConsumed = () => setPromptEvent(null)
     const handleInstalled = () => {
       setInstalled(true)
       setPromptEvent(null)
@@ -43,9 +44,11 @@ export default function InstallPage() {
 
     window.addEventListener('avenize:pwa-install-available', handleInstallAvailable)
     window.addEventListener('appinstalled', handleInstalled)
+    window.addEventListener('avenize:pwa-install-consumed', handlePromptConsumed)
     return () => {
       window.removeEventListener('avenize:pwa-install-available', handleInstallAvailable)
       window.removeEventListener('appinstalled', handleInstalled)
+      window.removeEventListener('avenize:pwa-install-consumed', handlePromptConsumed)
     }
   }, [])
 
