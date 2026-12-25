@@ -49,11 +49,15 @@ keep statuses meaningful.
 | Gate | Command | Result |
 | --- | --- | --- |
 | Type check | `npx tsc -b --force` | exit 0 |
-| Unit suite | `npx vitest run` | **1372 / 1372 passed**, 147 files, exit 0 |
+| Unit suite | `npx vitest run` | **1400 / 1400 passed**, 149 files, exit 0 |
 | Payment + consent subset | `npx vitest run` over `metaPixel`, `ga4`, `consentBehaviour`, `paymentsCore`, `payments`, `paymentFunnel`, `paymentCloseout` | **66 / 66 passed**, 7 files |
 | Payment entry-point security audit | `node scripts/security/audit-payment-entrypoints.mjs` | PASS |
 | Ads readiness gate (source only) | `ADS_SKIP_LIVE=1 node scripts/ads-readiness-gate.mjs` | `NO-GO: SOURCE GATE FAILURE` — 11 pass, **1 fail**, 3 blocked |
-| Runtime conversion probe (temporary, deleted after run) | `npx vitest run tests/frontend/lib/_adgate_probe.test.ts` | **Purchase fired with zero entitlement evidence** — see F-01 |
+| Runtime conversion probe (temporary, deleted after run) | `npx vitest run tests/frontend/lib/_adgate_probe.test.ts` | Pre-fix: **Purchase fired with zero entitlement evidence** — see F-01 |
+| Conversion decision contract | `npx vitest run tests/frontend/lib/conversionEligibility.test.ts` | **23 passed** (rules + persisted-record mapping) |
+| Client obedience | `npx vitest run tests/frontend/lib/conversionGate.test.ts` | **6 passed** — silent unless the server says eligible |
+| Edge syntax | `esbuild supabase/functions/{paystack-verify,_shared/paymentsCore}.ts` | exit 0, both |
+| Edge type check | `deno check` | **BLOCKED** — deno is not installed in this environment; CI runs it |
 
 The existing `scripts/ads-readiness-gate.mjs` already returns `NO-GO` at this SHA
 on its own terms, including the standing block:
@@ -121,13 +125,13 @@ SHA: two of the three truths are checked, the third is not.
 
 | ID | Requirement | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- |
-| CONV-01 | Six-condition eligibility | NOT_STARTED | `payments.ts:112` tests `verdict.status === 'success'` and an in-memory set. Probe at this SHA: one request (`paystack-verify`), `entitlement evidence consulted: false`, Meta Purchase fired once, GA4 purchase fired once | **FAIL — PROVEN** (F-01). Conditions 2, 3, 5, 6 are unchecked |
+| CONV-01 | Six-condition eligibility | IMPLEMENTED | Conditions 1-4 are now resolved server-side and enforced: `paystack-verify` returns a `conversion` verdict built from the settled ledger + `business_entitlements` + `business_subscriptions` (`_shared/paymentsCore.ts:245,350`), and the client emits only when `conversion.eligible === true` (`payments.ts:129-143`). 29 tests cover the rules, the record mapping and client obedience. | Conditions 5 and 6 remain: duplicate identity is still session-scoped (F-02) and GA4 has no per-event consent check (see CONS). Requirement is therefore not ACCEPTED |
 | CONV-02 | Separate event meanings | PARTIAL | Distinct names exist: `purchase` (`ga4.ts:97`), `payment_verified` (`:119`), `entitlement_granted` (`:137`) | `entitlement_granted` is derived from a `localStorage` plan cache (`useEntitlement.ts:138-152`), not from server evidence, so it can fire without a grant and be lost when storage is cleared (F-08) |
 | CONV-03 | `source` semantics | PARTIAL | Attribution is allowlisted, string-only, 200-char capped (`paymentsCore.ts:44-66`) and persisted to the ledger; `audit-payment-entrypoints.mjs` requires it to survive settlement | No documented enum, origin or trust level for a conversion `source` field |
 | CONV-04 | Deduplication | NOT_STARTED | `metaPixel.ts:103` uses `sessionStorage` per tab; `payments.ts:33` uses an in-memory `Set` that resets on reload | **FAIL:** a second tab, a cleared store or a re-visit re-emits Purchase; no database uniqueness for conversions (F-02) |
 | CONV-05 | Value integrity | TESTED | Value and currency come from the verdict (ledger), never the browser; probe converted `1500000` cents to `15000`; client price is rejected by the audit | Provider mismatch on very large values is not tested |
 | CONV-06 | Provider consistency | PARTIAL | Meta and GA4 are emitted from the same branch (`payments.ts:112-117`) | GA4 `emit` has no consent check of its own (`ga4.ts:18-24`) |
-| CONV-07 | No unsupported revenue | NOT_STARTED | Failed / pending are excluded by the status test | **FAIL:** entitlement-less and refunded payments can still produce `purchase` (F-01, F-03) |
+| CONV-07 | No unsupported revenue | TESTED | `payment_not_settled` blocks pending/failed/refunded/reversed, `entitlement_*` blocks a payment without paid access, and `not_a_subscription_payment` blocks invoice payments — all covered in `conversionEligibility.test.ts` | Refund-driven revocation of an already-reported conversion remains open (F-03) |
 
 ### 5.5 Consent and tracking
 
@@ -240,7 +244,7 @@ the repository is `tests/ux/production-telemetry.spec.ts`, which is opt-in
 
 | ID | Severity | Finding | Reproduction | Required direction |
 | --- | --- | --- | --- | --- |
-| F-01 | **CRITICAL** | A purchase conversion is emitted from payment truth alone. `verifyPaymentReturn` fires Meta `Purchase` and GA4 `purchase` on `verdict.status === 'success'` without querying any entitlement (`payments.ts:109-118`). | Probe at `ee85366`: one request (`paystack-verify`), `entitlement evidence consulted: false`, Meta Purchase = 1, GA4 purchase = 1 | The gate must obtain an entitlement verdict server-side, from `get_effective_business_entitlement`, and emit only when it is active for the ledger's business and plan |
+| F-01 | **RESOLVED (was CRITICAL)** | A purchase conversion is emitted from payment truth alone. `verifyPaymentReturn` fires Meta `Purchase` and GA4 `purchase` on `verdict.status === 'success'` without querying any entitlement (`payments.ts:109-118`). | Probe at `ee85366`: one request (`paystack-verify`), `entitlement evidence consulted: false`, Meta Purchase = 1, GA4 purchase = 1 | **FIXED.** `paystack-verify` now returns a server-resolved `conversion` verdict (`{eligible, reasons, valueCents, currency}`); the client emits only on `eligible === true` and uses the server value. Regression tests were written first and failed 3/6 before the fix, pass 6/6 after. Recorded in §11 |
 | F-02 | **CRITICAL** | Conversion dedupe is client-local: `sessionStorage` per tab (`metaPixel.ts:103`) and an in-memory `Set` (`payments.ts:33`). A new tab, cleared storage or a later visit re-emits Purchase. | Open the return URL twice in two tabs | A durable, server-owned conversion identity per `(provider, reference)` with database uniqueness |
 | F-03 | **HIGH** | Refund and reversal do not revoke access. Reversal sets the ledger to `failed` (`paystack-verify:285`) but leaves `business_subscriptions` active; `payment_refunds` has no path to subscriptions or entitlements. | Refund a settled subscription → `has_feature` still true | An explicit reversal policy: ledger → subscription → entitlement, with an auditable correction record |
 | F-04 | **HIGH** | Settlement is not atomic. Ledger claim and entitlement activation are independent statements; a failed upsert leaves a paid ledger row with no entitlement, and the browser still converts. | Force the upsert to fail → ledger `success`, no active subscription | One transactional settlement boundary (RPC), or a compensating rollback with an alert |
@@ -251,6 +255,7 @@ the repository is `tests/ux/production-telemetry.spec.ts`, which is opt-in
 | F-09 | **MEDIUM** | The verdict's `status` is derived from the provider response only and never re-reads the settled ledger (`paystack-verify:306`), so a refunded or reversed ledger can still return `success`. | Settle, then reverse, then call verify | Return the ledger status as the authoritative field and reconcile provider status into it |
 | F-10 | **LOW** | No machine-checked consent-provider inventory. Classification is prose in `CookiePolicy.tsx` plus ad-hoc code. | — | A declared inventory file plus a gate that fails on an unclassified provider or script |
 | F-11 | INFO | The specification's premise of a "Session 7 `granted` versus Ads Gate `entitled`" mismatch is **not reproducible** in this tree: no `granted` field exists in any migration, edge function or client module (`grep` returns none). | `grep -rn "'granted'" supabase/migrations supabase/functions` → none | Treat ENT-01 as "the canonical contract exists but the gate does not consume it", not as a field-name conflict. Correct the requirement before assigning work |
+| F-12 | **MEDIUM** | `paddle-verify` does not return a `conversion` verdict, so USD/Paddle purchase conversions are now suppressed. The suppression is fail-closed and the client logs it, but it is a real capability gap for that rail. | `grep -n conversion supabase/functions/paddle-verify/index.ts` → none | Add verdict parity to `paddle-verify` (or a shared settle-then-evaluate path) before USD acquisition |
 
 ---
 
@@ -259,11 +264,11 @@ the repository is `tests/ux/production-telemetry.spec.ts`, which is opt-in
 | Gate | Status | Basis at `ee85366` |
 | --- | --- | --- |
 | **G1** Payment authenticity | **OPEN** | Implemented and unit-tested; no live Paystack execution at this SHA |
-| **G2** Entitlement integrity | **FAIL** | F-01, F-04 — entitlement is neither required nor proven for a conversion |
+| **G2** Entitlement integrity | **OPEN** | F-01 closed: a conversion now requires a payment-backed entitlement for the ledger's business and plan. F-04 (non-atomic settlement) and F-03 (refund does not revoke) remain |
 | **G3** Session 7 contract | **OPEN** | Canonical RPCs exist; the gate does not call them. The specification's field-conflict premise is not reproducible (F-11) |
 | **G4** Lifecycle safety | **FAIL** | F-03, F-04; DB-01…DB-16 largely absent |
 | **G5** Tenant isolation | **OPEN** | Membership checks and RLS suites exist and are wired; not executed at this SHA |
-| **G6** Conversion integrity | **FAIL** | F-01, F-02 — proven by probe |
+| **G6** Conversion integrity | **OPEN** | F-01 closed and tested. F-02 (durable dedupe) remains, and GA4 still lacks a per-event consent check |
 | **G7** Consent enforcement | **OPEN** | Categories and default-deny are tested; 12 of 14 browser scenarios absent, and F-07 leaves Consent Mode unproven |
 | **G8** Reconciliation | **OPEN** | Tooling exists; no executed reconciliation report |
 | **G9** Independent certification | **NOT_STARTED** | No independent reviewer has signed this SHA |
@@ -325,11 +330,10 @@ Recorded here so engineering does not implement a defect that does not exist.
 Each step is bounded and independently verifiable. Nothing below authorises a
 production change.
 
-1. **Make the decision server-side (F-01, F-04).** Add one server operation that
-   takes a payment reference and returns a single verdict combining payment
-   status, ledger status and entitlement status for the ledger's business. The
-   browser must not compose that verdict. This removes the fabrication surface,
-   not just the symptom.
+1. **Make the decision server-side (F-01). — DONE**, see §11. The payment
+   reference now resolves to one server verdict combining payment, ledger and
+   entitlement for the ledger's business; the browser may only obey it.
+   Settlement atomicity (F-04) was not part of this step and is still open.
 2. **Make settlement atomic (F-04, F-03).** Move ledger settlement, subscription
    activation and entitlement sync into one transactional boundary, and define
    the reversal path so a refund reaches the entitlement.
@@ -351,3 +355,50 @@ production change.
 
 Steps 1–3 are the ones that change the decision from NO-GO; the remainder make
 the evidence defensible.
+
+---
+
+## 11. Revision history
+
+| Revision | Scope | Exact SHA | Evidence |
+| --- | --- | --- | --- |
+| 1 | Initial matrix over the whole specification | `ee853666ec98fde08273db0f83dad35f6829b227` | type check 0, unit 1372/1372, payment audit PASS, ads gate NO-GO, conversion probe |
+| 2 | F-01: server-authoritative conversion verdict (+ CONV-01, CONV-07 status). F-12 recorded | `__F01_SHA__` (applied on top of `abe74d4`) | type check 0, unit **1400/1400** (149 files), payment audit PASS, edge files parse via esbuild; **`deno check` BLOCKED locally** |
+| 3 | This revision record | see commit that adds it | documentation only |
+
+### What revision 2 changed
+
+- `supabase/functions/_shared/paymentsCore.ts` — new pure decision contract
+  `evaluateConversionEligibility` plus the persisted-record adapter
+  `evaluateConversionFromRecords`. Both are imported by the deployed edge
+  function, so the tested code is the deployed code.
+- `supabase/functions/paystack-verify/index.ts` — resolves the settled ledger,
+  the effective entitlement and the subscription after settlement, and returns
+  `conversion: { eligible, reasons, valueCents, currency }` with the verdict.
+- `src/lib/payments.ts` — emits Meta `Purchase`, GA4 `purchase`,
+  `payment_verified` and `subscription_started` only when the server verdict is
+  eligible, and reports the server's value rather than a local calculation.
+  A suppressed conversion is logged with its reason codes.
+- `src/pages/Subscription.tsx` — no longer claims "your plan is now active" on
+  payment success alone, and retries when the entitlement is not yet confirmed.
+- `scripts/payment-production-proof.mjs` — the live proof now fails unless the
+  server verdict is eligible, so certification uses the same gate as runtime.
+- Tests: `tests/frontend/lib/conversionEligibility.test.ts` (23) and
+  `tests/frontend/lib/conversionGate.test.ts` (6).
+
+### Negative control
+
+The six client tests were run before the fix: **3 failed** — exactly the two
+"must stay silent" cases and the server-value case (which reported `9.99` instead
+of `16125`). They pass 6/6 after. A suite that only passes after a change, with
+no recorded pre-fix failure, is not evidence that the change was necessary.
+
+### What is still NOT proven after revision 2
+
+- No live Paystack execution (no credential) → `INDEPENDENTLY_VERIFIED` not claimed.
+- `deno check` on the edge function (deno absent locally) → CI must run it.
+- Durable duplicate suppression, atomic settlement, refund revocation, Consent
+  Mode receipt: all unchanged and still open (F-02, F-04, F-03, F-07).
+
+**Decision remains NO-GO.** Revision 2 removes the most serious reporting defect;
+it does not certify the gate.

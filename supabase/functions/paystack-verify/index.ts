@@ -1,5 +1,6 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
+import { evaluateConversionFromRecords, type ConversionVerdict } from '../_shared/paymentsCore.ts'
 
 const ALLOWED_ORIGINS = new Set([
   'https://avenize.com',
@@ -35,6 +36,49 @@ async function fetchWithTimeout(
   } finally {
     clearTimeout(timer)
   }
+}
+
+/**
+ * Resolve the Ads Gate conversion verdict from persisted evidence.
+ *
+ * Reads the SETTLED ledger row (not the caller's copy), the effective
+ * entitlement for the ledger's business, and the subscription that produced it.
+ * The browser receives this verdict and may only obey it — it can neither
+ * compute nor override eligibility.
+ */
+async function resolveConversionVerdict(
+  admin: SupabaseClient,
+  ledgerId: string,
+  ledgerBusinessId: string,
+  reference: string,
+  providerStatus: string,
+): Promise<ConversionVerdict> {
+  const [settledResult, entitlementResult, subscriptionResult] = await Promise.all([
+    admin
+      .from('payment_transactions')
+      .select('business_id,status,kind,plan_code,currency,amount_cents')
+      .eq('id', ledgerId)
+      .maybeSingle(),
+    admin
+      .from('business_entitlements')
+      .select('business_id,plan')
+      .eq('business_id', ledgerBusinessId)
+      .maybeSingle(),
+    admin
+      .from('business_subscriptions')
+      .select('status,plan_code,last_payment_reference,next_billing_date')
+      .eq('business_id', ledgerBusinessId)
+      .maybeSingle(),
+  ])
+
+  const settled = settledResult.data
+  const entitlement = entitlementResult.data
+  const subscription = subscriptionResult.data
+
+  return evaluateConversionFromRecords(
+    { settled, entitlement, subscription },
+    { reference, providerStatus, nowIso: new Date().toISOString() },
+  )
 }
 
 Deno.serve(async (req) => {
@@ -300,6 +344,16 @@ Deno.serve(async (req) => {
       .neq('status', 'success')
   }
 
+  // Ads Gate: eligibility is decided here, from persisted evidence, and returned
+  // with the verdict. The client must not report a purchase without it.
+  const conversion = await resolveConversionVerdict(
+    admin,
+    ledger.id,
+    ledger.business_id,
+    reference,
+    providerStatus,
+  )
+
   return json(
     {
       reference,
@@ -311,6 +365,7 @@ Deno.serve(async (req) => {
       amountCents: ledger.amount_cents,
       currency: ledger.currency,
       paidAt: providerStatus === 'success' ? p.paid_at : ledger.paid_at,
+      conversion,
     },
     200,
     origin,
