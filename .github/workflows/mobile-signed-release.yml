@@ -67,6 +67,7 @@ jobs:
           test -s android/app/build/outputs/apk/release/app-release.apk
           test -s android/app/build/outputs/bundle/release/app-release.aab
           jarsigner -verify -verbose -certs android/app/build/outputs/apk/release/app-release.apk >/dev/null
+          apksigner verify --verbose android/app/build/outputs/apk/release/app-release.apk
       - name: Publish verified Android APK for direct download
         if: ${{ inputs.publish_android }}
         env:
@@ -75,7 +76,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ ! "$RELEASE_VERSION" =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+          if [[ ! "$RELEASE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
             echo "Version must be a v-prefixed semantic version (for example v1.0.0)." >&2
             exit 1
           fi
@@ -106,7 +107,7 @@ jobs:
           - Signer certificate SHA-256: $ACTUAL_SIGNER
 
           Download the APK and verify it with:
-          `sha256sum -c avenize-android.apk.sha256`
+          Verify the downloaded APK using sha256sum -c avenize-android.apk.sha256.
 
           This is the official Avenize signed Android package. Install only if the package name and signing certificate match your existing Avenize installation.
           EOF
