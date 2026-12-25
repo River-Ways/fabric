@@ -694,7 +694,7 @@ export default function Dashboard() {
                 <p className="text-xs uppercase tracking-wide text-[var(--av-text-muted)]">Attention</p>
                 <h2 className="mt-1 text-lg font-semibold">What needs you</h2>
               </div>
-              <CircleAlert size={19} className={attentionItems.length > 0 ? 'text-[var(--av-warning)]' : 'text-emerald-500'} />
+              <CircleAlert size={19} className={attentionItems.length > 0 ? 'text-[var(--av-warning)]' : 'text-[var(--av-success)]'} />
             </div>
             <div className="mt-4 space-y-2">
               {attentionItems.slice(0, 5).map(a => (
