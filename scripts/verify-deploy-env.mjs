@@ -34,17 +34,36 @@ const REQUIRED = {
   },
 }
 
+function readEnvFile(file) {
+  try {
+    return Object.fromEntries(readFileSync(file, 'utf8').split(/\r?\n/).flatMap((line) => {
+      const trimmed = line.trim()
+      if (!trimmed || trimmed.startsWith('#')) return []
+      const index = trimmed.indexOf('=')
+      if (index < 1) return []
+      return [[trimmed.slice(0, index).trim(), trimmed.slice(index + 1).trim().replace(/^['"]|['"]$/g, '')]]
+    }))
+  } catch {
+    return {}
+  }
+}
+
+// Public production client values are versioned in .env.production. Explicit
+// environment variables still override them for controlled alternate builds.
+const fileEnv = { ...readEnvFile('.env'), ...readEnvFile('.env.production') }
+const envValue = (name) => (process.env[name] || fileEnv[name] || '').trim()
+
 const problems = []
 
 if (REQUIRE_ADS) {
-  const pixelId = (process.env.VITE_META_PIXEL_ID ?? '').trim()
+  const pixelId = envValue('VITE_META_PIXEL_ID')
   if (!/^\d{6,20}$/.test(pixelId)) {
     problems.push('VITE_META_PIXEL_ID is missing or malformed — Ads Gate requires a numeric Meta Pixel ID in the consent-gated browser funnel')
   }
 }
 
 for (const [name, rule] of Object.entries(REQUIRED)) {
-  const value = (process.env[name] ?? '').trim()
+  const value = envValue(name)
   if (!value) {
     problems.push(`${name} is not set — ${rule.why}`)
     continue
@@ -60,7 +79,7 @@ for (const [name, rule] of Object.entries(REQUIRED)) {
 
 // A non-empty URL that is not the production project is a real hazard: the app
 // would run against the wrong database and still look healthy.
-const url = (process.env.VITE_SUPABASE_URL ?? '').trim()
+const url = envValue('VITE_SUPABASE_URL')
 if (url && /localhost|127\.0\.0\.1|example\.supabase\.co/.test(url)) {
   problems.push(`VITE_SUPABASE_URL points at ${url} — not a production project`)
 }
@@ -74,7 +93,7 @@ const level = REQUIRE ? 'FAIL' : 'WARN'
 for (const problem of problems) console.error(`${level}: ${problem}`)
 if (REQUIRE) {
   console.error(
-    '\nThe deploy environment is incomplete. Set the variables above on the deploy job, ' +
+    '\nThe deploy environment is incomplete. Set the public values in .env.production or override them on the deploy job, ' +
       'or the published application will connect to placeholder.supabase.co or omit required Ads Gate measurement.'
   )
   process.exit(1)
