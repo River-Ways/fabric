@@ -87,9 +87,16 @@ GUARD_PATTERNS = [
     r"role\s+in\s*\(\s*'owner'",
     r"raise\s+exception\s+'[^']*(not\s+authoriz|unauthoriz|denied|forbidden)",
     r"return\s+jsonb_build_object\(\s*'ok'\s*,\s*false\s*,\s*'error'\s*,\s*'[A-Z_]*NOT_AUTHORIZED",
-    r"auth\.uid\(\)\s*is\s+distinct",   # actor identity comparison
-    r"is\s+distinct\s+from\s+v_staff",
-    r"=\s*auth\.uid\(\)",               # compared, not merely called
+    # A user-id comparison is a guard only when it is an explicit
+    # conditional that rejects the caller. A lookup used solely to populate
+    # approved_by / acknowledged_by is audit attribution, not authorization.
+    r"if\s+auth\.uid\(\)\s+is\s+distinct\s+from\s+[a-z_][\w.]*[\s\S]{0,300}raise\s+exception",
+    r"if\s+[a-z_][\w.]*\s+is\s+distinct\s+from\s+auth\.uid\(\)[\s\S]{0,300}raise\s+exception",
+    r"if\s+auth\.uid\(\)\s+is\s+null[\s\S]{0,300}raise\s+exception",
+    r"if\s+[a-z_][\w.]*\s*(?:<>|!=)\s*auth\.uid\(\)[\s\S]{0,300}raise\s+exception",
+    r"if\s+auth\.uid\(\)\s*(?:<>|!=)\s*[a-z_][\w.]*[\s\S]{0,300}raise\s+exception",
+    r"if\s+v_(?:actor|caller|staff)(?:_id)?\s+is\s+null[\s\S]{0,300}raise\s+exception",
+    r"if\s+(?:not\s+)?exists\s*\([\s\S]{0,1000}(?:staff|business_memberships)[\s\S]{0,700}(?:user_id\s*=\s*auth\.uid\(\)|auth\.uid\(\)\s*=\s*user_id)[\s\S]{0,700}\)[\s\S]{0,300}raise\s+exception",
     r"business_id\s+is\s+distinct\s+from",
     r"v_staff\.business_id",
     r"v_(actor|caller|staff)\.business_id",
