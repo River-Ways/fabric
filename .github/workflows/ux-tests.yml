@@ -31,10 +31,10 @@ jobs:
       - run: npm ci
       - name: Generate self-hosted public font assets
         run: npm run fonts:copy
-      - name: Verify app and public typography
-        run: npx playwright test tests/ux/visual-system.spec.ts
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
+      - name: Verify app and public typography
+        run: npx playwright test tests/ux/visual-system.spec.ts
       - name: Run accessibility tests
         run: npx playwright test tests/ux/accessibility.spec.ts
       - name: Run keyboard navigation tests
