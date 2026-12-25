@@ -333,7 +333,7 @@ Avoid:
 
 ## 17 — TYPOGRAPHY
 
-The canonical typography stacks are defined in AVENIZE-BRAND-CONSTITUTION.md; no family is described as bundled until shipped and browser-verified.
+Fraunces Variable, Plus Jakarta Sans Variable and JetBrains Mono Variable are bundled locally through Fontsource 6.0.0 packages (OFL-1.1) and imported at application startup.
 
 Typography must establish hierarchy through:
 - size;
