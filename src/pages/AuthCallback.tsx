@@ -15,6 +15,7 @@ import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 import { acceptInviteFromCallback } from '../lib/inviteCallback'
+import { clearLegacyOnboardingState } from '../lib/attribution'
 
 type PreSignupContext = {
   industry?: string | null
@@ -70,7 +71,7 @@ export default function AuthCallback() {
     exchangeStartedRef.current = true
 
     const completeCallback = async () => {
-      const errorParam = searchParams.get('error')
+      // Purge obsolete localStorage copies; the active invite token comes only from this callback URL.\n      clearLegacyOnboardingState()\n      const errorParam = searchParams.get('error')
       const errorDescription = searchParams.get('error_description')
       const code = searchParams.get('code')
       const flowId = searchParams.get('sb_flow_id')
