@@ -30,7 +30,7 @@ def main():
   content=page.read_text(encoding="utf-8",errors="ignore")
   if "discovery.css" not in content: failures.append(f"public page does not load the shared brand stylesheet: {page.relative_to(ROOT)}")
   if "fonts.googleapis.com" in content or "fonts.gstatic.com" in content: failures.append(f"public page references an external font CDN: {page.relative_to(ROOT)}")
- retired=re.compile(r"(?i)(?:font-family\s*:[^;]*(?:Hanken|Inter|Geist|Google Sans)|@fontsource-variable/(?:hanken-grotesk|inter|geist))")
+ retired=re.compile(r"(?i)(?:font(?:-family)?\s*:[^;]*(?:Hanken|Inter|Geist|Google Sans)|@fontsource-variable/(?:hanken-grotesk|inter|geist))")
  for path in shipped:
   source=path.read_text(encoding="utf-8",errors="ignore")
   if retired.search(source): failures.append(f"retired font reference in {path.relative_to(ROOT)}")
