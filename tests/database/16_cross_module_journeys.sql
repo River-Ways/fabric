@@ -82,6 +82,22 @@ declare
 
   v_fail text := '';
 begin
+  -- The final migration must survive the later broad tenant-guard injection.
+  IF has_function_privilege(
+       'anon',
+       'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'anon must not execute the relationship graph writer';
+  END IF;
+  IF position(
+       'assert_business_access' IN pg_get_functiondef(
+         'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)'::regprocedure
+       )
+     ) > 0 THEN
+    RAISE EXCEPTION 'link_entities was overwritten by the generic JWT-only tenant guard';
+  END IF;
+
   ---------------------------------------------------------------------------
   -- FIXTURES
   -- businesses.organization_id is NOT NULL, so an organization row is required
