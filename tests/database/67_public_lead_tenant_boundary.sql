@@ -44,6 +44,11 @@ BEGIN
      OR NOT has_table_privilege('authenticated', 'public.leads', 'DELETE') THEN
     RAISE EXCEPTION 'FAIL: authenticated CRM lead CRUD privileges were not preserved';
   END IF;
+  IF NOT has_table_privilege('service_role', 'public.leads', 'INSERT')
+     OR NOT has_table_privilege('service_role', 'public.leads', 'UPDATE')
+     OR NOT has_table_privilege('service_role', 'public.leads', 'DELETE') THEN
+    RAISE EXCEPTION 'FAIL: service_role lead writer privileges were not preserved';
+  END IF;
   RAISE NOTICE 'PASS: anon INSERT-only; authenticated retains CRM CRUD';
 END
 $privileges$;
