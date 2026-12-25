@@ -12,6 +12,7 @@ import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
+import PWAInstallPrompt from './components/PWAInstallPrompt'
 import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
 
 // Mark the authenticated browser surface so the app-only visual system never
@@ -78,6 +79,7 @@ createRoot(document.getElementById('root')!).render(
       <GlobalOrganismRuntime />
       <PremiumMotion />
       <AppRoot />
+      <PWAInstallPrompt />
     </BrowserRouter>
   </StrictMode>,
 )
