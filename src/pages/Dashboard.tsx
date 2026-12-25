@@ -459,7 +459,7 @@ export default function Dashboard() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <Search size={16} className="absolute left-3 top-2.5 text-[var(--av-text-muted)]" />
-            <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search anything…" className="w-48 rounded-lg border border-[var(--av-border)] py-2 pl-9 pr-3 text-sm outline-none focus:border-[var(--av-border-strong)]" />
+            <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search anything…" aria-label="Search your business" className="min-h-10 w-48 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface-elevated)] py-2 pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-success)] focus-visible:ring-offset-2" />
           </div>
           <Link to="/app/notifications" className="rounded-lg border border-[var(--av-border)] p-2 hover:bg-[var(--av-surface-2)]" aria-label="Notifications">
             <Bell size={17} />
@@ -487,7 +487,7 @@ export default function Dashboard() {
       {digest?.authorized && digest.lines.length > 0 && (
         <div className="av-card-base av-visual-card av-visual-card--story rounded-2xl p-4">
           <div className="mb-2 flex items-center gap-2">
-            <Mail size={15} className="text-[#155BB4]" />
+            <Mail size={15} className="text-[var(--av-primary)]" />
             <h2 className="text-sm font-semibold text-[var(--av-text)]">Today's digest</h2>
             <span className="text-xs text-[var(--av-text-muted)]">· arrives by email too</span>
           </div>
@@ -496,7 +496,7 @@ export default function Dashboard() {
               <li key={i} className="flex items-center justify-between gap-3 text-sm text-[var(--av-text)]">
                 <span>{l.text}</span>
                 {l.action && l.route && (
-                  <Link to={l.route} className="shrink-0 text-xs font-medium text-[#155BB4] hover:underline">
+                  <Link to={l.route} className="shrink-0 text-xs font-medium text-[var(--av-primary)] hover:underline">
                     {l.action} →
                   </Link>
                 )}
@@ -513,7 +513,7 @@ export default function Dashboard() {
       {discovery?.authorized && discovery.suggestions.length > 0 && (
         <div className="av-card-base av-visual-card av-visual-card--story rounded-2xl p-4">
           <div className="mb-3 flex items-center gap-2">
-            <TrendingUp size={15} className="text-[#155BB4]" />
+            <TrendingUp size={15} className="text-[var(--av-primary)]" />
             <h2 className="text-sm font-semibold text-[var(--av-text)]">Worth exploring</h2>
             <span className="text-xs text-[var(--av-text-muted)]">· based on your business</span>
           </div>
@@ -524,16 +524,16 @@ export default function Dashboard() {
                 <Link
                   key={s.module_key}
                   to={s.explore_route}
-                  className="group rounded-xl bg-[var(--av-surface)] p-3 ring-1 ring-[var(--av-border)] hover:ring-[#155BB4]/40 hover:shadow-sm transition"
+                  className="group rounded-xl bg-[var(--av-surface)] p-3 ring-1 ring-[var(--av-border)] hover:ring-[var(--av-primary)]/40 hover:shadow-sm transition"
                 >
                   <p className="text-sm font-semibold text-[var(--av-text)]">{s.value_headline}</p>
                   {estimate && (
-                    <p className="mt-0.5 text-lg font-bold text-[#155BB4]">
+                    <p className="mt-0.5 text-lg font-bold text-[var(--av-primary)]">
                       {estimate} <span className="text-xs font-normal text-[var(--av-text-secondary)]">{s.value_estimate_label}</span>
                     </p>
                   )}
                   <p className="mt-1 text-xs text-[var(--av-text-secondary)] line-clamp-2">{s.value_explanation}</p>
-                  <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[#155BB4] group-hover:underline">
+                  <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[var(--av-primary)] group-hover:underline">
                     Explore {s.display_name} <ArrowRight size={12} />
                   </span>
                 </Link>
@@ -577,7 +577,7 @@ export default function Dashboard() {
                 <p className="text-xs text-[var(--av-text-secondary)]">{c.label}</p>
                 <Icon size={15} className="text-[var(--av-text-muted)]" />
               </div>
-              <p className="mt-2 text-2xl font-semibold">{c.value}</p>
+              <p className="num mt-2 text-2xl font-semibold">{c.value}</p>
               <p className={`mt-1 text-xs ${c.subColor}`}>{c.sub}</p>
             </Card>
           )
@@ -666,7 +666,7 @@ export default function Dashboard() {
                   <p className="text-xs max-w-xs" style={{ color: 'var(--av-text-muted)' }}>This fills in as you use {primaryMetric.label === 'Revenue' || primaryMetric.label === 'Pipeline' ? 'this tool' : 'your workspace'} — your first entry starts the trend.</p>
                 </div>
               ) : recommended === 'number' ? (
-                <div className="text-5xl font-semibold">{money(primaryMetric.value)}</div>
+                <div className="num text-5xl font-semibold">{money(primaryMetric.value)}</div>
               ) : recommended === 'progress' ? (
                 <div className="w-full py-8 text-center"><p className="text-sm font-medium">Goal progress unavailable</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">No authoritative goal denominator is connected to this metric.</p></div>
               ) : recommended === 'breakdown' ? (
@@ -682,7 +682,7 @@ export default function Dashboard() {
                   </tbody>
                 </table>
               ) : (
-                <div className="w-full py-8 text-center"><div className="text-4xl font-semibold">{money(primaryMetric.value)}</div><p className="mt-2 text-xs text-[var(--av-text-muted)]">Current period value. Historical trend is unavailable because no authoritative time-series is connected to this card.</p></div>
+                <div className="w-full py-8 text-center"><div className="num text-4xl font-semibold">{money(primaryMetric.value)}</div><p className="mt-2 text-xs text-[var(--av-text-muted)]">Current period value. Historical trend is unavailable because no authoritative time-series is connected to this card.</p></div>
               )}
             </div>
             <p className="mt-3 text-xs text-[var(--av-text-muted)]">Recommended view is based on the information and can be changed anytime.</p>
