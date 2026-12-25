@@ -90,7 +90,7 @@
       "destination": "/marketing/index.html"
     },
     {
-      "source": "/(app|login|signup|forgot-password|update-password|onboarding|auth/callback)(.*)",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
