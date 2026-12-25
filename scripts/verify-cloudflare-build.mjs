@@ -98,6 +98,13 @@ for (const fontFile of BRAND_FONT_ASSETS.slice(1).map(asset => asset.replace('di
   if (!brandFontCss.includes(fontFile)) fail(`dist/brand-fonts.css does not reference ${fontFile}`)
 }
 passes.push('self-hosted Fraunces, Plus Jakarta Sans and JetBrains Mono Latin/Latin Extended font assets are present')
+const STATIC_FONT_PAGES = ['dist/download/index.html', 'dist/delete-account.html']
+for (const page of STATIC_FONT_PAGES) {
+  await requireFile(page)
+  const html = await readFile(page, 'utf8')
+  if (!html.includes('href="/brand-fonts.css"')) fail(`${page} does not load the self-hosted brand font stylesheet`)
+}
+passes.push('download and account-deletion pages load the self-hosted font stylesheet')
 
 // --- 3. The OCR runtime ---------------------------------------------------
 // Receipt OCR (src/pages/Receipts.tsx) loads tesseract from the app origin
