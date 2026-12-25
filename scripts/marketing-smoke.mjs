@@ -17,6 +17,28 @@ try {
   await page.locator('#business').waitFor()
   await page.locator('#experience').waitFor()
   if (await page.getByRole('link', { name: /pricing/i }).count() < 1) throw new Error('Expected canonical /pricing navigation on the marketing page')
+  await page.getByRole('button', { name: /Accept All/i }).waitFor()
+  const brandAudit = await page.evaluate(() => {
+    const background = (selector) => {
+      const element = document.querySelector(selector)
+      return element ? getComputedStyle(element).backgroundColor : null
+    }
+    const consentButton = [...document.querySelectorAll('button')].find(button => /Accept All/i.test(button.textContent || ''))
+    return {
+      surface: document.documentElement.dataset.avenizeSurface,
+      primaryToken: getComputedStyle(document.documentElement).getPropertyValue('--av-primary').trim().toLowerCase(),
+      navCta: background('.av-home-nav__cta'),
+      heroCta: background('.av-home-primary'),
+      darkSection: background('.av-home-section--dark'),
+      finalPanel: background('.av-home-final__panel'),
+      consentCta: consentButton ? getComputedStyle(consentButton).backgroundColor : null,
+    }
+  })
+  const forestRgb = 'rgb(18, 55, 42)'
+  if (brandAudit.surface !== 'public' || brandAudit.primaryToken !== '#12372a' ||
+      [brandAudit.navCta, brandAudit.heroCta, brandAudit.darkSection, brandAudit.finalPanel, brandAudit.consentCta].some(color => color !== forestRgb)) {
+    throw new Error(`Public brand tokens drifted from forest/parchment: ${JSON.stringify(brandAudit)}`)
+  }
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
   await page.getByRole('link', { name: /Start with Avenize/i }).first().click()
   await page.waitForURL(/\/signup(?:\?.*)?$/)

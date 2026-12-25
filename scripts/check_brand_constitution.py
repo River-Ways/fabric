@@ -65,6 +65,7 @@ def main() -> int:
     update_password_html = read("src/pages/UpdatePassword.tsx")
     signup_entry_html = read("src/components/SignupEntryChoice.tsx")
     cookie_consent_html = read("src/components/CookieConsent.tsx")
+    branding_context = read("src/lib/BrandingContext.tsx")
     brand_constitution = read("AVENIZE-BRAND-CONSTITUTION.md")
     typography_constitution = read("docs/constitution/AVENIZE_TYPOGRAPHY.md")
     public_css = read("public/discovery.css")
@@ -113,6 +114,12 @@ def main() -> int:
         failures.append("cookie consent must use the approved forest/parchment palette, not retired blue actions")
     if "bg-[var(--av-primary)]" not in cookie_consent_html or "text-[var(--av-surface)]" not in cookie_consent_html:
         failures.append("cookie consent primary actions must use forest with parchment contrast text")
+    if "root.dataset.avenizeSurface !== 'app'" not in branding_context:
+        failures.append("customer branding must be scoped to the authenticated Avenize app surface")
+    if any(token in branding_context for token in ("root.style.setProperty('--av-primary'", "root.style.setProperty('--av-surface'", "root.style.setProperty('--av-text'", "root.style.setProperty('--av-accent'")):
+        failures.append("customer branding must not override Avenize core colour tokens")
+    if "root.style.setProperty('--av-customer-accent'" not in branding_context or "rgb(6, 74, 143)" in branding_context:
+        failures.append("customer branding must use the customer-accent channel and Avenize defaults")
     if "/brand/avenize-mark-dark.jpg" not in mark_component or "/brand/avenize-mark-light.jpg" not in mark_component:
         failures.append("AvenizeMark must support both approved uploaded artwork treatments")
     if "import './styles/avenize.css'" not in main_ts:
