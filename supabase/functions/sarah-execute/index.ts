@@ -19,12 +19,14 @@ Deno.serve(async req => {
 
   const url = Deno.env.get('SUPABASE_URL')
   const anon = Deno.env.get('SUPABASE_ANON_KEY')
-  if (!url || !anon) return reply({ error: 'Supabase runtime is not configured.' }, 500, cors)
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (!url || !anon || !serviceRoleKey) return reply({ error: 'Supabase runtime is not configured.' }, 500, cors)
 
   const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
   if (!jwt) return reply({ error: 'Unauthorized' }, 401, cors)
 
   const client = createClient(url, anon, { global: { headers: { Authorization: `Bearer ${jwt}` } } })
+  const serviceClient = createClient(url, serviceRoleKey)
   const db: any = client
   let claimedRunId: string | undefined
 
@@ -117,8 +119,9 @@ Deno.serve(async req => {
     }
 
     const activeRunId = runId || await (async () => {
-      const { data: newRun, error: createError } = await db.rpc('create_sarah_action_run', {
+      const { data: newRun, error: createError } = await serviceClient.rpc('create_sarah_action_run', {
         p_business_id: businessId,
+        p_requester_user_id: authData.user.id,
         p_question: question,
         p_node_id: nodeId,
         p_action_type: action.type,
@@ -131,8 +134,9 @@ Deno.serve(async req => {
     })()
 
     const approvalVerified = Boolean(runId && approvalRequired)
-    const { error: claimError } = await db.rpc('claim_sarah_action', {
+    const { error: claimError } = await serviceClient.rpc('claim_sarah_action', {
       p_run_id: activeRunId,
+      p_actor_user_id: authData.user.id,
       p_action_payload: action,
     })
     if (claimError) throw claimError
@@ -155,8 +159,9 @@ Deno.serve(async req => {
     const responseEvidence = result.status === 'completed'
       ? [result.summary, ...(result.recordId ? [`Record: ${result.recordId}`] : [])]
       : []
-    const { error: completeError } = await db.rpc('complete_sarah_action', {
+    const { error: completeError } = await serviceClient.rpc('complete_sarah_action', {
       p_run_id: activeRunId,
+      p_actor_user_id: authData.user.id,
       p_status: finalStatus,
       p_evidence: dbEvidence,
       p_error: result.status === 'completed' ? null : (result.error || result.summary),
@@ -166,8 +171,9 @@ Deno.serve(async req => {
     return reply({ assistant: 'Sarah', planner: 'avenize-native', plan, result: { ...result, status: finalStatus, runId: activeRunId, evidence: responseEvidence } }, 200, cors)
   } catch (error) {
     if (claimedRunId) {
-      await db.rpc('complete_sarah_action', {
+      await serviceClient.rpc('complete_sarah_action', {
         p_run_id: claimedRunId,
+        p_actor_user_id: authData.user.id,
         p_status: 'failed',
         p_evidence: [],
         p_error: error instanceof Error ? error.message : 'Unable to execute Sarah action.',
