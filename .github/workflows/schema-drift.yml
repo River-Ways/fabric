@@ -251,6 +251,11 @@ jobs:
           PGPASSWORD: postgres
         run: |
           bash tests/database/68_public_booking_concurrency.sh
+      - name: Requisition requester transition tenant guard
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/69_requisition_requester_transition_guards.sql
       - name: Money-table write lockdown (998 blanket-grant regression)
         env:
           PGPASSWORD: postgres
