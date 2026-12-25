@@ -47,6 +47,13 @@ for (const [dir, [width, height]] of Object.entries(androidSplash)) {
   await render(`android/app/src/main/res/${dir}/avenize_splash.jpg`, width, height, pageSvg(width, height))
 }
 
+// Web/PWA icons are emitted as PNG so browser and iOS home-screen consumers
+// do not depend on JPEG icon support. Dimensions match the manifest declarations.
+await render('public/brand/avenize-icon-192.png', 192, 192, iconSvg(192))
+await render('public/brand/avenize-icon-512.png', 512, 512, iconSvg(512))
+await render('public/brand/avenize-maskable-512.png', 512, 512, iconSvg(512, 0))
+await render('public/brand/avenize-apple-touch-icon.png', 180, 180, iconSvg(180))
+
 // Xcode's universal app icon and launch-screen image set.
 await render('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 1024, iconSvg(1024))
 await render('ios/App/App/Assets.xcassets/Splash.imageset/avenize-splash.jpg', 2732, 2732, pageSvg(2732, 2732))
