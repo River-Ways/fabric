@@ -128,6 +128,7 @@ def _live_converged() -> tuple[bool, str]:
     )
     env = {key: os.environ[key] for key in allowed_env if key in os.environ}
     try:
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args -- fixed interpreter and script arguments, shell=False, and a strict environment allowlist above.
         proc = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
             capture_output=True,
