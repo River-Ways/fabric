@@ -55,7 +55,7 @@ if ((config.rewrites ?? []).some((item) =>
 else fail('generated Vercel app previews must have auth-route SPA fallback')
 
 const publicBoot = await readFile('public/boot.js', 'utf8')
-if (publicBoot.includes('isVercelAppHost') && publicBoot.includes('fabric-[a-z0-9-]+\\\\.vercel\\\\.app')) pass('preview app shell bootstraps as an app host without registering marketing behavior')
+if (publicBoot.includes('isVercelAppHost') && publicBoot.includes('fabric-[a-z0-9-]+\\.vercel\\.app')) pass('preview app shell bootstraps as an app host without registering marketing behavior')
 else fail('preview app host must bootstrap the app shell')
 
 if ((config.redirects ?? []).some((item) => item.source === '/metrics' && item.destination === '/metrics/' && item.permanent === true)) pass('first-party metrics path canonicalizes to a trailing slash')
