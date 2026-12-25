@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Static deployment-contract checks for the non-authoritative Vercel preview target.
+ * Static deployment-contract checks for the dormant, non-authoritative Vercel project.
  * This validates repository configuration only; it does not inspect or alter
  * the Vercel project, environment variables, domains, or deployments.
  */
