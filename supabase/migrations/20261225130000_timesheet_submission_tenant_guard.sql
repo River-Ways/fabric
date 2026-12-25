@@ -91,12 +91,6 @@ GRANT EXECUTE ON FUNCTION public.submit_timesheet(UUID, UUID) TO authenticated, 
 COMMENT ON FUNCTION public.submit_timesheet(UUID, UUID) IS
   'Submits only the authenticated caller''s own draft/reopened timesheet in their active business; p_submitter_id is compatibility-only and must match the caller.';
 
--- This overload accepts an arbitrary staff ID and is not used by the current
--- frontend. Keep it internal until a verified caller-specific authorization
--- contract exists; the no-argument, auth.uid()-bound overload remains available.
-REVOKE ALL ON FUNCTION public.get_active_time_entry(UUID) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.get_active_time_entry(UUID) TO service_role;
-
 -- Totals are maintained by the SECURITY DEFINER trigger and the guarded
 -- submit RPC; direct client execution would permit arbitrary timesheet IDs.
 REVOKE ALL ON FUNCTION public.recompute_timesheet_totals(UUID) FROM PUBLIC, anon, authenticated;
