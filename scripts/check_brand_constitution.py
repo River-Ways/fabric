@@ -62,6 +62,10 @@ def main() -> int:
     wordmark_component = read("src/components/AvenizeMark.tsx")
     logo_asset = read("public/logo.svg")
     favicon_asset = read("public/favicon.svg")
+    discovery_css = read("public/discovery.css")
+    marketing_home = read("public/marketing/index.html")
+    marketing_shell = read("scripts/normalize-marketing-shells.mjs")
+    legacy_design_doc = read("docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md")
     manifest = json.loads(read("public/manifest.json"))
     android_colors = read("android/app/src/main/res/values/colors.xml")
     android_strings = read("android/app/src/main/res/values/strings.xml")
@@ -108,6 +112,23 @@ def main() -> int:
             fail(f"{label} must be a text-only avenize wordmark without a symbol or gradient", failures)
     if manifest.get("short_name") != "avenize" or manifest.get("theme_color") != "#12372A":
         fail("PWA manifest must use lowercase avenize and the forest theme", failures)
+
+    if "Hanken Grotesk" in discovery_css or "hanken-grotesk" in discovery_css:
+        fail("public/discovery.css still references the retired Hanken font", failures)
+    if '--av-public-accent: #12372A' not in discovery_css or '"Plus Jakarta Sans"' not in discovery_css:
+        fail("static public stylesheet must use the forest accent and current interface font stack", failures)
+    if '<span class="brand-symbol">' in marketing_home or "AVENIZE" in marketing_home or "Avenize" in marketing_home:
+        fail("static marketing homepage must use a lowercase text-only wordmark", failures)
+    if 'aria-label="avenize home">avenize</a>' not in marketing_shell:
+        fail("static marketing shell must use the lowercase text-only wordmark", failures)
+    if r"html.replace(/\\b(?:AVENIZE|Avenize)\\b/g, 'avenize')" not in marketing_shell:
+        fail("static marketing shell must normalize legacy capitalization before publishing", failures)
+    if "Superseded" not in legacy_design_doc or "AVENIZE_VISUAL_SYSTEM_V4.md" not in legacy_design_doc:
+        fail("legacy design constitution must remain a superseded pointer to v4", failures)
+    for public_page in sorted((ROOT / "public").rglob("*.html")):
+        page_content = public_page.read_text(encoding="utf-8", errors="ignore")
+        if re.search(r"\\b(?:AVENIZE|Avenize)\\b", page_content):
+            fail(f"capitalized legacy brand reference remains in {public_page.relative_to(ROOT)}", failures)
     if "#12372A" not in android_colors or "#D9A21B" not in android_colors:
         fail("Android theme colors must use the forest and solar-gold identity", failures)
     if '<string name="app_name">avenize</string>' not in android_strings:
