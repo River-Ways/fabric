@@ -1,5 +1,4 @@
 import { chromium } from 'playwright-core'
-import { writeFileSync } from 'node:fs'
 
 const FOREST = '#12372A'
 const PARCHMENT = '#F5F1E6'
