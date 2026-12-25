@@ -59,6 +59,12 @@
     render();
   });
   for (const button of queryButtons) button.addEventListener('click', () => {
+    activeCategory = 'all';
+    activeIntent = 'all';
+    activeAudience = 'all';
+    setActive(categoryButtons, categoryButtons.find((item) => item.dataset.filter === 'all'));
+    setActive(intentButtons, intentButtons.find((item) => item.dataset.intentFilter === 'all'));
+    setActive(audienceButtons, audienceButtons.find((item) => item.dataset.audienceFilter === 'all'));
     input.value = button.dataset.query || '';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.focus();
