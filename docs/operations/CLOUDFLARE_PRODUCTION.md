@@ -1,6 +1,19 @@
-# Avenize Cloudflare Production (Standby)
+# Avenize Cloudflare Production (Primary)
 
-> **Platform status:** Vercel is the intended primary web deployment target. This Cloudflare workflow and Worker configuration are retained as a controlled fallback while the Vercel candidate is built, tested and independently certified. Do not promote this fallback or change DNS as part of routine Vercel work.
+> **Platform status:** Cloudflare Worker `avenize` is the verified production serving path for `avenize.com` and `app.avenize.com`. Vercel is a non-authoritative build/preview project; its deployment badges do not establish production traffic.
+
+## Live routing evidence — read-only check 2026-12-25
+
+- Worker: `avenize`.
+- Active deployment: `697a1cde-4a00-4694-bebe-f31b7da4645e`.
+- Active version: `e3a2c267-de0b-47aa-b393-89bf5c53d5e7`, version number 3, 100% traffic.
+- Deployment timestamp: `2026-12-03T14:21:19Z`.
+- Active Cloudflare routes: `avenize.com/*` and `app.avenize.com/*`.
+- Worker has an `ASSETS` binding serving the built `dist` artifact.
+- No DNS cutover is required for the next Worker release; preserve the existing proxied records and route attachments.
+- The deployed Worker source manifest predates the new buyer-intent guides and searchable answers library. The repository candidate must be reviewed, built and promoted before those assets become live.
+
+
 
 ## Target (fallback only)
 
@@ -69,12 +82,11 @@ Required Cloudflare-side actions before launch certification:
 - Let search and answer engine crawlers reach the public marketing pages. A
   challenge on the marketing HTML blocks indexing and AI answer engines.
 
-## Current cutover state
+## Current production and remaining verification
 
-Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is already proxied through Cloudflare. The source configuration and release workflow are ready, but the Worker attachment, R2 object delivery and live HTTPS smoke checks are not considered complete until the authenticated Cloudflare production connection is used for a controlled promotion.
+The Worker attachment is live and receives 100% of traffic on the apex and app routes. The deployed version is older than the current repository candidate and must be replaced only through the controlled promotion workflow.
 
-As observed on 2026-10-08, every live probe of all three hosts returns
-`HTTP 403` with `cf-mitigated: challenge`. Production is therefore shielded
-rather than served: the Worker cannot be observed, and the crawl surface above
-is degraded. This is an external (Cloudflare account) blocker, not a repository
-defect — the verifier separates the two and exits `2` for the external case.
+The last documented public probe (2026-10-08) returned `HTTP 403` with `cf-mitigated: challenge`. The current Worker route state is now confirmed through Cloudflare's API, but the public rendered page, robots/sitemap/llms crawl surface and signup journey have not been re-tested in a browser in this session. Do not mark those checks passed until a browser QA run completes.
+
+The production workflow remains manual and main-only. It runs the deploy-env preflight, typecheck, unit tests, localization gate, build-integrity verification, Worker deployment and live post-deploy verifier. A red live-verification result means deployed-but-unverified, not successful release.
+
