@@ -13,6 +13,7 @@ import {
 
 interface ChatConversation {
   id: string
+  business_id: string
   client_id?: string
   client_name: string
   client_email?: string
