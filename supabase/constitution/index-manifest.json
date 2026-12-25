@@ -1,11 +1,16 @@
 {
   "counts": {
-    "indexes": 634
+    "indexes": 635
   },
   "indexes": [
     {
       "defined_in": "20260917090000_account_deletion_requests.sql",
       "index": "account_deletion_requests_one_open_per_user",
+      "table": "account_deletion_requests"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privacy_deletion_lifecycle_recovery.sql",
+      "index": "account_deletion_requests_stale_processing_idx",
       "table": "account_deletion_requests"
     },
     {
