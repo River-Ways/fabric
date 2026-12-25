@@ -5,7 +5,7 @@ const { visualizer } = await import('rollup-plugin-visualizer')
 
 export default defineConfig({
   ...baseConfig,
-  build: { ...baseConfig.build, sourcemap: true },
+  // Keep the profiling build separate: the launch smoke test previews the production dist.\n  build: { ...baseConfig.build, outDir: 'artifacts/perf/flamegraph-dist', emptyOutDir: true, sourcemap: true },
   plugins: [
     ...(baseConfig.plugins ?? []),
     visualizer({
