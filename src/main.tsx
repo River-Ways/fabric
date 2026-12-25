@@ -26,6 +26,22 @@ if (typeof document !== 'undefined') {
   }
 }
 
+// Capture the browser install event before lazy routes mount. The prompt is
+// retained only in memory and is consumed from an explicit user gesture.
+type AvenizeInstallPrompt = Event & {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>
+}
+type InstallPromptWindow = Window & { __avenizeInstallPrompt?: AvenizeInstallPrompt }
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault()
+  ;(window as InstallPromptWindow).__avenizeInstallPrompt = event as AvenizeInstallPrompt
+  window.dispatchEvent(new Event('avenize:pwa-install-available'))
+})
+window.addEventListener('appinstalled', () => {
+  delete (window as InstallPromptWindow).__avenizeInstallPrompt
+})
+
 initErrorCapture()
 initSentry()
 
