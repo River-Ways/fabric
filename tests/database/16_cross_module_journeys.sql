@@ -132,14 +132,6 @@ begin
   values (v_owner, v_biz, v_user, 'Journey Owner', 'owner@journey.test', 'owner', true)
   on conflict (id) do nothing;
 
-  -- The second tenant needs its own valid entities. The internal-writer probe
-  -- must test caller authorization, not accidentally test cross-tenant entity
-  -- mismatch by reusing the first tenant's contact and deal ids.
-  insert into public.staff (id, business_id, user_id, name, email, role, active)
-  values (v_other_owner, v_other_biz, v_other_user, 'Other Journey Owner',
-          'other-owner@journey.test', 'owner', true)
-  on conflict (id) do nothing;
-
   ---------------------------------------------------------------------------
   -- JOURNEY 1: CRM -> relationship graph -> Finance
   --
@@ -354,6 +346,13 @@ begin
   -- Browser (non-member): a session with claims for a different business must
   -- be refused.
   ---------------------------------------------------------------------------
+  -- Add a valid second-tenant owner only after J5 has asserted that the
+  -- event journeys for the first tenant created no graph rows for this tenant.
+  insert into public.staff (id, business_id, user_id, name, email, role, active)
+  values (v_other_owner, v_other_biz, v_other_user, 'Other Journey Owner',
+          'other-owner@journey.test', 'owner', true)
+  on conflict (id) do nothing;
+
   -- Valid same-tenant records for the internal and non-member probes.
   insert into public.contacts (id, business_id, name)
   values ('ee000000-0000-4000-8000-000000000002', v_other_biz, 'Other Tenant Ltd')
