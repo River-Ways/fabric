@@ -4,7 +4,6 @@ export interface Env {
 
 const APP_HOST = 'app.avenize.com'
 const MARKETING_HOSTS = new Set(['avenize.com', 'www.avenize.com'])
-const LEGACY_HOST = 'avenize.riverwayse.com'
 const APP_PATHS = new Set([
   '/app', '/login', '/signup', '/forgot-password', '/update-password',
   '/onboarding', '/auth/callback',
@@ -145,7 +144,6 @@ export default {
     const host = url.hostname.toLowerCase()
     if (url.protocol !== 'https:') return redirect(url, `https://${host}${url.pathname}`)
 
-    if (host === LEGACY_HOST) return redirect(url, `https://avenize.com${url.pathname}`)
     if (host === 'www.avenize.com') return redirect(url, `https://avenize.com${url.pathname}`)
     // Paystack may return to the merchant's public callback/home URL when a
     // payment was initiated outside the canonical Avenize checkout. Never
