@@ -109,6 +109,14 @@ describe('deployment contract', () => {
       expect(lib).toMatch(/VITE_SUPABASE_ANON_KEY was not set at build time/)
     })
 
+    it('recognizes modern publishable keys and legacy anon JWTs without accepting service-role JWTs', () => {
+      const lib = read('scripts/lib/bundle-env.mjs')
+      expect(lib).toContain('sb_(?:publishable|anon)_')
+      expect(lib).toContain("payload.iss === 'supabase'")
+      expect(lib).toContain("payload.role === 'anon'")
+      expect(lib).toContain("payload.ref.length >= 15")
+    })
+
     it('web and native share one implementation of that check', () => {
       const native = read('scripts/verify-native-bundle-env.mjs')
       expect(native).toContain("from './lib/bundle-env.mjs'")
