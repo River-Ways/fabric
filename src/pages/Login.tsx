@@ -10,27 +10,28 @@ import {
   type UserMfaRow,
 } from '../lib/mfa'
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
+import TurnstileWidget from '../components/security/TurnstileWidget'
 import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
 import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 // Avenize auth surface tokens; OAuth provider marks retain their own official colours.
 const BRAND = {
-  primary: 'var(--av-primary)',
-  primaryHover: 'var(--av-primary-hover)',
-  primaryActive: '#2A5DB0',
-  primarySoft: 'rgba(66, 133, 244, 0.08)',
-  surface: '#F8F9FA',
-  surface2: '#F1F3F4',
+  primary: 'var(--av-primary, #12372A)',
+  primaryHover: 'var(--av-primary-hover, #0D2C22)',
+  primaryActive: '#0A241C',
+  primarySoft: 'rgba(18, 55, 42, 0.08)',
+  surface: '#F5F1E6',
+  surface2: '#EEE9DD',
   surfaceElevated: '#FFFFFF',
-  text: '#202124',
-  textSecondary: '#5F6368',
-  textMuted: '#5F6368',
-  border: '#E8EAED',
-  borderMedium: '#DADCE0',
-  success: 'var(--av-success)',
-  danger: 'var(--av-danger)',
-  dangerSoft: 'rgba(234, 67, 53, 0.08)',
+  text: '#101614',
+  textSecondary: '#55615C',
+  textMuted: '#55615C',
+  border: 'rgba(16, 22, 20, 0.12)',
+  borderMedium: 'rgba(16, 22, 20, 0.20)',
+  success: 'var(--av-success, #0F7A55)',
+  danger: 'var(--av-danger, #A12626)',
+  dangerSoft: 'rgba(161, 38, 38, 0.08)',
 }
 
 const MOBILE_TAP_TARGET = '44px'
@@ -49,6 +50,9 @@ export default function Login() {
   const [mfaCode, setMfaCode] = useState('')
   const [mfaVerifying, setMfaVerifying] = useState(false)
   const [useBackupCode, setUseBackupCode] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
+  const turnstileRequired = import.meta.env.VITE_REQUIRE_TURNSTILE === 'true'
 
   const handleMfaVerify = async (e: FormEvent) => {
     e.preventDefault()
@@ -111,14 +115,20 @@ export default function Login() {
 
   const handlePasskeyLogin = async () => {
     setError(null)
+    if (turnstileRequired && !turnstileToken) {
+      setError('Complete the security check before using a passkey.')
+      return
+    }
     setLoading(true)
     try {
-      const ok = await loginWithPasskey(email || undefined)
+      const ok = await loginWithPasskey(email || undefined, turnstileToken || undefined)
       if (!ok) setError('Passkey sign-in failed. Use your password instead.')
     } catch (e) {
       const msg = (e as Error)?.message || ''
       if (!/cancel|abort|notallowed/i.test(msg)) setError(msg || 'Passkey sign-in failed. Use your password instead.')
     } finally {
+      setTurnstileToken('')
+      setTurnstileResetKey(key => key + 1)
       setLoading(false)
     }
   }
@@ -213,10 +223,11 @@ export default function Login() {
             <form onSubmit={handleSubmit} className="space-y-3 mb-4">
               <input type="email" required aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
               <input type="password" required aria-label="Password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={handlePasswordKeyDown} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
-              <button type="submit" aria-busy={loading} disabled={loading} className="w-full rounded-lg text-white py-2 text-sm font-medium transition" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
+              <button type="submit" aria-busy={loading} disabled={loading} className="w-full rounded-lg text-[#F5F1E6] py-2 text-sm font-medium transition" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
             </form>
             <div className="flex items-center justify-between mb-4"><Link to="/forgot-password" className="text-xs transition inline-flex items-center justify-center" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Forgot password?</Link></div>
-            {passkeysSupported && !mfaChallenge && <button type="button" onClick={handlePasskeyLogin} disabled={loading} className="w-full rounded-lg py-2 text-sm font-medium transition mt-2 flex items-center justify-center gap-2" style={{ backgroundColor: 'transparent', border: `1px solid ${BRAND.border}`, color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Sign in with a passkey</button>}
+            {passkeysSupported && !mfaChallenge && <div className="mt-4"><TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} required={turnstileRequired} /></div>}
+            {passkeysSupported && !mfaChallenge && <button type="button" onClick={handlePasskeyLogin} disabled={loading || (turnstileRequired && !turnstileToken)} className="w-full rounded-lg py-2 text-sm font-medium transition mt-2 flex items-center justify-center gap-2 disabled:opacity-50" style={{ backgroundColor: 'transparent', border: `1px solid ${BRAND.border}`, color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Sign in with a passkey</button>}
             <p className="text-xs text-center mt-4" style={{ color: BRAND.textSecondary }}>New to Avenize?{' '}<Link to={searchParams.get('redirect') ? `/signup?redirect=${encodeURIComponent(searchParams.get('redirect')!)}` : '/signup'} className="transition inline-flex items-center justify-center align-middle" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Choose your starting point</Link></p>
             <div className="mt-4 rounded-lg px-3 py-3 text-xs leading-5" style={{ color: BRAND.textSecondary, backgroundColor: BRAND.surface2 }}>
               <strong style={{ color: BRAND.text }}>Joining a team?</strong> Open the invitation link from your organization. Your membership determines your workspace and permissions.
