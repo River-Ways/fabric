@@ -3,7 +3,7 @@
 // Signature is the authentication — no JWT.
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from npm:@supabase/supabase-js@^2.111.0
+import { createClient } from "npm:@supabase/supabase-js@^2.111.0"
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
