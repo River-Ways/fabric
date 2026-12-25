@@ -38,10 +38,10 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
-      - name: Production build
-        run: npm run build
       - name: Build flamegraph
         run: npx vite build --config vite.flamegraph.config.mjs
+      - name: Production build
+        run: npm run build
       - name: Start preview server
         run: |
           mkdir -p artifacts/perf
