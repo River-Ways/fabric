@@ -24,7 +24,14 @@ try {
   await signupLink.click()
   await page.waitForURL(/\/signup(?:\?.*)?$/)
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
-  const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
+  // This workflow builds an isolated marketing-only artifact without production Supabase credentials.
+  // The app shell reports that expected configuration gap during module startup; Vercel Preview
+  // separately verifies the real Supabase environment. All other browser errors remain blocking.
+  const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => {
+    if (/favicon/i.test(message)) return false
+    if (process.env.CI === 'true' && message.startsWith('[Avenize] Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY.')) return false
+    return true
+  })
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
   console.log(`Marketing smoke passed for ${baseUrl}`)
 } finally { await browser.close() }
