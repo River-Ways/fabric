@@ -372,7 +372,7 @@ the evidence defensible.
 | 3 | This revision record — stamps revision 2 with its exact SHA | the commit that adds it | documentation only; code unchanged from revision 2 |
 | 4 | F-02: durable conversion identity (migration **unapplied**), CONV-04/DB-11/DB-14, F-13 recorded | `73204fc54395b19d03fefa41c5f852cf2181eb8f` (applied on top of `8f40978`) | type check 0, unit 1419/1419, payment audit PASS, schema-drift OK (261 tables), contract regenerated deterministically; database suite **written, never run** |
 | 5 | F-04: atomic settlement (migration **unapplied**), PAY-10, F-04b recorded | `1d5a374e3e77fd48a3804dd825ceb4373a7678d1` | type check 0, unit 1431/1431, payment audit PASS, schema-drift OK, contract deterministic; settlement SQL **never executed**, concurrency unproven |
-| 6 | F-03: refund and reversal integrity (migration **unapplied**), ENT-05, F-03/F-03b recorded | `__F03_SHA__` | type check 0, unit 1441/1441, payment audit PASS, schema-drift OK, contract deterministic; refund SQL **never executed**, historical refunds unreconciled |
+| 6 | F-03: refund and reversal integrity (migration **unapplied**), ENT-05, F-03/F-03b recorded | `efe0fef761082503f804790fdacda5744f61c977` | type check 0, unit 1441/1441, payment audit PASS, schema-drift OK, contract deterministic; refund SQL **never executed**, historical refunds unreconciled |
 
 ### What revision 2 changed
 

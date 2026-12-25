@@ -5,6 +5,7 @@
 **Privilege closure:** `supabase/migrations_pending/zzzzzzzzzzzzzzzzzzzzzzzzz_refund_integrity_grants.sql`
 **Database suite:** `tests/database/47_refund_integrity.sql` (written, not run, not wired)
 **Controls:** `tests/frontend/lib/refundIntegrity.test.ts` (10 tests, 10 failed first)
+**F-03 change set:** `efe0fef761082503f804790fdacda5744f61c977`
 **Decision:** Ads Gate remains **NO-GO**.
 
 ---
