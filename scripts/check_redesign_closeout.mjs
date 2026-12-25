@@ -11,7 +11,7 @@ const required = [
   'src/components/Shell.tsx',
   'src/pages/AskAvenize.tsx',
   'src/components/AvenizeState.tsx',
-  'AVENIZE-DESIGN-CONSTITUTION.md',
+  'docs/constitution/AVENIZE_UX_EXPERIENCE_CONSTITUTION.md',
 ]
 const missing = required.filter(file => !fs.existsSync(path.join(root, file)))
 const legacyPaths = ['src/pages/LandingEnhanced.tsx', 'src/pages/Landing.tsx']
@@ -40,8 +40,8 @@ const checks = [
   ['home orientation surface', /data-avenize-home/.test(fs.readFileSync(path.join(root, 'src/pages/BusinessHomeExperience.tsx'), 'utf8'))],
   ['app shell surface', /data-avenize-shell/.test(fs.readFileSync(path.join(root, 'src/components/Shell.tsx'), 'utf8'))],
   ['complete state primitive', /type StateKind/.test(fs.readFileSync(path.join(root, 'src/components/AvenizeState.tsx'), 'utf8'))],
-  ['complete state vocabulary', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8').includes(state))],
-  ['UX constitution quality gate', /REMOVE BEFORE ADD/.test(fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8')) && /FINAL LAW/.test(fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8'))],
+  ['complete state vocabulary', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => fs.readFileSync(path.join(root, 'docs/constitution/AVENIZE_UX_EXPERIENCE_CONSTITUTION.md'), 'utf8').includes(state))],
+  ['UX constitution quality gate', /REMOVE BEFORE ADD/.test(fs.readFileSync(path.join(root, 'docs/constitution/AVENIZE_UX_EXPERIENCE_CONSTITUTION.md'), 'utf8')) && /FINAL LAW/.test(fs.readFileSync(path.join(root, 'docs/constitution/AVENIZE_UX_EXPERIENCE_CONSTITUTION.md'), 'utf8'))],
 ]
 const failures = checks.filter(([, ok]) => !ok)
 for (const [name, ok] of checks) console.log((ok ? 'PASS' : 'FAIL') + ' ' + name)
