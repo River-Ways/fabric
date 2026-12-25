@@ -20,8 +20,8 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.staff (id, business_id, user_id, email, name, full_name, role, member_kind, is_active, active)
 VALUES
-  ('b1400000-0000-0000-0000-000000000001', 'b1300000-0000-0000-0000-000000000001', 'b1100000-0000-0000-0000-000000000001', 'chat-agent-a@example.test', 'Agent A', 'Agent A', 'manager', 'manager', true, true),
-  ('b1400000-0000-0000-0000-000000000002', 'b1300000-0000-0000-0000-000000000002', 'b1100000-0000-0000-0000-000000000002', 'chat-agent-b@example.test', 'Agent B', 'Agent B', 'manager', 'manager', true, true)
+  ('b1400000-0000-0000-0000-000000000001', 'b1300000-0000-0000-0000-000000000001', 'b1100000-0000-0000-0000-000000000001', 'chat-agent-a@example.test', 'Agent A', 'Agent A', 'manager', 'staff', true, true),
+  ('b1400000-0000-0000-0000-000000000002', 'b1300000-0000-0000-0000-000000000002', 'b1100000-0000-0000-0000-000000000002', 'chat-agent-b@example.test', 'Agent B', 'Agent B', 'manager', 'staff', true, true)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.chat_conversations (id, business_id, client_name, status)
