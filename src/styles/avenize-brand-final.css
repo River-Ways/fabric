@@ -28,19 +28,19 @@
   --av-text-disabled: #8B9690;
 
   --av-border: #D9DED8;
-  --av-border-strong: #D4D4D8;
+  --av-border-strong: #55615C;
 
   --av-success: #0F7A55;
-  --av-success-soft: rgba(21, 115, 66, 0.08);
+  --av-success-soft: rgba(15, 122, 85, 0.08);
   --av-warning: #845400;
   --av-warning-soft: rgba(132, 84, 0, 0.08);
   --av-danger: #B3261E;
   --av-danger-soft: rgba(179, 38, 30, 0.08);
   --av-info: #55615C;
-  --av-info-soft: rgba(63, 63, 70, 0.08);
+  --av-info-soft: rgba(85, 97, 92, 0.08);
 
   --av-accent: #D9A21B;
-  --av-accent-soft: rgba(82, 82, 91, 0.08);
+  --av-accent-soft: rgba(217, 162, 27, 0.12);
   --av-gradient: none;
   --av-atmosphere: none;
 
