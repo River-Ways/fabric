@@ -65,6 +65,8 @@ $fn$;
 
 REVOKE ALL ON FUNCTION public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)
   FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)
+  TO authenticated, service_role;
 
 COMMENT ON FUNCTION public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)
   IS 'Context graph writer: trusted server-side no-JWT callers may write; browser callers require direct business membership.';
@@ -82,6 +84,18 @@ BEGIN
   END IF;
   IF v_definition NOT ILIKE '%v_has_claims%' OR v_definition NOT ILIKE '%get_current_staff%' THEN
     RAISE EXCEPTION 'link_entities final closure failed: JWT membership guard is missing';
+  END IF;
+  IF NOT has_function_privilege('authenticated',
+    'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)'::regprocedure, 'EXECUTE') THEN
+    RAISE EXCEPTION 'link_entities final closure failed: authenticated membership-guarded execution is missing';
+  END IF;
+  IF NOT has_function_privilege('service_role',
+    'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)'::regprocedure, 'EXECUTE') THEN
+    RAISE EXCEPTION 'link_entities final closure failed: service-role execution is missing';
+  END IF;
+  IF has_function_privilege('anon',
+    'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)'::regprocedure, 'EXECUTE') THEN
+    RAISE EXCEPTION 'link_entities final closure failed: anonymous execution must remain revoked';
   END IF;
 END;
 $assert$;
