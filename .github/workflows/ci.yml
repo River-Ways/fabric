@@ -320,6 +320,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/30_export_authorization.sql
 
+      - name: Internal graph writer authorization contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_internal_graph_writer_guard.sql
+
       - name: Export runtime context (edge path)
         env:
           PGPASSWORD: postgres
