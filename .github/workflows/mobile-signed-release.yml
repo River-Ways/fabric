@@ -25,8 +25,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_PRODUCTION_URL || secrets.VITE_SUPABASE_PRODUCTION_URL || secrets.VITE_SUPABASE_URL || 'https://kgsgqvatyleetyquffya.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_PRODUCTION_ANON_KEY || secrets.VITE_SUPABASE_PRODUCTION_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_wHJngzsKSXZkgRnsEC7mzg_ovZ5GKtS' }}
       - run: node scripts/verify-native-bundle-env.mjs
       - run: npx cap sync android
       - name: Configure signing
@@ -89,8 +89,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_PRODUCTION_URL || secrets.VITE_SUPABASE_PRODUCTION_URL || secrets.VITE_SUPABASE_URL || 'https://kgsgqvatyleetyquffya.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_PRODUCTION_ANON_KEY || secrets.VITE_SUPABASE_PRODUCTION_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_wHJngzsKSXZkgRnsEC7mzg_ovZ5GKtS' }}
       - run: node scripts/verify-native-bundle-env.mjs
       - run: npx cap sync ios
       - name: Import Apple signing assets
