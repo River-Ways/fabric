@@ -10,34 +10,71 @@
 -- trusted Supabase JWT role claim instead; never accept a client-supplied
 -- function argument as an authorization signal.
 
+-- Requests without a resolvable organization or an explicit retention policy
+-- cannot be safely auto-erased. Keep them visible to the privacy operator.
+ALTER TABLE public.account_deletion_requests
+  DROP CONSTRAINT IF EXISTS account_deletion_requests_status_check;
+ALTER TABLE public.account_deletion_requests
+  ADD CONSTRAINT account_deletion_requests_status_check
+  CHECK (status IN ('requested','in_review','manual_review','completed','rejected','cancelled'));
+
 CREATE OR REPLACE FUNCTION public.claim_account_deletion_requests(p_limit INTEGER DEFAULT 25)
 RETURNS TABLE (request_id UUID, user_id UUID, email TEXT)
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $
 BEGIN
   IF COALESCE(auth.jwt() ->> 'role', '') <> 'service_role' THEN
     RAISE EXCEPTION 'service_role required' USING ERRCODE = '42501';
   END IF;
 
+  UPDATE public.account_deletion_requests r
+  SET status = 'manual_review',
+      resolution_note = 'Manual privacy review required: no staff/business organization or retention policy could be resolved; no automatic account deletion was attempted.'
+  WHERE r.status = 'requested'
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.staff s
+      JOIN public.businesses b ON b.id = s.business_id
+      JOIN public.organization_data_retention_policies p ON p.organization_id = b.organization_id
+      WHERE s.user_id = r.user_id
+    )
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.businesses b
+      JOIN public.organization_data_retention_policies p ON p.organization_id = b.organization_id
+      WHERE b.id = r.business_id
+    );
+
   RETURN QUERY
   WITH eligible AS (
-    SELECT r.id
+    SELECT r.id, s.business_id, b.organization_id
     FROM public.account_deletion_requests r
-    JOIN public.staff s ON s.user_id = r.user_id
-    JOIN public.businesses b ON b.id = s.business_id
+    JOIN LATERAL (
+      SELECT st.business_id
+      FROM public.staff st
+      WHERE st.user_id = r.user_id
+      ORDER BY st.active DESC, st.created_at DESC
+      LIMIT 1
+    ) s ON TRUE
+    JOIN public.businesses b ON b.id = COALESCE(s.business_id, r.business_id)
     JOIN public.organization_data_retention_policies p ON p.organization_id = b.organization_id
-    WHERE r.status = 'requested' AND p.processing_enabled
+    WHERE (
+        r.status = 'requested'
+        OR (r.status = 'in_review' AND r.updated_at <= now() - interval '15 minutes')
+      )
+      AND p.processing_enabled
       AND r.requested_at + make_interval(days => p.deletion_grace_days) <= now()
       AND NOT EXISTS (
         SELECT 1 FROM public.organization_legal_holds h
         WHERE h.organization_id = b.organization_id AND h.status = 'active'
           AND (h.scope_type = 'organization'
             OR (h.scope_type = 'user' AND h.scope_id = r.user_id)
-            OR (h.scope_type = 'business' AND h.scope_id = s.business_id)
+            OR (h.scope_type = 'business' AND h.scope_id = COALESCE(s.business_id, r.business_id))
             OR (h.scope_type = 'data_domain' AND h.data_domain IN ('account','identity')))
       )
       AND NOT EXISTS (
         SELECT 1 FROM public.staff s2
-        WHERE s2.business_id = s.business_id AND s2.role IN ('owner','admin')
+        WHERE s2.business_id = COALESCE(s.business_id, r.business_id)
+          AND s2.role IN ('owner','admin')
           AND s2.user_id <> r.user_id AND COALESCE(s2.active, true) IS TRUE
       )
     ORDER BY r.requested_at
@@ -45,11 +82,12 @@ BEGIN
     FOR UPDATE OF r SKIP LOCKED
   ), claimed AS (
     UPDATE public.account_deletion_requests r
-    SET status='in_review', resolution_note='Claimed by privacy deletion processor after retention and legal-hold checks.'
+    SET status='in_review',
+        resolution_note='Claimed or safely reclaimed by privacy deletion processor after retention and legal-hold checks.'
     FROM eligible e WHERE r.id=e.id
     RETURNING r.id,r.user_id,r.email
   ) SELECT c.id,c.user_id,c.email FROM claimed c;
-END; $$;
+END; $;
 
 CREATE OR REPLACE FUNCTION public.finalize_account_deletion(p_request_id UUID,p_success BOOLEAN,p_note TEXT DEFAULT NULL)
 RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
