@@ -446,3 +446,26 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  generate-legacy-rpc-migration-scaffold:
+    name: Generate Supabase migration scaffold for legacy RPC grants
+    if: github.event_name == 'pull_request' && github.head_ref == 'fix/export-multibusiness-authority-on-vercel-candidate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Create migration file with Supabase CLI
+        run: npx --yes supabase@latest migration new harden_legacy_writer_rpc_grants
+      - name: Upload CLI-generated migration scaffold
+        uses: actions/upload-artifact@v7
+        with:
+          name: legacy-rpc-migration-scaffold-${{ github.run_id }}
+          path: supabase/migrations/*_harden_legacy_writer_rpc_grants.sql
+          if-no-files-found: error
+          retention-days: 1
