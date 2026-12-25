@@ -12,9 +12,11 @@
  */
 import { describe, it, expect } from 'vitest'
 import {
+  applyConversionClaim,
   evaluateConversionEligibility,
   evaluateConversionFromRecords,
   type ConversionEvidence,
+  type ConversionVerdict,
 } from '../../../supabase/functions/_shared/paymentsCore'
 
 const NOW = '2026-12-25T12:00:00.000Z'
@@ -250,5 +252,64 @@ describe('conversion eligibility — persisted record mapping (wiring)', () => {
     const verdict = evaluateConversionFromRecords(records, { ...context, providerStatus: 'failed' })
     expect(verdict.eligible).toBe(false)
     expect(verdict.reasons).toContain('payment_not_settled')
+  })
+})
+
+describe('durable identity — folding the claim into the verdict (F-02)', () => {
+  const eligibleVerdict = (): ConversionVerdict =>
+    evaluateConversionEligibility(eligibleEvidence())
+
+  it('keeps the conversion when this call created the identity', () => {
+    const out = applyConversionClaim(eligibleVerdict(), { claimed: true, already_claimed: false }, 'biz-1')
+    expect(out.eligible).toBe(true)
+    expect(out.claim).toBe('claimed')
+    expect(out.valueCents).toBe(1_612_500)
+  })
+
+  it('blocks and clears the value when another caller holds the identity', () => {
+    const out = applyConversionClaim(
+      eligibleVerdict(),
+      { claimed: false, already_claimed: true, business_id: 'biz-1' },
+      'biz-1',
+    )
+    expect(out.eligible).toBe(false)
+    expect(out.claim).toBe('already_claimed')
+    expect(out.reasons).toContain('already_reported')
+    expect(out.valueCents).toBeNull()
+    expect(out.currency).toBeNull()
+  })
+
+  it('distinguishes a cross-tenant reference reuse from a benign retry', () => {
+    const out = applyConversionClaim(
+      eligibleVerdict(),
+      { claimed: false, already_claimed: true, business_id: 'biz-other' },
+      'biz-1',
+    )
+    expect(out.eligible).toBe(false)
+    expect(out.reasons).toContain('already_reported_other_business')
+  })
+
+  it('fails closed when the claim could not be performed', () => {
+    const out = applyConversionClaim(eligibleVerdict(), null, 'biz-1')
+    expect(out.eligible).toBe(false)
+    expect(out.claim).toBe('unavailable')
+    expect(out.reasons).toContain('claim_unavailable')
+  })
+
+  it('treats an ambiguous claim response as unavailable, never as claimed', () => {
+    const out = applyConversionClaim(
+      eligibleVerdict(),
+      { claimed: false, already_claimed: false },
+      'biz-1',
+    )
+    expect(out.eligible).toBe(false)
+    expect(out.claim).toBe('unavailable')
+  })
+
+  it('never claims when eligibility already failed (a block must not consume identity)', () => {
+    const blocked = evaluateConversionEligibility(eligibleEvidence({ entitlementPlan: null }))
+    const out = applyConversionClaim(blocked, { claimed: true, already_claimed: false })
+    expect(out.eligible).toBe(false)
+    expect(out.claim).toBe('not_attempted')
   })
 })

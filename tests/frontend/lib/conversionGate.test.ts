@@ -101,7 +101,7 @@ describe('conversion gating — payment success alone is not enough', () => {
       paymentVerdict({
         status: 'pending',
         providerStatus: 'ongoing',
-        conversion: { eligible: true, reasons: [], valueCents: 1_612_500, currency: 'NGN' },
+        conversion: { eligible: true, reasons: [], valueCents: 1_612_500, currency: 'NGN', claim: 'claimed' },
       }),
     )
 
@@ -115,7 +115,7 @@ describe('conversion gating — approved path', () => {
   it('emits once when the server declares the conversion eligible', async () => {
     stubServer(
       paymentVerdict({
-        conversion: { eligible: true, reasons: [], valueCents: 1_612_500, currency: 'NGN' },
+        conversion: { eligible: true, reasons: [], valueCents: 1_612_500, currency: 'NGN', claim: 'claimed' },
       }),
     )
 
@@ -130,7 +130,7 @@ describe('conversion gating — approved path', () => {
     stubServer(
       paymentVerdict({
         amountCents: 999,
-        conversion: { eligible: true, reasons: [], valueCents: 1_612_500, currency: 'NGN' },
+        conversion: { eligible: true, reasons: [], valueCents: 1_612_500, currency: 'NGN', claim: 'claimed' },
       }),
     )
 
@@ -143,7 +143,7 @@ describe('conversion gating — approved path', () => {
   it('does not convert twice for the same reference in one session', async () => {
     stubServer(
       paymentVerdict({
-        conversion: { eligible: true, reasons: [], valueCents: 1_612_500, currency: 'NGN' },
+        conversion: { eligible: true, reasons: [], valueCents: 1_612_500, currency: 'NGN', claim: 'claimed' },
       }),
     )
 

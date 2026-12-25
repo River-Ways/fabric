@@ -125,10 +125,10 @@ SHA: two of the three truths are checked, the third is not.
 
 | ID | Requirement | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- |
-| CONV-01 | Six-condition eligibility | IMPLEMENTED | Conditions 1-4 are now resolved server-side and enforced: `paystack-verify` returns a `conversion` verdict built from the settled ledger + `business_entitlements` + `business_subscriptions` (`_shared/paymentsCore.ts:245,350`), and the client emits only when `conversion.eligible === true` (`payments.ts:129-143`). 28 tests cover the rules, the record mapping and client obedience. | Conditions 5 and 6 remain: duplicate identity is still session-scoped (F-02) and GA4 has no per-event consent check (see CONS). Requirement is therefore not ACCEPTED |
+| CONV-01 | Six-condition eligibility | IMPLEMENTED | Conditions 1-4 are now resolved server-side and enforced: `paystack-verify` returns a `conversion` verdict built from the settled ledger + `business_entitlements` + `business_subscriptions` (`_shared/paymentsCore.ts:245,350`), and the client emits only when `conversion.eligible === true` (`payments.ts:129-143`). 28 tests cover the rules, the record mapping and client obedience. | Condition 5 is designed and coded (F-02) but **not effective at runtime until the migration is applied**; condition 6 remains (GA4 has no per-event consent check). Requirement is therefore not ACCEPTED |
 | CONV-02 | Separate event meanings | PARTIAL | Distinct names exist: `purchase` (`ga4.ts:97`), `payment_verified` (`:119`), `entitlement_granted` (`:137`) | `entitlement_granted` is derived from a `localStorage` plan cache (`useEntitlement.ts:138-152`), not from server evidence, so it can fire without a grant and be lost when storage is cleared (F-08) |
 | CONV-03 | `source` semantics | PARTIAL | Attribution is allowlisted, string-only, 200-char capped (`paymentsCore.ts:44-66`) and persisted to the ledger; `audit-payment-entrypoints.mjs` requires it to survive settlement | No documented enum, origin or trust level for a conversion `source` field |
-| CONV-04 | Deduplication | NOT_STARTED | `metaPixel.ts:103` uses `sessionStorage` per tab; `payments.ts:33` uses an in-memory `Set` that resets on reload | **FAIL:** a second tab, a cleared store or a re-visit re-emits Purchase; no database uniqueness for conversions (F-02) |
+| CONV-04 | Deduplication | IMPLEMENTED | Durable identity `(provider, reference)` with a UNIQUE index (`migrations_pending/20261225190000_conversion_identity.sql`); the server claims it and the client emits only on `claim === 'claimed'`. 19 tests (13 browser scenarios + 6 claim-folding). | **Suite written, never run** (`tests/database/45_conversion_identity.sql`, deliberately unwired) and the migration is **unapplied**, so at runtime the claim is unavailable and conversions are suppressed (fail-closed). Not ACCEPTED |
 | CONV-05 | Value integrity | TESTED | Value and currency come from the verdict (ledger), never the browser; probe converted `1500000` cents to `15000`; client price is rejected by the audit | Provider mismatch on very large values is not tested |
 | CONV-06 | Provider consistency | PARTIAL | Meta and GA4 are emitted from the same branch (`payments.ts:112-117`) | GA4 `emit` has no consent check of its own (`ga4.ts:18-24`) |
 | CONV-07 | No unsupported revenue | TESTED | `payment_not_settled` blocks pending/failed/refunded/reversed, `entitlement_*` blocks a payment without paid access, and `not_a_subscription_payment` blocks invoice payments — all covered in `conversionEligibility.test.ts` | Refund-driven revocation of an already-reported conversion remains open (F-03) |
@@ -162,10 +162,10 @@ SHA: two of the three truths are checked, the third is not.
 | DB-08 | Refunded payment | NOT_STARTED | no suite, and no revocation path exists to test (F-03) |
 | DB-09 | Reversed payment | NOT_STARTED | as DB-08 |
 | DB-10 | Revoked or expired grant | NOT_STARTED | no suite |
-| DB-11 | Duplicate event | NOT_STARTED | uniqueness is asserted by source audit only |
+| DB-11 | Duplicate event | IMPLEMENTED | `tests/database/45_conversion_identity.sql` GROUP 2 asserts one row after two claims. Written, **never executed**; not wired |
 | DB-12 | Client fabricates a grant | TESTED (unwired) | `06_subscription_entitlement_attack_suite.sql` asserts `authenticated` cannot INSERT/UPDATE/DELETE `business_entitlements` or `business_subscriptions` |
 | DB-13 | Unauthorised grant | TESTED (unwired) | as DB-12 |
-| DB-14 | Concurrent duplicate processing | NOT_STARTED | no concurrency test |
+| DB-14 | Concurrent duplicate processing | IMPLEMENTED | `insert ... on conflict do nothing` serialises on the unique index; GROUP 1 asserts the index, GROUP 2 the idempotency. A **true two-connection race has not been executed** — required at promotion |
 | DB-15 | Cross-business access | PARTIAL | RLS suites wired (`04`, `32`); payment-specific isolation not tested |
 | DB-16 | Out-of-order events | NOT_STARTED | no suite |
 
@@ -256,6 +256,7 @@ the repository is `tests/ux/production-telemetry.spec.ts`, which is opt-in
 | F-10 | **LOW** | No machine-checked consent-provider inventory. Classification is prose in `CookiePolicy.tsx` plus ad-hoc code. | — | A declared inventory file plus a gate that fails on an unclassified provider or script |
 | F-11 | INFO | The specification's premise of a "Session 7 `granted` versus Ads Gate `entitled`" mismatch is **not reproducible** in this tree: no `granted` field exists in any migration, edge function or client module (`grep` returns none). | `grep -rn "'granted'" supabase/migrations supabase/functions` → none | Treat ENT-01 as "the canonical contract exists but the gate does not consume it", not as a field-name conflict. Correct the requirement before assigning work |
 | F-12 | **MEDIUM** | `paddle-verify` does not return a `conversion` verdict, so USD/Paddle purchase conversions are now suppressed. The suppression is fail-closed and the client logs it, but it is a real capability gap for that rail. | `grep -n conversion supabase/functions/paddle-verify/index.ts` → none | Add verdict parity to `paddle-verify` (or a shared settle-then-evaluate path) before USD acquisition |
+| F-13 | **LOW (pre-existing)** | The committed contract manifest was already stale at `abe74d4`: `sarah_daily_usage` and `consume_sarah_daily_quota` (from `20261117210000_sarah_atomic_daily_quota.sql`, present since `ee85366`) were missing from it, so the `contract-manifest` gate would fail on regeneration. Not caused by this work; regenerated here to keep the artifact honest. | `git show abe74d4:supabase/contract/production_contract.json \| grep -c sarah_daily_usage` → 0 | Keep the artifact regenerated whenever a migration adds objects |
 
 ---
 
@@ -268,7 +269,7 @@ the repository is `tests/ux/production-telemetry.spec.ts`, which is opt-in
 | **G3** Session 7 contract | **OPEN** | Canonical RPCs exist; the gate does not call them. The specification's field-conflict premise is not reproducible (F-11) |
 | **G4** Lifecycle safety | **FAIL** | F-03, F-04; DB-01…DB-16 largely absent |
 | **G5** Tenant isolation | **OPEN** | Membership checks and RLS suites exist and are wired; not executed at this SHA |
-| **G6** Conversion integrity | **OPEN** | F-01 closed and tested. F-02 (durable dedupe) remains, and GA4 still lacks a per-event consent check |
+| **G6** Conversion integrity | **OPEN** | F-01 closed and tested. F-02 designed, coded and browser-tested, but the migration is unapplied and the database suite unrun — so the durable guarantee is **not yet effective at runtime**. GA4 still lacks a per-event consent check |
 | **G7** Consent enforcement | **OPEN** | Categories and default-deny are tested; 12 of 14 browser scenarios absent, and F-07 leaves Consent Mode unproven |
 | **G8** Reconciliation | **OPEN** | Tooling exists; no executed reconciliation report |
 | **G9** Independent certification | **NOT_STARTED** | No independent reviewer has signed this SHA |
@@ -365,6 +366,7 @@ the evidence defensible.
 | 1 | Initial matrix over the whole specification | `ee853666ec98fde08273db0f83dad35f6829b227` | type check 0, unit 1372/1372, payment audit PASS, ads gate NO-GO, conversion probe |
 | 2 | F-01: server-authoritative conversion verdict (+ CONV-01, CONV-07 status). F-12 recorded | `8f409786ba3db2165ebddd77ef27d0aa7a2b37c4` (applied on top of `abe74d4`) | type check 0, unit **1400/1400** (149 files), payment audit PASS, edge files parse via esbuild; **`deno check` BLOCKED locally** |
 | 3 | This revision record — stamps revision 2 with its exact SHA | the commit that adds it | documentation only; code unchanged from revision 2 |
+| 4 | F-02: durable conversion identity (migration **unapplied**), CONV-04/DB-11/DB-14, F-13 recorded | `__F02_SHA__` (applied on top of `8f40978`) | type check 0, unit 1419/1419, payment audit PASS, schema-drift OK (261 tables), contract regenerated deterministically; database suite **written, never run** |
 
 ### What revision 2 changed
 
@@ -402,3 +404,49 @@ no recorded pre-fix failure, is not evidence that the change was necessary.
 
 **Decision remains NO-GO.** Revision 2 removes the most serious reporting defect;
 it does not certify the gate.
+
+---
+
+### Revision 4 — F-02, held unapplied
+
+F-02 gives a conversion a durable identity so a second tab, a reload with
+cleared storage, a concurrent request or a duplicate webhook cannot report the
+same purchase twice.
+
+| Artefact | Location | State |
+| --- | --- | --- |
+| Migration (table + 2 RPCs + RLS + grants) | `supabase/migrations_pending/20261225190000_conversion_identity.sql` | **prepared, not applied** |
+| Privilege closure (survives the 998 blanket grant) | `supabase/migrations_pending/zzzzzzzzzzzzzzzzzzzzzzzzz_conversion_claim_grants.sql` | **prepared, not applied** |
+| Review, rollback, historical-risk analysis | `docs/operations/ADS_GATE_CONVERSION_IDENTITY.md` | complete |
+| Database suite | `tests/database/45_conversion_identity.sql` | **written, never run, not wired** |
+| Browser scenarios | `tests/frontend/lib/conversionIdentity.test.ts` | 13 tests, green |
+| Claim folding | `tests/frontend/lib/conversionEligibility.test.ts` (+6) | green |
+
+Identity is `(provider, reference)`. `business_id` is deliberately excluded from
+the key: including it would let one reference be claimed once per tenant, which
+is the hole the key must close. The business is recorded on the row and returned
+with an `already_claimed` response so a cross-tenant reuse surfaces as
+`already_reported_other_business`.
+
+The claim is attempted **only after** eligibility passes, so a block never
+consumes the identity and a later legitimate retry still converts. There is no
+expiry or release: a claimed conversion whose measurement request is blocked is
+lost rather than retried, because over-reporting spends ad budget against revenue
+that did not happen.
+
+**F-02 is not effective at runtime.** The migration is unapplied, so
+`claim_purchase_conversion` does not exist, the server returns
+`claim: 'unavailable'`, and the client suppresses every conversion. That is the
+intended fail-closed direction, but it is a silent commercial stop, which is why
+the deploy order in the review document is mandatory: **migration first, edge
+function second.**
+
+Negative control (executed): removing the `claim === 'claimed'` condition from
+`src/lib/payments.ts` fails 2 of the 13 identity tests. That is narrower than
+F-01's control because most scenarios are already caught by the server returning
+`eligible: false`. **The primary control is the unique index; the client check is
+defence-in-depth.**
+
+**Decision remains NO-GO.** The durable guarantee is asserted by a suite that has
+never run against a database, and a real two-connection race has not been
+executed. Both are prerequisites for certification, not formalities.

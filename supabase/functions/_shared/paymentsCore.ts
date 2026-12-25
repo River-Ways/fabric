@@ -209,6 +209,9 @@ export type ConversionBlockReason =
   | 'plan_mismatch'
   | 'payment_not_backed_by_this_reference'
   | 'entitlement_expired'
+  | 'already_reported'
+  | 'already_reported_other_business'
+  | 'claim_unavailable'
 
 /**
  * Everything the decision needs, already resolved from trusted server records.
@@ -240,6 +243,8 @@ export interface ConversionVerdict {
   /** Server-derived conversion value. Always null when not eligible. */
   valueCents: number | null
   currency: string | null
+  /** Durable-identity outcome. The client may emit only for 'claimed'. */
+  claim?: ConversionClaimState
 }
 
 export function evaluateConversionEligibility(evidence: ConversionEvidence): ConversionVerdict {
@@ -310,6 +315,71 @@ export function evaluateConversionEligibility(evidence: ConversionEvidence): Con
     valueCents: eligible ? evidence.ledgerAmountCents : null,
     currency: eligible ? evidence.ledgerCurrency : null,
   }
+}
+
+/**
+ * Durable identity outcome (F-02).
+ *
+ * 'claimed'          this call created the single conversion row — the only
+ *                    state in which the browser may emit a measurement event.
+ * 'already_claimed'  the identity is already spent. Another tab, a reload, a
+ *                    concurrent request or an earlier visit got there first.
+ * 'not_attempted'    eligibility failed, so no identity was consumed. A later
+ *                    legitimate retry with the same reference can still claim.
+ * 'unavailable'      the claim could not be performed (e.g. the F-02 migration
+ *                    is not applied). Fail closed: no identity, no conversion.
+ */
+export type ConversionClaimState = 'claimed' | 'already_claimed' | 'not_attempted' | 'unavailable'
+
+export interface ConversionClaimResult {
+  claimed: boolean
+  already_claimed: boolean
+  business_id?: string | null
+}
+
+/**
+ * Fold the durable-claim outcome into the eligibility verdict.
+ *
+ * Kept separate from the rules so the two decisions stay distinguishable in
+ * logs and tests: "the evidence qualifies" and "this is the first time we are
+ * reporting it" are different questions.
+ *
+ * `expectedBusinessId` lets a reference reuse across tenants be surfaced as its
+ * own reason instead of being mistaken for a benign retry.
+ */
+export function applyConversionClaim(
+  verdict: ConversionVerdict,
+  claim: ConversionClaimResult | null,
+  expectedBusinessId?: string | null,
+): ConversionVerdict {
+  if (!verdict.eligible) {
+    return { ...verdict, claim: 'not_attempted' }
+  }
+
+  const blocked = (reason: ConversionBlockReason, state: ConversionClaimState): ConversionVerdict => ({
+    eligible: false,
+    reasons: [...verdict.reasons, reason],
+    valueCents: null,
+    currency: null,
+    claim: state,
+  })
+
+  if (!claim) return blocked('claim_unavailable', 'unavailable')
+
+  if (claim.already_claimed) {
+    const otherBusiness =
+      Boolean(expectedBusinessId) &&
+      Boolean(claim.business_id) &&
+      claim.business_id !== expectedBusinessId
+    return blocked(
+      otherBusiness ? 'already_reported_other_business' : 'already_reported',
+      'already_claimed',
+    )
+  }
+
+  if (!claim.claimed) return blocked('claim_unavailable', 'unavailable')
+
+  return { ...verdict, claim: 'claimed' }
 }
 
 /** The three persisted records the decision is built from (snake_case DB shape). */

@@ -1,6 +1,11 @@
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
-import { evaluateConversionFromRecords, type ConversionVerdict } from '../_shared/paymentsCore.ts'
+import {
+  applyConversionClaim,
+  evaluateConversionFromRecords,
+  type ConversionClaimResult,
+  type ConversionVerdict,
+} from '../_shared/paymentsCore.ts'
 
 const ALLOWED_ORIGINS = new Set([
   'https://avenize.com',
@@ -39,12 +44,19 @@ async function fetchWithTimeout(
 }
 
 /**
- * Resolve the Ads Gate conversion verdict from persisted evidence.
+ * Resolve the Ads Gate conversion verdict from persisted evidence, then claim
+ * the durable conversion identity.
  *
  * Reads the SETTLED ledger row (not the caller's copy), the effective
  * entitlement for the ledger's business, and the subscription that produced it.
  * The browser receives this verdict and may only obey it — it can neither
  * compute nor override eligibility.
+ *
+ * The claim happens ONLY after eligibility passes, so a blocked conversion never
+ * consumes the identity and a later legitimate retry can still convert. If the
+ * claim cannot be performed the conversion is suppressed (fail closed): emitting
+ * without a durable identity is exactly the duplicate-reporting defect F-02
+ * removes.
  */
 async function resolveConversionVerdict(
   admin: SupabaseClient,
@@ -75,10 +87,33 @@ async function resolveConversionVerdict(
   const entitlement = entitlementResult.data
   const subscription = subscriptionResult.data
 
-  return evaluateConversionFromRecords(
+  const verdict = evaluateConversionFromRecords(
     { settled, entitlement, subscription },
     { reference, providerStatus, nowIso: new Date().toISOString() },
   )
+
+  if (!verdict.eligible || verdict.valueCents == null || !verdict.currency) {
+    return applyConversionClaim(verdict, null, ledgerBusinessId)
+  }
+
+  const { data, error } = await admin.rpc('claim_purchase_conversion', {
+    p_business_id: ledgerBusinessId,
+    p_provider: 'paystack',
+    p_reference: reference,
+    p_plan_code: settled?.plan_code ?? null,
+    p_value_cents: verdict.valueCents,
+    p_currency: verdict.currency,
+    p_claimed_by: 'paystack-verify',
+  })
+
+  if (error) {
+    // Most likely the F-02 migration is not applied yet. Fail closed and make it
+    // visible rather than reporting an unverified duplicate.
+    console.error('[ads-gate] conversion claim failed', { reference, error: error.message })
+    return applyConversionClaim(verdict, null, ledgerBusinessId)
+  }
+
+  return applyConversionClaim(verdict, data as ConversionClaimResult, ledgerBusinessId)
 }
 
 Deno.serve(async (req) => {

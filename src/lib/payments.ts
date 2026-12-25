@@ -19,11 +19,19 @@ export interface CheckoutStart {
   provider?: 'paystack' | 'paddle'
 }
 
+export type ConversionClaimState = 'claimed' | 'already_claimed' | 'not_attempted' | 'unavailable'
+
 export interface ConversionVerdict {
   eligible: boolean
   reasons: string[]
   valueCents: number | null
   currency: string | null
+  /**
+   * Durable-identity outcome (F-02). Only 'claimed' may be reported: the server
+   * has created the single conversion row for this payment. 'already_claimed'
+   * means another tab, reload or concurrent request got there first.
+   */
+  claim?: ConversionClaimState
 }
 
 export interface PaymentVerdict {
@@ -126,9 +134,14 @@ export async function verifyPaymentReturn(reference: string, provider: 'paystack
     // payment, ledger and entitlement as consistent for this reference. A
     // missing verdict is not eligible — a provider success alone never converts.
     const conversion = verdict.conversion
+    // Three independent conditions, all required: the payment verdict is
+    // success, the server's evidence check passed, and the server claimed the
+    // durable identity on this call. A missing claim is not optimistically
+    // treated as claimed — that is the duplicate-reporting defect F-02 removes.
     const eligible =
       verdict.status === 'success' &&
       conversion?.eligible === true &&
+      conversion.claim === 'claimed' &&
       conversion.valueCents != null &&
       Boolean(conversion.currency)
 
@@ -146,6 +159,7 @@ export async function verifyPaymentReturn(reference: string, provider: 'paystack
       // a purchase. The fact is retained server-side in the payment ledger.
       console.warn('[ads-gate] purchase conversion suppressed', {
         reference: verdict.reference,
+        claim: conversion?.claim ?? 'absent',
         reasons: conversion?.reasons ?? ['server_conversion_verdict_absent'],
       })
     }
