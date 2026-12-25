@@ -24,6 +24,12 @@ CREATE POLICY leads_authenticated_business_insert
     AND business_id IN (SELECT business_id FROM public.get_current_staff())
   );
 
+-- Preserve the public marketing form while removing every other anonymous
+-- table capability. RLS above limits that INSERT to platform-level leads.
+REVOKE ALL ON TABLE public.leads FROM anon;
+GRANT INSERT ON TABLE public.leads TO anon;
+GRANT INSERT ON TABLE public.leads TO authenticated;
+
 DO $assert$
 BEGIN
   IF NOT EXISTS (
