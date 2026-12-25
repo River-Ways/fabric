@@ -303,7 +303,7 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
  */
 :root {
   --av-raylight-surface-0:#EAE6DB;
-  --av-raylight-surface-1:#F5F1E6fff;
+  --av-raylight-surface-1:#F5F1E6;
   --av-raylight-surface-2:#F5F1E6;
   --av-raylight-border-soft:rgba(17,17,17,.09);
   --av-raylight-border-hover:rgba(17,17,17,.18);
@@ -1831,7 +1831,7 @@ textarea {
 */
 :root {
   --av-design-bg: #F5F1E6;
-  --av-design-surface: #F5F1E6fff;
+  --av-design-surface: #F5F1E6;
   --av-design-surface-muted: #EAE6DB;
   --av-design-text: #101614;
   --av-design-text-muted: #55615C;
