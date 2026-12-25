@@ -63,21 +63,39 @@ security definer
 set search_path = public, pg_temp
 as $fn$
 declare
+  v_claims_text text;
+  v_claims jsonb;
   v_has_claims boolean;
+  v_is_service_role boolean;
+  v_subject text;
 begin
-  -- Server-side sessions (no JWT: triggers, cron, edge functions, webhooks)
-  -- are authorized by design. A browser session — which always presents
-  -- claims, even an empty set — must be a member of the target business.
-  v_has_claims :=
-    (coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb->>'sub')
-    is not null;
+  -- Only an absent/empty claims setting denotes a trusted internal caller.
+  -- Any supplied claims must be a JSON object and must prove either the
+  -- service_role identity or a subject that resolves to business membership.
+  v_claims_text := nullif(current_setting('request.jwt.claims', true), '');
 
-  if v_has_claims then
-    if not exists (
-      select 1 from public.get_current_staff() cs
-      where cs.business_id = p_business_id
-    ) then
+  if v_claims_text is null then
+    v_has_claims := false;
+  else
+    v_has_claims := true;
+    v_claims := v_claims_text::jsonb; -- malformed JSON raises; fail closed
+    if jsonb_typeof(v_claims) <> 'object' then
       return;
+    end if;
+
+    v_is_service_role := v_claims->>'role' = 'service_role';
+    v_subject := v_claims->>'sub';
+
+    if not v_is_service_role then
+      if v_subject is null then
+        return;
+      end if;
+      if not exists (
+        select 1 from public.get_current_staff() cs
+        where cs.business_id = p_business_id
+      ) then
+        return;
+      end if;
     end if;
   end if;
 
