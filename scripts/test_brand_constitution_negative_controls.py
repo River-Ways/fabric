@@ -6,6 +6,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -34,22 +35,15 @@ def write(root: Path, name: str, value: str) -> None:
     path.write_text(value, encoding="utf-8")
 
 def fixture(root: Path) -> None:
-    write(root, "AVENIZE-CONSTITUTION.md", "\n".join([
-        "Lagos Kinetic Engine", "Colour constitution", "Typography constitution",
-        "Component law", "Signature verification seal", "Engineering enforcement",
-        "Definition of done", "FIX → VERIFY → INDEPENDENT VALIDATE → CERTIFY → CLOSE",
-    ]))
-    write(root, "src/main.tsx", "import './styles/avenize.css'")
-    write(root, "src/styles/avenize.css", '@import "./avenize-constitution.css";')
-    write(root, "src/styles/avenize-constitution.css", BASE_TOKEN_CSS)
-    write(root, "src/pages/probe.tsx", "export const Probe = true")
-    write(root, "src/components/probe.tsx", "export const Probe = true")
-    write(root, "src/lib/probe.ts", "export const Probe = true")
-    write(root, "src/hooks/probe.ts", "export const Probe = true")
-    write(root, "package.json", json.dumps({"scripts":{"deploy":"npm run deploy:cloudflare"}}))
-    write(root, "vercel.json", json.dumps({"git":{"deploymentEnabled":False},"github":{"autoAlias":False}}))
-    write(root, "wrangler.jsonc", '{"name": "avenize", "main": "./cloudflare/worker.ts"}')
-    write(root, "index.html", "The Home of Human Progress")
+    # Exercise the real repository contract, not a hand-built partial fixture.
+    # The old fixture omitted required brand assets and the Cloudflare fallback
+    # wrapper, so the positive control failed before any negative mutation ran.
+    shutil.copytree(
+        ROOT,
+        root,
+        dirs_exist_ok=True,
+        ignore=shutil.ignore_patterns(".git", "node_modules", "dist", "coverage", ".vercel"),
+    )
 
 def run_gate(root: Path) -> int:
     GATE.ROOT = root
