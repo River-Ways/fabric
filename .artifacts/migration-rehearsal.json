@@ -1,0 +1,235 @@
+{
+  "automation": "C \u2014 database and migration safety rehearsal",
+  "repository": "akinsify00511-cpu/fabric (canonical: River-Ways/fabric)",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "run_started_epoch": 1798182150,
+  "run_date_utc": "2026-12-25",
+  "environment": {
+    "python": "Python 3.13.15",
+    "bash": "GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)",
+    "git": "git version 2.47.3",
+    "psql_present": false,
+    "pg_isready_present": false,
+    "psql_probe": "`psql -c 'select 1'` -> exit 127, 'psql: command not found'",
+    "docker_client_present": true,
+    "docker_daemon_reachable": false,
+    "docker_probe": "`docker info` -> exit 1; 'failed to connect to the docker API at unix:///var/run/docker.sock ... no such file or directory'",
+    "database_available": false,
+    "database_version": null,
+    "note": "Per the environment contract no database was installed and no container was pulled. DB-dependent steps are BLOCKED, not PASS."
+  },
+  "chain": {
+    "migration_count": 469,
+    "ordering": "filename sort ascending",
+    "first": "001_initial_schema.sql",
+    "last": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
+    "filename_listing_sha256": "50dc3ec7defb84f0688755576029296af66b4e5939ebb4b07831660622048a04",
+    "shim": "tests/database/ci_shim.sql",
+    "shim_sha256": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
+    "filename_listing_method": "sha256 of '\\n'.join(sorted names) with no trailing newline"
+  },
+  "input_hashes": {
+    "supabase/contract/convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+    "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+    "scripts/check_migration_apply.py": "a7dab1be1a693f1153017b090e67727aac1cefe59f13cc760b0e99c28f11fdb8",
+    "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be",
+    "scripts/check_shadowed_table_definitions.py": "76c09dd100e63040b550943893e317c3fdf46a86f620e39bc4727f425a7e5b33",
+    ".github/workflows/schema-drift.yml": "4fd9b265de2938211399ef24234c8cad77ca7fd3b9808fd278d7056f61cd1ec2",
+    ".github/workflows/ci.yml": "c2452a1c25033380f59d303f42b7f0a4dce998b43afe1b9fecd8ab844878d0e2"
+  },
+  "steps": {
+    "1_provision_disposable_postgres15": {
+      "result": "BLOCKED",
+      "evidence_class": "BLOCKED",
+      "detail": "No psql/pg_isready in sandbox; docker client present but daemon socket absent. Not installed per environment contract.",
+      "exit_code": 127
+    },
+    "2_apply_shim_and_full_chain_check_migration_apply": {
+      "result": "BLOCKED",
+      "evidence_class": "BLOCKED",
+      "detail": "scripts/check_migration_apply.py requires a psql binary on PATH; it raises FileNotFoundError before applying anything. Cannot run.",
+      "command": "python3 scripts/check_migration_apply.py",
+      "executed": false
+    },
+    "3_idempotency_replay": {
+      "result": "BLOCKED",
+      "evidence_class": "BLOCKED",
+      "detail": "Requires a database. Known-unfixed defect carried forward from the measured runs of 2026-12-21 (#1009) and 2026-12-24 (#1036): 93/469 fail on second application. NOT re-measured this run.",
+      "executed": false
+    },
+    "4_missing_object_baseline": {
+      "result": "PASS",
+      "evidence_class": "TEST-CONFIRMED",
+      "detail": "Disposable fixture (no database): 001 declares widget(id); 002 re-declares widget(id,colour) with CREATE TABLE IF NOT EXISTS -> check_shadowed_table_definitions.py exits 1 and names 'colour'. Recording the baseline makes it exit 0 (ratchet). An ALTER TABLE ... ADD COLUMN IF NOT EXISTS repair makes it exit 0 with 0 shadowed columns. The silent no-op is real and detectable.",
+      "commands": [
+        "python3 scripts/check_shadowed_table_definitions.py  # repo: exit 0, 74 duplicate tables, 0 shadowed columns",
+        "python3 scripts/check_shadowed_repair_coverage.py  # exit 0, 330/330 repair columns intact"
+      ],
+      "fixture_exit_codes": [
+        1,
+        0,
+        0
+      ]
+    },
+    "5_prerequisites_and_privileges": {
+      "result": "PARTIAL",
+      "evidence_class": "SOURCE-CONFIRMED",
+      "detail": "Static only; live grants unverifiable without a database. postgis (20260817110000) guarded by CREATE EXTENSION in a block that RAISEs NOTICE and by pg_extension checks before geography columns. pg_cron/pg_net/vault scheduling guarded by to_regnamespace('cron')/('net')/('vault') (20260926223426 lines 37-38). pgcrypto+ltree and the anon/authenticated/service_role roles, auth/storage/supabase_migrations schemas are supplied by tests/database/ci_shim.sql. gen_random_uuid() is core in PG13+ so the late CREATE EXTENSION pgcrypto at 20260101000014 is not a prerequisite gap.",
+      "unresolved": [
+        "Live extension set on the rehearsal database (BLOCKED)",
+        "Live grant/role matrix after the chain (BLOCKED)"
+      ]
+    },
+    "6_scope_match": {
+      "result": "PASS",
+      "evidence_class": "TEST-CONFIRMED",
+      "detail": "13/13 entries, exact order, all sha256 match the approved snapshot.",
+      "command": "python3 scripts/validate_convergence_plan.py",
+      "exit_code": 0,
+      "approved_set_size": 13,
+      "hashes_verified": 13
+    },
+    "7_negative_controls": {
+      "result": "PASS",
+      "evidence_class": "TEST-CONFIRMED",
+      "detail": "Independent controls against temp copies of plan+approved (real files never mutated), plus the repository guard suite.",
+      "independent_controls": {
+        "baseline_unmutated": {
+          "exit": 0
+        },
+        "approved_sha256_mutated": {
+          "exit": 8,
+          "message": "sha256 mismatch for 20261016120000_convergence_residual_column_repair.sql"
+        },
+        "approved_entry_dropped": {
+          "exit": 5
+        },
+        "approved_set_reordered": {
+          "exit": 5
+        },
+        "plan_gained_unapproved_entry": {
+          "exit": 5
+        },
+        "restore_unmutated": {
+          "exit": 0
+        }
+      },
+      "repo_guards": {
+        "command": "bash scripts/test_convergence_guards.sh",
+        "exit_code": 0,
+        "passed": 21,
+        "failed": 0
+      },
+      "verifier_negatives": {
+        "command": "bash scripts/test_verifier_negatives.sh",
+        "exit_code": 0,
+        "passed": 8,
+        "failed": 0,
+        "scope": "production verifiers fail closed (unreachable host, lying 404, missing key)"
+      }
+    }
+  },
+  "findings": [
+    {
+      "id": "C1",
+      "severity": "high",
+      "status": "OPEN \u2014 tracked by #1009 and #1036, unfixed at this candidate",
+      "title": "Replay is not idempotent",
+      "evidence_class": "SOURCE-CONFIRMED (this run) / TEST-CONFIRMED (2026-12-21, 2026-12-24 runs)",
+      "detail": "93/469 migrations fail a second application (88 'already exists', 3 return-type changes, 1 non-unique function name, 1 tenant assertion). Not re-measured here: no database."
+    },
+    {
+      "id": "C2",
+      "severity": "high",
+      "status": "OPEN",
+      "title": "Replay silently duplicates seed rows in two tables",
+      "evidence_class": "SOURCE-CONFIRMED",
+      "detail": "(a) 20261003134400_commercial_marketplace_pricing.sql:32 declares unique(product_code,currency,billing_cycle,region_code) with default NULLS DISTINCT and :178-187 seeds region_code = null, so the :188 ON CONFLICT target never matches and every replay inserts 7 more commercial_prices rows (money-adjacent). (b) 20260101000001_email_templates.sql:35 is a bare multi-row INSERT of 3 default templates with no ON CONFLICT. Both verified in source at this SHA."
+    },
+    {
+      "id": "C3",
+      "severity": "high",
+      "status": "OPEN \u2014 tracked by #1036",
+      "title": "Replay regresses two security controls",
+      "evidence_class": "SOURCE-CONFIRMED",
+      "detail": "041_business_insert_policy.sql:80 GRANT ALL ON user_xp TO postgres, anon, authenticated, service_role and :97 CREATE POLICY 'Allow all on user_xp' USING (true); 074_critical_rls_fix.sql aborts before its repair on replay. Also zz_rpc_role_authorization_closure.sql aborts before its guarded redefinition of public.intelligence_capacity(uuid)."
+    },
+    {
+      "id": "C4",
+      "severity": "medium",
+      "status": "OPEN \u2014 fix proposed in PR #995 (draft, unmerged since 2026-12-20)",
+      "title": "The convergence scope gate is still not executed by any workflow step",
+      "evidence_class": "SOURCE-CONFIRMED",
+      "detail": "No step in any .github/workflows file runs scripts/validate_convergence_plan.py or scripts/test_convergence_guards.sh. They are listed only in the paths: filters of schema-drift.yml, so a change to them triggers the workflow but the checks never run. The gate passes on this candidate (exit 0, 13/13), so merging #995 is safe \u2014 but merge is human-only."
+    },
+    {
+      "id": "C5",
+      "severity": "medium",
+      "status": "NEW this run",
+      "title": "Five validator scripts are in the schema-drift path filters and in no workflow step",
+      "evidence_class": "SOURCE-CONFIRMED",
+      "detail": "schema-drift.yml paths: list scripts/validate_convergence_plan.py, approve_convergence_plan.py, probe_convergence_state.py, apply_convergence_plan.sh and verify_live_db.sh, but no workflow step in any file executes them (verified by grepping every `run:` line in .github/workflows). A path filter is not a gate: the file is watched and never checked. #995 closes 1 of the 5 (validate) and adds the guards script. scripts/test_verifier_negatives.sh is likewise executed by no workflow step even though it passes 8/8 here."
+    },
+    {
+      "id": "C6",
+      "severity": "low",
+      "status": "INFERRED",
+      "title": "Static replay-hazard surface (upper bound, not a failure count)",
+      "evidence_class": "INFERRED",
+      "detail": "Coarse regex scan over 469 files, comments stripped: 772 CREATE POLICY without a same-file DROP POLICY IF EXISTS, 100 CREATE INDEX without IF NOT EXISTS, 6 CREATE TYPE without IF NOT EXISTS, 303 INSERT INTO without a following ON CONFLICT. This is a hazard surface, not the measured failure list: many of those statements sit inside DO/EXCEPTION blocks or are re-created after a DROP in another form, and 303 inserts is far more than the 2 tables measured as duplicating. Reported as an indicator only; the measured number is 93 failures and it was not re-measured this run."
+    }
+  ],
+  "ci_wiring_review": {
+    "wired_and_executed_as_steps": [
+      "scripts/check_migration_apply.py (ci.yml:244, job database-tests)",
+      "scripts/check_shadowed_table_definitions.py (schema-drift.yml:142)",
+      "scripts/check_shadowed_repair_coverage.py (schema-drift.yml:147)"
+    ],
+    "listed_in_path_filters_but_never_run": [
+      "scripts/validate_convergence_plan.py",
+      "scripts/approve_convergence_plan.py",
+      "scripts/probe_convergence_state.py",
+      "scripts/apply_convergence_plan.sh",
+      "scripts/verify_live_db.sh"
+    ],
+    "never_run_by_any_step": [
+      "scripts/test_convergence_guards.sh",
+      "scripts/test_verifier_negatives.sh"
+    ],
+    "runner_state": "GitHub Actions cannot allocate runners on this account (runner_id=0, zero steps). Every workflow job, including the ones above, is infrastructure BLOCKED. No workflow is claimed to have executed."
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "severity": "high",
+      "title": "No database in the sandbox",
+      "detail": "psql absent (exit 127) and pg_isready absent; docker daemon socket absent. Provisioning, chain application, idempotency replay and tests/database/*.sql are therefore BLOCKED, not PASS."
+    },
+    {
+      "id": "B2",
+      "severity": "high",
+      "title": "REPLAY-NOT-IDEMPOTENT",
+      "detail": "93/469 fail on replay per the measured runs; unfixed at this candidate (C1)."
+    },
+    {
+      "id": "B3",
+      "severity": "high",
+      "title": "REPLAY-DUPLICATES-SEED-ROWS",
+      "detail": "commercial_prices and email_templates duplicate rows on replay (C2). commercial_prices is money-adjacent."
+    },
+    {
+      "id": "B4",
+      "severity": "medium",
+      "title": "Scope gate not in blocking CI",
+      "detail": "C4/C5. Fix proposed in draft PR #995; merge is human-only."
+    }
+  ],
+  "not_claimed": [
+    "The migration chain was NOT applied this run. 'Applies cleanly' is not re-asserted.",
+    "Idempotency was NOT re-measured. The 93/469 figure is carried forward from measured runs and labelled as such.",
+    "No certification of any gate. No production contact; SUPABASE_DB_URL was never read.",
+    "No migration and no convergence_plan.approved.json were edited."
+  ],
+  "verdict": "NOT CERTIFIED \u2014 primary rehearsal BLOCKED (no database); two high-severity replay defects remain open at this candidate; scope match and negative controls PASS with fresh evidence."
+}
