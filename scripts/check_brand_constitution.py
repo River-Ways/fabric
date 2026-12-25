@@ -7,7 +7,7 @@ This gate protects the approved Avenize identity:
 - Fraunces / Plus Jakarta Sans / JetBrains Mono typography
 - lowercase text-only avenize wordmark; no standalone icon
 - Cloudflare Worker as the primary production serving path
-- Vercel retained only for non-authoritative build/preview
+- Vercel deployments disabled until an isolated preview backend exists
 
 It deliberately checks effective brand files instead of historical design notes
 or agent skills, which may contain retired references for provenance.
@@ -31,8 +31,7 @@ def read_if_exists(path: str) -> str:
     """Read an optional file.
 
     Cloudflare Worker is the primary production host. Its manual main + PROMOTE
-    workflow is required for release. Vercel is a non-authoritative build/preview
-    project only.
+    workflow is required for release. Vercel deployments remain disabled until an isolated preview backend exists.
     """
     try:
         return read(path)
@@ -304,7 +303,7 @@ def main() -> int:
     print("brand: The Home of Human Progress")
     print("typeface: Fraunces + Plus Jakarta Sans + JetBrains Mono (self-hosted)")
     print("visual identity: forest-led, human, connected progress")
-    print("production route: Cloudflare Worker primary; Vercel build/preview only")
+    print("production route: Cloudflare Worker primary; Vercel deployments disabled")
 
     failures.extend(check_runtime_identity())
 
