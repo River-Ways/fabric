@@ -1,6 +1,8 @@
 # Ads Gate F-03 — Refund and Reversal Integrity
 
-**Status: PREPARED, NOT APPLIED.**
+**Status: APPLIED TO THE PRODUCTION DATABASE — edge functions NOT deployed.**
+The migration is live and verified (see matrix revision 7). The edge code that
+calls it is not, so production behaviour is unchanged until it is.
 **Migration:** `supabase/migrations_pending/20261225210000_refund_integrity.sql`
 **Privilege closure:** `supabase/migrations_pending/zzzzzzzzzzzzzzzzzzzzzzzzz_refund_integrity_grants.sql`
 **Database suite:** `tests/database/47_refund_integrity.sql` (written, not run, not wired)

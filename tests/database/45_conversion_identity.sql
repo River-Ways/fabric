@@ -133,7 +133,10 @@ SELECT tests.assert_true(
       JOIN pg_namespace n ON n.oid = c.relnamespace
      WHERE n.nspname = 'public' AND c.relname = 'conversion_claims'
        AND i.indisunique
-       AND (SELECT array_agg(a.attname ORDER BY a.attname)
+       -- attname is name[]; ARRAY[...] is text[]. There is no name[] = text[]
+       -- operator, so cast the aggregate. This suite had never been executed
+       -- against a real PostgreSQL until now.
+       AND (SELECT array_agg(a.attname::text ORDER BY a.attname)
               FROM unnest(i.indkey) k
               JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = k)
            = ARRAY['provider', 'reference']

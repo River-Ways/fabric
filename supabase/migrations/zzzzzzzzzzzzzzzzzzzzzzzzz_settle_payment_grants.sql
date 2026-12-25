@@ -15,6 +15,14 @@
 
 do $closure$
 begin
+  -- Guarded on existence: a closure file that raises when its function is
+  -- absent blocks a chain re-run or a rollback-then-reapply. Observed by
+  -- executing this file standalone against the live database.
+  if to_regprocedure('public.settle_payment(text,text,timestamptz,jsonb)') is null then
+    raise notice 'settle_payment absent — nothing to close';
+    return;
+  end if;
+
   if exists (select 1 from pg_roles where rolname = 'anon') then
     execute 'revoke all on function public.settle_payment(text, text, timestamptz, jsonb) from anon';
   end if;
@@ -29,4 +37,10 @@ begin
 end
 $closure$;
 
-revoke all on function public.settle_payment(text, text, timestamptz, jsonb) from public;
+do $pub$
+begin
+  if to_regprocedure('public.settle_payment(text,text,timestamptz,jsonb)') is not null then
+    execute 'revoke all on function public.settle_payment(text, text, timestamptz, jsonb) from public';
+  end if;
+end
+$pub$;

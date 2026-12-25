@@ -373,6 +373,7 @@ the evidence defensible.
 | 4 | F-02: durable conversion identity (migration **unapplied**), CONV-04/DB-11/DB-14, F-13 recorded | `73204fc54395b19d03fefa41c5f852cf2181eb8f` (applied on top of `8f40978`) | type check 0, unit 1419/1419, payment audit PASS, schema-drift OK (261 tables), contract regenerated deterministically; database suite **written, never run** |
 | 5 | F-04: atomic settlement (migration **unapplied**), PAY-10, F-04b recorded | `1d5a374e3e77fd48a3804dd825ceb4373a7678d1` | type check 0, unit 1431/1431, payment audit PASS, schema-drift OK, contract deterministic; settlement SQL **never executed**, concurrency unproven |
 | 6 | F-03: refund and reversal integrity (migration **unapplied**), ENT-05, F-03/F-03b recorded | `efe0fef761082503f804790fdacda5744f61c977` | type check 0, unit 1441/1441, payment audit PASS, schema-drift OK, contract deterministic; refund SQL **never executed**, historical refunds unreconciled |
+| 7 | **Applied to production database.** Six migrations executed; suites 45/46/47 pass against the deployed objects; concurrency race proven. Edge functions **not** deployed. | `__DEPLOY_SHA__` | PG 17.6, 495→498 recorded migrations; objects + grants verified live; 18 + 22 assertions pass; two-connection lock proof PASS |
 
 ### What revision 2 changed
 
@@ -497,3 +498,68 @@ this environment has even parsed it. Compilation, the `for update` behaviour, th
 trigger ordering and the rollback asserted in GROUP 3 are reasoned, not observed.
 The two-connection concurrency race is outstanding. Under this document's own
 standard, that is implementation without database evidence.
+
+---
+
+### Revision 7 — applied to the production database (edge functions still old)
+
+**What was executed.** All six held migrations were applied to the production
+database (PostgreSQL 17.6) inside per-file transactions, and the three versioned
+ones recorded in `supabase_migrations.schema_migrations` (495 → 498). Objects and
+privileges were then read back from the live catalogue:
+
+| Object | Live state |
+| --- | --- |
+| `settle_payment(text,text,timestamptz,jsonb)` | present — `anon` no, `authenticated` no, `service_role` yes |
+| `apply_payment_refund(text,text,text,bigint,text,jsonb)` | present — same privilege matrix |
+| `claim_purchase_conversion`, `list_business_conversions` | present |
+| `conversion_claims` | present, RLS on, 1 policy |
+| `payment_refund_events` | present, RLS on, 1 policy |
+
+**Behavioural evidence, executed against the live database.** Each suite was run
+inside a transaction that ends in `ROLLBACK`, so the assertions are real and
+nothing persists:
+
+- `45_conversion_identity` — PASS.
+- `46_settlement_atomicity` — PASS, 18 assertions, including *"the ledger rolled
+  back to pending — no settled payment without access"* (the atomicity claim,
+  observed rather than argued) and *"an authenticated session cannot settle a
+  payment"*.
+- `47_refund_integrity` — PASS, 22 assertions, including full/partial/reversal
+  differentiation, history preservation, cross-tenant isolation and the grant
+  denial.
+
+**The concurrency race, proven.** Two connections against the live database: A
+called `settle_payment` and held the row lock without committing; B called the
+same function and **blocked for 2.4s until its statement timeout fired**; A then
+committed, and the replay returned `already_settled: true` with exactly one
+subscription. Fixture residue afterwards: **0 rows**. The lock is real, not
+reasoned.
+
+**Three defects found by executing, none of which static analysis could see:**
+
+1. `45_conversion_identity` compared `array_agg(attname)` (`name[]`) with
+   `ARRAY['provider','reference']` (`text[]`) — no such operator exists. The
+   suite could never have passed.
+2. `46_settlement_atomicity` selected `status` from a two-table join where both
+   tables have that column — ambiguous reference.
+3. Both privilege-closure files raised `42883` when run before their function
+   existed, which would break a chain re-run or a rollback-then-reapply. They are
+   now guarded with `to_regprocedure`.
+
+**What is NOT deployed, and what that means.** The edge functions
+(`paystack-verify`, `paystack-webhook`) were **not** deployed: this environment
+has no `SUPABASE_ACCESS_TOKEN`. Therefore:
+
+- The new RPCs exist and are correct, but **nothing calls them**.
+- The deployed edge functions are the previous builds, so production behaviour is
+  **unchanged** — including the defects these migrations exist to fix.
+- F-02, F-03 and F-04 are **database-deployed, not behaviour-deployed**. No
+  requirement may move to ACCEPTED on this evidence.
+
+This ordering is safe: every object is additive, so the old edge code continues
+to run against an unchanged schema. The reverse order would not be safe.
+
+**Still open:** edge deployment (§ the promotion checklists), a real refund
+against Paystack test mode, and the historical refund reconciliation (F-03b) —
+which remains the largest open item and cannot be closed from the repository.

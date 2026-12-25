@@ -192,7 +192,7 @@ BEGIN
   r := public.settle_payment('paystack', current_setting('test.ref3'), now(), '{}'::jsonb);
   PERFORM tests.assert_eq((r ->> 'settled')::boolean, true, 'the retry settles once the blocker is gone');
   PERFORM tests.assert_eq(
-    (SELECT status FROM public.business_subscriptions sb
+    (SELECT sb.status FROM public.business_subscriptions sb
        JOIN public.payment_transactions pt ON pt.business_id = sb.business_id
       WHERE pt.provider_reference = current_setting('test.ref3')),
     'active', 'the retry activates the subscription');
