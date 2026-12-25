@@ -9,7 +9,7 @@ if (!/MAX_BODY_BYTES\s*=\s*256\s*\*\s*1024/.test(dispatch)) failures.push('dispa
 if (!/req\.text\(\)/.test(dispatch)) failures.push('dispatch-webhooks must measure the actual request body')
 if (!/Object\.keys\(payload\)\.length\s*>\s*MAX_PAYLOAD_KEYS/.test(dispatch)) failures.push('dispatch-webhooks must cap payload field count')
 if (!/target\.protocol\s*!==\s*['"]https:/.test(outbound)) failures.push('webhook destinations must require HTTPS')
-if (!/localhost/.test(outbound) || !/127\.0\.0\.1/.test(outbound) || !/169\.254\./.test(outbound)) failures.push('private/loopback/link-local webhook destinations must be blocked')
+if (!/localhost/.test(outbound) || !/a\s*===\s*127/.test(outbound) || !/a\s*===\s*169\s*&&\s*b\s*===\s*254/.test(outbound)) failures.push('private/loopback/link-local webhook destinations must be blocked')
 if (!/endsWith\(['"]\.local['"]\)/.test(outbound) || !/endsWith\(['"]\.internal['"]\)/.test(outbound)) failures.push('internal DNS suffixes must be blocked')
 if (!/resolveDns\(host, ['"]A['"]\)/.test(outbound) || !/resolveDns\(host, ['"]AAAA['"]\)/.test(outbound) || !/addresses\.every\(isGloballyRoutableAddress\)/.test(outbound) || !/Deno\.resolveDns\(host, type\)/.test(dispatch)) failures.push('webhook hostnames must be resolved and private resolved addresses rejected')
 if (!/redirect:\s*['"]manual['"]/.test(dispatch)) failures.push('webhook fetch must not follow redirects into private networks')
