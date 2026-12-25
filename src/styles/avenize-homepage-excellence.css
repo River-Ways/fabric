@@ -2,20 +2,6 @@
    10/10 gate: category clarity, business storytelling, purposeful motion,
    responsive composition, accessibility, and reduced-motion parity.
 */
-:root{
-  --av-home-ink:#101114;
-  --av-home-muted:#5d626b;
-  --av-home-line:rgba(16,17,20,.12);
-  --av-home-soft:#f4f4f1;
-  --av-home-paper:#fbfbf8;
-  --av-home-dark:#111214;
-  --av-home-gold:#d4af37;
-  --av-home-blue:#0b1f44;
-  --av-home-crm:#3659e8;
-  --av-home-finance:#16834f;
-  --av-home-people:#b56b00;
-  --av-home-work:#8a43c7;
-}
 .av-home-excellence{background:var(--av-home-paper);color:var(--av-home-ink);overflow:clip}
 .av-home-excellence .av-home-nav{position:absolute;inset:0 0 auto;z-index:50;padding:18px 22px 0;background:transparent;color:var(--av-home-ink)}
 .av-home-nav__inner{max-width:1400px;margin:0 auto;min-height:72px;display:grid;grid-template-columns:minmax(245px,1fr) auto minmax(300px,1fr);align-items:stretch;border:1px solid rgba(16,17,20,.10);background:rgba(255,255,255,.58);color:var(--av-home-ink);box-shadow:0 14px 45px rgba(16,17,20,.08);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%)}

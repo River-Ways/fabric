@@ -172,6 +172,12 @@ body {
   --av-home-line: rgba(85, 97, 92, 0.18);
   --av-home-paper: #F5F1E6;
   --av-home-soft: #EDE8DB;
+  --av-home-muted: #55615C;
+  --av-home-dark: #12372A;
+  --av-home-crm: #12372A;
+  --av-home-finance: #0F7A55;
+  --av-home-people: #D9A21B;
+  --av-home-work: #55615C;
 }
 
 html[data-avenize-surface="public"] .av-home-excellence {
