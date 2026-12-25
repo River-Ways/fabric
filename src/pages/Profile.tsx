@@ -11,6 +11,13 @@ import { AlertTriangle, Briefcase, Camera, Check, Loader2, Shield, Trash2, X } f
 import { checkPasswordCompromised, passwordSecurityMessage } from '../lib/passwordSecurity'
 import { resolvePasswordIdentityState, type PasswordIdentityState } from '../lib/passwordIdentity'
 
+type AccountDeletionRequest = {
+  id: string
+  status: string
+  requested_at: string
+  scope: { note?: string; requires_ownership_transfer?: boolean; business_count?: number } | null
+}
+
 export default function Profile() {
   const navigate = useNavigate()
   const { staff, refreshStaff } = useAuth()
@@ -62,7 +69,8 @@ export default function Profile() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [deletingAccount, setDeletingAccount] = useState(false)
-  const [deleteStatus, setDeleteStatus] = useState<string | null>(null)
+  const [deleteRequest, setDeleteRequest] = useState<AccountDeletionRequest | null>(null)
+  const [cancellingDeletion, setCancellingDeletion] = useState(false)
 
   useEffect(() => {
     if (!staff) return
@@ -103,14 +111,18 @@ export default function Profile() {
 
   useEffect(() => {
     if (!staff?.user_id) return
+    let active = true
     void supabase
       .from('account_deletion_requests')
-      .select('status')
+      .select('id,status,requested_at,scope')
       .eq('user_id', staff.user_id)
       .order('requested_at', { ascending: false })
       .limit(1)
       .maybeSingle()
-      .then(({ data }) => setDeleteStatus((data?.status as string | undefined) || null))
+      .then(({ data }) => {
+        if (active) setDeleteRequest((data as AccountDeletionRequest | null) ?? null)
+      })
+    return () => { active = false }
   }, [staff?.user_id])
 
   const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -246,13 +258,47 @@ export default function Profile() {
       console.error('Account deletion request error:', deletionError)
       setError('We could not submit the deletion request. Please try again or contact support.')
     } else {
-      const status = (data?.status as string | undefined) || 'requested'
-      setDeleteStatus(status)
+      const result = data as {
+        request_id?: string
+        status?: string
+        requested_at?: string
+        scope?: AccountDeletionRequest['scope']
+      }
+      if (result.request_id && result.status) {
+        setDeleteRequest({
+          id: result.request_id,
+          status: result.status,
+          requested_at: result.requested_at ?? new Date().toISOString(),
+          scope: result.scope ?? null,
+        })
+      }
       setShowDeleteConfirm(false)
       setDeleteConfirmText('')
-      setMessage('Deletion request received. Avenize will process your personal account data according to the retention policy.')
+      setMessage('Your deletion request has been recorded for privacy review. No data has been erased yet.')
     }
     setDeletingAccount(false)
+  }
+
+  const handleCancelDeletion = async () => {
+    if (cancellingDeletion) return
+    const confirmed = await dialogConfirm('Withdraw your pending deletion request? No data has been erased.', {
+      tone: 'danger',
+      title: 'Withdraw deletion request?',
+      confirmLabel: 'Withdraw request',
+      cancelLabel: 'Keep request',
+    })
+    if (!confirmed) return
+
+    setCancellingDeletion(true)
+    setError('')
+    const { data, error: cancelError } = await supabase.rpc('cancel_account_deletion')
+    if (cancelError || !(data as { ok?: boolean } | null)?.ok) {
+      setError('We could not withdraw the request. It may already be under final review.')
+    } else {
+      setDeleteRequest(previous => previous ? { ...previous, status: 'cancelled' } : null)
+      setMessage('Your deletion request has been withdrawn. No data has been erased.')
+    }
+    setCancellingDeletion(false)
   }
 
   const role = staff?.active_role ?? staff?.role ?? 'staff'
@@ -315,7 +361,43 @@ export default function Profile() {
 
       {activeTab === 'security' && <div className="space-y-6">
         <form onSubmit={handlePasswordChange} className="bg-white rounded-2xl border border-black/[0.06] p-6 space-y-4"><div className="flex items-center gap-3"><Shield className="w-5 h-5" /><h2 className="font-semibold">{passwordIdentityState === 'oauth' ? 'Set a password' : 'Password'}</h2></div>{passwordIdentityState === 'oauth' ? <p className="text-sm text-black/50">You signed in with Google. You can create an Avenize password here so you can also sign in with your email and password.</p> : passwordIdentityState === 'password' ? <input type="password" autoComplete="current-password" required value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} placeholder="Current password" className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /> : <p className="text-sm text-black/50">We are verifying your sign-in method. Refresh the page before changing your password.</p>}<input type="password" autoComplete="new-password" required value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder={passwordIdentityState === 'oauth' ? 'Create password' : 'New password'} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><input type="password" autoComplete="new-password" required value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} placeholder="Confirm password" className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><button disabled={securityLoading || passwordIdentityState === 'unknown'} className="w-full rounded-lg bg-[var(--av-primary)] text-white py-3 text-sm font-medium disabled:opacity-50">{securityLoading ? 'Updating…' : passwordIdentityState === 'oauth' ? 'Set password' : 'Update password'}</button></form>
-        <div className="bg-white rounded-2xl border border-[var(--av-danger)]/30 p-6"><div className="flex items-start gap-4"><Trash2 className="w-5 h-5 text-[var(--av-danger)] mt-1" /><div className="flex-1"><h2 className="font-semibold text-[var(--av-danger)]">Delete account</h2><p className="text-sm text-black/60 mt-1">Request deletion of your personal Avenize account data. Organization-owned records are handled under retention and legal-hold rules.</p>{deleteStatus ? <div className="mt-4 rounded-lg bg-[var(--av-success-soft)] p-3 text-sm">Deletion request status: <strong>{deleteStatus}</strong></div> : !showDeleteConfirm ? <button type="button" onClick={() => setShowDeleteConfirm(true)} className="mt-4 px-4 py-2 rounded-lg border border-[var(--av-danger)]/30 text-[var(--av-danger)] text-sm font-medium">Request account deletion</button> : <div className="mt-4 space-y-3"><div className="rounded-lg bg-[var(--av-danger-soft)] p-3 text-xs flex gap-2"><AlertTriangle size={15} className="shrink-0" /><span>Type <strong>DELETE</strong> to confirm. The request is submitted to Avenize's privacy control plane; it does not directly delete organization-owned business records.</span></div><input value={deleteConfirmText} onChange={event => setDeleteConfirmText(event.target.value)} placeholder="Type DELETE" className="w-full rounded-lg border border-[var(--av-danger)]/30 px-4 py-3 text-sm" /><div className="flex gap-2"><button type="button" onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmText('') }} className="flex-1 py-2 rounded-lg border border-black/10 text-sm">Cancel</button><button type="button" onClick={() => void handleDeleteAccount()} disabled={deleteConfirmText !== 'DELETE' || deletingAccount} className="flex-1 py-2 rounded-lg bg-[var(--av-danger)] text-white text-sm disabled:opacity-50">{deletingAccount ? 'Submitting…' : 'Confirm deletion'}</button></div></div>}</div></div></div>
+         <div className="bg-white rounded-2xl border border-[var(--av-danger)]/30 p-6">
+           <div className="flex items-start gap-4">
+             <Trash2 className="w-5 h-5 text-[var(--av-danger)] mt-1" />
+             <div className="flex-1">
+               <h2 className="font-semibold text-[var(--av-danger)]">Delete account</h2>
+               <p className="text-sm text-black/60 mt-1">Request deletion of your personal Avenize account data. This records a request for privacy review; it does not immediately erase data. Organization-owned records remain subject to retention and legal-hold rules.</p>
+               {deleteRequest && ['requested', 'in_review'].includes(deleteRequest.status) ? (
+                 <div className="mt-4 rounded-lg bg-[var(--av-success-soft)] p-3 text-sm">
+                   <p>Deletion request status: <strong>{deleteRequest.status}</strong></p>
+                   <p className="mt-1 text-xs text-black/50">Submitted {new Date(deleteRequest.requested_at).toLocaleString()}</p>
+                   {deleteRequest.scope?.note && <p className="mt-2 text-xs leading-5">{deleteRequest.scope.note}</p>}
+                   <button type="button" onClick={() => void handleCancelDeletion()} disabled={cancellingDeletion} className="mt-3 rounded-lg border border-[var(--av-danger)]/30 px-3 py-2 text-xs font-medium text-[var(--av-danger)] disabled:opacity-50">
+                     {cancellingDeletion ? 'Withdrawing…' : 'Withdraw deletion request'}
+                   </button>
+                 </div>
+               ) : deleteRequest?.status === 'completed' ? (
+                 <div className="mt-4 rounded-lg bg-[var(--av-success-soft)] p-3 text-sm">Your latest deletion request is marked completed.</div>
+               ) : (
+                 <>
+                   {deleteRequest?.status && <div className="mt-4 rounded-lg bg-black/[0.03] p-3 text-xs">Previous request status: <strong>{deleteRequest.status}</strong></div>}
+                   {!showDeleteConfirm ? (
+                     <button type="button" onClick={() => setShowDeleteConfirm(true)} className="mt-4 px-4 py-2 rounded-lg border border-[var(--av-danger)]/30 text-[var(--av-danger)] text-sm font-medium">Request account deletion</button>
+                   ) : (
+                     <div className="mt-4 space-y-3">
+                       <div className="rounded-lg bg-[var(--av-danger-soft)] p-3 text-xs flex gap-2"><AlertTriangle size={15} className="shrink-0" /><span>Type <strong>DELETE</strong> to confirm. Your request will be reviewed; no data is erased by submitting this form.</span></div>
+                       <input value={deleteConfirmText} onChange={event => setDeleteConfirmText(event.target.value)} placeholder="Type DELETE" className="w-full rounded-lg border border-[var(--av-danger)]/30 px-4 py-3 text-sm" />
+                       <div className="flex gap-2">
+                         <button type="button" onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmText('') }} className="flex-1 py-2 rounded-lg border border-black/10 text-sm">Cancel</button>
+                         <button type="button" onClick={() => void handleDeleteAccount()} disabled={deleteConfirmText !== 'DELETE' || deletingAccount} className="flex-1 py-2 rounded-lg bg-[var(--av-danger)] text-white text-sm disabled:opacity-50">{deletingAccount ? 'Submitting…' : 'Confirm deletion'}</button>
+                       </div>
+                     </div>
+                   )}
+                 </>
+               )}
+             </div>
+           </div>
+         </div>
       </div>}
     </div>
   )
