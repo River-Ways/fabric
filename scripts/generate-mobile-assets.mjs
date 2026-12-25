@@ -51,7 +51,7 @@ for (const [dir, [width, height]] of Object.entries(androidSplash)) {
 // do not depend on JPEG icon support. Dimensions match the manifest declarations.
 await render('public/brand/avenize-icon-192.png', 192, 192, iconSvg(192))
 await render('public/brand/avenize-icon-512.png', 512, 512, iconSvg(512))
-await render('public/brand/avenize-maskable-512.png', 512, 512, iconSvg(512, 0))
+await render('public/brand/avenize-maskable-512.png', 512, 512, iconSvg(512, 140))
 await render('public/brand/avenize-apple-touch-icon.png', 180, 180, iconSvg(180))
 
 // Xcode's universal app icon and launch-screen image set.
