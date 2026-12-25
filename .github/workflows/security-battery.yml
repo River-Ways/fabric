@@ -52,10 +52,13 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.active_scan
     runs-on: ubuntu-latest
     steps:
-      - name: Install Nuclei
+      - name: Install pinned Nuclei release
         run: |
-          curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
-          nuclei -version
+          sudo apt-get update
+          sudo apt-get install --yes golang-go
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.4.10
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/bin/nuclei" -version
       - name: Run Nuclei against authorized Avenize target
         env:
           TARGET: ${{ inputs.live_target }}
