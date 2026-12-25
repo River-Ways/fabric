@@ -12,6 +12,20 @@ A separate Expo/React Native application previously lived under `mobile/`. It wa
 
 Capacitor is authoritative because it is the only shell that can actually be submitted, and because it inherits every web fix automatically — including the mobile sign-in fix and the responsive/accessibility work verified in the release closeout.
 
+## Direct Android distribution (without Google Play)
+
+Avenize may distribute a signed Android APK directly from the public Avenize download page at `/download/`. This is a separate, manual release path; building a QA APK does not publish it.
+
+Before publishing:
+- Configure the Android keystore secrets and the pinned `ANDROID_SIGNING_CERT_SHA256` GitHub secret.
+- Run the manual signed-release workflow with a `vMAJOR.MINOR.PATCH` version and `publish_android=true`.
+- The workflow must verify the APK with `apksigner`, compare its signer certificate fingerprint with the pinned secret, and generate a SHA-256 checksum.
+- The public GitHub Release must contain only the signed `avenize-android.apk` and its checksum as the stable download assets, with package ID `com.avenize.app`, source commit, version, APK digest and signer digest in the release notes.
+- The download page exposes the APK only when it can read both assets and both verification digests from a public release. No debug, unsigned, temporary or unverified APK may be linked.
+- Test a clean install and an in-place upgrade on supported Android devices before announcing the release. Confirm Android accepts the update with the same signing certificate.
+
+The PWA route remains available without an app store: open `app.avenize.com/app` in Chrome and use Install app / Add to Home screen. The direct APK route does not require a Google Play account.
+
 ## iOS
 
 - Bundle ID: `com.avenize.app`
