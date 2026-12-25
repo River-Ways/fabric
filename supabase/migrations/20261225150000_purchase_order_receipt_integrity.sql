@@ -25,8 +25,14 @@ CREATE POLICY po_business_create ON public.purchase_orders
   WITH CHECK (EXISTS (
     SELECT 1 FROM public.get_current_staff() cs
     WHERE cs.business_id = purchase_orders.business_id
-      AND cs.role IN ('owner','admin','manager')
-      AND (purchase_orders.created_by IS NULL OR purchase_orders.created_by = cs.id)
+      AND (
+        cs.role IN ('owner','admin')
+        OR (
+          cs.role = 'manager'
+          AND purchase_orders.created_by = cs.id
+          AND purchase_orders.status = 'draft'
+        )
+      )
   ));
 
 CREATE POLICY po_business_update ON public.purchase_orders
@@ -73,7 +79,14 @@ CREATE POLICY po_items_business_create ON public.purchase_order_items
     SELECT 1 FROM public.purchase_orders po
     JOIN public.get_current_staff() cs ON cs.business_id = po.business_id
     WHERE po.id = purchase_order_items.po_id
-      AND cs.role IN ('owner','admin','manager')
+      AND (
+        cs.role IN ('owner','admin')
+        OR (
+          cs.role = 'manager'
+          AND po.created_by = cs.id
+          AND po.status = 'draft'
+        )
+      )
       AND (
         purchase_order_items.product_id IS NULL
         OR EXISTS (
