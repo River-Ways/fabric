@@ -37,6 +37,29 @@ jobs:
         run: |
           mkdir -p security-artifacts
           semgrep scan --config p/security-audit --config p/owasp-top-ten --error --json --output security-artifacts/semgrep.json
+      - name: Summarize Semgrep findings for triage
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import collections, json, pathlib
+          path = pathlib.Path("security-artifacts/semgrep.json")
+          if not path.exists():
+              print("Semgrep JSON report not produced.")
+              raise SystemExit(0)
+          report = json.loads(path.read_text())
+          results = report.get("results", [])
+          print(f"Semgrep findings: {len(results)}")
+          grouped = collections.defaultdict(list)
+          for item in results:
+              grouped[item.get("check_id", "unknown")].append(item)
+          for rule, items in sorted(grouped.items()):
+              print(f"RULE {rule}: {len(items)}")
+              for item in items[:4]:
+                  start = item.get("start", {})
+                  extra = item.get("extra", {})
+                  message = " ".join(str(extra.get("message", "")).split())
+                  print(f"  {item.get('path')}:{start.get('line')} {message[:220]}")
+          PY
       - name: Run deterministic Avenize security audit
         run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
