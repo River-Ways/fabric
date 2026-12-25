@@ -25,6 +25,7 @@ interface Metrics {
 export default function OwnerInsights() {
   const { staff } = useAuth()
   const canView = ['owner', 'admin', 'manager'].includes(staff?.role || '')
+  const businessId = staff?.business_id ?? null
   const [activeTab, setActiveTab] = useState<'overview' | 'sarah' | 'modules'>('overview')
   const [activity, setActivity] = useState<ActivityItem[]>([])
   const [metrics, setMetrics] = useState<Metrics>({
@@ -37,8 +38,8 @@ export default function OwnerInsights() {
   const [loading, setLoading] = useState(true)
 
   const fetchRealData = useCallback(async () => {
-    if (!staff?.business_id) return
-    const biz = staff.business_id
+    if (!businessId) return
+    const biz = businessId
 
     const now = new Date()
     const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
@@ -86,11 +87,11 @@ export default function OwnerInsights() {
       user_email: a.user_id ? (userEmailMap[a.user_id] || 'Staff') : 'System',
     })))
     setLoading(false)
-  }, [staff?.business_id])
+  }, [businessId])
 
   useEffect(() => {
-    if (canView && staff?.business_id) void fetchRealData()
-  }, [canView, staff?.business_id, fetchRealData])
+    if (canView && businessId) void fetchRealData()
+  }, [canView, businessId, fetchRealData])
 
   if (!staff || !canView) return <Navigate to="/app" replace />
 
