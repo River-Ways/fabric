@@ -12,23 +12,31 @@ page.on('pageerror', (error) => pageErrors.push(error.message))
 try {
   const response = await page.goto(baseUrl, { waitUntil: 'networkidle' })
   if (!response || !response.ok()) throw new Error(`Marketing page returned ${response?.status() ?? 'no response'}`)
-  await page.getByRole('heading', { name: /You built the business/i }).waitFor()
-  await page.locator('#stories').waitFor()
-  await page.locator('#capabilities').waitFor()
-  await page.locator('#pricing').waitFor()
-  if (await page.getByRole('link', { name: /see pricing/i }).count() < 1) throw new Error('Expected canonical /pricing CTA on the marketing page')
-  await page.getByRole('link', { name: /get started/i }).first().click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('heading', { name: /what kind of business are you running/i }).waitFor()
-  await dialog.getByRole('button', { name: /services & consulting/i }).click()
-  await dialog.getByRole('button', { name: /^Next$/i }).click()
-  await dialog.getByRole('button', { name: /1–5 people/i }).click()
-  await dialog.getByRole('button', { name: /^Next$/i }).click()
-  await dialog.getByRole('button', { name: /Know what is happening/i }).click()
-  await dialog.getByRole('button', { name: /Continue to free setup/i }).click()
-  await page.waitForURL(/\/signup\?from=marketing-onboarding/)
+
+  await page.getByRole('heading', { name: /Your business is connected/i }).waitFor({ state: 'visible' })
+  for (const section of ['#why', '#business', '#experience']) {
+    await page.locator(section).waitFor({ state: 'visible' })
+  }
+
+  const pricingLink = page.getByRole('link', { name: /pricing/i }).first()
+  await pricingLink.waitFor({ state: 'visible' })
+  await pricingLink.evaluate((link) => {
+    if (link.getAttribute('href') !== '/pricing') throw new Error('Pricing navigation must point to the canonical /pricing route')
+  })
+
+  const signupLink = page.getByRole('link', { name: /Start with Avenize/i }).first()
+  await signupLink.waitFor({ state: 'visible' })
+  await signupLink.evaluate((link) => {
+    if (link.getAttribute('href') !== '/signup') throw new Error('Primary marketing CTA must point to /signup')
+  })
+
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
+  await signupLink.click()
+  await page.waitForURL(/\/signup(?:\?.*)?$/)
+
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
   console.log(`Marketing smoke passed for ${baseUrl}`)
-} finally { await browser.close() }
+} finally {
+  await browser.close()
+}
