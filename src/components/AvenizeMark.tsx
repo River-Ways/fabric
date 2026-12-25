@@ -25,7 +25,7 @@ export function AvenizeMark({
       fill="none"
       role={props['aria-label'] ? 'img' : undefined}
       aria-hidden={props['aria-label'] ? undefined : true}
-      className={`avenize-wordmark ${className}`.trim()}
+      className={`avenize-brand-mark avenize-wordmark ${className}`.trim()}
       {...props}
     >
       {props['aria-label'] ? <title>{props['aria-label']}</title> : null}
