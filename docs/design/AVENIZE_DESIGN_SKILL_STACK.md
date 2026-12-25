@@ -114,8 +114,8 @@ Every design closeout should identify:
 
 This stack is subordinate to:
 
-- `AVENIZE-DESIGN-CONSTITUTION.md`
-- `AVENIZE-BRAND-CONSTITUTION.md`
+- `docs/constitution/AVENIZE_UX_EXPERIENCE_CONSTITUTION.md`
+- `docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md`
 - `DESIGN.md`
 - `docs/design/AVENIZE_DESIGN_REFERENCE_REGISTRY.md`
 - `.agents/skills/avenize-design-intelligence/SKILL.md`
