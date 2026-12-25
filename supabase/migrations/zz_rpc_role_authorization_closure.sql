@@ -1,3 +1,9 @@
+-- get_events_in_range is deliberately not redefined in this role closure.
+-- The canonical business-scoped overload is installed by
+-- zz_rpc_tenant_guards_closure.sql; it matches Calendar.tsx and keeps the
+-- start_time/end_time result contract. The obsolete two-argument overload
+-- and incompatible three-argument variant are dropped by that migration.
+
 -- =============================================================================
 -- SECURITY CLOSURE — LEVEL 2-4 ROLE AUTHORIZATION ON SECURITY DEFINER RPCs
 -- =============================================================================
@@ -1440,82 +1446,6 @@ BEGIN
     AND et.template_type = p_template_type
   ORDER BY CASE WHEN et.business_id = p_business_id THEN 0 ELSE 1 END
   LIMIT 1;
-END;
-$function$;
-
-CREATE OR REPLACE FUNCTION public.get_events_in_range(p_start timestamp with time zone, p_end timestamp with time zone)
- RETURNS TABLE(id uuid, title text, description text, event_type text, start_time timestamp with time zone, end_time timestamp with time zone, all_day boolean, location text, status text, organizer_name text)
- LANGUAGE plpgsql
- SECURITY DEFINER
-AS $function$
-BEGIN
-    -- Membership authorization (zz closure)
-  IF NOT public.is_business_member(p_business_id) THEN
-    RAISE EXCEPTION 'Unauthorized: not a member of this business';
-  END IF;
-
-    -- Membership authorization (zz closure)
-  IF NOT public.is_business_member(p_business_id) THEN
-    RAISE EXCEPTION 'Unauthorized: not a member of this business';
-  END IF;
-
-    -- Membership authorization (zz closure)
-  IF NOT public.is_business_member(p_business_id) THEN
-    RAISE EXCEPTION 'Unauthorized: not a member of this business';
-  END IF;
-
-  RETURN QUERY
-  SELECT
-    e.id,
-    e.title,
-    e.description,
-    e.event_type,
-    e.start_time,
-    e.end_time,
-    e.all_day,
-    e.location,
-    e.status,
-    COALESCE(s.full_name, s.name) as organizer_name
-  FROM events e
-  LEFT JOIN staff s ON s.id = e.organizer_id
-  WHERE e.business_id IN (SELECT business_id FROM get_current_staff())
-  AND e.status != 'cancelled'
-  AND e.start_time >= p_start
-  AND e.start_time <= p_end
-  ORDER BY e.start_time;
-END;
-$function$;
-
-CREATE OR REPLACE FUNCTION public.get_events_in_range(p_business_id uuid, p_start_date timestamp with time zone, p_end_date timestamp with time zone)
- RETURNS TABLE(id uuid, title text, description text, start_date timestamp with time zone, end_date timestamp with time zone, all_day boolean, event_type text)
- LANGUAGE plpgsql
- SECURITY DEFINER
-AS $function$
-BEGIN
-    -- Membership authorization (zz closure)
-  IF NOT public.is_business_member(p_business_id) THEN
-    RAISE EXCEPTION 'Unauthorized: not a member of this business';
-  END IF;
-
-    -- Membership authorization (zz closure)
-  IF NOT public.is_business_member(p_business_id) THEN
-    RAISE EXCEPTION 'Unauthorized: not a member of this business';
-  END IF;
-
-  RETURN QUERY
-  SELECT 
-    e.id,
-    e.title,
-    e.description,
-    e.start_date,
-    e.end_date,
-    e.all_day,
-    e.event_type
-  FROM events e
-  WHERE e.business_id = p_business_id
-    AND e.start_date >= p_start_date
-    AND e.start_date <= p_end_date
-  ORDER BY e.start_date ASC;
 END;
 $function$;
 
