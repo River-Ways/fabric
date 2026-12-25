@@ -91,8 +91,11 @@ jobs:
         run: python3 scripts/generate_contract_manifest.py
       - name: Verify generated contract artifacts are committed
         run: |
-          if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql; then
-            echo "::error::Contract artifacts are stale. Run: python3 scripts/generate_contract_manifest.py and commit the result."
+          # The integrity seed migration is historical/applied state. Normal
+          # generation must never rewrite it; only the production contract is
+          # a generated artifact in this gate.
+          if ! git diff --exit-code -- supabase/contract/production_contract.json; then
+            echo "::error::Production contract is stale. Run: python3 scripts/generate_contract_manifest.py and commit the result."
             exit 1
           fi
 
