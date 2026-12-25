@@ -372,6 +372,39 @@ GRANT EXECUTE ON FUNCTION public.get_public_booking_page(text) TO anon, authenti
 GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(text, uuid, timestamptz, timestamptz) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) TO anon, authenticated;
 
+-- Migration-time assertions: fail closed if any anonymous table grant or
+-- global business policy survives, or if the intended public RPCs are not
+-- executable by anon after direct table access is removed.
+DO $verify$
+DECLARE
+  v_table text;
+  v_privilege text;
+BEGIN
+  FOREACH v_table IN ARRAY ARRAY['appointments', 'businesses', 'clients', 'services', 'staff', 'user_xp'] LOOP
+    FOREACH v_privilege IN ARRAY ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE'] LOOP
+      IF has_table_privilege('anon', format('public.%I', v_table), v_privilege) THEN
+        RAISE EXCEPTION 'anonymous role retains % on public.%', v_privilege, v_table;
+      END IF;
+    END LOOP;
+  END LOOP;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'businesses'
+      AND policyname = 'Allow all on businesses'
+  ) THEN
+    RAISE EXCEPTION 'global Allow all on businesses policy remains active';
+  END IF;
+
+  IF NOT has_function_privilege('anon', 'public.get_public_booking_page(text)', 'EXECUTE')
+     OR NOT has_function_privilege('anon', 'public.get_public_booking_availability(text, uuid, timestamptz, timestamptz)', 'EXECUTE')
+     OR NOT has_function_privilege('anon', 'public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anonymous booking RPC execution grants are incomplete';
+  END IF;
+END;
+$verify$;
+
 NOTIFY pgrst, 'reload schema';
 
 COMMIT;
