@@ -76,12 +76,15 @@ def authenticate_admin(base: str, key: str) -> tuple[str, str]:
 def self_calibrate() -> tuple[str, str]:
     if ENV_URL and ENV_KEY: return ENV_URL, ENV_KEY
     try:
-        validate_https_target(APP_URL, allowed_hosts=("app.avenize.com", "avenize.com", "www.avenize.com"))
-        idx = subprocess.run(["curl", "-fsSL", APP_URL + "/"], capture_output=True, text=True, timeout=20).stdout
+        allowed_hosts = ("app.avenize.com", "avenize.com", "www.avenize.com")
+        validate_https_target(APP_URL, allowed_hosts=allowed_hosts)
+        from urllib.parse import urljoin
         import re
+        idx = safe_urlopen(APP_URL + "/", allowed_hosts=allowed_hosts, timeout=20).read().decode("utf-8", errors="replace")
         bundle = re.search(r"/assets/[A-Za-z0-9_\-]+\.js", idx)
         if bundle:
-            js = subprocess.run(["curl", "-fsSL", APP_URL + bundle.group(0)], capture_output=True, text=True, timeout=20).stdout
+            bundle_url = urljoin(APP_URL + "/", bundle.group(0))
+            js = safe_urlopen(bundle_url, allowed_hosts=allowed_hosts, timeout=20).read().decode("utf-8", errors="replace")
             url_target = (re.search(r"https://[0-9a-z]+\.supabase\.co", js) or [""])[0]
             key_target = (re.search(r"sb_(?:publishable|anon)_[A-Za-z0-9_\-]+", js) or [""])[0]
             if url_target and key_target: return url_target.rstrip("/"), key_target
