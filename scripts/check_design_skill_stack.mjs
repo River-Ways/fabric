@@ -83,13 +83,13 @@ const motionCleanup = motion.includes('removeEventListener') && motion.includes(
 console.log((motionCleanup ? 'PASS' : 'FAIL') + ' motion listener cleanup')
 if (!motionCleanup) failures.push('motion-listener-cleanup')
 
-// The retired Expo login used a text/letter mark. The canonical login surface must
-// render AvenizeMark and must not reintroduce a lettered or styled-text logo.
+// The primary login lockup is the lowercase text-only wordmark. The
+// standalone uploaded mark is reserved for icon placements, not the wordmark.
 const legacyMark = /\blogoText\b|>A<\/Text>|styles\.logo\b/.test(loginSurface)
-const usesCanonicalMark = loginSurface.includes('AvenizeMark')
-const legacyMarkOk = !legacyMark && usesCanonicalMark
-console.log((legacyMarkOk ? 'PASS' : 'FAIL') + ' login uses canonical mark, no legacy letter mark')
-if (!legacyMarkOk) failures.push('login-canonical-mark')
+const usesTextWordmark = loginSurface.includes('>avenize</span>') && !loginSurface.includes('AvenizeMark')
+const loginBrandOk = !legacyMark && usesTextWordmark
+console.log((loginBrandOk ? 'PASS' : 'FAIL') + ' login uses lowercase text-only wordmark')
+if (!loginBrandOk) failures.push('login-text-wordmark')
 
 const loginSemantics = loginSurface.includes('aria-label="Email"') &&
   loginSurface.includes('aria-label="Password"') &&
