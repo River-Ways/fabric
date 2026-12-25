@@ -17,6 +17,7 @@ const BUILTIN_SKILLS: SarahSkill[] = [
   { slug:'cash-review', specialist:'finance', objective:'Review cash, payments, invoices and financial signals.', risk:'low', approvalRequired:false, verification:'Financial values must come from authorized first-party records.', allowedTools:[] },
   { slug:'pipeline-review', specialist:'sales', objective:'Review sales pipeline and commercial signals.', risk:'low', approvalRequired:false, verification:'Pipeline evidence must reference authorized deal/lead records.', allowedTools:['update_deal'] },
   { slug:'customer-review', specialist:'crm', objective:'Review customer and relationship signals.', risk:'low', approvalRequired:false, verification:'Relationship findings require authorized CRM records.', allowedTools:['send_notification'] },
+  { slug:'support-review', specialist:'customer-service', objective:'Review support requests and coordinate internal follow-up.', risk:'low', approvalRequired:false, verification:'Support actions must target active members of the selected business.', allowedTools:['create_task','send_notification'] },
   { slug:'workforce-review', specialist:'hr', objective:'Review workforce and people signals.', risk:'low', approvalRequired:false, verification:'People findings require authorized HR records.', allowedTools:[] },
   { slug:'operations-review', specialist:'operations', objective:'Review execution, projects and tasks.', risk:'low', approvalRequired:false, verification:'Execution findings require task/project evidence.', allowedTools:['create_task','send_notification'] },
   { slug:'campaign-review', specialist:'marketing', objective:'Review acquisition and marketing signals.', risk:'low', approvalRequired:false, verification:'Marketing findings require first-party attribution evidence.', allowedTools:['create_task','send_notification'] },
@@ -30,6 +31,7 @@ export function routeSarahSkill(specialist: SarahSpecialist, question: string): 
   if (specialist === 'finance' && /cash|invoice|payment|revenue|profit|expense/.test(q)) return BUILTIN_SKILLS.find(s => s.slug === 'cash-review')!
   if (specialist === 'sales') return BUILTIN_SKILLS.find(s => s.slug === 'pipeline-review')!
   if (specialist === 'crm') return BUILTIN_SKILLS.find(s => s.slug === 'customer-review')!
+  if (specialist === 'customer-service') return BUILTIN_SKILLS.find(s => s.slug === 'support-review')!
   if (specialist === 'hr') return BUILTIN_SKILLS.find(s => s.slug === 'workforce-review')!
   if (specialist === 'operations') return BUILTIN_SKILLS.find(s => s.slug === 'operations-review')!
   if (specialist === 'marketing') return BUILTIN_SKILLS.find(s => s.slug === 'campaign-review')!
