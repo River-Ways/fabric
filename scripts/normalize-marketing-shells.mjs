@@ -42,6 +42,9 @@ const footer = `<footer class="site-footer"><div class="wrap site-footer-inner">
 async function normalizeStandaloneConsent(file) {
   try {
     let html = await readFile(file, 'utf8')
+    const themeColor = '<meta name="theme-color" content="#12372A">'
+    if (/<meta[^>]+name=["']theme-color["']/i.test(html)) html = html.replace(/<meta[^>]+name=["']theme-color["'][^>]*>/i, themeColor)
+    else html = html.replace(/<\/head>/i, `${themeColor}</head>`)
     const pixelMeta = `<meta name="meta-pixel-id" content="${pixelId}">`
     if (/<meta[^>]+name=["']meta-pixel-id["']/i.test(html)) html = html.replace(/<meta[^>]+name=["']meta-pixel-id["'][^>]*>/i, pixelMeta)
     else html = html.replace(/<\/head>/i, `${pixelMeta}</head>`)
@@ -56,6 +59,9 @@ async function normalizeStandaloneConsent(file) {
 
 for (const file of pages) {
   let html = await readFile(file, 'utf8')
+  const themeColor = '<meta name="theme-color" content="#12372A">'
+  if (/<meta[^>]+name=["']theme-color["']/i.test(html)) html = html.replace(/<meta[^>]+name=["']theme-color["'][^>]*>/i, themeColor)
+  else html = html.replace(/<\/head>/i, `${themeColor}</head>`)
   if (!/<html[^>]*\blang=/i.test(html)) html = html.replace(/<html\b/i, '<html lang="en"')
   if (!/<meta[^>]+name=["']viewport["']/i.test(html)) {
     html = html.replace(/<head([^>]*)>/i, '<head$1><meta name="viewport" content="width=device-width, initial-scale=1">')
@@ -87,7 +93,7 @@ for (const file of pages) {
     continue
   }
   if (/<script\\b(?![^>]*\\bsrc=)[^>]*>/i.test(html) || /<style\\b/i.test(html)) failures.push(`${file}: inline script/style violates the production CSP`)
-  if (!/<header class="nav site-header">/.test(html) || !/<footer class="site-footer">/.test(html) || !/href=["']\/discovery\.css["']/.test(html) || !/name=["']meta-pixel-id["']/.test(html) || !/src=["']\/marketing-consent\.js["']/.test(html) || !/href=["']\/marketing-consent\.css["']/.test(html)) {
+  if (!/<header class="nav site-header">/.test(html) || !/<footer class="site-footer">/.test(html) || !/href=["']\/discovery\.css["']/.test(html) || !/name=["']theme-color["'] content=["']#12372A["']/.test(html) || !/name=["']meta-pixel-id["']/.test(html) || !/src=["']\/marketing-consent\.js["']/.test(html) || !/href=["']\/marketing-consent\.css["']/.test(html)) {
     failures.push(`${file}: shared shell contract was not satisfied`)
     continue
   }
