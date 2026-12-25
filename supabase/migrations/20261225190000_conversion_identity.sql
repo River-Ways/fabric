@@ -25,7 +25,7 @@ create index idx_conversion_claims_business_claimed
 
 alter table public.conversion_claims enable row level security;
 revoke all on table public.conversion_claims from public, anon, authenticated;
-grant all on table public.conversion_claims to service_role;
+grant select, insert on table public.conversion_claims to service_role;
 
 CREATE OR REPLACE FUNCTION public.claim_purchase_conversion(p_business_id uuid, p_provider text, p_reference text, p_plan_code text, p_value_cents bigint, p_currency text, p_claimed_by text DEFAULT 'edge'::text)
  RETURNS jsonb
