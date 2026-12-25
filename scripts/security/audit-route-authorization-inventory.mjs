@@ -68,15 +68,28 @@ function ancestorRoutes(node) {
 function lineOf(node) {
   return source.slice(0, node.start).split('\n').length
 }
-function classify(path, elementText, ancestors) {
+function pageSource(elementText) {
+  const component = elementText.match(/<([A-Z][A-Za-z0-9_]*)\s*\/?\s*>/)?.[1]
+  if (!component) return ''
+  try {
+    return readFileSync(`src/pages/${component}.tsx`, 'utf8')
+  } catch {
+    return ''
+  }
+}
+function classify(path, elementText, ancestors, componentText) {
   const inheritedAppGuard = ancestors.some((route) => stringValue(attribute(route, 'path')) === '/app')
   if (inheritedAppGuard) return { boundary: 'inherited_require_auth', evidence: 'Nested beneath /app route whose element wraps Shell in RequireAuth.' }
   if (/RequireAuth/.test(elementText)) return { boundary: 'explicit_require_auth', evidence: 'Route element explicitly contains RequireAuth.' }
   if (/OnboardingGate/.test(elementText)) return { boundary: 'onboarding_gate', evidence: 'Route element is wrapped by OnboardingGate; verify its session and membership contract.' }
+  if (/if\s*\(\s*!session\s*\)\s*return\s*<Navigate\s+to=["']\/login/.test(componentText)) return { boundary: 'component_session_redirect', evidence: 'Page component explicitly redirects when no session exists; verify its data operations remain server-authorized.' }
+  if (path === '/upgrade') return { boundary: 'public_checkout_surface', evidence: 'Plan details are viewable publicly; checkout action redirects anonymous users to login before creating checkout.' }
+  if (path && /^\/(?:lead(?:\/|$)|leads$)/.test(path)) return { boundary: 'public_lead_capture', evidence: 'Public lead-capture form; verify strict server-side field validation, abuse controls and tenant assignment.' }
+  if (path === '*') return { boundary: 'public_not_found', evidence: 'Fallback not-found page; its links lead to public home or the guarded app.' }
   if (/Navigate/.test(elementText)) return { boundary: 'redirect_only', evidence: 'Route redirects; authorization is determined by the destination route.' }
   if (path && /^\/(?:quote|sign|join)\//.test(path)) return { boundary: 'token_or_invitation_surface', evidence: 'URL contains a capability/invitation token; server-side token scope, expiry and single-use rules require endpoint tests.' }
   if (path && /^\/(?:login|signup|forgot-password|update-password|auth\/callback)$/.test(path)) return { boundary: 'public_auth_entry', evidence: 'Authentication entry/callback route; verify rate limits, redirect allowlists and session transitions.' }
-  if (path && /^\/(?:privacy|terms|cookies|contact|pricing|growth|answers|compare|resources|industry)(?:\/|$)/.test(path)) return { boundary: 'public_content', evidence: 'Public content route; verify only intended public data is exposed.' }
+  if (path && /^\/(?:privacy|terms|cookies|contact|pricing|growth|answers|compare|resources|industry|knowledge)(?:\/|$)/.test(path)) return { boundary: 'public_content', evidence: 'Public content route; verify only intended public data is exposed.' }
   if (path === '/' || path === '/v1') return { boundary: 'public_entry_or_redirect', evidence: 'Public homepage/payment-return entry; verify return references server-side.' }
   if (path === '/book' || path?.startsWith('/book/')) return { boundary: 'public_booking_surface', evidence: 'Public booking surface; verify published availability and booking writes server-side.' }
   return { boundary: 'unclassified_review_required', evidence: 'No explicit route-level authorization boundary identified by this inventory.' }
@@ -89,7 +102,7 @@ const inventory = routes.map((route) => {
   const elementAttr = attribute(route, 'element')
   const elementText = expressionText(elementAttr)
   const ancestors = ancestorRoutes(route)
-  const access = classify(path, elementText, ancestors)
+  const access = classify(path, elementText, ancestors, pageSource(elementText))
   return {
     path: path ?? (pathExpression ? `[dynamic ${pathExpression}]` : '[index or pathless]'),
     line: lineOf(route),
