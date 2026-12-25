@@ -63,7 +63,7 @@ def main() -> int:
     # these exact vendor-generated files. Do not broaden this exception.
     known_vendor_false_positives = {
         'public/tesseract/tesseract-core-lstm.wasm.js': {'AK' + 'IA' + 'TYCACAMLQCQAUEBR', 'AK' + 'IA' + 'SIDBEADQCADKAIAI'},
-        'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js': {'AKIATYCACAMLQCQAUEBR', 'AKIASIDBEADQCADKAIAI'},
+        'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js': {'AK' + 'IA' + 'TYCACAMLQCQAUEBR', 'AK' + 'IA' + 'SIDBEADQCADKAIAI'},
     }
     hits: list[str] = []
     for path in files:
