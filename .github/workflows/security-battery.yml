@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: security-battery-${{ github.ref }}
@@ -27,11 +28,18 @@ jobs:
   semgrep:
     name: Semgrep source security scan
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - name: Install locked dependencies for deterministic audits
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Install Semgrep Community Edition
         run: python3 -m pip install --upgrade semgrep
       - name: Run Semgrep
@@ -69,6 +77,16 @@ jobs:
           retention-days: 7
       - name: Mark full-history secret scans verified
         run: echo "AVENIZE_GIT_HISTORY_SECRET_SCAN_VERIFIED=1" >> "$GITHUB_ENV"
+      - name: Run route and passkey security audits
+        run: |
+          set -euo pipefail
+          node scripts/security/audit-invitation-entrypoint.mjs
+          node scripts/security/audit-passkey-rate-limit.mjs
+          echo "AVENIZE_PASSKEY_RATE_LIMIT_VERIFIED=1" >> "$GITHUB_ENV"
+      - name: Verify exact-SHA tenant isolation evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/security/verify-tenant-isolation-evidence.mjs
       - name: Run deterministic Avenize security audit
         run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
