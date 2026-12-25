@@ -61,6 +61,26 @@ jobs:
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEY_PASSWORD"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/avenize-release.keystore"
+      - name: Set Android version from dispatch input
+        env:
+          RELEASE_VERSION_INPUT: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_VERSION_INPUT" =~ ^v([0-9]+)\\.([0-9]+)\\.([0-9]+)([-.][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Version must be vMAJOR.MINOR.PATCH with an optional QA suffix." >&2
+            exit 1
+          fi
+          MAJOR="${BASH_REMATCH[1]}"
+          MINOR="${BASH_REMATCH[2]}"
+          PATCH="${BASH_REMATCH[3]}"
+          if (( 10#$MAJOR > 2000 || 10#$MINOR > 999 || 10#$PATCH > 999 )); then
+            echo "Version components exceed the supported Android versionCode range." >&2
+            exit 1
+          fi
+          VERSION_CODE=$((10#$MAJOR * 1000000 + 10#$MINOR * 1000 + 10#$PATCH))
+          VERSION_NAME="${RELEASE_VERSION_INPUT#v}"
+          echo "AVENIZE_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "AVENIZE_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
       - name: Build signed Android release
         working-directory: android
         env:
@@ -79,7 +99,14 @@ jobs:
 
       - name: Verify signed Android artifacts
         run: |
-          test -s android/app/build/outputs/apk/release/app-release.apk
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          AAPT="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$AAPT"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          grep -F "name='com.avenize.app'" <<< "$BADGING"
+          grep -F "versionCode='$AVENIZE_VERSION_CODE'" <<< "$BADGING"
+          grep -F "versionName='$AVENIZE_VERSION_NAME'" <<< "$BADGING"
           test -s android/app/build/outputs/bundle/release/app-release.aab
           jarsigner -verify -verbose -certs android/app/build/outputs/apk/release/app-release.apk >/dev/null
           APKSIGNER="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
