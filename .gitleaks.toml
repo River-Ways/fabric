@@ -192,3 +192,10 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 commits = ["e8ef3235070eaa17f2b5f90b42c43d4f0dc283ea"]
 paths = ['''^\.github/workflows/pr-validation\.yml$''']
+
+[[allowlists]]
+description = "Reviewed inert CI-only Supabase publishable test key in launch-performance workflow; no project credentials or data access. Runtime key is generated dynamically."
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["7685b88c05df6e2013663b1188ea346de8416d2f"]
+paths = ['''^\.github/workflows/launch-performance\.yml$''']
