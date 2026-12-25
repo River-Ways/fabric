@@ -57,7 +57,7 @@
   --av-primary-soft: rgba(17, 17, 17, 0.08);
 }
 
-h1, h2, h3, .display, .editorial { font-family: var(--av-font-display) !important; }
+h1, .page-title, .display, .editorial { font-family: var(--av-font-display) !important; }
 code, pre, kbd, samp, .technical, .num { font-family: var(--av-font-mono) !important; }
 
 html,
