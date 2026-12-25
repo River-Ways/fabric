@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "preview": "vite preview",
     "dev:cloudflare": "npm run build && npx --yes wrangler@4.133.0 dev",
-    "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs && node scripts/ensure-social-metadata.mjs && node scripts/normalize-marketing-shells.mjs",
+    "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/write-release-manifest.mjs && node scripts/normalize-production-domain.mjs && node scripts/ensure-social-metadata.mjs && node scripts/normalize-marketing-shells.mjs",
     "build:cloudflare": "npm run build",
     "lint": "oxlint",
     "typecheck": "tsc -b --force",
@@ -69,11 +70,12 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
-    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
+    "verify:cloudflare-target": "node scripts/verify-cloudflare-target.mjs"
   },
   "homepage": "https://avenize.com",
   "overrides": {
-    "dompurify": "^3.4.16"
+    "dompurify": "^3.5.1"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.1",
@@ -92,7 +94,7 @@
     "otpauth": "^9.5.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.2",
+    "react-router-dom": "^7.18.5",
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {

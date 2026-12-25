@@ -46,7 +46,8 @@ The repository contains `wrangler.jsonc` with:
 - Worker name `avenize`
 - static assets served from `dist`
 - SPA fallback routing
-- custom domains for `avenize.com` and `app.avenize.com`
+- existing Worker Routes for `avenize.com/*` and `app.avenize.com/*`
+- an empty Wrangler `previews` block with `preview_urls: false` so build previews do not expose a public `workers.dev` URL
 - `workers_dev` disabled for production
 
 Production should be connected to Cloudflare using Workers Builds or a tightly scoped Wrangler API token. Do not put Cloudflare credentials in the repository or chat.
@@ -58,6 +59,8 @@ For CI/CD, Cloudflare documents the required `CLOUDFLARE_ACCOUNT_ID` and `CLOUDF
 ## Step 2: Environment configuration
 
 Browser-safe Supabase values belong in the Vite build environment (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). Privileged secrets remain server-side/Edge-only.
+
+Public Avenize lead forms also require `VITE_PLATFORM_LEAD_SLUG`, set to the existing platform-owned `businesses.slug`. Business-specific forms use `/lead/b/<slug>`. This is a public routing identifier, not a secret; production and preview builds fail closed if it is absent or malformed.
 
 Cloudflare build settings must provide the same build-time variables that the approved application expects. Do not copy production secrets into source control.
 
@@ -79,7 +82,7 @@ Preferred production flow:
 npm run deploy:cloudflare
 ```
 
-For repository-driven production releases, connect the repository to Cloudflare Workers Builds and configure the production branch as `main`. Cloudflare's current GitHub integration can build and deploy a Worker automatically from the connected repository.
+**Do not assume a merge is deployment-safe.** A read-only Cloudflare inspection on 2026-12-21 found the Avenize Workers Build configured with `auto_build_enabled: true` on `main`, `build_command: npm run build`, and `deploy_command: npx wrangler deploy`. Its production Vite variables were empty, and the command bypassed `verify:cloudflare-build`. Before any merge to `main`, an operator must reconcile that live build configuration, supply the approved production Supabase URL/publishable key, and enforce artifact verification. Until then, keep production merges and deployments on hold.
 
 Do not use `npm run deploy` with Vercel. The repository's `deploy` script now delegates to Cloudflare.
 
@@ -106,19 +109,16 @@ A deployment is not considered complete until all of the following are evidenced
 
 ---
 
-## Custom domains
+## Worker Routes and previews
 
-Cloudflare Custom Domains are the production origin for the Avenize Worker. The Worker handles:
+The production hostnames are already proxied through Cloudflare and attached to the existing Worker Routes:
 
-- `avenize.com` public marketing traffic
-- `app.avenize.com` application traffic
-- root-to-`/app` application redirect
-- application-route redirects from the marketing hostname
-- legacy `www.avenize.com` and `avenize.riverwayse.com` redirects
+- `avenize.com/*` — zone `avenize.com`, Worker `avenize`
+- `app.avenize.com/*` — zone `avenize.com`, Worker `avenize`
 
-Do not recreate these routes in Vercel.
+Keep the current proxied DNS records. These are Worker Routes, not Custom Domains. Do not recreate them as Custom Domains or alter A/CNAME/MX/TXT records as part of an application release.
 
----
+The Wrangler configuration includes an empty `previews` block because `wrangler preview` requires it. `preview_urls: false` is deliberate: a preview build must not create a public `workers.dev` URL. Do not enable public Preview URLs without a separately reviewed access-control plan.
 
 ## Troubleshooting
 

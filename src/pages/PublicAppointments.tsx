@@ -1,10 +1,11 @@
 // Public Appointments Page
 // Unauthenticated customer booking
 
-import { formatDate, formatNumber, formatCurrency } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { formatDate, formatCurrency } from '../lib/format'
+import { useState, useEffect, useRef } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { formatLocalBookingDate, getBusinessDateTime, getBusinessDayBounds } from '../lib/publicBookingDate'
 import {
   Calendar, CheckCircle2,
   AlertCircle, ChevronLeft, ChevronRight, Loader2
@@ -17,13 +18,6 @@ interface Service {
   duration_minutes: number
   price?: number
   color?: string
-}
-
-interface Staff {
-  id: string
-  full_name: string
-  avatar_url?: string
-  bio?: string
 }
 
 interface TimeSlot {
@@ -54,7 +48,6 @@ export default function PublicAppointmentsPage() {
 
   const [business, setBusiness] = useState<any>(null)
   const [services, setServices] = useState<Service[]>([])
-  const [,setStaffMembers] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [step, setStep] = useState(1)
 
@@ -79,6 +72,8 @@ export default function PublicAppointmentsPage() {
   const [submitting, setSubmitting] = useState(false)
   const [bookingRef, setBookingRef] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const businessRequestId = useRef(0)
+  const availabilityRequestId = useRef(0)
 
   useEffect(() => {
     loadBusinessData()
@@ -91,102 +86,106 @@ export default function PublicAppointmentsPage() {
   }, [selectedDate, form.service_id, form.staff_id])
 
   async function loadBusinessData() {
+    const requestId = ++businessRequestId.current
+    availabilityRequestId.current += 1
+    setForm(prev => ({ ...prev, service_id: '', staff_id: '', date: '', time: '' }))
+    setSelectedDate(null)
+    setAvailableSlots([])
+    setStep(1)
+    setBookingRef(null)
     try {
       setLoading(true)
+      setError(null)
+      setBusiness(null)
+      setServices([])
 
-      // Get business by slug or default
-      let businessQuery = supabase
-        .from('businesses')
-        .select('*')
-        .limit(1)
-
-      let bizError: { message: string } | null = null
-
-      if (slug) {
-        const { data: biz, error: slugError } = await supabase
-          .from('businesses')
-          .select('*')
-          .eq('slug', slug)
-          .maybeSingle()
-
-        if (slugError) bizError = slugError
-
-        if (biz) {
-          setBusiness(biz)
-          businessQuery = supabase
-            .from('businesses')
-            .select('*')
-            .eq('id', biz.id)
-        }
-      } else {
-        const { data: defaultBiz, error: defaultError } = await businessQuery.maybeSingle()
-        if (defaultError) bizError = defaultError
-        setBusiness(defaultBiz)
-      }
-
-      if (bizError) {
-        setError('We could not load this booking page right now. Please try again shortly.')
-        setLoading(false)
+      if (!slug) {
+        setBusiness(null)
+        setServices([])
+        setError('This booking page is unavailable. Please use the business booking link.')
         return
       }
 
-      // Load services
-      const { data: servicesData } = await supabase
+      // Resolve one published business; public booking never selects an arbitrary tenant.
+      const { data: resolvedBusiness, error: businessError } = await supabase
+        .from('businesses')
+        .select('id, name, slug, timezone')
+        .eq('slug', slug)
+        .maybeSingle()
+
+      if (requestId !== businessRequestId.current) return
+      if (businessError || !resolvedBusiness) {
+        setBusiness(null)
+        setServices([])
+        setError('We could not load this booking page right now. Please try again shortly.')
+        return
+      }
+
+      setBusiness(resolvedBusiness)
+
+      // Keep the public catalogue tenant-scoped and limited to active services.
+      const { data: servicesData, error: servicesError } = await supabase
         .from('services')
-        .select('*')
+        .select('id, business_id, name, description, duration_minutes, price, color, is_active')
+        .eq('business_id', resolvedBusiness.id)
+        .eq('is_active', true)
         .order('name')
 
-      if (servicesData) {
-        setServices(servicesData)
+      if (requestId !== businessRequestId.current) return
+      if (servicesError) {
+        setBusiness(null)
+        setServices([])
+        setError('We could not load this business’s services right now. Please try again shortly.')
+        return
       }
 
-      // Load staff
-      const { data: staffData } = await supabase
-        .from('staff')
-        .select('id, full_name, avatar_url, bio')
-        .order('full_name')
-
-      if (staffData) {
-        setStaffMembers(staffData)
-      }
+      setServices(servicesData ?? [])
 
       // Pre-select service from URL
       const serviceId = searchParams.get('service')
-      if (serviceId) {
-        setForm(prev => ({ ...prev, service_id: serviceId }))
+      if (serviceId && (servicesData ?? []).some(service => service.id === serviceId)) {
+        setForm(prev => ({ ...prev, service_id: serviceId, date: '', time: '' }))
       }
     } catch (err) {
+      if (requestId !== businessRequestId.current) return
       console.error('Error loading business data:', err)
       setError('Failed to load booking information')
     } finally {
-      setLoading(false)
+      if (requestId === businessRequestId.current) setLoading(false)
     }
   }
 
   async function loadAvailableSlots() {
+    const requestId = ++availabilityRequestId.current
     if (!selectedDate || !form.service_id || !business) return
 
-    const dateStr = selectedDate.toISOString().split('T')[0]
+    const dateStr = formatLocalBookingDate(selectedDate)
     const service = services.find(s => s.id === form.service_id)
 
     // Real availability: query existing appointments for this business on the
     // selected date (+ optional staff filter) and mark any slot whose window
     // overlaps an existing appointment as taken. A booker never sees a slot
     // they can't actually have.
-    const dayStart = new Date(dateStr + 'T00:00:00')
-    const dayEnd = new Date(dateStr + 'T23:59:59')
+    const { start: dayStart, end: dayEnd } = getBusinessDayBounds(selectedDate, business?.timezone)
 
     const query = supabase
       .from('appointments')
       .select('start_time, end_time, staff_id, status')
       .eq('business_id', business.id)
-      .gte('start_time', dayStart.toISOString())
-      .lte('start_time', dayEnd.toISOString())
+      .lt('start_time', dayEnd.toISOString())
+      .gt('end_time', dayStart.toISOString())
       .in('status', ['confirmed', 'pending'])
 
     if (form.staff_id) query.eq('staff_id', form.staff_id)
 
-    const { data: booked } = await query
+    const { data: booked, error: availabilityError } = await query
+    if (requestId !== availabilityRequestId.current) return
+
+    if (availabilityError) {
+      setAvailableSlots([])
+      setError('We could not check availability right now. Please try again.')
+      return
+    }
 
     const overlaps = (slotStart: Date, slotEnd: Date) =>
       (booked || []).some(b => {
@@ -197,14 +196,15 @@ export default function PublicAppointmentsPage() {
       })
 
     const duration = service?.duration_minutes || 60
+    const now = new Date()
     const slots: TimeSlot[] = TIME_SLOTS.map(time => {
-      const [h, m] = time.split(':').map(Number)
-      const slotStart = new Date(selectedDate)
-      slotStart.setHours(h, m, 0, 0)
+      const slotStart = getBusinessDateTime(selectedDate, time, business?.timezone)
+      if (!slotStart) return { time, available: false }
       const slotEnd = new Date(slotStart.getTime() + duration * 60000)
-      return { time, available: !overlaps(slotStart, slotEnd) }
+      return { time, available: slotStart > now && !overlaps(slotStart, slotEnd) }
     })
 
+    setError(null)
     setAvailableSlots(slots)
     setForm(prev => ({ ...prev, date: dateStr, time: '', staff_id: prev.staff_id || '' }))
   }
@@ -225,7 +225,13 @@ export default function PublicAppointmentsPage() {
       // a SELECT policy anon can never hold. The RPC validates the business +
       // service, upserts the client, guards double-booking, and returns the
       // booking reference atomically.
-      const appointmentDate = new Date(`${form.date}T${form.time}`)
+      const appointmentDate = selectedDate
+        ? getBusinessDateTime(selectedDate, form.time, business.timezone)
+        : null
+      if (!appointmentDate) {
+        setError('That local time is unavailable. Please choose another time.')
+        return
+      }
 
       const { data, error: bookError } = await supabase.rpc('book_appointment_by_slug', {
         p_business_slug: business.slug,
@@ -288,15 +294,9 @@ export default function PublicAppointmentsPage() {
   function isDateSelectable(date: Date): boolean {
     const today = new Date()
     today.setHours(0, 0, 0, 0)
-    const dayOfWeek = date.getDay()
-    
-    // Can't book in the past
-    if (date < today) return false
-    
-    // Can't book on weekends (optional - remove if needed)
-    if (dayOfWeek === 0 || dayOfWeek === 6) return false
-    
-    return true
+    // Let the business's actual availability determine whether a date can be booked.
+    // Do not impose a global weekday-only rule on businesses that operate weekends.
+    return date >= today
   }
 
   function isToday(date: Date): boolean {
@@ -337,7 +337,7 @@ export default function PublicAppointmentsPage() {
       <div className="bg-white border-b border-[var(--av-border)] px-6 py-4">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-xl font-semibold text-[var(--av-text)]">
-            {business?.business_name || 'Book an Appointment'}
+            {business?.name || 'Book an Appointment'}
           </h1>
           <p className="text-sm text-[var(--av-text-muted)] mt-0.5">Schedule your appointment online</p>
         </div>
@@ -391,10 +391,12 @@ export default function PublicAppointmentsPage() {
             <h2 className="text-lg font-semibold text-[var(--av-text)] mb-4">Select a Service</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {services.map(service => (
-                <div
+                <button
+                  type="button"
                   key={service.id}
-                  onClick={() => setForm(prev => ({ ...prev, service_id: service.id }))}
-                  className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                  aria-pressed={form.service_id === service.id}
+                  onClick={() => setForm(prev => ({ ...prev, service_id: service.id, time: '' }))}
+                  className={`w-full text-left p-4 rounded-xl border-2 cursor-pointer transition-all ${
                     form.service_id === service.id
                       ? 'border-[var(--av-border-strong)] bg-[var(--av-primary-soft)]'
                       : 'border-[var(--av-border)] hover:border-[var(--av-border-strong)]'
@@ -408,7 +410,7 @@ export default function PublicAppointmentsPage() {
                       )}
                     </div>
                     <div className="text-right">
-                      {service.price && (
+                      {service.price !== undefined && service.price !== null && (
                         <p className="font-semibold text-[var(--av-text)]">
                           {formatCurrency(service.price)}
                         </p>
@@ -418,7 +420,7 @@ export default function PublicAppointmentsPage() {
                       </p>
                     </div>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
 
@@ -565,9 +567,12 @@ export default function PublicAppointmentsPage() {
 
             <div className="bg-white rounded-xl border border-[var(--av-border)] p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+                <label htmlFor="booking-name" className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
                 <input
+                  id="booking-name"
                   type="text"
+                  autoComplete="name"
+                  required
                   value={form.name}
                   onChange={(e) => setForm(prev => ({ ...prev, name: e.target.value }))}
                   className="w-full px-4 py-2 border border-[var(--av-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -576,9 +581,12 @@ export default function PublicAppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
+                <label htmlFor="booking-email" className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
                 <input
+                  id="booking-email"
                   type="email"
+                  autoComplete="email"
+                  required
                   value={form.email}
                   onChange={(e) => setForm(prev => ({ ...prev, email: e.target.value }))}
                   className="w-full px-4 py-2 border border-[var(--av-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -587,9 +595,12 @@ export default function PublicAppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Phone *</label>
+                <label htmlFor="booking-phone" className="block text-sm font-medium text-gray-700 mb-1">Phone *</label>
                 <input
+                  id="booking-phone"
                   type="tel"
+                  autoComplete="tel"
+                  required
                   value={form.phone}
                   onChange={(e) => setForm(prev => ({ ...prev, phone: e.target.value }))}
                   className="w-full px-4 py-2 border border-[var(--av-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -598,8 +609,9 @@ export default function PublicAppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
+                <label htmlFor="booking-notes" className="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
                 <textarea
+                  id="booking-notes"
                   value={form.notes}
                   onChange={(e) => setForm(prev => ({ ...prev, notes: e.target.value }))}
                   rows={3}
@@ -669,7 +681,7 @@ export default function PublicAppointmentsPage() {
               </div>
 
               <p className="text-sm text-[var(--av-text-muted)] mt-6">
-                A confirmation email has been sent to <strong>{form.email}</strong>
+                Keep this reference for your records. Contact the business directly if you need to change your appointment.
               </p>
             </div>
           </div>

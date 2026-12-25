@@ -1,5 +1,10 @@
 name: Avenize Mobile Native Build
 
+# Native builds are intentionally scoped to native shell/config changes.
+# Web-only source and package-script changes are verified by CircleCI; run this
+# workflow manually when changing a native plugin dependency without touching
+# the native project/config files.
+
 # Release-gate workflow for the current web/native source of truth.
 # Artifacts are QA-only until signed store distribution is enabled.
 
@@ -9,9 +14,6 @@ on:
     paths:
       - 'android/**'
       - 'ios/**'
-      - 'src/**'
-      - 'package.json'
-      - 'package-lock.json'
       - 'capacitor.config.ts'
       - '.github/workflows/mobile-native-build.yml'
   # Without this the native gates only ran after a merge, so a change that
@@ -22,15 +24,12 @@ on:
     paths:
       - 'android/**'
       - 'ios/**'
-      - 'src/**'
-      - 'package.json'
-      - 'package-lock.json'
       - 'capacitor.config.ts'
       - '.github/workflows/mobile-native-build.yml'
   workflow_dispatch:
 
 concurrency:
-  group: avenize-mobile-build
+  group: avenize-mobile-build-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -59,8 +58,8 @@ jobs:
       - name: Build web assets
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_STAGING_URL || secrets.VITE_SUPABASE_STAGING_URL || 'https://dirvyyngmsmphtgvkjoh.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_STAGING_ANON_KEY || secrets.VITE_SUPABASE_STAGING_ANON_KEY || 'sb_publishable_yc3JfnKb9G73jncy5Mzn1A_8fUINe-O' }}
 
       - name: Verify the build carries a real Supabase project (not the placeholder)
         run: node scripts/verify-native-bundle-env.mjs
@@ -96,8 +95,8 @@ jobs:
       - name: Build web assets
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_STAGING_URL || secrets.VITE_SUPABASE_STAGING_URL || 'https://dirvyyngmsmphtgvkjoh.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_STAGING_ANON_KEY || secrets.VITE_SUPABASE_STAGING_ANON_KEY || 'sb_publishable_yc3JfnKb9G73jncy5Mzn1A_8fUINe-O' }}
 
       - name: Verify the build carries a real Supabase project (not the placeholder)
         run: node scripts/verify-native-bundle-env.mjs

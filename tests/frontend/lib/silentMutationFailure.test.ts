@@ -224,6 +224,18 @@ describe('an action handler does not fail silently', () => {
     expect(src.indexOf('searchError ?')).toBeLessThan(src.indexOf('results.length > 0 ? ('))
   })
 
+  it('LeadCapture: resolves the tenant from a slug and never accepts a browser business_id', () => {
+    const src = read('src/pages/LeadCapture.tsx')
+    expect(src).toMatch(/useParams/)
+    expect(src).toMatch(/VITE_PLATFORM_LEAD_SLUG/)
+    expect(src).toMatch(/supabase\.rpc\('submit_public_lead'/)
+    expect(src).toMatch(/p_business_slug:\s*businessSlug/)
+    expect(src).toMatch(/supabase\.auth\.getSession\(\)/)
+    expect(src).toMatch(/session\?\.user/)
+    expect(src).not.toMatch(/\.from\('leads'\)\s*\.insert/)
+    expect(src).not.toMatch(/business_id:\s*businessId/)
+  })
+
   it('LeadCapture: never promises a callback for a lead it did not record', () => {
     const src = read('src/pages/LeadCapture.tsx')
     // The old code set submitted=true on BOTH the error branch and the catch,

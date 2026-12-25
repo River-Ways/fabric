@@ -90,10 +90,12 @@ export function useExperienceContext(): ExperienceContext {
     staff?.business_id ? businessProfileCache.get(staff.business_id) ?? null : null,
   )
   const [profileLoading, setProfileLoading] = useState(!profile)
+  const [profileBusinessId, setProfileBusinessId] = useState<string | null>(() => staff?.business_id && businessProfileCache.has(staff.business_id) ? staff.business_id : null)
 
   useEffect(() => {
     if (!staff?.business_id) {
       setProfile(null)
+      setProfileBusinessId(null)
       setProfileLoading(false)
       return
     }
@@ -101,9 +103,12 @@ export function useExperienceContext(): ExperienceContext {
     const cached = businessProfileCache.get(bid)
     if (cached) {
       setProfile(cached)
+      setProfileBusinessId(bid)
       setProfileLoading(false)
       return
     }
+    setProfile(null)
+    setProfileBusinessId(null)
     setProfileLoading(true)
     let cancelled = false
     ;(async () => {
@@ -122,11 +127,13 @@ export function useExperienceContext(): ExperienceContext {
         }
         businessProfileCache.set(bid, p)
         setProfile(p)
+        setProfileBusinessId(bid)
       } catch {
         if (cancelled) return
         const p: BusinessProfile = { industry: null, companySize: 0 }
         businessProfileCache.set(bid, p)
         setProfile(p)
+        setProfileBusinessId(bid)
       } finally {
         if (!cancelled) setProfileLoading(false)
       }
@@ -135,7 +142,9 @@ export function useExperienceContext(): ExperienceContext {
   }, [staff?.business_id])
 
   const isPrivileged = staff?.role === 'owner' || staff?.role === 'admin'
-  const companySize = profile?.companySize ?? 0
+  const profileMatchesBusiness = !!staff?.business_id && profileBusinessId === staff.business_id
+  const visibleProfile = profileMatchesBusiness ? profile : null
+  const companySize = visibleProfile?.companySize ?? 0
 
   // active = authorized ∩ selected. If the user hasn't curated (or cleared),
   // active = all authorized (show everything they're allowed to see).
@@ -157,7 +166,7 @@ export function useExperienceContext(): ExperienceContext {
     role: staff?.role ?? null,
     isPrivileged,
     businessId: staff?.business_id ?? null,
-    industry: profile?.industry ?? null,
+    industry: visibleProfile?.industry ?? null,
     companySize,
     complexity,
     authorizedTools,
@@ -165,7 +174,7 @@ export function useExperienceContext(): ExperienceContext {
     selectionCompleted,
     activeTools,
     activeToolCount: activeTools.length,
-    loading: toolsLoading || selLoading || profileLoading,
+    loading: toolsLoading || selLoading || profileLoading || (!!staff?.business_id && !profileMatchesBusiness),
     isToolActive,
     isToolAuthorized,
   }

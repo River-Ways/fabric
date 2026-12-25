@@ -12,7 +12,7 @@ import {
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
-import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { consumePendingPostLoginDestination, isValidInviteToken, persistPendingPostLoginDestination, resolveInviteCallbackDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 // Avenize auth surface tokens; OAuth provider marks retain their own official colours.
 const BRAND = {
@@ -49,6 +49,8 @@ export default function Login() {
   const [mfaCode, setMfaCode] = useState('')
   const [mfaVerifying, setMfaVerifying] = useState(false)
   const [useBackupCode, setUseBackupCode] = useState(false)
+  const [mfaCheckComplete, setMfaCheckComplete] = useState(false)
+  const [mfaCheckFailed, setMfaCheckFailed] = useState(false)
 
   const handleMfaVerify = async (e: FormEvent) => {
     e.preventDefault()
@@ -81,52 +83,76 @@ export default function Login() {
   }
 
   const resolveDestination = (state: MembershipState): string => {
+    const inviteDestination = resolveInviteCallbackDestination(searchParams.get('inviteToken'), state)
+    if (inviteDestination) return inviteDestination
     const explicitRedirect = searchParams.get('redirect')
     const pendingRedirect = consumePendingPostLoginDestination()
     return resolvePostLoginDestination(explicitRedirect ?? pendingRedirect, state)
   }
 
-  useEffect(() => {
-    const checkSession = async () => {
+  const verifyCurrentSessionMfa = async () => {
+    setMfaCheckComplete(false)
+    setMfaCheckFailed(false)
+    try {
       const { data: { session } } = await supabase.auth.getSession()
-      if (!session) return
-      const mfa = await getUserMfa(session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
-        setLoading(false)
+      if (session) {
+        const mfa = await getUserMfa(session)
+        if (mfaRequired(mfa)) {
+          setMfaChallenge(mfa)
+          setLoading(false)
+        }
       }
+    } catch (checkError) {
+      console.error('MFA status check failed:', checkError)
+      setMfaCheckFailed(true)
+      setError('We could not verify your account security status. Please refresh and try again.')
+    } finally {
+      setMfaCheckComplete(true)
     }
-    checkSession()
+  }
+
+  useEffect(() => {
+    void verifyCurrentSessionMfa()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, searchParams.get('mfa')])
 
   useEffect(() => {
-    if (postLoginNavigationStarted.current || mfaChallenge) return
+    const hasInviteResume = isValidInviteToken(searchParams.get('inviteToken'))
+    if (postLoginNavigationStarted.current || mfaChallenge || !mfaCheckComplete || mfaCheckFailed) return
     if (!ctxSession) return
-    if (membership === 'loading' || membership === 'anonymous') return
+    if (membership === 'loading' || membership === 'error' || (membership === 'anonymous' && !hasInviteResume)) return
     postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctxSession, membership, mfaChallenge])
+  }, [ctxSession, membership, mfaChallenge, mfaCheckComplete, mfaCheckFailed, searchParams.get('inviteToken')])
 
   const handlePasskeyLogin = async () => {
     setError(null)
     setLoading(true)
+    let ok = false
     try {
-      const ok = await loginWithPasskey(email || undefined)
-      if (!ok) setError('Passkey sign-in failed. Use your password instead.')
-    } catch (e) {
-      const msg = (e as Error)?.message || ''
-      if (!/cancel|abort|notallowed/i.test(msg)) setError(msg || 'Passkey sign-in failed. Use your password instead.')
-    } finally {
+      ok = await loginWithPasskey(email || undefined)
+    } catch (passkeyError) {
+      const msg = (passkeyError as Error)?.message || ''
+      if (!/cancel|abort|notallowed/i.test(msg)) {
+        setError(msg || 'Passkey sign-in failed. Use your password instead.')
+      }
+      await verifyCurrentSessionMfa()
       setLoading(false)
+      return
     }
+
+    if (!ok) setError('Passkey sign-in failed. Use your password instead.')
+    await verifyCurrentSessionMfa()
+    setLoading(false)
   }
 
   const handleSubmit = async (e: FormEvent | KeyboardEvent<HTMLInputElement>) => {
     e.preventDefault()
     setLoading(true)
     setError(null)
+    setMfaCheckComplete(false)
+    setMfaCheckFailed(false)
     const identifier = email.trim().toLowerCase()
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
@@ -136,13 +162,24 @@ export default function Login() {
       return
     }
     if (data.session) {
-      const mfa = await getUserMfa(data.session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
+      try {
+        const mfa = await getUserMfa(data.session)
+        if (mfaRequired(mfa)) {
+          setMfaChallenge(mfa)
+          setLoading(false)
+          setMfaCheckComplete(true)
+          return
+        }
+      } catch (checkError) {
+        console.error('MFA status check failed after sign-in:', checkError)
+        setMfaCheckFailed(true)
+        setError('We could not verify your account security status. Please try again.')
         setLoading(false)
+        setMfaCheckComplete(true)
         return
       }
     }
+    setMfaCheckComplete(true)
     setLoading(false)
   }
 

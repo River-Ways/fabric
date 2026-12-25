@@ -1,5 +1,5 @@
 import { formatDateTime, formatNumber } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import {
   Shield, Clock, User, FileText, Plus, Edit2, Trash2,
   Download, ChevronDown, ChevronUp, Search, RefreshCw,
@@ -104,14 +104,14 @@ export default function AuditLogPage() {
   const [expandedLog, setExpandedLog] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
 
-  useEffect(() => {
-    loadLogs()
-  }, [staff?.business_id, filter])
+  const loadLogs = useCallback(async () => {
+    if (!staff?.business_id) {
+      setLogs([])
+      setLoading(false)
+      return
+    }
 
-  async function loadLogs() {
-    if (!staff?.business_id) return
     setLoading(true)
-
     try {
       let query = supabase
         .from('audit_logs')
@@ -120,30 +120,26 @@ export default function AuditLogPage() {
         .order('created_at', { ascending: false })
         .limit(100)
 
-      if (filter.action) {
-        query = query.eq('action', filter.action)
-      }
-      if (filter.entityType) {
-        query = query.eq('entity_type', filter.entityType)
-      }
-      if (filter.userId) {
-        query = query.eq('user_id', filter.userId)
-      }
-      if (filter.dateFrom) {
-        query = query.gte('created_at', filter.dateFrom)
-      }
-      if (filter.dateTo) {
-        query = query.lte('created_at', filter.dateTo)
-      }
+      if (filter.action) query = query.eq('action', filter.action)
+      if (filter.entityType) query = query.eq('entity_type', filter.entityType)
+      if (filter.userId) query = query.eq('user_id', filter.userId)
+      if (filter.dateFrom) query = query.gte('created_at', filter.dateFrom)
+      if (filter.dateTo) query = query.lte('created_at', filter.dateTo)
 
-      const { data } = await query
-      setLogs(data || [])
-    } catch (e) {
-      console.error('Failed to load audit logs:', e)
+      const { data, error } = await query
+      if (error) throw error
+      setLogs(data ?? [])
+    } catch (error) {
+      console.error('Failed to load audit logs:', error)
+      setLogs([])
     } finally {
       setLoading(false)
     }
-  }
+  }, [staff?.business_id, filter])
+
+  useEffect(() => {
+    void loadLogs()
+  }, [loadLogs])
 
   if (!isAdmin) {
     return (

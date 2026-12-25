@@ -38,6 +38,8 @@ requireText('Wrangler worker name', wrangler, /"name":\s*"avenize"/)
 requireText('Cloudflare worker entrypoint', wrangler, /"main":\s*"\.\/cloudflare\/worker\.ts"/)
 requireText('Cloudflare static assets directory', wrangler, /"directory":\s*"\.\/dist"/)
 requireText('Cloudflare SPA fallback', wrangler, /"not_found_handling":\s*"single-page-application"/)
+requireText('Wrangler Preview configuration block', wrangler, /"previews":\s*\{\s*\}/)
+requireText('Cloudflare preview URLs remain private', wrangler, /"preview_urls":\s*false/)
 // The Worker must see every request, including content-hashed /assets/*: the
 // Worker is what sets `Cache-Control: public, max-age=31536000, immutable` for
 // them. An `!/assets/*` exclusion hands those requests to the asset server,
@@ -45,8 +47,8 @@ requireText('Cloudflare SPA fallback', wrangler, /"not_found_handling":\s*"singl
 // the whole JS/CSS bundle on every page load. Assert the exclusion cannot return.
 requireText('Cloudflare worker-first routing covers static assets', wrangler, /"run_worker_first":\s*\[\s*"\/\*"\s*\]/)
 requireAbsent('Cloudflare worker-first routing does not bypass /assets/*', wrangler, /"run_worker_first":\s*\[[^\]]*"!\/assets\/\*"/)
-requireText('Apex custom domain', wrangler, /"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
-requireText('App custom domain', wrangler, /"pattern":\s*"app\.avenize\.com"\s*,\s*"custom_domain":\s*true/)
+requireText('Apex Worker Route', wrangler, /"pattern":\s*"avenize\.com\/\*"\s*,\s*"zone_name":\s*"avenize\.com"/)
+requireText('App Worker Route', wrangler, /"pattern":\s*"app\.avenize\.com\/\*"\s*,\s*"zone_name":\s*"avenize\.com"/)
 requireText('Cloudflare asset binding', wrangler, /"binding":\s*"ASSETS"/)
 requireText('Worker source exists', worker, /env\.ASSETS\.fetch/)
 requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'/)
@@ -78,14 +80,26 @@ requireAbsent(
 // reporting success — proven by building without the variables and watching the
 // old build verifier pass. Assert both Cloudflare deploy workflows carry the
 // contract, so the gate cannot be silently bypassed by editing a workflow.
+const buildVerifier = await read('scripts/verify-cloudflare-build.mjs')
 const cfProduction = await read('.github/workflows/cloudflare-production.yml')
 const cfPreview = await read('.github/workflows/cloudflare-preview.yml')
+const circleci = await read('.circleci/config.yml')
+const targetPreflight = await read('scripts/verify-cloudflare-target.mjs')
 requireText('Production deploy supplies VITE_SUPABASE_URL', cfProduction, /VITE_SUPABASE_URL:/)
 requireText('Production deploy supplies VITE_SUPABASE_ANON_KEY', cfProduction, /VITE_SUPABASE_ANON_KEY:/)
+requireText('Production deploy supplies VITE_PLATFORM_LEAD_SLUG', cfProduction, /VITE_PLATFORM_LEAD_SLUG:/)
+requireText('Build artifact verifies the platform lead slug', buildVerifier, /REQUIRE_PLATFORM_LEAD_SLUG/)
 requireText('Preview deploy supplies VITE_SUPABASE_URL', cfPreview, /VITE_SUPABASE_URL:/)
 requireText('Preview deploy supplies VITE_SUPABASE_ANON_KEY', cfPreview, /VITE_SUPABASE_ANON_KEY:/)
+requireText('Preview deploy supplies VITE_PLATFORM_LEAD_SLUG', cfPreview, /VITE_PLATFORM_LEAD_SLUG:/)
 requireText('Preview deploy verifies its artifact', cfPreview, /verify:cloudflare-build/)
 requireText('Production deploy verifies its artifact', cfProduction, /deploy:cloudflare/)
+requireText('CircleCI release pipeline exists', circleci, /fabric-release:/)
+requireText('CircleCI production release requires manual approval', circleci, /type:\s*approval/)
+requireText('CircleCI production job uses protected context', circleci, /context:\s*avenize-production/)
+requireText('CircleCI checks live routing target before deployment', circleci, /verify:cloudflare-target[\s\S]*?deploy:cloudflare/)
+requireText('Cloudflare live target preflight script exists', targetPreflight, /does not target Worker/)
+requireText('Manual GitHub production fallback checks the Cloudflare target before deploy', cfProduction, /verify:cloudflare-target[\s\S]*?deploy:cloudflare/)
 
 // Crawl surface. These files are built into dist/ and served as static assets,
 // but a Cloudflare-managed robots.txt or a challenge rule can silently replace
@@ -113,7 +127,7 @@ requireText('Shippable mobile shell is the Capacitor app', await read('capacitor
 // environment. Never substitute a local sentinel: that turns a missing release
 // identity into a false-green production gate.
 if (process.env.WORKERS_CI_COMMIT_SHA) {
-  requireText('Workers Builds commit context', process.env.WORKERS_CI_COMMIT_SHA, /^[0-9a-f]{7,64}$/i)
+  requireText('Release commit identity is a valid Git SHA', process.env.WORKERS_CI_COMMIT_SHA, /^[0-9a-f]{7,64}$/i)
 } else {
   note('Workers Builds commit context is unavailable outside the Cloudflare build environment')
 }
@@ -174,6 +188,18 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
     },
   ]
 
+  if (process.env.WORKERS_CI_COMMIT_SHA) {
+    liveChecks.push({
+      label: 'Served release manifest matches the deployed commit',
+      url: 'https://avenize.com/release.json',
+      status: 200,
+      headers: { 'content-type': /application\/json/i },
+      expectedCommit: process.env.WORKERS_CI_COMMIT_SHA,
+    })
+  } else {
+    note('Live release identity check skipped because WORKERS_CI_COMMIT_SHA was not supplied')
+  }
+
   for (const check of liveChecks) {
     try {
       const response = await fetch(check.url, { redirect: 'manual' })
@@ -189,9 +215,17 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
         const actual = response.headers.get(header)
         if (!actual || !expected.test(actual)) ok = false
       }
-      if (ok && check.bodyIncludes) {
+      if (ok && (check.bodyIncludes || check.expectedCommit)) {
         const body = await response.text()
-        if (!body.includes(check.bodyIncludes)) ok = false
+        if (check.bodyIncludes && !body.includes(check.bodyIncludes)) ok = false
+        if (check.expectedCommit) {
+          try {
+            const manifest = JSON.parse(body)
+            if (manifest.application !== 'avenize' || manifest.commit !== check.expectedCommit) ok = false
+          } catch {
+            ok = false
+          }
+        }
       }
       if (ok) pass(check.label)
       else if (check.bodyIncludes) failCheck(check, `${check.label} (served content does not match the repository file)`)

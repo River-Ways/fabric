@@ -1,0 +1,8 @@
+{
+  "entries": {
+    "UNGUARDED_ANON_WRITER:submit_public_lead": {
+      "severity": "P0",
+      "reason": "Intentional anonymous public lead-intake endpoint. It accepts a business slug rather than a client-selected business_id, resolves the tenant server-side, validates payload lengths and email, writes only a new lead and returns no existing lead data; it reads aggregate counts only for throttling, tags rows with metadata.intake_method=public_form, serializes and caps submissions at 3 per email and 100 per business per hour, rejects authenticated sessions via auth.uid(), and direct anon INSERT on public.leads is revoked. This is an explicit public-write exception, not a staff authorization path. IMPORTANT: the database cap is only a coarse abuse ceiling; do not expose broadly until CAPTCHA or trusted edge/IP throttling is configured and verified."
+    }
+  }
+}

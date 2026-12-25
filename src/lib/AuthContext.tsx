@@ -170,6 +170,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const applySession = useCallback((newSession: Session | null) => {
     const nextId = newSession?.user?.id ?? null
     if (nextId !== sessionUserIdRef.current) {
+      // Invalidate pending membership/detail reads before React effects run.
+      // Also prevent a delayed initial getSession() from overwriting a newer
+      // SIGNED_IN/SIGNED_OUT identity transition.
+      authGenerationRef.current += 1
+      fetchIdRef.current += 1
       sessionUserIdRef.current = nextId
       setStaff(null)
       setStaffError(false)

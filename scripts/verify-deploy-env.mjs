@@ -20,6 +20,7 @@
  */
 
 const REQUIRE = process.env.REQUIRE_DEPLOY_ENV === '1'
+const REQUIRE_PLATFORM_LEAD_SLUG = process.env.REQUIRE_PLATFORM_LEAD_SLUG === '1'
 
 // name -> { test, why }
 const REQUIRED = {
@@ -31,6 +32,13 @@ const REQUIRED = {
     test: (v) => /^sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}$/.test(v) || /^eyJ[A-Za-z0-9_-]{20,}\./.test(v),
     why: 'no request can be authorized without it',
   },
+}
+
+if (REQUIRE_PLATFORM_LEAD_SLUG) {
+  REQUIRED.VITE_PLATFORM_LEAD_SLUG = {
+    test: (value) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && value.length <= 128,
+    why: 'public /lead and /leads forms must resolve to the platform-owned businesses.slug, never a client-supplied business_id',
+  }
 }
 
 const problems = []
@@ -58,7 +66,7 @@ if (url && /localhost|127\.0\.0\.1|example\.supabase\.co/.test(url)) {
 }
 
 if (problems.length === 0) {
-  console.log('Deploy environment preflight passed (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).')
+  console.log(`Deploy environment preflight passed (${Object.keys(REQUIRED).join(', ')}).`)
   process.exit(0)
 }
 

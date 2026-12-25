@@ -77,6 +77,7 @@ const Events = lazy(() => import('./pages/Events'))
 const Monitoring = lazy(() => import('./pages/Monitoring'))
 const Organogram = lazy(() => import('./pages/Organogram'))
 const LandingCanonical = lazy(() => import('./pages/LandingCanonical'))
+const DownloadApp = lazy(() => import('./pages/DownloadApp'))
 const GrowthTools = lazy(() => import('./pages/GrowthTools'))
 const PublicAnswers = lazy(() => import('./pages/PublicAnswers'))
 const PublicCompare = lazy(() => import('./pages/PublicCompare'))
@@ -394,6 +395,7 @@ function AppRoutes() {
         <Routes>
         <Route path="/" element={guarded(<PaymentReturnLanding />)} />
         <Route path="/growth" element={guarded(<GrowthTools />)} />
+        <Route path="/download" element={guarded(<DownloadApp />)} />
         <Route path="/answers" element={guarded(<PublicAnswers />)} />
         <Route path="/answers/:slug" element={guarded(<PublicAnswers />)} />
         <Route path="/compare" element={guarded(<PublicCompare />)} />
@@ -425,6 +427,7 @@ function AppRoutes() {
         <Route path="/upgrade" element={guarded(<Premium />)} />
         <Route path="/owner-insights" element={guarded(<OwnerInsights />)} />
         <Route path="/field-location" element={guarded(<FieldLocation />)} />
+        <Route path="/lead/b/:slug/:source?" element={guarded(<LeadCapture />)} />
         <Route path="/lead/:source?" element={guarded(<LeadCapture />)} />
         <Route path="/leads" element={guarded(<LeadCapture />)} />
         <Route path="/book" element={guarded(<PublicAppointments />)} />

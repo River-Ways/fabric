@@ -1,15 +1,17 @@
 import { AvenizeMark } from '../components/AvenizeMark'
 import { useState } from 'react'
+import { useParams } from 'react-router-dom'
 import { CheckCircle, Building2, User, Mail, Phone, MessageSquare } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 interface LeadCaptureProps {
   source?: string
-  businessId?: string
   onSuccess?: () => void
 }
 
-export default function LeadCapture({ source = 'website', businessId, onSuccess }: LeadCaptureProps) {
+export default function LeadCapture({ source, onSuccess }: LeadCaptureProps) {
+  const { slug, source: routeSource } = useParams<{ slug?: string; source?: string }>()
+  const businessSlug = slug?.trim() || import.meta.env.VITE_PLATFORM_LEAD_SLUG?.trim() || ''
   const [form, setForm] = useState({
     full_name: '',
     company_name: '',
@@ -36,23 +38,30 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
     setError(null)
     
     try {
-      // Save lead to Supabase
-      const { error: dbError } = await supabase
-        .from('leads')
-        .insert({
-          business_id: businessId || null,
-          full_name: form.full_name,
-          company_name: form.company_name,
-          email: form.email,
-          phone: form.phone || null,
-          message: form.message || null,
-          interested_in: form.interested_in,
-          source: source,
-          referrer: document.referrer || null,
-          metadata: {
-            user_agent: navigator.userAgent,
-          },
-        })
+      // Never accept a tenant ID from the browser. The database resolves the
+      // business from this public slug inside a SECURITY DEFINER RPC.
+      if (!businessSlug) {
+        setError('This form is not configured yet. Please contact the business directly.')
+        return
+      }
+
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session?.user) {
+        setError('You are signed in. Add this enquiry through your CRM instead.')
+        return
+      }
+
+      const { error: dbError } = await supabase.rpc('submit_public_lead', {
+        p_business_slug: businessSlug,
+        p_full_name: form.full_name,
+        p_email: form.email,
+        p_company_name: form.company_name || null,
+        p_phone: form.phone || null,
+        p_message: form.message || null,
+        p_interested_in: form.interested_in,
+        p_source: source || routeSource || 'website',
+        p_referrer: document.referrer || null,
+      })
 
       if (dbError) {
         // Do NOT show the success screen. It promises a callback within 24

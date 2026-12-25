@@ -12,7 +12,7 @@
  * placeholder.supabase.co while the release reported success. The check now
  * covers the bundle configuration and the static pages the Worker routes to.
  */
-import { access, readFile, stat } from 'node:fs/promises'
+import { access, readFile, readdir, stat } from 'node:fs/promises'
 import { inspectBundle, bundleProblems, PLACEHOLDER } from './lib/bundle-env.mjs'
 
 const failures = []
@@ -35,6 +35,22 @@ async function requireFile(artifact) {
 
 // --- 1. The entry document ------------------------------------------------
 await requireFile('dist/index.html')
+await requireFile('dist/release.json')
+
+try {
+  const release = JSON.parse(await readFile('dist/release.json', 'utf8'))
+  if (release.application !== 'avenize' || typeof release.commit !== 'string') {
+    fail('dist/release.json does not contain a valid Avenize release identity')
+  } else if (process.env.VITE_GIT_SHA && release.commit !== process.env.VITE_GIT_SHA.trim()) {
+    fail('dist/release.json commit does not match VITE_GIT_SHA')
+  } else if (process.env.REQUIRE_DEPLOY_ENV === '1' && !/^[0-9a-f]{7,64}$/i.test(release.commit)) {
+    fail('Production release manifest is missing a valid Git commit SHA')
+  } else {
+    passes.push(`dist/release.json identifies commit ${release.commit}`)
+  }
+} catch (error) {
+  fail(`dist/release.json is invalid (${error instanceof Error ? error.message : 'unknown error'})`)
+}
 
 // --- 2. The Worker's marketing routes -------------------------------------
 // cloudflare/worker.ts serves these from env.ASSETS by rewriting the path to
@@ -171,6 +187,25 @@ if (!bundle.ok) {
       `bundle references the ${PLACEHOLDER} fallback ${bundle.placeholderRefs} time(s) — ` +
         `VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY were not supplied to the build`
     )
+  }
+}
+
+if (process.env.REQUIRE_PLATFORM_LEAD_SLUG === '1') {
+  const expectedLeadSlug = (process.env.VITE_PLATFORM_LEAD_SLUG ?? '').trim()
+  if (!expectedLeadSlug) {
+    fail('VITE_PLATFORM_LEAD_SLUG is required but empty')
+  } else {
+    const assets = await readdir('dist/assets')
+    let slugEmbedded = false
+    for (const asset of assets.filter((name) => /\.(?:js|mjs)$/.test(name))) {
+      const source = await readFile(`dist/assets/${asset}`, 'utf8')
+      if (source.includes(expectedLeadSlug)) {
+        slugEmbedded = true
+        break
+      }
+    }
+    if (!slugEmbedded) fail('built JavaScript does not contain the configured VITE_PLATFORM_LEAD_SLUG')
+    else passes.push('built JavaScript contains the configured platform lead slug')
   }
 }
 
