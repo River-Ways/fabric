@@ -166,6 +166,11 @@ def main() -> int:
         fail("AvenizeMark compatibility component must render only the lowercase text wordmark", failures)
     if "<text" not in logo_svg or ">avenize</text>" not in logo_svg or "<path" in logo_svg:
         fail("public/logo.svg must be a text-only lowercase avenize wordmark", failures)
+    for retired_selector in ("av-home-nav__brand-mark", "av-home-nav__brand-name", "av-home-nav__brand-type", "brand-symbol"):
+        if retired_selector in homepage_css:
+            fail(f"retired icon/uppercase lockup selector remains in homepage CSS: {retired_selector}", failures)
+    if ".avenize-wordmark" not in brand_css or "var(--av-font-display)" not in brand_css:
+        fail("canonical lowercase wordmark must use the Fraunces display token", failures)
     if "The Home of Human Progress" not in index_html:
         fail("index.html must expose the canonical brand line: The Home of Human Progress", failures)
     if "The Business Operating System" not in index_html:
