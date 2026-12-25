@@ -29,10 +29,10 @@ The discovery pages are factual evaluation surfaces. They should not fabricate p
 Avenize comparison surfaces include Zoho, HubSpot, Odoo, Monday.com, ClickUp, Asana and Salesforce. These pages explain evaluation criteria rather than asserting unsupported superiority.
 
 ## Attribution
-The discovery acquisition chain is discovery intent → visit → signup → activation → payment → revenue. AI-originated referrals may be classified as `ai-citation`.
+The discovery acquisition measurement model is discovery intent → visit → signup → activation → verified payment → revenue. These are distinct events; a click, signup or browser checkout return is not proof of a successful payment. AI-originated referrals may be classified as `ai-citation`.
 
 ## Multi-subsidiary
-Multi-subsidiary operating support allows organizations to model parent and subsidiary operations while retaining authorization boundaries and consolidated visibility where permitted.
+The intended multi-subsidiary operating model allows organizations to model parent and subsidiary operations while retaining authorization boundaries and consolidated visibility where permitted; verify availability and configuration in the live product.
 
 
 ## Small-business management software evaluation
