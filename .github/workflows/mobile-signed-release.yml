@@ -111,9 +111,10 @@ jobs:
 
           This is the official Avenize signed Android package. Install only if the package name and signing certificate match your existing Avenize installation.
           EOF
-          gh release create "$RELEASE_VERSION" avenize-android.apk avenize-android.apk.sha256 \\
-            --title "Avenize $RELEASE_VERSION" \\
-            --notes-file release-notes.md \\
+          gh release create "$RELEASE_VERSION" avenize-android.apk avenize-android.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Avenize $RELEASE_VERSION" \
+            --notes-file release-notes.md \
             --target "$GITHUB_SHA"
       - name: Scan signed Android APK with MobSFscan
         run: |
