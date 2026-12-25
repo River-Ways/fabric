@@ -72,7 +72,7 @@ export default function RoleSettings() {
     } finally {
       setLoading(false)
     }
-  }, [staff?.business_id, showToast]
+  }, [staff?.business_id, showToast])
 
   useEffect(() => {
     loadRoles()
