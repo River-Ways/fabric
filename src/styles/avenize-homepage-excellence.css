@@ -276,12 +276,6 @@
    Keep the Avenize identity and existing React structure. Reduce visual noise,
    make the light-glass navigation consistent, and give the product story room.
 */
-:root {
-  --av-home-gold: var(--av-primary, #111214);
-  --av-home-line: color-mix(in srgb, var(--av-text, #111214) 12%, transparent);
-  --av-home-paper: #fbfbfa;
-  --av-home-soft: #f4f5f3;
-}
 .av-home-excellence {
   background: var(--av-home-paper);
   color: var(--av-text, #111214);
