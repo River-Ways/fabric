@@ -37,6 +37,7 @@ let changed = 0
 const failures = []
 for (const file of pages) {
   let html = await readFile(file, 'utf8')
+  html = html.replace(/\b(?:AVENIZE|Avenize)\b/g, 'avenize')
   if (!/<html[^>]*\blang=/i.test(html)) html = html.replace(/<html\b/i, '<html lang="en"')
   if (!/<meta[^>]+name=["']viewport["']/i.test(html)) {
     html = html.replace(/<head([^>]*)>/i, '<head$1><meta name="viewport" content="width=device-width, initial-scale=1">')
