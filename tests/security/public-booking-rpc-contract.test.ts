@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 const bookingPage = readFileSync('src/pages/PublicAppointments.tsx', 'utf8')
 const migrationName = readdirSync('supabase/migrations').find(name => name.endsWith('_public_booking_read_isolation.sql'))
 if (!migrationName) throw new Error('public booking read isolation migration is missing')
-const migration = readFileSync(`supabase/migrations/${migrationName}`, 'utf8')
+const migration = readFileSync(\`supabase/migrations/\${migrationName}\`, 'utf8')
 
 describe('public booking least-privilege contract', () => {
   it('loads the public business and service catalogue through the scoped RPC', () => {
@@ -29,16 +29,16 @@ describe('public booking least-privilege contract', () => {
       'clients_public_insert',
       'appointments_public_select_by_ref',
       'appointments_public_insert',
-    ]) expect(migration).toContain(`DROP POLICY IF EXISTS "${policy}"`)
+    ]) expect(migration).toContain(\`DROP POLICY IF EXISTS "\${policy}"\`)
 
     for (const table of ['appointments', 'businesses', 'clients', 'services', 'staff']) {
-      expect(migration).toMatch(new RegExp(`REVOKE ALL PRIVILEGES ON TABLE public\\.${table} FROM anon, PUBLIC`, 'i'))
+      expect(migration).toMatch(new RegExp(\`REVOKE ALL PRIVILEGES ON TABLE public\\.\${table} FROM anon, PUBLIC\`, 'i'))
     }
   })
 
   it('keeps public booking operations behind explicitly granted SECURITY DEFINER RPCs', () => {
-    expect(migration).toMatch(/FUNCTION public\\.get_public_booking_page[\\s\\S]*?SECURITY DEFINER/i)
-    expect(migration).toMatch(/FUNCTION public\\.get_public_booking_availability[\\s\\S]*?SECURITY DEFINER/i)
+    expect(migration).toMatch(/FUNCTION public\.get_public_booking_page[\s\S]*?SECURITY DEFINER/i)
+    expect(migration).toMatch(/FUNCTION public\.get_public_booking_availability[\s\S]*?SECURITY DEFINER/i)
     expect(migration).toContain('GRANT EXECUTE ON FUNCTION public.get_public_booking_page(text) TO anon, authenticated')
     expect(migration).toContain('GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(text, uuid, timestamptz, timestamptz, uuid) TO anon, authenticated')
   })
