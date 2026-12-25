@@ -1,6 +1,6 @@
 import { Avatar } from './ImageComponents'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Home, Users2, FolderKanban, Wallet, Contact, Boxes, BarChart3, Settings as SettingsIcon,
   LayoutGrid, Search, Share2, CheckSquare, Book, Headphones,
@@ -23,7 +23,6 @@ import { useExperienceContext } from '../lib/useExperienceContext'
 import { useWorkspaceSelection } from '../lib/useWorkspaceSelection'
 import { useUsageTracking } from '../lib/useUsageTracking'
 import { useBusinessPulse } from '../lib/useBusinessPulse'
-import { useDbState } from '../lib/useDbState'
 import NotificationBell from './NotificationBell'
 import { SubsidiarySwitcher } from './SubsidiarySwitcher'
 import ToolOnboardingPopup from './ToolOnboardingPopup'
@@ -169,7 +168,6 @@ export default function Shell() {
   const { loading: roleSelLoading } = useWorkspaceSelection()
   useUsageTracking()
   const { events: pulseEvents, live: pulseLive } = useBusinessPulse(staff?.business_id)
-  const dbState = useDbState()
   const location = useLocation()
   const navigate = useNavigate()
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
