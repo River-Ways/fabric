@@ -41,3 +41,6 @@
 @media(max-width:900px){.answer-library .library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.answer-library .library-section-heading,.answer-library .library-bottom-inner{align-items:flex-start;flex-direction:column}.answer-library .library-grid{grid-template-columns:1fr}.answer-library .library-card{min-height:0}.answer-library .library-controls{padding:15px}.answer-library .library-hero{padding-top:54px}}
 @media(prefers-reduced-motion:reduce){.answer-library *{scroll-behavior:auto!important;transition:none!important}}
+
+.answer-library + .site-footer{border-top:1px solid rgba(16,22,20,.1);padding:28px 0;color:#55615C;font-size:12px}
+.answer-library + .site-footer a{color:#12372A;text-decoration:none}
