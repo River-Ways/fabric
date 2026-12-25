@@ -3,7 +3,7 @@ import { ArrowLeft, Shield, Lock, Eye, FileText } from 'lucide-react'
 
 export default function Privacy() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-[#F5F1E6]">
       {/* Header */}
       <header className="bg-white border-b border-black/5 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
@@ -25,7 +25,12 @@ export default function Privacy() {
               <Shield className="w-8 h-8 text-[var(--av-primary)]" />
             </div>
             <h1 className="text-3xl font-bold text-black mb-2">Privacy Policy</h1>
-            <p className="text-black">Last updated: August 3, 2026</p>
+            <p className="text-black">Last updated: December 25, 2026</p>
+          </div>
+
+          {/* Legal review notice */}
+          <div className="mb-8 rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] p-4 text-sm text-amber-900">
+            <strong>Legal review pending:</strong> This policy is an implementation draft, not a final legal opinion. Avenize must confirm its contracting entity, applicable jurisdictions, data-residency details, retention schedule and monitored privacy contact before paid subscriptions are enabled.
           </div>
 
           {/* Quick Summary */}
@@ -103,7 +108,7 @@ export default function Privacy() {
               <ul>
                 <li>Remember your preferences and settings</li>
                 <li>Understand how you use our platform</li>
-                <li>Deliver personalized content and advertisements</li>
+                <li>Deliver marketing communications or advertising only where permitted and after any required consent</li>
                 <li>Improve our services</li>
               </ul>
               <p>
@@ -125,14 +130,14 @@ export default function Privacy() {
                 <li><strong>Restrict:</strong> Request restricted processing</li>
               </ul>
               <p>
-                A monitored privacy-request channel has not yet been verified. Do not send personal, confidential, or security-sensitive information to an unverified address. Avenize must publish and test an official privacy contact and request-handling process before paid subscriptions are enabled.
+                You can start an account-deletion request through our public, email-verified process at <a href="https://avenize.com/delete-account.html">avenize.com/delete-account.html</a>. Submitting a request does not immediately erase data; it is reviewed for identity, business ownership, lawful retention and legal holds. A monitored contact channel for other privacy requests has not yet been verified. Do not send personal, confidential, or security-sensitive information to an unverified address.
               </p>
             </section>
 
             <section>
               <h2>7. Data Retention</h2>
               <p>
-                We retain your information for as long as your account is active or as needed to provide services. You may request deletion of your data at any time. We may retain certain information for legal, compliance, or fraud prevention purposes.
+                We retain information for as long as needed to provide the service and for applicable legal, accounting, security and fraud-prevention purposes. You can initiate an account-deletion request at <a href="https://avenize.com/delete-account.html">avenize.com/delete-account.html</a>. A request is not an immediate deletion: we review account identity, ownership transfers, retention duties and legal holds. Organization-owned financial and audit records may be retained where required or permitted by law.
               </p>
             </section>
 
