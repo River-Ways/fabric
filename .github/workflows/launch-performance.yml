@@ -29,7 +29,7 @@ jobs:
     # preview/customer-journey workflows with their isolated project config.
     env:
       VITE_SUPABASE_URL: https://avenize-ci-test-project.supabase.co
-      VITE_SUPABASE_ANON_KEY: sb_publishable_avenize_ci_test_key_1234567890
+      VITE_SUPABASE_ANON_KEY: sb_publishable_xxxxxxxxxxxxxxxxxxxx
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
