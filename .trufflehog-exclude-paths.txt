@@ -8,3 +8,4 @@
 ^scripts/test_fail_closed_verification\.py$
 ^tests/security/outbound-webhook-url\.test\.ts$
 ^docs/operations/CLIENT_PAYMENT_GATE\.md$
+^tests/database/32_account_deletion_operator_review\.sql$
