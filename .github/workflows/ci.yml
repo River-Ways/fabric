@@ -242,6 +242,14 @@ jobs:
           PGPASSWORD: postgres
           PGDATABASE: test_avenize
         run: python3 scripts/check_migration_apply.py
+      - name: Reject migration files outside the canonical ledger
+        run: python3 scripts/check_migration_locations.py
+      - name: Validate the approved migration convergence plan
+        run: python3 scripts/validate_convergence_plan.py
+      - name: Convergence guard negative controls
+        run: bash scripts/test_convergence_guards.sh
+      - name: Production verifier negative controls
+        run: bash scripts/test_verifier_negatives.sh
       - name: Assert schema is queryable
         env:
           PGPASSWORD: postgres
@@ -335,6 +343,14 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+
+      # Multi-business approval must resolve the actor in the target business,
+      # and must deny cross-business approval even for a manager elsewhere.
+      - name: Multi-business HR and finance approval scope
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_approval_business_scope.sql
 
   edge-functions:
     name: Edge Functions Type Check
