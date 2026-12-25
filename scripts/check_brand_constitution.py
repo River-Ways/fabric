@@ -100,6 +100,7 @@ def main() -> int:
         print(f"ERROR: cannot read vercel.json: {exc}")
         return 1
 
+    brand_doc = read("docs/constitution/AVENIZE_BRAND_CONSTITUTION.md")
     main_ts = read("src/main.tsx")
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
@@ -107,8 +108,24 @@ def main() -> int:
     index_html = read("index.html")
     wordmark_component = read("src/components/AvenizeMark.tsx")
     logo_svg = read("public/logo.svg")
+    favicon_svg = read("public/favicon.svg")
+    manifest = read("public/manifest.json")
+    public_css = read("public/discovery.css")
+    base_brand_css = read("src/styles/avenize-brand.css")
+    homepage_css = read("src/styles/avenize-homepage-excellence.css")
+    base_index_css = read("src/index.css")
+    marketing_html = read("public/marketing/index.html")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
+
+    for token in ("The Home of Human Progress", "#12372A", "#F5F1E6", "#101614", "#55615C", "#0F7A55", "#D9A21B", "lowercase text-only", "Fraunces Variable", "Plus Jakarta Sans Variable", "JetBrains Mono Variable"):
+        if token.lower() not in brand_doc.lower():
+            fail(f"active Brand Constitution v4 is missing {token}", failures)
+    if "the avenue for business" in brand_doc.lower():
+        fail("active Brand Constitution must not retain the rejected Avenue for Business line", failures)
+    for retired_path in ("AVENIZE-BRAND-CONSTITUTION.md", "Avenize-Brand-Guidelines.md", "docs/constitution/AVENIZE_VISUAL_SYSTEM_V1.md"):
+        if (ROOT / retired_path).exists():
+            fail(f"superseded legacy brand authority must be deleted: {retired_path}", failures)
 
     deps = package.get("dependencies", {})
     required_fonts = {
@@ -205,6 +222,53 @@ def main() -> int:
             fail("Cloudflare production promotion must remain explicit/manual", failures)
         if "github.ref == 'refs/heads/main'" not in cloudflare_workflow or "inputs.confirm == 'PROMOTE'" not in cloudflare_workflow:
             fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
+
+    active_surfaces = {
+        "src/index.css": base_index_css,
+        "src/styles/avenize-brand.css": base_brand_css,
+        "src/styles/avenize-brand-final.css": brand_css,
+        "src/styles/app-brand-overrides.css": app_css,
+        "src/styles/avenize-homepage-excellence.css": homepage_css,
+        "src/styles/avenize-design-constitution.css": read("src/styles/avenize-design-constitution.css"),
+        "public/discovery.css": public_css,
+        "public/marketing/index.html": marketing_html,
+        "index.html": index_html,
+    }
+    retired_palette = ("#0B1F44", "#081833", "#06142B", "#086CFF", "#0ED7FF", "#B6FF00", "#D4AF37", "#155BB4", "#3659E8", "#8A43C7")
+    for path, content in active_surfaces.items():
+        if re.search(r"Hanken Grotesk|Google Sans|Geist(?: Sans| Mono)?", content, re.IGNORECASE):
+            fail(f"retired typeface remains in active runtime surface: {path}", failures)
+        if "the avenue for business" in content.lower():
+            fail(f"rejected brand positioning remains in active runtime surface: {path}", failures)
+        for token in retired_palette:
+            if token.lower() in content.lower():
+                fail(f"retired brand colour {token} remains in active runtime surface: {path}", failures)
+
+    for asset in (
+        "public/fonts/plus-jakarta-sans-latin-wght-normal.woff2",
+        "public/fonts/fraunces-latin-wght-normal.woff2",
+        "public/fonts/jetbrains-mono-latin-wght-normal.woff2",
+        "public/fonts/PLUS-JAKARTA-SANS-OFL.txt",
+        "public/fonts/FRAUNCES-OFL.txt",
+        "public/fonts/JETBRAINS-MONO-OFL.txt",
+    ):
+        if not (ROOT / asset).is_file() or (ROOT / asset).stat().st_size == 0:
+            fail(f"self-hosted font or licence asset missing: {asset}", failures)
+    for family, filename in (
+        ("Plus Jakarta Sans Variable", "plus-jakarta-sans-latin-wght-normal.woff2"),
+        ("Fraunces Variable", "fraunces-latin-wght-normal.woff2"),
+        ("JetBrains Mono Variable", "jetbrains-mono-latin-wght-normal.woff2"),
+    ):
+        if family not in public_css or filename not in public_css:
+            fail(f"static marketing CSS must load self-hosted {family}", failures)
+
+    if 'content="#12372A"' not in index_html or '"theme_color": "#12372A"' not in manifest:
+        fail("browser and PWA theme colours must use forest green", failures)
+    for path, asset in (("public/logo.svg", logo_svg), ("public/favicon.svg", favicon_svg)):
+        if "<text" not in asset or ">avenize</text>" not in asset or "<path" in asset:
+            fail(f"{path} must be a lowercase text-only wordmark asset", failures)
+    if "AVENIZE" in marketing_html:
+        fail("static marketing shell must use lowercase avenize wordmark", failures)
 
     print("=== Avenize Brand Constitution gate ===")
     print("brand: The Home of Human Progress")
