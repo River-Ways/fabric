@@ -12,12 +12,28 @@ type CookiePreferences = {
 export default function CookieConsent() {
   const [showBanner, setShowBanner] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
-  const [preferences, setPreferences] = useState<CookiePreferences>({
+  const [storedPreferences] = useState<CookiePreferences | null>(() => {
+    if (typeof window === 'undefined') return null
+    const stored = window.localStorage.getItem('cookie_consent')
+    if (!stored) return null
+    try {
+      const parsed = JSON.parse(stored) as Partial<CookiePreferences>
+      return {
+        essential: true,
+        analytics: parsed.analytics === true,
+        marketing: parsed.marketing === true,
+        functional: parsed.functional === true,
+      }
+    } catch {
+      return null
+    }
+  })
+  const [preferences, setPreferences] = useState<CookiePreferences>(() => storedPreferences ?? ({
     essential: true,
     analytics: false,
     marketing: false,
     functional: false,
-  })
+  }))
 
   /**
    * Push the full consent state to gtag on every change.
@@ -65,38 +81,15 @@ export default function CookieConsent() {
   }
 
   useEffect(() => {
-    // Check if user has already made a choice
-    const stored = localStorage.getItem('cookie_consent')
-    if (!stored) {
-      // Show banner after a short delay
+    if (!storedPreferences) {
+      // No valid decision: ask after a short delay. Consent remains denied.
       const timer = setTimeout(() => setShowBanner(true), 1000)
       return () => clearTimeout(timer)
     }
-    // Replay the stored decision into Consent Mode on every load. index.html
-    // starts every signal at 'denied'; without this replay a returning visitor
-    // who had granted analytics is treated as denied again, so measurement
-    // silently stops after the first visit.
-    try {
-      const parsed = JSON.parse(stored) as Partial<CookiePreferences>
-      const restored: CookiePreferences = {
-        essential: true,
-        analytics: parsed.analytics === true,
-        marketing: parsed.marketing === true,
-        functional: parsed.functional === true,
-      }
-      // Seed the panel with the stored decision so reopening it shows what the
-      // visitor actually chose rather than defaults.
-      setPreferences(restored)
-      applyConsentToGtag(restored)
-      pushGtmConsentState(restored)
-      ensureGtmLoaded(restored)
-    } catch {
-      // Malformed stored value: fall back to ASKING. Consent Mode stays at its
-      // denied default, but suppressing the banner here would strand the
-      // visitor with no way to ever make or change a choice.
-      const timer = setTimeout(() => setShowBanner(true), 1000)
-      return () => clearTimeout(timer)
-    }
+    // Replay the visitor's stored decision into Consent Mode on every load.
+    applyConsentToGtag(storedPreferences)
+    pushGtmConsentState(storedPreferences)
+    ensureGtmLoaded(storedPreferences)
   }, [])
 
   // Consent must be withdrawable, not merely grantable. The banner never
