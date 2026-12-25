@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
@@ -41,16 +41,7 @@ export default function RoleSettings() {
   })
   const [savingApproval, setSavingApproval] = useState(false)
 
-  useEffect(() => {
-    loadRoles()
-    if (staff?.business_id) {
-      fetchBusinessApprovalConfig(staff.business_id).then(c => {
-        if (c) setApprovalCfg({ bypass_all_approvals: c.bypass_all_approvals, auto_approve_below: c.auto_approve_below })
-      })
-    }
-  }, [staff?.business_id])
-
-  const loadRoles = async () => {
+  const loadRoles = useCallback(async () => {
     if (!staff?.business_id) return
 
     setLoading(true)
@@ -81,7 +72,18 @@ export default function RoleSettings() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [staff?.business_id, showToast]
+
+  useEffect(() => {
+    loadRoles()
+    if (staff?.business_id) {
+      fetchBusinessApprovalConfig(staff.business_id).then(c => {
+        if (c) setApprovalCfg({ bypass_all_approvals: c.bypass_all_approvals, auto_approve_below: c.auto_approve_below })
+      })
+    }
+  }, [loadRoles, staff?.business_id])
+
+
 
   const createRole = async () => {
     if (!staff?.business_id || !newRoleName.trim()) return
