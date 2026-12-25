@@ -492,9 +492,6 @@
     "@fastify/busboy@2.1.1": {
       "integrity": "sha512-vBZP4NlzfOlerQTnba4aqZoMhE/a9HY7HRqoOPaETQcSQuWEIyZMHGfVu6w9wGtGK5fED5qRs2DteVCjOH60sA=="
     },
-    "@fontsource-variable/hanken-grotesk@5.3.0": {
-      "integrity": "sha512-DOd0FqL+3cH2dfNy0JtSq9tUfxBz5mLmHMjTU0DOr3E9Zo6wxuatCl53DIPNrSPgCsnuKyM739BTIG5glCLirw=="
-    },
     "@hexagon/base64@1.1.28": {
       "integrity": "sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw=="
     },
@@ -5495,7 +5492,6 @@
         "npm:@capacitor/cli@^8.5.2",
         "npm:@capacitor/core@^8.5.1",
         "npm:@capacitor/ios@^8.5.1",
-        "npm:@fontsource-variable/hanken-grotesk@5.3.0",
         "npm:@playwright/test@^1.63.0",
         "npm:@sentry/react@^10.70.0",
         "npm:@simplewebauthn/browser@^13.3.0",
