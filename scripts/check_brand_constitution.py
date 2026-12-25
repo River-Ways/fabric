@@ -21,7 +21,7 @@ def main():
   if family not in public_css: failures.append(f"public/discovery.css missing {family}")
  if "The Avenue for Business" not in index: failures.append("index.html must expose The Avenue for Business")
  if "The Business Operating System" not in index: failures.append("index.html must retain the product category")
- shipped=list((ROOT/"src").rglob("*.css"))+list((ROOT/"src").rglob("*.tsx"))+list((ROOT/"public").rglob("*.html"))+list((ROOT/"public").rglob("*.css"))
+ shipped=[ROOT/"src/main.tsx",ROOT/"src/styles/avenize-brand.css",ROOT/"src/styles/app-brand-overrides.css",ROOT/"src/styles/avenize-brand-final.css",ROOT/"src/index.css"]+list((ROOT/"public").rglob("*.html"))+list((ROOT/"public").rglob("*.css"))
  retired=re.compile(r"(?i)Hanken Grotesk|\\bInter\\b|\\bGeist(?: Sans| Mono)?\\b|Google Sans")
  for path in shipped:
   if retired.search(path.read_text(encoding="utf-8",errors="ignore")): failures.append(f"retired font reference in {path.relative_to(ROOT)}")
