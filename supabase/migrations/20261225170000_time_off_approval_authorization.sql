@@ -1,5 +1,5 @@
 -- Time-off approval is a privileged workflow. The original SECURITY DEFINER
--- RPCs updated any request by ID without checking caller role or tenant.
+-- RPCs updated requests by ID without checking caller role or tenant.
 CREATE OR REPLACE FUNCTION public.approve_time_off(p_request_id UUID)
 RETURNS VOID
 LANGUAGE plpgsql
@@ -11,20 +11,8 @@ DECLARE
   v_request RECORD;
   v_service_role BOOLEAN := auth.role() = 'service_role';
 BEGIN
-  IF NOT v_service_role THEN
-    IF auth.uid() IS NULL THEN
-      RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
-    END IF;
-
-    SELECT s.id, s.business_id, s.role
-    INTO v_actor
-    FROM public.get_current_staff() s
-    LIMIT 1;
-
-    IF NOT FOUND OR v_actor.business_id IS NULL
-       OR v_actor.role NOT IN ('owner','admin','manager') THEN
-      RAISE EXCEPTION 'Not authorized to approve time off' USING ERRCODE = '42501';
-    END IF;
+  IF NOT v_service_role AND auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
 
   SELECT r.id, r.business_id, r.staff_id, r.status
@@ -37,11 +25,21 @@ BEGIN
     RAISE EXCEPTION 'Time-off request not found' USING ERRCODE = 'P0002';
   END IF;
 
-  IF NOT v_service_role AND (
-    v_request.business_id IS DISTINCT FROM v_actor.business_id
-    OR v_request.staff_id = v_actor.id
-  ) THEN
-    RAISE EXCEPTION 'Not authorized to approve this request' USING ERRCODE = '42501';
+  IF NOT v_service_role THEN
+    SELECT s.id, s.business_id, s.role
+    INTO v_actor
+    FROM public.get_current_staff() s
+    WHERE s.business_id = v_request.business_id
+      AND s.role IN ('owner','admin','manager')
+    LIMIT 1;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Not authorized to approve this request' USING ERRCODE = '42501';
+    END IF;
+
+    IF v_request.staff_id = v_actor.id THEN
+      RAISE EXCEPTION 'Self-approval is not allowed' USING ERRCODE = '42501';
+    END IF;
   END IF;
 
   IF v_request.status IS DISTINCT FROM 'pending' THEN
@@ -74,20 +72,8 @@ DECLARE
   v_request RECORD;
   v_service_role BOOLEAN := auth.role() = 'service_role';
 BEGIN
-  IF NOT v_service_role THEN
-    IF auth.uid() IS NULL THEN
-      RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
-    END IF;
-
-    SELECT s.id, s.business_id, s.role
-    INTO v_actor
-    FROM public.get_current_staff() s
-    LIMIT 1;
-
-    IF NOT FOUND OR v_actor.business_id IS NULL
-       OR v_actor.role NOT IN ('owner','admin','manager') THEN
-      RAISE EXCEPTION 'Not authorized to deny time off' USING ERRCODE = '42501';
-    END IF;
+  IF NOT v_service_role AND auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
 
   SELECT r.id, r.business_id, r.staff_id, r.status
@@ -100,11 +86,21 @@ BEGIN
     RAISE EXCEPTION 'Time-off request not found' USING ERRCODE = 'P0002';
   END IF;
 
-  IF NOT v_service_role AND (
-    v_request.business_id IS DISTINCT FROM v_actor.business_id
-    OR v_request.staff_id = v_actor.id
-  ) THEN
-    RAISE EXCEPTION 'Not authorized to deny this request' USING ERRCODE = '42501';
+  IF NOT v_service_role THEN
+    SELECT s.id, s.business_id, s.role
+    INTO v_actor
+    FROM public.get_current_staff() s
+    WHERE s.business_id = v_request.business_id
+      AND s.role IN ('owner','admin','manager')
+    LIMIT 1;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Not authorized to deny this request' USING ERRCODE = '42501';
+    END IF;
+
+    IF v_request.staff_id = v_actor.id THEN
+      RAISE EXCEPTION 'Self-denial is not allowed' USING ERRCODE = '42501';
+    END IF;
   END IF;
 
   IF v_request.status IS DISTINCT FROM 'pending' THEN
