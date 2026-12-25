@@ -318,6 +318,52 @@ export function evaluateConversionEligibility(evidence: ConversionEvidence): Con
 }
 
 /**
+ * Settlement outcome (F-04).
+ *
+ * `settle_payment` returns the state it reached inside one transaction. The
+ * caller must map it, never guess: a response it does not recognise is
+ * 'unavailable', which fails closed rather than reporting a success it cannot
+ * substantiate.
+ */
+export type SettlementOutcome =
+  | 'settled'
+  | 'already_settled'
+  | 'unknown_reference'
+  | 'rejected'
+  | 'deferred_invoice'
+  | 'unavailable'
+
+export interface SettlementResult {
+  settled?: boolean
+  already_settled?: boolean
+  reason?: string
+  status?: string | null
+  business_id?: string | null
+  kind?: string | null
+  plan_code?: string | null
+  billing_cycle?: string | null
+  subscription_status?: string | null
+  entitlement_plan?: string | null
+}
+
+export function classifySettlementResult(result: SettlementResult | null | undefined): SettlementOutcome {
+  if (!result || typeof result !== 'object') return 'unavailable'
+  if (result.settled === true) return 'settled'
+  if (result.already_settled === true) return 'already_settled'
+
+  switch (result.reason) {
+    case 'unknown_reference':
+      return 'unknown_reference'
+    case 'not_subscription':
+      return 'deferred_invoice'
+    case 'not_settleable':
+      return 'rejected'
+    default:
+      return 'unavailable'
+  }
+}
+
+/**
  * Durable identity outcome (F-02).
  *
  * 'claimed'          this call created the single conversion row — the only

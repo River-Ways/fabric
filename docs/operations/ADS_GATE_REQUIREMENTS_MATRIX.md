@@ -103,7 +103,7 @@ SHA: two of the three truths are checked, the third is not.
 | PAY-07 | Idempotent processing | TESTED | `unique (provider, event_id)` (`20260822150000:108`); `23505` → `duplicate` (`paystack-webhook:22`); atomic claim `.eq('status','pending').select('id')` in verify (`:153`) and webhook; asserted as a contract by `audit-payment-entrypoints.mjs` | Concurrency is asserted by source contract, not by a concurrent-execution test (DB-14) |
 | PAY-08 | Event replay | IMPLEMENTED | Duplicate returns `duplicate`; already-settled returns `already settled` | No replay test |
 | PAY-09 | Event ordering | IMPLEMENTED | Failure branches preserve an existing success: `ledger.status==='success'?'success':'failed'`, and `.neq('status','success')` on the failed path | **PARTIAL:** no out-of-order test (DB-16) |
-| PAY-10 | Atomic processing | NOT_STARTED | Ledger claim and `business_subscriptions` upsert are separate PostgREST statements (`paystack-verify:148-190`; same shape in the webhook) with no transaction and no compensation | **FAIL:** a failed upsert leaves `status='success'` with no entitlement, and the browser still reports a Purchase (F-04) |
+| PAY-10 | Atomic processing | IMPLEMENTED | `settle_payment` performs ledger + subscription + entitlement in ONE transaction, locking the ledger row with `for update` (`migrations_pending/20261225200000_settle_payment_atomic.sql`); both edge paths call it. 12 controls. | **SQL never executed** — no PostgreSQL has parsed it, so the rollback and lock behaviour are reasoned, not observed. Invoice/accounting settlement is still non-atomic (F-04b, open). Not ACCEPTED |
 | PAY-11 | Retry safety | IMPLEMENTED | Webhook records `processing_result` before returning non-2xx so provider retries re-enter idempotently | No retry test |
 | PAY-12 | Auditability | IMPLEMENTED | `payment_webhook_events(processed_at, processing_result, error)`; `payment_transactions.metadata` records provider status, channel, fees, verification source | Rejected-event reporting is not surfaced in an operational view |
 
@@ -257,6 +257,8 @@ the repository is `tests/ux/production-telemetry.spec.ts`, which is opt-in
 | F-11 | INFO | The specification's premise of a "Session 7 `granted` versus Ads Gate `entitled`" mismatch is **not reproducible** in this tree: no `granted` field exists in any migration, edge function or client module (`grep` returns none). | `grep -rn "'granted'" supabase/migrations supabase/functions` → none | Treat ENT-01 as "the canonical contract exists but the gate does not consume it", not as a field-name conflict. Correct the requirement before assigning work |
 | F-12 | **MEDIUM** | `paddle-verify` does not return a `conversion` verdict, so USD/Paddle purchase conversions are now suppressed. The suppression is fail-closed and the client logs it, but it is a real capability gap for that rail. | `grep -n conversion supabase/functions/paddle-verify/index.ts` → none | Add verdict parity to `paddle-verify` (or a shared settle-then-evaluate path) before USD acquisition |
 | F-13 | **LOW (pre-existing)** | The committed contract manifest was already stale at `abe74d4`: `sarah_daily_usage` and `consume_sarah_daily_quota` (from `20261117210000_sarah_atomic_daily_quota.sql`, present since `ee85366`) were missing from it, so the `contract-manifest` gate would fail on regeneration. Not caused by this work; regenerated here to keep the artifact honest. | `git show abe74d4:supabase/contract/production_contract.json \| grep -c sarah_daily_usage` → 0 | Keep the artifact regenerated whenever a migration adds objects |
+| F-04 | **HIGH** | Ledger→success and `business_subscriptions` upsert were separate statements. A failure between them left a paid business with no entitlement, unrepairable from the browser because the claim was spent. | Traced: `paystack-verify` claim → subscribe → payments; webhook same shape plus invoice/accounting. | `settle_payment`, one transaction, `for update`; both paths rewired. **SQL unexecuted; concurrency unproven** |
+| F-04b | **MEDIUM (open)** | Invoice (`invoices.amount_paid`) and accounting (`payments`) settlement remain separate statements after the RPC — a failure leaves the invoice unreconciled while the payment is settled. | Review doc §4 | Bring into the same transaction, or make both idempotent by key and reconcilable |
 
 ---
 
@@ -367,6 +369,7 @@ the evidence defensible.
 | 2 | F-01: server-authoritative conversion verdict (+ CONV-01, CONV-07 status). F-12 recorded | `8f409786ba3db2165ebddd77ef27d0aa7a2b37c4` (applied on top of `abe74d4`) | type check 0, unit **1400/1400** (149 files), payment audit PASS, edge files parse via esbuild; **`deno check` BLOCKED locally** |
 | 3 | This revision record — stamps revision 2 with its exact SHA | the commit that adds it | documentation only; code unchanged from revision 2 |
 | 4 | F-02: durable conversion identity (migration **unapplied**), CONV-04/DB-11/DB-14, F-13 recorded | `73204fc54395b19d03fefa41c5f852cf2181eb8f` (applied on top of `8f40978`) | type check 0, unit 1419/1419, payment audit PASS, schema-drift OK (261 tables), contract regenerated deterministically; database suite **written, never run** |
+| 5 | F-04: atomic settlement (migration **unapplied**), PAY-10, F-04b recorded | `__F04_SHA__` | type check 0, unit 1431/1431, payment audit PASS, schema-drift OK, contract deterministic; settlement SQL **never executed**, concurrency unproven |
 
 ### What revision 2 changed
 
@@ -450,3 +453,44 @@ defence-in-depth.**
 **Decision remains NO-GO.** The durable guarantee is asserted by a suite that has
 never run against a database, and a real two-connection race has not been
 executed. Both are prerequisites for certification, not formalities.
+
+---
+
+### Revision 5 — F-04, held unapplied
+
+The defect was not "two writes" but the *order* they committed in. Both paths
+moved the ledger to `success` first, then upserted the subscription in a second
+transaction. A failure in between left a paid business with no entitlement — and
+the browser-return path could not repair it, because the claim it would have
+used was already spent. Only a re-delivered webhook could, and only if one came.
+
+`settle_payment` moves the ledger, the subscription and (through the existing
+`AFTER` trigger) the entitlement into one transaction, locking the ledger row
+with `for update` so a racing webhook and browser return serialise: one settles,
+the other is told `already_settled`. The function also repairs a settled ledger
+row that is missing its subscription, which preserves the old webhook's
+self-healing behaviour inside the transaction rather than across two.
+
+| Artefact | Location | State |
+| --- | --- | --- |
+| Migration | `supabase/migrations_pending/20261225200000_settle_payment_atomic.sql` | **prepared, not applied** |
+| Privilege closure | `supabase/migrations_pending/zzzzzzzzzzzzzzzzzzzzzzzzz_settle_payment_grants.sql` | **prepared, not applied** |
+| Review, behaviour changes, rollback | `docs/operations/ADS_GATE_ATOMIC_SETTLEMENT.md` | complete |
+| Database suite (7 groups) | `tests/database/46_settlement_atomicity.sql` | **written, never run, not wired** |
+| Controls + source contracts | `tests/frontend/lib/settlementAtomicity.test.ts` | 12 tests, green (12 failed before the change) |
+
+Three behaviour changes are deliberate and listed in review doc §3: the period
+end is now `paid_at + interval '1 month'` (the two paths previously disagreed —
+`now()+30 days` vs `paid_at + 1 month`), `plan_name` is `initcap(plan_code)`, and
+a replayed webhook returns `already_settled` instead of `already settled`.
+
+**Scope limit, stated rather than implied:** invoice (`invoices.amount_paid`) and
+accounting (`payments`) settlement remain separate statements after the RPC, now
+gated so they never re-run on an idempotent replay. They are **not atomic**.
+Recorded as **F-04b**.
+
+**Decision remains NO-GO.** The SQL has never been executed — no PostgreSQL in
+this environment has even parsed it. Compilation, the `for update` behaviour, the
+trigger ordering and the rollback asserted in GROUP 3 are reasoned, not observed.
+The two-connection concurrency race is outstanding. Under this document's own
+standard, that is implementation without database evidence.
