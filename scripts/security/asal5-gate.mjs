@@ -21,9 +21,8 @@ for (const key of ['security:asal5','security:secrets','security:production']) {
   if (!pkg.scripts?.[key]) failures.push('missing npm script ' + key)
 }
 
-// Cloudflare Worker is the authoritative production target. Vercel remains a
-// non-authoritative build/preview surface, so both configurations must retain
-// security headers while Vercel production deployment stays disabled.
+// Cloudflare Worker is the authoritative production target. Vercel is dormant;
+// retain its static security-header contract without enabling deployments.
 const workerText = fs.readFileSync('cloudflare/worker.ts', 'utf8')
 if (!/Strict-Transport-Security/.test(workerText)) failures.push('cloudflare/worker.ts: HSTS missing')
 if (!/Content-Security-Policy/.test(workerText)) failures.push('cloudflare/worker.ts: CSP missing')
