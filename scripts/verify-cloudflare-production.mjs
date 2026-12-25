@@ -58,6 +58,7 @@ requireText('Marketing auth routing', worker, /isAppPath\(url\.pathname\)/)
 requireText('Legacy host redirect', worker, /LEGACY_HOST = 'avenize\.riverwayse\.com'/)
 requireText('App noindex policy', worker, /X-Robots-Tag/)
 requireText('Vercel main production deployment is disabled', vercel, /"main":\s*false/)
+requireText('Vercel deployments remain disabled until isolated preview backend exists', vercel, /"\\*":\s*false/)
 requireText('Vercel production output is dist', vercel, /"outputDirectory":\s*"dist"/)
 let vercelCsp = ''
 try {
