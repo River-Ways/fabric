@@ -119,6 +119,11 @@ BEGIN
      OR v_result ->> 'already_pending' <> 'true' THEN
     RAISE EXCEPTION 'manual-review retry must return the existing pending request; got %', v_result;
   END IF;
+
+  v_result := public.cancel_account_deletion();
+  IF v_result ->> 'status' <> 'cancelled' THEN
+    RAISE EXCEPTION 'account holder must be able to cancel a manual-review request; got %', v_result;
+  END IF;
 END;
 $idempotency$;
 
