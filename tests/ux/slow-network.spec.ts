@@ -6,6 +6,7 @@ import { test, expect } from '@playwright/test'
  * latency so the same journey is covered on Mobile Safari without CDP.
  */
 test('login remains usable on a slow mobile connection', async ({ page, browserName }) => {
+  test.setTimeout(90000)
   await page.route('**/*', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 250))
     await route.continue()
