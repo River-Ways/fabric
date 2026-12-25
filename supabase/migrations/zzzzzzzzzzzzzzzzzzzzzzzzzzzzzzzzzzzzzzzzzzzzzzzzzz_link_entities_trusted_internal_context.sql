@@ -32,10 +32,12 @@ BEGIN
   END IF;
 
   v_has_claims :=
-    (COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::jsonb ->> 'sub')
-    IS NOT NULL;
+    COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
+    <> '{}'::jsonb;
 
-  IF v_has_claims AND NOT EXISTS (
+  IF v_has_claims
+     AND COALESCE(auth.role(), '') <> 'service_role'
+     AND NOT EXISTS (
     SELECT 1
     FROM public.get_current_staff() cs
     WHERE cs.business_id = p_business_id
