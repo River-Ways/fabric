@@ -15,6 +15,14 @@ describe('Purchase order role authorization', () => {
     expect(purchaseOrders).toMatch(/canReceive && canCreatePurchases/)
   })
 
+
+  it('does not send an unsupported status column when creating a goods receipt', () => {
+    const receiptInsert = purchaseOrders.match(/\.from\('goods_receipts'\)[\s\S]*?\.insert\(\{([\s\S]*?)\}\)/)
+    expect(receiptInsert).not.toBeNull()
+    expect(receiptInsert?.[1]).not.toMatch(/\bstatus\s*:/)
+    expect(receiptInsert?.[1]).toMatch(/received_by:\s*staff\.id/)
+  })
+
   it('requires manager-level permission for PO status changes, edits and deletion', () => {
     expect(purchaseOrders).toMatch(/!canManagePurchases \|\| !\['sent','closed'\]\.includes\(newStatus\)/)
     expect(purchaseOrders).toMatch(/if \(!canManagePurchases\) return/)
