@@ -63,9 +63,9 @@ def main() -> int:
         "--av-text-secondary: #3d4845",
         "--av-success: #1b7f5c",
         "--av-accent: #c9972c",
-        '--av-font-sans: "Plus Jakarta Sans"',
-        "--av-font-display: Fraunces",
-        '--av-font-numeric: "JetBrains Mono"',
+        '--av-font-sans: "Plus Jakarta Sans Variable"',
+        '--av-font-display: "Fraunces Variable"',
+        '--av-font-numeric: "JetBrains Mono Variable"',
     )
     for token in required_tokens:
         if token not in brand_css:
@@ -100,6 +100,12 @@ def main() -> int:
         failures.append("retired 'The Avenue for Business' positioning remains in shipped metadata")
     if "#0B1F44" in index_html or "#0b1f44" in index_html.lower():
         failures.append("retired navy theme colour remains in index.html")
+    for font_import in ("@fontsource-variable/fraunces/wght.css", "@fontsource-variable/plus-jakarta-sans/wght.css", "@fontsource-variable/jetbrains-mono/wght.css"):
+        if font_import not in main_ts:
+            failures.append(f"self-hosted brand font is not loaded by src/main.tsx: {font_import}")
+    for font_package in ("@fontsource-variable/fraunces", "@fontsource-variable/plus-jakarta-sans", "@fontsource-variable/jetbrains-mono"):
+        if font_package not in package.get("dependencies", {}):
+            failures.append(f"self-hosted brand font package is missing: {font_package}")
     if "import './styles/avenize.css'" not in main_ts:
         failures.append("src/main.tsx must use the single canonical stylesheet entrypoint")
     if 'import "../index.css"' not in css_entry and 'import "../index.css";' not in css_entry:
