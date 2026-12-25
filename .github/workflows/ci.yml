@@ -29,6 +29,15 @@ env:
   SUPABASE_TEST_KEY: ${{ secrets.SUPABASE_TEST_KEY }}
 
 jobs:
+  safe-http-allowlist:
+    name: Governance probe URL allowlist
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Test URL and redirect restrictions
+        run: python3 tests/security/test_safe_http.py
+
   agent-harness:
     name: Agent Harness
     runs-on: ubuntu-22.04

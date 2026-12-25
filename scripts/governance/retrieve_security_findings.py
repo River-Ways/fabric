@@ -16,12 +16,18 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import sys
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from safe_http import safe_urlopen
 OUT = ROOT / "governance" / "security_findings.json"
 PROJECT_REF = "kgsgqvatyleetyquffya"
+if not re.fullmatch(r"[a-z0-9]{20}", PROJECT_REF):
+    raise ValueError("Invalid Supabase project reference")
 
 # The canonical Security Advisor linter set (public schema, Supabase >=14).
 ADVISOR_LINTERS = {
@@ -62,7 +68,7 @@ def via_management_api(token: str) -> dict | None:
         headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
     )
     try:
-        with urllib.request.urlopen(req, timeout=30) as res:
+        with safe_urlopen(req, timeout=30) as res:
             return json.loads(res.read().decode())
     except Exception as e:  # noqa: BLE001
         return {"error": str(e)}

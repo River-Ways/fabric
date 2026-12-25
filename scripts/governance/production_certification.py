@@ -10,9 +10,11 @@ only with a server-side service key and temporarily added to the Riverways
 operator allowlist for the governance probe, then removed before exit.
 """
 from __future__ import annotations
-import json, os, subprocess, time
+import json, os, re, subprocess, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from safe_http import safe_urlopen, same_origin_url, validate_https_url
 ENV_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 ENV_KEY = os.environ.get("SUPABASE_KEY", "") or os.environ.get("SUPABASE_ANON_KEY", "")
 SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
@@ -31,7 +33,7 @@ def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: by
     if body is not None: headers["Content-Type"] = "application/json"
     req = urllib.request.Request(base + endpoint, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp: return resp.status, resp.read().decode("utf-8", errors="replace")
+        with safe_urlopen(req, timeout=20) as resp: return resp.status, resp.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e: return e.code, e.read().decode("utf-8", errors="replace")
     except Exception as e: return None, str(e)
 
@@ -72,17 +74,23 @@ def authenticate_admin(base: str, key: str) -> tuple[str, str]:
     return token, "authenticated (" + source + ")" if token else "authentication returned no access token"
 
 def self_calibrate() -> tuple[str, str]:
-    if ENV_URL and ENV_KEY: return ENV_URL, ENV_KEY
     try:
-        idx = subprocess.run(["curl", "-fsSL", APP_URL + "/"], capture_output=True, text=True, timeout=20).stdout
-        import re
+        validate_https_url(APP_URL)
+        if ENV_URL and ENV_KEY:
+            validate_https_url(ENV_URL)
+            return ENV_URL, ENV_KEY
+        idx = safe_urlopen(APP_URL + "/", timeout=20).read().decode("utf-8", errors="replace")
         bundle = re.search(r"/assets/[A-Za-z0-9_\-]+\.js", idx)
         if bundle:
-            js = subprocess.run(["curl", "-fsSL", APP_URL + bundle.group(0)], capture_output=True, text=True, timeout=20).stdout
+            asset_url = same_origin_url(APP_URL + "/", bundle.group(0))
+            js = safe_urlopen(asset_url, timeout=20).read().decode("utf-8", errors="replace")
             url_target = (re.search(r"https://[0-9a-z]+\.supabase\.co", js) or [""])[0]
             key_target = (re.search(r"sb_(?:publishable|anon)_[A-Za-z0-9_\-]+", js) or [""])[0]
-            if url_target and key_target: return url_target.rstrip("/"), key_target
-    except Exception: pass
+            if url_target and key_target:
+                validate_https_url(url_target)
+                return url_target.rstrip("/"), key_target
+    except Exception:
+        pass
     return "", ""
 
 GOVERNANCE_TARGETS = {"tables": ["governance_events", "governance_incidents", "autonomy_actions", "governance_audit_log", "human_decisions", "governance_reports"], "rpcs": ["governance_overview", "transition_incident", "decide_human_decision"]}
