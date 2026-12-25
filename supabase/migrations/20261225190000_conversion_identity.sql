@@ -27,21 +27,58 @@ alter table public.conversion_claims enable row level security;
 revoke all on table public.conversion_claims from public, anon, authenticated;
 grant all on table public.conversion_claims to service_role;
 
-create or replace function public.claim_purchase_conversion(
-  p_business_id uuid,
-  p_provider text,
-  p_reference text,
-  p_plan_code text,
-  p_value_cents bigint,
-  p_currency text,
-  p_claimed_by text default 'edge'::text
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path to ''
-as $function$
+CREATE OR REPLACE FUNCTION public.claim_purchase_conversion(p_business_id uuid, p_provider text, p_reference text, p_plan_code text, p_value_cents bigint, p_currency text, p_claimed_by text DEFAULT 'edge'::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare
+  v_provider text := lower(coalesce(p_provider, ''));
+  v_id       uuid;
+  v_existing public.conversion_claims;
+begin
+  if p_business_id is null or coalesce(btrim(p_reference), '') = '' then
+    raise exception 'business_id and reference are required' using errcode = '22023';
+  end if;
+  if p_value_cents is null or p_value_cents <= 0 then
+    raise exception 'value_cents must be positive' using errcode = '22023';
+  end if;
+  if v_provider not in ('paystack', 'paddle') then
+    raise exception 'unsupported provider: %', p_provider using errcode = '22023';
+  end if;
+
+  insert into public.conversion_claims
+    (business_id, provider, reference, plan_code, value_cents, currency, claimed_by)
+  values
+    (p_business_id, v_provider, p_reference, p_plan_code, p_value_cents,
+     upper(p_currency), coalesce(nullif(btrim(p_claimed_by), ''), 'edge'))
+  on conflict (provider, reference) do nothing
+  returning id into v_id;
+
+  if v_id is not null then
+    return jsonb_build_object(
+      'claimed', true,
+      'already_claimed', false,
+      'id', v_id,
+      'claimed_at', now()
+    );
+  end if;
+
+  select * into v_existing
+    from public.conversion_claims
+   where provider = v_provider and reference = p_reference;
+
+  return jsonb_build_object(
+    'claimed', false,
+    'already_claimed', true,
+    'id', v_existing.id,
+    'claimed_at', v_existing.claimed_at,
+    'claimed_by', v_existing.claimed_by,
+    'business_id', v_existing.business_id
+  );
+end;
+$function$;declare
   v_provider text := lower(coalesce(p_provider, ''));
   v_id uuid;
   v_existing public.conversion_claims;
