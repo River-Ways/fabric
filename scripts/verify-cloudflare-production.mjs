@@ -204,7 +204,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
 
   for (const check of liveChecks) {
     try {
-      const response = await fetch(check.url, { redirect: 'manual', headers: { 'User-Agent': 'Avenize-Readiness-Probe/1.0' } })
+      const response = await fetch(check.url, { redirect: 'manual' })
       if (response.status !== check.status) {
         const mitigation = response.headers.get('cf-mitigated')
         const ray = response.headers.get('cf-ray')
