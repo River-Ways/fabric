@@ -1,0 +1,11 @@
+title = "Avenize Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Exact upstream Tesseract.js Core v7.0.0 generated Emscripten wrappers. Byte-for-byte provenance was verified; AKIA-shaped strings are embedded WASM payload data, not credentials. Do not broaden this path-only exception."
+paths = [
+  '''^public/tesseract/tesseract-core-lstm\.wasm\.js$''',
+  '''^public/tesseract/tesseract-core-relaxedsimd-lstm\.wasm\.js$''',
+]
