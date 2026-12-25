@@ -85,9 +85,7 @@ export default function LandingCanonical() {
       <header className="av-home-nav" aria-label="Main navigation">
         <div className="av-home-nav__inner">
           <Link to="/" className="av-home-nav__brand" aria-label="Avenize home">
-            <span className="av-home-nav__brand-mark"><AvenizeMark size={30} aria-label="Avenize" /></span>
-            <span className="av-home-nav__brand-name">AVENIZE</span>
-            <span className="av-home-nav__brand-type">BUSINESS OS</span>
+            <span className="av-home-nav__brand-name">avenize</span>
           </Link>
           <nav className="av-home-nav__primary" aria-label="Primary">
             <a href="#why"><b>01</b> Why Avenize</a>
@@ -146,7 +144,7 @@ export default function LandingCanonical() {
             <div className="av-flow-node av-flow-node--people"><b><UserRound size={15} /></b>People</div>
             <div className="av-flow-node av-flow-node--money"><b><CircleDollarSign size={15} /></b>Money</div>
             <div className="av-business-core">
-              <div className="av-business-core__top"><span>Avenize</span><span className="av-business-core__mark"><AvenizeMark size={23} /></span></div>
+              <div className="av-business-core__top"><AvenizeMark size={23} /></div>
               <div>
                 <div className="av-business-core__title">One operating picture.</div>
                 <div className="av-business-core__state mt-4"><i />Business is in motion</div>
