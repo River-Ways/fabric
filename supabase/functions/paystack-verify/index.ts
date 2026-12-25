@@ -1,4 +1,4 @@
-import { createClient } from npm:@supabase/supabase-js@^2.111.0
+import { createClient } from "npm:@supabase/supabase-js@^2.111.0"
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const ALLOWED_ORIGINS = new Set([
