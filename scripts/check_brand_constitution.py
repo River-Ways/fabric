@@ -131,6 +131,37 @@ def main() -> int:
         if "github.ref == 'refs/heads/main'" not in cloudflare_workflow or "inputs.confirm == 'PROMOTE'" not in cloudflare_workflow:
             failures.append("Cloudflare production promotion must remain restricted to main + PROMOTE")
 
+    # Extend the constitution beyond the app shell: supporting product routes,
+    # consent UI and static public pages must not quietly retain the retired blue
+    # palette or the former Hanken runtime typeface.
+    runtime_sources = (
+        "src/pages/NotFound.tsx",
+        "src/pages/RoleSettings.tsx",
+        "src/pages/Dashboard.tsx",
+        "src/pages/PlatformOpsDashboard.tsx",
+        "src/components/CookieConsent.tsx",
+        "src/components/CRMRelationshipHistory.tsx",
+    )
+    retired_runtime_values = ("#155BB4", "#155bb4", "#2563EB", "#2563eb", "#4285F4", "#4285f4", "Hanken Grotesk")
+    for path in runtime_sources:
+        source = read(path)
+        for value in retired_runtime_values:
+            if value.lower() in source.lower():
+                failures.append(f"retired brand value {value} remains in runtime surface {path}")
+
+    public_sources = {
+        "public/discovery.css": read("public/discovery.css"),
+        "public/marketing/index.html": read("public/marketing/index.html"),
+        "public/download/index.html": read("public/download/index.html"),
+        "public/delete-account.html": read("public/delete-account.html"),
+    }
+    for path, source in public_sources.items():
+        for value in retired_runtime_values:
+            if value.lower() in source.lower():
+                failures.append(f"retired brand value {value} remains in public surface {path}")
+    if "brand-symbol" in public_sources["public/marketing/index.html"]:
+        failures.append("static marketing shell must use the lowercase text-only wordmark")
+
     prohibited = ("#8B5CF6", "#6366F1", "bg-purple-", "text-purple-", "border-purple-", "bg-violet-", "text-violet-", "border-violet-")
     for base in (ROOT / "src/pages", ROOT / "src/components", ROOT / "src/lib", ROOT / "src/hooks"):
         if not base.exists():
