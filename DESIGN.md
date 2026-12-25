@@ -37,16 +37,17 @@ Primary design qualities:
 ## 3. Visual language
 
 ### Surfaces
-- Neutral-first.
+- Forest-green-led identity with warm parchment surfaces and semantic accents.
 - Use hierarchy through contrast, spacing and elevation rather than decoration.
 - Avoid excessive glass, glow, gradients, nested cards and ornamental effects.
 - A surface exists to group meaningful information or action.
 
 ### Typography
-- Hanken Grotesk Variable is canonical for product UI.
+- Plus Jakarta Sans / Inter are the product UI font stack; Fraunces / Newsreader are display and wordmark stacks; JetBrains Mono is numeric metadata.
 - Use sentence case.
 - Establish hierarchy through size, weight, line-height, tracking and measure.
 - Numeric business data may use tabular figures where useful.
+- These font stacks are declared but not yet backed by verified bundled assets; do not claim production font rendering until browser tests pass.
 - Never use typography as decoration at the expense of comprehension.
 
 ### Spacing
