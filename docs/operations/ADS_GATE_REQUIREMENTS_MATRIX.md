@@ -563,3 +563,36 @@ to run against an unchanged schema. The reverse order would not be safe.
 **Still open:** edge deployment (§ the promotion checklists), a real refund
 against Paystack test mode, and the historical refund reconciliation (F-03b) —
 which remains the largest open item and cannot be closed from the repository.
+
+#### Deployment record
+
+| Fact | Value |
+| --- | --- |
+| Project ref | `kgsgqvatyleetyquffya` (derived from the DB username) |
+| Database | PostgreSQL 17.6, migrations 495 → 498 |
+| Edge functions | **not deployed** — previous builds still serving |
+| Live edge probes | `paystack-webhook` 401, `paystack-verify` 401, `subscription-management` 401 (each function's own gate — deployed and healthy) |
+
+The database work did not disturb the running functions: all three still answer
+with their own 401 gates, which is what a healthy HMAC/JWT gate returns to an
+unauthenticated probe.
+
+**The one remaining command** (needs a credential this environment does not have):
+
+```bash
+SUPABASE_ACCESS_TOKEN=<personal access token> \
+  ONLY="paystack-verify paystack-webhook" \
+  bash scripts/deploy_edge_functions.sh
+```
+
+`paystack-verify` deploys with platform JWT verification ON (browser-called with
+a user JWT); `paystack-webhook` deploys with it OFF (it verifies the Paystack
+HMAC itself). That split is already encoded in the script and must not be
+changed.
+
+Deploy **both together**: they share `_shared/paymentsCore.ts`, and a partial
+deploy would leave one path calling `settle_payment` while the other still
+performs the old two-step settlement.
+
+After deploying, re-run `bash scripts/verify-production.sh` and the three
+database suites; only then can any requirement move from TESTED to ACCEPTED.
