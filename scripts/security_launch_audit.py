@@ -14,7 +14,7 @@ SELF_EXCLUDE = {'scripts/security_launch_audit.py', '.github/workflows/security-
 TEXT_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs','.json','.sql','.md','.yml','.yaml','.env','.toml','.txt'}
 SOURCE_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs'}
 SECRET_PATTERNS = [
-    re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----'),
+    re.compile(r'-----BEGIN ' + r'(?:RSA |EC |OPENSSH )?PRIVATE KEY-----'),
     re.compile(r'gh[pousr]_[A-Za-z0-9_]{30,}'),
     re.compile(r'sk_live_[A-Za-z0-9]{20,}'),
     re.compile(r'AK' + r'IA[0-9A-Z]{16}'),
