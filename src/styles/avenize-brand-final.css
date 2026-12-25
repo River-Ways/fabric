@@ -4,6 +4,7 @@
  */
 
 :root {
+
   --av-font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --av-font-numeric: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
   --av-font-display: "Fraunces Variable", "Newsreader", Georgia, serif;
@@ -55,6 +56,21 @@
   --av-shadow-lg: 0 10px 28px rgba(18, 55, 42, 0.08);
 
   --av-primary-soft: rgba(18, 55, 42, 0.08);
+}
+
+.avenize-wordmark,
+[data-avenize-wordmark="true"] {
+  display: inline-block;
+  color: currentColor;
+  font-family: var(--av-font-display) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  text-transform: lowercase;
+  white-space: nowrap;
+}
+[data-avenize-wordmark="true"][data-variant="mono"] {
+  color: currentColor;
 }
 
 html,
