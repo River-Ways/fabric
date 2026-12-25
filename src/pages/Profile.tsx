@@ -16,6 +16,7 @@ type AccountDeletionRequest = {
   status: string
   requested_at: string
   scope: { note?: string; requires_ownership_transfer?: boolean; business_count?: number } | null
+  resolution_note?: string | null
 }
 
 export default function Profile() {
@@ -114,7 +115,7 @@ export default function Profile() {
     let active = true
     void supabase
       .from('account_deletion_requests')
-      .select('id,status,requested_at,scope')
+      .select('id,status,requested_at,scope,resolution_note')
       .eq('user_id', staff.user_id)
       .order('requested_at', { ascending: false })
       .limit(1)
@@ -270,6 +271,7 @@ export default function Profile() {
           status: result.status,
           requested_at: result.requested_at ?? new Date().toISOString(),
           scope: result.scope ?? null,
+          resolution_note: null,
         })
       }
       setShowDeleteConfirm(false)
@@ -377,10 +379,10 @@ export default function Profile() {
                    </button>
                  </div>
                ) : deleteRequest?.status === 'completed' ? (
-                 <div className="mt-4 rounded-lg bg-[var(--av-success-soft)] p-3 text-sm">Your latest deletion request is marked completed.</div>
+                 <div className="mt-4 rounded-lg bg-[var(--av-success-soft)] p-3 text-sm">{deleteRequest.resolution_note || 'Your latest deletion request is marked completed.'}</div>
                ) : (
                  <>
-                   {deleteRequest?.status && <div className="mt-4 rounded-lg bg-black/[0.03] p-3 text-xs">Previous request status: <strong>{deleteRequest.status}</strong></div>}
+                   {deleteRequest?.status && <div className="mt-4 rounded-lg bg-black/[0.03] p-3 text-xs">Previous request status: <strong>{deleteRequest.status}</strong>{deleteRequest.resolution_note && <p className="mt-2">{deleteRequest.resolution_note}</p>}</div>}
                    {!showDeleteConfirm ? (
                      <button type="button" onClick={() => setShowDeleteConfirm(true)} className="mt-4 px-4 py-2 rounded-lg border border-[var(--av-danger)]/30 text-[var(--av-danger)] text-sm font-medium">Request account deletion</button>
                    ) : (
