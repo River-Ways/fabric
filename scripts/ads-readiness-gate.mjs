@@ -109,13 +109,14 @@ if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecur
 }
 const freeCiProof = await read('.github/workflows/free-ci-proof.yml')
 const freeSelfHostedCertification = await read('.github/workflows/free-self-hosted-certification.yml')
+const selfHostedRunnerLabels = 'runs-on: [self-hosted, Windows, X64, avenize-free]'
 const runnerTargetsHostedFallback = runnerSmoke?.includes('runs-on: ubuntu-24.04')
 const runnerProofTargetsHostedFallback = freeCiProof?.includes('runs-on: ubuntu-24.04')
-const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-free]')
-const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
+const runnerTargetsFree = runnerSmoke?.includes(selfHostedRunnerLabels)
+const runnerTargetsFreeProof = freeCiProof?.includes(selfHostedRunnerLabels)
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
+if (freeSelfHostedCertification?.includes(selfHostedRunnerLabels)) pass('Full free self-hosted certification workflow targets avenize-free')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
 block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
