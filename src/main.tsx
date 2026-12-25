@@ -54,7 +54,10 @@ if (Capacitor.isNativePlatform()) {
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
-  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+  if (reference) {
+    // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- The destination is a fixed app-owned deep link; reference syntax is validated and encoded as data, then verified server-side.
+    window.location.replace(nativeCheckoutReturnUrl(reference))
+  }
 }
 
 createRoot(document.getElementById('root')!).render(
