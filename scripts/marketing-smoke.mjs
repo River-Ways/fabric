@@ -18,7 +18,7 @@ try {
   await page.locator('#experience').waitFor()
   if (await page.getByRole('link', { name: /pricing/i }).count() < 1) throw new Error('Expected a canonical /pricing navigation link on the marketing page')
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
-  await page.getByRole('link', { name: /Start with Avenize/i }).click()
+  await page.getByRole('link', { name: /Start with Avenize/i }).first().click()
   await page.waitForURL(/\/signup(?:\?.*)?$/)
   await page.screenshot({ path: 'artifacts/perf/marketing-signup.png', fullPage: true })
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
