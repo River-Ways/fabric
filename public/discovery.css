@@ -1,7 +1,7 @@
-*{box-sizing:border-box}body{margin:0;font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,sans-serif;color:#172033;background:#fff;line-height:1.6}.wrap{width:min(1120px,92%);margin:auto}.nav{border-bottom:1px solid #e6e9ef;background:#fff}.navin{display:flex;align-items:center;justify-content:space-between;padding:18px 0}.brand{font-weight:800;font-size:20px;color:inherit;text-decoration:none}.navlinks{display:flex;gap:20px;align-items:center}.nav a{text-decoration:none;color:inherit}.button{display:inline-block;padding:11px 17px;border-radius:9px;background:#172033;color:#fff!important;text-decoration:none}.button.secondary{background:#eef1f5;color:#172033!important}.hero{padding:90px 0 65px}.hero h1{max-width:850px;font-size:clamp(38px,6vw,68px);line-height:1.05;margin:10px 0 22px;letter-spacing:-.04em}.hero p{max-width:760px;font-size:20px;color:#5c6678}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:700;color:#687386}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}.section{padding:30px 0 90px}.section h2{font-size:34px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}.card,.panel{border:1px solid #e3e7ed;border-radius:14px;padding:24px;background:#fff}.card a{color:inherit}.muted{color:#687386}.footer{border-top:1px solid #e6e9ef;padding:35px 0;color:#687386}@media(max-width:650px){.navlinks{gap:10px}.hero{padding-top:55px}}
+*{box-sizing:border-box}body{margin:0;font-family:"Plus Jakarta Sans Variable",Inter,system-ui,-apple-system,sans-serif;color:#172033;background:#fff;line-height:1.6}.wrap{width:min(1120px,92%);margin:auto}.nav{border-bottom:1px solid #e6e9ef;background:#fff}.navin{display:flex;align-items:center;justify-content:space-between;padding:18px 0}.brand{font-weight:800;font-size:20px;color:inherit;text-decoration:none}.navlinks{display:flex;gap:20px;align-items:center}.nav a{text-decoration:none;color:inherit}.button{display:inline-block;padding:11px 17px;border-radius:9px;background:#172033;color:#fff!important;text-decoration:none}.button.secondary{background:#eef1f5;color:#172033!important}.hero{padding:90px 0 65px}.hero h1{max-width:850px;font-size:clamp(38px,6vw,68px);line-height:1.05;margin:10px 0 22px;letter-spacing:-.04em}.hero p{max-width:760px;font-size:20px;color:#5c6678}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:700;color:#687386}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}.section{padding:30px 0 90px}.section h2{font-size:34px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}.card,.panel{border:1px solid #e3e7ed;border-radius:14px;padding:24px;background:#fff}.card a{color:inherit}.muted{color:#687386}.footer{border-top:1px solid #e6e9ef;padding:35px 0;color:#687386}@media(max-width:650px){.navlinks{gap:10px}.hero{padding-top:55px}}
 
 /* Avenize premium marketing homepage — static Cloudflare-served surface */
-.avenize-home{--ink:#171a1d;--muted:#646b70;--line:#e4e6e2;--paper:#fafaf7;--soft:#f1f2ed;--accent:#202923;background:var(--paper);color:var(--ink);font-family:Inter,"Plus Jakarta Sans",system-ui,sans-serif;line-height:1.55}
+.avenize-home{--ink:#171a1d;--muted:#646b70;--line:#e4e6e2;--paper:#fafaf7;--soft:#f1f2ed;--accent:#202923;background:var(--paper);color:var(--ink);font-family:Inter,"Plus Jakarta Sans Variable",system-ui,sans-serif;line-height:1.55}
 .avenize-home a{transition:background .18s ease,color .18s ease,transform .18s ease,border-color .18s ease}
 .avenize-home .wrap{width:min(1200px,calc(100% - 48px))}
 .home-nav{position:relative;background:rgba(250,250,247,.92);border:0;z-index:2}.home-nav .navin{min-height:82px;padding:12px 0;border-bottom:1px solid var(--line);gap:24px}
@@ -75,7 +75,7 @@
 }
 html { scroll-behavior: smooth; }
 body {
-  font-family: "Plus Jakarta Sans", "Avenir Next", Avenir, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Plus Jakarta Sans Variable", "Avenir Next", Avenir, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--av-public-ink);
   background: var(--av-public-paper);
   line-height: 1.7;
@@ -311,7 +311,7 @@ main a:not(.button) { text-underline-offset: .2em; }
 body:has(> .site-header) {
   color: var(--av-static-ink);
   background: var(--av-static-paper);
-  font-family: "Plus Jakarta Sans", Inter, system-ui, -apple-system, sans-serif;
+  font-family: "Plus Jakarta Sans Variable", Inter, system-ui, -apple-system, sans-serif;
   line-height: 1.65;
 }
 .site-header {
@@ -458,13 +458,13 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
   --av-public-radius: 12px;
   --av-public-shadow: 0 12px 28px rgba(17,22,21,.055);
 }
-body { color: var(--av-public-ink); background: var(--av-public-paper); font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; }
-.avenize-home { --ink: #111615; --muted: #3d4845; --line: rgba(21,56,44,.10); --paper: #f6f3ec; --soft: #f0eee7; --accent: #15382c; color: var(--av-public-ink); background: var(--av-public-paper); font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; }
-.avenize-home h1, .avenize-home h2, .avenize-home h3, .site-header h1, .site-header h2 { font-family: Fraunces, Newsreader, Georgia, serif; }
-.home-brand { display: inline-flex; align-items: center; gap: 0; color: #15382c; font-family: Fraunces, Newsreader, Georgia, serif; font-size: 25px; font-weight: 700; letter-spacing: -.045em; line-height: 1; text-transform: lowercase; }
+body { color: var(--av-public-ink); background: var(--av-public-paper); font-family: "Plus Jakarta Sans Variable", Inter, system-ui, sans-serif; }
+.avenize-home { --ink: #111615; --muted: #3d4845; --line: rgba(21,56,44,.10); --paper: #f6f3ec; --soft: #f0eee7; --accent: #15382c; color: var(--av-public-ink); background: var(--av-public-paper); font-family: "Plus Jakarta Sans Variable", Inter, system-ui, sans-serif; }
+.avenize-home h1, .avenize-home h2, .avenize-home h3, .site-header h1, .site-header h2 { font-family: "Fraunces Variable", Newsreader, Georgia, serif; }
+.home-brand { display: inline-flex; align-items: center; gap: 0; color: #15382c; font-family: "Fraunces Variable", Newsreader, Georgia, serif; font-size: 25px; font-weight: 700; letter-spacing: -.045em; line-height: 1; text-transform: lowercase; }
 .home-brand>span:last-child { display: block; }
 
-.center-mark { width: auto; height: auto; border: 0; background: transparent; color: #15382c; box-shadow: none; font-family: Fraunces, Newsreader, Georgia, serif; font-size: 15px; font-weight: 700; letter-spacing: -.045em; text-transform: lowercase; }
+.center-mark { width: auto; height: auto; border: 0; background: transparent; color: #15382c; box-shadow: none; font-family: "Fraunces Variable", Newsreader, Georgia, serif; font-size: 15px; font-weight: 700; letter-spacing: -.045em; text-transform: lowercase; }
 .avenize-home .home-nav, .avenize-home .home-footer { background: #fcfbf8; border-color: var(--av-public-line); }
 .avenize-home .home-hero { background: #f6f3ec; }
 .avenize-home .home-hero h1, .avenize-home .section-heading h2, .avenize-home .home-intro h2, .avenize-home .home-roles h2, .avenize-home .final-panel h2 { color: #111615; }
@@ -477,7 +477,7 @@ body { color: var(--av-public-ink); background: var(--av-public-paper); font-fam
 .avenize-home .home-faq a, .avenize-home .text-link, .avenize-home .module-link { color: #15382c; }
 .avenize-home :is(a,button,summary):focus-visible, body:has(> .site-header) :is(a,button,summary):focus-visible { outline: 2px solid #1b7f5c; outline-offset: 3px; }
 .site-header, .site-footer { background: #fcfbf8; border-color: var(--av-public-line); }
-.site-header .site-brand { color: #15382c; font-family: Fraunces, Newsreader, Georgia, serif; text-transform: lowercase; }
+.site-header .site-brand { color: #15382c; font-family: "Fraunces Variable", Newsreader, Georgia, serif; text-transform: lowercase; }
 .site-navlinks a.site-header-cta, body:has(> .site-header) .button { background: #15382c; border-color: #15382c; }
 .site-navlinks a.site-header-cta:hover, body:has(> .site-header) .button:hover { background: #1e4d3d; border-color: #1e4d3d; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
