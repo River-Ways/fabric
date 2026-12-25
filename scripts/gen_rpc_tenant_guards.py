@@ -29,6 +29,8 @@ REVOKE_ONLY = sorted({
     'grant_business_plan', 'seed_ai_roles', '_ensure_test_auth_user',
 })
 
+INTERNAL_CONTEXT_GUARDED = {'link_entities'}
+
 BIZ_PARAM_RE = re.compile(r'\b(p_\w*business_id)\b', re.IGNORECASE)
 FUNC_RE = re.compile(
     r'CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\((.*?)\)',
@@ -88,7 +90,7 @@ def main():
 
     transformed = 0
     for (name, params), f in sorted(latest.items(), key=lambda kv: kv[0][0]):
-        if not f['secdef'] or name in REVOKE_ONLY:
+        if not f['secdef'] or name in REVOKE_ONLY or name in INTERNAL_CONTEXT_GUARDED:
             continue
         body = f['body']
         if re.search(r'get_current_staff|auth\.uid\(\)|is_platform_admin', body):
