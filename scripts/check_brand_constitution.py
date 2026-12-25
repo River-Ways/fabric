@@ -36,6 +36,7 @@ def main():
   if retired.search(source): failures.append(f"retired font reference in {path.relative_to(ROOT)}")
   if re.search(r"#[0-9a-fA-F]{9,}",source): failures.append(f"malformed hex colour token in {path.relative_to(ROOT)}")
   if re.search(r"(?i)(?:--av-brand-navy|--av-mark-navy|#0B1F44|#155BB4|#086CFF|#0ED7FF)",source): failures.append(f"retired brand colour token in {path.relative_to(ROOT)}")
+  if "fonts.googleapis.com" in source or "fonts.gstatic.com" in source: failures.append(f"external font CDN reference in {path.relative_to(ROOT)}")
  for name in ("plus-jakarta-sans-latin-wght-normal.woff2","fraunces-latin-wght-normal.woff2","jetbrains-mono-latin-wght-normal.woff2","PLUS-JAKARTA-SANS-OFL.txt","FRAUNCES-OFL.txt","JETBRAINS-MONO-OFL.txt"):
   asset=ROOT/"public/fonts"/name
   if not asset.exists(): failures.append(f"missing self-hosted font/license asset: public/fonts/{name}")
