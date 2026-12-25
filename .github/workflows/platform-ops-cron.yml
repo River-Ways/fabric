@@ -23,6 +23,9 @@ concurrency:
   group: platform-ops-cron-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   health-check:
     runs-on: ubuntu-latest

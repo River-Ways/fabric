@@ -3,6 +3,9 @@ name: Avenize Mobile Signed Release
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   android-release:
     runs-on: ubuntu-latest

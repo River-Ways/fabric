@@ -31,6 +31,8 @@
 #   SKIP_INSTALL=1     assume node_modules is present
 #   SKIP_PW_INSTALL=1  assume Playwright browsers are present
 #   DENO_BIN       explicit path to a deno binary for the edge-function gate
+#   PG_IMAGE       postgres image for the DB gates (default postgres:15; set to
+#                  postgres:17 to run the supported-version matrix)
 #
 # Deno is free/open-source. To unblock the edge-function gate at no cost:
 #   npm i deno            # then DENO_BIN=./node_modules/.bin/deno, or it is auto-detected
@@ -167,13 +169,14 @@ if [ "$WITH_DB" = "1" ]; then
   else
     DOCKER="docker"
     docker info >/dev/null 2>&1 || DOCKER="sudo docker"
-    PGNAME="avenize-local-ci-pg"
+    PGNAME="${PGNAME:-avenize-local-ci-pg}"
     PGPORT="${PGPORT:-55432}"
+    PG_IMAGE="${PG_IMAGE:-postgres:15}"
     $DOCKER rm -f "$PGNAME" >/dev/null 2>&1
-    echo "── postgres:15 test container"
+    echo "── ${PG_IMAGE} test container"
     if $DOCKER run -d --name "$PGNAME" \
          -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
-         -e POSTGRES_DB=test_avenize -p "${PGPORT}:5432" postgres:15 \
+         -e POSTGRES_DB=test_avenize -p "${PGPORT}:5432" "$PG_IMAGE" \
          > "$EVIDENCE_DIR/pg-start.log" 2>&1; then
       for _ in $(seq 1 30); do
         $DOCKER exec "$PGNAME" pg_isready -U postgres >/dev/null 2>&1 && break
@@ -214,6 +217,8 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        45_public_booking_surface_lockdown
+        46_resource_ownership_authorization
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
