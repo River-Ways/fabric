@@ -9,16 +9,10 @@
         })
         if (!response.ok) throw new Error('No public release metadata')
         const releases = await response.json()
-        const release = releases.find((candidate) => {
-          const assets = Array.isArray(candidate.assets) ? candidate.assets : []
-          const hasApk = assets.some((asset) => asset.name === 'avenize-android.apk' && asset.size > 0)
-          const hasChecksum = assets.some((asset) => asset.name === 'avenize-android.apk.sha256' && asset.size > 0)
-          const notes = candidate.body || ''
-          return hasApk && hasChecksum
-            && /APK SHA-256:\s*[a-f0-9]{64}/i.test(notes)
-            && /Signer certificate SHA-256:\s*[a-f0-9]{64}/i.test(notes)
-        })
-        if (!release) throw new Error('No signed Android release with verified metadata was found')
+        // Never fall back to an older APK if the newest stable release is
+        // incomplete. A stale binary is not a safe substitute for a bad release.
+        const release = releases.find((candidate) => !candidate.draft && !candidate.prerelease)
+        if (!release) throw new Error('No stable Android release was found')
         const assets = Array.isArray(release.assets) ? release.assets : []
         const apk = assets.find((asset) => asset.name === 'avenize-android.apk' && asset.size > 0)
         const checksum = assets.find((asset) => asset.name === 'avenize-android.apk.sha256' && asset.size > 0)
