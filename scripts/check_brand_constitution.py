@@ -121,13 +121,13 @@ def main() -> int:
         fail("static marketing homepage must use a lowercase text-only wordmark", failures)
     if 'aria-label="avenize home">avenize</a>' not in marketing_shell:
         fail("static marketing shell must use the lowercase text-only wordmark", failures)
-    if r"html.replace(/\\b(?:AVENIZE|Avenize)\\b/g, 'avenize')" not in marketing_shell:
+    if r"html.replace(/\b(?:AVENIZE|Avenize)\b/g, 'avenize')" not in marketing_shell:
         fail("static marketing shell must normalize legacy capitalization before publishing", failures)
     if "Superseded" not in legacy_design_doc or "AVENIZE_VISUAL_SYSTEM_V4.md" not in legacy_design_doc:
         fail("legacy design constitution must remain a superseded pointer to v4", failures)
     for public_page in sorted((ROOT / "public").rglob("*.html")):
         page_content = public_page.read_text(encoding="utf-8", errors="ignore")
-        if re.search(r"\\b(?:AVENIZE|Avenize)\\b", page_content):
+        if re.search(r"\b(?:AVENIZE|Avenize)\b", page_content):
             fail(f"capitalized legacy brand reference remains in {public_page.relative_to(ROOT)}", failures)
     if "#12372A" not in android_colors or "#D9A21B" not in android_colors:
         fail("Android theme colors must use the forest and solar-gold identity", failures)
