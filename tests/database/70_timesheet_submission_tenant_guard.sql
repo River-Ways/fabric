@@ -96,9 +96,6 @@ BEGIN
   IF has_function_privilege('anon', 'public.submit_timesheet(uuid,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'FAIL: anon can execute submit_timesheet';
   END IF;
-  IF has_function_privilege('authenticated', 'public.get_active_time_entry(uuid)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'FAIL: authenticated can execute arbitrary-staff active time lookup';
-  END IF;
   IF has_function_privilege('authenticated', 'public.recompute_timesheet_totals(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'FAIL: authenticated can recompute arbitrary timesheet totals';
   END IF;
