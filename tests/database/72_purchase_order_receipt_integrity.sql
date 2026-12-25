@@ -105,6 +105,19 @@ $cross_po_item$;
 INSERT INTO public.goods_receipt_lines (goods_receipt_id, po_item_id, quantity_received)
 VALUES ('af800000-0000-0000-0000-000000000001', 'af700000-0000-0000-0000-000000000001', 2);
 
+DO $over_receipt$
+BEGIN
+  BEGIN
+    INSERT INTO public.goods_receipt_lines (goods_receipt_id, po_item_id, quantity_received)
+    VALUES ('af800000-0000-0000-0000-000000000001', 'af700000-0000-0000-0000-000000000001', 1);
+  EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'PASS: over-receipt rejected';
+    RETURN;
+  END;
+  RAISE EXCEPTION 'FAIL: over-receipt accepted';
+END
+$over_receipt$;
+
 -- Ordinary staff cannot create purchase orders.
 SELECT set_config('request.jwt.claims',
   '{"sub":"af100000-0000-0000-0000-000000000003","role":"authenticated"}', false);
