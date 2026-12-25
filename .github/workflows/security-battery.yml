@@ -57,6 +57,16 @@ jobs:
           set -e
           if [[ "$docker_status" -ne 0 ]]; then exit "$docker_status"; fi
           if [[ "$jq_status" -ne 0 ]]; then exit "$jq_status"; fi
+      - name: Upload redacted full-history secret scan evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: redacted-secret-scan-evidence-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/gitleaks.json
+            ${{ runner.temp }}/trufflehog-findings.json
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Mark full-history secret scans verified
         run: echo "AVENIZE_GIT_HISTORY_SECRET_SCAN_VERIFIED=1" >> "$GITHUB_ENV"
       - name: Run deterministic Avenize security audit
