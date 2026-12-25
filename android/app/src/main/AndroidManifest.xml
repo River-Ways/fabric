@@ -12,7 +12,6 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity -->
         <!-- Required Android entry point: launcher and app callbacks only; FileProvider remains non-exported. -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
@@ -20,7 +19,7 @@
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
-            android:exported="true">
+            android:exported="true"> <!-- nosemgrep: java.android.security.exported_activity.exported_activity -->
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
