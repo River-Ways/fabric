@@ -53,7 +53,7 @@ Use these preferred family stacks:
 - **Product and body UI:** Plus Jakarta Sans, then Inter, then system sans-serif.
 - **Technical values:** JetBrains Mono, then the system monospace stack.
 
-The stacks are declared in the canonical CSS tokens. A family is considered bundled only when the exact licensed font files are shipped and verified; until then the browser may use the listed local/system fallback. Do not load third-party font services at runtime or claim an unavailable font is bundled.
+Fraunces Variable, Plus Jakarta Sans Variable and JetBrains Mono Variable are bundled locally through Fontsource 6.0.0 packages under the SIL Open Font License (OFL-1.1). The app imports their variable-weight CSS at startup; fallback families remain for resilient rendering. No third-party font service is loaded at runtime.
 
 Use clear hierarchy, readable line lengths and tabular numerals for aligned business figures. Test NGN, USD, EUR, GBP, percentages, dates, long translations and supported scripts before typography certification.
 
