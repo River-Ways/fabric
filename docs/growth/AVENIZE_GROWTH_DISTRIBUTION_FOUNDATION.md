@@ -167,3 +167,24 @@ The referral foundation is not complete until tests prove:
 - No automatic posting, unsolicited outreach or paid backlink purchase.
 - No fake traffic, fabricated reviews, synthetic customer records or guaranteed SEO outcomes.
 - No hard-coded commission rates from an unapproved proposal.
+
+
+## 9. Current repository implementation state — 2026-12-25
+
+Implemented in the current release candidate:
+- Public searchable knowledge library at `/answers`, with 10 index entries and filters for buyer intent, audience and resource type.
+- Five new buyer-intent guides covering small-business software, operating beyond WhatsApp/spreadsheets, pricing total cost, consultants/agencies and all-in-one software evaluation.
+- Article and FAQ structured data, canonical URLs, social metadata, sitemap entries, `llms.txt` references and Cloudflare static-route/build checks.
+- Buyer-intent keyword map and weekly campaign operating playbook.
+- Brand Constitution v4 cleanup: retired brand authority files deleted, UX constitution hierarchy updated, active runtime typography/palette corrected, text-only lowercase wordmark enforced and local variable fonts bundled for static pages.
+- Cloudflare production authority documentation corrected against live route evidence; Vercel marked non-authoritative for customer traffic.
+
+Still not implemented or not independently verified:
+- Dedicated platform-level Avenize editorial/distribution database and operator console. Existing Growth Center and Organic Growth Engine are tenant-scoped; no verified Avenize internal marketing workspace was found.
+- Social account connection and live scheduling/publishing. Metricool and Canva are suggested connection options but are not connected or authorised to publish.
+- Platform-level referral participants, referral-code registry, attribution, fraud controls, reward ledger and payout workflow. Production currently has only tenant-scoped `discovery_referrals`; do not use it as an affiliate ledger.
+- No successful production subscription payment is evidenced; cash commissions and credits remain disabled.
+- Public browser QA of the live Worker and signup journey remains pending. The last documented external challenge probe is from 2026-10-08; do not treat that as a current human-browser result.
+- The new pages and brand changes are repository candidate content, not live until the controlled Cloudflare production workflow completes.
+
+The static knowledge library is intentionally published through version-controlled source and the Cloudflare Worker asset bundle for now. It is not represented as a dynamic CMS.
