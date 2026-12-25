@@ -11,7 +11,7 @@ This document is the execution baseline for closing Avenize engineering and mark
 Repository/current-state evidence:
 - Main production serving path is Cloudflare Worker `avenize`; Cloudflare API confirms apex and app routes are attached and version 3 receives 100% of traffic. The active deployment dates to 2026-12-03; the current repository growth/SEO candidate is not yet promoted.
 - Vercel `fabric` is non-authoritative for customer traffic. Some preview builds are blocked by the Hobby build-rate limit; no paid upgrade is authorized.
-- Production Supabase was inspected read-only: 539 public tables. The older 512-table count in this document is superseded; do not reuse it as current evidence.
+- Production Supabase was inspected read-only: 540 public tables, all 540 with RLS enabled and 104 with FORCE RLS. The older 512-table count in this document is superseded; do not reuse it as current evidence.
 - Production payment ledger currently contains 31 Paystack subscription-checkout rows, all failed; `business_subscriptions` has zero rows. No production paid subscription has been verified, so affiliate cash rewards and payouts must remain disabled.
 - The only production referral-related table found is tenant-scoped `discovery_referrals`; it is not a platform-level affiliate/commission system. No participant, referral-code, reward-ledger or payout tables were found.
 - The separate staging Supabase project is incomplete (only three migrations and a small unrelated public schema) and is not a valid integration rehearsal environment for the production referral/payment schema.
