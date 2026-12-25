@@ -173,13 +173,14 @@ Deno.serve(async req => {
     return reply({ assistant: 'Sarah', planner: 'avenize-native', plan, result: { ...result, status: finalStatus, runId: activeRunId, evidence: responseEvidence } }, 200, cors)
   } catch (error) {
     if (claimedRunId) {
-      await serviceClient.rpc('complete_sarah_action', {
+      const { error: completionError } = await serviceClient.rpc('complete_sarah_action', {
         p_run_id: claimedRunId,
         p_actor_user_id: actorUserId,
         p_status: 'failed',
         p_evidence: [],
         p_error: error instanceof Error ? error.message : 'Unable to execute Sarah action.',
-      }).catch(() => {})
+      })
+      if (completionError) console.error('[sarah-execute] could not persist failure state:', completionError)
     }
     console.error('[sarah-execute]', error)
     return reply({ error: error instanceof Error ? error.message : 'Unable to execute the Sarah plan.' }, 400, cors)
