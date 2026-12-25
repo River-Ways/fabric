@@ -345,6 +345,14 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+      - name: RPC authorization guard detector unit tests
+        run: python3 -m unittest discover -s tests/security -p 'test_rpc_authorization_guard_detector.py'
+      - name: RPC authorization audit (P1 findings are reported, P0 blocks)
+        env:
+          AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize
+        run: |
+          python3 -m pip install --quiet psycopg2-binary
+          python3 scripts/check_rpc_authorization.py
 
   edge-functions:
     name: Edge Functions Type Check
