@@ -18,10 +18,7 @@ BEGIN
 
     SELECT s.id, s.business_id, s.role
     INTO v_actor
-    FROM public.staff s
-    WHERE s.user_id = auth.uid()
-      AND s.is_active = true
-    ORDER BY s.created_at DESC
+    FROM public.get_current_staff() s
     LIMIT 1;
 
     IF NOT FOUND OR v_actor.business_id IS NULL
