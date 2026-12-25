@@ -29,10 +29,12 @@ Deno.serve(async req => {
   const serviceClient = createClient(url, serviceRoleKey)
   const db: any = client
   let claimedRunId: string | undefined
+  let actorUserId: string | undefined
 
   try {
     const { data: authData, error: authError } = await db.auth.getUser()
     if (authError || !authData?.user) return reply({ error: 'Unauthorized' }, 401, cors)
+    actorUserId = authData.user.id
 
     const body = await req.json().catch(() => null)
     const businessId = String(body?.business_id || '').trim()
@@ -173,7 +175,7 @@ Deno.serve(async req => {
     if (claimedRunId) {
       await serviceClient.rpc('complete_sarah_action', {
         p_run_id: claimedRunId,
-        p_actor_user_id: authData.user.id,
+        p_actor_user_id: actorUserId,
         p_status: 'failed',
         p_evidence: [],
         p_error: error instanceof Error ? error.message : 'Unable to execute Sarah action.',
