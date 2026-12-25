@@ -39,6 +39,43 @@ def source_files(files: list[Path]) -> list[Path]:
     return [p for p in files if p.suffix.lower() in SOURCE_EXTS and p.relative_to(ROOT).parts[0] in {'src','supabase'}]
 
 
+
+def historical_secret_audit() -> tuple[str, str]:
+    """Scan full reachable Git history for high-confidence secret patterns.
+
+    A shallow checkout is BLOCKED rather than treated as clean. Historical
+    findings are reported without printing the secret value.
+    """
+    try:
+        shallow = subprocess.check_output(
+            ['git', 'rev-parse', '--is-shallow-repository'],
+            cwd=ROOT, text=True, stderr=subprocess.STDOUT,
+        ).strip().lower()
+        if shallow == 'true':
+            return 'BLOCKED', 'Git checkout is shallow; full reachable history was not available.'
+        if shallow != 'false':
+            return 'BLOCKED', 'Git could not establish whether the checkout contains full history.'
+
+        candidate = r'(BEGIN .*PRIVATE KEY|gh[pousr]_|sk_live_|AKIA|SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY)'
+        pathspecs = [
+            '*.ts', '*.tsx', '*.js', '*.jsx', '*.mjs', '*.cjs', '*.json',
+            '*.sql', '*.md', '*.yml', '*.yaml', '*.env', '*.toml', '*.txt',
+        ]
+        proc = subprocess.run(
+            ['git', 'log', '--all', '-p', '--no-ext-diff', '--no-color', '-G', candidate, '--', *pathspecs],
+            cwd=ROOT, text=True, capture_output=True, timeout=180,
+        )
+        if proc.returncode != 0:
+            return 'BLOCKED', 'Git history scan could not complete: ' + (proc.stderr.strip()[-500:] or 'unknown Git error')
+        historical_hits = [pattern for pattern in SECRET_PATTERNS if pattern.search(proc.stdout)]
+        if historical_hits:
+            return 'FAIL', 'A high-confidence secret-like value was found in reachable Git history; rotate the affected credential and perform an approved history purge.'
+        return 'PASS', 'Full reachable Git history scanned; no high-confidence secret-like values were found.'
+    except subprocess.TimeoutExpired:
+        return 'BLOCKED', 'Full-history secret scan exceeded its 180-second safety limit.'
+    except Exception as exc:
+        return 'BLOCKED', f'Full-history secret scan could not complete: {type(exc).__name__}.'
+
 def main() -> int:
     results: list[dict] = []
     files = tracked_files()
@@ -58,7 +95,8 @@ def main() -> int:
     )
     hits = [p.relative_to(ROOT).as_posix() for p in files if any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
     results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable is assigned in tracked content.'})
-    results.append({'id':2,'name':'Purge Git secrets','status':'BLOCKED','evidence':'Current tracked tree scanned; historical Git secret purge/rotation requires repository-history access. Current-tree hits: '+(', '.join(hits) if hits else 'none')})
+    history_status, history_evidence = historical_secret_audit()
+    results.append({'id':2,'name':'Purge Git secrets','status':history_status,'evidence':history_evidence + ' Current-tree hits: ' + (', '.join(hits) if hits else 'none')})
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
 
     sql = '\n'.join(read(p) for p in files if p.suffix.lower()=='.sql')
