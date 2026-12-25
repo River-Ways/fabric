@@ -11,12 +11,12 @@
  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
  "note": "Queue rank 1. Open draft PR 731 already implements issue 730; per the dedup rule this run verifies at the current head and will not open a competing fix or a second PR. Prior claim automation-b-20261119T0631Z completed; this claim supersedes it for today's verification.",
  "completed_at": "2026-12-25T06:50:00Z",
- "head_after_this_run": "aa75c8d85571bab7e84892eb7cf5bf63dcd6bf61",
+ "head_after_this_run": "80d30c2",
  "pr_number": 731,
  "pr_created": false,
- "pushed_code": false,
- "verdict": "PR_731_VERIFIED_AT_HEAD__ACCEPTANCE_CRITERION_1_NOT_MET_PINNED_EXCEPTION__NO_NEW_PR__NO_CODE_CHANGE",
+ "pushed_code": true,
+ "verdict": "PR_731_VERIFIED_AT_HEAD__GENUINE_GAP_FOUND_AND_FIXED_ON_ITS_OWN_BRANCH__NO_NEW_PR__NO_MERGE",
  "evidence_path": ".artifacts/repair-runs/automation-b-20261225T0631Z-issue-730-dedup-verify.json",
- "summary": "Dedup-verify of draft PR 731 at head aa75c8d8. Guard exits 0 on the real tree, 17/17 unit tests pass, and it fails closed (exit 1) on two adversarial fixtures this run built itself: a new stray at repo root and a mis-cased .SQL inside supabase/migrations/. Wiring SOURCE-CONFIRMED as a run: step in the schema-drift job. Gap: the guard tolerates the actual root-level approval migration via a pinned exception, so queue acceptance criterion 1 (fails closed on that exact file) is not met. No code change pushed: removing the pin or relocating the file is a migration-set/placement decision reserved for human review.",
- "unverified": "CI run not executed/observed (SOURCE-CONFIRMED wiring only). No database in sandbox (tests/database BLOCKED). Branch-protection requirement status of schema-drift job not checked."
+ "summary": "Dedup-verify of draft PR 731 (issue 730, queue rank 1). At aa75c8d: guard exit 0 on the real tree, 17/17 tests, fails closed on a new root stray and on a mis-cased .SQL in supabase/migrations/, CI wiring purely additive vs main (+4 lines, 0 deletions). Found one genuine gap: the exception pinned only the path, so the pinned file content could be rewritten with no signal (append a GRANT -> exit 0), the exact dead-control class the guard exists to catch. Pushed 80d30c2 to the same branch: pin the reviewed SHA-256 in code, refuse a pinned path with no pin, 3 new controls, 20/20 tests, before/after reproduced (0 -> 1).",
+ "unverified": "CI not executed/observed (wiring SOURCE-CONFIRMED, diff vs main additive). Branch protection API 403, so required-check status unknown. No database in sandbox (tests/database BLOCKED). Relocating the root migration into supabase/migrations/ remains an owner decision (changes the migration set) - not done."
 }
