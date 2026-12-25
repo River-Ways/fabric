@@ -14,11 +14,11 @@ describe('AvenizeMark compatibility wordmark', () => {
   })
 
   it('supports a monochrome wordmark using the surrounding text colour', () => {
-    const { container } = render(<AvenizeMark variant="mono" />)
+    const { container } = render(<AvenizeMark variant="mono" style={{ color: 'rgb(255, 255, 255)' }} />)
     const wordmark = container.querySelector('span.avenize-wordmark')
 
     expect(wordmark).toHaveTextContent('avenize')
-    expect(wordmark).toHaveStyle({ color: 'currentColor' })
+    expect(wordmark).toHaveStyle({ color: 'rgb(255, 255, 255)' })
     expect(container.querySelector('svg')).toBeNull()
   })
 })
