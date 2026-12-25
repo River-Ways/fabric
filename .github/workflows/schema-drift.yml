@@ -331,7 +331,10 @@ jobs:
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const dispatch = async (workflow_id, inputs) =>
-              github.rest.actions.createWorkflowDispatch({ owner, repo, workflow_id, ref, inputs });
+              github.rest.actions.createWorkflowDispatch({
+                owner, repo, workflow_id, ref,
+                ...(inputs ? { inputs } : {})
+              });
             await dispatch('schema-drift.yml');
             await dispatch('ci.yml');
             await dispatch('security-battery.yml', {
@@ -340,4 +343,3 @@ jobs:
             });
             await dispatch('launch-performance.yml');
             await dispatch('brand-constitution.yml');
-            await dispatch('dependency-review.yml');
