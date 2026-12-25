@@ -287,7 +287,9 @@ All product UI uses the Avenize design system.
 
 Canonical foundations:
 - Avenize tokens;
-- Hanken Grotesk Variable typography;
+- Fraunces Variable / Newsreader display typography;
+- Plus Jakarta Sans Variable / Inter interface typography;
+- JetBrains Mono for technical and tabular data;
 - semantic color;
 - 4px spacing grid;
 - controlled radius scale;
@@ -310,10 +312,16 @@ Design corrections must be centrally enforceable.
 
 ## 16 — SURFACE AND VISUAL LANGUAGE
 
-Avenize is neutral-first and human.
+Avenize is forest-led, warm, human and clear.
 
 Prefer:
-- restrained neutral surfaces;
+- Forest `#12372A` as the primary brand colour;
+- Parchment `#F5F1E6` as the warm page surface;
+- Obsidian `#101614` for primary text;
+- Slate `#55615C` for secondary text;
+- Emerald `#0F7A55` for success and progress;
+- Solar Gold `#D9A21B` for selected accents;
+- restrained, purposeful surface contrast;
 - clear hierarchy;
 - purposeful borders;
 - subtle elevation;
@@ -333,7 +341,7 @@ Avoid:
 
 ## 17 — TYPOGRAPHY
 
-Hanken Grotesk Variable is the canonical Avenize product typeface.
+Fraunces Variable (or Newsreader) is the display face; Plus Jakarta Sans Variable (or Inter) is the interface face; JetBrains Mono is reserved for technical and tabular data. All fonts must be self-hosted and loaded through the canonical entrypoint.
 
 Typography must establish hierarchy through:
 - size;
@@ -345,7 +353,11 @@ Typography must establish hierarchy through:
 
 Use sentence case. Avoid unnecessary all-caps UI.
 
-## 18 — ACCESSIBILITY
+## 18 — WORDMARK LAW
+
+The canonical product wordmark is lowercase text only: `avenize`. No standalone icon, initial badge, geometric mark, symbol, or decorative glyph may accompany it. Do not uppercase the wordmark or duplicate it with adjacent brand text. Customer-owned logos remain separate and must never be replaced with the Avenize wordmark.
+
+## 19 — ACCESSIBILITY
 
 WCAG 2.2 AA is the baseline.
 
