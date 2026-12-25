@@ -75,7 +75,7 @@ export default function RoleSettings() {
   }, [staff?.business_id, showToast])
 
   useEffect(() => {
-    loadRoles()
+    void Promise.resolve().then(loadRoles)
     if (staff?.business_id) {
       fetchBusinessApprovalConfig(staff.business_id).then(c => {
         if (c) setApprovalCfg({ bypass_all_approvals: c.bypass_all_approvals, auto_approve_below: c.auto_approve_below })
