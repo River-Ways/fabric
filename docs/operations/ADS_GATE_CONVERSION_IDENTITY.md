@@ -5,6 +5,7 @@
 **Privilege closure:** `supabase/migrations_pending/zzzzzzzzzzzzzzzzzzzzzzzzz_conversion_claim_grants.sql`
 **Database suite:** `tests/database/45_conversion_identity.sql` (written, not run, not wired)
 **Baseline:** `abe74d4` plus the F-01 fix `8f40978`
+**F-02 change set:** `73204fc54395b19d03fefa41c5f852cf2181eb8f`
 **Decision:** Ads Gate remains **NO-GO**. F-02 is *implemented and locally
 verified*, not independently certified, and cannot be certified until the
 migration is reviewed, applied and the database suite runs.
