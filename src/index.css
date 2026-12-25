@@ -1,5 +1,5 @@
-/* Avenize Design System v7 — constitution-backed runtime */
-/* Canonical runtime font: Geist — loaded by main.tsx */
+/* Avenize Design System v8 — forest-led constitution-backed runtime */
+/* Canonical typography stacks are declared in the Avenize brand layer. */
 @import "tailwindcss";
 @import "./styles/avenize-brand.css";
 
