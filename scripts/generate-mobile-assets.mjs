@@ -2,12 +2,9 @@ import { chromium } from 'playwright-core'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
-// Generate the Android launcher + splash art from the canonical Avenize mark so
-// the installed app uses the same temporary layered structural identity as the web app.
-const BRAND_DARK = '#0B1F44'
-const BRAND_MAIN = '#086CFF'
-const BRAND_ACCENT = '#0ED7FF'
-const GROUND = '#FFFFFF'
+// Generate Android launcher and splash assets from the canonical lowercase
+// text-only Avenize wordmark. No standalone icon or geometric mark is used.
+const GROUND = '#F5F1E6'
 
 const source = readFileSync('public/logo.svg', 'utf8')
 const inner = source.replace(/<svg[^>]*>/, '').replace(/<title>[\s\S]*?<\/title>/, '').replace(/<\/svg>\s*$/, '').trim()
@@ -68,13 +65,9 @@ const SPLASH = {
 }
 for (const [dir, [w, h]] of Object.entries(SPLASH)) {
   const markPx = Math.round(Math.min(w, h) * 0.30)
-  const scale = (0.62 * 1254) / 744
   const html = `<body style="margin:0;width:${w}px;height:${h}px;background:${GROUND};display:flex;align-items:center;justify-content:center">
-    <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="105 90 1044 1044">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="1254" y2="1254" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="${BRAND_DARK}"/><stop offset="100%" stop-color="${BRAND_MAIN}"/></linearGradient></defs>
-      <g transform="translate(627,608.9) scale(0.62) translate(-627,-608.9)">${inner}</g>
-    </svg></body>`
+    <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="0 0 512 512">${inner}</svg>
+  </body>`
   await render(html, `android/app/src/main/res/${dir}/splash.png`, w, h, false)
 }
 await b.close()
