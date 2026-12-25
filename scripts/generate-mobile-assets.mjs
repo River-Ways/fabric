@@ -33,7 +33,7 @@ console.log('Generating text-only avenize launcher wordmarks')
 for (const [dpi, size] of Object.entries(SIZES)) {
   const dir = `android/app/src/main/res/mipmap-${dpi}`
   await render(wordmarkPage(size, size), `${dir}/ic_launcher.png`, size, size)
-  await render(wordmarkPage(size, size, { rounded: true }), `${dir}/ic_launcher_round.png`, size, size)
+  await render(wordmarkPage(size, size, { rounded: true }), `${dir}/ic_launcher_round.png`, size, size, true)
   const fg = FG_SIZES[dpi]
   await render(wordmarkPage(fg, fg, { transparent: true, fontScale: 0.14 }), `${dir}/ic_launcher_foreground.png`, fg, fg, true)
 }
