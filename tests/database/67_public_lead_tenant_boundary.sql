@@ -27,6 +27,27 @@ VALUES
   ('ab300000-0000-0000-0000-000000000002', 'ab100000-0000-0000-0000-000000000002', 'lead-owner-b@example.test', 'Owner B', 'Lead Owner B', 'owner')
 ON CONFLICT DO NOTHING;
 
+-- Privilege contract: anon can INSERT only; authenticated retains CRM CRUD.
+DO $privileges$
+BEGIN
+  IF NOT has_table_privilege('anon', 'public.leads', 'INSERT') THEN
+    RAISE EXCEPTION 'FAIL: anon lost INSERT needed by the public lead form';
+  END IF;
+  IF has_table_privilege('anon', 'public.leads', 'SELECT')
+     OR has_table_privilege('anon', 'public.leads', 'UPDATE')
+     OR has_table_privilege('anon', 'public.leads', 'DELETE') THEN
+    RAISE EXCEPTION 'FAIL: anon has read/update/delete privilege on leads';
+  END IF;
+  IF NOT has_table_privilege('authenticated', 'public.leads', 'SELECT')
+     OR NOT has_table_privilege('authenticated', 'public.leads', 'INSERT')
+     OR NOT has_table_privilege('authenticated', 'public.leads', 'UPDATE')
+     OR NOT has_table_privilege('authenticated', 'public.leads', 'DELETE') THEN
+    RAISE EXCEPTION 'FAIL: authenticated CRM lead CRUD privileges were not preserved';
+  END IF;
+  RAISE NOTICE 'PASS: anon INSERT-only; authenticated retains CRM CRUD';
+END
+$privileges$;
+
 -- Anonymous visitor: platform lead succeeds.
 SET LOCAL ROLE anon;
 SELECT set_config('request.jwt.claims', '', false);
