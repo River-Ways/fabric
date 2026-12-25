@@ -1,7 +1,36 @@
-import { copyFile, mkdir, access } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
-const root=process.cwd()
-const files=[['@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2','public/fonts/plus-jakarta-sans-latin-wght-normal.woff2'],['@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2','public/fonts/fraunces-latin-wght-normal.woff2'],['@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2','public/fonts/jetbrains-mono-latin-wght-normal.woff2'],['@fontsource-variable/plus-jakarta-sans/LICENSE','public/fonts/PLUS-JAKARTA-SANS-OFL.txt'],['@fontsource-variable/fraunces/LICENSE','public/fonts/FRAUNCES-OFL.txt'],['@fontsource-variable/jetbrains-mono/LICENSE','public/fonts/JETBRAINS-MONO-OFL.txt']]
-await mkdir(join(root,'public/fonts'),{recursive:true})
-for(const [source,destination] of files){const from=join(root,'node_modules',source);await access(from);await mkdir(dirname(join(root,destination)),{recursive:true});await copyFile(from,join(root,destination))}
-console.log('Copied approved self-hosted font files and SIL Open Font Licenses.')
+import { copyFile, mkdir, readFile, access, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
+const root = process.cwd()
+const fonts = [
+  { pkg: '@fontsource-variable/plus-jakarta-sans', css: 'wght.css', family: 'plus-jakarta-sans' },
+  { pkg: '@fontsource-variable/fraunces', css: 'wght.css', family: 'fraunces' },
+  { pkg: '@fontsource-variable/jetbrains-mono', css: 'wght.css', family: 'jetbrains-mono' },
+]
+
+await mkdir(join(root, 'public/fonts'), { recursive: true })
+for (const font of fonts) {
+  const packageDir = join(root, 'node_modules', font.pkg)
+  const css = await readFile(join(packageDir, font.css), 'utf8')
+  const matches = [...css.matchAll(/url\((['"]?)(\.\/files\/[^)'"]+\.woff2)\1\)/g)]
+  const latin = matches.find(([, , url]) => /-latin-wght-normal\.woff2$/.test(url))
+  if (!latin) throw new Error(`No Latin variable WOFF2 found for ${font.pkg}`)
+  const source = join(packageDir, latin[2].replace(/^\.\//, ''))
+  const destination = join(root, 'public/fonts', `${font.family}-latin-wght-normal.woff2`)
+  await access(source)
+  await copyFile(source, destination)
+  const licenseCandidates = ['LICENSE', 'LICENSE.txt', 'OFL.txt']
+  let copiedLicense = false
+  for (const name of licenseCandidates) {
+    try {
+      const license = await readFile(join(packageDir, name), 'utf8')
+      await writeFile(join(root, 'public/fonts', `${font.family.toUpperCase()}-OFL.txt`), license)
+      copiedLicense = true
+      break
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+  }
+  if (!copiedLicense) throw new Error(`No bundled license found for ${font.pkg}`)
+  console.log(`Copied ${font.family} and its licence.`)
+}
