@@ -5648,7 +5648,10 @@
       "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
+      ]
     },
     {
       "kind": "function",
@@ -10371,7 +10374,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
