@@ -12,6 +12,14 @@ set -euo pipefail
 DUMP_FILE="${BACKUP_DIR}/avenize-ci-restore.dump"
 IMAGE="postgres:17"
 
+# Add a known row so this proves data restoration, not only schema recreation.
+docker run --rm --network host -e PGPASSWORD="$PGPASSWORD" "$IMAGE" psql \
+  --host=127.0.0.1 --username="$PGUSER" --dbname="$PGDATABASE" \
+  --set=ON_ERROR_STOP=1 \
+  --command="DROP TABLE IF EXISTS public.ci_restore_probe" \
+  --command="CREATE TABLE public.ci_restore_probe (id integer PRIMARY KEY, payload text NOT NULL)" \
+  --command="INSERT INTO public.ci_restore_probe (id, payload) VALUES (1, 'avenize-postgres17-restore-ok')"
+
 docker run --rm --network host \
   -e PGPASSWORD="$PGPASSWORD" \
   -v "$BACKUP_DIR:/backup" \
@@ -67,6 +75,17 @@ if [[ "$source_acl" != "t" || "$restored_acl" != "t" ]]; then
   echo "RESTORE ACL CHECK FAIL: source=$source_acl restored=$restored_acl" >&2
   exit 1
 fi
+
+probe="$(query "$RESTORE_DB" "SELECT payload FROM public.ci_restore_probe WHERE id = 1")"
+if [[ "$probe" != "avenize-postgres17-restore-ok" ]]; then
+  echo "RESTORE DATA CHECK FAIL: payload=$probe" >&2
+  exit 1
+fi
+echo "RESTORE DATA CHECK PASS: known probe row restored"
+
+docker run --rm --network host -e PGPASSWORD="$PGPASSWORD" "$IMAGE" psql \
+  --host=127.0.0.1 --username="$PGUSER" --dbname="$PGDATABASE" \
+  --set=ON_ERROR_STOP=1 --command="DROP TABLE public.ci_restore_probe"
 
 docker run --rm --network host -e PGPASSWORD="$PGPASSWORD" "$IMAGE" psql \
   --host=127.0.0.1 --username="$PGUSER" --dbname=postgres \
