@@ -19,6 +19,9 @@ Avenize may distribute a signed Android APK directly from the public Avenize dow
 Before publishing:
 - Configure the Android keystore secrets and the pinned `ANDROID_SIGNING_CERT_SHA256` GitHub secret.
 - Run the manual signed-release workflow with a `vMAJOR.MINOR.PATCH` version and `publish_android=true`.
+- The APK `versionName` is the tag without its leading `v`; `versionCode` is derived monotonically as `major × 1,000,000 + minor × 1,000 + patch`. Public releases accept stable versions only; prerelease suffixes are QA-only.
+- The Android artifact is checked with `aapt` for package ID, version name and version code before signature verification and publication.
+- iOS signing is an explicit opt-in (`publish_ios=true`) and requires separate Apple signing secrets; Android direct distribution does not depend on Apple credentials.
 - The workflow must verify the APK with `apksigner`, compare its signer certificate fingerprint with the pinned secret, and generate a SHA-256 checksum.
 - The public GitHub Release must contain only the signed `avenize-android.apk` and its checksum as the stable download assets, with package ID `com.avenize.app`, source commit, version, APK digest and signer digest in the release notes.
 - The download page exposes the APK only when it can read both assets and both verification digests from a public release. No debug, unsigned, temporary or unverified APK may be linked.
