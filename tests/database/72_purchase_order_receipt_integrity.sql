@@ -151,7 +151,10 @@ BEGIN
   IF (SELECT status FROM public.purchase_orders WHERE id='af600000-0000-0000-0000-000000000002') <> 'draft' THEN
     RAISE EXCEPTION 'FAIL: cross-business PO status changed';
   END IF;
-  RAISE NOTICE 'PASS: purchase order role and receipt integrity boundaries';
+  IF (SELECT total_amount FROM public.purchase_orders WHERE id='af600000-0000-0000-0000-000000000003') <> 5 THEN
+    RAISE EXCEPTION 'FAIL: manager-created PO total was not recomputed';
+  END IF;
+  RAISE NOTICE 'PASS: purchase order role, receipt integrity and total recomputation boundaries';
 END
 $persisted$;
 
