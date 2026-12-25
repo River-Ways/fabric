@@ -18,14 +18,6 @@ export default function PWAInstallPrompt() {
       return
     }
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error) => {
-          console.warn('[Avenize PWA] Service worker registration failed', error)
-        })
-      }, { once: true })
-    }
-
     const onBeforeInstall = (event: Event) => {
       event.preventDefault()
       setInstallPrompt(event as InstallPromptEvent)
