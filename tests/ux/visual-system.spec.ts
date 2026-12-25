@@ -16,14 +16,14 @@ test.describe('Avenize visual-system foundation', () => {
         bodyFamily: body.fontFamily,
       }
     })
-    expect(result.display).toContain('Fraunces')
+    expect(result.display).toContain('Fraunces Variable')
     expect(result.display).toContain('Newsreader')
-    expect(result.sans).toContain('Plus Jakarta Sans')
+    expect(result.sans).toContain('Plus Jakarta Sans Variable')
     expect(result.sans).toContain('Inter')
-    expect(result.mono).toContain('JetBrains Mono')
+    expect(result.mono).toContain('JetBrains Mono Variable')
     expect(result.primary).toBe('#12372A')
     expect(result.surface).toBe('#F5F1E6')
-    expect(result.bodyFamily).toContain('Plus Jakarta Sans')
+    expect(result.bodyFamily).toContain('Plus Jakarta Sans Variable')
   })
 
   test('does not introduce horizontal overflow on a narrow viewport', async ({ page }) => {
