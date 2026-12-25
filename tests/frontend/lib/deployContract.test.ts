@@ -12,7 +12,7 @@ const read = (p: string) => readFileSync(resolve(p), 'utf8')
  * regression fails here rather than in production.
  */
 describe('deployment contract', () => {
-  describe('Cloudflare is the controlled fallback path', () => {
+  describe('Cloudflare is the primary production path', () => {
     it('wrangler routes both production custom domains', () => {
       const wrangler = read('wrangler.jsonc')
       expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
@@ -37,19 +37,31 @@ describe('deployment contract', () => {
       ]) expect(existsSync(resolve(path)), path).toBe(true)
     })
 
-    it('the deploy script targets Vercel, with Cloudflare retained as an explicit fallback', () => {
+    it('guards direct deploys and requires main plus PROMOTE for Cloudflare production', () => {
       const pkg = JSON.parse(read('package.json'))
-      expect(pkg.scripts['deploy']).toBe('vercel deploy --prod')
-      expect(pkg.scripts['deploy:cloudflare']).toContain('wrangler')
-      expect(pkg.scripts['deploy']).toMatch(/^vercel deploy --prod$/)
+      expect(pkg.scripts['deploy']).toBe('node scripts/deploy-guard.mjs')
+      expect(pkg.scripts['deploy:cloudflare']).toBe('node scripts/deploy-cloudflare-guard.mjs')
+      expect(read('scripts/deploy-guard.mjs')).toContain('cloudflare-production.yml')
+      const guard = read('scripts/deploy-cloudflare-guard.mjs')
+      expect(guard).toContain("process.env.GITHUB_REF")
+      expect(guard).toContain("process.env.CLOUDFLARE_PRODUCTION_CONFIRM")
+      expect(guard).toContain("'PROMOTE'")
+      expect(guard).toContain('wrangler@4.133.0')
+      const workflow = read('.github/workflows/cloudflare-production.yml')
+      expect(workflow).toContain("github.ref == 'refs/heads/main'")
+      expect(workflow).toContain("inputs.confirm == 'PROMOTE'")
+      expect(workflow).toContain('CLOUDFLARE_PRODUCTION_CONFIRM:')
     })
   })
 
-  describe('Vercel is the primary production path', () => {
+  describe('Vercel is the non-authoritative preview path', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
-    it('enables Git deployment from main with the Vite build contract', () => {
-      expect(vercel.git.deploymentEnabled.main).toBe(true)
+    it('disables production deployment from main/release/hotfix while retaining feature previews', () => {
+      expect(vercel.git.deploymentEnabled.main).toBe(false)
+      expect(vercel.git.deploymentEnabled['release/*']).toBe(false)
+      expect(vercel.git.deploymentEnabled['hotfix/*']).toBe(false)
+      expect(vercel.git.deploymentEnabled['*']).toBe(true)
       expect(vercel.framework).toBe('vite')
       expect(vercel.installCommand).toBe('npm ci')
       expect(vercel.buildCommand).toBe('npm run build')
@@ -68,7 +80,7 @@ describe('deployment contract', () => {
       }))
     })
 
-    it('routes the first-party Google Tag Gateway through a sanitizing Vercel function', () => {
+    it('keeps the first-party Google Tag Gateway safe for Vercel preview builds', () => {
       expect(vercel.redirects).toContainEqual(expect.objectContaining({
         source: '/metrics', destination: '/metrics/', permanent: true,
       }))
@@ -84,7 +96,7 @@ describe('deployment contract', () => {
       expect(privacy).toContain('DIRECT_IDENTITY_PARAM')
     })
 
-    it('sets independent security headers and permits the consent-gated Meta script', () => {
+    it('sets independent preview security headers and permits the consent-gated Meta script', () => {
       const headers = vercel.headers.flatMap((entry: { headers: Array<{key:string;value:string}> }) => entry.headers)
       const values = new Map(headers.map((header: {key:string;value:string}) => [header.key, header.value]))
       expect(values.get('Strict-Transport-Security')).toContain('max-age=63072000')
@@ -195,8 +207,8 @@ describe('deployment contract', () => {
     })
   })
 
-  describe('Vercel artifact acceptance', () => {
-    it('the build runs a Vercel-only post-build Supabase artifact verifier', () => {
+  describe('Vercel preview artifact acceptance', () => {
+    it('the build runs a Vercel preview-only post-build Supabase artifact verifier', () => {
       const pkg = JSON.parse(read('package.json'))
       expect(pkg.scripts.build).toContain('verify-vercel-artifact.mjs')
       const verifier = read('scripts/verify-vercel-artifact.mjs')
