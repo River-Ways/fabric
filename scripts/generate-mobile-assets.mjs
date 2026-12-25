@@ -8,7 +8,7 @@ const FG_SIZES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
 function iconSvg(size, background, rounded, foreground) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1254 1254">
     ${background ? `<rect width="1254" height="1254" ${rounded ? 'rx="230"' : ''} fill="${background}"/>` : ''}
-    <text x="627" y="700" fill="${foreground}" text-anchor="middle" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="210" font-weight="700" letter-spacing="-10">avenize</text>
+    <text x="627" y="700" fill="${foreground}" text-anchor="middle" font-family="Plus Jakarta Sans Variable, Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="210" font-weight="700" letter-spacing="-10">avenize</text>
   </svg>`
 }
 
@@ -48,7 +48,7 @@ for (const [directory, [width, height]] of Object.entries(splashSizes)) {
   const size = Math.round(Math.min(width, height) * 0.30)
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
     <rect width="100%" height="100%" fill="${PARCHMENT}"/>
-    <text x="${width / 2}" y="${height / 2 + size * 0.12}" fill="${FOREST}" text-anchor="middle" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="${size * 0.48}" font-weight="700" letter-spacing="-2">avenize</text>
+    <text x="${width / 2}" y="${height / 2 + size * 0.12}" fill="${FOREST}" text-anchor="middle" font-family="Plus Jakarta Sans Variable, Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="${size * 0.48}" font-weight="700" letter-spacing="-2">avenize</text>
   </svg>`
   await render(svg, `android/app/src/main/res/${directory}/splash.png`, width, height)
 }
