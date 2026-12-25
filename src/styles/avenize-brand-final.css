@@ -160,3 +160,133 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Live React homepage brand layer — applied after every legacy marketing layer. */
+:root {
+  --av-home-ink: #101614;
+  --av-home-blue: #12372A;
+  --av-home-gold: #D9A21B;
+  --av-home-line: rgba(85, 97, 92, 0.18);
+  --av-home-paper: #F5F1E6;
+  --av-home-soft: #EDE8DB;
+}
+
+html[data-avenize-surface="public"] .av-home-excellence {
+  background: var(--av-home-paper);
+  color: var(--av-home-ink);
+}
+
+html[data-avenize-surface="public"] .av-home-nav__inner {
+  background: rgba(245, 241, 230, 0.96);
+  border-color: rgba(18, 55, 42, 0.14);
+  box-shadow: 0 8px 28px rgba(16, 22, 20, 0.07);
+}
+
+html[data-avenize-surface="public"] .av-home-nav__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 20px;
+}
+
+html[data-avenize-surface="public"] .av-home-nav__brand-name {
+  color: var(--av-primary);
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  text-transform: none;
+}
+
+html[data-avenize-surface="public"] .av-home-nav__brand-type {
+  color: var(--av-text-secondary);
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+}
+
+html[data-avenize-surface="public"] .av-home-nav__primary a,
+html[data-avenize-surface="public"] .av-home-nav__login {
+  color: var(--av-text-secondary);
+}
+
+html[data-avenize-surface="public"] .av-home-nav__primary a:hover {
+  background: var(--av-surface-2);
+  color: var(--av-text);
+}
+
+html[data-avenize-surface="public"] .av-home-nav__cta,
+html[data-avenize-surface="public"] .av-home-primary {
+  background: var(--av-primary);
+  color: var(--av-surface);
+  border-color: transparent;
+}
+
+html[data-avenize-surface="public"] .av-home-nav__cta:hover,
+html[data-avenize-surface="public"] .av-home-primary:hover {
+  background: var(--av-primary-hover);
+  color: var(--av-surface);
+}
+
+html[data-avenize-surface="public"] .av-home-secondary {
+  background: var(--av-surface);
+  border-color: var(--av-border-strong);
+  color: var(--av-primary);
+}
+
+html[data-avenize-surface="public"] .av-home-hero {
+  background: linear-gradient(180deg, #F5F1E6 0%, #EDE8DB 100%);
+}
+
+html[data-avenize-surface="public"] .av-home-title em,
+html[data-avenize-surface="public"] .av-home-copy,
+html[data-avenize-surface="public"] .av-home-kicker,
+html[data-avenize-surface="public"] .av-home-proof {
+  color: var(--av-text-secondary);
+}
+
+html[data-avenize-surface="public"] .av-home-final__panel {
+  background: var(--av-primary);
+  color: var(--av-surface);
+}
+
+html[data-avenize-surface="public"] .av-home-final__panel :is(h2, p, a) {
+  color: var(--av-surface);
+}
+
+html[data-avenize-surface="public"] .av-home-nav__mobile {
+  background: rgba(245, 241, 230, 0.98);
+  color: var(--av-text);
+  border-color: var(--av-border);
+}
+
+html[data-avenize-surface="public"] .av-home-nav__mobile-intro,
+html[data-avenize-surface="public"] .av-home-nav__mobile a {
+  color: var(--av-text);
+  border-color: var(--av-border);
+}
+
+html[data-avenize-surface="public"] .av-home-nav__mobile-intro span {
+  color: var(--av-primary);
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  text-transform: none;
+}
+
+html[data-avenize-surface="public"] .av-home-nav__mobile-actions a:last-child {
+  background: var(--av-primary);
+  color: var(--av-surface);
+}
+
+@media (max-width: 767px) {
+  html[data-avenize-surface="public"] .av-home-nav__brand {
+    padding-inline: 12px;
+  }
+  html[data-avenize-surface="public"] .av-home-nav__brand-name {
+    font-size: 20px;
+  }
+}
