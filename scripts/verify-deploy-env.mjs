@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { PUBLISHABLE_KEY } from './lib/bundle-env.mjs'
 /**
  * Preflight for a production deploy: fail clearly and early when a required
  * build-time variable is missing or malformed.
@@ -28,7 +29,7 @@ const REQUIRED = {
     why: 'the client cannot reach the database without it; the build falls back to placeholder.supabase.co',
   },
   VITE_SUPABASE_ANON_KEY: {
-    test: (v) => /^sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}$/.test(v) || /^eyJ[A-Za-z0-9_-]{20,}\./.test(v),
+    test: (v) => PUBLISHABLE_KEY.test(v),
     why: 'no request can be authorized without it',
   },
 }
