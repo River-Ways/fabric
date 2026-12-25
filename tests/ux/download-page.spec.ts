@@ -63,7 +63,7 @@ test('web app exposes its own install manifest for no-store Android installation
   expect(manifest.scope).toBe('https://app.avenize.com/')
   expect(manifest.display).toBe('standalone')
   expect(manifest.icons).toEqual(expect.arrayContaining([
-    expect.objectContaining({ src: '/logo.svg', type: 'image/svg+xml', sizes: 'any' }),
+    expect.objectContaining({ src: '/avenize-app-icon.svg', type: 'image/svg+xml', sizes: 'any', purpose: 'any maskable' }),
   ]))
 })
 
