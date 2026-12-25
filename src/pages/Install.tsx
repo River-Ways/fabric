@@ -24,16 +24,21 @@ function installInstructions(): string {
   return 'In Chrome or Edge, open the browser menu and choose Install Avenize.'
 }
 
+function getInitialPrompt(): InstallPromptEvent | null {
+  return typeof window === 'undefined' ? null : window.__avenizeInstallPrompt ?? null
+}
+
+function getInitialInstalled(): boolean {
+  return typeof window !== 'undefined' && isStandalone()
+}
+
 export default function InstallPage() {
-  const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null)
+  const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(getInitialPrompt)
   const [message, setMessage] = useState('')
-  const [installed, setInstalled] = useState(false)
+  const [installed, setInstalled] = useState<boolean>(getInitialInstalled)
   const [installing, setInstalling] = useState(false)
 
   useEffect(() => {
-    if (isStandalone()) setInstalled(true)
-
-    setPromptEvent(window.__avenizeInstallPrompt ?? null)
     const handleInstallAvailable = () => setPromptEvent(window.__avenizeInstallPrompt ?? null)
     const handlePromptConsumed = () => setPromptEvent(null)
     const handleInstalled = () => {
@@ -141,7 +146,7 @@ export default function InstallPage() {
         </section>
 
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--av-border)] pt-5 text-xs text-[var(--av-text-secondary)]">
-          <span>© {new Date().getFullYear()} Avenize</span>
+          <span>© Avenize</span>
           <a href="https://avenize.com/privacy" className="inline-flex items-center gap-1 hover:text-[var(--av-brand-navy)]">Privacy <ExternalLink size={12} /></a>
         </footer>
       </div>
