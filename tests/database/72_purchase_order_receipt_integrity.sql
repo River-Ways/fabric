@@ -65,10 +65,10 @@ BEGIN
     INSERT INTO public.purchase_order_items (po_id, description, quantity, unit_price)
     VALUES ('af600000-0000-0000-0000-000000000001', 'Unauthorized line', 1, 5);
   EXCEPTION WHEN insufficient_privilege THEN
-    RAISE NOTICE 'PASS: manager cannot edit another owner\'s PO lines';
+    RAISE NOTICE 'PASS: manager cannot edit a PO owned by another user';
     RETURN;
   END;
-  RAISE EXCEPTION 'FAIL: manager inserted a line into another owner\'s PO';
+  RAISE EXCEPTION 'FAIL: manager inserted a line into a PO owned by another user';
 END
 $manager_line_scope$;
 
