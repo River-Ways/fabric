@@ -66,3 +66,9 @@ test('web app exposes its own install manifest for no-store Android installation
     expect.objectContaining({ src: '/logo.svg', type: 'image/svg+xml', sizes: 'any' }),
   ]))
 })
+
+test('download page uses same-origin CSS and JavaScript compatible with the strict CSP', async ({ page }) => {
+  await page.goto('/download/')
+  await expect(page.locator('link[rel="stylesheet"][href="/download/download.css"]')).toHaveCount(1)
+  await expect(page.locator('script[src="/download/download.js"]')).toHaveCount(1)
+})
