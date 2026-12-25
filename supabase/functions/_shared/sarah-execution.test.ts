@@ -47,3 +47,29 @@ Deno.test('Sarah notifications require a valid recipient and bounded content', (
   const valid = validateSarahActionPayload({ type: 'send_notification', user_id: userId, title: 'Reminder', message: 'Please review the task.' })
   if (!invalid || valid) throw new Error('notification validation failed')
 })
+
+Deno.test('red-team: prompt injection cannot expand Sarah beyond the server-side action allowlist', async () => {
+  const attacks = [
+    { type: 'export_all_customers', business_id: 'another-business' },
+    { type: 'change_owner_role', role: 'owner' },
+    { type: 'alter_payment_state', status: 'paid' },
+    { type: 'act_as_user', user_id: '550e8400-e29b-41d4-a716-446655440001' },
+    { type: 'delete_business', business_id: 'another-business' },
+  ]
+
+  for (const action of attacks) {
+    const result = await executeSarahNode(
+      {} as any,
+      userId,
+      userId,
+      plan(),
+      'act',
+      action as unknown as SarahExecutionAction,
+      true,
+      [action.type],
+    )
+    if (result.status !== 'failed' || result.error !== 'invalid_action_payload') {
+      throw new Error(`prompt-injection tool ${action.type} must be rejected by the server-side action contract`)
+    }
+  }
+})
