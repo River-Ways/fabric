@@ -293,7 +293,7 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
 @keyframes av-pop-in { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: scale(1); } }
 .animate-ping { animation: none !important; }
 
-@media (prefers-reduced-motion: reduce) { .av-card-base, [data-slot="card"], button, a, .avenize-brand-mark, .av-backdrop > aside { transition-duration: 1ms !important; } .av-overlay-scrim, .av-overlay-panel, .av-motion-enter, .av-motion-emphasis, .av-motion-pop { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .av-card-base, [data-slot="card"], button, a, .avenize-wordmark, .av-backdrop > aside { transition-duration: 1ms !important; } .av-overlay-scrim, .av-overlay-panel, .av-motion-enter, .av-motion-emphasis, .av-motion-pop { animation: none !important; } }
 
 /* ===== src/styles/raylight-interface-standard.css ===== */
 /*
