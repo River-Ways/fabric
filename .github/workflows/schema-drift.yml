@@ -262,8 +262,16 @@ jobs:
       - name: Cross-module business journeys
         env:
           PGPASSWORD: postgres
+        shell: bash
         run: |
-          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/16_cross_module_journeys.sql
+          set +e
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/16_cross_module_journeys.sql > "$RUNNER_TEMP/cross-module-journeys.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/cross-module-journeys.log"
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Cross-module business journey SQL failed with exit code $status"
+            exit "$status"
+          fi
       - name: RPC authorization audit
         env:
           AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize
