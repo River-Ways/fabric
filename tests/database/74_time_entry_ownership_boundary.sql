@@ -24,7 +24,7 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.staff (id, business_id, user_id, email, name, full_name, role, member_kind, is_active, active)
 VALUES
   ('b2400000-0000-0000-0000-000000000001', 'b2300000-0000-0000-0000-000000000001', 'b2100000-0000-0000-0000-000000000001', 'time-owner-a@example.test', 'Time Owner', 'Time Owner', 'owner', 'owner', true, true),
-  ('b2400000-0000-0000-0000-000000000002', 'b2300000-0000-0000-0000-000000000001', 'b2100000-0000-0000-0000-000000000002', 'time-manager-a@example.test', 'Time Manager', 'Time Manager', 'manager', 'manager', true, true),
+  ('b2400000-0000-0000-0000-000000000002', 'b2300000-0000-0000-0000-000000000001', 'b2100000-0000-0000-0000-000000000002', 'time-manager-a@example.test', 'Time Manager', 'Time Manager', 'manager', 'staff', true, true),
   ('b2400000-0000-0000-0000-000000000003', 'b2300000-0000-0000-0000-000000000001', 'b2100000-0000-0000-0000-000000000003', 'time-staff-a1@example.test', 'Time Staff A1', 'Time Staff A1', 'staff', 'staff', true, true),
   ('b2400000-0000-0000-0000-000000000004', 'b2300000-0000-0000-0000-000000000001', 'b2100000-0000-0000-0000-000000000004', 'time-staff-a2@example.test', 'Time Staff A2', 'Time Staff A2', 'staff', 'staff', true, true),
   ('b2400000-0000-0000-0000-000000000005', 'b2300000-0000-0000-0000-000000000002', 'b2100000-0000-0000-0000-000000000005', 'time-staff-b@example.test', 'Time Staff B', 'Time Staff B', 'staff', 'staff', true, true)
