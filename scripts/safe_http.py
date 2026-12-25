@@ -2,11 +2,12 @@
 
 These probes only contact Avenize's production host or Supabase HTTPS APIs.
 Rejecting other schemes/hosts prevents file:// reads and arbitrary-host SSRF.
+Redirects are disabled so an allowlisted origin cannot bounce a probe elsewhere.
 """
 from __future__ import annotations
 
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 def validate_https_target(
@@ -43,6 +44,11 @@ def validate_https_target(
     return url
 
 
+class _NoRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ValueError("outbound security probes do not follow redirects")
+
+
 def safe_urlopen(
     target: str | Request,
     *,
@@ -55,5 +61,6 @@ def safe_urlopen(
         allowed_hosts=allowed_hosts,
         allowed_suffixes=allowed_suffixes,
     )
-    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- scheme, credentials, port, and exact/suffix host allowlists are validated immediately above.
-    return urlopen(target, timeout=timeout)
+    opener = build_opener(_NoRedirectHandler())
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- target scheme, credentials, port, and exact/suffix host allowlists are validated; redirects are explicitly disabled.
+    return opener.open(target, timeout=timeout)
