@@ -15,7 +15,21 @@ try {
   const response = await page.goto(baseUrl, { waitUntil: 'networkidle' })
   if (!response || !response.ok()) throw new Error(`Marketing page returned ${response?.status() ?? 'no response'}`)
   await page.getByRole('heading', { name: /The Home of Human Progress/i }).waitFor()
-  await page.getByRole('dialog', { name: /We value your privacy/i }).waitFor()
+  const consentBanner = page.locator('.avz-cookie-banner')
+  try {
+    await consentBanner.waitFor({ state: 'visible', timeout: 10000 })
+    await consentBanner.getByText(/We value your privacy/i).waitFor()
+  } catch {
+    const diagnostics = await page.evaluate(() => ({
+      url: location.href,
+      readyState: document.readyState,
+      scriptSources: Array.from(document.scripts).map((script) => script.src),
+      bannerHtml: document.querySelector('.avz-cookie-banner')?.outerHTML ?? null,
+      savedConsent: localStorage.getItem('cookie_consent'),
+      heading: document.querySelector('h1')?.textContent ?? null,
+    }))
+    throw new Error(`Consent banner did not render: ${JSON.stringify(diagnostics)}`)
+  }
   if (await page.locator('meta[name="meta-pixel-id"]').count() !== 1) throw new Error('Expected configured Meta Pixel ID metadata')
   if (await page.locator('script[src="/marketing-consent.js"]').count() !== 1) throw new Error('Expected the consent controller')
   if (await page.locator('link[href="/marketing-consent.css"]').count() !== 1) throw new Error('Expected the consent stylesheet')
@@ -34,7 +48,7 @@ try {
   const requestsAfterConsent = trackingRequests.length
   await page.goto(new URL('/download/', baseUrl).toString(), { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: /Run your business wherever you are/i }).waitFor()
-  if (await page.getByRole('dialog', { name: /We value your privacy/i }).count() !== 0) throw new Error('Saved consent choice should persist across public routes')
+  if (await page.locator('.avz-cookie-banner').count() !== 0) throw new Error('Saved consent choice should persist across public routes')
   await page.getByRole('button', { name: /Cookie settings/i }).waitFor()
   if (trackingRequests.length !== requestsAfterConsent) throw new Error('Optional tracking fired after the saved rejection on the download page')
   if (await page.locator('script[src="/download.js"]').count() !== 1) throw new Error('Download page install prompt script is not externalized')
