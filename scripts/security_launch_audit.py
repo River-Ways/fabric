@@ -10,6 +10,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EXCLUDE = {'.git', 'node_modules', 'dist', 'coverage', '.next', '.local-audit'}
 SELF_EXCLUDE = {'scripts/security_launch_audit.py', '.github/workflows/security-launch.yml'}
+# Generated third-party WASM payloads are represented as JavaScript text. The
+# AWS-key regex can match random base64 payload bytes; these exact vendored
+# artifacts are excluded from credential scanning, not application source.
+VENDORED_BINARY_ASSETS = {
+    'public/tesseract/tesseract-core-lstm.wasm.js',
+    'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js',
+}
 TEXT_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs','.json','.sql','.md','.yml','.yaml','.env','.toml','.txt'}
 SOURCE_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs'}
 SECRET_PATTERNS = [
@@ -17,14 +24,22 @@ SECRET_PATTERNS = [
     re.compile(r'gh[pousr]_[A-Za-z0-9_]{30,}'),
     re.compile(r'sk_live_[A-Za-z0-9]{20,}'),
     re.compile(r'AKIA[0-9A-Z]{16}'),
-    re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
-    re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
+    re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace_|changeme|example|process\.env\.|SUPABASE_SERVICE_ROLE_KEY\b|PAYSTACK_SECRET_KEY\b|RESEND_API_KEY\b)[A-Za-z0-9._-]{20,}', re.I),
+    re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace_|changeme|example|process\.env\.|SUPABASE_SERVICE_ROLE_KEY\b|PAYSTACK_SECRET_KEY\b|RESEND_API_KEY\b)[A-Za-z0-9._-]{20,}', re.I),
+]
+HISTORY_SECRET_PATTERNS = [
+    ('private-key', SECRET_PATTERNS[0]),
+    ('GitHub-token', SECRET_PATTERNS[1]),
+    ('Stripe-live-key', SECRET_PATTERNS[2]),
+    ('AWS-access-key', SECRET_PATTERNS[3]),
+    ('Supabase-service-role-key', SECRET_PATTERNS[4]),
+    ('Paystack-or-Resend-secret', SECRET_PATTERNS[5]),
 ]
 
 
 def tracked_files() -> list[Path]:
     out = subprocess.check_output(['git','ls-files','-co','--exclude-standard'], cwd=ROOT, text=True)
-    return [ROOT / p for p in out.splitlines() if p and Path(p).suffix.lower() in TEXT_EXTS and p not in SELF_EXCLUDE and not any(x in Path(p).parts for x in EXCLUDE)]
+    return [ROOT / p for p in out.splitlines() if p and Path(p).suffix.lower() in TEXT_EXTS and p not in SELF_EXCLUDE and p not in VENDORED_BINARY_ASSETS and not any(x in Path(p).parts for x in EXCLUDE)]
 
 
 def read(path: Path) -> str:
@@ -38,6 +53,37 @@ def source_files(files: list[Path]) -> list[Path]:
     """Sink checks inspect executable application code, not documentation/config prose."""
     return [p for p in files if p.suffix.lower() in SOURCE_EXTS and p.relative_to(ROOT).parts[0] in {'src','supabase'}]
 
+
+
+def is_known_synthetic_history_example(path: str, label: str, line: str) -> bool:
+    """Ignore only documented synthetic scanner fixtures and false-positive examples."""
+    text = line.strip()
+    if path == 'scripts/critical-excellence/redact-evidence.test.mjs':
+        return label == 'GitHub-token' and ('token=' in text or 'assert.doesNotMatch' in text)
+    if label == 'Stripe-live-key':
+        return path in {
+            'AGENTS.md',
+            'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md',
+        } and ('Negative control' in text or 'file containing' in text)
+    if label == 'AWS-access-key':
+        allowed_paths = {
+            'AGENTS.md',
+            'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md',
+            'scripts/security/audit-infrastructure.mjs',
+            'docs/operations/AVZ-29_REVIEWER_PACKAGE.md',
+            'docs/operations/AVZ-29_RELEASE_EVIDENCE.md',
+            'docs/operations/CLOSURE_LEDGER_2026-10-16.md',
+        }
+        known_markers = (
+            'vendored Tesseract',
+            'knownBenignTokens',
+            'flagged string',
+            'reported match',
+            '**The match.**',
+            '**Negative-tested.**',
+        )
+        return path in allowed_paths and any(marker in text for marker in known_markers)
+    return False
 
 
 def historical_secret_audit() -> tuple[str, str]:
@@ -60,6 +106,7 @@ def historical_secret_audit() -> tuple[str, str]:
         pathspecs = [
             '*.ts', '*.tsx', '*.js', '*.jsx', '*.mjs', '*.cjs', '*.json',
             '*.sql', '*.md', '*.yml', '*.yaml', '*.env', '*.toml', '*.txt',
+            ':(exclude)public/tesseract/*.wasm.js',
         ]
         proc = subprocess.run(
             ['git', 'log', '--all', '-p', '--no-ext-diff', '--no-color', '-G', candidate, '--', *pathspecs],
@@ -67,9 +114,24 @@ def historical_secret_audit() -> tuple[str, str]:
         )
         if proc.returncode != 0:
             return 'BLOCKED', 'Git history scan could not complete: ' + (proc.stderr.strip()[-500:] or 'unknown Git error')
-        historical_hits = [pattern for pattern in SECRET_PATTERNS if pattern.search(proc.stdout)]
-        if historical_hits:
-            return 'FAIL', 'A high-confidence secret-like value was found in reachable Git history; rotate the affected credential and perform an approved history purge.'
+        commit_headers = list(re.finditer(r'(?m)^commit ([0-9a-f]{40})\n', proc.stdout))
+        redacted_hits: list[str] = []
+        for index, header in enumerate(commit_headers):
+            block_end = commit_headers[index + 1].start() if index + 1 < len(commit_headers) else len(proc.stdout)
+            commit_block = proc.stdout[header.end():block_end]
+            for diff in re.split(r'(?m)^diff --git a/', commit_block)[1:]:
+                path_match = re.match(r'(.+?) b/', diff)
+                path = path_match.group(1) if path_match else 'path unavailable'
+                for line in diff.splitlines():
+                    for label, pattern in HISTORY_SECRET_PATTERNS:
+                        if pattern.search(line) and not is_known_synthetic_history_example(path, label, line):
+                            redacted_hits.append(f'{label} at {header.group(1)[:12]} ({path})')
+        if redacted_hits:
+            # Report only credential class, commit and path. Never print matched content.
+            unique_hits = list(dict.fromkeys(redacted_hits))
+            return 'FAIL', 'Redacted historical credential candidate(s): ' + '; '.join(unique_hits[:10]) + '. Rotate affected credential(s) and perform an approved history purge.'
+        if not commit_headers and any(pattern.search(proc.stdout) for pattern in SECRET_PATTERNS):
+            return 'FAIL', 'A high-confidence historical credential candidate was found, but its commit/path could not be safely resolved. Rotate affected credential(s) and perform an approved history purge.'
         return 'PASS', 'Full reachable Git history scanned; no high-confidence secret-like values were found.'
     except subprocess.TimeoutExpired:
         return 'BLOCKED', 'Full-history secret scan exceeded its 180-second safety limit.'
@@ -110,8 +172,8 @@ def main() -> int:
     results.append({'id':8,'name':'Block field tampering','status':'WARN','evidence':'RLS WITH CHECK is necessary but not sufficient to prove strict request schemas and safe update allowlists across all routes. The per-route mass-assignment audit remains required.'})
     results.append({'id':9,'name':'Secure session cookies','status':'N/A','evidence':'Avenize is a Vite SPA using Supabase Auth client sessions rather than a custom password/session-cookie implementation.'})
     results.append({'id':10,'name':'Hash passwords','status':'PASS','evidence':'Password authentication is delegated to Supabase Auth; Avenize does not store application passwords.'})
-    results.append({'id':11,'name':'Auth abuse throttling','status':'WARN','evidence':'Client-writable email-keyed lockout RPCs have been revoked after adversarial lockout-poisoning review. Verify native Supabase Auth throttles and implement trusted server/IP throttling plus bot protection for custom passkey flows.'})
-    results.append({'id':12,'name':'Add bot protection','status':'WARN','evidence':'No mandatory CAPTCHA/Turnstile gate is asserted by the repository. This remains an auth-edge configuration item before public paid acquisition.'})
+    results.append({'id':11,'name':'Auth abuse throttling','status':'WARN','evidence':'Custom passkey challenge and verification endpoints use server-side hashed Cloudflare client-IP limits via consumePasskeyRateLimit. Browser password/signup/reset rely on Supabase Auth native throttles; production thresholds and abuse behavior are not yet evidenced.'})
+    results.append({'id':12,'name':'Add bot protection','status':'WARN','evidence':'Cloudflare Turnstile widget and server-side Siteverify are implemented for custom passkey challenge generation, with fail-closed enforcement flags and tests. Production site/secret keys, required flags, allowed hostnames and Supabase Auth CAPTCHA configuration are not yet verified; password/signup/OTP/recovery protection remains a project-configuration gate.'})
     results.append({'id':13,'name':'Parameterize queries','status':'PASS','evidence':'Application data access uses Supabase query/RPC interfaces; no raw SQL execution path is exposed to browser input.'})
     results.append({'id':14,'name':'Validate all input','status':'WARN','evidence':'Typed client boundaries and database constraints are not proof of strict server validation on every route. Per-route schemas, unknown-field rejection, and negative tests remain required; strict parsing is being added incrementally.'})
     dangerous = bool(re.search(r'dangerouslySetInnerHTML|\.innerHTML\s*=', code_text))

@@ -84,3 +84,16 @@ tells the user which answered ("Answered from your live data" vs "AI reasoning")
 `recommendation_effectiveness` closes the loop (issued/accepted/acted/outcome/
 success-rate per rule). Golden datasets (7 profiles) assert deterministic engine
 outputs on realistic fixtures (supabase/tests/golden_dataset_validation.sql).
+
+
+## Enforced tool execution boundary (December 2026)
+
+- Sarah planning, approval requests and execution require an explicit `business_id`; Edge Functions verify the caller's active membership in that exact business instead of selecting the first membership.
+- Skills expose an explicit `allowed_tools` contract. The server resolves the skill and rejects tools outside its allowlist; browser-supplied intent, risk and approval flags are not authoritative.
+- Risk and approval requirements are derived server-side from the request, selected skill, action type and native decision policy. Deal mutations and high-impact actions require an authorized approver; critical-risk actions are blocked.
+- Task assignees and notification recipients must be active members of the same business. Action payloads have bounded fields, UUID checks, date checks and enumerated task priorities/deal stages.
+- Sarah action-run creation, claim and completion RPCs are service-role-only. The Edge Functions first authenticate the user, then pass the actor ID to database functions that recheck business membership and requester identity. Browser JWTs cannot directly mark an action as verified or forge completion evidence.
+- Approval and rejection remain user-authenticated RPCs and enforce approver role against the server-derived risk stored on the run.
+- The Edge Functions require `SUPABASE_SERVICE_ROLE_KEY` as a server secret. Never expose it in Vite variables, browser code, logs or source control.
+
+**Verification boundary:** these are code and migration changes only. The migration must be applied to a non-production database, then tested with two businesses and distinct roles before production certification. No production migration or secret change was performed.

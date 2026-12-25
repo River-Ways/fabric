@@ -1,47 +1,32 @@
-# Avenize Brand Mark System
+# Avenize Wordmark System
 
-## Temporary canonical mark — October 2026
+## Approved identity
 
-The approved temporary Avenize mark is the **layered structural stack** selected from the October 2026 logo exploration.
+The product wordmark is **avenize**: lowercase text only, with no standalone icon, letterform badge, geometric symbol or decorative mark beside it.
 
-It uses three geometric planes:
+The wordmark is set in the approved display typeface, Fraunces Variable, with tight tracking and a calm, confident weight. The wordmark inherits its colour from the surrounding surface:
 
-1. **Navy upper plane** — business foundation and structure.
-2. **Blue/cyan middle plane** — movement, value flow and energy.
-3. **Navy lower plane** — connected operating structure.
+- Forest `#12372A` on parchment and light surfaces.
+- Parchment `#F5F1E6` on forest and dark surfaces.
+- Obsidian `#101614` for primary text.
+- Slate `#55615C` for secondary text.
+- Emerald `#0F7A55` for success and progress.
+- Solar Gold `#D9A21B` for selected accents.
 
-The stacked planes are deliberately simple so the symbol remains recognizable without the wordmark at favicon and app-icon scale. This is a temporary production mark, not a declaration that the final long-term Avenize identity has been approved.
+## Lockup rules
 
-## Canonical mark colors
+- Use the lowercase wordmark by itself in navigation, marketing, authentication, onboarding and product-shell surfaces.
+- Do not place a symbol, initial, icon-library glyph or decorative shape beside or above the wordmark.
+- Do not render the wordmark in uppercase.
+- Do not duplicate the wordmark with a second adjacent “Avenize” text label.
+- Customer-owned logos in `branding.logo_url` remain customer branding and must never be replaced by the Avenize wordmark.
 
-- Avenize Mark Navy: `#0B1F44`
-- Avenize Mark Blue: `#086CFF`
-- Avenize Mark Cyan: `#0ED7FF`
+## Implementation
 
-Use the CSS tokens `--av-mark-navy`, `--av-mark-blue` and `--av-mark-cyan` in product UI. Do not use the temporary mark's accent colors as a replacement for the broader module color taxonomy.
+`src/components/AvenizeMark.tsx` is retained as a compatibility import for existing screens, but it renders only the lowercase text wordmark. New code should treat it as the canonical wordmark primitive.
 
-## Variants
+`public/logo.svg` and the compatibility brand SVG paths are text-only wordmark assets. They contain no geometric paths or standalone symbol.
 
-- **Brand:** navy + blue/cyan accent; preferred for marketing, navigation and brand surfaces.
-- **Mono:** currentColor; preferred when the surrounding interface controls color or when a single-color mark is required.
-- **Favicon/app icon:** white field with the structural symbol for small-size legibility.
+## Governance
 
-## Lockups
-
-The symbol can appear:
-
-- by itself as the product/app icon;
-- beside the Avenize wordmark in navigation and marketing;
-- above the wordmark in centered/stacked compositions.
-
-The symbol is the primary recognition device. The wordmark is not required for recognition at app-icon or favicon scale.
-
-## Implementation rule
-
-All first-party Avenize product surfaces must consume `AvenizeMark` or the canonical SVG assets. Do not recreate the mark with ad-hoc CSS, text, icon-library geometry or old logo paths.
-
-Custom business logos stored in `branding.logo_url` are customer branding and must never be replaced by the Avenize mark.
-
-## Temporary-status rule
-
-This mark is the current production-safe placeholder while the final Avenize identity is being developed and approved. It may be replaced later through the same canonical primitive without changing business logic or product surfaces.
+The design-skill and brand-constitution checks enforce lowercase text, the approved typeface and palette, and the absence of the retired standalone mark. Any future identity change must update the canonical primitive, static assets, mobile assets and checks together.

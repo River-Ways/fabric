@@ -118,13 +118,13 @@ export default function Join() {
 
   if (loadingInfo) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-brand-parchment)]">
         <div className="text-center">
           <div className="w-16 h-16 rounded-2xl avenize-gradient flex items-center justify-center mx-auto mb-4">
             <span className="text-white font-bold text-2xl">A</span>
           </div>
-          <div className="w-8 h-8 border-2 border-[var(--av-primary, #4285F4)] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm text-black mt-4">Loading invitation...</p>
+          <div className="w-8 h-8 border-2 border-[var(--av-primary, var(--av-brand-forest))] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-sm text-[var(--av-brand-obsidian)] mt-4">Loading invitation...</p>
         </div>
       </div>
     )
@@ -132,7 +132,7 @@ export default function Join() {
 
   if (!info?.valid) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-brand-parchment)] px-4">
         <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-6">
           <div className="w-20 h-20 rounded-full bg-red-100 flex items-center justify-center mx-auto">
             <svg className="w-10 h-10 text-[var(--av-danger)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -141,7 +141,7 @@ export default function Join() {
           </div>
           <div>
             <h2 className="text-2xl font-bold">Invalid Invitation</h2>
-            <p className="text-black/60 mt-2">
+            <p className="text-[var(--av-brand-obsidian)]/60 mt-2">
               This invitation link has expired or has already been used.
             </p>
           </div>
@@ -152,7 +152,7 @@ export default function Join() {
             >
               Sign up for a new account
             </Link>
-            <Link to="/login" className="block text-sm text-[var(--av-primary, #4285F4)] hover:underline">
+            <Link to="/login" className="block text-sm text-[var(--av-primary, var(--av-brand-forest))] hover:underline">
               Already have an account? Sign in
             </Link>
           </div>
@@ -163,7 +163,7 @@ export default function Join() {
 
   if (step === 'success') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-brand-parchment)] px-4">
         <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-6">
           <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center mx-auto">
             <svg className="w-10 h-10 text-[var(--av-success)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -172,30 +172,30 @@ export default function Join() {
           </div>
           <div>
             <h2 className="text-2xl font-bold">Check your email</h2>
-            <p className="text-black/60 mt-2">
+            <p className="text-[var(--av-brand-obsidian)]/60 mt-2">
               We sent a confirmation link to
             </p>
-            <p className="font-semibold text-[var(--av-primary, #4285F4)] mt-1">{info.email}</p>
+            <p className="font-semibold text-[var(--av-primary, var(--av-brand-forest))] mt-1">{info.email}</p>
           </div>
           
           <div className="bg-[var(--av-primary-subtle)] rounded-2xl p-5 text-left">
-            <p className="text-sm text-black/70">
+            <p className="text-sm text-[var(--av-brand-obsidian)]/70">
               <strong>Next steps:</strong>
             </p>
-            <ol className="text-sm text-black/60 mt-3 space-y-2">
+            <ol className="text-sm text-[var(--av-brand-obsidian)]/60 mt-3 space-y-2">
               <li className="flex gap-2">
-                <span className="w-5 h-5 rounded-full bg-[var(--av-primary, #4285F4)] text-white text-xs flex items-center justify-center flex-shrink-0">1</span>
+                <span className="w-5 h-5 rounded-full bg-[var(--av-primary, var(--av-brand-forest))] text-white text-xs flex items-center justify-center flex-shrink-0">1</span>
                 Click the confirmation link in your email
               </li>
               <li className="flex gap-2">
-                <span className="w-5 h-5 rounded-full bg-[var(--av-primary, #4285F4)] text-white text-xs flex items-center justify-center flex-shrink-0">2</span>
+                <span className="w-5 h-5 rounded-full bg-[var(--av-primary, var(--av-brand-forest))] text-white text-xs flex items-center justify-center flex-shrink-0">2</span>
                 You'll automatically join <strong>{info.business_name}</strong>
               </li>
             </ol>
           </div>
 
           <div className="pt-4 border-t border-black/5">
-            <Link to="/login" className="text-sm text-[var(--av-primary, #4285F4)] hover:underline font-medium">
+            <Link to="/login" className="text-sm text-[var(--av-primary, var(--av-brand-forest))] hover:underline font-medium">
               ← Back to sign in
             </Link>
           </div>
@@ -206,14 +206,14 @@ export default function Join() {
 
   if (step === 'account') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4 py-8">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-brand-parchment)] px-4 py-8">
         <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.06] p-8 space-y-6">
           <div className="text-center">
             <div className="w-16 h-16 rounded-2xl avenize-gradient flex items-center justify-center mx-auto mb-4">
               <span className="text-white font-bold text-3xl">A</span>
             </div>
             <h2 className="text-xl font-bold">Create your account</h2>
-            <p className="text-sm text-black mt-1">
+            <p className="text-sm text-[var(--av-brand-obsidian)] mt-1">
               Join <span className="font-semibold">{info.business_name}</span> as <span className="font-semibold capitalize">{info.role}</span>
             </p>
           </div>
@@ -226,26 +226,26 @@ export default function Join() {
 
           <form onSubmit={handleSignUp} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">Full Name *</label>
+              <label className="block text-sm font-medium text-[var(--av-brand-obsidian)]/70 mb-1.5">Full Name *</label>
               <input
                 required
                 placeholder="Your full name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/30"
+                className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, var(--av-brand-forest))]/30"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">Email</label>
+              <label className="block text-sm font-medium text-[var(--av-brand-obsidian)]/70 mb-1.5">Email</label>
               <input
                 type="email"
                 value={info.email}
                 disabled
-                className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm bg-white text-black"
+                className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm bg-white text-[var(--av-brand-obsidian)]"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">Password *</label>
+              <label className="block text-sm font-medium text-[var(--av-brand-obsidian)]/70 mb-1.5">Password *</label>
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -257,12 +257,12 @@ export default function Join() {
                     setPassword(e.target.value)
                     if (confirmPassword) validatePassword()
                   }}
-                  className="w-full rounded-xl border border-black/10 px-4 py-3 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/30"
+                  className="w-full rounded-xl border border-black/10 px-4 py-3 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, var(--av-brand-forest))]/30"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-black hover:text-black"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--av-brand-obsidian)] hover:text-[var(--av-brand-obsidian)]"
                 >
                   {showPassword ? (
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>
@@ -273,7 +273,7 @@ export default function Join() {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">Confirm Password *</label>
+              <label className="block text-sm font-medium text-[var(--av-brand-obsidian)]/70 mb-1.5">Confirm Password *</label>
               <div className="relative">
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
@@ -284,12 +284,12 @@ export default function Join() {
                     setConfirmPassword(e.target.value)
                     if (password) validatePassword()
                   }}
-                  className={`w-full rounded-xl border ${passwordError ? 'border-red-500' : 'border-black/10'} px-4 py-3 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/30`}
+                  className={`w-full rounded-xl border ${passwordError ? 'border-red-500' : 'border-black/10'} px-4 py-3 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, var(--av-brand-forest))]/30`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-black hover:text-black"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--av-brand-obsidian)] hover:text-[var(--av-brand-obsidian)]"
                 >
                   {showConfirmPassword ? (
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>
@@ -325,16 +325,16 @@ export default function Join() {
           <div className="text-center">
             <button 
               onClick={() => setStep('review')}
-              className="text-sm text-black hover:text-black"
+              className="text-sm text-[var(--av-brand-obsidian)] hover:text-[var(--av-brand-obsidian)]"
             >
               ← Back to invitation
             </button>
           </div>
 
           <div className="pt-4 border-t border-black/5 text-center">
-            <p className="text-sm text-black">
+            <p className="text-sm text-[var(--av-brand-obsidian)]">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link to="/login" className="text-[var(--av-primary, var(--av-brand-forest))] font-medium hover:underline">
                 Sign in
               </Link>
             </p>
@@ -346,7 +346,7 @@ export default function Join() {
 
   // Review invitation screen
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4 py-8">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--av-brand-parchment)] px-4 py-8">
       <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.06] p-8 space-y-6">
         {/* Header */}
         <div className="text-center">
@@ -354,31 +354,31 @@ export default function Join() {
             <span className="text-white font-bold text-3xl">A</span>
           </div>
           <h1 className="text-2xl font-bold">Avenize</h1>
-          <p className="text-sm text-black mt-1">You're invited!</p>
+          <p className="text-sm text-[var(--av-brand-obsidian)] mt-1">You're invited!</p>
         </div>
 
         {/* Invitation Card */}
         <div className="bg-[var(--av-primary-subtle)] rounded-2xl p-6 space-y-4">
           <div className="text-center">
-            <p className="text-sm text-black/60 mb-2">You've been invited to join</p>
-            <h2 className="text-xl font-bold text-black">{info.business_name}</h2>
+            <p className="text-sm text-[var(--av-brand-obsidian)]/60 mb-2">You've been invited to join</p>
+            <h2 className="text-xl font-bold text-[var(--av-brand-obsidian)]">{info.business_name}</h2>
           </div>
           
           <div className="flex items-center justify-center gap-8 pt-4 border-t border-black/10">
             <div className="text-center">
-              <p className="text-xs text-black uppercase tracking-wide mb-1">Role</p>
+              <p className="text-xs text-[var(--av-brand-obsidian)] uppercase tracking-wide mb-1">Role</p>
               <p className="font-semibold capitalize">{info.role}</p>
             </div>
             {info.invited_by_name && (
               <div className="text-center">
-                <p className="text-xs text-black uppercase tracking-wide mb-1">Invited by</p>
+                <p className="text-xs text-[var(--av-brand-obsidian)] uppercase tracking-wide mb-1">Invited by</p>
                 <p className="font-semibold">{info.invited_by_name}</p>
               </div>
             )}
           </div>
 
           {info.expires_at && (
-            <p className="text-xs text-center text-black">
+            <p className="text-xs text-center text-[var(--av-brand-obsidian)]">
               Expires {formatDate(info.expires_at)}
             </p>
           )}
@@ -401,9 +401,9 @@ export default function Join() {
           </button>
           
           <div className="text-center">
-            <p className="text-sm text-black">
+            <p className="text-sm text-[var(--av-brand-obsidian)]">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link to="/login" className="text-[var(--av-primary, var(--av-brand-forest))] font-medium hover:underline">
                 Sign in
               </Link>
             </p>

@@ -111,7 +111,6 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
       <header className="mb-10 flex items-center justify-between gap-4">
         <Link to="/" aria-label="Avenize home" className="inline-flex items-center gap-3 text-[var(--av-text)]">
           <AvenizeMark size={40} className="text-[var(--av-primary)]" />
-          <span className="text-xl font-semibold tracking-tight">Avenize</span>
         </Link>
         <Link to="/login" className="rounded-lg px-3 py-2 text-sm font-medium text-[var(--av-text-secondary)] hover:bg-white">Already have an account? <span className="text-[var(--av-primary)]">Sign in</span></Link>
       </header>

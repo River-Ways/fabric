@@ -87,7 +87,7 @@ The Avenize constitutions always outrank all external references.
 
 A redesign is not closed while an affected surface still contains:
 
-- retired logos or marks;
+- retired logos, standalone symbols, uppercase wordmarks or icon-based lockups;
 - obsolete animation systems;
 - duplicate component patterns;
 - stale typography/color treatment;
