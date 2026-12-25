@@ -30,11 +30,11 @@ VALUES
   ('b2400000-0000-0000-0000-000000000005', 'b2300000-0000-0000-0000-000000000002', 'b2100000-0000-0000-0000-000000000005', 'time-staff-b@example.test', 'Time Staff B', 'Time Staff B', 'staff', 'staff', true, true)
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO public.time_entries (id, business_id, staff_id, description, start_time, status)
+INSERT INTO public.time_entries (id, business_id, staff_id, date, description, start_time, status)
 VALUES
-  ('b2500000-0000-0000-0000-000000000001', 'b2300000-0000-0000-0000-000000000001', 'b2400000-0000-0000-0000-000000000003', 'A1 original', now() - interval '2 hours', 'stopped'),
-  ('b2500000-0000-0000-0000-000000000002', 'b2300000-0000-0000-0000-000000000001', 'b2400000-0000-0000-0000-000000000004', 'A2 original', now() - interval '1 hour', 'stopped'),
-  ('b2500000-0000-0000-0000-000000000003', 'b2300000-0000-0000-0000-000000000002', 'b2400000-0000-0000-0000-000000000005', 'B original', now(), 'stopped')
+  ('b2500000-0000-0000-0000-000000000001', 'b2300000-0000-0000-0000-000000000001', 'b2400000-0000-0000-0000-000000000003', current_date, 'A1 original', now() - interval '2 hours', 'stopped'),
+  ('b2500000-0000-0000-0000-000000000002', 'b2300000-0000-0000-0000-000000000001', 'b2400000-0000-0000-0000-000000000004', current_date, 'A2 original', now() - interval '1 hour', 'stopped'),
+  ('b2500000-0000-0000-0000-000000000003', 'b2300000-0000-0000-0000-000000000002', 'b2400000-0000-0000-0000-000000000005', current_date, 'B original', now(), 'stopped')
 ON CONFLICT (id) DO NOTHING;
 
 SET LOCAL ROLE authenticated;
@@ -45,8 +45,8 @@ SELECT set_config('request.jwt.claims',
 UPDATE public.time_entries SET description='A1 updated by owner'
 WHERE id='b2500000-0000-0000-0000-000000000001';
 
-INSERT INTO public.time_entries (business_id, staff_id, description, start_time, status)
-VALUES ('b2300000-0000-0000-0000-000000000001', 'b2400000-0000-0000-0000-000000000003', 'A1 new own entry', now(), 'stopped');
+INSERT INTO public.time_entries (business_id, staff_id, date, description, start_time, status)
+VALUES ('b2300000-0000-0000-0000-000000000001', 'b2400000-0000-0000-0000-000000000003', current_date, 'A1 new own entry', now(), 'stopped');
 
 -- Ordinary staff cannot update/delete another member's entry.
 DO $peer_denial$
