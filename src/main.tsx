@@ -66,6 +66,7 @@ if (Capacitor.isNativePlatform()) {
       handoff.hostname === 'checkout' &&
       handoff.pathname === '/return'
     ) {
+      // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- the URL is built from a fixed custom scheme and checked for exact protocol, host, and path; the reference is encoded opaque payment data.
       window.location.replace(handoff.href)
     }
   }
