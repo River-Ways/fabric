@@ -52,6 +52,7 @@ BEGIN
   IF p_staff_id IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM public.staff st
     WHERE st.id = p_staff_id AND st.business_id = v_business_id
+      AND COALESCE(st.is_active, st.active, TRUE) = TRUE
   ) THEN
     RAISE EXCEPTION 'staff member not available' USING ERRCODE = '22023';
   END IF;
