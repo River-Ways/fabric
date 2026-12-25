@@ -181,7 +181,7 @@ export default function Shell() {
     const saved = window.localStorage.getItem('avenize-sidebar-position')
     if (saved === 'right' || saved === 'left') setSidebarPosition(saved)
     const savedCollapsed = window.localStorage.getItem('avenize-sidebar-collapsed')
-    if (savedCollapsed === 'true') setSidebarCollapsed(true)
+    if (savedCollapsed === 'true' || savedCollapsed === 'false') setSidebarCollapsed(savedCollapsed === 'true')
   }, [])
 
   const toggleSidebarPosition = () => {
