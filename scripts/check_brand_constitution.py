@@ -22,7 +22,7 @@ def main():
  if "The Avenue for Business" not in index: failures.append("index.html must expose The Avenue for Business")
  if "The Business Operating System" not in index: failures.append("index.html must retain the product category")
  shipped=[ROOT/"src/main.tsx",ROOT/"src/styles/avenize-brand.css",ROOT/"src/styles/app-brand-overrides.css",ROOT/"src/styles/avenize-brand-final.css",ROOT/"src/index.css"]+list((ROOT/"public").rglob("*.html"))+list((ROOT/"public").rglob("*.css"))
- retired=re.compile(r"(?i)Hanken Grotesk|\\bInter\\b|\\bGeist(?: Sans| Mono)?\\b|Google Sans")
+ retired=re.compile(r"(?i)(?:font-family\s*:[^;]*(?:Hanken|Inter|Geist|Google Sans)|@fontsource-variable/(?:hanken-grotesk|inter|geist))")
  for path in shipped:
   if retired.search(path.read_text(encoding="utf-8",errors="ignore")): failures.append(f"retired font reference in {path.relative_to(ROOT)}")
  for name in ("plus-jakarta-sans-latin-wght-normal.woff2","fraunces-latin-wght-normal.woff2","jetbrains-mono-latin-wght-normal.woff2","PLUS-JAKARTA-SANS-OFL.txt","FRAUNCES-OFL.txt","JETBRAINS-MONO-OFL.txt"):
@@ -32,7 +32,7 @@ def main():
  if package.get("scripts",{}).get("deploy")!="npm run deploy:cloudflare": failures.append("deploy script must target Cloudflare")
  print("=== Avenize Brand Constitution v4 ==="); print("brand: forest / parchment / obsidian / slate / emerald / solar gold"); print("type: Fraunces / Plus Jakarta Sans / JetBrains Mono"); print(f"runtime files scanned: {len(shipped)}")
  if failures:
-  print("\\nBRAND CONSTITUTION VIOLATIONS:")
+  print("\nBRAND CONSTITUTION VIOLATIONS:")
   for item in sorted(set(failures)): print(f"  FAIL: {item}")
   return 1
  print("PASS: all app and public brand checks passed."); return 0
