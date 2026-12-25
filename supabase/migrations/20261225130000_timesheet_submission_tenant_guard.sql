@@ -59,7 +59,7 @@ BEGIN
     1, 1, 'pending',
     'Timesheet ' || v_timesheet.week_start || ' to ' || v_timesheet.week_end
   )
-  RETURNING id INTO v_approval_id;
+  RETURNING approvals.id INTO v_approval_id;
 
   UPDATE public.timesheets
   SET status = 'submitted',
