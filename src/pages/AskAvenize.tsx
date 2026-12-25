@@ -13,6 +13,7 @@ import {
   requestSarahApproval,
   type SarahPlan,
   type SarahExecutionAction,
+  type SarahExecutionEvidence,
 } from '../lib/sarahOrchestrator'
 import { adjudicateSarahQuestion, type SarahAdjudicationResult } from '../lib/sarahAdjudication'
 import { SarahEvidenceCard } from '../components/SarahEvidenceCard'
@@ -21,7 +22,7 @@ import { deriveAssistantState, isAiMessageBusy, type AiMessageState } from '../l
 import { businessObjectRoute, type BusinessObject } from '../lib/businessObject'
 import { formatDateTime } from '../lib/format'
 
-type Execution = { status: string; evidence: string[]; error?: string; runId?: string }
+type Execution = { status: string; evidence: Array<string | SarahExecutionEvidence>; error?: string; runId?: string }
 type Approval = { status: string; runId: string; intent?: ReturnType<typeof getSarahActionIntent> }
 
 interface ChatMessage {
@@ -259,11 +260,15 @@ export default function AskAvenize() {
   }
 
   const executeTask = async (index: number, plan: SarahPlan) => {
+    const businessId = staff?.business_id
     const action = actionForPlan(plan)
-    if (!action || executingIndex !== null) return
+    if (!businessId || !action || executingIndex !== null) {
+      if (!businessId) showToast('Select an active business before asking Sarah to act.', 'error')
+      return
+    }
     setExecutingIndex(index)
     try {
-      const result = await executeSarahPlanNode(plan.objective, 'act', action, staff.business_id)
+      const result = await executeSarahPlanNode(plan.objective, 'act', action, businessId)
       setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, execution: result } : msg)))
       if (result.status === 'verified') showToast('Sarah completed the action and verified it.', 'success')
       else showToast(result.error || 'Sarah could not complete that action.', 'error')
@@ -275,12 +280,16 @@ export default function AskAvenize() {
   }
 
   const requestApprovalFor = async (index: number, plan: SarahPlan) => {
+    const businessId = staff?.business_id
     const action = actionForPlan(plan)
-    if (!action || executingIndex !== null) return
+    if (!businessId || !action || executingIndex !== null) {
+      if (!businessId) showToast('Select an active business before requesting Sarah approval.', 'error')
+      return
+    }
     setExecutingIndex(index)
     try {
       const intent = getSarahActionIntent(plan.objective, action)
-      const result = await requestSarahApproval(plan.objective, 'act', action, staff.business_id)
+      const result = await requestSarahApproval(plan.objective, 'act', action, businessId)
       setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, approval: { status: result.status, runId: result.runId, intent: result.intent ?? intent } } : msg)))
       showToast('Sarah submitted the action for authorized approval.', 'success')
       await loadApprovals()
@@ -312,6 +321,11 @@ export default function AskAvenize() {
    * never silently disappears.
    */
   const ask = async (question: string) => {
+    const businessId = staff?.business_id
+    if (!businessId) {
+      showToast('Select an active business before asking Sarah a question.', 'error')
+      return
+    }
     const q = question.trim()
     if (!q || inFlight.current) return
     setInput('')
@@ -340,7 +354,7 @@ export default function AskAvenize() {
 
       let plan: SarahPlan | undefined
       try {
-        plan = await createSarahPlan(q, staff.business_id)
+        plan = await createSarahPlan(q, businessId)
       } catch (e) {
         console.warn('[sarah-plan]', e)
       }
@@ -378,7 +392,7 @@ export default function AskAvenize() {
 
       let adjudication: SarahAdjudicationResult | undefined
       try {
-        adjudication = await adjudicateSarahQuestion(q, staff.business_id)
+        adjudication = await adjudicateSarahQuestion(q, businessId)
       } catch (e) {
         console.warn('[sarah-adjudicate]', e)
       }
@@ -536,7 +550,7 @@ export default function AskAvenize() {
                   {m.execution ? (
                     <div className="mt-3 rounded-lg border border-[var(--av-border)] p-2 text-[11px]">
                       {m.execution.status === 'verified' ? (
-                        <span className="text-[var(--av-primary)]">Verified · {m.execution.evidence.join(' · ')}</span>
+                        <span className="text-[var(--av-primary)]">Verified · {m.execution.evidence.map((item) => typeof item === 'string' ? item : item.summary).join(' · ')}</span>
                       ) : (
                         <span className="text-[var(--av-text-muted)]">{m.execution.error || m.execution.status}</span>
                       )}
