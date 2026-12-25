@@ -118,9 +118,15 @@ def _live_converged() -> tuple[bool, str]:
     """
     import subprocess
 
-    env = {
-        **{k: v for k, v in __import__("os").environ.items()},
-    }
+    # Pass only the credentials and runtime settings required by the
+    # read-only probe. Do not forward arbitrary CI/user environment variables
+    # into a child process.
+    allowed_env = (
+        "PATH", "HOME", "TMPDIR", "TEMP", "SSL_CERT_FILE",
+        "REQUESTS_CA_BUNDLE", "SUPABASE_URL", "VITE_SUPABASE_URL",
+        "SUPABASE_KEY", "SUPABASE_SERVICE_ROLE_KEY",
+    )
+    env = {key: os.environ[key] for key in allowed_env if key in os.environ}
     try:
         proc = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
