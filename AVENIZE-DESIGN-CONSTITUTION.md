@@ -312,7 +312,7 @@ Design corrections must be centrally enforceable.
 
 ## 16 — SURFACE AND VISUAL LANGUAGE
 
-Avenize is neutral-first and human.
+Avenize is forest-led, human and clear.
 
 Prefer:
 - restrained neutral surfaces;
