@@ -82,7 +82,7 @@
     {
       "kind": "table",
       "name": "ai_agent_logs",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
