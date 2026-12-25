@@ -13,7 +13,7 @@
 //      EMAIL_FROM (default platform From), EMAIL_SERVICE_CRON_SECRET (optional).
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from npm:@supabase/supabase-js@^2.111.0
 import { renderEmail } from '../_shared/emailRender.ts'
 import { getCorsHeaders } from '../_shared/security.ts'
 
