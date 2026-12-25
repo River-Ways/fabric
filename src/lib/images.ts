@@ -14,7 +14,7 @@ const AVATAR_COLORS = [
   '#B3261E', // danger
   '#5B4BC4', // violet
   '#C2185B', // pink
-  '#007B83', // cyan
+  '#0F7A75', // deep teal
   '#B06000', // orange
 ]
 
