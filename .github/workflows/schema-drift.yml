@@ -298,7 +298,7 @@ jobs:
           persist-credentials: true
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
       - name: Regenerate audited npm lockfile without force
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit
@@ -362,7 +362,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
       - name: Create migration file with Supabase CLI
         run: npx --yes supabase@latest migration new harden_legacy_writer_rpc_grants
       - name: Upload CLI-generated migration scaffold
