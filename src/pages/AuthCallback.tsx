@@ -71,7 +71,9 @@ export default function AuthCallback() {
     exchangeStartedRef.current = true
 
     const completeCallback = async () => {
-      // Purge obsolete localStorage copies; the active invite token comes only from this callback URL.\n      clearLegacyOnboardingState()\n      const errorParam = searchParams.get('error')
+      // Purge obsolete localStorage copies; the active invite token comes only from this callback URL.
+      clearLegacyOnboardingState()
+      const errorParam = searchParams.get('error')
       const errorDescription = searchParams.get('error_description')
       const code = searchParams.get('code')
       const flowId = searchParams.get('sb_flow_id')
