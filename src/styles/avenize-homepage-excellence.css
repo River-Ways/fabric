@@ -11,10 +11,10 @@
   --av-home-dark:#111214;
   --av-home-gold:#d4af37;
   --av-home-primary:#12372A;
-  --av-home-crm:#3659e8;
-  --av-home-finance:#16834f;
-  --av-home-people:#b56b00;
-  --av-home-work:#8a43c7;
+  --av-home-crm:var(--av-primary);
+  --av-home-finance:var(--av-success);
+  --av-home-people:var(--av-accent);
+  --av-home-work:var(--av-info);
 }
 .av-home-excellence{background:var(--av-home-paper);color:var(--av-home-ink);overflow:clip}
 .av-home-excellence .av-home-nav{position:absolute;inset:0 0 auto;z-index:50;padding:18px 22px 0;background:transparent;color:var(--av-home-ink)}
@@ -530,7 +530,7 @@
   isolation: isolate;
   background:
     radial-gradient(ellipse at 72% 34%, rgba(167,190,174,.20), transparent 36%),
-    radial-gradient(ellipse at 8% 90%, rgba(193,205,218,.18), transparent 38%),
+    radial-gradient(ellipse at 8% 90%, rgba(15,122,85,.08), transparent 38%),
     linear-gradient(180deg,#fbfbfa 0%,#f5f6f3 100%);
   background-size: 120% 120%, 120% 120%, auto;
   animation: av-home-atmosphere 18s ease-in-out infinite alternate;
