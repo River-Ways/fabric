@@ -15,6 +15,7 @@ type DeletionRequest = {
     requires_ownership_transfer?: boolean
     business_count?: number
   } | null
+  resolution_note?: string | null
 }
 
 export default function PublicDeleteAccount() {
@@ -55,7 +56,7 @@ export default function PublicDeleteAccount() {
   const loadRequest = useCallback(async (userId: string) => {
     const { data, error: requestError } = await supabase
       .from('account_deletion_requests')
-      .select('id,status,requested_at,scope')
+      .select('id,status,requested_at,scope,resolution_note')
       .eq('user_id', userId)
       .order('requested_at', { ascending: false })
       .limit(1)
@@ -133,6 +134,7 @@ export default function PublicDeleteAccount() {
         status: result.status,
         requested_at: result.requested_at ?? new Date().toISOString(),
         scope: result.scope ?? null,
+        resolution_note: null,
       })
     } else {
       await loadRequest(session.user.id)
@@ -237,11 +239,11 @@ export default function PublicDeleteAccount() {
                 </div>
               ) : request?.status === 'completed' ? (
                 <div className="rounded-xl border border-black/10 p-4 text-sm">
-                  Your latest deletion request is marked completed.
+                  {request.resolution_note || 'Your latest deletion request is marked completed.'}
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {request?.status && <p className="text-sm text-[var(--av-secondary,#55615C)]">Previous request status: <strong>{request.status}</strong>. You can submit a new request if needed.</p>}
+                  {request?.status && <p className="text-sm text-[var(--av-secondary,#55615C)]">Previous request status: <strong>{request.status}</strong>. {request.resolution_note} You can submit a new request if needed.</p>}
                   <label className="block text-sm font-medium" htmlFor="deletion-confirm">Type DELETE to confirm your request</label>
                   <input
                     id="deletion-confirm"
