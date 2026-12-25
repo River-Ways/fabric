@@ -27,6 +27,14 @@ SECRET_PATTERNS = [
     re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
     re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
 ]
+HISTORY_SECRET_PATTERNS = [
+    ('private-key', SECRET_PATTERNS[0]),
+    ('GitHub-token', SECRET_PATTERNS[1]),
+    ('Stripe-live-key', SECRET_PATTERNS[2]),
+    ('AWS-access-key', SECRET_PATTERNS[3]),
+    ('Supabase-service-role-key', SECRET_PATTERNS[4]),
+    ('Paystack-or-Resend-secret', SECRET_PATTERNS[5]),
+]
 
 
 def tracked_files() -> list[Path]:
@@ -75,9 +83,21 @@ def historical_secret_audit() -> tuple[str, str]:
         )
         if proc.returncode != 0:
             return 'BLOCKED', 'Git history scan could not complete: ' + (proc.stderr.strip()[-500:] or 'unknown Git error')
-        historical_hits = [pattern for pattern in SECRET_PATTERNS if pattern.search(proc.stdout)]
-        if historical_hits:
-            return 'FAIL', 'A high-confidence secret-like value was found in reachable Git history; rotate the affected credential and perform an approved history purge.'
+        commit_headers = list(re.finditer(r'(?m)^commit ([0-9a-f]{40})\\n', proc.stdout))
+        redacted_hits: list[str] = []
+        for index, header in enumerate(commit_headers):
+            block_end = commit_headers[index + 1].start() if index + 1 < len(commit_headers) else len(proc.stdout)
+            commit_block = proc.stdout[header.end():block_end]
+            for diff in re.split(r'(?m)^diff --git a/', commit_block)[1:]:
+                path_match = re.match(r'(.+?) b/', diff)
+                path = path_match.group(1) if path_match else 'path unavailable'
+                for label, pattern in HISTORY_SECRET_PATTERNS:
+                    if pattern.search(diff):
+                        redacted_hits.append(f'{label} at {header.group(1)[:12]} ({path})')
+        if redacted_hits:
+            # Report only credential class, commit and path. Never print matched content.
+            unique_hits = list(dict.fromkeys(redacted_hits))
+            return 'FAIL', 'Redacted historical credential candidate(s): ' + '; '.join(unique_hits[:10]) + '. Rotate affected credential(s) and perform an approved history purge.'
         return 'PASS', 'Full reachable Git history scanned; no high-confidence secret-like values were found.'
     except subprocess.TimeoutExpired:
         return 'BLOCKED', 'Full-history secret scan exceeded its 180-second safety limit.'
