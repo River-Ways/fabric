@@ -159,8 +159,14 @@ export default function CRM() {
   }
 
   const updateDeal = async (deal: Deal) => {
+    const original = deals.find(item => item.id === deal.id)
+    if (!original || !bid) return
+    const requestAtStart = loadRequestId.current
+    // Optimistic local update; restore the last persisted row if the server rejects it.
+    setDeals(prev => prev.map(item => item.id === deal.id ? deal : item))
+    setEditingDeal(null)
     try {
-      const { error } = await supabase.from('deals').update({
+      const { data, error } = await supabase.from('deals').update({
         title: deal.title,
         contact_name: deal.contact_name,
         contact_email: deal.contact_email,
@@ -168,32 +174,41 @@ export default function CRM() {
         stage: deal.stage,
         value: deal.value,
         notes: deal.notes,
-      }).eq('id', deal.id)
+      }).eq('id', deal.id).eq('business_id', bid).select('id').maybeSingle()
       if (error) throw error
-      setDeals(prev => prev.map(d => d.id === deal.id ? deal : d))
-      setEditingDeal(null)
+      if (!data?.id) throw new Error('The deal update was not confirmed by the database.')
+      if (requestAtStart !== loadRequestId.current) return
       showToast('Deal updated!', 'success')
     } catch (error) {
+      if (requestAtStart !== loadRequestId.current) return
       console.error('Error updating deal:', error)
-      showToast('Failed to update deal', 'error')
+      setDeals(prev => prev.map(item => item.id === deal.id ? original : item))
+      setEditingDeal(deal)
+      showToast('Could not save the deal. Your previous saved values were restored.', 'error')
     }
   }
 
   const deleteDeal = async (id: string) => {
-    if (!confirm('Delete this deal?')) return
+    if (!confirm('Delete this deal?') || !bid) return
+    const original = deals.find(item => item.id === id)
+    if (!original) return
+    const requestAtStart = loadRequestId.current
+    setDeals(prev => prev.filter(item => item.id !== id))
+    setEditingDeal(null)
     try {
-      const { error } = await supabase.from('deals').delete().eq('id', id)
+      const { data, error } = await supabase.from('deals').delete().eq('id', id).eq('business_id', bid).select('id').maybeSingle()
       if (error) throw error
-      setDeals(prev => prev.filter(d => d.id !== id))
-      setEditingDeal(null)
+      if (!data?.id) throw new Error('The deal deletion was not confirmed by the database.')
+      if (requestAtStart !== loadRequestId.current) return
       showToast('Deal deleted', 'info')
     } catch (error) {
+      if (requestAtStart !== loadRequestId.current) return
       console.error('Error deleting deal:', error)
-      showToast('Failed to delete deal', 'error')
+      setDeals(prev => prev.some(item => item.id === id) ? prev : [original, ...prev])
+      setEditingDeal(original)
+      showToast('Could not delete the deal. It has been restored.', 'error')
     }
-  }
-
-  const addContact = async () => {
+  }  const addContact = async () => {
     if (!newContactForm.full_name || !newContactForm.email || !bid) {
       showToast('Please fill required fields', 'error')
       return
