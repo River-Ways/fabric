@@ -90,7 +90,7 @@ export default function CookieConsent() {
     applyConsentToGtag(storedPreferences)
     pushGtmConsentState(storedPreferences)
     ensureGtmLoaded(storedPreferences)
-  }, [])
+  }, [storedPreferences])
 
   // Consent must be withdrawable, not merely grantable. The banner never
   // returns once a choice is stored, so without an explicit entry point a
