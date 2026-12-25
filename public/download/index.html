@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#155BB4">
   <meta name="robots" content="index,follow">
-  <title>Get the Avenize app</title>
-  <meta name="description" content="Install Avenize on your phone or open your Avenize workspace on the web.">
+  <title>Get the avenize app</title>
+  <meta name="description" content="Install avenize on your phone or open your avenize workspace on the web.">
   <style>
     :root { color-scheme: light; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     * { box-sizing: border-box; }
@@ -29,17 +29,17 @@
 </head>
 <body>
   <main>
-    <div class="brand"><span class="mark">A</span><span>Avenize</span></div>
+    <div class="brand"><span class="mark">A</span><span>avenize</span></div>
     <h1>Run your business wherever you are.</h1>
-    <p class="lead">Use Avenize on the web today. Native mobile builds are being prepared through the same Avenize workspace, account and business data.</p>
+    <p class="lead">Use avenize on the web today. Native mobile builds are being prepared through the same avenize workspace, account and business data.</p>
 
-    <section class="panel" aria-label="Avenize access options">
+    <section class="panel" aria-label="avenize access options">
       <div class="option">
-        <div><h2>Open Avenize</h2><p>Continue in the full Avenize web app.</p></div>
+        <div><h2>Open avenize</h2><p>Continue in the full avenize web app.</p></div>
         <a class="button" href="https://app.avenize.com/app">Open app</a>
       </div>
       <div class="option" id="install">
-        <div><h2>Install on your phone</h2><p>On supported mobile browsers, use the browser's Add to Home Screen / Install option for an app-like Avenize experience.</p></div>
+        <div><h2>Install on your phone</h2><p>On supported mobile browsers, use the browser's Add to Home Screen / Install option for an app-like avenize experience.</p></div>
         <button class="button secondary" type="button" id="install-btn">Add to Home Screen</button>
         <p class="note" id="install-hint" hidden style="margin:8px 0 0"></p>
       </div>
@@ -49,7 +49,7 @@
   </main>
   <script>
     // Previously this control linked to the web app while being labelled
-    // "Install Avenize", which promised an install flow it did not start.
+    // "Install avenize", which promised an install flow it did not start.
     // It now drives the real install prompt when the browser offers one and
     // otherwise tells the user exactly which browser menu to use.
     (function () {
@@ -68,7 +68,7 @@
       })
 
       window.addEventListener('appinstalled', function () {
-        show('Avenize is installed. Open it from your home screen.')
+        show('avenize is installed. Open it from your home screen.')
         btn.disabled = true
       })
 
@@ -82,7 +82,7 @@
         var isIos = /iPad|iPhone|iPod/.test(ua)
         var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
         if (standalone) {
-          show('Avenize is already installed on this device.')
+          show('avenize is already installed on this device.')
           return
         }
         show(isIos

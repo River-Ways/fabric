@@ -7,13 +7,13 @@
   --av-home-muted:#5d626b;
   --av-home-line:rgba(16,17,20,.12);
   --av-home-soft:#f4f4f1;
-  --av-home-paper:#fbfbf8;
-  --av-home-dark:#111214;
-  --av-home-gold:#d4af37;
-  --av-home-blue:#0b1f44;
-  --av-home-crm:#3659e8;
-  --av-home-finance:#16834f;
-  --av-home-people:#b56b00;
+  --av-home-paper:#F5F1E6;
+  --av-home-dark:#101614;
+  --av-home-gold:#D9A21B;
+  --av-home-blue:#12372A;
+  --av-home-crm:#12372A;
+  --av-home-finance:#0F7A55;
+  --av-home-people:#D9A21B;
   --av-home-work:#8a43c7;
 }
 .av-home-excellence{background:var(--av-home-paper);color:var(--av-home-ink);overflow:clip}
@@ -299,7 +299,7 @@
 .av-home-excellence {
   background: var(--av-home-paper);
   color: var(--av-text, #111214);
-  font-family: var(--av-font-product, 'Hanken Grotesk Variable', system-ui, sans-serif);
+  font-family: var(--av-font-product, var(--av-font-sans, system-ui, sans-serif));
 }
 .av-home-excellence .av-home-nav {
   position: absolute;

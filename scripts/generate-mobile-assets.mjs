@@ -1,58 +1,62 @@
 import { chromium } from 'playwright-core'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
 
-// Generate the Android launcher + splash art from the canonical Avenize mark so
-// the installed app uses the same temporary layered structural identity as the web app.
-const BRAND_DARK = '#0B1F44'
-const BRAND_MAIN = '#086CFF'
-const BRAND_ACCENT = '#0ED7FF'
-const GROUND = '#FFFFFF'
-
-const source = readFileSync('public/logo.svg', 'utf8')
-const inner = source.replace(/<svg[^>]*>/, '').replace(/<title>[\s\S]*?<\/title>/, '').replace(/<\/svg>\s*$/, '').trim()
+const BRAND_FOREST = '#12372A'
+const PARCHMENT = '#F5F1E6'
 
 const SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
 const FG_SIZES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
 
-function svgPage(innerContent, size, markScale, ground, rounded) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1254 1254">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1254" y2="1254" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${BRAND_MAIN}"/><stop offset="100%" stop-color="${BRAND_ACCENT}"/>
-    </linearGradient>
-  </defs>
-  ${ground ? `<rect width="1254" height="1254" ${rounded ? 'rx="230"' : ''} fill="${ground}"/>` : ''}
-  <g transform="translate(627,627) scale(${markScale}) translate(-627,-608.9)">${inner}</g>
-</svg>`
-}
+const browser = await chromium.launch()
 
-const b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })
-
-async function render(html, out, w, h, transparent) {
-  const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })
-  const p = await ctx.newPage()
-  await p.setContent(html)
-  await p.waitForTimeout(300)
-  await p.screenshot({ path: out, omitBackground: !!transparent })
-  await ctx.close()
+async function render(html, out, width, height, transparent = false) {
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 })
+  const page = await context.newPage()
+  await page.setContent(html)
+  await page.screenshot({ path: out, omitBackground: transparent })
+  await context.close()
   console.log('  wrote', out)
 }
 
-console.log('Legacy square launcher icons')
-for (const [dpi, size] of Object.entries(SIZES)) {
-  const dir = `android/app/src/main/res/mipmap-${dpi}`
-  const svg = svgPage(inner, size, 1.045, GROUND, false)
-  // rounded variant for ic_launcher_round
-  const svgRound = svgPage(inner, size, 1.045, GROUND, true)
-  await render(svg, `${dir}/ic_launcher.png`, size, size, false)
-  await render(svgRound, `${dir}/ic_launcher_round.png`, size, size, false)
-  // adaptive foreground: transparent, mark inside the 66% safe zone
-  const fg = svgPage(inner, FG_SIZES[dpi], 0.70, null, false)
-  await render(fg, `${dir}/ic_launcher_foreground.png`, FG_SIZES[dpi], FG_SIZES[dpi], true)
+function wordmarkPage(width, height, { background = PARCHMENT, rounded = false, transparent = false, fontScale = 0.19 } = {}) {
+  const fontSize = Math.round(Math.min(width, height) * fontScale)
+  const bg = transparent ? '' : `background:${background};`
+  const radius = rounded ? 'border-radius:24%;' : ''
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+    body{display:flex;align-items:center;justify-content:center;${bg}${radius}}
+    .wordmark{color:${BRAND_FOREST};font-family:Fraunces,Newsreader,Georgia,serif;font-size:${fontSize}px;
+      font-weight:600;letter-spacing:-.065em;line-height:1;white-space:nowrap}
+  </style></head><body><div class="wordmark">avenize</div></body></html>`
 }
 
-console.log('Splash screens')
+console.log('Generating text-only avenize launcher wordmarks')
+for (const [dpi, size] of Object.entries(SIZES)) {
+  const dir = `android/app/src/main/res/mipmap-${dpi}`
+  await render(wordmarkPage(size, size), `${dir}/ic_launcher.png`, size, size)
+  await render(wordmarkPage(size, size, { rounded: true }), `${dir}/ic_launcher_round.png`, size, size, true)
+  const fg = FG_SIZES[dpi]
+  await render(wordmarkPage(fg, fg, { transparent: true, fontScale: 0.14 }), `${dir}/ic_launcher_foreground.png`, fg, fg, true)
+}
+
+console.log('Generating iOS app icon wordmark')
+await render(
+  wordmarkPage(1024, 1024),
+  'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png',
+  1024,
+  1024,
+)
+
+console.log('Generating iOS parchment splash wordmark variants')
+for (const filename of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']) {
+  await render(
+    wordmarkPage(2732, 2732),
+    `ios/App/App/Assets.xcassets/Splash.imageset/${filename}`,
+    2732,
+    2732,
+  )
+}
+
+console.log('Generating parchment splash screens with the same wordmark')
 const SPLASH = {
   'drawable': [480, 320],
   'drawable-land-mdpi': [480, 320],
@@ -66,16 +70,14 @@ const SPLASH = {
   'drawable-port-xxhdpi': [960, 1600],
   'drawable-port-xxxhdpi': [1280, 1920],
 }
-for (const [dir, [w, h]] of Object.entries(SPLASH)) {
-  const markPx = Math.round(Math.min(w, h) * 0.30)
-  const scale = (0.62 * 1254) / 744
-  const html = `<body style="margin:0;width:${w}px;height:${h}px;background:${GROUND};display:flex;align-items:center;justify-content:center">
-    <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="105 90 1044 1044">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="1254" y2="1254" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="${BRAND_DARK}"/><stop offset="100%" stop-color="${BRAND_MAIN}"/></linearGradient></defs>
-      <g transform="translate(627,608.9) scale(0.62) translate(-627,-608.9)">${inner}</g>
-    </svg></body>`
-  await render(html, `android/app/src/main/res/${dir}/splash.png`, w, h, false)
+for (const [dir, [width, height]] of Object.entries(SPLASH)) {
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+    body{display:flex;align-items:center;justify-content:center;background:${PARCHMENT}}
+    .wordmark{color:${BRAND_FOREST};font-family:Fraunces,Newsreader,Georgia,serif;
+      font-size:min(15vw,15vh);font-weight:600;letter-spacing:-.065em}
+  </style></head><body><div class="wordmark">avenize</div></body></html>`
+  await render(html, `android/app/src/main/res/${dir}/splash.png`, width, height)
 }
-await b.close()
-console.log('done')
+await browser.close()
+console.log('avenize mobile wordmark assets generated')

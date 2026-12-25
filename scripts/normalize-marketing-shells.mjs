@@ -30,13 +30,14 @@ async function walk(dir) {
 }
 for (const root of roots) await walk(root)
 
-const header = `<header class="nav site-header"><div class="wrap navin"><a class="brand site-brand" href="/" aria-label="Avenize home">Avenize</a><nav class="navlinks site-navlinks" aria-label="Main navigation"><a href="/features/crm">Platform</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/answers">Answers</a><a href="/login">Sign in</a><a class="button site-header-cta" href="/signup">Get started</a></nav></div></header>`
-const footer = `<footer class="site-footer"><div class="wrap site-footer-inner"><a class="brand site-brand" href="/" aria-label="Avenize home">Avenize</a><p>One connected place for customers, money, people and work.</p><nav aria-label="Footer navigation"><a href="/features/crm">Platform</a><a href="/features/people">People</a><a href="/features/finance">Finance</a><a href="/features/projects">Projects</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav><small>© 2026 Avenize. All rights reserved.</small></div></footer>`
+const header = `<header class="nav site-header"><div class="wrap navin"><a class="brand site-brand" href="/" aria-label="avenize home">avenize</a><nav class="navlinks site-navlinks" aria-label="Main navigation"><a href="/features/crm">Platform</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/answers">Answers</a><a href="/login">Sign in</a><a class="button site-header-cta" href="/signup">Get started</a></nav></div></header>`
+const footer = `<footer class="site-footer"><div class="wrap site-footer-inner"><a class="brand site-brand" href="/" aria-label="avenize home">avenize</a><p>One connected place for customers, money, people and work.</p><nav aria-label="Footer navigation"><a href="/features/crm">Platform</a><a href="/features/people">People</a><a href="/features/finance">Finance</a><a href="/features/projects">Projects</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav><small>© 2026 avenize. All rights reserved.</small></div></footer>`
 
 let changed = 0
 const failures = []
 for (const file of pages) {
   let html = await readFile(file, 'utf8')
+  html = html.replace(/\b(?:AVENIZE|Avenize)\b/g, 'avenize')
   if (!/<html[^>]*\blang=/i.test(html)) html = html.replace(/<html\b/i, '<html lang="en"')
   if (!/<meta[^>]+name=["']viewport["']/i.test(html)) {
     html = html.replace(/<head([^>]*)>/i, '<head$1><meta name="viewport" content="width=device-width, initial-scale=1">')
