@@ -95,5 +95,7 @@
  "target_head_after_this_run": "80d30c2",
  "pushed_code": true,
  "pushed_commit": "80d30c2 fix(guard): pin the reviewed content of the stray-migration exception (#730)",
- "gap_found_and_fixed": "The guard pinned only the path of the reviewed exception, so the file content could be rewritten with no signal (verified: append a GRANT, guard exit 0). Fixed by pinning the reviewed SHA-256 in code and refusing a pinned path with no pin. 3 new controls added; 20/20 tests pass; before/after reproduced from /tmp/before_after (before_exit=0, after_exit=1)."
+ "gap_found_and_fixed": "The guard pinned only the path of the reviewed exception, so the file content could be rewritten with no signal (verified: append a GRANT, guard exit 0). Fixed by pinning the reviewed SHA-256 in code and refusing a pinned path with no pin. 3 new controls added; 20/20 tests pass; before/after reproduced from /tmp/before_after (before_exit=0, after_exit=1).",
+ "pr_comment": "https://github.com/River-Ways/fabric/pull/731#issuecomment-8058558236",
+ "merge_recommendation": "Merge #731 (the guard, tested 20/20, additive CI wiring, now content-pinned). Do NOT merge #743 as-is: it changes the approved migration set (needs a disposable-Postgres rehearsal unavailable here) and duplicates scripts/check_migration_locations.py, so it will conflict; rebase it on #731 and drop its 14-line guard if a human decides to move the file."
 }
