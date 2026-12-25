@@ -46,7 +46,6 @@ BEGIN
   SET status = 'manual_review',
       resolution_note = 'Manual privacy review required: this account is the last active owner/admin for its business. Transfer ownership or assign another active owner/admin before account deletion; no automatic deletion was attempted.'
   WHERE (r.status = 'requested' OR (r.status = 'in_review' AND r.updated_at <= now() - interval '15 minutes'))
-    AND r.requested_at <= now() - interval '30 days'
     AND EXISTS (
       SELECT 1
       FROM public.businesses b
@@ -58,6 +57,7 @@ BEGIN
         r.business_id
       )
         AND p.processing_enabled
+        AND r.requested_at + make_interval(days => p.deletion_grace_days) <= now()
     )
     AND NOT EXISTS (
       SELECT 1
