@@ -22,25 +22,31 @@ WHY THIS EXISTS
     checked. This script checks the shape.
 
 WHAT IT FLAGS
-    1. UNGUARDED_WRITER   A SECURITY DEFINER function that writes to a table
-                          and has no authorization expression in its body.
-    2. ANON_WRITER        A SECURITY DEFINER function that writes and is
-                          executable by `anon`, outside an allowlist of
-                          genuinely pre-auth entry points.
-    3. TRUSTED_ACTOR_PARAM A SECURITY DEFINER function that writes and takes a
-                          caller-supplied actor/approver id it does not verify
+    1. UNGUARDED_WRITER   A SECURITY DEFINER writer that is executable by a
+                          browser role (anon or authenticated) but has no
+                          authorization expression in its body. Authenticated-
+                          only reachability is P1; anon reachability is P0
+                          unless the function is a registered pre-auth token
+                          entry point with a real token/expiry check.
+    2. TRUSTED_ACTOR_PARAM A browser-callable SECURITY DEFINER writer that takes
+                          a caller-supplied actor/approver id it does not verify
                           against the session. This is how an approval can be
                           attributed to someone who never approved.
 
-    An "authorization expression" means a real membership or role test, not
-    merely resolving who the caller is. `auth.uid()` on its own is an actor
-    lookup; it authorizes nothing. That distinction is exactly the bug in
-    deny_requisition, which a naive scan for `auth.uid()` reported as guarded.
+    Service-role-only writers are not browser endpoints and are not reported
+    as unguarded client RPCs. Effective anon and authenticated grants are read
+    from the database when AVENIZE_AUDIT_DB_URL is set.
 
-    Intentional exceptions live in scripts/rpc_authorization_allowlist.json,
-    each with a written reason. The allowlist is a ratchet: entries may be
-    removed, and adding one requires a justification in review.
+    An "authorization expression" means a real membership, role, caller
+    identity rejection, or validated bearer-token+expiry test, not merely
+    resolving who the caller is. Bare auth.uid() is an actor lookup; it
+    authorizes nothing. That distinction is exactly the bug in deny_requisition,
+    which a naive scan for auth.uid() reported as guarded.
 
+    Intentional pre-auth exceptions live in PREAUTH_ALLOWED; the list is only
+    for token-based entry points and does not replace the required token check.
+    The allowlist is a ratchet: adding an entry requires a written reason.
+    
 USAGE
     python3 scripts/check_rpc_authorization.py            # report, exit 1 on FAIL
     python3 scripts/check_rpc_authorization.py --json     # machine-readable
