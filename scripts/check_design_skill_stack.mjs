@@ -34,7 +34,7 @@ const motion = read('src/components/PremiumMotion.tsx')
 const loginSurface = read('src/pages/Login.tsx')
 const components = read('components.json')
 const states = read('src/components/AvenizeState.tsx')
-const constitution = read('AVENIZE-DESIGN-CONSTITUTION.md')
+const constitution = read('docs/constitution/AVENIZE_UX_EXPERIENCE_CONSTITUTION.md')
 
 for (const lens of ['Impeccable','UI/UX Pro Max','Emil Kowalski','shadcn/ui','interaction-design','interface-design','web-design-guidelines']) {
   const ok = stack.includes(lens) && matrix.includes(lens) && intelligence.includes(lens)
