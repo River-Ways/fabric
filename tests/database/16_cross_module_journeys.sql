@@ -369,8 +369,13 @@ begin
   perform set_config(
     'request.jwt.claims', json_build_object('sub', v_user)::text, false);
 
-  perform public.link_entities(
-    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  BEGIN
+    perform public.link_entities(
+      v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  EXCEPTION WHEN insufficient_privilege THEN
+    -- A rejected cross-tenant write is an expected authorization outcome.
+    NULL;
+  END;
 
   select count(*) into v_edges_after
   from public.entity_relationships where business_id = v_other_biz;
