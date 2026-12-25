@@ -30,6 +30,14 @@ for (const [dpi, size] of Object.entries(SIZES)) {
   await render(iconSvg(FG_SIZES[dpi], null, false, PARCHMENT), `${dir}/ic_launcher_foreground.png`, FG_SIZES[dpi], FG_SIZES[dpi], true)
 }
 
+console.log('Generating the iOS App Store icon')
+await render(
+  iconSvg(1024, FOREST, false, PARCHMENT),
+  'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png',
+  1024,
+  1024,
+)
+
 const splashSizes = {
   drawable: [480, 320],
   'drawable-land-mdpi': [480, 320],
