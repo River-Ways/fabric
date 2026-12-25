@@ -163,7 +163,7 @@ export default function PublicAppointmentsPage() {
         const slotStart = new Date(selectedDate)
         slotStart.setHours(h, m, 0, 0)
         const slotEnd = new Date(slotStart.getTime() + duration * 60000)
-        return { time, available: slotStart > now && !overlaps(slotStart, slotEnd) }
+        return { time, available: slotStart.getTime() >= now.getTime() + 5 * 60 * 1000 && !overlaps(slotStart, slotEnd) }
       })
 
       setAvailableSlots(slots)
@@ -256,8 +256,11 @@ export default function PublicAppointmentsPage() {
     today.setHours(0, 0, 0, 0)
     const dayOfWeek = date.getDay()
     
-    // Can't book in the past
-    if (date < today) return false
+    // The public booking RPC accepts a bounded 90-day window. Keep the UI in
+    // sync so it never offers dates the server will reject.
+    const latestBookableDate = new Date(today)
+    latestBookableDate.setDate(latestBookableDate.getDate() + 90)
+    if (date < today || date > latestBookableDate) return false
     
     // Can't book on weekends (optional - remove if needed)
     if (dayOfWeek === 0 || dayOfWeek === 6) return false
