@@ -1,6 +1,6 @@
 # Avenize Design Skill Capability Matrix
 
-Review date: 2026-10-03
+Review date: 2026-12-25
 Scope: current web + mobile product design system and implementation governance.
 
 External skills are used as lenses, not as competing design systems. Avenize constitutions remain authoritative.
@@ -12,7 +12,7 @@ External skills are used as lenses, not as competing design systems. Avenize con
 | Emil Kowalski | interaction quality, timing/easing, purposeful motion, reduced motion | Partial: GSAP + Lenis + motion tokens + reduced-motion | PremiumMotion manually attached listeners without cleanup | Fixed listener cleanup; motion remains token-driven and reduced-motion aware |
 | shadcn/ui | project-aware component composition, semantic tokens, variants, existing-component-first | Partial/strong: components.json, canonical UI directory, registry, shared primitives | No dedicated gate checked project configuration + canonical primitive ownership | Added enforcement gate; Avenize remains the visual authority |
 | interaction-design | affordances, states, feedback, recovery, keyboard/touch behavior | Strong: AvenizeState has 12 states; focus/focus-trap patterns; taskbar and command surfaces | Mobile login had weak semantic/accessibility metadata | Strengthened login labels, alert semantics and disabled state |
-| interface-design | hierarchy, density, layout, relationship visibility, component consistency | Strong: visual system, relationship flow, density tokens, card primitives | Mobile authentication still used a stale brand mark | Replaced legacy A mark with canonical native Avenize mark |
+| interface-design | hierarchy, density, layout, relationship visibility, component consistency | Strong: visual system, relationship flow, density tokens, card primitives | Public and authentication surfaces still mixed uppercase wordmarks, standalone icons and duplicate labels | Replaced icon/uppercase lockups with the lowercase text-only `avenize` wordmark across web and static marketing surfaces; updated PWA wordmark assets and mobile asset generator |
 | web-design-guidelines | semantic HTML, accessibility, responsive behavior, focus, touch, reduced motion | Partial/strong: axe dependency, UX tests, focus styles, reduced-motion CSS | No consolidated design-skill gate and evidence contract | Added consolidated gate + explicit evidence requirements |
 
 ## Implementation status
@@ -29,8 +29,8 @@ External skills are used as lenses, not as competing design systems. Avenize con
 - Evidence requirement for closeout.
 
 ### Concrete fixes made in this pass
-1. Removed the stale single-letter mobile login mark.
-2. Added the canonical native mobile Avenize mark.
+1. Replaced standalone and single-letter brand marks with the lowercase text-only wordmark.
+2. Updated SVG/PWA wordmark assets and the mobile asset generator.
 3. Added accessibility labels/roles/state metadata to mobile login controls.
 4. Fixed PremiumMotion event-listener cleanup to prevent accumulation across route changes.
 5. Added the seven-lens capability matrix.

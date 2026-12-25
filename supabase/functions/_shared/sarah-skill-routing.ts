@@ -9,18 +9,20 @@ export type SarahSkill = {
   risk: SarahRisk
   approvalRequired: boolean
   verification: string
+  allowedTools: string[]
 }
 
 const BUILTIN_SKILLS: SarahSkill[] = [
-  { slug:'business-briefing', specialist:'business-intelligence', objective:'Produce a current evidence-backed business briefing.', risk:'low', approvalRequired:false, verification:'At least two authoritative evidence points or an explicit limitation.' },
-  { slug:'cash-review', specialist:'finance', objective:'Review cash, payments, invoices and financial signals.', risk:'low', approvalRequired:false, verification:'Financial values must come from authorized first-party records.' },
-  { slug:'pipeline-review', specialist:'sales', objective:'Review sales pipeline and commercial signals.', risk:'low', approvalRequired:false, verification:'Pipeline evidence must reference authorized deal/lead records.' },
-  { slug:'customer-review', specialist:'crm', objective:'Review customer and relationship signals.', risk:'low', approvalRequired:false, verification:'Relationship findings require authorized CRM records.' },
-  { slug:'workforce-review', specialist:'hr', objective:'Review workforce and people signals.', risk:'low', approvalRequired:false, verification:'People findings require authorized HR records.' },
-  { slug:'operations-review', specialist:'operations', objective:'Review execution, projects and tasks.', risk:'low', approvalRequired:false, verification:'Execution findings require task/project evidence.' },
-  { slug:'campaign-review', specialist:'marketing', objective:'Review acquisition and marketing signals.', risk:'low', approvalRequired:false, verification:'Marketing findings require first-party attribution evidence.' },
-  { slug:'meeting-review', specialist:'meetings', objective:'Review meetings, transcripts and follow-up signals.', risk:'low', approvalRequired:false, verification:'Meeting findings require meeting evidence.' },
-  { slug:CHROME_PRODUCT_REVIEW_SKILL.slug, specialist:'platform', objective:CHROME_PRODUCT_REVIEW_SKILL.objective, risk:CHROME_PRODUCT_REVIEW_SKILL.risk, approvalRequired:CHROME_PRODUCT_REVIEW_SKILL.approvalRequired, verification:CHROME_PRODUCT_REVIEW_SKILL.verification },
+  { slug:'business-briefing', specialist:'business-intelligence', objective:'Produce a current evidence-backed business briefing.', risk:'low', approvalRequired:false, verification:'At least two authoritative evidence points or an explicit limitation.', allowedTools:[] },
+  { slug:'cash-review', specialist:'finance', objective:'Review cash, payments, invoices and financial signals.', risk:'low', approvalRequired:false, verification:'Financial values must come from authorized first-party records.', allowedTools:[] },
+  { slug:'pipeline-review', specialist:'sales', objective:'Review sales pipeline and commercial signals.', risk:'low', approvalRequired:false, verification:'Pipeline evidence must reference authorized deal/lead records.', allowedTools:['update_deal'] },
+  { slug:'customer-review', specialist:'crm', objective:'Review customer and relationship signals.', risk:'low', approvalRequired:false, verification:'Relationship findings require authorized CRM records.', allowedTools:['send_notification'] },
+  { slug:'support-review', specialist:'customer-service', objective:'Review support requests and coordinate internal follow-up.', risk:'low', approvalRequired:false, verification:'Support actions must target active members of the selected business.', allowedTools:['create_task','send_notification'] },
+  { slug:'workforce-review', specialist:'hr', objective:'Review workforce and people signals.', risk:'low', approvalRequired:false, verification:'People findings require authorized HR records.', allowedTools:[] },
+  { slug:'operations-review', specialist:'operations', objective:'Review execution, projects and tasks.', risk:'low', approvalRequired:false, verification:'Execution findings require task/project evidence.', allowedTools:['create_task','send_notification'] },
+  { slug:'campaign-review', specialist:'marketing', objective:'Review acquisition and marketing signals.', risk:'low', approvalRequired:false, verification:'Marketing findings require first-party attribution evidence.', allowedTools:['create_task','send_notification'] },
+  { slug:'meeting-review', specialist:'meetings', objective:'Review meetings, transcripts and follow-up signals.', risk:'low', approvalRequired:false, verification:'Meeting findings require meeting evidence.', allowedTools:['create_task','send_notification'] },
+  { slug:CHROME_PRODUCT_REVIEW_SKILL.slug, specialist:'platform', objective:CHROME_PRODUCT_REVIEW_SKILL.objective, risk:CHROME_PRODUCT_REVIEW_SKILL.risk, approvalRequired:CHROME_PRODUCT_REVIEW_SKILL.approvalRequired, verification:CHROME_PRODUCT_REVIEW_SKILL.verification, allowedTools:[] },
 ]
 
 export function routeSarahSkill(specialist: SarahSpecialist, question: string): SarahSkill {
@@ -29,6 +31,7 @@ export function routeSarahSkill(specialist: SarahSpecialist, question: string): 
   if (specialist === 'finance' && /cash|invoice|payment|revenue|profit|expense/.test(q)) return BUILTIN_SKILLS.find(s => s.slug === 'cash-review')!
   if (specialist === 'sales') return BUILTIN_SKILLS.find(s => s.slug === 'pipeline-review')!
   if (specialist === 'crm') return BUILTIN_SKILLS.find(s => s.slug === 'customer-review')!
+  if (specialist === 'customer-service') return BUILTIN_SKILLS.find(s => s.slug === 'support-review')!
   if (specialist === 'hr') return BUILTIN_SKILLS.find(s => s.slug === 'workforce-review')!
   if (specialist === 'operations') return BUILTIN_SKILLS.find(s => s.slug === 'operations-review')!
   if (specialist === 'marketing') return BUILTIN_SKILLS.find(s => s.slug === 'campaign-review')!
@@ -38,7 +41,7 @@ export function routeSarahSkill(specialist: SarahSpecialist, question: string): 
 
 export async function resolveSarahSkill(client: any, businessId: string, specialist: SarahSpecialist, question: string): Promise<SarahSkill> {
   const builtin = routeSarahSkill(specialist, question)
-  const { data } = await client.from('ai_skill_definitions').select('slug,name,objective,risk_class,approval_required,verification_rule').eq('business_id', businessId).eq('slug', builtin.slug).eq('is_active', true).order('version', { ascending: false }).limit(1).maybeSingle()
+  const { data } = await client.from('ai_skill_definitions').select('slug,name,objective,risk_class,approval_required,verification_rule,allowed_tools').eq('business_id', businessId).eq('slug', builtin.slug).eq('is_active', true).order('version', { ascending: false }).limit(1).maybeSingle()
   if (!data) return builtin
-  return { slug:data.slug, specialist, objective:data.objective, risk:data.risk_class as SarahRisk, approvalRequired:Boolean(data.approval_required), verification:data.verification_rule }
+  return { slug:data.slug, specialist, objective:data.objective, risk:data.risk_class as SarahRisk, approvalRequired:Boolean(data.approval_required), verification:data.verification_rule, allowedTools:Array.isArray(data.allowed_tools) ? data.allowed_tools.filter((tool: unknown) => ['create_task','send_notification','update_deal'].includes(String(tool))) : [] }
 }

@@ -633,7 +633,7 @@
     {
       "name": "claim_sarah_action",
       "signature": "",
-      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "defined_in": "20261225190000_sarah_action_service_role_lifecycle.sql",
       "frontend_referenced": false,
       "security_sensitive": true
     },
@@ -717,7 +717,7 @@
     {
       "name": "complete_sarah_action",
       "signature": "",
-      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "defined_in": "20261225190000_sarah_action_service_role_lifecycle.sql",
       "frontend_referenced": false,
       "security_sensitive": true
     },
@@ -1067,7 +1067,7 @@
     {
       "name": "create_sarah_action_run",
       "signature": "",
-      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "defined_in": "20261225190000_sarah_action_service_role_lifecycle.sql",
       "frontend_referenced": false,
       "security_sensitive": true
     },

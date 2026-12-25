@@ -449,3 +449,16 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
 @media (prefers-reduced-motion: reduce) {
   body:has(> .site-header) *, .site-header *, .site-footer * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Avenize v4 brand constitution: text-only wordmark, forest and parchment. */
+.avenize-home{background:#F5F1E6;color:#101614}
+.home-nav{background:rgba(245,241,230,.94)}
+.home-brand{display:inline-flex;align-items:center;gap:0;font-family:"Fraunces Variable","Newsreader",Georgia,serif;font-size:26px;font-weight:700;letter-spacing:-.055em;line-height:1;color:#12372A;text-transform:lowercase;text-decoration:none}
+.home-brand small,.brand-symbol{display:none!important}
+.home-hero{background:linear-gradient(180deg,#F5F1E6,#ECE8DC)}
+.home-nav-cta,.home-primary,.home-final .home-primary{background:#12372A!important;color:#F5F1E6!important;border-color:#12372A!important}
+.home-secondary,.home-final .secondary{background:transparent!important;color:#12372A!important;border:1px solid #12372A!important}
+.avenize-home .navlinks{color:#55615C}
+.avenize-home .navlinks a:hover,.home-faq a{color:#0F7A55}
+.home-footer{background:#F5F1E6;border-color:rgba(16,22,20,.12)}
