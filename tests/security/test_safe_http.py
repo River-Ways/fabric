@@ -1,6 +1,11 @@
+import sys
 import unittest
+from pathlib import Path
 
-from scripts.safe_http import same_origin_url, validate_https_url
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from safe_http import same_origin_url, validate_https_url
 
 
 class SafeHttpTests(unittest.TestCase):
