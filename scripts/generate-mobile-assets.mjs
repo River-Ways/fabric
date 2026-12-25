@@ -56,6 +56,8 @@ await render('public/brand/avenize-apple-touch-icon.png', 180, 180, iconSvg(180)
 
 // Xcode's universal app icon and launch-screen image set.
 await render('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 1024, iconSvg(1024))
+await render('ios/App/App/Assets.xcassets/Splash.imageset/avenize-splash-1x.jpg', 1366, 1366, pageSvg(1366, 1366))
 await render('ios/App/App/Assets.xcassets/Splash.imageset/avenize-splash.jpg', 2732, 2732, pageSvg(2732, 2732))
+await render('ios/App/App/Assets.xcassets/Splash.imageset/avenize-splash-3x.jpg', 4098, 4098, pageSvg(4098, 4098))
 await browser.close()
 console.log('Native Avenize branding assets generated successfully.')
