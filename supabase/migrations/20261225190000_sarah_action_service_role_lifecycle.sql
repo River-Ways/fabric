@@ -28,7 +28,7 @@ DECLARE
   v_expires TIMESTAMPTZ := CASE WHEN p_approval_required THEN NOW() + INTERVAL '30 minutes' ELSE NULL END;
 BEGIN
   IF COALESCE(auth.role(), '') <> 'service_role' THEN
-    RAISE EXCEPTION 'Sarah action lifecycle requires the service role';
+    RAISE EXCEPTION 'Sarah action lifecycle requires the service role' USING ERRCODE = '42501';
   END IF;
   IF p_action_type NOT IN ('create_task', 'send_notification', 'update_deal') THEN
     RAISE EXCEPTION 'Unsupported Sarah action type';
@@ -59,7 +59,7 @@ BEGIN
     AND is_active = TRUE
   LIMIT 1;
   IF v_staff_id IS NULL THEN
-    RAISE EXCEPTION 'Active business membership required';
+    RAISE EXCEPTION 'Active business membership required' USING ERRCODE = '42501';
   END IF;
 
   INSERT INTO public.sarah_action_runs (
@@ -109,7 +109,7 @@ BEGIN
     AND is_active = TRUE
   LIMIT 1;
   IF v_staff_id IS NULL OR v_staff_id <> v_run.requester_id THEN
-    RAISE EXCEPTION 'Only the requesting user may execute this Sarah action';
+    RAISE EXCEPTION 'Only the requesting user may execute this Sarah action' USING ERRCODE = '42501';
   END IF;
   IF v_run.expires_at IS NOT NULL AND v_run.expires_at <= NOW() THEN
     UPDATE public.sarah_action_runs SET status = 'expired', updated_at = NOW() WHERE id = v_run.id;
@@ -171,7 +171,7 @@ BEGIN
     AND is_active = TRUE
   LIMIT 1;
   IF v_staff_id IS NULL OR v_staff_id <> v_run.requester_id THEN
-    RAISE EXCEPTION 'Only the requesting user may complete this Sarah action';
+    RAISE EXCEPTION 'Only the requesting user may complete this Sarah action' USING ERRCODE = '42501';
   END IF;
   IF v_run.status <> 'executing' THEN
     RAISE EXCEPTION 'Sarah action is not executing';
