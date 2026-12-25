@@ -129,6 +129,17 @@ The 323 authenticated-executable SECURITY DEFINER functions are not automaticall
 
 Leaked-password protection is a separate, confirmed configuration gap. Follow `docs/operations/PRODUCTION_AUTH_SECURITY_SETUP.md` to enable it. The application already contains the Turnstile widget and passes `captchaToken` to signup, password login and password recovery, but the production sitekey, required flag and Supabase Auth secret/provider configuration are not yet verified.
 
+
+## 7. Cloudflare public-probe context
+
+A read-only Cloudflare zone-settings check for `avenize.com` returned:
+- `browser_check = on`
+- `security_level = essentially_off`
+- `waf = off`
+- `always_use_https = on`
+
+The automated GitHub Actions HTTP probes are receiving a Cloudflare challenge. With Browser Integrity Check enabled and a non-browser Node client, this is consistent with a browser-integrity challenge rather than evidence that the public site is globally under attack mode or a custom WAF challenge. Do not disable Browser Integrity Check globally just to make CI probes green. Confirm actual human-browser and verified-search-crawler access through a real browser/security-event review before changing this control. The acquisition readiness gate remains blocked pending browser QA and real payment-lifecycle evidence.
+
 ## 6. Evidence boundaries
 
 - The counts above are from PostgreSQL catalogs and privilege checks, not source-code assumptions.
