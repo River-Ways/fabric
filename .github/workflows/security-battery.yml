@@ -2,7 +2,7 @@ name: Avenize Free Adversarial Security Battery
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/semgrep-source-hardening]
   workflow_dispatch:
     inputs:
       live_target:
