@@ -31,26 +31,40 @@ export default function PWAInstallPrompt() {
       setInstalled(true)
       setInstallPrompt(null)
       delete window.__avenizeInstallPrompt
+      window.dispatchEvent(new Event('avenize:pwa-install-consumed'))
     }
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall)
+    const onPromptConsumed = () => {
+      setInstallPrompt(null)
+      delete window.__avenizeInstallPrompt
+    }
     window.addEventListener('appinstalled', onInstalled)
+    window.addEventListener('avenize:pwa-install-consumed', onPromptConsumed)
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall)
       window.removeEventListener('appinstalled', onInstalled)
+      window.removeEventListener('avenize:pwa-install-consumed', onPromptConsumed)
     }
   }, [])
 
-  if (installed) return null
+  if (installed || window.location.pathname === '/install') return null
 
   const install = async () => {
     if (!installPrompt) {
       setHelpOpen((open) => !open)
       return
     }
-    await installPrompt.prompt()
-    const choice = await installPrompt.userChoice
-    if (choice.outcome === 'accepted') setInstallPrompt(null)
+    try {
+      await installPrompt.prompt()
+      await installPrompt.userChoice
+    } catch {
+      setHelpOpen(true)
+    } finally {
+      setInstallPrompt(null)
+      delete window.__avenizeInstallPrompt
+      window.dispatchEvent(new Event('avenize:pwa-install-consumed'))
+    }
   }
 
   return (
