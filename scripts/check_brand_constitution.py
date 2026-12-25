@@ -24,7 +24,7 @@ def main():
   if family not in public_css: failures.append(f"public/discovery.css missing {family}")
  if "The Avenue for Business" not in index: failures.append("index.html must expose The Avenue for Business")
  if "The Business Operating System" not in index: failures.append("index.html must retain the product category")
- shipped=[ROOT/"src/main.tsx",ROOT/"src/index.css"]+list((ROOT/"src/styles").rglob("*.css"))+list((ROOT/"public").rglob("*.html"))+list((ROOT/"public").rglob("*.css"))
+ shipped=[ROOT/"src/main.tsx",ROOT/"src/index.css"]+list((ROOT/"src").rglob("*.css"))+list((ROOT/"src").rglob("*.tsx"))+list((ROOT/"src").rglob("*.ts"))+list((ROOT/"public").rglob("*.html"))+list((ROOT/"public").rglob("*.css"))
  public_pages=list((ROOT/"public").rglob("*.html"))
  for page in public_pages:
   content=page.read_text(encoding="utf-8",errors="ignore")
