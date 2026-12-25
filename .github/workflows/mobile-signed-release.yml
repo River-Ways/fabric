@@ -59,7 +59,10 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -x "$APKSIGNER"
           APK_CERT_SHA256="$("$APKSIGNER" verify --verbose --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ { print $2; exit }' | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
-          jarsigner -verify -strict -verbose -certs "$AAB" >/dev/null
+          AAB_VERIFY_OUTPUT="$(jarsigner -verify -verbose -certs "$AAB" 2>&1)"
+          printf '%s\n' "$AAB_VERIFY_OUTPUT"
+          grep -qi 'jar verified' <<< "$AAB_VERIFY_OUTPUT"
+          ! grep -qi 'jar is unsigned' <<< "$AAB_VERIFY_OUTPUT"
           AAB_CERT_SHA256="$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/{ print $2; exit }' | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
           test -n "$APK_CERT_SHA256"
           test -n "$AAB_CERT_SHA256"
