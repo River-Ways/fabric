@@ -66,10 +66,6 @@
   ],
   "rewrites": [
     {
-      "source": "/metrics/(.*)",
-      "destination": "/api/metrics?path=/metrics/$1"
-    },
-    {
       "source": "/",
       "has": [
         {
