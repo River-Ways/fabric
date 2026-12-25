@@ -69,6 +69,7 @@ BEGIN
 END $fixture$;
 
 CREATE TEMP TABLE sarah_test_runs(run_id uuid) ON COMMIT DROP;
+GRANT SELECT, INSERT ON sarah_test_runs TO service_role;
 
 -- GROUP 1: authenticated callers have no EXECUTE on lifecycle RPCs.
 SELECT tests.assert_true(
