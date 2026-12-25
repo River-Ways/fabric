@@ -56,7 +56,11 @@ export default function PWAInstallPrompt() {
           <p className="mt-1 text-sm text-[#F5F1E6]/80">Install Avenize on your phone for quick, app-like access. No Play Store needed.</p>
           {helpOpen && (
             <p className="mt-2 text-sm text-[#F5F1E6]/90">
-              In Chrome on Android, open the browser menu ⋮ and choose “Install app” or “Add to Home screen”.
+              {/iPad|iPhone|iPod/.test(navigator.userAgent)
+                ? 'In Safari, tap Share, then choose “Add to Home Screen”.'
+                : /Android/i.test(navigator.userAgent)
+                  ? 'In Chrome on Android, open the browser menu ⋮ and choose “Install app” or “Add to Home screen”.'
+                  : 'Open your browser menu and look for “Install Avenize” or “Add to Home screen”.'}
             </p>
           )}
         </div>
