@@ -210,8 +210,8 @@ def main() -> int:
         fail("vercel.json must disable Vercel production deployment from main", failures)
     if deployment_enabled.get("release/*") is not False or deployment_enabled.get("hotfix/*") is not False:
         fail("Vercel release/hotfix branches must not be production deployment paths", failures)
-    if deployment_enabled.get("*") is not True:
-        fail("Vercel preview deployments must remain available for ordinary feature branches", failures)
+    if deployment_enabled.get("*") is not False:
+        fail("Vercel deployments must remain disabled until an isolated preview backend exists", failures)
     if vercel.get("framework") != "vite" or vercel.get("outputDirectory") != "dist":
         fail("vercel.json must configure the Vite dist build output", failures)
     if vercel.get("buildCommand") != "npm run build" or vercel.get("installCommand") != "npm ci":
