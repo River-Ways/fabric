@@ -24,6 +24,10 @@ concurrency:
 
 jobs:
   preview:
+    # Preview deploy credentials are isolated from production credentials.
+    # Configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the
+    # cloudflare-preview GitHub Environment before this job can deploy.
+    environment: cloudflare-preview
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -85,6 +89,7 @@ jobs:
           echo 'The Wrangler deployment output above contains the workers.dev URL.' >> "$GITHUB_STEP_SUMMARY"
 
   cleanup:
+    environment: cloudflare-preview
     if: github.event.action == 'closed'
     runs-on: ubuntu-latest
     steps:
