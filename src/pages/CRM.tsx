@@ -208,7 +208,9 @@ export default function CRM() {
       setEditingDeal(original)
       showToast('Could not delete the deal. It has been restored.', 'error')
     }
-  }  const addContact = async () => {
+  }
+
+  const addContact = async () => {
     if (!newContactForm.full_name || !newContactForm.email || !bid) {
       showToast('Please fill required fields', 'error')
       return
