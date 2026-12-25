@@ -31,7 +31,6 @@ function safeFilename(value: string) {
 // unreachable from the app regardless of whether the function is deployed.
 const ALLOWED_ORIGINS = new Set([
   "https://avenize.com", "https://www.avenize.com", "https://app.avenize.com",
-  "https://avenize.riverwayse.com", "https://www.avenize.riverwayse.com",
 ]);
 const getCorsHeaders = (origin: string | null = null): Record<string, string> => ({
   "Access-Control-Allow-Origin":
