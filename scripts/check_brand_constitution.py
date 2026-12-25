@@ -103,6 +103,8 @@ def main() -> int:
     brand_css = read("src/styles/avenize-brand-final.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
+    wordmark_component = read("src/components/AvenizeMark.tsx")
+    logo_svg = read("public/logo.svg")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
 
@@ -139,6 +141,10 @@ def main() -> int:
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Google Sans runtime reference found in {path}", failures)
 
+    if "<svg" in wordmark_component.lower() or "<path" in wordmark_component.lower() or "avenize" not in wordmark_component:
+        fail("AvenizeMark compatibility component must render only the lowercase text wordmark", failures)
+    if "<text" not in logo_svg or ">avenize</text>" not in logo_svg or "<path" in logo_svg:
+        fail("public/logo.svg must be a text-only lowercase avenize wordmark", failures)
     if "The Home of Human Progress" not in index_html:
         fail("index.html must expose the canonical brand line: The Home of Human Progress", failures)
     if "The Business Operating System" not in index_html:
@@ -163,7 +169,7 @@ def main() -> int:
     ]
     for fragment in required_css_fragments:
         if fragment not in brand_css:
-            fail(f"canonical brand CSS missing required neutral-first rule: {fragment}", failures)
+            fail(f"canonical brand CSS missing required Avenize v4 rule: {fragment}", failures)
     for retired in ("#8B5CF6", "#6366F1", "from-purple-", "via-purple-", "to-purple-"):
         if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
             fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
