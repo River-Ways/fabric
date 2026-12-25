@@ -20,7 +20,8 @@ BEGIN
     ('d8000000-0000-4000-8000-000000000005', 'deletion.staff@probe.test', '{"full_name":"Deletion Staff"}'::jsonb),
     ('d8000000-0000-4000-8000-000000000006', 'deletion.owner.one@probe.test', '{"full_name":"Deletion Owner One"}'::jsonb),
     ('d8000000-0000-4000-8000-000000000007', 'deletion.owner.two@probe.test', '{"full_name":"Deletion Owner Two"}'::jsonb),
-    ('d8000000-0000-4000-8000-000000000008', 'deletion.sole.owner@probe.test', '{"full_name":"Deletion Sole Owner"}'::jsonb)
+    ('d8000000-0000-4000-8000-000000000008', 'deletion.sole.owner@probe.test', '{"full_name":"Deletion Sole Owner"}'::jsonb),
+    ('d8000000-0000-4000-8000-000000000013', 'deletion.orphan@probe.test', '{"full_name":"Deletion Orphan"}'::jsonb)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.staff (id, business_id, user_id, name, full_name, email, role, member_kind, active, is_active)
@@ -63,6 +64,12 @@ SELECT set_config('request.jwt.claims',
   '{"sub":"d8000000-0000-4000-8000-000000000008","role":"authenticated"}', true);
 SELECT public.request_account_deletion('CI sole-owner safeguard');
 
+-- Account without any business membership must be accepted but explicitly
+-- classified for manual review; no processor may infer a retention policy.
+SELECT set_config('request.jwt.claims',
+  '{"sub":"d8000000-0000-4000-8000-000000000013","role":"authenticated"}', true);
+SELECT public.request_account_deletion('CI unlinked account manual review');
+
 RESET ROLE;
 
 DO $scope$
@@ -85,6 +92,13 @@ BEGIN
   WHERE user_id = 'd8000000-0000-4000-8000-000000000008';
   IF COALESCE((v_scope->>'requires_ownership_transfer')::boolean, false) IS NOT TRUE THEN
     RAISE EXCEPTION 'TEST FAIL: sole owner was not marked for ownership transfer';
+  END IF;
+
+  SELECT scope INTO v_scope FROM public.account_deletion_requests
+  WHERE user_id = 'd8000000-0000-4000-8000-000000000013';
+  IF COALESCE((v_scope->>'manual_review_required')::boolean, false) IS NOT TRUE
+     OR v_scope->>'personal_account_data' IS DISTINCT FROM 'manual_review_required' THEN
+    RAISE EXCEPTION 'TEST FAIL: unlinked account was not classified for manual privacy review';
   END IF;
 END
 $scope$;
@@ -115,6 +129,14 @@ BEGIN
   IF v_eligible IS NOT FALSE THEN
     RAISE EXCEPTION 'TEST FAIL: sole-owner request was incorrectly marked retention-eligible';
   END IF;
+  SELECT eligible INTO v_eligible
+  FROM public.account_deletion_retention_check((
+    SELECT id FROM public.account_deletion_requests
+    WHERE user_id = 'd8000000-0000-4000-8000-000000000013'
+  ));
+  IF v_eligible IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: unlinked account was incorrectly marked retention-eligible';
+  END IF;
 END
 $retention$;
 
@@ -137,6 +159,9 @@ BEGIN
   IF 'd8000000-0000-4000-8000-000000000008'::uuid = ANY(COALESCE(v_claimed, ARRAY[]::uuid[])) THEN
     RAISE EXCEPTION 'TEST FAIL: sole-owner deletion request was claimed';
   END IF;
+  IF 'd8000000-0000-4000-8000-000000000013'::uuid = ANY(COALESCE(v_claimed, ARRAY[]::uuid[])) THEN
+    RAISE EXCEPTION 'TEST FAIL: unlinked account deletion request was claimed';
+  END IF;
 END
 $claim$;
 
@@ -146,6 +171,9 @@ DO $states$
 BEGIN
   IF (SELECT status FROM public.account_deletion_requests WHERE user_id = 'd8000000-0000-4000-8000-000000000008') <> 'requested' THEN
     RAISE EXCEPTION 'TEST FAIL: sole-owner request left requested state without ownership transfer';
+  END IF;
+  IF (SELECT status FROM public.account_deletion_requests WHERE user_id = 'd8000000-0000-4000-8000-000000000013') <> 'requested' THEN
+    RAISE EXCEPTION 'TEST FAIL: unlinked manual-review request left requested state';
   END IF;
   IF (SELECT count(*) FROM public.account_deletion_requests WHERE user_id IN (
     'd8000000-0000-4000-8000-000000000005',
