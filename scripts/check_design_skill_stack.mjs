@@ -58,6 +58,8 @@ const brandChecks = [
   ['web brand primitive is lowercase text only', brandMark.includes("variant?: 'brand' | 'mono'") && brandMark.includes('avenize') && !brandMark.includes('<svg') && !brandMark.includes('<path')],
   ['canonical SVG is text-only wordmark', brandAsset.includes('<text') && brandAsset.includes('>avenize</text>') && !brandAsset.includes('<path')],
   ['monochrome SVG is text-only wordmark', brandAssetMono.includes('<text') && brandAssetMono.includes('>avenize</text>') && !brandAssetMono.includes('<path')],
+  ['static marketing lockups are lowercase text only', marketingHtml.includes('aria-label="avenize home">avenize</a>') && !marketingHtml.includes('brand-symbol') && !marketingHtml.includes('AVENIZE<small')],
+  ['canonical landing navigation has no duplicate or uppercase wordmark', landingCanonical.includes('<AvenizeMark size={30} aria-label="avenize" />') && !landingCanonical.includes('av-home-nav__brand-name">AVENIZE') && !landingCanonical.includes('<span>Avenize</span><span className="av-business-core__mark"')],
 ]
 for (const [name, ok] of brandChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' brand: ' + name)
@@ -102,6 +104,8 @@ if (!loginSemantics) failures.push('login-semantics')
 
 
 const indexHtml = read('index.html')
+const marketingHtml = read('public/marketing/index.html')
+const landingCanonical = read('src/pages/LandingCanonical.tsx')
 const manifestJson = read('public/manifest.json')
 const metadataChecks = [
   ['Apple touch icon uses canonical text-only wordmark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
