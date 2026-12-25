@@ -65,8 +65,8 @@ const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 if (pkg?.includes('"deploy": "node scripts/deploy-guard.mjs"') && pkg?.includes('"deploy:cloudflare": "node scripts/deploy-cloudflare-guard.mjs"') && deployGuard?.includes('PROMOTE') && deployGuard?.includes('GITHUB_REF')) pass('Authoritative production deploy path is guarded Cloudflare Worker promotion')
 else fail('Authoritative Cloudflare production deploy path and guard')
 
-if (vercelConfig?.includes('"main": false') && vercelContract?.includes('Vercel main production deployment is disabled')) pass('Vercel is restricted to non-authoritative preview builds')
-else fail('Vercel preview-only deployment contract')
+if (vercelConfig?.includes('"main": false') && vercelConfig.includes('"*": false') && vercelContract?.includes('Vercel deployments are disabled until an isolated preview backend exists')) pass('Vercel deployments are disabled until an isolated preview backend exists')
+else fail('Vercel deployments must remain disabled until an isolated preview backend exists')
 
 if (wranglerConfig?.includes('"name": "avenize"') && wranglerConfig.includes('"main": "./cloudflare/worker.ts"') && wranglerConfig.includes('"pattern": "avenize.com"') && wranglerConfig.includes('"pattern": "app.avenize.com"') && cloudflareWorkflow?.includes("inputs.confirm == 'PROMOTE'")) pass('Cloudflare Worker routes and manual main + PROMOTE release workflow are configured')
 else fail('Cloudflare production routes and manual promotion workflow')
