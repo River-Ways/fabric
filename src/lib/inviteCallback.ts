@@ -7,7 +7,7 @@ export type InviteAcceptanceResult =
   | { ok: true }
   | { ok: false; reason: 'missing_token' | 'rpc_error'; message?: string }
 
-type InviteRpc = (args: InviteAcceptanceArgs) => Promise<{ error: { message: string } | null }>
+type InviteRpc = (args: InviteAcceptanceArgs) => PromiseLike<{ error: { message: string } | null }>
 
 /**
  * Accept an invitation carried by the one-time authenticated email callback.
