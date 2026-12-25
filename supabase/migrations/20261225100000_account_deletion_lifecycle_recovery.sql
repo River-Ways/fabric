@@ -25,13 +25,14 @@ BEGIN
   -- the automated queue. These remain status=requested for the privacy operator.
   UPDATE public.account_deletion_requests r
   SET resolution_note = CASE
-    WHEN NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = r.user_id)
+    WHEN NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = r.user_id AND COALESCE(s.active, true) IS TRUE)
       THEN 'Manual review required: this account has no active business membership.'
     WHEN NOT EXISTS (
       SELECT 1 FROM public.staff s
       JOIN public.businesses b ON b.id = s.business_id
       JOIN public.organization_data_retention_policies p ON p.organization_id = b.organization_id
       WHERE s.user_id = r.user_id
+        AND COALESCE(s.active, true) IS TRUE
         AND (r.business_id IS NULL OR s.business_id = r.business_id)
         AND p.processing_enabled
     ) THEN 'Manual review required: business context or an enabled organization retention policy is missing.'
@@ -58,6 +59,7 @@ BEGIN
       SELECT s.business_id
       FROM public.staff s
       WHERE s.user_id = r.user_id
+        AND COALESCE(s.active, true) IS TRUE
         AND (r.business_id IS NULL OR s.business_id = r.business_id)
       ORDER BY COALESCE(s.active, true) DESC, s.created_at DESC
       LIMIT 1
