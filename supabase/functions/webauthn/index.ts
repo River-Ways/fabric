@@ -14,7 +14,7 @@
 //     webauthn_audit_log. The custom ceremony consumes server-only limits keyed
 //     by a hashed Cloudflare client IP; client-supplied emails never key lockouts.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { createClient } from npm:@supabase/supabase-js@^2.111.0
 import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
