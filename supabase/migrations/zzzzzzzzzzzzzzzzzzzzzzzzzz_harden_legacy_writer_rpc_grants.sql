@@ -451,3 +451,64 @@ REVOKE EXECUTE ON FUNCTION public.verify_api_key(text, inet)
   FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.verify_api_key(text, inet)
   TO anon, authenticated, service_role;
+
+
+-- Keep public API-key verification as an intentional bearer-key entry point,
+-- but pin its SECURITY DEFINER search_path and schema-qualify the protected
+-- table. Invalid keys return no rows (no validity oracle).
+CREATE OR REPLACE FUNCTION public.verify_api_key(
+  p_raw_key TEXT,
+  p_ip INET DEFAULT NULL
+)
+RETURNS TABLE (
+  api_key_id UUID,
+  business_id UUID,
+  scopes TEXT[],
+  permissions JSONB
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
+DECLARE
+  v_hash TEXT;
+  v_row RECORD;
+BEGIN
+  IF p_raw_key IS NULL OR p_raw_key = '' THEN
+    RETURN;
+  END IF;
+
+  v_hash := encode(digest(p_raw_key, 'sha256'), 'hex');
+
+  SELECT id, business_id, scopes, permissions, allowed_ips,
+         expires_at, is_active, needs_rotation
+  INTO v_row
+  FROM public.api_keys
+  WHERE key_hash = v_hash
+  LIMIT 1;
+
+  IF NOT FOUND
+     OR v_row.is_active IS DISTINCT FROM TRUE
+     OR v_row.needs_rotation IS TRUE
+     OR (v_row.expires_at IS NOT NULL AND v_row.expires_at < now()) THEN
+    RETURN;
+  END IF;
+
+  IF v_row.allowed_ips IS NOT NULL
+     AND cardinality(v_row.allowed_ips) > 0
+     AND (p_ip IS NULL OR NOT (p_ip = ANY(v_row.allowed_ips))) THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.api_keys
+  SET use_count = use_count + 1, last_used_at = now()
+  WHERE id = v_row.id;
+
+  RETURN QUERY
+  SELECT v_row.id, v_row.business_id, v_row.scopes, v_row.permissions;
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.verify_api_key(text, inet) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.verify_api_key(text, inet)
+  TO anon, authenticated, service_role;
