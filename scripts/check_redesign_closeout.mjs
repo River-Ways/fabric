@@ -27,6 +27,7 @@ if (missing.length || legacyMissing.length || bridgePresent) {
 }
 
 const brand = fs.readFileSync(path.join(root, 'src/styles/avenize-brand.css'), 'utf8')
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const redesign = fs.readFileSync(path.join(root, 'src/styles/avenize-design-constitution.css'), 'utf8')
 const checks = [
   ['Hanken product font', /--av-font-product:\s*['"]Hanken Grotesk Variable['"]/i.test(fs.readFileSync(path.join(root, 'src/styles/avenize-visual-system.css'), 'utf8'))],

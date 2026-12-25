@@ -59,6 +59,8 @@ def main() -> int:
     index_html = read("index.html")
     marketing_html = read("public/marketing/index.html")
     landing_html = read("src/pages/LandingCanonical.tsx")
+    brand_constitution = read("AVENIZE-BRAND-CONSTITUTION.md")
+    typography_constitution = read("docs/constitution/AVENIZE_TYPOGRAPHY.md")
     public_css = read("public/discovery.css")
     mark_component = read("src/components/AvenizeMark.tsx")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
@@ -83,6 +85,11 @@ def main() -> int:
         failures.append("index.html theme-color must use the approved forest token")
     if "The Avenue for Business" in index_html or "The Avenue for Business" in brand_css or "The Avenue for Business" in marketing_html:
         failures.append("retired 'The Avenue for Business' positioning must not be presented as current brand identity")
+    if "The Avenue for Business" in brand_constitution or "Hanken Grotesk" in brand_constitution or "Hanken Grotesk" in typography_constitution:
+        failures.append("canonical brand and typography documents must not retain retired identity rules")
+    for required_type in ("Fraunces", "Inter", "JetBrains Mono"):
+        if required_type not in typography_constitution:
+            failures.append(f"typography constitution is missing approved type role: {required_type}")
     if marketing_html.count("<span>avenize<small>") != 2 or ">AVENIZE<" in marketing_html or 'class="brand-symbol"' in marketing_html:
         failures.append("public marketing header and footer must use the lowercase text-only avenize wordmark")
     homepage_header = re.search(r'<header className="av-home-nav".*?</header>', landing_html, re.DOTALL)

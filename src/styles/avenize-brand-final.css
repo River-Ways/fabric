@@ -297,3 +297,14 @@ html[data-avenize-surface="public"] .av-home-nav__mobile-actions a:last-child {
 html[data-avenize-surface="public"] .av-home-title,
 .avenize-home :is(h1, h2) { font-family: var(--av-font-display) !important; }
 code, pre, kbd, .font-mono { font-family: var(--av-font-mono) !important; }
+
+html[data-avenize-surface="public"] .av-home-section--dark,
+html[data-avenize-surface="public"] .av-business-core,
+html[data-avenize-surface="public"] .av-perspective-tab[data-active="true"] {
+  background: var(--av-primary);
+  color: var(--av-surface);
+}
+html[data-avenize-surface="public"] .av-home-section--dark :is(h1,h2,h3,p),
+html[data-avenize-surface="public"] .av-business-core :is(h1,h2,h3,p) {
+  color: var(--av-surface);
+}

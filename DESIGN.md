@@ -43,7 +43,7 @@ Primary design qualities:
 - A surface exists to group meaningful information or action.
 
 ### Typography
-- Hanken Grotesk Variable is canonical for product UI.
+- Fraunces is canonical for editorial display; Inter is canonical for product UI; JetBrains Mono is canonical for code and fixed-width data.
 - Use sentence case.
 - Establish hierarchy through size, weight, line-height, tracking and measure.
 - Numeric business data may use tabular figures where useful.
