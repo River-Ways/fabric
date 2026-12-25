@@ -70,7 +70,9 @@
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "predev": "node scripts/copy-brand-fonts.mjs public",
+    "postbuild": "node scripts/copy-brand-fonts.mjs dist"
   },
   "homepage": "https://avenize.com",
   "overrides": {
