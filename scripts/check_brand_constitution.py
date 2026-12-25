@@ -228,8 +228,11 @@ def main() -> int:
     if "cloudflare-production.yml" not in deploy_guard or "PROMOTE" not in deploy_guard:
         fail("the generic deploy guard must direct operators to the main + PROMOTE Cloudflare workflow", failures)
     cloudflare_deploy = package.get("scripts", {}).get("deploy:cloudflare", "")
-    if "wrangler" not in cloudflare_deploy:
-        fail("Cloudflare fallback deploy script must remain explicitly named", failures)
+    cloudflare_deploy_guard = read_if_exists("scripts/deploy-cloudflare-guard.mjs")
+    if cloudflare_deploy != "node scripts/deploy-cloudflare-guard.mjs":
+        fail("Cloudflare production deploy command must pass through the explicit release guard", failures)
+    if "GITHUB_REF" not in cloudflare_deploy_guard or "CLOUDFLARE_PRODUCTION_CONFIRM" not in cloudflare_deploy_guard or "PROMOTE" not in cloudflare_deploy_guard or "wrangler" not in cloudflare_deploy_guard:
+        fail("Cloudflare deploy guard must require main + PROMOTE before invoking Wrangler", failures)
     if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
         fail("wrangler.jsonc must keep the canonical Avenize Worker entrypoint", failures)
     if '"workers_dev": false' not in wrangler or 'avenize.com/*' not in wrangler or 'app.avenize.com/*' not in wrangler:
