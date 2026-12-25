@@ -349,7 +349,7 @@ export default function PlatformOpsDashboardPage() {
         {Object.entries(SYSTEM_LABELS).map(([key, label]) => {
           const sys = systems[key] ?? { status: 'unknown' }
           return (
-            <div key={key} style={{ background: '#fff', borderRadius: 12, padding: 16, boxShadow: 'var(--av-design-shadow)', border: '1px solid var(--av-design-line)' }}>
+            <div key={key} style={{ background: 'var(--av-surface)', borderRadius: 12, padding: 16, boxShadow: 'var(--av-design-shadow)', border: '1px solid var(--av-design-line)' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: 13, color: 'var(--av-text-secondary)' }}>{label}</span>
                 <StatusDot status={sys.status} />
@@ -376,9 +376,9 @@ export default function PlatformOpsDashboardPage() {
             { label: 'Last 24 hours', value: counts.last_24h },
             { label: 'Unresolved', value: counts.unresolved },
           ].map(c => (
-            <div key={c.label} style={{ background: '#fff', borderRadius: 12, padding: '12px 20px', boxShadow: '0 1px 2px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.06)', minWidth: 140 }}>
+            <div key={c.label} style={{ background: 'var(--av-surface)', borderRadius: 12, padding: '12px 20px', boxShadow: 'var(--av-shadow-sm)', minWidth: 140 }}>
               <div style={{ fontSize: 13, color: 'var(--av-text-secondary)' }}>{c.label}</div>
-              <div style={{ fontSize: 22, fontWeight: 600, color: c.value > 0 ? '#A63A2F' : '#202124' }}>{c.value}</div>
+              <div style={{ fontSize: 22, fontWeight: 600, color: c.value > 0 ? 'var(--av-danger)' : 'var(--av-text)' }}>{c.value}</div>
             </div>
           ))}
         </div>
@@ -386,7 +386,7 @@ export default function PlatformOpsDashboardPage() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)', gap: 20 }}>
         {/* Live error feed */}
-        <div style={{ background: '#fff', borderRadius: 12, padding: 20, boxShadow: '0 1px 2px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.06)' }}>
+        <div style={{ background: 'var(--av-surface)', borderRadius: 12, padding: 20, boxShadow: 'var(--av-shadow-sm)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
             <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--av-text)', display: 'flex', alignItems: 'center', gap: 8 }}>
               <Activity style={{ width: 18, height: 18, color: 'var(--av-primary)' }} />
@@ -395,7 +395,7 @@ export default function PlatformOpsDashboardPage() {
             <select
               value={filterSeverity}
               onChange={e => setFilterSeverity(e.target.value)}
-              style={{ fontSize: 13, border: '1px solid #DADCE0', borderRadius: 8, padding: '4px 8px', background: '#fff', color: 'var(--av-text)' }}
+              style={{ fontSize: 13, border: '1px solid #DADCE0', borderRadius: 8, padding: '4px 8px', background: 'var(--av-surface)', color: 'var(--av-text)' }}
             >
               <option value="all">All severities</option>
               <option value="critical">Critical</option>
@@ -441,7 +441,7 @@ export default function PlatformOpsDashboardPage() {
         {/* Right column: integrations + incidents */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           {/* Integration health panel */}
-          <div style={{ background: '#fff', borderRadius: 12, padding: 20, boxShadow: '0 1px 2px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.06)' }}>
+          <div style={{ background: 'var(--av-surface)', borderRadius: 12, padding: 20, boxShadow: 'var(--av-shadow-sm)' }}>
             <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--av-text)', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
               <Zap style={{ width: 18, height: 18, color: 'var(--av-primary)' }} />
               Integration health
@@ -470,7 +470,7 @@ export default function PlatformOpsDashboardPage() {
           </div>
 
           {/* Open incidents */}
-          <div style={{ background: '#fff', borderRadius: 12, padding: 20, boxShadow: '0 1px 2px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.06)' }}>
+          <div style={{ background: 'var(--av-surface)', borderRadius: 12, padding: 20, boxShadow: 'var(--av-shadow-sm)' }}>
             <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--av-text)', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
               <ShieldAlert style={{ width: 18, height: 18, color: 'var(--av-danger)' }} />
               Open incidents
@@ -528,7 +528,7 @@ export default function PlatformOpsDashboardPage() {
           and why. Drilling into a tenant's data is an explicit logged action; this
           panel makes that log visible so access is reviewable. */}
       {(investigations !== null || investigateError) && (
-        <div style={{ background: '#fff', borderRadius: 12, padding: 20, boxShadow: '0 1px 2px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.06)', marginTop: 20, borderLeft: '4px solid var(--av-primary)' }}>
+        <div style={{ background: 'var(--av-surface)', borderRadius: 12, padding: 20, boxShadow: 'var(--av-shadow-sm)', marginTop: 20, borderLeft: '4px solid var(--av-primary)' }}>
           <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--av-text)', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
             <Search style={{ width: 18, height: 18, color: 'var(--av-info)' }} />
             Tenant investigation audit trail
@@ -567,7 +567,7 @@ export default function PlatformOpsDashboardPage() {
 
       {/* Recent incidents (with postmortem) */}
       {recentIncidents.length > 0 && (
-        <div style={{ background: '#fff', borderRadius: 12, padding: 20, boxShadow: '0 1px 2px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.06)', marginTop: 20 }}>
+        <div style={{ background: 'var(--av-surface)', borderRadius: 12, padding: 20, boxShadow: 'var(--av-shadow-sm)', marginTop: 20 }}>
           <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--av-text)', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
             <Bell style={{ width: 18, height: 18, color: 'var(--av-primary)' }} />
             Incident history
@@ -613,7 +613,7 @@ function ConfigView(props: {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 20 }}>
       {/* On-call contacts */}
-      <div style={{ background: '#fff', borderRadius: 12, padding: 20, boxShadow: '0 1px 2px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.06)' }}>
+      <div style={{ background: 'var(--av-surface)', borderRadius: 12, padding: 20, boxShadow: 'var(--av-shadow-sm)' }}>
         <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--av-text)', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
           <Bell style={{ width: 18, height: 18, color: 'var(--av-primary)' }} />
           On-call paging contacts
@@ -686,7 +686,7 @@ function ConfigView(props: {
       </div>
 
       {/* Tunable thresholds */}
-      <div style={{ background: '#fff', borderRadius: 12, padding: 20, boxShadow: '0 1px 2px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.06)' }}>
+      <div style={{ background: 'var(--av-surface)', borderRadius: 12, padding: 20, boxShadow: 'var(--av-shadow-sm)' }}>
         <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--av-text)', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
           <Settings style={{ width: 18, height: 18, color: 'var(--av-primary)' }} />
           Alert thresholds
@@ -777,7 +777,7 @@ const tabBtn: React.CSSProperties = {
 
 const tabBtnActive: React.CSSProperties = {
   border: 'none',
-  background: '#fff',
+  background: 'var(--av-surface)',
   cursor: 'pointer',
   padding: '4px 14px',
   borderRadius: 9999,
@@ -794,7 +794,7 @@ const inputStyle: React.CSSProperties = {
   borderRadius: 8,
   fontSize: 13,
   color: 'var(--av-text)',
-  background: '#fff',
+  background: 'var(--av-surface)',
 }
 
 const primaryBtn: React.CSSProperties = {
