@@ -96,6 +96,15 @@ def main() -> int:
         if token not in homepage_css:
             failures.append(f"public homepage must use approved brand token: {token}")
     landing_page = read("src/pages/LandingCanonical.tsx")
+    static_homepage = read("public/marketing/index.html")
+    if "The Home of<br><span>Human Progress.</span>" not in static_homepage:
+        failures.append("served static marketing homepage must visibly use The Home of Human Progress")
+    if "MAKE MORE POSSIBLE" not in static_homepage:
+        failures.append("served static marketing homepage must visibly use the Make More Possible tagline")
+    if '<span class="brand-symbol">A</span>' in static_homepage or "AVENIZE<small>" in static_homepage:
+        failures.append("served static marketing homepage must use the lowercase text-only Avenize wordmark")
+    if '<a class="brand home-brand" href="/" aria-label="avenize home">avenize</a>' not in static_homepage:
+        failures.append("served static marketing header must use the lowercase text-only Avenize wordmark")
     if 'className="av-home-nav__brand-mark"' in landing_page or ">AVENIZE</span>" in landing_page:
         failures.append("public homepage header must use the lowercase text-only Avenize wordmark")
     if "The Home of Human Progress" not in landing_page:
