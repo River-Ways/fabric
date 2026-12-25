@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Loader2, Mail, ShieldCheck } from 'lucide-react'
@@ -83,7 +83,7 @@ export default function PublicDeleteAccount() {
     return () => { active = false }
   }, [session?.user.id, session, navigate, loadRequest])
 
-  const handleSendLink = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSendLink = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const normalizedEmail = email.trim().toLowerCase()
     if (!normalizedEmail || sending) return
