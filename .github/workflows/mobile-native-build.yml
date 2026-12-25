@@ -15,9 +15,6 @@ on:
       - 'capacitor.config.ts'
       - 'scripts/generate-mobile-assets.mjs'
       - '.github/workflows/mobile-native-build.yml'
-  # Without this the native gates only ran after a merge, so a change that
-  # broke the Android/iOS build was discovered by a broken main rather than by
-  # the pull request that caused it.
   pull_request:
     branches: [main]
     paths:
@@ -44,9 +41,6 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          # Match .nvmrc / the Cloudflare build image. A gate that typechecks
-          # and bundles on a different major than the one that ships cannot be
-          # trusted to predict the artifact.
           node-version-file: '.nvmrc'
           cache: npm
       - name: Setup Java
@@ -58,23 +52,17 @@ jobs:
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Install Chromium for mobile wordmark assets
+        run: npx playwright install --with-deps chromium
+      - name: Generate text-only avenize launcher and splash assets
+        run: node scripts/generate-mobile-assets.mjs
       - name: Build web assets
         run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-
       - name: Verify the build carries a real Supabase project (not the placeholder)
         run: node scripts/verify-native-bundle-env.mjs
-
-      - name: Install Chromium for mobile wordmark assets
-        run: npx playwright install --with-deps chromium
-      - name: Generate text-only avenize launcher and splash assets
-        run: node scripts/generate-mobile-assets.mjs
-      - name: Install Chromium for mobile wordmark assets
-        run: npx playwright install chromium
-      - name: Generate text-only avenize mobile assets
-        run: node scripts/generate-mobile-assets.mjs
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Build Android debug APK
@@ -96,34 +84,29 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          # Match .nvmrc / the Cloudflare build image. A gate that typechecks
-          # and bundles on a different major than the one that ships cannot be
-          # trusted to predict the artifact.
           node-version-file: '.nvmrc'
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Install Chromium for mobile wordmark assets
+        run: npx playwright install chromium
+      - name: Generate text-only avenize launcher and splash assets
+        run: node scripts/generate-mobile-assets.mjs
       - name: Build web assets
         run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-
       - name: Verify the build carries a real Supabase project (not the placeholder)
         run: node scripts/verify-native-bundle-env.mjs
-
-      - name: Install Chromium for mobile wordmark assets
-        run: npx playwright install --with-deps chromium
-      - name: Generate text-only avenize mobile assets
-        run: node scripts/generate-mobile-assets.mjs
       - name: Sync Capacitor
         run: npx cap sync ios
       - name: Build iOS simulator target
         run: |
           # Capacitor 8 resolves iOS plugins over Swift Package Manager, so
-          # `cap sync ios` writes ios/App/CapApp-SPM/Package.swift and no
-          # App.xcworkspace is ever generated (there is no Podfile). Build the
-          # project directly — `-workspace` would target a path that cannot exist.
+          # cap sync writes ios/App/CapApp-SPM/Package.swift and no App.xcworkspace
+          # is generated. Build the project directly rather than targeting a
+          # workspace path that cannot exist.
           test -d ios/App/App.xcodeproj
           xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
       - name: Publish iOS simulator artifact
