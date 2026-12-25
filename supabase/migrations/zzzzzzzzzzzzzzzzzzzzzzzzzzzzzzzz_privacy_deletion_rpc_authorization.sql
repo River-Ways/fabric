@@ -29,7 +29,7 @@ BEGIN
   UPDATE public.account_deletion_requests r
   SET status = 'manual_review',
       resolution_note = 'Manual privacy review required: no business organization or retention policy could be resolved; no automatic account deletion was attempted.'
-  WHERE r.status = 'requested'
+  WHERE (r.status = 'requested' OR (r.status = 'in_review' AND r.updated_at <= now() - interval '15 minutes'))
     AND NOT EXISTS (
       SELECT 1
       FROM public.businesses b
