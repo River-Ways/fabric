@@ -24,10 +24,12 @@ const publicBookingUsesRpc = /supabase\.rpc\(['"]get_public_booking_page['"]/.te
   && /supabase\.rpc\(['"]get_public_booking_availability['"]/.test(publicBookingPage)
 const publicBookingUsesDirectTables = /supabase\s*\.from\(\s*['"](?:businesses|clients|appointments|services|staff)['"]\s*\)/.test(publicBookingPage)
 const businessesTenantScoped = /CREATE POLICY businesses_member_select[\s\S]{0,800}?get_current_accessible_businesses/i.test(allMigrationSql)
+const servicesTenantScoped = /CREATE POLICY services_business_select[\s\S]{0,800}?TO authenticated[\s\S]{0,500}?get_current_accessible_businesses/i.test(allMigrationSql)
 const failures = []
 if (!hasPublicBookingPageRpc || !hasPublicAvailabilityRpc) failures.push('public booking read projections are missing')
 if (!publicBookingUsesRpc || publicBookingUsesDirectTables) failures.push('public booking frontend is not RPC-only')
 if (!businessesTenantScoped) failures.push('businesses table lacks hierarchy-aware member SELECT policy')
+if (!servicesTenantScoped) failures.push('services table exposes direct reads beyond accessible business membership')
 if (clientsPublicUpdate) failures.push('clients: anonymous UPDATE policy remains active')
 if (clientsPublicInsert) failures.push('clients: anonymous INSERT policy remains active')
 if (appointmentsPublicSelect) failures.push('appointments: broad anonymous SELECT policy remains active')
