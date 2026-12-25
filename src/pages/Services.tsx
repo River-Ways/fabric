@@ -44,7 +44,7 @@ export default function Services() {
   useEffect(() => {
     if (staff?.business_id) {
       // The public booking page resolves a business by slug; surface the link
-      // so the admin can share it. Falls back to the default-booking URL.
+      // so the admin can share it. A slug-less business has no public booking URL yet.
       supabase
         .from('businesses')
         .select('slug')
@@ -52,7 +52,7 @@ export default function Services() {
         .maybeSingle()
         .then(({ data }) => {
           const slug = data?.slug
-          setBookingLink(slug ? `/book/${slug}` : '/book')
+          setBookingLink(slug ? `/book/${slug}` : '')
         })
     }
   }, [staff])
