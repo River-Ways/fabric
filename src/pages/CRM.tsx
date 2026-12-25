@@ -1,5 +1,5 @@
 import { formatDate, formatCurrency, formatCompactCurrency } from '../lib/format'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Plus, Search, Users, X, Sparkles } from 'lucide-react'
 import { AvenizeIcon } from '../components/ui/avenize-icon'
 import type { AvenizeCardKind } from '../components/ui/avenize-visual-cards'
@@ -83,20 +83,7 @@ export default function CRM() {
 
   const bid = activeBusinessId ?? staff?.business_id ?? null
 
-  useEffect(() => {
-    if (bid) {
-      void loadData()
-    } else if (!businessLoading) {
-      // Invalidate in-flight reads when the active workspace is cleared.
-      loadRequestId.current += 1
-      setDeals([])
-      setContacts([])
-      setLoading(false)
-      setLoadError('Choose a business workspace to use CRM.')
-    }
-  }, [bid, businessLoading])
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     const requestId = ++loadRequestId.current
     if (!bid) {
       setLoading(false)
@@ -127,7 +114,25 @@ export default function CRM() {
     } finally {
       if (requestId === loadRequestId.current) setLoading(false)
     }
-  }
+  }, [bid, showToast])
+
+  const clearWorkspaceData = useCallback(() => {
+    loadRequestId.current += 1
+    setDeals([])
+    setContacts([])
+    setLoading(false)
+    setLoadError('Choose a business workspace to use CRM.')
+  }, [])
+
+  useEffect(() => {
+    if (bid) {
+      void loadData()
+    } else if (!businessLoading) {
+      clearWorkspaceData()
+    }
+  }, [bid, businessLoading, loadData, clearWorkspaceData])
+
+
 
   const addDeal = async () => {
     if (!newDealForm.title || !newDealForm.contact_name || !bid) {
