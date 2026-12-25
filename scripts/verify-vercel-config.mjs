@@ -49,7 +49,7 @@ const previewHostPattern = 'fabric-[a-z0-9-]+\\.vercel\\.app'
 if (hasHostRule(config.redirects ?? [], previewHostPattern, '/app')) pass('generated Vercel app previews open at /app')
 else fail('generated Vercel app previews must open at /app')
 if ((config.rewrites ?? []).some((item) =>
-  item.source === '/(app|login|signup|forgot-password|update-password|onboarding|auth/callback)(.*)' &&
+  item.source === '/(.*)' &&
   item.has?.some((condition) => condition.type === 'host' && condition.value === previewHostPattern) &&
   item.destination === '/index.html')) pass('generated Vercel app previews have auth-route SPA fallback')
 else fail('generated Vercel app previews must have auth-route SPA fallback')
