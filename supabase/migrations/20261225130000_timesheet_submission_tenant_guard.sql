@@ -96,3 +96,8 @@ COMMENT ON FUNCTION public.submit_timesheet(UUID, UUID) IS
 -- contract exists; the no-argument, auth.uid()-bound overload remains available.
 REVOKE ALL ON FUNCTION public.get_active_time_entry(UUID) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_active_time_entry(UUID) TO service_role;
+
+-- Totals are maintained by the SECURITY DEFINER trigger and the guarded
+-- submit RPC; direct client execution would permit arbitrary timesheet IDs.
+REVOKE ALL ON FUNCTION public.recompute_timesheet_totals(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.recompute_timesheet_totals(UUID) TO service_role;
