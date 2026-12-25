@@ -175,7 +175,7 @@ export default function Shell() {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [sidebarPosition, setSidebarPosition] = useState<'left' | 'right'>('left')
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true)
 
   useEffect(() => {
     const saved = window.localStorage.getItem('avenize-sidebar-position')
