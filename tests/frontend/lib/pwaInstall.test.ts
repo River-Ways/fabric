@@ -28,6 +28,8 @@ describe('Avenize installable web app contract', () => {
 
   it('keeps the install manifest and service worker on the app origin', () => {
     const boot = readFileSync(fromTest('../../../public/boot.js'), 'utf8')
+    const html = readFileSync(fromTest('../../../index.html'), 'utf8')
+    expect(html).not.toContain('rel="manifest"')
     expect(boot).toContain("host === 'app.avenize.com'")
     expect(boot).toContain("manifest.href = '/manifest.json'")
     expect(boot).toContain("navigator.serviceWorker.register('/sw.js')")
