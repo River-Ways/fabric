@@ -112,7 +112,7 @@ def main() -> int:
         fail("Android theme colors must use the forest and solar-gold identity", failures)
     if '<string name="app_name">avenize</string>' not in android_strings:
         fail("Android launcher name must use lowercase avenize", failures)
-    if "<key>CFBundleDisplayName</key>\\n  <string>avenize</string>" not in ios_info:
+    if "<key>CFBundleDisplayName</key>\n  <string>avenize</string>" not in ios_info:
         fail("iOS display name must use lowercase avenize", failures)
     if "AppIcon-512@2x.png" not in mobile_assets or "splash-2732x2732.png" not in mobile_assets:
         fail("mobile asset generator must emit the iOS wordmark app icon and splash assets", failures)
