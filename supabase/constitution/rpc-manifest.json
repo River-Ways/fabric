@@ -578,7 +578,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privacy_deletion_lifecycle_recovery.sql",
       "frontend_referenced": false,
       "name": "claim_account_deletion_requests",
       "security_sensitive": true,
@@ -1530,7 +1530,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privacy_deletion_lifecycle_recovery.sql",
       "frontend_referenced": false,
       "name": "finalize_account_deletion",
       "security_sensitive": true,
