@@ -460,3 +460,15 @@ body{font-family:'Plus Jakarta Sans Variable',system-ui,sans-serif;color:#101614
 :where(code,pre,kbd,samp,.technical){font-family:'JetBrains Mono Variable',ui-monospace,monospace}
 .avenize-home{--ink:#101614;--muted:#55615C;--paper:#F5F1E6;--soft:#EAE6DB;--accent:#12372A;color:var(--ink);background:var(--paper);font-family:'Plus Jakarta Sans Variable',system-ui,sans-serif}
 .avenize-home .home-primary,.avenize-home .button,.site-navlinks a.site-header-cta{background:#12372A!important;border-color:#12372A!important}
+
+/* Final public-surface brand authority. */
+:root{--av-forest:#12372A;--av-parchment:#F5F1E6;--av-obsidian:#101614;--av-slate:#55615C;--av-emerald:#0F7A55;--av-gold:#D9A21B}
+body{font-family:'Plus Jakarta Sans Variable',system-ui,sans-serif!important;background:#F5F1E6!important;color:#101614!important}
+body a{color:#12372A}
+body .button,body a.button,body button.button{background:#12372A!important;border-color:#12372A!important;color:#F5F1E6!important}
+body .button.secondary,body a.secondary{background:#EAE6DB!important;color:#12372A!important;border-color:#D9DED8!important}
+.avenize-home{--ink:#101614;--muted:#55615C;--paper:#F5F1E6;--soft:#EAE6DB;--accent:#12372A;background:#F5F1E6;color:#101614}
+.avenize-home .home-roles{background:#12372A;color:#F5F1E6}
+.avenize-home .home-primary,.avenize-home .button,.site-navlinks a.site-header-cta{background:#12372A!important;border-color:#12372A!important}
+.avenize-home h1,.avenize-home h2,.avenize-home h3{font-family:'Fraunces Variable',Georgia,serif}
+.avenize-home code,.avenize-home pre{font-family:'JetBrains Mono Variable',ui-monospace,monospace}
