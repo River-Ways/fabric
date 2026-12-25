@@ -112,16 +112,16 @@
           const hasChecksum = assets.some((asset) => asset.name === 'avenize-android.apk.sha256' && asset.size > 0)
           const notes = candidate.body || ''
           return hasApk && hasChecksum
-            && /APK SHA-256:\\s*[a-f0-9]{64}/i.test(notes)
-            && /Signer certificate SHA-256:\\s*[a-f0-9]{64}/i.test(notes)
+            && /APK SHA-256:\s*[a-f0-9]{64}/i.test(notes)
+            && /Signer certificate SHA-256:\s*[a-f0-9]{64}/i.test(notes)
         })
         if (!release) throw new Error('No signed Android release with verified metadata was found')
         const assets = Array.isArray(release.assets) ? release.assets : []
         const apk = assets.find((asset) => asset.name === 'avenize-android.apk' && asset.size > 0)
         const checksum = assets.find((asset) => asset.name === 'avenize-android.apk.sha256' && asset.size > 0)
         const notes = release.body || ''
-        const apkHash = notes.match(/APK SHA-256:\\s*([a-f0-9]{64})/i)
-        const signerHash = notes.match(/Signer certificate SHA-256:\\s*([a-f0-9]{64})/i)
+        const apkHash = notes.match(/APK SHA-256:\s*([a-f0-9]{64})/i)
+        const signerHash = notes.match(/Signer certificate SHA-256:\s*([a-f0-9]{64})/i)
         if (!apk || !checksum || !apkHash || !signerHash) throw new Error('Release is missing verified APK metadata')
 
         document.getElementById('release-version').textContent = release.tag_name || 'Latest'
