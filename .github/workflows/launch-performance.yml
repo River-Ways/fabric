@@ -22,6 +22,14 @@ jobs:
   performance:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # This job validates the public marketing surface and signup navigation,
+    # not authentication. Use inert, syntactically valid public Supabase values
+    # so the bundle does not fall back to placeholder.supabase.co or emit a
+    # misleading missing-config error. Auth is verified by the dedicated
+    # preview/customer-journey workflows with their isolated project config.
+    env:
+      VITE_SUPABASE_URL: https://avenize-ci-test-project.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_avenize_ci_test_key_1234567890
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
