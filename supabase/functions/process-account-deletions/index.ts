@@ -1,18 +1,27 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const url=Deno.env.get("SUPABASE_URL")!, serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const admin=createClient(url,serviceKey);
-Deno.serve(async(req)=>{
- if(req.method!=="POST") return new Response("Method Not Allowed",{status:405});
- if((req.headers.get("authorization")??"")!==`Bearer ${serviceKey}`) return new Response("Unauthorized",{status:401});
- const {data:claims,error}=await admin.rpc("claim_account_deletion_requests",{p_limit:25});
- if(error){console.error("privacy claim failed",error);return Response.json({ok:false,error:"claim_failed"},{status:500});}
- let completed=0,deferred=0;
- for(const r of claims??[]){
-  const d=await admin.auth.admin.deleteUser(r.user_id);
-  if(d.error){deferred++;await admin.rpc("finalize_account_deletion",{p_request_id:r.request_id,p_success:false,p_note:`Auth deletion failed: ${d.error.message}`});continue;}
-  const f=await admin.rpc("finalize_account_deletion",{p_request_id:r.request_id,p_success:true,p_note:"Personal account authentication record deleted by privacy processor."});
-  if(f.error){console.error("privacy finalize failed",r.request_id,f.error);deferred++;}else completed++;
- }
- return Response.json({ok:true,claimed:claims?.length??0,completed,deferred});
+
+// Account deletion is intentionally fail-closed until the complete personal-data
+// purge/pseudonymization workflow, multi-business ownership transfer, legal-hold
+// checks, downstream processor deletion, backup lifecycle and completion evidence
+// are implemented and independently verified.
+//
+// The old processor deleted only auth.users and then marked the request completed.
+// The scheduled cron job is removed by the append-only pause migration. Keep this
+// endpoint inert as defense in depth; do not re-enable it by setting a secret.
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204 });
+  }
+  if (req.method !== "POST") {
+    return new Response("Method Not Allowed", { status: 405 });
+  }
+  return Response.json(
+    {
+      ok: false,
+      error: "account_deletion_processor_disabled",
+      message: "Your request remains pending privacy review. No personal data has been erased.",
+    },
+    { status: 503 },
+  );
 });
