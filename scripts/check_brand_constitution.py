@@ -58,6 +58,7 @@ def main() -> int:
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
     marketing_html = read("public/marketing/index.html")
+    public_css = read("public/discovery.css")
     mark_component = read("src/components/AvenizeMark.tsx")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
@@ -74,6 +75,9 @@ def main() -> int:
             failures.append(f"canonical brand CSS is missing {label} token: {token}")
     if "--av-primary: #12372A" not in app_css or "--av-text: #101614" not in app_css:
         failures.append("authenticated app overrides must use forest primary and obsidian text")
+    for token in ("--av-public-ink: #101614", "--av-public-paper: #F5F1E6", "--av-public-accent: #12372A"):
+        if token not in public_css:
+            failures.append(f"public marketing CSS is missing current brand token: {token}")
     if 'content="#12372A"' not in index_html and 'content="#12372a"' not in index_html.lower():
         failures.append("index.html theme-color must use the approved forest token")
     if "The Avenue for Business" in index_html or "The Avenue for Business" in brand_css or "The Avenue for Business" in marketing_html:
