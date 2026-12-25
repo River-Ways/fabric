@@ -28,6 +28,11 @@ function pageSvg(width, height) {
   return `<html><body style="margin:0;width:${width}px;height:${height}px;background:${PAPER};display:grid;place-items:center"><img src="${markData}" style="width:${side}px;height:${side}px;object-fit:contain" /></body></html>`
 }
 
+function socialSvg(width, height) {
+  const markSize = 250
+  return `<html><body style="margin:0;width:${width}px;height:${height}px;background:${BRAND};color:${PAPER};display:flex;align-items:center;justify-content:center;gap:34px;font-family:Arial,sans-serif"><img src="${markData}" style="width:${markSize}px;height:${markSize}px;object-fit:contain" /><div style="font-size:88px;font-weight:600;letter-spacing:-4px">avenize</div></body></html>`
+}
+
 for (const [dpi, size] of Object.entries(SIZES)) {
   const dir = `android/app/src/main/res/mipmap-${dpi}`
   await render(`${dir}/ic_launcher.png`, size, size, iconSvg(size))
@@ -53,6 +58,7 @@ await render('public/brand/avenize-icon-192.png', 192, 192, iconSvg(192))
 await render('public/brand/avenize-icon-512.png', 512, 512, iconSvg(512))
 await render('public/brand/avenize-maskable-512.png', 512, 512, iconSvg(512, 140))
 await render('public/brand/avenize-apple-touch-icon.png', 180, 180, iconSvg(180))
+await render('public/og-image.png', 1200, 630, socialSvg(1200, 630))
 
 // Xcode's universal app icon and launch-screen image set.
 await render('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 1024, iconSvg(1024))
