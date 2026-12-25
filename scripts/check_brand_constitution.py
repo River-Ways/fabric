@@ -159,8 +159,8 @@ def main() -> int:
         for value in retired_runtime_values:
             if value.lower() in source.lower():
                 failures.append(f"retired brand value {value} remains in public surface {path}")
-    if "brand-symbol" in public_sources["public/marketing/index.html"]:
-        failures.append("static marketing shell must use the lowercase text-only wordmark")
+    if "brand-symbol" in public_sources["public/marketing/index.html"] or ".brand-symbol" in public_sources["public/discovery.css"]:
+        failures.append("static marketing shell must use the lowercase text-only wordmark without legacy symbol styling")
 
     prohibited = ("#8B5CF6", "#6366F1", "bg-purple-", "text-purple-", "border-purple-", "bg-violet-", "text-violet-", "border-violet-")
     for base in (ROOT / "src/pages", ROOT / "src/components", ROOT / "src/lib", ROOT / "src/hooks"):
