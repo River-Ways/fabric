@@ -6600,7 +6600,7 @@
     {
       "kind": "function",
       "name": "emit_platform_activity",
-      "defined_in": "20260821150000_riverways_activity_ops.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_writer_rpc_grants.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6964,7 +6964,7 @@
     {
       "kind": "function",
       "name": "finalize_account_deletion",
-      "defined_in": "20261225200000_account_deletion_multibusiness_guard.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_writer_rpc_grants.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7052,7 +7052,7 @@
     {
       "kind": "function",
       "name": "generate_meeting_token",
-      "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_writer_rpc_grants.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9683,7 +9683,7 @@
     {
       "kind": "function",
       "name": "respond_to_quote",
-      "defined_in": "zzzzzzzzzzzzzz_quote_portal_contract_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_writer_rpc_grants.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10509,7 +10509,7 @@
     {
       "kind": "function",
       "name": "send_meeting_chat_guest",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_writer_rpc_grants.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11490,7 +11490,7 @@
     {
       "kind": "function",
       "name": "verify_api_key",
-      "defined_in": "20260101000014_api_key_gateway.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_writer_rpc_grants.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,

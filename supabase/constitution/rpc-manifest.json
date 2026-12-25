@@ -1390,7 +1390,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260821150000_riverways_activity_ops.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_writer_rpc_grants.sql",
       "frontend_referenced": true,
       "name": "emit_platform_activity",
       "security_sensitive": true,
@@ -1621,7 +1621,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261225200000_account_deletion_multibusiness_guard.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_writer_rpc_grants.sql",
       "frontend_referenced": false,
       "name": "finalize_account_deletion",
       "security_sensitive": true,
@@ -1677,7 +1677,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_writer_rpc_grants.sql",
       "frontend_referenced": true,
       "name": "generate_meeting_token",
       "security_sensitive": true,
@@ -3343,7 +3343,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzz_quote_portal_contract_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_writer_rpc_grants.sql",
       "frontend_referenced": true,
       "name": "respond_to_quote",
       "security_sensitive": true,
@@ -3868,7 +3868,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_writer_rpc_grants.sql",
       "frontend_referenced": true,
       "name": "send_meeting_chat_guest",
       "security_sensitive": true,
@@ -4491,7 +4491,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260101000014_api_key_gateway.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_writer_rpc_grants.sql",
       "frontend_referenced": false,
       "name": "verify_api_key",
       "security_sensitive": true,
