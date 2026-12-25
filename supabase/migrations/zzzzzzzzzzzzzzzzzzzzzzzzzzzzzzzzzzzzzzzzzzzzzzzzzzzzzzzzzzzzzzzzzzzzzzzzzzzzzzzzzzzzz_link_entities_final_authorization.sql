@@ -1,0 +1,1 @@
+-- Final authorization override for link_entities.
