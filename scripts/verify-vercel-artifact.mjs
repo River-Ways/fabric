@@ -38,7 +38,7 @@ for (const file of ['dist/marketing/index.html', 'dist/pricing/index.html', 'dis
     // Continue rejecting executable inline scripts and inline styles under CSP.
     const executableInlineScript = /<script\b(?![^>]*\bsrc=)(?![^>]*\btype=["']application\/ld\+json["'])[^>]*>/i.test(html)
     const inlineStyle = /<style\b/i.test(html)
-    if (!html.includes('name="meta-pixel-id"') || !html.includes(pixelId) || !html.includes('/marketing-consent.js') || !html.includes('/marketing-consent.css') || routeAssetsMissing) {
+    if (!html.includes('name="theme-color" content="#12372A"') || !html.includes('name="meta-pixel-id"') || !html.includes(pixelId) || !html.includes('/marketing-consent.js') || !html.includes('/marketing-consent.css') || routeAssetsMissing) {
       failures.push('static public page is missing consent/route assets or Pixel metadata: ' + file)
     }
     if (executableInlineScript || inlineStyle) {
