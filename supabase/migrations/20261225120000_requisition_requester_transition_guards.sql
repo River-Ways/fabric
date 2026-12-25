@@ -12,7 +12,7 @@ AS $fn$
 DECLARE
   v_staff RECORD;
   v_req RECORD;
-  v_category RECORD;
+  v_category public.requisition_categories%ROWTYPE;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
