@@ -55,23 +55,29 @@ SELECT set_config('request.jwt.claims',
   '{"sub":"b3100000-0000-0000-0000-000000000001","role":"authenticated"}', false);
 
 -- Manager cannot approve or deny another business' request.
-DO $cross_tenant$
+DO $cross_tenant_approval$
 BEGIN
   BEGIN
     PERFORM public.approve_time_off('b3500000-0000-0000-0000-000000000002');
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: cross-business time-off approval denied';
+    RETURN;
   END;
+  RAISE EXCEPTION 'FAIL: manager approved another business time-off request';
+END
+$cross_tenant_approval$;
 
+DO $cross_tenant_denial$
+BEGIN
   BEGIN
     PERFORM public.deny_time_off('b3500000-0000-0000-0000-000000000002', 'Not our employee');
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: cross-business time-off denial denied';
     RETURN;
   END;
-  RAISE EXCEPTION 'FAIL: manager changed another business time-off request';
+  RAISE EXCEPTION 'FAIL: manager denied another business time-off request';
 END
-$cross_tenant$;
+$cross_tenant_denial$;
 
 -- Manager cannot approve their own request.
 DO $self_approval$
