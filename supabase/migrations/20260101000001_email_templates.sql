@@ -32,6 +32,13 @@ ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS cta_text TEXT;
 ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS is_default BOOLEAN;
 
 -- Insert default Avenize branded templates
+-- NULL business_id values are distinct under the table's ordinary UNIQUE
+-- constraint, so defaults need their own partial unique index before the
+-- replay-safe seed upsert below can be planned on a fresh migration chain.
+CREATE UNIQUE INDEX IF NOT EXISTS email_templates_default_type_unique
+  ON email_templates (template_type)
+  WHERE business_id IS NULL AND is_default IS TRUE;
+
 INSERT INTO email_templates (template_type, subject, heading, body, cta_text, is_default) VALUES
 (
   'welcome_owner',
