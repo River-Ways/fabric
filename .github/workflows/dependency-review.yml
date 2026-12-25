@@ -3,6 +3,7 @@ name: Dependency Review
 on:
   pull_request:
     branches: [main, 'feat/vercel-production-compliance']
+  workflow_dispatch:
 
 permissions:
   contents: read
