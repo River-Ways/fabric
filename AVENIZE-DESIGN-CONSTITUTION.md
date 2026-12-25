@@ -376,7 +376,7 @@ Required:
 
 Critical workflow accessibility failures are release blockers.
 
-## 19 — MOTION
+## 20 — MOTION
 
 Motion explains:
 **direction · continuity · state · progress · cause and effect**
@@ -401,7 +401,7 @@ Respect `prefers-reduced-motion`.
 
 No perpetual movement, flashing, ornamental particles or gratuitous bounce.
 
-## 20 — CREATIVE INTERACTION
+## 21 — CREATIVE INTERACTION
 
 Creative techniques may be used for:
 - onboarding;
@@ -417,7 +417,7 @@ Creativity must follow clarity.
 
 React Bits, Magic UI, 21st.dev, Rive, Lottie, GSAP or other resources are references/tools, not visual authorities. They must never override Avenize's design language.
 
-## 21 — NOTIFICATION AND ATTENTION
+## 22 — NOTIFICATION AND ATTENTION
 
 Notifications must respect attention.
 
@@ -435,7 +435,7 @@ Distinguish:
 
 Avoid notification spam. Important events should be actionable.
 
-## 22 — PERMISSIONS AND MULTI-COMPANY CONTEXT
+## 23 — PERMISSIONS AND MULTI-COMPANY CONTEXT
 
 Avenize supports complex organization relationships.
 
@@ -451,7 +451,7 @@ Users must not accidentally operate on the wrong company.
 
 Permission failures must be understandable without exposing security internals.
 
-## 23 — DATA TRUST
+## 24 — DATA TRUST
 
 Business users need to know:
 - when information was updated;
@@ -463,7 +463,7 @@ Business users need to know:
 
 Use activity history, provenance and audit surfaces where the workflow requires them.
 
-## 24 — AUTOMATION
+## 25 — AUTOMATION
 
 Automation must not feel like invisible magic.
 
@@ -476,7 +476,7 @@ For consequential automation, show:
 - what failed;
 - how to pause/recover.
 
-## 25 — SARAH
+## 26 — SARAH
 
 Sarah is part of Avenize, not a separate visual product.
 
@@ -498,7 +498,7 @@ Sarah responses should prefer actionable business objects over walls of prose.
 
 AI suggestions must be distinguishable from completed actions.
 
-## 26 — GLOBAL UX
+## 27 — GLOBAL UX
 
 Avenize is designed for global businesses.
 
@@ -516,7 +516,7 @@ Handle:
 
 Do not assume Nigerian formatting is universal.
 
-## 27 — PRIVACY AND SECURITY UX
+## 28 — PRIVACY AND SECURITY UX
 
 Privacy and security should be understandable.
 
@@ -534,7 +534,7 @@ Handle clearly:
 
 Do not create fear through unnecessary security theatre.
 
-## 28 — PERFORMANCE AS UX
+## 29 — PERFORMANCE AS UX
 
 A beautiful interface that feels slow has failed.
 
@@ -551,7 +551,7 @@ Prefer:
 
 Do not add a library when CSS, native browser capability or an existing Avenize primitive is sufficient.
 
-## 29 — HELP AND LEARNING
+## 30 — HELP AND LEARNING
 
 Teach users in context.
 
@@ -565,7 +565,7 @@ Use:
 
 Do not force users through long tutorials to learn ordinary workflows.
 
-## 30 — PERSONALIZATION
+## 31 — PERSONALIZATION
 
 Allow useful personalization without fragmenting the product:
 - saved views;
@@ -578,7 +578,7 @@ Allow useful personalization without fragmenting the product:
 
 Personalization must not change core interaction rules.
 
-## 31 — PRODUCT/MARKETING CONTINUITY
+## 32 — PRODUCT/MARKETING CONTINUITY
 
 `avenize.com` and `app.avenize.com` must feel like one product.
 
@@ -593,7 +593,7 @@ They share:
 
 Marketing may be more expressive, but must not promise an experience the product does not deliver.
 
-## 32 — UX OBSERVABILITY
+## 33 — UX OBSERVABILITY
 
 Measure where the product makes people work too hard.
 
@@ -609,7 +609,7 @@ Where instrumentation exists, use it to identify:
 
 UX data is for improving the product, not for adding noise to the interface.
 
-## 33 — REMOVE BEFORE ADD
+## 34 — REMOVE BEFORE ADD
 
 Before adding:
 - a card;
@@ -627,7 +627,7 @@ ask:
 
 Avenize should become simpler as it becomes more powerful.
 
-## 34 — RESEARCH LAW
+## 35 — RESEARCH LAW
 
 Use real shipped products and real flows for research.
 
@@ -652,7 +652,7 @@ Selective creative references:
 Never copy a product. Extract:
 **principle → pattern → Avenize implementation**
 
-## 35 — QUALITY GATE
+## 36 — QUALITY GATE
 
 A feature is not UX-complete until:
 
@@ -670,7 +670,7 @@ A feature is not UX-complete until:
 - performance is acceptable;
 - unnecessary complexity has been removed.
 
-## 36 — FINAL LAW
+## 37 — FINAL LAW
 
 > **Avenize should feel like a calm, intelligent person helping you run your business.**
 
@@ -689,7 +689,7 @@ Power without complexity.
 Simplicity without weakness.**
 
 
-## 26 — MATERIAL, SECURITY AND TRUSTED INTERACTION
+## 38 — MATERIAL, SECURITY AND TRUSTED INTERACTION
 
 Material is semantic, not decorative.
 
