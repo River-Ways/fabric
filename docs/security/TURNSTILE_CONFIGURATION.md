@@ -19,6 +19,7 @@
 5. Confirm the WebAuthn Edge Function environment:
    - `WEBAUTHN_RP_ID=avenize.com` in Production.
    - `WEBAUTHN_ORIGINS=https://app.avenize.com,https://avenize.com,https://www.avenize.com`.
+- `AVENIZE_ALLOWED_ORIGINS` — exact comma-separated production and preview origins for Edge Function CORS; add each preview hostname explicitly, never use a wildcard.
    - For Vercel previews, use the exact preview hostname as the RP ID and allowed origin in that preview environment. Do not use a wildcard origin.
 
 ## What the code now enforces
