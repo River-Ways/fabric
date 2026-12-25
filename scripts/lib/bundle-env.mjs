@@ -19,7 +19,29 @@ import { join } from 'node:path'
 
 export const PLACEHOLDER = 'placeholder.supabase.co'
 export const PROJECT_URL = /https:\/\/[a-z0-9]{15,}\.supabase\.co/g
-export const PUBLISHABLE_KEY = /sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}/
+const PUBLISHABLE_KEY = /sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}/
+const LEGACY_JWT = /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g
+
+/**
+ * Supabase supports both modern sb_publishable_/sb_anon_ keys and legacy anon
+ * JWT keys. Accept only legacy JWTs whose decoded claims identify the Supabase
+ * anon role; never treat a service_role JWT or an arbitrary user session as a
+ * publishable project key.
+ */
+function hasPublishableKey(code) {
+  if (PUBLISHABLE_KEY.test(code)) return true
+  for (const token of code.match(LEGACY_JWT) ?? []) {
+    try {
+      const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'))
+      if (payload.iss === 'supabase' && payload.role === 'anon' && typeof payload.ref === 'string' && payload.ref.length >= 15) {
+        return true
+      }
+    } catch {
+      // Ignore malformed JWT-shaped strings; they are not valid anon keys.
+    }
+  }
+  return false
+}
 
 /** Every JavaScript file under a directory, recursively. */
 export function walkJs(dir) {
@@ -53,7 +75,7 @@ export function inspectBundle(assetsDir) {
   for (const file of files) {
     const code = readFileSync(file, 'utf8')
     for (const match of code.match(PROJECT_URL) ?? []) projectUrls.add(match)
-    if (PUBLISHABLE_KEY.test(code)) sawKey = true
+    if (hasPublishableKey(code)) sawKey = true
     placeholderRefs += code.split(PLACEHOLDER).length - 1
   }
 
