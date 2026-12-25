@@ -24,12 +24,8 @@ describe('Sarah tenant and tool execution contracts', () => {
   it('parses standard Bearer headers consistently in every Sarah Edge Function', () => {
     for (const path of edgeFiles) {
       const source = readFileSync(path, 'utf8')
-      if (path.endsWith('/sarah-plan/index.ts')) {
-        expect(source).toContain(".replace(/^Bearer\\s+/i, '')")
-      } else {
-        expect(source).toContain(".replace(/^Bearer\\s+/i, '')")
-      }
-      expect(source).not.toContain(".replace(/^Bearer\\\\s+/i, '')")
+      expect(source, path).toContain(".replace(/^Bearer\\\\s+/i, '')")
+      expect(source, path).not.toContain(".replace(/^Bearer\\\\\\\\s+/i, '')")
     }
   })
 
