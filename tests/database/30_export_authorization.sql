@@ -79,7 +79,8 @@ BEGIN
     ('55555555-5555-5555-5555-555555555555', 'lead-a@biz-a.test'),
     ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test'),
     ('66666666-6666-6666-6666-666666666666', 'inactive-a@biz-a.test'),
-    ('77777777-7777-7777-7777-777777777777', 'multi-business@avenize.test')
+    ('77777777-7777-7777-7777-777777777777', 'multi-business@avenize.test'),
+    ('88888888-8888-8888-8888-888888888888', 'admin-a@biz-a.test')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.organizations (id, name) VALUES
@@ -99,8 +100,9 @@ BEGIN
     ('aa000000-0000-0000-0000-000000000005', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '55555555-5555-5555-5555-555555555555', 'Lead A',    'lead-a@biz-a.test',     'team_lead','staff', true, true),
     ('aa000000-0000-0000-0000-000000000006', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '66666666-6666-6666-6666-666666666666', 'Inactive A','inactive-a@biz-a.test', 'owner',    'owner', false, false),
     ('bb000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Owner B',   'owner-b@biz-b.test',    'owner',    'owner', true, true),
-    ('bb000000-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '77777777-7777-7777-7777-777777777777', 'Multi Manager B', 'multi-business@avenize.test', 'manager', 'staff', true, true),
-    ('aa000000-0000-0000-0000-000000000007', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '77777777-7777-7777-7777-777777777777', 'Multi Owner A', 'multi-business@avenize.test', 'owner', 'owner', true, true)
+    ('bb000000-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '77777777-7777-7777-7777-777777777777', 'Multi Manager B', 'multi-manager-b@biz-b.test', 'manager', 'staff', true, true),
+    ('aa000000-0000-0000-0000-000000000007', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '77777777-7777-7777-7777-777777777777', 'Multi Owner A', 'multi-owner-a@biz-a.test', 'owner', 'owner', true, true),
+    ('aa000000-0000-0000-0000-000000000008', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '88888888-8888-8888-8888-888888888888', 'Admin A', 'admin-a@biz-a.test', 'admin', 'staff', true, true)
   ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
@@ -111,6 +113,14 @@ SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 SELECT tests.assert_results_eq(
   'SELECT public.can_export_business_data(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'')::text',
   ARRAY['true'], 'owner is authorized for a business-wide export');
+
+SELECT tests.set_user('88888888-8888-8888-8888-888888888888');
+SELECT tests.assert_results_eq(
+  'SELECT public.can_export_business_data(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'')::text',
+  ARRAY['true'], 'admin is authorized for a business-wide export');
+SELECT tests.assert_results_eq(
+  'SELECT public.can_export_scoped_data(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'')::text',
+  ARRAY['true'], 'admin is authorized for a scoped export');
 
 SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 SELECT tests.assert_results_eq(
@@ -195,6 +205,12 @@ SELECT tests.assert_results_eq(
   'SELECT public.can_export_business_data(''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'')::text',
   ARRAY['true'], 'Owner B retains authority over Business B');
 
+-- TEST GROUP 6: the authority resolver is not reachable by authenticated users.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.assert_denied(
+  'SELECT * FROM public.export_authority_for_user(''11111111-1111-1111-1111-111111111111'')',
+  'authenticated cannot call the raw authority resolver for another user');
+
 -- TEST GROUP 7: one identity can hold different roles in different businesses.
 -- A resolver that returns LIMIT 1 can only represent one of these memberships;
 -- both business-scoped answers must remain correct regardless of row order.
@@ -211,12 +227,6 @@ SELECT tests.assert_results_eq(
 SELECT tests.assert_results_eq(
   'SELECT public.can_export_scoped_data(''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'')::text',
   ARRAY['true'], 'multi-business manager retains scoped export authority in Business B');
-
--- TEST GROUP 6: the authority resolver is not reachable by authenticated users.
-SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
-SELECT tests.assert_denied(
-  'SELECT * FROM public.export_authority_for_user(''11111111-1111-1111-1111-111111111111'')',
-  'authenticated cannot call the raw authority resolver for another user');
 
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
