@@ -179,6 +179,51 @@ CREATE POLICY grl_business_create ON public.goods_receipt_lines
       AND cs.role IN ('owner','admin','manager')
   ));
 
+
+-- The original total trigger used the identifier po_id for both a PL/pgSQL
+-- variable and a table column. Qualify the aggregate and recalculate both
+-- parents if an owner/admin moves a line between two same-business POs.
+CREATE OR REPLACE FUNCTION public.recalc_po_total()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $fn$
+DECLARE
+  v_new_po_id UUID;
+  v_old_po_id UUID;
+BEGIN
+  IF TG_OP <> 'INSERT' THEN
+    v_old_po_id := OLD.po_id;
+  END IF;
+  IF TG_OP <> 'DELETE' THEN
+    v_new_po_id := NEW.po_id;
+  END IF;
+
+  IF v_old_po_id IS NOT NULL AND v_old_po_id IS DISTINCT FROM v_new_po_id THEN
+    UPDATE public.purchase_orders po
+    SET total_amount = COALESCE((
+      SELECT SUM(pi.quantity * pi.unit_price)
+      FROM public.purchase_order_items pi
+      WHERE pi.po_id = v_old_po_id
+    ), 0)
+    WHERE po.id = v_old_po_id;
+  END IF;
+
+  IF v_new_po_id IS NOT NULL THEN
+    UPDATE public.purchase_orders po
+    SET total_amount = COALESCE((
+      SELECT SUM(pi.quantity * pi.unit_price)
+      FROM public.purchase_order_items pi
+      WHERE pi.po_id = v_new_po_id
+    ), 0)
+    WHERE po.id = v_new_po_id;
+  END IF;
+
+  RETURN NULL;
+END;
+$fn$;
+
 -- The trigger is the final integrity boundary, including for service_role
 -- callers that bypass RLS. It locks the receipt, PO and line, verifies the
 -- receipt's PO and business match the referenced item, prevents over-receipt,
