@@ -24,16 +24,16 @@ BEGIN
     ('d8000000-0000-4000-8000-000000000013', 'deletion.orphan@probe.test', '{"full_name":"Deletion Orphan"}'::jsonb)
   ON CONFLICT (id) DO NOTHING;
 
-  INSERT INTO public.staff (id, business_id, user_id, name, full_name, email, role, member_kind, active, is_active)
+  INSERT INTO public.staff (id, business_id, user_id, role, member_kind, active, is_active)
   VALUES
     ('d8000000-0000-4000-8000-000000000009', 'd8000000-0000-4000-8000-000000000003',
-     'd8000000-0000-4000-8000-000000000005', 'Deletion Staff', 'Deletion Staff', 'deletion.staff@probe.test', 'staff', 'staff', true, true),
+     'd8000000-0000-4000-8000-000000000005', 'staff', 'staff', true, true),
     ('d8000000-0000-4000-8000-000000000010', 'd8000000-0000-4000-8000-000000000003',
-     'd8000000-0000-4000-8000-000000000006', 'Deletion Owner One', 'Deletion Owner One', 'deletion.owner.one@probe.test', 'owner', 'owner', true, true),
+     'd8000000-0000-4000-8000-000000000006', 'owner', 'owner', true, true),
     ('d8000000-0000-4000-8000-000000000011', 'd8000000-0000-4000-8000-000000000003',
-     'd8000000-0000-4000-8000-000000000007', 'Deletion Owner Two', 'Deletion Owner Two', 'deletion.owner.two@probe.test', 'owner', 'owner', true, true),
+     'd8000000-0000-4000-8000-000000000007', 'owner', 'owner', true, true),
     ('d8000000-0000-4000-8000-000000000012', 'd8000000-0000-4000-8000-000000000004',
-     'd8000000-0000-4000-8000-000000000008', 'Deletion Sole Owner', 'Deletion Sole Owner', 'deletion.sole.owner@probe.test', 'owner', 'owner', true, true)
+     'd8000000-0000-4000-8000-000000000008', 'owner', 'owner', true, true)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.organization_data_retention_policies
