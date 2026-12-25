@@ -56,6 +56,13 @@ def main():
     if 'https://avenize.com/answers/small-business-management-software' not in sitemap: fail('sitemap missing small-business management guide')
     if 'https://avenize.com/answers/small-business-management-software' not in llms: fail('llms missing small-business management guide')
     if 'https://avenize.com/answers/small-business-management-software' not in full: fail('llms-full missing small-business management guide')
+    workflow_guide=read(PUBLIC/'answers'/'manage-business-whatsapp-spreadsheets'/'index.html')
+    for token in ('How do you manage a business when everything is in WhatsApp and spreadsheets?','Keep conversations. Give the work a home.','A five-step transition that does not disrupt the business','Avenize is not a WhatsApp replacement','FAQPage','og:image','twitter:card'):
+        if token not in workflow_guide: fail(f'WhatsApp/spreadsheet workflow guide missing required content/metadata: {token}')
+    if 'https://avenize.com/answers/manage-business-whatsapp-spreadsheets' not in sitemap: fail('sitemap missing WhatsApp/spreadsheet workflow guide')
+    if 'https://avenize.com/answers/manage-business-whatsapp-spreadsheets' not in llms: fail('llms missing WhatsApp/spreadsheet workflow guide')
+    if 'https://avenize.com/answers/manage-business-whatsapp-spreadsheets' not in full: fail('llms-full missing WhatsApp/spreadsheet workflow guide')
+    if "'/answers/manage-business-whatsapp-spreadsheets'" not in static_manifest: fail('Cloudflare Worker manifest missing WhatsApp/spreadsheet workflow guide')
     if "'/answers/small-business-management-software'" not in static_manifest: fail('Cloudflare Worker manifest missing small-business management guide')
     if "'/answers/who-is-avenize-for'" not in static_manifest: fail('Cloudflare Worker manifest missing audience answer page')
     if 'https://avenize.com/answers/who-is-avenize-for' not in sitemap: fail('sitemap missing audience answer page')
