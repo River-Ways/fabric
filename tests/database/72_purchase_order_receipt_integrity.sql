@@ -22,7 +22,7 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.staff (id, business_id, user_id, email, name, full_name, role, member_kind, is_active, active)
 VALUES
   ('af400000-0000-0000-0000-000000000001', 'af300000-0000-0000-0000-000000000001', 'af100000-0000-0000-0000-000000000001', 'po-owner@example.test', 'PO Owner', 'PO Owner', 'owner', 'owner', true, true),
-  ('af400000-0000-0000-0000-000000000002', 'af300000-0000-0000-0000-000000000001', 'af100000-0000-0000-0000-000000000002', 'po-manager@example.test', 'PO Manager', 'PO Manager', 'manager', 'manager', true, true),
+  ('af400000-0000-0000-0000-000000000002', 'af300000-0000-0000-0000-000000000001', 'af100000-0000-0000-0000-000000000002', 'po-manager@example.test', 'PO Manager', 'PO Manager', 'manager', 'staff', true, true),
   ('af400000-0000-0000-0000-000000000003', 'af300000-0000-0000-0000-000000000001', 'af100000-0000-0000-0000-000000000003', 'po-staff@example.test', 'PO Staff', 'PO Staff', 'staff', 'staff', true, true),
   ('af400000-0000-0000-0000-000000000004', 'af300000-0000-0000-0000-000000000002', 'af100000-0000-0000-0000-000000000004', 'po-owner-b@example.test', 'PO Owner B', 'PO Owner B', 'owner', 'owner', true, true)
 ON CONFLICT (id) DO NOTHING;
