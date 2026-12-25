@@ -16,7 +16,7 @@ describe('Owner insights authorization boundary', () => {
       /const canView = \['owner', 'admin', 'manager'\]\.includes\(staff\?\.role \|\| ''\)/,
     )
     expect(ownerInsights).toMatch(
-      /if \(staff && !canView\) return <Navigate to="\/app" replace \/>/,
+      /if \(!staff \|\| !canView\) return <Navigate to="\/app" replace \/>/,
     )
   })
 })
