@@ -46,6 +46,10 @@ jobs:
           node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Install Chromium for browser-based production verification
+        run: npx playwright install --with-deps chromium
+      - name: Test live-probe response classification and diagnostics
+        run: node --test tests/scripts/live-probe.test.mjs
       - name: Run acquisition readiness gate
         shell: bash
         run: |
