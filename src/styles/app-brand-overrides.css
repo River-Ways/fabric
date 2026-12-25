@@ -1,6 +1,6 @@
 /* Avenize application visual correction layer. Scoped to the authenticated app. */
 [data-avenize-surface="app"] {
-  /* Canonical product palette: neutral-first, semantic colour only. */
+  /* Canonical product palette: forest and parchment, with semantic accents. */
   --av-primary: #12372A;
   --av-primary-hover: #0D2A20;
   --av-primary-active: #091F17;
