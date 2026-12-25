@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
-import { spawn } from 'node:child_process'
+import { runCommand } from './lib/live-probe.mjs'
 import { cspAllowsOrigin, cspContainsOrigin } from './lib/csp.mjs'
 
 const checks = []
@@ -11,13 +11,6 @@ function block(label) { checks.push({ status: 'BLOCKED', label }) }
 function note(label) { checks.push({ status: 'NOTE', label }) }
 async function exists(path) { try { await access(path); return true } catch { return false } }
 async function read(path) { try { return await readFile(path, 'utf8') } catch { return null } }
-async function runCode(command, args, env) {
-  return await new Promise((resolve) => {
-    const child = spawn(command, args, { stdio: 'pipe', shell: false, env: { ...process.env, ...env } })
-    child.on('close', (code) => resolve(code ?? 1))
-    child.on('error', () => resolve(127))
-  })
-}
 
 const pkgText = await read('package.json')
 const pkg = pkgText ? JSON.parse(pkgText) : null
@@ -141,10 +134,11 @@ else note('CI runner evidence is external; this gate does not substitute for CI'
 
 if (process.env.ADS_SKIP_LIVE === '1') block('Live Vercel HTTP/authentication verification was skipped (ADS_SKIP_LIVE=1)')
 else {
-  const liveCode = await runCode('node', ['scripts/verify-vercel-production.mjs'], { VERIFY_VERCEL_LIVE: '1' })
-  if (liveCode === 0) pass('Live Vercel HTTP, routes, security headers and measurement gateway pass')
-  else if (liveCode === 2) block('Live Vercel verification is externally blocked by the current DNS/edge path')
-  else fail('Live Vercel HTTP verification failed')
+  const liveResult = await runCommand('node', ['scripts/verify-vercel-production.mjs'], { VERIFY_VERCEL_LIVE: '1' })
+  const liveDiagnostics = [liveResult.stdout.trim(), liveResult.stderr.trim()].filter(Boolean).join('\n').slice(0, 5000)
+  if (liveResult.code === 0) pass('Live Vercel HTTP, routes, security headers and measurement gateway pass via browser verification')
+  else if (liveResult.code === 2) block(`Live Vercel verification is externally blocked by the current DNS/edge path${liveDiagnostics ? `: ${liveDiagnostics}` : ''}`)
+  else fail(`Live Vercel HTTP verification failed${liveDiagnostics ? `: ${liveDiagnostics}` : ''}`)
 }
 block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
 note('Android/iOS signed artifacts and real-device acceptance are explicitly deferred from web paid-acquisition closeout')
