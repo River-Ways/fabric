@@ -64,7 +64,7 @@ def main() -> int:
         failures.append("package-lock.json still contains retired Hanken Grotesk")
     if "hanken-grotesk" in main_ts.lower() or "geist" in main_ts.lower():
         failures.append("src/main.tsx still imports a retired runtime font")
-    if re.search(r"fonts\\.(?:googleapis|gstatic)\\.com", brand_css + app_css + index_html, re.I):
+    if re.search(r"fonts\.(?:googleapis|gstatic)\.com", brand_css + app_css + index_html, re.I):
         failures.append("third-party font network loading is prohibited")
 
     if 'import "../index.css"' not in css_entry or 'import "./avenize-brand-final.css"' not in css_entry:
