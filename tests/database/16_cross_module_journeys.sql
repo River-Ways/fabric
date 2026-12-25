@@ -362,13 +362,22 @@ begin
   -- for the wrong reason - the self-isolation defect this file already hit
   -- once. Restore claims too, since set_config with is_local=false persists.
   delete from public.entity_relationships where business_id = v_other_biz;
-  perform set_config('request.jwt.claims', '', false);
+
+  -- A member browser caller must still be able to write within its own tenant.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+  select count(*) into v_edges_before
+  from public.entity_relationships where business_id = v_biz;
+  perform public.link_entities(
+    v_biz, 'customer', v_contact, 'member_test', 'deal', v_deal);
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_biz;
+  if v_edges_after <= v_edges_before then
+    v_fail := v_fail || E'\\nJOURNEY 8: authenticated business member could not write within own graph';
+  end if;
 
   -- Browser caller with claims for a DIFFERENT business must still be refused.
   -- A member of v_biz is not a member of v_other_biz, so the write must not land.
-  perform set_config(
-    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
-
   BEGIN
     perform public.link_entities(
       v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
