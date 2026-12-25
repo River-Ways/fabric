@@ -89,6 +89,7 @@ export default function CRMRelationshipHistory({
   useEffect(() => {
     if (!open) return
     const previousOverflow = document.body.style.overflow
+    const trigger = triggerRef.current
     document.body.style.overflow = 'hidden'
     const closeButton = dialogRef.current?.querySelector<HTMLElement>('[data-dialog-close]')
     closeButton?.focus()
@@ -119,7 +120,7 @@ export default function CRMRelationshipHistory({
     return () => {
       document.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = previousOverflow
-      triggerRef.current?.focus()
+      trigger?.focus()
     }
   }, [open, close])
 
