@@ -32,6 +32,13 @@ ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS cta_text TEXT;
 ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS is_default BOOLEAN;
 
 -- Insert default Avenize branded templates
+-- NULL business_id values are distinct under the table's ordinary UNIQUE
+-- constraint, so defaults need their own partial unique index before the
+-- replay-safe seed upsert below can be planned on a fresh migration chain.
+CREATE UNIQUE INDEX IF NOT EXISTS email_templates_default_type_unique
+  ON email_templates (template_type)
+  WHERE business_id IS NULL AND is_default IS TRUE;
+
 INSERT INTO email_templates (template_type, subject, heading, body, cta_text, is_default) VALUES
 (
   'welcome_owner',
@@ -56,7 +63,15 @@ INSERT INTO email_templates (template_type, subject, heading, body, cta_text, is
   E'<!DOCTYPE html>\n<html>\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n</head>\n<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,''Segoe UI'',Roboto,sans-serif;background:#F7F7F5;">\n  <div style="max-width:600px;margin:0 auto;padding:40px 20px;">\n    <div style="background:white;border-radius:16px;padding:40px;box-shadow:0 2px 8px rgba(0,0,0,0.06);">\n      <div style="text-align:center;margin-bottom:32px;">\n        <div style="width:48px;height:48px;background:linear-gradient(135deg,#2563EB,#4F46E5,#8B5CF6);border-radius:12px;display:inline-block;"></div>\n        <h1 style="margin:16px 0 0;font-size:28px;font-weight:700;color:#111;">Avenize</h1>\n      </div>\n      <h2 style="margin:0 0 24px;font-size:24px;font-weight:600;color:#111;">{{heading}}</h2>\n      <p style="margin:0 0 20px;font-size:16px;line-height:1.6;color:#444;">\n        {{invited_by}} has invited you to join <strong>{{business_name}}</strong> as a <strong>{{role}}</strong>.\n      </p>\n      <p style="margin:0 0 32px;font-size:16px;line-height:1.6;color:#444;">\n        Avenize connects your team, tracks your work, and keeps everything organized — all in one place.\n      </p>\n      <div style="text-align:center;margin-bottom:32px;">\n        <a href="{{cta_url}}" style="display:inline-block;padding:14px 32px;background:linear-gradient(135deg,#2563EB,#4F46E5);color:white;text-decoration:none;border-radius:12px;font-weight:600;font-size:16px;">{{cta_text}}</a>\n      </div>\n      <p style="margin:0;font-size:14px;color:#666;background:#F7F7F5;padding:16px;border-radius:8px;">\n        This invitation expires in 7 days. If you didn''t expect this email, you can safely ignore it.\n      </p>\n    </div>\n    <p style="text-align:center;margin:24px 0 0;font-size:12px;color:#AAA;">\n      © 2026 Avenize, Inc. — The Business Operating System\n    </p>\n  </div>\n</body>\n</html>',
   'Accept Invitation',
   TRUE
-);
+)
+ON CONFLICT (template_type) WHERE business_id IS NULL AND is_default IS TRUE
+DO UPDATE SET
+  subject = EXCLUDED.subject,
+  heading = EXCLUDED.heading,
+  body = EXCLUDED.body,
+  cta_text = EXCLUDED.cta_text,
+  is_default = TRUE,
+  updated_at = now();
 
 -- Function to get email template with variable replacement
 CREATE OR REPLACE FUNCTION get_email_template(

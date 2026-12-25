@@ -98,6 +98,26 @@ jobs:
       - run: python3 scripts/check_schema_drift.py
         name: Check frontend references have backing migrations
 
+  migration-governance:
+    name: Migration Governance and Fail-Closed Verifiers
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Exercise convergence-plan failure modes
+        run: bash scripts/test_convergence_guards.sh
+      - name: Exercise live-verifier negative controls against local fixtures
+        run: bash scripts/test_verifier_negatives.sh
+      - name: Verify reviewed migration approval remains current
+        run: python3 scripts/approve_convergence_plan.py --check
+      - name: Verify empty-plan proof fails closed without live credentials
+        run: python3 scripts/probe_convergence_state.py --selftest
+      - name: Validate the pinned convergence plan
+        run: python3 scripts/validate_convergence_plan.py --quiet
+
   session-lifecycle:
     name: Session Lifecycle Contract
     runs-on: ubuntu-22.04
@@ -242,6 +262,10 @@ jobs:
           PGPASSWORD: postgres
           PGDATABASE: test_avenize
         run: python3 scripts/check_migration_apply.py
+      - name: Nullable seed-key replay idempotency
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/43_seed_idempotency.sql
       - name: Assert schema is queryable
         env:
           PGPASSWORD: postgres

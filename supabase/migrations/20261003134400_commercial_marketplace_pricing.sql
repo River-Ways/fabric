@@ -29,7 +29,7 @@ create table if not exists public.commercial_prices (
   provider_price_code text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique(product_code,currency,billing_cycle,region_code)
+  unique nulls not distinct (product_code,currency,billing_cycle,region_code)
 );
 
 create table if not exists public.business_product_entitlements (
