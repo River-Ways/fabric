@@ -126,7 +126,7 @@ export default function CRM() {
 
   useEffect(() => {
     if (bid) {
-      void loadData()
+      void Promise.resolve().then(loadData)
     } else if (!businessLoading) {
       clearWorkspaceData()
     }
