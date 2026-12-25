@@ -422,7 +422,7 @@ function AppRoutes() {
         <Route path="/onboarding" element={guarded(<OnboardingGate><Onboarding /></OnboardingGate>)} />
         <Route path="/join/:inviteId" element={guarded(<Join />)} />
         <Route path="/pricing" element={guarded(<Pricing />)} />
-        <Route path="/install" element={guarded(<InstallPage />)} />
+        <Route path="/install" element={<InstallPage />} />
         <Route path="/auth/callback" element={guarded(<AuthCallback />)} />
         <Route path="/upgrade" element={guarded(<Premium />)} />
         <Route path="/owner-insights" element={guarded(<OwnerInsights />)} />
