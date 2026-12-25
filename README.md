@@ -1,6 +1,6 @@
-# Avenize - The Business Operating System
+# Avenize — The Home of Human Progress
 
-Everything. Together. A unified platform for modern business management.
+A global Business Operating System that connects people, customers, money and work so businesses can move forward with clarity.
 
 ## Features
 
@@ -44,10 +44,39 @@ Everything. Together. A unified platform for modern business management.
 
 ## Setup
 
-1. `npm install`
-2. Copy `.env.example` to `.env` with your Supabase credentials
-3. Run migrations in `supabase/migrations/`
-4. `npm run dev`
+1. Use the repository's supported Node.js version from `.nvmrc`.
+2. Install the locked dependency graph with `npm ci`.
+3. Copy `.env.example` to `.env` and provide local development values. Use only a local/test Supabase project; never commit `.env` or paste secrets into issues or pull requests.
+4. Apply migrations only to a disposable local/test database using the documented migration workflow. Do not point local setup at production.
+5. Start the app with `npm run dev`.
+
+## Verification
+
+Run the checks appropriate to the change before opening or certifying a release candidate:
+
+| Purpose | Command |
+| --- | --- |
+| TypeScript | `npm run typecheck` |
+| Lint | `npm run lint` |
+| Unit tests | `npm run test:unit` |
+| Browser E2E | `npm run test:e2e` |
+| UX and accessibility suite | `npm run test:ux` |
+| Migration replay | `npm run verify:migrations` |
+| Vercel configuration | `npm run verify:vercel-config` |
+| Static security audit | `npm run avenize:security-audit` |
+| Ads / acquisition readiness | `npm run avenize:ads-readiness` |
+
+A passing local command is not production certification. Some release gates intentionally return a blocked/NO-GO result when live provider, DNS, payment, authentication or customer-journey evidence is missing. Do not convert a blocked result into a pass or bypass a failing security gate.
+
+## Maintainer and release references
+
+- [Deployment, Preview acceptance and release discipline](DEPLOY.md)
+- [AI governance and human approval boundaries](docs/ai/AVENIZE_AI_GOVERNANCE.md)
+- [International privacy and legal readiness ledger](docs/compliance/INTERNATIONAL-READINESS.md)
+- [Turnstile and bot-protection configuration](docs/security/TURNSTILE_CONFIGURATION.md)
+- [Cloudflare fallback operations](docs/operations/CLOUDFLARE_PRODUCTION.md)
+
+Keep privileged credentials in protected provider environments, never in the repository or browser bundle. Keep Vercel on the Free plan until paying customers justify an upgrade. No production deployment, migration, DNS change, secret rotation or real payment is implied by running these checks.
 
 ## Deploying
 
