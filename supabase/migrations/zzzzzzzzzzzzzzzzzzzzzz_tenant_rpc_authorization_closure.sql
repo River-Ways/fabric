@@ -140,6 +140,11 @@ BEGIN
       AND p.prosrc NOT ILIKE '%assert_business_access%'
       AND p.prosrc NOT ILIKE '%is_business_member%'
       AND p.prosrc NOT ILIKE '%auth.uid()%'
+      AND p.prosrc NOT ILIKE '%get_current_staff%'
+      -- link_entities has an intentional internal/no-JWT branch plus a
+      -- membership check for browser claims. Do not overwrite that dual-mode
+      -- authorization with the ordinary browser-only assert_business_access.
+      AND p.proname <> 'link_entities'
       AND p.proname NOT IN ('get_public_profile', 'get_invite_info')
       AND p.prolang = (SELECT oid FROM pg_language WHERE lanname = 'plpgsql')
   LOOP
