@@ -1,0 +1,4 @@
+Generate timestamped replacement names using Supabase CLI only.
+Production migration ledger latest recorded version: 20261225210000.
+No remote project link, database connection, db push, or production mutation is permitted.
+The workflow uploads generated files as an artifact; a reviewed source-branch commit is performed separately.
