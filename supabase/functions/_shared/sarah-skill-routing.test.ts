@@ -14,7 +14,7 @@ Deno.test('built-in Sarah skills use least-privilege tool allowlists', () => {
 
 Deno.test('custom Sarah skill allowlists discard unknown tool names', async () => {
   const row = {
-    slug: 'custom-operations',
+    slug: 'operations-review',
     name: 'Custom operations',
     objective: 'Coordinate operational work',
     risk_class: 'medium',
