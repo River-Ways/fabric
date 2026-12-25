@@ -65,6 +65,22 @@ image('public/brand/avenize-apple-touch-icon.png', 180, 180)
 image('public/og-image.png', 1200, 630)
 image('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 1024)
 
+const androidManifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8')
+assert.ok(androidManifest.includes('@mipmap/ic_launcher'), 'Android manifest must use the generated launcher icon')
+assert.ok(androidManifest.includes('@mipmap/ic_launcher_round'), 'Android manifest must use the generated round launcher icon')
+assert.ok(androidManifest.includes('@style/AppTheme.NoActionBarLaunch'), 'Android manifest must use the branded launch theme')
+
+for (const path of [
+  'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml',
+  'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml',
+]) {
+  const xml = readFileSync(path, 'utf8')
+  assert.ok(xml.includes('@drawable/avenize_mark'), `${path} must reference the approved Avenize mark`)
+  assert.ok(xml.includes('@color/ic_launcher_background'), `${path} must reference the approved forest background`)
+}
+const androidStyles = readFileSync('android/app/src/main/res/values/styles.xml', 'utf8')
+assert.ok(androidStyles.includes('@drawable/avenize_splash'), 'Android launch theme must use the generated Avenize splash')
+
 const manifest = readJson('public/manifest.json')
 for (const icon of manifest.icons) {
   const path = `public${icon.src}`
