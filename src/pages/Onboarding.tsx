@@ -171,7 +171,7 @@ export default function Onboarding() {
     const metaName = (session?.user.user_metadata?.full_name as string | undefined) ?? ''
     if (metaName) return metaName
     try {
-      const pending = localStorage.getItem('avenize_oauth_pending')
+      const pending = sessionStorage.getItem('avenize_oauth_pending')
       if (!pending) return ''
       const parsed = JSON.parse(pending) as { fullName?: string }
       return parsed.fullName ?? ''
@@ -363,7 +363,7 @@ export default function Onboarding() {
       // RequireAuth would see the stale 'onboarding_required' state and bounce
       // the brand-new owner straight back here.
       await refreshStaff()
-      localStorage.removeItem('avenize_oauth_pending')
+      sessionStorage.removeItem('avenize_oauth_pending')
       navigate(postSetupDestination, { replace: true })
     } catch (err: any) {
       console.error('Setup error:', err)
