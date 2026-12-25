@@ -37,8 +37,8 @@ export default function OwnerInsights() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (staff?.business_id) fetchRealData()
-  }, [staff])
+    if (canView && staff?.business_id) fetchRealData()
+  }, [canView, staff])
 
   if (!staff || !canView) return <Navigate to="/app" replace />
 
