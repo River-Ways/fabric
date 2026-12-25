@@ -1,0 +1,47 @@
+{
+  "run_id": "automation-b-20261225T0631Z",
+  "stage": "Automation B - autonomous repair loop",
+  "mode": "DEDUP_VERIFY",
+  "issue": 730,
+  "target_pr": 731,
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "target_head_verified": "aa75c8d85571bab7e84892eb7cf5bf63dcd6bf61",
+  "target_head_unchanged_by_this_run": true,
+  "competing_fix_written": false,
+  "new_pr_created": false,
+  "merged": false,
+  "tool_versions": {"python": "3.13.15", "git": "2.47.3", "node": "not used"},
+  "commands": [
+    {"cmd": "python3 scripts/check_migration_locations.py (real tree at aa75c8d)", "exit": 0, "result": "OK (with pinned exception): reports [pinned] zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql, does not fail"},
+    {"cmd": "python3 -m unittest tests.test_migration_locations -v", "exit": 0, "result": "Ran 17 tests ... OK"},
+    {"cmd": "printf 'select 1;' > stray_probe_test.sql; python3 scripts/check_migration_locations.py", "exit": 1, "result": "FAIL: NEW stray at repo root -> fails closed"},
+    {"cmd": "printf 'select 1;' > supabase/migrations/zz_probe.SQL; python3 scripts/check_migration_locations.py", "exit": 1, "result": "FAIL: mis-cased .SQL inside canonical dir -> fails closed"},
+    {"cmd": "grep -n check_migration_locations .github/workflows/ci.yml", "exit": 0, "result": "lines 100-102: run: step inside schema-drift job, plus unittest step"}
+  ],
+  "evidence_classes": {
+    "SOURCE-CONFIRMED": [
+      "Guard is wired as a run: step in the schema-drift job of .github/workflows/ci.yml (line 100) plus its unittest step (line 102).",
+      "check_schema_drift.py remains in the same job; no existing step was deleted or shrunk.",
+      "The root-level file zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql still exists at the candidate tree.",
+      "The guard tolerates that exact file via a pinned exception (scripts/migration_location_baseline.json plus an exact-path pin in check_migration_locations.py)."
+    ],
+    "TEST-CONFIRMED": [
+      "17/17 unit tests pass at aa75c8d.",
+      "Guard exits 1 on a new stray at repo root (adversarial fixture built by this run).",
+      "Guard exits 1 on a mis-cased .SQL file inside supabase/migrations/ (adversarial fixture built by this run).",
+      "Guard exits 0 on the real tree only because the known root file is pinned."
+    ],
+    "UNRESOLVED": [
+      "Queue acceptance criterion 1 (guard fails closed on zzz...sql exactly as it exists at ee853666) is NOT met: the guard reports the file but exits 0. This is a deliberate, documented design (pinned exception with stale/duplicate/expansion controls), not a code defect, but it means the believed-shipped control is still unapplied and the guard only records that fact.",
+      "CI execution not observed. The wiring is SOURCE-CONFIRMED only; no workflow run was triggered or claimed as executed by this run.",
+      "tests/database/*.sql BLOCKED: no PostgreSQL in sandbox (not attempted, per environment contract).",
+      "Whether the schema-drift job is a required check on main was not verified from branch protection in this run."
+    ]
+  },
+  "human_decision_required": {
+    "merge": "PR 731 is the correct, minimal, tested guard and is wired into a blocking job. It is a DRAFT and only a human may merge it.",
+    "close": "PR 743 ('fix(security): activate business-scoped approval controls') is the only other candidate that would move the migration into the chain; it changes the approved migration set, so it is human-scope. Do not merge both.",
+    "note": "Merging 731 alone leaves the root migration unapplied but makes the gap loud and pinned. Closing the gap needs an owner decision to move zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql into supabase/migrations/ with an intentional timestamp."
+  },
+  "safety": "No production writes, no migration application, no deployment, no credentials read, no merge, no second PR."
+}

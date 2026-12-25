@@ -2,12 +2,21 @@
  "issue": 730,
  "run_id": "automation-b-20261225T0631Z",
  "claimed_at": "2026-12-25T06:43:00Z",
- "status": "in_progress",
+ "status": "completed",
  "mode": "DEDUP_VERIFY",
  "branch": "openhands/730-migration-location-guard",
  "base": "main",
  "target_pr": 731,
  "target_head": "aa75c8d85571bab7e84892eb7cf5bf63dcd6bf61",
  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
- "note": "Queue rank 1. Open draft PR 731 already implements issue 730; per the dedup rule this run verifies at the current head and will not open a competing fix or a second PR. Prior claim automation-b-20261119T0631Z completed; this claim supersedes it for today's verification."
+ "note": "Queue rank 1. Open draft PR 731 already implements issue 730; per the dedup rule this run verifies at the current head and will not open a competing fix or a second PR. Prior claim automation-b-20261119T0631Z completed; this claim supersedes it for today's verification.",
+ "completed_at": "2026-12-25T06:50:00Z",
+ "head_after_this_run": "aa75c8d85571bab7e84892eb7cf5bf63dcd6bf61",
+ "pr_number": 731,
+ "pr_created": false,
+ "pushed_code": false,
+ "verdict": "PR_731_VERIFIED_AT_HEAD__ACCEPTANCE_CRITERION_1_NOT_MET_PINNED_EXCEPTION__NO_NEW_PR__NO_CODE_CHANGE",
+ "evidence_path": ".artifacts/repair-runs/automation-b-20261225T0631Z-issue-730-dedup-verify.json",
+ "summary": "Dedup-verify of draft PR 731 at head aa75c8d8. Guard exits 0 on the real tree, 17/17 unit tests pass, and it fails closed (exit 1) on two adversarial fixtures this run built itself: a new stray at repo root and a mis-cased .SQL inside supabase/migrations/. Wiring SOURCE-CONFIRMED as a run: step in the schema-drift job. Gap: the guard tolerates the actual root-level approval migration via a pinned exception, so queue acceptance criterion 1 (fails closed on that exact file) is not met. No code change pushed: removing the pin or relocating the file is a migration-set/placement decision reserved for human review.",
+ "unverified": "CI run not executed/observed (SOURCE-CONFIRMED wiring only). No database in sandbox (tests/database BLOCKED). Branch-protection requirement status of schema-drift job not checked."
 }
