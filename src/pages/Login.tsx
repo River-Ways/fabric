@@ -17,20 +17,20 @@ import { consumePendingPostLoginDestination, persistPendingPostLoginDestination,
 
 // Avenize auth surface tokens; OAuth provider marks retain their own official colours.
 const BRAND = {
-  primary: 'var(--av-primary, #12372A)',
-  primaryHover: 'var(--av-primary-hover, #0D2C22)',
-  primaryActive: '#0A241C',
+  primary: 'var(--av-primary, var(--av-brand-forest))',
+  primaryHover: 'var(--av-primary-hover, var(--av-brand-forest))',
+  primaryActive: 'var(--av-brand-forest)',
   primarySoft: 'rgba(18, 55, 42, 0.08)',
-  surface: '#F5F1E6',
-  surface2: '#EEE9DD',
-  surfaceElevated: '#FFFFFF',
-  text: '#101614',
-  textSecondary: '#55615C',
-  textMuted: '#55615C',
+  surface: 'var(--av-brand-parchment)',
+  surface2: 'var(--av-brand-parchment)',
+  surfaceElevated: 'var(--av-surface-elevated)',
+  text: 'var(--av-brand-obsidian)',
+  textSecondary: 'var(--av-brand-slate)',
+  textMuted: 'var(--av-brand-slate)',
   border: 'rgba(16, 22, 20, 0.12)',
   borderMedium: 'rgba(16, 22, 20, 0.20)',
-  success: 'var(--av-success, #0F7A55)',
-  danger: 'var(--av-danger, #A12626)',
+  success: 'var(--av-success, var(--av-brand-emerald))',
+  danger: 'var(--av-danger, var(--av-danger))',
   dangerSoft: 'rgba(161, 38, 38, 0.08)',
 }
 
@@ -234,7 +234,7 @@ export default function Login() {
               <input type="email" required aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
               <input type="password" required aria-label="Password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={handlePasswordKeyDown} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
               <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} required={turnstileRequired} />
-              <button type="submit" aria-busy={loading} disabled={loading || (turnstileRequired && !turnstileToken)} className="w-full rounded-lg text-[#F5F1E6] py-2 text-sm font-medium transition disabled:opacity-50" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
+              <button type="submit" aria-busy={loading} disabled={loading || (turnstileRequired && !turnstileToken)} className="w-full rounded-lg text-[var(--av-brand-parchment)] py-2 text-sm font-medium transition disabled:opacity-50" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
             </form>
             <div className="flex items-center justify-between mb-4"><Link to="/forgot-password" className="text-xs transition inline-flex items-center justify-center" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Forgot password?</Link></div>
             {passkeysSupported && !mfaChallenge && <button type="button" onClick={handlePasskeyLogin} disabled={loading || (turnstileRequired && !turnstileToken)} className="w-full rounded-lg py-2 text-sm font-medium transition mt-2 flex items-center justify-center gap-2 disabled:opacity-50" style={{ backgroundColor: 'transparent', border: `1px solid ${BRAND.border}`, color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Sign in with a passkey</button>}
