@@ -58,6 +58,7 @@ def main() -> int:
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
     marketing_html = read("public/marketing/index.html")
+    landing_html = read("src/pages/LandingCanonical.tsx")
     public_css = read("public/discovery.css")
     mark_component = read("src/components/AvenizeMark.tsx")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
@@ -84,8 +85,11 @@ def main() -> int:
         failures.append("retired 'The Avenue for Business' positioning must not be presented as current brand identity")
     if marketing_html.count("<span>avenize<small>") != 2 or ">AVENIZE<" in marketing_html or 'class="brand-symbol"' in marketing_html:
         failures.append("public marketing header and footer must use the lowercase text-only avenize wordmark")
-    if "/brand/avenize-mark-dark.jpg" not in mark_component:
-        failures.append("AvenizeMark must use the approved uploaded canonical mark")
+    homepage_header = re.search(r'<header className="av-home-nav".*?</header>', landing_html, re.DOTALL)
+    if not homepage_header or '<span className="av-home-nav__brand-name">avenize</span>' not in homepage_header.group(0) or "<AvenizeMark" in homepage_header.group(0) or ">AVENIZE<" in homepage_header.group(0):
+        failures.append("live React homepage header must use the lowercase text-only avenize wordmark")
+    if "/brand/avenize-mark-dark.jpg" not in mark_component or "/brand/avenize-mark-light.jpg" not in mark_component:
+        failures.append("AvenizeMark must support both approved uploaded artwork treatments")
     if "import './styles/avenize.css'" not in main_ts:
         failures.append("src/main.tsx must use the single canonical stylesheet entrypoint")
     if ('import "../index.css"' not in css_entry and 'import "../index.css";' not in css_entry) or not css_entry.rstrip().endswith('@import "./avenize-brand-final.css";'):
