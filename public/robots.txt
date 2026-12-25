@@ -47,8 +47,7 @@ Disallow: /auth/
 Disallow: /api/
 
 User-agent: GPTBot
-Allow: /
-Disallow: /app
+Disallow: /
 Disallow: /onboarding
 Disallow: /join
 Disallow: /sign/
