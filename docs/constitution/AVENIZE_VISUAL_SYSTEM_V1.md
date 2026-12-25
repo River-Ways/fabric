@@ -1,99 +1,49 @@
-# Avenize Visual System v1.0
+# Avenize Visual System v2
 
-Status: Active implementation layer
-Purpose: operationalize the approved Avenize visual direction without replacing the existing UX constitution.
+**Status:** Active implementation summary  
+**Authority:** `AVENIZE-BRAND-CONSTITUTION.md` and `AVENIZE-DESIGN-CONSTITUTION.md`
 
 ## Visual thesis
-Avenize is editorial clarity + operational intelligence + human warmth.
-The visual system is Typography + Color + Space + Shape + Surfaces + Iconography + Data + Imagery + Motion + Density + Localization + Accessibility.
+
+Avenize is editorial clarity + operational intelligence + human warmth. The visual system is Typography + Colour + Space + Shape + Surfaces + Iconography + Data + Imagery + Motion + Density + Localization + Accessibility.
 
 ## Typography
-- Hanken Grotesk is bundled and loaded by the application runtime as the product UI font.
-- Geist remains available where legacy surfaces still depend on it; this is a compatibility dependency, not the product typography direction.
-- The migration must use a real bundled/self-hosted font, not an unverified CSS-only font-family declaration.
-- Hanken must be tested for numerals, NGN symbol, long labels, dense tables, mobile sizes, dark mode and supported scripts before becoming the runtime default.
-- California remains an editorial accent direction only after the exact family/foundry and license are identified.
-- One typographic hierarchy, multiple script implementations; never force one Latin font to cover every language.
 
-## Color architecture
-Use four semantic layers: Brand, Module, Semantic, Data.
-Keep the product neutral-first. Saturated color is an accent, not the canvas.
-Color must never be the only carrier of meaning.
+- Display / wordmark: Fraunces / Newsreader / Georgia.
+- Product UI: Plus Jakarta Sans / Inter / system UI.
+- Numeric metadata: JetBrains Mono / system monospace.
+- These are CSS stacks today; bundled font assets and browser verification remain outstanding.
+- Preserve script-specific fallbacks and test NGN, USD, EUR, GBP, percentages, dates, dense tables and mobile wrapping.
+
+## Colour architecture
+
+Use forest green as the primary brand colour; obsidian and slate for depth; warm parchment and ivory for light surfaces; emerald for positive states; solar gold for restrained precision accents. Keep warning, danger and informational states semantically distinct. Colour must never be the only carrier of meaning.
 
 ## Spatial system
-Canonical spacing follows a 4px base: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96 / 128.
-Spacing is semantic: component internal space; related-object space; conceptual separation; narrative chapter space.
-Proximity communicates business relationship.
+
+Canonical spacing follows a 4px base: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96 / 128. Proximity communicates business relationship.
 
 ## Density modes
+
 - Explore: dashboard, onboarding, insights.
 - Work: CRM, Projects, HR.
 - Operate: Finance and dense tables.
 - Focus: meetings, forms, quote creation and critical actions.
+
 Mobile is not a smaller desktop layout; it is a focus-oriented composition.
 
 ## Surface hierarchy
-Canvas → Group → Card → Floating → Modal.
-Do not turn every object into a card. Elevation communicates hierarchy, not decoration or status. Glass is reserved for contextual, floating and selected marketing surfaces.
 
-## Card taxonomy
-- Signal: what is happening?
-- Action: what can I do?
-- Relationship: how are business objects connected?
-- Workspace: where do I work?
-- Story: what should I understand or feel?
-A card without a clear job should not be added.
+Use restrained hairlines, tonal cards, soft layered shadows and consistent radii. Reserve glass and blur for short-lived floating surfaces, never as the default card treatment.
 
-## Shape language
-- Soft: controls, buttons, tags.
-- Confident: cards and panels.
-- Structural: tables, large containers and page architecture.
-Avoid applying the same large radius to everything.
+## Motion and interaction
 
-## Iconography
-Avenize icons are skeletal + structural + semantic + opinionated.
-Rules: consistent stroke; consistent joins/caps; deliberate negative space; strong silhouette; monochrome by default; contextual color only for state; recognizable at 16px; optically adjusted at 16/20/24/32/48px; directionality survives RTL.
-Lucide is the technical starting point. Product-facing icons must be accessed through the Avenize icon adapter so the underlying library can be normalized or replaced without touching product code.
+Use approximately 120–180ms for micro-interactions and 200–280ms for overlays. Every optimistic change must have a rollback or undo path. Respect reduced motion and preserve keyboard focus.
 
-## Business relationship language
-Lead → Request → Quote → Accepted → Order → Revenue.
-Employee → Attendance → Leave → Payroll.
-Project → Task → Milestone → Delivery.
-Relationships are first-class visual objects.
+## Data and accessibility
 
-## Data visualization
-Prefer Signal → Explanation → Context → Action.
-A metric should explain what changed, why it matters and what the user can do next.
+Use tabular numerals for money and metrics, clear source provenance for AI summaries, permission-aware context, keyboard access, visible focus and WCAG AA contrast.
 
-## Motion
-Motion communicates Reveal → Connect → Respond → Progress → Celebrate.
-Product motion is semantic. Marketing motion can be more expressive. Respect reduced motion.
+## Release proof
 
-## Accessibility and localization
-WCAG 2.2 AA baseline. Color never carries meaning alone. Focus states remain visible. Text may expand without breaking composition. RTL preserves meaning and hierarchy. Currency, date and number formatting are locale-aware.
-
-## Implementation law
-Feature code consumes Avenize tokens, Avenize primitives, the Avenize icon adapter and canonical motion values. Do not import arbitrary icon sets or invent visual tokens inside feature code.
-
-## Current implementation coverage
-- Foundation tokens and visual primitives: active.
-- Avenize icon adapter: active across migrated core primitives and state/feedback surfaces.
-- Card taxonomy: active across Dashboard, CRM, Leads, Meetings, Requests, Requisitions, Quotes, Sales Orders, Projects, Finance and HR surfaces.
-- Business relationship flow: active on the Dashboard commercial journey.
-- Finance Center visual-card migration: complete through the current closeout pass.
-- Hanken Grotesk: bundled and loaded in the runtime; rendered multilingual QA remains part of final visual certification.
-- California: intentionally not activated until the exact family/foundry and license are verified.
-
-## Migration order
-1. Foundations and tokens.
-2. Icon adapter.
-3. Core controls.
-4. Card taxonomy.
-5. Dashboard/home.
-6. Business-object relationships.
-7. Module surfaces.
-8. Marketing storytelling.
-9. Mobile-specific compositions.
-10. Localization and RTL visual QA.
-
-This order is deliberate: it prevents a broad visual rewrite from creating inconsistent intermediate states.
+A design-system change requires exact-SHA source review, automated tests, rendered browser checks at 390/768/1280/1440 widths, accessibility review and reduced-motion verification. Source declarations alone do not prove visual completion.
