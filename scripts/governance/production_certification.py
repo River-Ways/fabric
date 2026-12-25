@@ -10,9 +10,11 @@ only with a server-side service key and temporarily added to the Riverways
 operator allowlist for the governance probe, then removed before exit.
 """
 from __future__ import annotations
-import json, os, subprocess, time
+import json, os, subprocess, time, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from safe_http import safe_urlopen, validate_https_target
 ENV_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 ENV_KEY = os.environ.get("SUPABASE_KEY", "") or os.environ.get("SUPABASE_ANON_KEY", "")
 SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
@@ -31,7 +33,7 @@ def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: by
     if body is not None: headers["Content-Type"] = "application/json"
     req = urllib.request.Request(base + endpoint, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp: return resp.status, resp.read().decode("utf-8", errors="replace")
+        with safe_urlopen(req, allowed_suffixes=("supabase.co",), timeout=20) as resp: return resp.status, resp.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e: return e.code, e.read().decode("utf-8", errors="replace")
     except Exception as e: return None, str(e)
 
@@ -74,6 +76,7 @@ def authenticate_admin(base: str, key: str) -> tuple[str, str]:
 def self_calibrate() -> tuple[str, str]:
     if ENV_URL and ENV_KEY: return ENV_URL, ENV_KEY
     try:
+        validate_https_target(APP_URL, allowed_hosts=("app.avenize.com", "avenize.com", "www.avenize.com"))
         idx = subprocess.run(["curl", "-fsSL", APP_URL + "/"], capture_output=True, text=True, timeout=20).stdout
         import re
         bundle = re.search(r"/assets/[A-Za-z0-9_\-]+\.js", idx)
