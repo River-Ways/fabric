@@ -28,6 +28,6 @@ describe('Cloudflare production and Vercel preview security headers remain enfor
     expect(vercel.git.deploymentEnabled.main).toBe(false)
     expect(vercel.git.deploymentEnabled['release/*']).toBe(false)
     expect(vercel.git.deploymentEnabled['hotfix/*']).toBe(false)
-    expect(vercel.git.deploymentEnabled['*']).toBe(true)
+    expect(vercel.git.deploymentEnabled['*']).toBe(false)
   })
 })
