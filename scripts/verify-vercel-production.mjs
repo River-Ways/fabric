@@ -16,11 +16,15 @@ const APP = process.env.ADS_VERCEL_APP_URL ?? 'https://app.avenize.com'
 const GOOGLE_TAG_ID = 'G-Y3Z19CEEP8'
 const checks = []
 const externallyBlocked = []
+let persistentChallenge = false
 
 function pass(label) { checks.push(`PASS: ${label}`) }
 function fail(label, external = false) {
   checks.push(`FAIL: ${label}`)
-  if (external) externallyBlocked.push(label)
+  if (external) {
+    externallyBlocked.push(label)
+    persistentChallenge = true
+  }
 }
 
 function isChallengeState(state) {
@@ -62,10 +66,16 @@ async function navigateAndCapture(page, url) {
   }
   const state = await waitForChallengeResolution(page)
   page.off('response', onResponse)
-  return { response: matchingResponses.at(-1) ?? null, navigationError, challenge: isChallengeState(state) }
+  const challenge = isChallengeState(state)
+  if (challenge) persistentChallenge = true
+  return { response: matchingResponses.at(-1) ?? null, navigationError, challenge }
 }
 
 async function probe(page, { label, url, method = 'GET', status, headers = {}, bodyIncludes }) {
+  if (persistentChallenge) {
+    fail(`${label} (not retried after an unresolved Cloudflare challenge)`, true)
+    return null
+  }
   try {
     let response
     let challenge = false
@@ -74,6 +84,10 @@ async function probe(page, { label, url, method = 'GET', status, headers = {}, b
       // the browser's Cloudflare clearance cookie and user-agent fingerprint.
       const warmup = await navigateAndCapture(page, `${APP}/login`)
       challenge = warmup.challenge
+      if (challenge) {
+        fail(`${label} (app-host browser challenge did not clear)`, true)
+        return null
+      }
       const result = await page.evaluate(async (target) => {
         const res = await fetch(target, { method: 'HEAD', redirect: 'manual', credentials: 'include' })
         return { status: res.status, headers: Object.fromEntries(res.headers.entries()) }
