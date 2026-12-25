@@ -97,7 +97,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
       - name: Generate safe dependency lockfile remediation preview
         shell: bash
         run: |
