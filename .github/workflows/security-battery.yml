@@ -31,6 +31,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Test outbound HTTPS allowlist
+        run: python3 scripts/test_safe_http.py
       - name: Install Semgrep Community Edition
         run: python3 -m pip install --upgrade semgrep
       - name: Run Semgrep
