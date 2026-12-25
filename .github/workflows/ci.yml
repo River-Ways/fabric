@@ -361,6 +361,14 @@ jobs:
         run: |
           python3 -m pip install --quiet psycopg2-binary
           python3 scripts/check_rpc_authorization.py
+      - name: PostgreSQL 17 logical backup and restore rehearsal
+        env:
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: test_avenize
+          RESTORE_DB: avenize_restore_verify
+          BACKUP_DIR: ${{ runner.temp }}
+        run: bash scripts/backup/verify-ci-restore.sh
 
   edge-functions:
     name: Edge Functions Type Check
