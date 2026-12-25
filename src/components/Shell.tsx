@@ -174,15 +174,16 @@ export default function Shell() {
   const navigate = useNavigate()
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
   const [userMenuOpen, setUserMenuOpen] = useState(false)
-  const [sidebarPosition, setSidebarPosition] = useState<'left' | 'right'>('left')
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true)
-
-  useEffect(() => {
+  const [sidebarPosition, setSidebarPosition] = useState<'left' | 'right'>(() => {
+    if (typeof window === 'undefined') return 'left'
     const saved = window.localStorage.getItem('avenize-sidebar-position')
-    if (saved === 'right' || saved === 'left') setSidebarPosition(saved)
-    const savedCollapsed = window.localStorage.getItem('avenize-sidebar-collapsed')
-    if (savedCollapsed === 'true' || savedCollapsed === 'false') setSidebarCollapsed(savedCollapsed === 'true')
-  }, [])
+    return saved === 'right' ? 'right' : 'left'
+  })
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    if (typeof window === 'undefined') return true
+    const saved = window.localStorage.getItem('avenize-sidebar-collapsed')
+    return saved === 'false' ? false : true
+  })
 
   const toggleSidebarPosition = () => {
     setSidebarPosition((current) => {
