@@ -63,7 +63,7 @@ jobs:
           LANGUAGE plpgsql
           SECURITY DEFINER
           SET search_path = public, pg_temp
-          AS $
+          AS $function$
           DECLARE
             v_user_id     UUID := auth.uid();
             v_email       TEXT;
@@ -207,11 +207,11 @@ jobs:
               END
             );
           END;
-          $;
+          $function$;
           
           CREATE OR REPLACE FUNCTION public.claim_account_deletion_requests(p_limit INTEGER DEFAULT 25)
           RETURNS TABLE (request_id UUID, user_id UUID, email TEXT)
-          LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $
+          LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $function$
           BEGIN
             IF COALESCE(auth.jwt()->>'role', '') <> 'service_role' THEN RAISE EXCEPTION 'service_role required' USING ERRCODE = '42501'; END IF;
             RETURN QUERY
@@ -256,14 +256,14 @@ jobs:
               FROM eligible e WHERE r.id=e.id
               RETURNING r.id,r.user_id,r.email
             ) SELECT c.id,c.user_id,c.email FROM claimed c;
-          END; $;
+          END; $function$;
           
           REVOKE ALL ON FUNCTION public.claim_account_deletion_requests(INTEGER) FROM PUBLIC, anon, authenticated;
           GRANT EXECUTE ON FUNCTION public.claim_account_deletion_requests(INTEGER) TO service_role;
           
           CREATE OR REPLACE FUNCTION public.account_deletion_retention_check(p_request_id uuid)
           RETURNS TABLE(eligible boolean,blocked_by_legal_hold boolean,grace_period_elapsed boolean,retention_policy_enabled boolean,explanation text)
-          LANGUAGE sql SECURITY INVOKER SET search_path TO public,pg_temp AS $
+          LANGUAGE sql SECURITY INVOKER SET search_path TO public,pg_temp AS $function$
           WITH req AS (
            SELECT r.*, COALESCE(s.business_id, r.business_id) AS effective_business_id, b.organization_id
            FROM public.account_deletion_requests r
@@ -331,7 +331,7 @@ jobs:
           LEFT JOIN policy ON true
           LEFT JOIN hold ON true
           LEFT JOIN owner_context ON true;
-          $;
+          $function$;
           
           SQL
             git add -N "$migration"
