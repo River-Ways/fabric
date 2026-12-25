@@ -12,6 +12,7 @@ export type SarahPlanNode = {
   dependsOn: string[]
   verification: string
   specialist?: string
+  action?: boolean
 }
 export type SarahPlan = {
   runId: string
