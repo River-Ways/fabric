@@ -101,8 +101,8 @@ export function sanitizeMeasurementBody(raw, contentType) {
 }
 
 /**
- * Build a fixed-origin Google Tag Gateway target from the internal Vercel
- * rewrite. The client cannot choose the upstream host or escape /metrics/.
+ * Build a fixed-origin Google Tag Gateway target from the internal /metrics
+ * route. The client cannot choose the upstream host or escape /metrics/.
  */
 export function buildGatewayTarget(incomingUrl) {
   const pathValues = incomingUrl.searchParams.getAll('path')
