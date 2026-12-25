@@ -51,6 +51,9 @@ async function runCode(command, args, env) {
 const pkg = await read('package.json')
 const vercelConfig = await read('vercel.json')
 const vercelContract = await read('scripts/verify-vercel-config.mjs')
+const cloudflareWorker = await read('cloudflare/worker.ts')
+const cloudflareMetricsGateway = await read('cloudflare/metricsGateway.ts')
+const measurementPrivacy = await read('api/lib/measurementPrivacy.js')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
 const cloudflareWorkflow = await read('.github/workflows/cloudflare-production.yml')
 const deployGuard = await read('scripts/deploy-cloudflare-guard.mjs')
@@ -67,6 +70,9 @@ else fail('Authoritative Cloudflare production deploy path and guard')
 
 if (vercelConfig?.includes('"main": false') && vercelConfig.includes('"*": false') && vercelContract?.includes('Vercel deployments are disabled until an isolated preview backend exists')) pass('Vercel deployments are disabled until an isolated preview backend exists')
 else fail('Vercel deployments must remain disabled until an isolated preview backend exists')
+
+if (cloudflareWorker?.includes('handleMetricsGateway') && cloudflareMetricsGateway?.includes('buildGatewayTarget') && cloudflareMetricsGateway.includes('sanitizeMeasurementBody') && measurementPrivacy?.includes("https://fps.goog")) pass('First-party measurement gateway is served and sanitized by Cloudflare')
+else fail('First-party measurement gateway is served and sanitized by Cloudflare')
 
 if (wranglerConfig?.includes('"name": "avenize"') && wranglerConfig.includes('"main": "./cloudflare/worker.ts"') && wranglerConfig.includes('"pattern": "avenize.com"') && wranglerConfig.includes('"pattern": "app.avenize.com"') && cloudflareWorkflow?.includes("inputs.confirm == 'PROMOTE'")) pass('Cloudflare Worker routes and manual main + PROMOTE release workflow are configured')
 else fail('Cloudflare production routes and manual promotion workflow')
