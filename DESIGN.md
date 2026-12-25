@@ -18,7 +18,7 @@ Every screen answers: Where am I? What matters now? What can I do next? The expe
 The identity is dark-green-led: Forest, Parchment, Obsidian, Slate, Emerald and Solar Gold. Use the canonical `--av-*` tokens. Do not reintroduce the retired navy/blue/cyan palette, electric lime, Hanken-era typography or temporary icon mark.
 
 ## Typography
-Use the preferred stacks declared in the brand constitution: Fraunces/Newsreader/Georgia for editorial display, Plus Jakarta Sans/Inter/system sans for product UI, and JetBrains Mono/system mono for technical values. A font is not called bundled until its licensed files are shipped and browser-verified.
+Use the preferred stacks declared in the brand constitution: Fraunces/Newsreader/Georgia for editorial display, Plus Jakarta Sans/Inter/system sans for product UI, and JetBrains Mono/system mono for technical values. Fraunces Variable, Plus Jakarta Sans Variable and JetBrains Mono Variable are bundled locally through Fontsource 6.0.0 packages (OFL-1.1).
 
 ## Business objects and states
 Expose identity → status → relationship → context → next action. Every asynchronous journey defines loading, success, error and empty states, with partial/offline/permission/recovery states as required.
