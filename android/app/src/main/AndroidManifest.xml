@@ -9,14 +9,14 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity -- Android requires the launcher activity to be exported; only the launcher and exact Avenize auth/checkout URI filters below are exposed. -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity. Android requires the launcher activity to be exported; only the launcher and exact Avenize auth/checkout URI filters below are exposed. -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
-            android:exported="true"> <!-- nosemgrep -->
+            android:exported="true">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
