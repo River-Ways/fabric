@@ -4,7 +4,7 @@
 // Direct component-source discovery only; imported child components and server
 // handlers still require separate tracing. This is not a vulnerability verdict.
 //
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { parseSync } from 'oxc-parser'
 
 const appFile = 'src/App.tsx'
@@ -189,7 +189,7 @@ if (!inventory.length || summary.componentParseErrors) {
   console.error(JSON.stringify({ error: 'Route-to-component mutation inventory incomplete', summary }, null, 2))
   process.exit(1)
 }
-console.log(JSON.stringify({
+const report = {
   schema_version: 1,
   source: appFile,
   componentResolution: 'Lazy-loaded components imported by App.tsx; direct component file only.',
@@ -197,4 +197,7 @@ console.log(JSON.stringify({
   summary,
   inventory,
   interpretation: 'Discovery matrix only. Counts identify review targets; they do not establish vulnerabilities or authorization failures.',
-}, null, 2))
+}
+const serialized = JSON.stringify(report, null, 2)
+writeFileSync('route-mutation-matrix.json', serialized)
+console.log(serialized)
