@@ -3,18 +3,18 @@
    responsive composition, accessibility, and reduced-motion parity.
 */
 :root{
-  --av-home-ink:#101114;
-  --av-home-muted:#5d626b;
-  --av-home-line:rgba(16,17,20,.12);
-  --av-home-soft:#f4f4f1;
-  --av-home-paper:#fbfbf8;
-  --av-home-dark:#111214;
-  --av-home-gold:#d4af37;
-  --av-home-blue:#0b1f44;
-  --av-home-crm:#3659e8;
-  --av-home-finance:#16834f;
-  --av-home-people:#b56b00;
-  --av-home-work:#8a43c7;
+  --av-home-ink:var(--av-text);
+  --av-home-muted:var(--av-text-secondary);
+  --av-home-line:var(--av-border);
+  --av-home-soft:var(--av-surface-2);
+  --av-home-paper:var(--av-home-bg);
+  --av-home-dark:var(--av-brand-obsidian);
+  --av-home-gold:var(--av-accent);
+  --av-home-blue:var(--av-primary);
+  --av-home-crm:var(--av-primary);
+  --av-home-finance:var(--av-success);
+  --av-home-people:var(--av-accent);
+  --av-home-work:var(--av-info);
 }
 .av-home-excellence{background:var(--av-home-paper);color:var(--av-home-ink);overflow:clip}
 .av-home-excellence .av-home-nav{position:absolute;inset:0 0 auto;z-index:50;padding:18px 22px 0;background:transparent;color:var(--av-home-ink)}
@@ -169,9 +169,9 @@
    Keep the existing page structure and acquisition paths; refine its visual
    rhythm rather than introducing a new, risky homepage implementation. */
 .av-home-excellence {
-  --av-home-paper: #fafaf7;
-  --av-home-soft: #f1f1ec;
-  --av-home-line: rgba(16, 17, 20, .10);
+  --av-home-paper: var(--av-home-bg);
+  --av-home-soft: var(--av-surface-2);
+  --av-home-line: var(--av-border);
   background: var(--av-home-paper);
 }
 .av-home-excellence .av-home-nav { padding: 14px 20px 0; }
@@ -291,15 +291,15 @@
    make the light-glass navigation consistent, and give the product story room.
 */
 :root {
-  --av-home-gold: var(--av-primary, #111214);
-  --av-home-line: color-mix(in srgb, var(--av-text, #111214) 12%, transparent);
-  --av-home-paper: #fbfbfa;
-  --av-home-soft: #f4f5f3;
+  --av-home-gold: var(--av-accent);
+  --av-home-line: var(--av-border);
+  --av-home-paper: var(--av-home-bg);
+  --av-home-soft: var(--av-surface-2);
 }
 .av-home-excellence {
   background: var(--av-home-paper);
   color: var(--av-text, #111214);
-  font-family: var(--av-font-product, 'Hanken Grotesk Variable', system-ui, sans-serif);
+  font-family: var(--av-font-product, var(--av-font-sans, system-ui, sans-serif));
 }
 .av-home-excellence .av-home-nav {
   position: absolute;
@@ -617,8 +617,8 @@
 
 /* Calm-first refinement: keep the connected-business idea, remove unnecessary visual volume. */
 .av-home-excellence {
-  --av-home-gold: #87947f;
-  --av-home-paper: #fbfcf9;
+  --av-home-gold: var(--av-accent);
+  --av-home-paper: var(--av-home-bg);
 }
 .av-home-excellence .av-home-nav { padding: 14px 20px 0; }
 .av-home-nav__inner {
