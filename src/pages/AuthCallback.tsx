@@ -136,6 +136,19 @@ export default function AuthCallback() {
       return
     }
 
+    // Public account-deletion verification is a distinct, email-verified flow.
+    // It must work for existing accounts even when they have no active business
+    // membership; it never creates a new account or performs deletion itself.
+    if (searchParams.get('flow') === 'delete-account' && activeSession) {
+      const deletionMfa = await getUserMfa(activeSession)
+      if (mfaRequired(deletionMfa) && !isMfaVerified(activeSession.user.id)) {
+        navigate(`/login?mfa=1&redirect=${encodeURIComponent('/delete-account')}`, { replace: true })
+        return
+      }
+      navigate('/delete-account', { replace: true })
+      return
+    }
+
     if (membership === 'anonymous') {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
