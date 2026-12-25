@@ -100,7 +100,7 @@ jobs:
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --json > security-artifacts/trufflehog.jsonl
+            git file:///repo --results=verified,unknown --json --fail > security-artifacts/trufflehog.jsonl
           scan_status=$?
           python3 - <<'PY'
           import collections, json, pathlib
