@@ -83,7 +83,7 @@ def historical_secret_audit() -> tuple[str, str]:
         )
         if proc.returncode != 0:
             return 'BLOCKED', 'Git history scan could not complete: ' + (proc.stderr.strip()[-500:] or 'unknown Git error')
-        commit_headers = list(re.finditer(r'(?m)^commit ([0-9a-f]{40})\\n', proc.stdout))
+        commit_headers = list(re.finditer(r'(?m)^commit ([0-9a-f]{40})\n', proc.stdout))
         redacted_hits: list[str] = []
         for index, header in enumerate(commit_headers):
             block_end = commit_headers[index + 1].start() if index + 1 < len(commit_headers) else len(proc.stdout)
