@@ -324,6 +324,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_internal_graph_writer_guard.sql
+      - name: Legacy writer RPC privilege contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_legacy_rpc_grants.sql
 
       - name: Export runtime context (edge path)
         env:
