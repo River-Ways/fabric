@@ -30,12 +30,13 @@ BEGIN
   IF COALESCE(auth.role(), '') <> 'service_role' THEN
     RAISE EXCEPTION 'Sarah action lifecycle requires the service role' USING ERRCODE = '42501';
   END IF;
-  IF p_action_type NOT IN ('create_task', 'send_notification', 'update_deal') THEN
+  IF p_action_type IS NULL OR p_action_type NOT IN ('create_task', 'send_notification', 'update_deal') THEN
     RAISE EXCEPTION 'Unsupported Sarah action type';
   END IF;
-  IF p_risk NOT IN ('low', 'medium', 'high', 'critical') THEN
+  IF p_risk IS NULL OR p_risk NOT IN ('low', 'medium', 'high', 'critical') THEN
     RAISE EXCEPTION 'Invalid Sarah action risk';
   END IF;
+  IF p_approval_required IS NULL THEN RAISE EXCEPTION 'Approval policy is required'; END IF;
   IF p_action_type = 'update_deal' AND NOT p_approval_required THEN
     RAISE EXCEPTION 'Deal changes require authorized approval';
   END IF;
@@ -148,7 +149,7 @@ BEGIN
   IF COALESCE(auth.role(), '') <> 'service_role' THEN
     RAISE EXCEPTION 'Sarah action lifecycle requires the service role';
   END IF;
-  IF p_status NOT IN ('verified', 'failed') THEN
+  IF p_status IS NULL OR p_status NOT IN ('verified', 'failed') THEN
     RAISE EXCEPTION 'Invalid Sarah completion status';
   END IF;
   IF jsonb_typeof(COALESCE(p_evidence, '[]'::JSONB)) <> 'array' THEN
