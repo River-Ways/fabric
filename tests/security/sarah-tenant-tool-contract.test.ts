@@ -20,6 +20,15 @@ describe('Sarah tenant and tool execution contracts', () => {
     }
   })
 
+
+  it('parses standard Bearer headers consistently in every Sarah Edge Function', () => {
+    for (const path of edgeFiles) {
+      const source = readFileSync(path, 'utf8')
+      expect(source, path).toContain(".replace(/^Bearer\\s+/i, '')")
+      expect(source, path).not.toContain(".replace(/^Bearer\\\\s+/i, '')")
+    }
+  })
+
   it('derives action authorization and approval policy on the server, not from browser intent', () => {
     const approval = readFileSync('supabase/functions/sarah-approval/index.ts', 'utf8')
     const execution = readFileSync('supabase/functions/sarah-execute/index.ts', 'utf8')
