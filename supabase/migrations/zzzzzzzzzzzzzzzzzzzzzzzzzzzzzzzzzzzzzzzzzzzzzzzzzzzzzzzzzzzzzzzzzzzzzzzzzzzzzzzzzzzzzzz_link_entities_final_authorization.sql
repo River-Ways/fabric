@@ -29,31 +29,20 @@ SECURITY DEFINER
 SET search_path = public, auth, extensions, pg_temp
 AS $fn$
 DECLARE
-  v_claims jsonb;
-  v_jwt_role text;
-  v_subject text;
-  v_session_role text;
+  v_has_claims boolean;
 BEGIN
-  v_claims := COALESCE(
-    NULLIF(current_setting('request.jwt.claims', true), '')::jsonb,
-    '{}'::jsonb
-  );
-  v_jwt_role := COALESCE(
-    NULLIF(current_setting('request.jwt.claim.role', true), ''),
-    v_claims->>'role',
-    ''
-  );
-  v_subject := NULLIF(v_claims->>'sub', '');
-  v_session_role := COALESCE(NULLIF(current_setting('role', true), ''), '');
+  -- Internal event-bus callers (triggers, cron and service-side dispatch)
+  -- have no JWT subject. The function's PUBLIC/anon grants are revoked below,
+  -- so a no-JWT browser caller cannot reach this writer. When JWT claims exist,
+  -- require the caller to be an active member of the target business.
+  v_has_claims :=
+    (COALESCE(
+      NULLIF(current_setting('request.jwt.claims', true), ''),
+      '{}'
+    )::jsonb->>'sub') IS NOT NULL;
 
-  IF v_jwt_role = 'authenticated' OR (v_subject IS NOT NULL AND v_jwt_role <> 'service_role') THEN
+  IF v_has_claims THEN
     PERFORM public.assert_business_access(p_business_id);
-  ELSIF v_jwt_role = 'anon' THEN
-    RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
-  ELSIF v_jwt_role <> 'service_role'
-    AND session_user NOT IN ('postgres', 'supabase_admin', 'service_role')
-    AND v_session_role NOT IN ('postgres', 'supabase_admin', 'service_role') THEN
-    RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
   END IF;
 
   INSERT INTO public.entity_relationships (
