@@ -28,27 +28,25 @@ BEGIN
 
   UPDATE public.account_deletion_requests r
   SET status = 'manual_review',
-      resolution_note = 'Manual privacy review required: no staff/business organization or retention policy could be resolved; no automatic account deletion was attempted.'
+      resolution_note = 'Manual privacy review required: no business organization or retention policy could be resolved; no automatic account deletion was attempted.'
   WHERE r.status = 'requested'
-    AND NOT EXISTS (
-      SELECT 1
-      FROM public.staff s
-      JOIN public.businesses b ON b.id = s.business_id
-      JOIN public.organization_data_retention_policies p ON p.organization_id = b.organization_id
-      WHERE s.user_id = r.user_id
-    )
     AND NOT EXISTS (
       SELECT 1
       FROM public.businesses b
       JOIN public.organization_data_retention_policies p ON p.organization_id = b.organization_id
-      WHERE b.id = r.business_id
+      WHERE b.id = COALESCE(
+        (SELECT st.business_id FROM public.staff st
+         WHERE st.user_id = r.user_id
+         ORDER BY st.active DESC, st.created_at DESC LIMIT 1),
+        r.business_id
+      )
     );
 
   RETURN QUERY
   WITH eligible AS (
     SELECT r.id, s.business_id, b.organization_id
     FROM public.account_deletion_requests r
-    JOIN LATERAL (
+    LEFT JOIN LATERAL (
       SELECT st.business_id
       FROM public.staff st
       WHERE st.user_id = r.user_id
