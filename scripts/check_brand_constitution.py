@@ -57,6 +57,7 @@ def main() -> int:
     brand_css = read("src/styles/avenize-brand-final.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
+    marketing_html = read("public/marketing/index.html")
     mark_component = read("src/components/AvenizeMark.tsx")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
@@ -75,8 +76,10 @@ def main() -> int:
         failures.append("authenticated app overrides must use forest primary and obsidian text")
     if 'content="#12372A"' not in index_html and 'content="#12372a"' not in index_html.lower():
         failures.append("index.html theme-color must use the approved forest token")
-    if "The Avenue for Business" in index_html or "The Avenue for Business" in brand_css:
+    if "The Avenue for Business" in index_html or "The Avenue for Business" in brand_css or "The Avenue for Business" in marketing_html:
         failures.append("retired 'The Avenue for Business' positioning must not be presented as current brand identity")
+    if marketing_html.count("<span>avenize<small>") != 2 or ">AVENIZE<" in marketing_html or 'class="brand-symbol"' in marketing_html:
+        failures.append("public marketing header and footer must use the lowercase text-only avenize wordmark")
     if "/brand/avenize-mark-dark.jpg" not in mark_component:
         failures.append("AvenizeMark must use the approved uploaded canonical mark")
     if "import './styles/avenize.css'" not in main_ts:
@@ -113,7 +116,7 @@ def main() -> int:
     print("palette: forest / parchment / obsidian; emerald + solar gold semantics")
     print("production route: Cloudflare; Vercel Git deployments disabled")
     if failures:
-        print("\\nBRAND CONSTITUTION VIOLATIONS:")
+        print("BRAND CONSTITUTION VIOLATIONS:")
         for failure in sorted(set(failures)):
             print(f"  ✗ {failure}")
         return 1
