@@ -88,7 +88,7 @@ async function main(){
   if(!tx||tx.status!=='success')throw Error('Successful payment did not settle payment ledger: '+JSON.stringify(tx))
   if(String(tx.currency).toUpperCase()!==CURRENCY||tx.plan_code!==PLAN||tx.billing_cycle!==BILLING)throw Error('Settled transaction metadata mismatch')
   const attribution=tx.metadata?.attribution
-  if(!attribution||attribution.source!=='production-proof'||attribution.medium!=='e2e')throw Error('Payment settled but production E2E attribution did not persist in the payment ledger')
+  if (!attribution || attribution.source !== 'production-proof' || attribution.medium !== 'e2e')throw Error('Payment settled but production E2E attribution did not persist in the payment ledger')
   if(verdict?.currency&&String(verdict.currency).toUpperCase()!==CURRENCY)throw Error('Provider verdict currency mismatch')
   pass(`${PROVIDER} success verified and Avenize ledger settled`)
   pass('subscription entitlement is active')
