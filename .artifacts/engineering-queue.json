@@ -344,7 +344,7 @@
    "title": "cloudflare-production.yml completes as 'failure' with zero jobs on every push, on the branch proposed as the new production target",
    "severity": "P1",
    "class": "code-defect",
-   "why_it_matters": "SOURCE-CONFIRMED, new this run. Of 60 sampled failed runs, 4 had no jobs at all; all 4 are .github/workflows/cloudflare-production.yml triggered by push (runs 51685703371, 51685294257, 51684557017, 51682247353, all on feat/vercel-ads-gate-integration or feat/vercel-production-compliance, 2026-12-24). A run that fails with zero jobs is a workflow-level defect (invalid definition, unmet expression, or no job that can match), not a test failure and not runner starvation. It matters because PR #1048 proposes making the production delivery path the primary target while that delivery workflow cannot even schedule a job. LAUNCH_GATE.md already records that browser certification is blocked on the delivery layer.",
+   "why_it_matters": "SOURCE-CONFIRMED, new this run. Of 60 sampled failed runs, 4 had no jobs at all; all 4 are workflow cloudflare-production.yml triggered by push (runs 51685703371, 51685294257, 51684557017, 51682247353, 2026-12-24, on feat/vercel-ads-gate-integration / feat/vercel-production-compliance). The API reports each run's name as the literal file path '.github/workflows/cloudflare-production.yml', with workflow_id 360790965, zero jobs and conclusion failure. That name-with-zero-jobs shape is GitHub's signature for a workflow definition it could not turn into a job for that event, so this is a workflow-definition defect, not a test failure and not runner starvation. Contributing fact: at the candidate commit the workflow has only a workflow_dispatch trigger and its single job carries if: github.ref == 'refs/heads/main' && inputs.confirm == 'PROMOTE', so it can never create a job for a feature-branch push; the branch head has since dropped the push trigger. It matters because PR #1048 proposes making the production delivery path the primary target while that delivery workflow produced only zero-job failures, and LAUNCH_GATE.md already records that browser certification is blocked on the delivery layer.",
    "dedup": {
     "open_prs_referencing_issue": [
      {
@@ -356,13 +356,17 @@
     ],
     "verdict": "No PR addresses the zero-job failure itself."
    },
-   "next_permitted_action": "Investigate locally (allowed, no credentials): validate .github/workflows/cloudflare-production.yml syntax and its job-level if/needs conditions to find why no job is created, then report the cause. Do not deploy anything.",
+   "next_permitted_action": "Validate .github/workflows/cloudflare-production.yml at the exact failing commits (not the branch head) with a strict YAML/actions linter, and confirm whether a push trigger coexisted with a job-level if that cannot match a feature-branch ref. Report the cause; do not deploy, and do not add a push trigger to a production workflow.",
    "evidence_class": [
-    "SOURCE-CONFIRMED"
+    "SOURCE-CONFIRMED",
+    "INFERRED",
+    "UNRESOLVED"
    ],
    "commands_run": [
     "GET /actions/runs/{51685703371,51685294257,51684557017,51682247353} -> conclusion=failure, event=push",
-    "GET /actions/runs/{id}/jobs -> jobs=[] (zero jobs) for all four"
+    "GET /actions/runs/{id}/jobs -> jobs=[] (zero jobs) for all four",
+    "GET /actions/runs/51685703371 -> name='.github/workflows/cloudflare-production.yml', workflow_id=360790965",
+    "git show ee853666:.github/workflows/cloudflare-production.yml -> on: workflow_dispatch only; job if requires refs/heads/main"
    ]
   },
   {
@@ -501,7 +505,8 @@
   "Four runs in the sample did fail with zero jobs, but they are cloudflare-production.yml push runs whose workflow definition creates no job. That is a code-defect class, not infrastructure starvation. Do not conflate the two.",
   "The 2026-12-24 queue's rank 1 (DEDUP_VERIFY PR #992) has been performed: PR #992 carries an independent verification comment dated 2026-12-24T06:34:49Z recommending a human merge. It is not re-ranked here; the outstanding action on it is a human merge, which agents may not do.",
   "The automation/state branch is not based on the current default-branch head. Reading repository files from it yields a different tree than the candidate commit. Hash and read repository inputs from the candidate SHA explicitly.",
-  "Issue 864 (manifest freshness) looks already satisfied on main by the schema-drift governance job, which regenerates the manifests and runs git diff --exit-code over governance/ and supabase/constitution/. Verify before authoring a duplicate fix in PR #994."
+  "Issue 864 (manifest freshness) looks already satisfied on main by the schema-drift governance job, which regenerates the manifests and runs git diff --exit-code over governance/ and supabase/constitution/. Verify before authoring a duplicate fix in PR #994.",
+  "The four zero-job runs are NOT runner starvation and NOT a failing test: GitHub recorded them under the workflow file path with zero jobs, which is its signature for a workflow definition that could not produce a job for the triggering event. Treat them as a workflow-definition defect and diagnose them at the failing commit, not the branch head."
  ],
  "evidence_classes_used": [
   "SOURCE-CONFIRMED",
