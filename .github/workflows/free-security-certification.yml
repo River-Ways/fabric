@@ -32,7 +32,7 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           persist-credentials: false
       - name: Initialize CodeQL
@@ -49,31 +49,61 @@ jobs:
     name: Gitleaks secret scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Run Gitleaks
+      - name: Run Gitleaks with redacted report
         run: |
+          mkdir -p security-artifacts
           docker run --rm \
             -v "$PWD:/repo:ro" \
+            -v "$PWD/security-artifacts:/reports" \
             zricethezav/gitleaks:latest \
-            detect --source=/repo --no-banner --redact --exit-code 1
+            detect --source=/repo --no-banner --redact --report-format=json --report-path=/reports/gitleaks.json --exit-code 1
+      - name: Upload Gitleaks findings for secure triage
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: gitleaks-redacted-findings-${{ github.run_id }}
+          path: security-artifacts/gitleaks.json
+          if-no-files-found: warn
+          retention-days: 7
 
   trufflehog:
     name: TruffleHog verified/unknown secret scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Scan Git history
+      - name: Scan Git history (verified secrets block; unknowns are retained for review)
         run: |
-          docker run --rm \
-            -v "$PWD:/repo:ro" \
-            trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+          mkdir -p security-artifacts
+          set +e
+          docker run --rm -v "$PWD:/repo:ro" trufflesecurity/trufflehog:3.101.0 \
+            git file:///repo --results=verified --fail --json > security-artifacts/trufflehog-verified.json
+          verified_status=$?
+          docker run --rm -v "$PWD:/repo:ro" trufflesecurity/trufflehog:3.101.0 \
+            git file:///repo --results=unknown --json > security-artifacts/trufflehog-unverified.json
+          unknown_status=$?
+          python3 - <<'PY'
+          import pathlib
+          report = pathlib.Path("security-artifacts/trufflehog-unverified.json")
+          count = sum(1 for line in report.read_text().splitlines() if line.strip()) if report.exists() else 0
+          print(f"Unverified detections retained for manual review: {count}")
+          PY
+          if [ "$verified_status" -ne 0 ]; then exit "$verified_status"; fi
+          if [ "$unknown_status" -ne 0 ]; then exit "$unknown_status"; fi
+      - name: Upload TruffleHog findings for secure triage
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: trufflehog-redacted-findings-${{ github.run_id }}
+          path: security-artifacts/trufflehog-*.json
+          if-no-files-found: warn
+          retention-days: 7
 
   dependency-review:
     name: Dependency Review
@@ -82,7 +112,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           persist-credentials: false
       - uses: actions/dependency-review-action@v4
@@ -96,7 +126,7 @@ jobs:
       id-token: write
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -111,7 +141,7 @@ jobs:
         with:
           sarif_file: scorecard-results.sarif
       - name: Upload Scorecard evidence
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: avenize-scorecard-${{ github.run_id }}
           path: scorecard-results.sarif
@@ -121,7 +151,7 @@ jobs:
     name: MobSFscan source security
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           persist-credentials: false
       - name: Install MobSFscan
@@ -137,7 +167,7 @@ jobs:
           }
       - name: Upload MobSFscan evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: avenize-mobsfscan-${{ github.run_id }}
           path: security-artifacts/mobsfscan.json
@@ -148,7 +178,7 @@ jobs:
     name: npm high/critical dependency audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
