@@ -1,4 +1,4 @@
-import { chromium } from 'playwright-core'
+import { chromium } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
 // Build all native launcher and splash artwork from the approved uploaded Avenize mark.
@@ -8,7 +8,8 @@ const mark = readFileSync('public/brand/avenize-mark-dark.jpg').toString('base64
 const markData = `data:image/jpeg;base64,${mark}`
 const SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
 const FG_SIZES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
-const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })
+// Uses the browser installed by `npx playwright install chromium`.
+const browser = await chromium.launch({ headless: true })
 
 async function render(out, width, height, markup) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 })
